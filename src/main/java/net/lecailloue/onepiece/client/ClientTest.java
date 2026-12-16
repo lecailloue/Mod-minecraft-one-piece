@@ -178,6 +178,8 @@ public final class ClientTest {
         SCENES.add(new Scene(name, ticks, CameraType.THIRD_PERSON_BACK, turn, p -> {
             Powers.setFruit(p, fruit);
             for (int i = 0; i < targets.length; i += 2) mob(p, targets[i], targets[i + 1]);
+            // le canon se tire droit devant, pas vers le sol
+            if (move == Move.DAMNED) p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 0);
             // le temps que le client voie les cibles
             p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, move)));
         }));

@@ -137,19 +137,21 @@ public class JikiEntity extends PowerEntity {
             return;
         }
         if (age == CHARGE) {
-            Vec3 from = position();
-            Vec3 to = from.add(direction.scale(32));
-            HitResult wall = level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
-            if (wall.getType() != HitResult.Type.MISS) to = wall.getLocation();
-            setValue((float) from.distanceTo(to));
-            // tout ce qui se trouve entre le lanceur et le bout du tir est touche
+            // le tir va la ou pointe le viseur, meme si le canon est un peu plus bas
             Vec3 start = owner.getEyePosition();
+            Vec3 to = start.add(owner.getLookAngle().scale(32));
+            HitResult wall = level().clip(new ClipContext(start, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+            if (wall.getType() != HitResult.Type.MISS) to = wall.getLocation();
+            direction = to.subtract(position()).normalize();
+            face(direction);
+            setValue((float) position().distanceTo(to));
+            // tout ce qui se trouve entre le lanceur et le bout du tir est touche
             for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, new AABB(start, to).inflate(2))) {
                 if (Moves.canHit(owner, target) && target.getBoundingBox().inflate(1.0).clip(start, to).isPresent() && hit.add(target.getId())) {
                     strike(target, 32, 1.5);
                 }
             }
-            if (level() instanceof ServerLevel server) server.sendParticles(ParticleTypes.EXPLOSION_EMITTER, to.x, to.y, to.z, 1, 0, 0, 0, 0);
+            if (level() instanceof ServerLevel server) server.sendParticles(ParticleTypes.EXPLOSION, to.x, to.y, to.z, 3, 0.6, 0.6, 0.6, 0);
             level().playSound(null, blockPosition(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 2F, 0.8F);
         }
         if (age > CHARGE + 12) discard();
