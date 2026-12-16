@@ -311,8 +311,9 @@ public class PartEntity extends Entity {
             level().playSound(null, target.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.6F, 1.4F);
             return;
         }
-        setPos(held.getX(), held.getY() + held.getBbHeight() * 0.7, held.getZ());
-        setYRot(heldTicks * 45F);
+        Vec3 toOwner = owner.position().subtract(held.position()).multiply(1, 0, 1).normalize().scale(0.6);
+        setPos(held.getX() + toOwner.x, held.getY() + held.getBbHeight() * 0.6, held.getZ() + toOwner.z);
+        face(toOwner.scale(-1));
     }
 
     /** Deplace la cible verticalement ; faux si un bloc l'arrete. */

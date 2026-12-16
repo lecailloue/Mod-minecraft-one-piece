@@ -111,6 +111,12 @@ public final class SelfTest {
     }
 
     private static void steps() {
+        step("Manger le fruit", 2, () -> {
+            player.setData(OnePieceMod.BARA, false);
+            OnePieceMod.BARA_FRUIT.get().finishUsingItem(new ItemStack(OnePieceMod.BARA_FRUIT.get()), level, player);
+        }, () -> player.getData(OnePieceMod.BARA));
+        step("Recettes chargees", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("bara_bara_fruit")).isPresent()
+                && level.getRecipeManager().byKey(OnePieceMod.id("kairoseki_block")).isPresent());
         step("Bara Bara Ho", 30, () -> { a = mob(EntityType.HUSK, 0.5, 6.5); cast(Move.HO); }, () -> hurt(a));
         step("Chi wo Hau (main rampante)", 30, () -> { a = mob(EntityType.HUSK, 1.5, 7.5); cast(Move.CRAWL); },
                 () -> hurt(a) && a.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN));

@@ -18,7 +18,7 @@ public class MoveScreen extends Screen {
             addRenderableWidget(Button.builder(Component.translatable(move.translationKey()), button -> {
                 ClientSetup.selected = move;
                 onClose();
-            }).bounds(width / 2 - 100, height / 2 - 100 + i * 22, 200, 20).build());
+            }).bounds(width / 2 - 130, height / 2 - 100 + i * 22, 260, 20).build());
         }
     }
 

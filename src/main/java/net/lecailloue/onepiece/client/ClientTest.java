@@ -59,8 +59,8 @@ public final class ClientTest {
                 }
                 case 1 -> {
                     if (mc.player != null && mc.level != null && mc.screen == null) {
-                        if (++wait > 100) {
-                            wait = 40;
+                        if (++wait > 300) {
+                            wait = 100;
                             state = 2;
                             scenes();
                             mc.getSingleplayerServer().execute(() -> stage(mc.getSingleplayerServer()));
@@ -95,6 +95,7 @@ public final class ClientTest {
                 }
                 case 3 -> {
                     if (--wait <= 0) {
+                        log("joueur : y=" + mc.player.getY() + " vole=" + mc.player.getAbilities().flying);
                         Screenshot.grab(mc.gameDirectory, SCENES.get(index).name + ".png", mc.getMainRenderTarget(), c -> { });
                         index++;
                         state = 2;
@@ -174,7 +175,10 @@ public final class ClientTest {
             Moves.use(p, Move.CIRCUS);
         });
         scene("08_voiture", 30, CameraType.THIRD_PERSON_FRONT, p -> Moves.use(p, Move.CAR));
-        scene("09_flottaison", 40, CameraType.THIRD_PERSON_FRONT, p -> Moves.use(p, Move.FLOAT));
+        scene("09_flottaison", 60, CameraType.THIRD_PERSON_FRONT, p -> {
+            p.setGameMode(GameType.SURVIVAL);
+            Moves.use(p, Move.FLOAT);
+        });
     }
 
     private ClientTest() {}
