@@ -2,6 +2,7 @@ package net.lecailloue.onepiece.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.lecailloue.onepiece.ClientState;
+import net.lecailloue.onepiece.Fruit;
 import net.lecailloue.onepiece.Move;
 import net.lecailloue.onepiece.Net;
 import net.lecailloue.onepiece.OnePieceMod;
@@ -30,7 +31,10 @@ public final class ClientSetup {
             e.register(USE_KEY);
             e.register(MENU_KEY);
         });
-        modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> e.registerEntityRenderer(OnePieceMod.PART.get(), PartRenderer::new));
+        modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
+            e.registerEntityRenderer(OnePieceMod.PART.get(), PartRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.MOCHI.get(), MochiRenderer::new);
+        });
         modBus.addListener((RegisterGuiLayersEvent e) -> e.registerAboveAll(OnePieceMod.id("move"), ClientSetup::hud));
         NeoForge.EVENT_BUS.addListener(ClientSetup::tick);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> ClientState.clear());
@@ -41,7 +45,10 @@ public final class ClientSetup {
     private static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (!mc.isPaused()) ClientState.tickCooldowns();
-        boolean fruit = mc.player != null && ClientState.has(mc.player.getId(), ClientState.FRUIT);
+        Fruit current = mc.player == null ? Fruit.NONE : ClientState.fruit(mc.player.getId());
+        boolean fruit = current != Fruit.NONE;
+        // la technique choisie doit appartenir au fruit du joueur
+        if (fruit && selected.fruit != current) selected = Move.of(current).get(0);
         while (USE_KEY.consumeClick()) {
             if (fruit && mc.screen == null) PacketDistributor.sendToServer(new Net.UseMove(selected.ordinal()));
         }
@@ -52,7 +59,7 @@ public final class ClientSetup {
 
     private static void hud(GuiGraphics graphics, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.options.hideGui || !ClientState.has(mc.player.getId(), ClientState.FRUIT)) return;
+        if (mc.player == null || mc.options.hideGui || ClientState.fruit(mc.player.getId()) != selected.fruit) return;
         int cooldown = ClientState.COOLDOWNS[selected.ordinal()];
         Component name = Component.translatable(selected.translationKey());
         Component line = cooldown > 0 ? Component.literal(name.getString() + "  " + (cooldown + 19) / 20 + " s") : name;

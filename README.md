@@ -10,7 +10,7 @@ Pour **Minecraft Java 1.21.1** avec **NeoForge 21.1**.
 
 ## Bara Bara no Mi
 
-**Obtenir le fruit** : onglet créatif « Mod One Piece », commande `/fruit donner`, ou à l'établi :
+**Obtenir le fruit** : onglet créatif « Mod One Piece », commande `/fruit donner bara`, ou à l'établi :
 
 | | | |
 |---|---|---|
@@ -38,7 +38,30 @@ Pour **Minecraft Java 1.21.1** avec **NeoForge 21.1**.
 **Faiblesses** : explosions, golems de fer, masses et coups de poing de joueurs font 50 % de dégâts en plus.
 Dans l'eau profonde ou près du granit marin, les pouvoirs sont bloqués et le joueur coule.
 
-**Granit marin** : 4 éclats de prismarine dans les coins, 4 lingots de fer sur les côtés, de la pierre au centre.
+## Mochi Mochi no Mi (le fruit de Katakuri)
+
+**Obtenir le fruit** : onglet créatif, `/fruit donner mochi`, ou à l'établi : une pomme dorée au centre,
+4 sucres dans les coins, 4 boules de slime sur les côtés.
+
+| Technique | Effet | Recharge |
+|---|---|---|
+| Mochi Tsuki | Trident en vrille qui traverse les ennemis | 2 s |
+| Yaki Mochi | Gros poing durci qui enflamme | 5 s |
+| Kaku Mochi | Rafale de 6 poings | 4,5 s |
+| Yanagi Mochi | Des tentacules piétinent la zone visée | 8 s |
+| Nagare Mochi | Vague qui englue et ralentit | 10 s |
+| Muso Donuts | 3 donuts tirent chacun un poing géant | 13 s |
+| Zan Giri Mochi | Charge en toupie, le coup le plus fort | 12 s |
+| Corps en mochi | Les attaques traversent le corps pendant 4 s | 20 s |
+
+**Passifs** : 40 % de chances que les attaques traversent le corps, chutes amorties.
+**Faiblesses** : explosions ; sous la pluie ou mouillé, plus aucune esquive ; eau profonde et granit marin.
+
+On ne peut avoir qu'un seul fruit : `/fruit retirer` pour en changer.
+
+## Granit marin
+
+**Recette** : 4 éclats de prismarine dans les coins, 4 lingots de fer sur les côtés, de la pierre au centre.
 
 ## Développement
 

@@ -21,7 +21,7 @@ import java.util.List;
 public final class Moves {
 
     public static boolean use(ServerPlayer player, Move move) {
-        if (!player.getData(OnePieceMod.BARA) || !player.isAlive() || player.isSpectator()) return false;
+        if (Powers.fruit(player) != move.fruit || !player.isAlive() || player.isSpectator()) return false;
         if (Powers.disabled(player)) {
             player.displayClientMessage(Component.translatable("onepiecemod.disabled"), true);
             return false;
@@ -50,6 +50,20 @@ public final class Moves {
             case CAR -> Powers.toggleCar(player);
             case FLOAT -> Powers.toggleFloat(player);
             case DODGE -> dodge(player);
+            case TSUKI -> MochiEntity.tsuki(player);
+            case YAKI -> MochiEntity.yaki(player);
+            case KAKU -> MochiEntity.kaku(player);
+            case YANAGI -> MochiEntity.yanagi(player);
+            case NAGARE -> MochiEntity.nagare(player);
+            case DONUTS -> MochiEntity.donuts(player);
+            case ZANGIRI -> {
+                session.invulnerableTicks = 18;
+                MochiEntity.zangiri(player);
+            }
+            case BODY -> {
+                session.mochiBodyTicks = 80;
+                level.sendParticles(ParticleTypes.ITEM_SNOWBALL, player.getX(), player.getY() + 1, player.getZ(), 40, 0.5, 0.8, 0.5, 0.05);
+            }
         }
         level.playSound(null, player.blockPosition(), SoundEvents.SLIME_BLOCK_PLACE, SoundSource.PLAYERS, 0.8F, 1.3F);
         session.readyAt[move.ordinal()] = now + move.cooldown;

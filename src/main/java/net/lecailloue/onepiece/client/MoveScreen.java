@@ -6,15 +6,17 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
+import java.util.List;
+
 /** Menu de choix de la technique. */
 public class MoveScreen extends Screen {
-    public MoveScreen() { super(Component.translatable("onepiecemod.menu.title")); }
+    public MoveScreen() { super(Component.translatable("onepiecemod.menu.title." + ClientSetup.selected.fruit.key)); }
 
     @Override
     protected void init() {
-        Move[] moves = Move.values();
-        for (int i = 0; i < moves.length; i++) {
-            Move move = moves[i];
+        List<Move> moves = Move.of(ClientSetup.selected.fruit);
+        for (int i = 0; i < moves.size(); i++) {
+            Move move = moves.get(i);
             addRenderableWidget(Button.builder(Component.translatable(move.translationKey()), button -> {
                 ClientSetup.selected = move;
                 onClose();

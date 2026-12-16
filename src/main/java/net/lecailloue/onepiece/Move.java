@@ -1,27 +1,43 @@
 package net.lecailloue.onepiece;
 
-/** Les techniques du Bara Bara no Mi. L'ordre sert d'identifiant reseau. */
-public enum Move {
-    HO("ho", 30),
-    CRAWL("crawl", 100),
-    SENBEI("senbei", 80),
-    FESTIVAL("festival", 240),
-    CIRCUS("circus", 200),
-    CAR("car", 20),
-    DODGE("dodge", 50),
-    DISARM("disarm", 160),
-    FLOAT("float", 20);
+import java.util.Arrays;
+import java.util.List;
 
+/** Les techniques des fruits. L'ordre sert d'identifiant reseau. */
+public enum Move {
+    HO(Fruit.BARA, "ho", 30),
+    CRAWL(Fruit.BARA, "crawl", 100),
+    SENBEI(Fruit.BARA, "senbei", 80),
+    FESTIVAL(Fruit.BARA, "festival", 240),
+    CIRCUS(Fruit.BARA, "circus", 200),
+    CAR(Fruit.BARA, "car", 20),
+    DODGE(Fruit.BARA, "dodge", 50),
+    DISARM(Fruit.BARA, "disarm", 160),
+    FLOAT(Fruit.BARA, "float", 20),
+
+    TSUKI(Fruit.MOCHI, "tsuki", 40),
+    YAKI(Fruit.MOCHI, "yaki", 100),
+    KAKU(Fruit.MOCHI, "kaku", 90),
+    YANAGI(Fruit.MOCHI, "yanagi", 160),
+    NAGARE(Fruit.MOCHI, "nagare", 200),
+    DONUTS(Fruit.MOCHI, "donuts", 260),
+    ZANGIRI(Fruit.MOCHI, "zangiri", 240),
+    BODY(Fruit.MOCHI, "body", 400);
+
+    public final Fruit fruit;
     public final String key;
     /** Temps de recharge en ticks (20 = 1 seconde). */
     public final int cooldown;
 
-    Move(String key, int cooldown) {
+    Move(Fruit fruit, String key, int cooldown) {
+        this.fruit = fruit;
         this.key = key;
         this.cooldown = cooldown;
     }
 
     public String translationKey() { return "onepiecemod.move." + key; }
+
+    public static List<Move> of(Fruit fruit) { return Arrays.stream(values()).filter(m -> m.fruit == fruit).toList(); }
 
     public static Move byId(int id) { return id >= 0 && id < values().length ? values()[id] : HO; }
 }

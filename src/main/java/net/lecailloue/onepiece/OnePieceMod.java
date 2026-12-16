@@ -40,13 +40,30 @@ public class OnePieceMod {
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, MODID);
 
-    /** Le joueur a-t-il mange le Bara Bara no Mi ? Conserve apres la mort. */
+    /** Fruit mange par le joueur (cle de {@link Fruit}). Conserve apres la mort. */
+    public static final Supplier<AttachmentType<String>> FRUIT = ATTACHMENTS.register("fruit",
+            () -> AttachmentType.builder(() -> "").serialize(Codec.STRING).copyOnDeath().build());
+
+    /** Ancienne sauvegarde de la version 0.1 (Bara Bara uniquement). */
     public static final Supplier<AttachmentType<Boolean>> BARA = ATTACHMENTS.register("bara",
             () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).copyOnDeath().build());
 
     public static final DeferredItem<Item> BARA_FRUIT = ITEMS.register("bara_bara_fruit",
-            () -> new BaraFruitItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)
-                    .food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.2F).alwaysEdible().build())));
+            () -> new DevilFruitItem(Fruit.BARA, fruitProperties()));
+
+    public static final DeferredItem<Item> MOCHI_FRUIT = ITEMS.register("mochi_mochi_fruit",
+            () -> new DevilFruitItem(Fruit.MOCHI, fruitProperties()));
+
+    private static Item.Properties fruitProperties() {
+        return new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)
+                .food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.2F).alwaysEdible().build());
+    }
+
+    /** Blocs sans objet, utilises pour dessiner les formes de mochi. */
+    public static final DeferredBlock<Block> MOCHI_BLOCK = BLOCKS.registerSimpleBlock("mochi_block",
+            BlockBehaviour.Properties.of().strength(0.6F).sound(SoundType.SLIME_BLOCK));
+    public static final DeferredBlock<Block> MOCHI_HAKI_BLOCK = BLOCKS.registerSimpleBlock("mochi_haki_block",
+            BlockBehaviour.Properties.of().strength(0.6F).sound(SoundType.SLIME_BLOCK));
 
     public static final DeferredBlock<Block> KAIROSEKI = BLOCKS.registerSimpleBlock("kairoseki_block",
             BlockBehaviour.Properties.of().strength(4.0F, 8.0F).requiresCorrectToolForDrops().sound(SoundType.STONE));
@@ -56,11 +73,16 @@ public class OnePieceMod {
             () -> EntityType.Builder.<PartEntity>of(PartEntity::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("part"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<MochiEntity>> MOCHI = ENTITIES.register("mochi",
+            () -> EntityType.Builder.<MochiEntity>of(MochiEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("mochi"));
+
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.onepiecemod"))
             .icon(() -> new ItemStack(BARA_FRUIT.get()))
             .displayItems((params, out) -> {
                 out.accept(BARA_FRUIT.get());
+                out.accept(MOCHI_FRUIT.get());
                 out.accept(KAIROSEKI_ITEM.get());
             })
             .build());

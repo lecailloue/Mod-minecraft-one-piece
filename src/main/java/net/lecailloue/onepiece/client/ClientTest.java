@@ -1,5 +1,6 @@
 package net.lecailloue.onepiece.client;
 
+import net.lecailloue.onepiece.Fruit;
 import net.lecailloue.onepiece.Move;
 import net.lecailloue.onepiece.Moves;
 import net.lecailloue.onepiece.OnePieceMod;
@@ -33,7 +34,7 @@ import java.util.function.Consumer;
 
 /** Test automatique du client (-Donepiece.clienttest) : cree un monde et prend des captures d'ecran. */
 public final class ClientTest {
-    private record Scene(String name, int ticks, CameraType camera, Consumer<ServerPlayer> setup) {}
+    private record Scene(String name, int ticks, CameraType camera, float turn, Consumer<ServerPlayer> setup) {}
 
     private static final List<Scene> SCENES = new ArrayList<>();
     private static int state, wait, index;
@@ -94,6 +95,8 @@ public final class ClientTest {
                     state = 3;
                 }
                 case 3 -> {
+                    // tourne la camera apres le lancement pour voir la technique de cote
+                    if (wait == 3 && SCENES.get(index).turn != 0) mc.player.setYRot(SCENES.get(index).turn);
                     if (--wait <= 0) {
                         log("joueur : y=" + mc.player.getY() + " vole=" + mc.player.getAbilities().flying);
                         Screenshot.grab(mc.gameDirectory, SCENES.get(index).name + ".png", mc.getMainRenderTarget(), c -> { });
@@ -130,9 +133,8 @@ public final class ClientTest {
     private static void reset(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         for (var mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(40))) mob.discard();
-        Powers.setFruit(player, true);
-        Powers.stopCar(player);
-        Powers.stopFloat(player);
+        player.setGameMode(GameType.CREATIVE);
+        Powers.setFruit(player, Fruit.BARA);
         java.util.Arrays.fill(Powers.session(player).readyAt, 0);
         player.getInventory().clearContent();
         player.getAbilities().flying = false;
@@ -147,10 +149,26 @@ public final class ClientTest {
     }
 
     private static void scene(String name, int ticks, CameraType camera, Consumer<ServerPlayer> setup) {
-        SCENES.add(new Scene(name, ticks, camera, setup));
+        SCENES.add(new Scene(name, ticks, camera, 0, setup));
+    }
+
+    private static void mochi(String name, int ticks, Move move, double... targets) {
+        SCENES.add(new Scene(name, ticks, CameraType.THIRD_PERSON_BACK, 40, p -> {
+            Powers.setFruit(p, Fruit.MOCHI);
+            for (int i = 0; i < targets.length; i += 2) mob(p, targets[i], targets[i + 1]);
+            Moves.use(p, move);
+        }));
     }
 
     private static void scenes() {
+        scene("10_mochi_fruit", 30, CameraType.FIRST_PERSON, p -> p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.MOCHI_FRUIT.get())));
+        mochi("11_tsuki", 8, Move.TSUKI, 0.5, 14.5);
+        mochi("12_yaki", 8, Move.YAKI, 0.5, 14.5);
+        mochi("13_kaku", 14, Move.KAKU, 0.5, 11.5);
+        mochi("14_yanagi", 9, Move.YANAGI, 0.5, 9.5);
+        mochi("15_nagare", 11, Move.NAGARE, 0.5, 11.5, 2.5, 11.5);
+        mochi("16_donuts", 18, Move.DONUTS, 0.5, 12.5);
+        mochi("17_zangiri", 7, Move.ZANGIRI, 0.5, 9.5);
         scene("01_fruit", 30, CameraType.FIRST_PERSON, p -> p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.BARA_FRUIT.get())));
         scene("02_menu", 20, CameraType.FIRST_PERSON, p -> { });
         scene("03_ho", 6, CameraType.THIRD_PERSON_BACK, p -> {

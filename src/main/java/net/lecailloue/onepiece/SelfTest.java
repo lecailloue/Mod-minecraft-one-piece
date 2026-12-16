@@ -86,11 +86,12 @@ public final class SelfTest {
         b = null;
         player.moveTo(0.5, 200, 0.5, 0, 0);
         player.setYHeadRot(0);
-        player.setData(OnePieceMod.BARA, true);
         player.getInventory().clearContent();
+        Powers.setFruit(player, Fruit.BARA);
         Powers.Session session = Powers.session(player);
         java.util.Arrays.fill(session.readyAt, 0);
         session.invulnerableTicks = 0;
+        session.mochiBodyTicks = 0;
     }
 
     private static Mob mob(EntityType<? extends Mob> type, double x, double z) {
@@ -106,15 +107,23 @@ public final class SelfTest {
 
     private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { STEPS.add(new Step(name, wait, setup, check)); }
 
+    private static void mochi(String name, int delay, Move move, Runnable targets, BooleanSupplier check) {
+        step(name, delay, () -> {
+            Powers.setFruit(player, Fruit.MOCHI);
+            targets.run();
+            cast(move);
+        }, check);
+    }
+
     private static void cast(Move move) {
         if (!Moves.use(player, move)) throw new IllegalStateException("technique refusee : " + move);
     }
 
     private static void steps() {
         step("Manger le fruit", 2, () -> {
-            player.setData(OnePieceMod.BARA, false);
+            Powers.setFruit(player, Fruit.NONE);
             OnePieceMod.BARA_FRUIT.get().finishUsingItem(new ItemStack(OnePieceMod.BARA_FRUIT.get()), level, player);
-        }, () -> player.getData(OnePieceMod.BARA));
+        }, () -> Powers.fruit(player) == Fruit.BARA);
         step("Recettes chargees", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("bara_bara_fruit")).isPresent()
                 && level.getRecipeManager().byKey(OnePieceMod.id("kairoseki_block")).isPresent());
         step("Bara Bara Ho", 30, () -> { a = mob(EntityType.HUSK, 0.5, 6.5); cast(Move.HO); }, () -> hurt(a));
@@ -157,7 +166,41 @@ public final class SelfTest {
                         && Powers.adjustDamage(player, level.damageSources().mobAttack(a), 8, 0.9F) == 8);
         step("Granit marin : pouvoirs bloques", 2, () -> player.getInventory().setItem(player.getInventory().selected, new ItemStack(OnePieceMod.KAIROSEKI_ITEM.get())),
                 () -> Powers.disabled(player) && !Moves.use(player, Move.HO));
-        step("Sans le fruit : rien", 2, () -> player.setData(OnePieceMod.BARA, false), () -> !Moves.use(player, Move.HO));
+        step("Sans le fruit : rien", 2, () -> Powers.setFruit(player, Fruit.NONE), () -> !Moves.use(player, Move.HO));
+
+        step("Un seul fruit a la fois", 2, () -> {
+            player.getInventory().setItem(player.getInventory().selected, new ItemStack(OnePieceMod.MOCHI_FRUIT.get()));
+            OnePieceMod.MOCHI_FRUIT.get().use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        }, () -> Powers.fruit(player) == Fruit.BARA && !Moves.use(player, Move.TSUKI));
+        step("Manger le Mochi Mochi", 2, () -> {
+            Powers.setFruit(player, Fruit.NONE);
+            OnePieceMod.MOCHI_FRUIT.get().finishUsingItem(new ItemStack(OnePieceMod.MOCHI_FRUIT.get()), level, player);
+        }, () -> Powers.fruit(player) == Fruit.MOCHI);
+        step("Recette Mochi", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("mochi_mochi_fruit")).isPresent());
+        mochi("Mochi Tsuki (traverse 2 cibles)", 30, Move.TSUKI, () -> {
+            a = mob(EntityType.HUSK, 0.5, 5.5);
+            b = mob(EntityType.HUSK, 0.5, 8.5);
+        }, () -> hurt(a) && hurt(b));
+        mochi("Yaki Mochi (brule)", 14, Move.YAKI, () -> a = mob(EntityType.HUSK, 0.5, 6.5), () -> hurt(a) && a.isOnFire());
+        mochi("Kaku Mochi (rafale)", 40, Move.KAKU, () -> a = mob(EntityType.HUSK, 0.5, 5.5), () -> a.getHealth() <= 12);
+        mochi("Yanagi Mochi", 40, Move.YANAGI, () -> a = mob(EntityType.HUSK, 0.5, 7.5), () -> hurt(a));
+        mochi("Nagare Mochi", 40, Move.NAGARE, () -> {
+            a = mob(EntityType.HUSK, 0.5, 6.5);
+            b = mob(EntityType.HUSK, 2.5, 6.5);
+        }, () -> hurt(a) && hurt(b) && a.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN));
+        mochi("Muso Donuts", 70, Move.DONUTS, () -> a = mob(EntityType.HUSK, 0.5, 8.5), () -> hurt(a) || !a.isAlive());
+        mochi("Zan Giri Mochi", 24, Move.ZANGIRI, () -> a = mob(EntityType.HUSK, 0.5, 2.5), () -> hurt(a));
+        step("Corps en mochi", 2, () -> {
+            Powers.setFruit(player, Fruit.MOCHI);
+            a = mob(EntityType.HUSK, 0.5, 1.5);
+            cast(Move.BODY);
+        }, () -> Powers.adjustDamage(player, level.damageSources().mobAttack(a), 8, 0.99F) == 0
+                && Powers.adjustDamage(player, level.damageSources().explosion(null, null), 8, 0.99F) == 8);
+        step("Esquive passive du mochi", 2, () -> {
+            Powers.setFruit(player, Fruit.MOCHI);
+            a = mob(EntityType.HUSK, 0.5, 1.5);
+        }, () -> Powers.adjustDamage(player, level.damageSources().mobAttack(a), 8, 0.2F) == 0
+                && Powers.adjustDamage(player, level.damageSources().mobAttack(a), 8, 0.9F) == 8);
     }
 
     private SelfTest() {}

@@ -44,6 +44,7 @@ import java.util.UUID;
 /** Passifs, faiblesses et etat des utilisateurs du Bara Bara no Mi. */
 public final class Powers {
     public static final float DODGE_CHANCE = 0.25F;
+    public static final float MOCHI_DODGE_CHANCE = 0.4F;
     public static final float BLUNT_MULTIPLIER = 1.5F;
     public static final double FLOAT_HEIGHT = 5.0;
 
@@ -51,7 +52,7 @@ public final class Powers {
     public static final class Session {
         public final long[] readyAt = new long[Move.values().length];
         public boolean car, floating;
-        public int floatTicks, invulnerableTicks;
+        public int floatTicks, invulnerableTicks, mochiBodyTicks;
     }
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
@@ -70,16 +71,20 @@ public final class Powers {
         NeoForge.EVENT_BUS.addListener(Powers::onCommands);
     }
 
-    public static boolean hasFruit(Player player) {
-        return player.level().isClientSide ? ClientState.has(player.getId(), ClientState.FRUIT) : player.getData(OnePieceMod.BARA);
+    public static Fruit fruit(Player player) {
+        if (player.level().isClientSide) return ClientState.fruit(player.getId());
+        Fruit fruit = Fruit.byKey(player.getData(OnePieceMod.FRUIT));
+        return fruit == Fruit.NONE && player.getData(OnePieceMod.BARA) ? Fruit.BARA : fruit;
     }
 
-    public static void setFruit(ServerPlayer player, boolean value) {
-        player.setData(OnePieceMod.BARA, value);
-        if (!value) {
-            stopCar(player);
-            stopFloat(player);
-        }
+    public static boolean hasFruit(Player player) { return fruit(player) != Fruit.NONE; }
+
+    public static void setFruit(ServerPlayer player, Fruit fruit) {
+        stopCar(player);
+        stopFloat(player);
+        session(player).mochiBodyTicks = 0;
+        player.setData(OnePieceMod.FRUIT, fruit.key);
+        player.setData(OnePieceMod.BARA, false);
         sync(player);
     }
 
@@ -117,21 +122,29 @@ public final class Powers {
     }
 
     /**
-     * Degats subis par un utilisateur du fruit. Renvoie 0 si l'attaque est annulee.
+     * Degats subis par un utilisateur d'un fruit. Renvoie 0 si l'attaque est annulee.
      *
      * @param roll nombre au hasard entre 0 et 1 pour l'esquive automatique
      */
     public static float adjustDamage(Player player, DamageSource source, float amount, float roll) {
         if (disabled(player)) return amount;
-        if (session(player).invulnerableTicks > 0 && source.getEntity() != null) return 0;
+        Session s = session(player);
+        boolean attack = source.getEntity() != null;
+        if (s.invulnerableTicks > 0 && attack) return 0;
+        boolean explosion = source.is(DamageTypeTags.IS_EXPLOSION);
+        if (fruit(player) == Fruit.MOCHI) {
+            // le mochi mouille perd sa souplesse
+            if (attack && !explosion && !player.isInWaterOrRain() && (s.mochiBodyTicks > 0 || roll < MOCHI_DODGE_CHANCE)) return 0;
+            return amount;
+        }
         if (isSlashing(source)) return 0;
         if (isBlunt(source)) return amount * BLUNT_MULTIPLIER;
-        if (source.getEntity() != null && roll < DODGE_CHANCE) return 0;
+        if (attack && roll < DODGE_CHANCE) return 0;
         return amount;
     }
 
     private static void onDamage(LivingIncomingDamageEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !player.getData(OnePieceMod.BARA)) return;
+        if (!(event.getEntity() instanceof ServerPlayer player) || !hasFruit(player)) return;
         float result = adjustDamage(player, event.getSource(), event.getAmount(), player.getRandom().nextFloat());
         if (result <= 0) {
             event.setCanceled(true);
@@ -144,7 +157,7 @@ public final class Powers {
     }
 
     private static void onFall(LivingFallEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && player.getData(OnePieceMod.BARA) && !disabled(player)) {
+        if (event.getEntity() instanceof ServerPlayer player && hasFruit(player) && !disabled(player)) {
             event.setDamageMultiplier(event.getDamageMultiplier() * 0.2F);
         }
     }
@@ -168,6 +181,7 @@ public final class Powers {
         if (!(player instanceof ServerPlayer server)) return;
         Session s = session(server);
         if (s.invulnerableTicks > 0) s.invulnerableTicks--;
+        if (s.mochiBodyTicks > 0) s.mochiBodyTicks--;
         if (off) {
             if (server.tickCount % 10 == 0) {
                 server.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 0, false, false, true));
@@ -268,7 +282,7 @@ public final class Powers {
 
     private static int flags(ServerPlayer player) {
         Session s = session(player);
-        return (player.getData(OnePieceMod.BARA) ? ClientState.FRUIT : 0) | (s.car ? ClientState.CAR : 0) | (s.floating ? ClientState.FLOAT : 0);
+        return fruit(player).ordinal() | (s.car ? ClientState.CAR : 0) | (s.floating ? ClientState.FLOAT : 0);
     }
 
     public static void sync(ServerPlayer player) {
@@ -308,14 +322,18 @@ public final class Powers {
     // ---------------------------------------------------------------- commande /fruit
 
     private static void onCommands(RegisterCommandsEvent event) {
+        var give = Commands.literal("donner");
+        for (Fruit fruit : Fruit.values()) {
+            if (fruit != Fruit.NONE) give.then(Commands.literal(fruit.key).executes(context -> command(context, fruit)));
+        }
         event.getDispatcher().register(Commands.literal("fruit").requires(source -> source.hasPermission(2))
-                .then(Commands.literal("donner").executes(context -> command(context, true)))
-                .then(Commands.literal("retirer").executes(context -> command(context, false))));
+                .then(give)
+                .then(Commands.literal("retirer").executes(context -> command(context, Fruit.NONE))));
     }
 
-    private static int command(CommandContext<CommandSourceStack> context, boolean give) throws CommandSyntaxException {
-        setFruit(context.getSource().getPlayerOrException(), give);
-        context.getSource().sendSuccess(() -> Component.translatable(give ? "onepiecemod.fruit.given" : "onepiecemod.fruit.removed"), false);
+    private static int command(CommandContext<CommandSourceStack> context, Fruit fruit) throws CommandSyntaxException {
+        setFruit(context.getSource().getPlayerOrException(), fruit);
+        context.getSource().sendSuccess(() -> Component.translatable(fruit == Fruit.NONE ? "onepiecemod.fruit.removed" : "onepiecemod.fruit.given"), false);
         return 1;
     }
 
