@@ -24,6 +24,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
@@ -45,6 +46,7 @@ import java.util.UUID;
 public final class Powers {
     public static final float DODGE_CHANCE = 0.25F;
     public static final float MOCHI_DODGE_CHANCE = 0.4F;
+    public static final float ARROW_DEFLECT_CHANCE = 0.75F;
     public static final float BLUNT_MULTIPLIER = 1.5F;
     public static final double FLOAT_HEIGHT = 5.0;
 
@@ -52,7 +54,7 @@ public final class Powers {
     public static final class Session {
         public final long[] readyAt = new long[Move.values().length];
         public boolean car, floating;
-        public int floatTicks, invulnerableTicks, mochiBodyTicks;
+        public int floatTicks, invulnerableTicks, mochiBodyTicks, wingTicks, rottenTicks;
     }
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
@@ -82,6 +84,8 @@ public final class Powers {
     public static void setFruit(ServerPlayer player, Fruit fruit) {
         stopCar(player);
         stopFloat(player);
+        stopWing(player);
+        stopRotten(player);
         session(player).mochiBodyTicks = 0;
         player.setData(OnePieceMod.FRUIT, fruit.key);
         player.setData(OnePieceMod.BARA, false);
@@ -132,14 +136,26 @@ public final class Powers {
         boolean attack = source.getEntity() != null;
         if (s.invulnerableTicks > 0 && attack) return 0;
         boolean explosion = source.is(DamageTypeTags.IS_EXPLOSION);
-        if (fruit(player) == Fruit.MOCHI) {
-            // le mochi mouille perd sa souplesse
-            if (attack && !explosion && !player.isInWaterOrRain() && (s.mochiBodyTicks > 0 || roll < MOCHI_DODGE_CHANCE)) return 0;
-            return amount;
+        switch (fruit(player)) {
+            case MOCHI -> {
+                // le mochi mouille perd sa souplesse
+                if (attack && !explosion && !player.isInWaterOrRain() && (s.mochiBodyTicks > 0 || roll < MOCHI_DODGE_CHANCE)) return 0;
+            }
+            case BARA -> {
+                if (isSlashing(source)) return 0;
+                if (isBlunt(source)) return amount * BLUNT_MULTIPLIER;
+                if (attack && roll < DODGE_CHANCE) return 0;
+            }
+            case JIKI -> {
+                Entity direct = source.getDirectEntity();
+                // les fleches et tridents sont devies, les armes en metal freinees
+                if (direct instanceof AbstractArrow && roll < ARROW_DEFLECT_CHANCE) return 0;
+                if (direct == source.getEntity() && direct instanceof LivingEntity attacker && Magnet.isMetal(attacker.getMainHandItem())) {
+                    return amount * 0.7F;
+                }
+            }
+            default -> {}
         }
-        if (isSlashing(source)) return 0;
-        if (isBlunt(source)) return amount * BLUNT_MULTIPLIER;
-        if (attack && roll < DODGE_CHANCE) return 0;
         return amount;
     }
 
@@ -202,6 +218,8 @@ public final class Powers {
             }
             stopCar(server);
             stopFloat(server);
+            stopWing(server);
+            stopRotten(server);
         }
         if (s.floating) {
             if (++s.floatTicks == 4) {
@@ -210,6 +228,22 @@ public final class Powers {
             }
             limitHeight(server);
         }
+        if (s.wingTicks > 0) {
+            if (s.wingTicks == WING_DURATION - 3) {
+                server.getAbilities().flying = true;
+                server.onUpdateAbilities();
+            }
+            if (--s.wingTicks == 0) {
+                s.wingTicks = 1;
+                stopWing(server);
+                server.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 100, 0, false, false, true));
+            }
+        }
+        if (s.rottenTicks > 0 && --s.rottenTicks == 0) {
+            s.rottenTicks = 1;
+            stopRotten(server);
+        }
+        if (!off && server.tickCount % 3 == 0 && fruit(server) == Fruit.JIKI) Magnet.collect(server);
     }
 
     /** Distance entre les pieds du joueur et le sol (16 au maximum). */
@@ -291,11 +325,66 @@ public final class Powers {
         if (attribute != null) attribute.removeModifier(id);
     }
 
+    // ---------------------------------------------------------------- ailes de bras et Punk Rotten
+
+    public static final int WING_DURATION = 200, ROTTEN_DURATION = 400;
+    private static final net.minecraft.resources.ResourceLocation WING_FLIGHT = OnePieceMod.id("wing_flight");
+    private static final net.minecraft.resources.ResourceLocation ROTTEN_DAMAGE = OnePieceMod.id("rotten_damage");
+    private static final net.minecraft.resources.ResourceLocation ROTTEN_ARMOR = OnePieceMod.id("rotten_armor");
+    private static final net.minecraft.resources.ResourceLocation ROTTEN_WEIGHT = OnePieceMod.id("rotten_weight");
+
+    public static void toggleWing(ServerPlayer player) {
+        if (session(player).wingTicks > 0) {
+            stopWing(player);
+            return;
+        }
+        session(player).wingTicks = WING_DURATION;
+        modifier(player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT), new AttributeModifier(WING_FLIGHT, 1, AttributeModifier.Operation.ADD_VALUE));
+        player.setDeltaMovement(player.getDeltaMovement().add(0, 0.7, 0));
+        player.hurtMarked = true;
+        sync(player);
+    }
+
+    public static void stopWing(ServerPlayer player) {
+        Session s = session(player);
+        if (s.wingTicks <= 0) return;
+        s.wingTicks = 0;
+        remove(player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT), WING_FLIGHT);
+        if (!player.isCreative() && !player.isSpectator()) {
+            player.getAbilities().flying = false;
+            player.onUpdateAbilities();
+        }
+        sync(player);
+    }
+
+    public static void toggleRotten(ServerPlayer player) {
+        if (session(player).rottenTicks > 0) {
+            stopRotten(player);
+            return;
+        }
+        session(player).rottenTicks = ROTTEN_DURATION;
+        modifier(player.getAttribute(Attributes.ATTACK_DAMAGE), new AttributeModifier(ROTTEN_DAMAGE, 8, AttributeModifier.Operation.ADD_VALUE));
+        modifier(player.getAttribute(Attributes.ARMOR), new AttributeModifier(ROTTEN_ARMOR, 12, AttributeModifier.Operation.ADD_VALUE));
+        modifier(player.getAttribute(Attributes.KNOCKBACK_RESISTANCE), new AttributeModifier(ROTTEN_WEIGHT, 1, AttributeModifier.Operation.ADD_VALUE));
+        sync(player);
+    }
+
+    public static void stopRotten(ServerPlayer player) {
+        Session s = session(player);
+        if (s.rottenTicks <= 0) return;
+        s.rottenTicks = 0;
+        remove(player.getAttribute(Attributes.ATTACK_DAMAGE), ROTTEN_DAMAGE);
+        remove(player.getAttribute(Attributes.ARMOR), ROTTEN_ARMOR);
+        remove(player.getAttribute(Attributes.KNOCKBACK_RESISTANCE), ROTTEN_WEIGHT);
+        sync(player);
+    }
+
     // ---------------------------------------------------------------- synchronisation
 
     private static int flags(ServerPlayer player) {
         Session s = session(player);
-        return fruit(player).ordinal() | (s.car ? ClientState.CAR : 0) | (s.floating ? ClientState.FLOAT : 0);
+        return fruit(player).ordinal() | (s.car ? ClientState.CAR : 0) | (s.floating ? ClientState.FLOAT : 0)
+                | (s.wingTicks > 0 ? ClientState.WING : 0) | (s.rottenTicks > 0 ? ClientState.ROTTEN : 0);
     }
 
     public static void sync(ServerPlayer player) {
@@ -311,6 +400,8 @@ public final class Powers {
         if (event.getEntity() instanceof ServerPlayer player) {
             stopCar(player);
             stopFloat(player);
+            stopWing(player);
+            stopRotten(player);
             SESSIONS.remove(player.getUUID());
         }
     }

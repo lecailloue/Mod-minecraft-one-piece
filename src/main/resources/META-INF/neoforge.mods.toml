@@ -4,11 +4,11 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="onepiecemod"
-version="0.2.1"
+version="0.3.0"
 displayName="Mod One Piece"
 authors="lecailloue"
 description='''
-Mod de fan, non officiel. Fruits du demon : Bara Bara no Mi et Mochi Mochi no Mi.
+Mod de fan, non officiel. Fruits du demon : Bara Bara, Mochi Mochi, Hana Hana et Jiki Jiki no Mi.
 '''
 
 [[dependencies.onepiecemod]]

@@ -62,25 +62,68 @@ public final class BodyRender {
         if (floating || away.contains(PartEntity.Limb.LEFT_LEG)) model.leftLeg.visible = model.leftPants.visible = false;
     }
 
-    /** En flottaison, les pieds restent au sol sous le joueur. */
     private static void after(RenderLivingEvent.Post<?, ?> event) {
-        if (!(event.getEntity() instanceof AbstractClientPlayer player) || !ClientState.has(player.getId(), ClientState.FLOAT)) return;
-        EnumSet<PartEntity.Limb> away = away(player);
-        double height = Powers.heightAboveGround(player);
+        if (!(event.getEntity() instanceof AbstractClientPlayer player) || player.isInvisible()) return;
         PoseStack pose = event.getPoseStack();
-        PlayerSkin skin = Limbs.skin(player);
         float yaw = Mth.rotLerp(event.getPartialTick(), player.yBodyRotO, player.yBodyRot);
         pose.pushPose();
-        pose.translate(0, -height + 0.375, 0);
+        // dans ce repere, +z est derriere le joueur
         pose.mulPose(Axis.YP.rotationDegrees(180 - yaw));
+        if (ClientState.has(player.getId(), ClientState.FLOAT)) feet(player, pose, event.getMultiBufferSource(), event.getPackedLight());
+        if (ClientState.has(player.getId(), ClientState.WING)) wings(player, event.getPartialTick(), pose, event.getMultiBufferSource(), event.getPackedLight());
+        if (ClientState.has(player.getId(), ClientState.ROTTEN)) rotten(pose, event.getMultiBufferSource(), event.getPackedLight());
+        pose.popPose();
+    }
+
+    /** En flottaison, les pieds restent au sol sous le joueur. */
+    private static void feet(AbstractClientPlayer player, PoseStack pose, MultiBufferSource buffers, int light) {
+        EnumSet<PartEntity.Limb> away = away(player);
+        double height = Powers.heightAboveGround(player);
+        PlayerSkin skin = Limbs.skin(player);
+        pose.pushPose();
+        pose.translate(0, -height + 0.375, 0);
         for (PartEntity.Limb leg : new PartEntity.Limb[]{PartEntity.Limb.RIGHT_LEG, PartEntity.Limb.LEFT_LEG}) {
             if (away.contains(leg)) continue;
             pose.pushPose();
             pose.translate(leg == PartEntity.Limb.RIGHT_LEG ? 0.125 : -0.125, 0, 0);
-            Limbs.draw(leg, skin, pose, event.getMultiBufferSource(), event.getPackedLight());
+            Limbs.draw(leg, skin, pose, buffers, light);
             pose.popPose();
         }
         pose.popPose();
+    }
+
+    /** Cien Fleur Wing : deux ailes faites de bras, qui battent. */
+    private static void wings(AbstractClientPlayer player, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        PlayerSkin skin = Limbs.skin(player);
+        float flap = Mth.sin((player.tickCount + partialTick) * 0.35F) * 18;
+        for (int side = -1; side <= 1; side += 2) {
+            for (int row = 0; row < 3; row++) {
+                for (int i = 0; i <= row + 2; i++) {
+                    pose.pushPose();
+                    pose.translate(side * 0.2, 1.3, 0.22 + row * 0.04);
+                    pose.mulPose(Axis.ZP.rotationDegrees(side * (55 + i * 24 + row * 6 + flap)));
+                    pose.translate(0, -0.45 - row * 0.5, 0);
+                    Limbs.draw(PartEntity.Limb.RIGHT_ARM, skin, pose, buffers, light);
+                    pose.popPose();
+                }
+            }
+        }
+    }
+
+    /** Punk Rotten : une armure de ferraille avec des cornes et un bras enorme. */
+    private static void rotten(PoseStack pose, MultiBufferSource buffers, int light) {
+        Boxes.draw(pose, buffers, light, Boxes.dark(), 0, 1.15F, -0.02F, 0.62F, 0.6F, 0.4F);
+        Boxes.draw(pose, buffers, light, Boxes.scrap(), 0, 1.15F, -0.24F, 0.3F, 0.3F, 0.08F);
+        for (int side = -1; side <= 1; side += 2) {
+            Boxes.draw(pose, buffers, light, Boxes.scrap(), side * 0.5F, 1.55F, 0, 0.45F, 0.35F, 0.5F);
+            Boxes.draw(pose, buffers, light, Boxes.dark(), side * 0.55F, 1.85F, 0, 0.12F, 0.35F, 0.12F);
+            Boxes.draw(pose, buffers, light, Boxes.dark(), side * 0.32F, 2.05F, 0, 0.14F, 0.4F, 0.14F);
+            Boxes.draw(pose, buffers, light, Boxes.scrap(), side * 0.16F, 0.25F, 0, 0.34F, 0.5F, 0.38F);
+        }
+        // bras droit (x positif dans ce repere) demesure
+        Boxes.draw(pose, buffers, light, Boxes.dark(), 0.62F, 1.1F, 0, 0.36F, 0.7F, 0.36F);
+        Boxes.draw(pose, buffers, light, Boxes.scrap(), 0.72F, 0.6F, -0.05F, 0.55F, 0.55F, 0.55F);
+        Boxes.draw(pose, buffers, light, Boxes.dark(), -0.55F, 1.05F, 0, 0.3F, 0.6F, 0.3F);
     }
 
     /** Bara Bara Car : torse couche, tete devant, bras et jambes en guise de roues. */

@@ -174,7 +174,17 @@ public final class ClientTest {
         }));
     }
 
+    private static void fruit(String name, int ticks, Fruit fruit, Move move, float turn, double... targets) {
+        SCENES.add(new Scene(name, ticks, CameraType.THIRD_PERSON_BACK, turn, p -> {
+            Powers.setFruit(p, fruit);
+            for (int i = 0; i < targets.length; i += 2) mob(p, targets[i], targets[i + 1]);
+            // le temps que le client voie les cibles
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, move)));
+        }));
+    }
+
     private static void scenes() {
+        scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
         slash("20_epee", net.minecraft.world.item.Items.IRON_SWORD, -1);
         slash("21_taille", net.minecraft.world.item.Items.IRON_SWORD, ClientState.CUT_WAIST);
         slash("22_tete", net.minecraft.world.item.Items.IRON_SWORD, ClientState.CUT_NECK);
@@ -188,6 +198,19 @@ public final class ClientTest {
         mochi("15_nagare", 11, Move.NAGARE, 0.5, 11.5, 2.5, 11.5);
         mochi("16_donuts", 18, Move.DONUTS, 0.5, 12.5);
         mochi("17_zangiri", 7, Move.ZANGIRI, 0.5, 9.5);
+        scene("30_fruit_robin", 30, CameraType.FIRST_PERSON, p -> p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.HANA_FRUIT.get())));
+        fruit("31_dos", 14, Fruit.HANA, Move.DOS, 25, 0.5, 6.5);
+        fruit("32_clutch", 18, Fruit.HANA, Move.CLUTCH, 25, 0.5, 6.5);
+        fruit("33_cien", 16, Fruit.HANA, Move.CIEN, 0, 0.5, 6.5);
+        fruit("34_gigante", 14, Fruit.HANA, Move.GIGANTE, 40, 0.5, 9.5);
+        fruit("35_ailes", 25, Fruit.HANA, Move.WING, 0);
+        scene("40_fruit_kidd", 30, CameraType.FIRST_PERSON, p -> p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.JIKI_FRUIT.get())));
+        fruit("41_repel", 6, Fruit.JIKI, Move.REPEL, 0, 2.5, 3.5, -2.5, 3.5);
+        fruit("42_pistols", 10, Fruit.JIKI, Move.PISTOLS, 40, 0.5, 14.5);
+        fruit("43_gibson", 14, Fruit.JIKI, Move.GIBSON, 55, 0.5, 6.5);
+        fruit("44_corna", 9, Fruit.JIKI, Move.CORNA, 40, 0.5, 14.5);
+        fruit("45_rotten", 20, Fruit.JIKI, Move.ROTTEN, 0);
+        fruit("46_damned", 36, Fruit.JIKI, Move.DAMNED, 45, 0.5, 14.5);
         scene("01_fruit", 30, CameraType.FIRST_PERSON, p -> p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.BARA_FRUIT.get())));
         scene("02_menu", 20, CameraType.FIRST_PERSON, p -> { });
         scene("03_ho", 6, CameraType.THIRD_PERSON_BACK, p -> {

@@ -6,6 +6,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -31,6 +33,15 @@ public final class Moves {
         if (now < session.readyAt[move.ordinal()]) return false;
 
         ServerLevel level = player.serverLevel();
+        // les bras de Robin ne poussent que sur une cible en vue
+        LivingEntity target = null;
+        if (move == Move.DOS || move == Move.CLUTCH || move == Move.SLAP || move == Move.GIGANTE) {
+            target = aimedTarget(player, 24);
+            if (target == null) {
+                player.displayClientMessage(Component.translatable("onepiecemod.no_target"), true);
+                return false;
+            }
+        }
         switch (move) {
             case HO -> PartEntity.spawn(player, PartEntity.Kind.PUNCH, PartEntity.Limb.RIGHT_ARM);
             case CRAWL -> PartEntity.spawn(player, PartEntity.Kind.CRAWL, PartEntity.Limb.LEFT_ARM);
@@ -50,6 +61,25 @@ public final class Moves {
             case CAR -> Powers.toggleCar(player);
             case FLOAT -> Powers.toggleFloat(player);
             case DODGE -> dodge(player);
+            case DOS -> HanaEntity.onTarget(player, HanaEntity.Kind.GRAB, target);
+            case CLUTCH -> HanaEntity.onTarget(player, HanaEntity.Kind.CLUTCH, target);
+            case SLAP -> HanaEntity.onTarget(player, HanaEntity.Kind.SLAP, target);
+            case CIEN -> HanaEntity.field(player);
+            case GIGANTE -> HanaEntity.giant(player, target);
+            case WING -> Powers.toggleWing(player);
+            case OJOS -> {
+                // des yeux eclosent partout : tous les etres vivants proches sont reperes
+                for (LivingEntity seen : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(32))) {
+                    if (seen != player) seen.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200, 0, false, false), player);
+                }
+            }
+            case REPEL -> Magnet.repel(player);
+            case ATTRACT -> Magnet.attract(player);
+            case PISTOLS -> JikiEntity.pistols(player);
+            case GIBSON -> JikiEntity.gibson(player);
+            case CORNA -> JikiEntity.bull(player);
+            case ROTTEN -> Powers.toggleRotten(player);
+            case DAMNED -> JikiEntity.beam(player);
             case TSUKI -> MochiEntity.tsuki(player);
             case YAKI -> MochiEntity.yaki(player);
             case KAKU -> MochiEntity.kaku(player);

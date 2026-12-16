@@ -89,6 +89,51 @@ def mochi_textures():
     save(img, "item/mochi_mochi_fruit")
 
 
+def round_fruit(name, rim, base, accent, swirls, extra=()):
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    cx, cy = 7.5, 9.0
+    for y in range(16):
+        for x in range(16):
+            d = math.hypot(x - cx, (y - cy) * 1.05)
+            if d > 6.3:
+                continue
+            if d > 5.3:
+                color = rim
+            else:
+                color = accent if math.sin(math.atan2(y - cy, x - cx) * swirls + d * 1.6) > 0.5 else base
+                if math.hypot(x - 5, y - 6.5) < 1.6:
+                    color = tuple(min(255, c + 45) for c in color)
+            img.putpixel((x, y), color + (255,))
+    for x, y, c in [(7, 2, (92, 62, 30)), (8, 1, (92, 62, 30)), (8, 2, (92, 62, 30)),
+                    (9, 1, (74, 150, 62)), (10, 1, (74, 150, 62)), (10, 0, (108, 184, 84)), (11, 0, (108, 184, 84))] + list(extra):
+        img.putpixel((x, y), c + (255,))
+    save(img, "item/" + name)
+
+
+def new_textures():
+    round_fruit("hana_hana_fruit", (120, 40, 104), (232, 120, 176), (255, 200, 224), 5,
+                [(2, 3, (255, 176, 208)), (3, 2, (255, 214, 232)), (13, 4, (255, 176, 208))])
+    round_fruit("jiki_jiki_fruit", (48, 20, 24), (132, 36, 44), (168, 172, 184), 2,
+                [(1, 6, (184, 190, 204)), (14, 11, (184, 190, 204))])
+    rng = random.Random(5)
+    for name, base, rivet in (("block/scrap_block", (158, 164, 174), (216, 222, 232)),
+                              ("block/scrap_dark_block", (74, 70, 78), (150, 112, 84))):
+        img = Image.new("RGBA", (16, 16))
+        for y in range(16):
+            for x in range(16):
+                v = rng.randint(-14, 14) - (26 if x in (0, 15) or y in (0, 15) or y == 8 else 0)
+                img.putpixel((x, y), tuple(max(0, min(255, c + v)) for c in base) + (255,))
+        for x, y in ((2, 2), (13, 2), (2, 13), (13, 13), (7, 6), (9, 11)):
+            img.putpixel((x, y), rivet + (255,))
+        save(img, name)
+    img = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            edge = min(x, y, 15 - x, 15 - y)
+            img.putpixel((x, y), (255, 244, 255, 255) if edge > 4 else (214, 120, 255, 255) if edge > 1 else (150, 56, 220, 255))
+    save(img, "block/magnet_beam_block")
+
+
 def kairoseki_texture():
     rng = random.Random(7)
     img = Image.new("RGBA", (16, 16))
@@ -120,6 +165,34 @@ LANG = {
     "onepiecemod.fruit.tooltip.mochi": ("Fruit de Katakuri (Paramecia spécial)", "Katakuri's fruit (special Paramecia)"),
     "onepiecemod.fruit.eaten.bara": ("Vous avez mangé le Bara Bara no Mi ! Vous ne savez plus nager.", "You ate the Bara Bara no Mi! You can no longer swim."),
     "onepiecemod.fruit.eaten.mochi": ("Vous avez mangé le Mochi Mochi no Mi ! Vous ne savez plus nager.", "You ate the Mochi Mochi no Mi! You can no longer swim."),
+    "onepiecemod.move.dos": ("Dos Fleur (saisie)", "Dos Fleur (grab)"),
+    "onepiecemod.move.clutch": ("Seis Fleur : Clutch", "Seis Fleur: Clutch"),
+    "onepiecemod.move.slap": ("Cien Fleur : Slap (gifles)", "Cien Fleur: Slap"),
+    "onepiecemod.move.cien": ("Cien Fleur (champ de bras)", "Cien Fleur (field of arms)"),
+    "onepiecemod.move.gigante": ("Gigantesco Mano (bras géant)", "Gigantesco Mano (giant arm)"),
+    "onepiecemod.move.wing": ("Cien Fleur : Wing (voler)", "Cien Fleur: Wing (fly)"),
+    "onepiecemod.move.ojos": ("Ojos Fleur (repérage)", "Ojos Fleur (spotting)"),
+    "onepiecemod.move.repel": ("Repel (onde qui repousse)", "Repel"),
+    "onepiecemod.move.attract": ("Attract (attirer le métal)", "Attract (pull metal)"),
+    "onepiecemod.move.pistols": ("Punk Pistols (salve)", "Punk Pistols (salvo)"),
+    "onepiecemod.move.gibson": ("Punk Gibson (bras géant)", "Punk Gibson (giant arm)"),
+    "onepiecemod.move.corna": ("Punk Corna Dio (taureau)", "Punk Corna Dio (bull)"),
+    "onepiecemod.move.rotten": ("Punk Rotten (armure)", "Punk Rotten (armor)"),
+    "onepiecemod.move.damned": ("Damned Punk (canon)", "Damned Punk (railgun)"),
+    "item.onepiecemod.hana_hana_fruit": ("Hana Hana no Mi", "Hana Hana no Mi"),
+    "item.onepiecemod.jiki_jiki_fruit": ("Jiki Jiki no Mi", "Jiki Jiki no Mi"),
+    "block.onepiecemod.scrap_block": ("Ferraille", "Scrap"),
+    "block.onepiecemod.scrap_dark_block": ("Ferraille sombre", "Dark Scrap"),
+    "block.onepiecemod.magnet_beam_block": ("Rayon magnétique", "Magnetic Beam"),
+    "entity.onepiecemod.hana": ("Bras éclos", "Sprouted Arm"),
+    "entity.onepiecemod.jiki": ("Ferraille", "Scrap"),
+    "onepiecemod.no_target": ("Aucune cible en vue", "No target in sight"),
+    "onepiecemod.fruit.tooltip.hana": ("Fruit de Nico Robin (Paramecia)", "Nico Robin's fruit (Paramecia)"),
+    "onepiecemod.fruit.tooltip.jiki": ("Fruit d'Eustass Kidd (Paramecia)", "Eustass Kid's fruit (Paramecia)"),
+    "onepiecemod.fruit.eaten.hana": ("Vous avez mangé le Hana Hana no Mi ! Vous ne savez plus nager.", "You ate the Hana Hana no Mi! You can no longer swim."),
+    "onepiecemod.fruit.eaten.jiki": ("Vous avez mangé le Jiki Jiki no Mi ! Vous ne savez plus nager.", "You ate the Jiki Jiki no Mi! You can no longer swim."),
+    "onepiecemod.menu.title.hana": ("Techniques du Hana Hana no Mi", "Hana Hana no Mi techniques"),
+    "onepiecemod.menu.title.jiki": ("Techniques du Jiki Jiki no Mi", "Jiki Jiki no Mi techniques"),
     "onepiecemod.fruit.already": ("Vous avez déjà un fruit du démon.", "You already have a Devil Fruit."),
     "onepiecemod.fruit.given": ("Pouvoir donné.", "Power granted."),
     "onepiecemod.fruit.removed": ("Pouvoir retiré.", "Power removed."),
@@ -154,6 +227,7 @@ def main():
     fruit_texture()
     kairoseki_texture()
     mochi_textures()
+    new_textures()
     for index, name in enumerate(("fr_fr", "en_us")):
         write(ASSETS / f"lang/{name}.json", {key: value[index] for key, value in LANG.items()})
     write(ASSETS / "models/item/bara_bara_fruit.json",
@@ -169,6 +243,23 @@ def main():
         "pattern": ["SBS", "BGB", "SBS"],
         "key": {"S": {"item": "minecraft:sugar"}, "B": {"item": "minecraft:slime_ball"}, "G": {"item": "minecraft:golden_apple"}},
         "result": {"id": f"{NS}:mochi_mochi_fruit", "count": 1}})
+    for fruit in ("hana_hana_fruit", "jiki_jiki_fruit"):
+        write(ASSETS / f"models/item/{fruit}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/{fruit}"}})
+    for block in ("scrap_block", "scrap_dark_block", "magnet_beam_block"):
+        write(ASSETS / f"models/block/{block}.json", {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/{block}"}})
+        write(ASSETS / f"blockstates/{block}.json", {"variants": {"": {"model": f"{NS}:block/{block}"}}})
+    write(DATA / NS / "recipe/hana_hana_fruit.json", {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "pattern": ["PFP", "FGF", "PFP"],
+        "key": {"P": {"item": "minecraft:pink_dye"}, "F": {"tag": "minecraft:small_flowers"}, "G": {"item": "minecraft:golden_apple"}},
+        "result": {"id": f"{NS}:hana_hana_fruit", "count": 1}})
+    write(DATA / NS / "recipe/jiki_jiki_fruit.json", {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "pattern": ["IRI", "RGR", "IRI"],
+        "key": {"I": {"item": "minecraft:iron_ingot"}, "R": {"item": "minecraft:redstone"}, "G": {"item": "minecraft:golden_apple"}},
+        "result": {"id": f"{NS}:jiki_jiki_fruit", "count": 1}})
     write(ASSETS / "models/block/kairoseki_block.json",
           {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/kairoseki_block"}})
     write(ASSETS / "models/item/kairoseki_block.json", {"parent": f"{NS}:block/kairoseki_block"})

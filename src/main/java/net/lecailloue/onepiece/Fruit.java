@@ -4,7 +4,9 @@ package net.lecailloue.onepiece;
 public enum Fruit {
     NONE(""),
     BARA("bara"),
-    MOCHI("mochi");
+    MOCHI("mochi"),
+    HANA("hana"),
+    JIKI("jiki");
 
     public final String key;
 

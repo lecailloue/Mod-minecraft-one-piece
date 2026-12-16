@@ -59,6 +59,38 @@ Dans l'eau profonde ou près du granit marin, les pouvoirs sont bloqués et le j
 
 On ne peut avoir qu'un seul fruit : `/fruit retirer` pour en changer.
 
+## Hana Hana no Mi (le fruit de Nico Robin)
+
+`/fruit donner hana`, ou à l'établi : pomme dorée au centre, 4 teintures roses dans les coins, 4 petites fleurs sur les côtés.
+
+| Technique | Effet | Recharge |
+|---|---|---|
+| Dos Fleur | Deux bras saisissent la cible 4 s | 4 s |
+| Seis Fleur : Clutch | Six bras, gros dégâts | 10 s |
+| Cien Fleur : Slap | Rafale de gifles | 5 s |
+| Cien Fleur | Champ de bras qui touche tout à 8 blocs | 12 s |
+| Gigantesco Mano | Bras géant qui s'abat | 15 s |
+| Cien Fleur : Wing | Ailes de bras, vol pendant 10 s | 15 s |
+| Ojos Fleur | Fait briller les êtres vivants à 32 blocs | 10 s |
+
+Les techniques qui saisissent demandent de viser une cible.
+
+## Jiki Jiki no Mi (le fruit d'Eustass Kidd)
+
+`/fruit donner jiki`, ou à l'établi : pomme dorée au centre, 4 lingots de fer dans les coins, 4 redstones sur les côtés.
+
+| Technique | Effet | Recharge |
+|---|---|---|
+| Repel | Onde qui repousse ennemis et projectiles | 5 s |
+| Attract | Attire les ennemis qui portent du métal, arrache leurs armes | 5 s |
+| Punk Pistols | Salve de ferraille | 4 s |
+| Punk Gibson | Bras géant de métal | 8 s |
+| Punk Corna Dio | Taureau de métal qui charge | 10 s |
+| Punk Rotten | Armure de ferraille pendant 20 s | 30 s |
+| Damned Punk | Canon : 1,5 s de charge, très puissant | 25 s |
+
+**Passifs** : objets en métal attirés, 75 % des flèches déviées, armes en métal 30 % moins efficaces.
+
 ## Granit marin
 
 **Recette** : 4 éclats de prismarine dans les coins, 4 lingots de fer sur les côtés, de la pierre au centre.

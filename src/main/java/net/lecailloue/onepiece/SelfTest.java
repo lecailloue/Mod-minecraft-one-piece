@@ -92,6 +92,8 @@ public final class SelfTest {
         java.util.Arrays.fill(session.readyAt, 0);
         session.invulnerableTicks = 0;
         session.mochiBodyTicks = 0;
+        Powers.stopWing(player);
+        Powers.stopRotten(player);
     }
 
     private static Mob mob(EntityType<? extends Mob> type, double x, double z) {
@@ -106,6 +108,48 @@ public final class SelfTest {
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
     private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { STEPS.add(new Step(name, wait, setup, check)); }
+
+    private static void with(Fruit fruit, String name, int delay, Runnable setup, BooleanSupplier check) {
+        step(name, delay, () -> {
+            Powers.setFruit(player, fruit);
+            setup.run();
+        }, check);
+    }
+
+    private static void robinAndKidd() {
+        with(Fruit.HANA, "Sans cible : refuse", 2, () -> {}, () -> !Moves.use(player, Move.DOS));
+        with(Fruit.HANA, "Dos Fleur", 20, () -> { a = mob(EntityType.HUSK, 0.5, 6.5); cast(Move.DOS); },
+                () -> hurt(a) && a.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN));
+        with(Fruit.HANA, "Seis Fleur Clutch", 45, () -> { a = mob(EntityType.HUSK, 0.5, 6.5); cast(Move.CLUTCH); }, () -> a.getHealth() <= 8);
+        with(Fruit.HANA, "Cien Fleur Slap", 45, () -> { a = mob(EntityType.HUSK, 0.5, 6.5); cast(Move.SLAP); }, () -> a.getHealth() <= 12);
+        with(Fruit.HANA, "Cien Fleur", 30, () -> {
+            a = mob(EntityType.HUSK, 0.5, 4.5);
+            b = mob(EntityType.HUSK, 0.5, -3.5);
+            cast(Move.CIEN);
+        }, () -> hurt(a) && hurt(b));
+        with(Fruit.HANA, "Gigantesco Mano", 40, () -> { a = mob(EntityType.HUSK, 0.5, 8.5); cast(Move.GIGANTE); }, () -> !a.isAlive() || hurt(a));
+        with(Fruit.HANA, "Ailes", 2, () -> cast(Move.WING), () -> Powers.session(player).wingTicks > 0);
+        with(Fruit.HANA, "Ojos Fleur", 3, () -> { a = mob(EntityType.HUSK, 0.5, 20.5); cast(Move.OJOS); },
+                () -> a.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING));
+        with(Fruit.JIKI, "Repel", 5, () -> { a = mob(EntityType.HUSK, 0.5, 3.5); cast(Move.REPEL); }, () -> hurt(a));
+        with(Fruit.JIKI, "Attract arrache l'arme", 5, () -> {
+            a = mob(EntityType.HUSK, 0.5, 8.5);
+            a.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+            cast(Move.ATTRACT);
+        }, () -> a.getMainHandItem().isEmpty());
+        with(Fruit.JIKI, "Punk Pistols", 45, () -> { a = mob(EntityType.HUSK, 0.5, 7.5); cast(Move.PISTOLS); }, () -> a.getHealth() <= 12);
+        with(Fruit.JIKI, "Punk Gibson", 30, () -> { a = mob(EntityType.HUSK, 0.5, 5.5); cast(Move.GIBSON); }, () -> hurt(a));
+        with(Fruit.JIKI, "Punk Corna Dio", 35, () -> { a = mob(EntityType.HUSK, 0.5, 9.5); cast(Move.CORNA); }, () -> hurt(a));
+        with(Fruit.JIKI, "Punk Rotten", 2, () -> cast(Move.ROTTEN),
+                () -> player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR) >= 12);
+        with(Fruit.JIKI, "Damned Punk", 50, () -> { a = mob(EntityType.HUSK, 0.5, 12.5); cast(Move.DAMNED); }, () -> !a.isAlive());
+        with(Fruit.JIKI, "Armes en metal freinees", 2, () -> {
+            a = mob(EntityType.HUSK, 0.5, 1.5);
+            a.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+        }, () -> Math.abs(Powers.adjustDamage(player, level.damageSources().mobAttack(a), 10, 0.9F) - 7) < 0.01);
+        step("Recettes Robin et Kidd", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("hana_hana_fruit")).isPresent()
+                && level.getRecipeManager().byKey(OnePieceMod.id("jiki_jiki_fruit")).isPresent());
+    }
 
     private static void mochi(String name, int delay, Move move, Runnable targets, BooleanSupplier check) {
         step(name, delay, () -> {
@@ -190,6 +234,7 @@ public final class SelfTest {
         }, () -> hurt(a) && hurt(b) && a.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN));
         mochi("Muso Donuts", 70, Move.DONUTS, () -> a = mob(EntityType.HUSK, 0.5, 8.5), () -> hurt(a) || !a.isAlive());
         mochi("Zan Giri Mochi", 24, Move.ZANGIRI, () -> a = mob(EntityType.HUSK, 0.5, 2.5), () -> hurt(a));
+        robinAndKidd();
         step("Corps en mochi", 2, () -> {
             Powers.setFruit(player, Fruit.MOCHI);
             a = mob(EntityType.HUSK, 0.5, 1.5);

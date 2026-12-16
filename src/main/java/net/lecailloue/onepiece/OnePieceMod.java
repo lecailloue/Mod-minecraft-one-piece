@@ -54,6 +54,19 @@ public class OnePieceMod {
     public static final DeferredItem<Item> MOCHI_FRUIT = ITEMS.register("mochi_mochi_fruit",
             () -> new DevilFruitItem(Fruit.MOCHI, fruitProperties()));
 
+    public static final DeferredItem<Item> HANA_FRUIT = ITEMS.register("hana_hana_fruit",
+            () -> new DevilFruitItem(Fruit.HANA, fruitProperties()));
+    public static final DeferredItem<Item> JIKI_FRUIT = ITEMS.register("jiki_jiki_fruit",
+            () -> new DevilFruitItem(Fruit.JIKI, fruitProperties()));
+
+    /** Blocs sans objet, pour dessiner la ferraille et le tir de Kidd. */
+    public static final DeferredBlock<Block> SCRAP_BLOCK = BLOCKS.registerSimpleBlock("scrap_block",
+            BlockBehaviour.Properties.of().strength(2F).sound(SoundType.METAL));
+    public static final DeferredBlock<Block> SCRAP_DARK_BLOCK = BLOCKS.registerSimpleBlock("scrap_dark_block",
+            BlockBehaviour.Properties.of().strength(2F).sound(SoundType.METAL));
+    public static final DeferredBlock<Block> BEAM_BLOCK = BLOCKS.registerSimpleBlock("magnet_beam_block",
+            BlockBehaviour.Properties.of().strength(2F).sound(SoundType.METAL));
+
     private static Item.Properties fruitProperties() {
         return new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)
                 .food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.2F).alwaysEdible().build());
@@ -77,12 +90,22 @@ public class OnePieceMod {
             () -> EntityType.Builder.<MochiEntity>of(MochiEntity::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("mochi"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<HanaEntity>> HANA = ENTITIES.register("hana",
+            () -> EntityType.Builder.<HanaEntity>of(HanaEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("hana"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<JikiEntity>> JIKI = ENTITIES.register("jiki",
+            () -> EntityType.Builder.<JikiEntity>of(JikiEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("jiki"));
+
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.onepiecemod"))
             .icon(() -> new ItemStack(BARA_FRUIT.get()))
             .displayItems((params, out) -> {
                 out.accept(BARA_FRUIT.get());
                 out.accept(MOCHI_FRUIT.get());
+                out.accept(HANA_FRUIT.get());
+                out.accept(JIKI_FRUIT.get());
                 out.accept(KAIROSEKI_ITEM.get());
             })
             .build());

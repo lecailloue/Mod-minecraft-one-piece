@@ -1,0 +1,110 @@
+package net.lecailloue.onepiece;
+
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.HashSet;
+import java.util.Set;
+
+/** Base des creations de Robin et de Kidd : un lanceur, une forme, quelques valeurs envoyees au client. */
+public abstract class PowerEntity extends Entity {
+    private static final EntityDataAccessor<Integer> OWNER = SynchedEntityData.defineId(PowerEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(PowerEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> AUX = SynchedEntityData.defineId(PowerEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> VALUE = SynchedEntityData.defineId(PowerEntity.class, EntityDataSerializers.FLOAT);
+
+    protected Player owner;
+    protected Vec3 direction = new Vec3(0, 0, 1);
+    protected Vec3 origin = Vec3.ZERO;
+    protected int age;
+    protected final Set<Integer> hit = new HashSet<>();
+
+    protected PowerEntity(EntityType<?> type, Level level) {
+        super(type, level);
+        this.noPhysics = true;
+        this.noCulling = true;
+        this.setNoGravity(true);
+    }
+
+    protected void init(Player owner, int kind, Vec3 pos, Vec3 direction) {
+        this.owner = owner;
+        entityData.set(OWNER, owner.getId());
+        entityData.set(KIND, kind);
+        setPos(pos.x, pos.y, pos.z);
+        this.origin = pos;
+        this.direction = direction.normalize();
+        face(this.direction);
+    }
+
+    public int ownerId() { return entityData.get(OWNER); }
+
+    public int kindId() { return entityData.get(KIND); }
+
+    public int aux() { return entityData.get(AUX); }
+
+    public float value() { return entityData.get(VALUE); }
+
+    protected void setAux(int aux) { entityData.set(AUX, aux); }
+
+    protected void setValue(float value) { entityData.set(VALUE, value); }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(OWNER, -1).define(KIND, 0).define(AUX, 0).define(VALUE, 0F);
+    }
+
+    @Override protected void readAdditionalSaveData(CompoundTag tag) {}
+
+    @Override protected void addAdditionalSaveData(CompoundTag tag) {}
+
+    protected void face(Vec3 v) {
+        setYRot((float) (Mth.atan2(-v.x, v.z) * Mth.RAD_TO_DEG));
+        setXRot((float) (Mth.atan2(-v.y, v.horizontalDistance()) * Mth.RAD_TO_DEG));
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide) return;
+        if (owner == null || !owner.isAlive() || owner.isRemoved() || owner.level() != level() || Powers.disabled(owner) || tickCount > 200) {
+            discard();
+            return;
+        }
+        act();
+    }
+
+    /** Comportement, cote serveur. */
+    protected abstract void act();
+
+    protected void strike(LivingEntity target, float amount, double knockback) {
+        target.invulnerableTime = 0;
+        if (target.hurt(level().damageSources().mobProjectile(this, owner), amount) && knockback > 0) {
+            Vec3 away = target.position().subtract(owner.position()).normalize();
+            target.knockback(knockback, -away.x, -away.z);
+        }
+        if (level() instanceof ServerLevel server) {
+            server.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY() + target.getBbHeight() / 2, target.getZ(), 10, 0.3, 0.3, 0.3, 0.2);
+        }
+    }
+
+    protected void strikeBox(AABB box, float amount, double knockback) {
+        for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, box)) {
+            if (Moves.canHit(owner, target) && hit.add(target.getId())) strike(target, amount, knockback);
+        }
+    }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) { return distance < 64 * 64; }
+}

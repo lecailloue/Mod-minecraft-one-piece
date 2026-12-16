@@ -22,7 +22,23 @@ public enum Move {
     NAGARE(Fruit.MOCHI, "nagare", 200),
     DONUTS(Fruit.MOCHI, "donuts", 260),
     ZANGIRI(Fruit.MOCHI, "zangiri", 240),
-    BODY(Fruit.MOCHI, "body", 400);
+    BODY(Fruit.MOCHI, "body", 400),
+
+    DOS(Fruit.HANA, "dos", 80),
+    CLUTCH(Fruit.HANA, "clutch", 200),
+    SLAP(Fruit.HANA, "slap", 100),
+    CIEN(Fruit.HANA, "cien", 240),
+    GIGANTE(Fruit.HANA, "gigante", 300),
+    WING(Fruit.HANA, "wing", 300),
+    OJOS(Fruit.HANA, "ojos", 200),
+
+    REPEL(Fruit.JIKI, "repel", 100),
+    ATTRACT(Fruit.JIKI, "attract", 100),
+    PISTOLS(Fruit.JIKI, "pistols", 80),
+    GIBSON(Fruit.JIKI, "gibson", 160),
+    CORNA(Fruit.JIKI, "corna", 200),
+    ROTTEN(Fruit.JIKI, "rotten", 600),
+    DAMNED(Fruit.JIKI, "damned", 500);
 
     public final Fruit fruit;
     public final String key;
