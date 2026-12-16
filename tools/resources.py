@@ -167,7 +167,8 @@ def supa_textures():
     for y in range(64):
         row = rng.randint(-14, 14)
         for x in range(64):
-            v = row + rng.randint(-6, 6) + (60 if (x * 2 + y) % 23 < 2 else 0)
+            # les joints sombres separent la tete, le torse, les bras et les jambes
+            v = row + rng.randint(-6, 6) + (60 if (x * 2 + y) % 23 < 2 else 0) - (34 if x % 4 == 0 or y % 4 == 0 else 0)
             skin.putpixel((x, y), tuple(max(0, min(255, c + v)) for c in (122, 132, 150)) + (255,))
     save(skin, "entity/steel_skin")
 

@@ -16,6 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -29,6 +30,7 @@ public final class BodyRender {
         NeoForge.EVENT_BUS.addListener(BodyRender::before);
         NeoForge.EVENT_BUS.addListener(BodyRender::after);
         NeoForge.EVENT_BUS.addListener(BodyRender::hand);
+        NeoForge.EVENT_BUS.addListener(BodyRender::fov);
     }
 
     /** Morceaux actuellement detaches de ce joueur. */
@@ -68,6 +70,11 @@ public final class BodyRender {
         boolean floating = ClientState.has(player.getId(), ClientState.FLOAT);
         if (floating || away.contains(PartEntity.Limb.RIGHT_LEG)) model.rightLeg.visible = model.rightPants.visible = false;
         if (floating || away.contains(PartEntity.Limb.LEFT_LEG)) model.leftLeg.visible = model.leftPants.visible = false;
+    }
+
+    /** La lenteur du corps d'acier ne doit pas zoomer la camera. */
+    private static void fov(ComputeFovModifierEvent event) {
+        if (steelBody(event.getPlayer())) event.setNewFovModifier(1F);
     }
 
     private static boolean steelBody(Entity player) {
