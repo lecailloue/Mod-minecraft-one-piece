@@ -279,7 +279,7 @@ def meteor_textures():
         for x in range(128):
             v = wide[y][x] * 0.65 + thin[y][x] * 0.35
             level = int(255 * max(0.0, min(1.0, (v - 0.28) * 2.1)))
-            flame.putpixel((x, y), (level, level, level, 255))
+            flame.putpixel((x, y), (255, 255, 255, level))
     save(flame, "entity/meteor_flame")
 
 
