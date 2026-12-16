@@ -1,6 +1,8 @@
 package net.lecailloue.onepiece;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -12,24 +14,40 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.BlockEvent;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** La gravite de Fujitora (Zushi Zushi no Mi). Aucune technique ne casse de bloc. */
+/** La gravite de Fujitora (Zushi Zushi no Mi). Seules les meteorites touchent aux blocs. */
 public class ZushiEntity extends PowerEntity {
-    public enum Kind { CRUSH, TIGER, LIFT, METEOR, ROCK }
+    public enum Kind { CRUSH, TIGER, LIFT, METEOR, ROCK, GIANT }
 
     public static final double CRUSH_RADIUS = 4.5;
     public static final double LIFT_RADIUS = 8;
     public static final int METEOR_FALL = 30;
     public static final int ROCK_DURATION = 300;
+    /** Meteorite chargee : limite de blocs, un bloc tous les 2 ticks, lancement force apres 15 s. */
+    public static final int MAX_BLOCKS = 64;
+    private static final int ABSORB_EVERY = 2;
+    private static final int MAX_HOLD = 300;
 
     private final List<LivingEntity> lifted = new ArrayList<>();
     private Vec3 goal = Vec3.ZERO;
+    private int fall;
+
+    /** Cote de la meteorite chargee, selon le nombre de blocs avales. */
+    public static float size(float blocks) { return 1.5F + 3.5F * blocks / MAX_BLOCKS; }
+
+    /** Rayon du cratere de la meteorite chargee. */
+    public static float craterRadius(float blocks) { return 2F + 5F * blocks / MAX_BLOCKS; }
 
     public ZushiEntity(EntityType<? extends ZushiEntity> type, Level level) { super(type, level); }
 
@@ -56,6 +74,7 @@ public class ZushiEntity extends PowerEntity {
         Vec3 flat = Vec3.directionFromRotation(0, owner.getYRot());
         Vec3 pos = switch (kind) {
             case CRUSH -> aimPoint(owner);
+            case GIANT -> holdPosition(owner);
             case TIGER -> owner.position().add(flat).add(0, 1, 0);
             case METEOR -> {
                 gravity.goal = aimPoint(owner);
@@ -66,12 +85,14 @@ public class ZushiEntity extends PowerEntity {
         };
         gravity.init(owner, kind.ordinal(), pos, flat);
         owner.level().addFreshEntity(gravity);
+        if (kind == Kind.GIANT) Powers.session(owner).meteor = gravity;
         switch (kind) {
             case CRUSH -> gravity.sound(SoundEvents.BEACON_DEACTIVATE, 1.5F, 0.5F);
             case TIGER -> gravity.sound(SoundEvents.WARDEN_SONIC_BOOM, 0.8F, 1.3F);
             case LIFT -> gravity.sound(SoundEvents.BEACON_ACTIVATE, 1F, 0.6F);
             case METEOR -> gravity.sound(SoundEvents.LIGHTNING_BOLT_THUNDER, 1F, 0.6F);
             case ROCK -> gravity.sound(SoundEvents.STONE_BREAK, 1F, 0.6F);
+            case GIANT -> gravity.sound(SoundEvents.BEACON_ACTIVATE, 1F, 0.5F);
         }
     }
 
@@ -102,6 +123,7 @@ public class ZushiEntity extends PowerEntity {
             case TIGER -> tiger();
             case LIFT -> lift();
             case METEOR -> meteor();
+            case GIANT -> giant();
             case ROCK -> {
                 setPos(owner.getX(), owner.getY(), owner.getZ());
                 if (Powers.session(owner).rockTicks <= 0) discard();
@@ -159,7 +181,7 @@ public class ZushiEntity extends PowerEntity {
         if (age > 36) discard();
     }
 
-    /** Un meteore arrache au ciel. Il blesse, mais ne creuse pas. */
+    /** Un meteore arrache au ciel : il blesse et creuse un petit cratere. */
     private void meteor() {
         if (age <= METEOR_FALL) {
             Vec3 next = origin.lerp(goal, (double) age / METEOR_FALL);
@@ -179,7 +201,129 @@ public class ZushiEntity extends PowerEntity {
                 server.sendParticles(ParticleTypes.LAVA, goal.x, goal.y + 0.5, goal.z, 40, 2.5, 0.2, 2.5, 0);
             }
             sound(SoundEvents.GENERIC_EXPLODE.value(), 2F, 0.5F);
+            crater(goal, 3);
         }
         if (age > METEOR_FALL + 8) discard();
+    }
+
+    // ------------------------------------------------------------ meteorite chargee
+
+    /** Devant et au-dessus du lanceur, la ou il peut la voir grossir. */
+    private static Vec3 holdPosition(Player owner) {
+        return owner.position().add(Vec3.directionFromRotation(0, owner.getYRot()).scale(9)).add(0, 4, 0);
+    }
+
+    private void giant() {
+        if (Powers.fruit(owner) != Fruit.ZUSHI) {
+            discard();
+            return;
+        }
+        if (aux() == 0) {
+            Vec3 hold = holdPosition(owner);
+            setPos(hold.x, hold.y, hold.z);
+            if (age % ABSORB_EVERY == 0 && value() < MAX_BLOCKS && absorb()) setValue(value() + 1);
+            if (age % 10 == 0) sound(SoundEvents.STONE_PLACE, 1.5F, 0.5F);
+            if (age >= MAX_HOLD) launch();
+            // la charge peut durer plus longtemps que la limite commune
+            else if (tickCount > 150) tickCount = 0;
+            return;
+        }
+        fall++;
+        Vec3 next = origin.lerp(goal, (double) fall / METEOR_FALL);
+        setPos(next.x, next.y, next.z);
+        if (level() instanceof ServerLevel server) {
+            double half = size(value()) / 2;
+            server.sendParticles(ParticleTypes.FLAME, next.x, next.y + half, next.z, 12, half, half, half, 0.02);
+            server.sendParticles(ParticleTypes.LARGE_SMOKE, next.x, next.y + half * 1.5, next.z, 6, half, half, half, 0.01);
+        }
+        if (fall >= METEOR_FALL) impact();
+    }
+
+    /** La touche est relachee : la meteorite part vers l'endroit vise. */
+    public void launch() {
+        if (kind() != Kind.GIANT || aux() != 0 || isRemoved()) return;
+        goal = aimPoint(owner);
+        origin = position();
+        setAux(1);
+        tickCount = 0;
+        sound(SoundEvents.LIGHTNING_BOLT_THUNDER, 1.5F, 0.5F);
+    }
+
+    /** Pour les captures : une meteorite deja chargee. */
+    public void preload(int blocks) { setValue(Math.min(blocks, MAX_BLOCKS)); }
+
+    private void impact() {
+        float blocks = value();
+        float power = blocks / MAX_BLOCKS;
+        double radius = craterRadius(blocks);
+        for (LivingEntity enemy : enemies(goal, radius + 3, radius + 3)) {
+            double distance = enemy.position().distanceTo(goal);
+            float damage = 18 + 32 * power;
+            strike(enemy, distance <= radius ? damage : damage / 2, 2);
+        }
+        if (level() instanceof ServerLevel server) {
+            server.sendParticles(ParticleTypes.EXPLOSION_EMITTER, goal.x, goal.y + 1, goal.z, 1 + (int) (power * 8), radius / 2, 0.5, radius / 2, 0);
+            server.sendParticles(ParticleTypes.LAVA, goal.x, goal.y + 0.5, goal.z, 30 + (int) blocks, radius / 2, 0.3, radius / 2, 0);
+        }
+        sound(SoundEvents.GENERIC_EXPLODE.value(), 3F, 0.4F);
+        crater(goal, radius);
+        discard();
+    }
+
+    // ------------------------------------------------------------ blocs
+
+    /**
+     * Les coffres, fours et autres blocs qui contiennent quelque chose, les blocs incassables ou tres
+     * resistants (obsidienne) et les zones protegees ne sont jamais touches.
+     */
+    private boolean breakable(ServerLevel server, BlockPos pos, BlockState state) {
+        if (state.isAir() || !state.getFluidState().isEmpty() || state.hasBlockEntity()) return false;
+        if (state.getDestroySpeed(server, pos) < 0 || state.getBlock().getExplosionResistance() >= 600) return false;
+        if (!owner.mayBuild() || !server.mayInteract(owner, pos)) return false;
+        return !NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(server, pos, state, owner)).isCanceled();
+    }
+
+    /** Arrache un bloc de surface autour du lanceur. */
+    private boolean absorb() {
+        if (!(level() instanceof ServerLevel server)) return false;
+        for (int attempt = 0; attempt < 40; attempt++) {
+            double angle = random.nextDouble() * Mth.TWO_PI;
+            double distance = 3 + random.nextDouble() * 9;
+            BlockPos.MutableBlockPos pos = BlockPos.containing(owner.getX() + Math.cos(angle) * distance,
+                    owner.getY() + 4, owner.getZ() + Math.sin(angle) * distance).mutable();
+            for (int depth = 0; depth < 28; depth++, pos.move(Direction.DOWN)) {
+                BlockState state = server.getBlockState(pos);
+                if (state.getCollisionShape(server, pos).isEmpty()) continue;
+                if (!breakable(server, pos, state)) break;
+                server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state),
+                        pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 12, 0.2, 0.6, 0.2, 0.1);
+                server.setBlockAndUpdate(pos.immutable(), Blocks.AIR.defaultBlockState());
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Creuse un bol sous l'impact et rase ce qui depasse. Les blocs detruits ne lachent rien. */
+    private void crater(Vec3 centre, double radius) {
+        if (!(level() instanceof ServerLevel server)) return;
+        BlockPos middle = BlockPos.containing(centre.x, centre.y - 0.5, centre.z);
+        int reach = Mth.ceil(radius);
+        int effects = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-reach, -reach, -reach), middle.offset(reach, reach, reach))) {
+            double dx = pos.getX() + 0.5 - centre.x;
+            double dy = pos.getY() + 0.5 - centre.y;
+            double dz = pos.getZ() + 0.5 - centre.z;
+            double depth = dy < 0 ? dy * 1.5 : dy;
+            double edge = radius - random.nextDouble() * 0.7;
+            if (dx * dx + depth * depth + dz * dz > edge * edge) continue;
+            BlockState state = server.getBlockState(pos);
+            if (!breakable(server, pos, state)) continue;
+            if (effects < 40 && random.nextInt(10) == 0) {
+                server.levelEvent(2001, pos, Block.getId(state));
+                effects++;
+            }
+            server.setBlockAndUpdate(pos.immutable(), Blocks.AIR.defaultBlockState());
+        }
     }
 }

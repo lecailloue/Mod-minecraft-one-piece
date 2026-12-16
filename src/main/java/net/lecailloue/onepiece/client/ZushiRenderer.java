@@ -11,8 +11,10 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 /** Champs de gravite violets, meteore et rocher volant. */
 public class ZushiRenderer extends EntityRenderer<ZushiEntity> {
@@ -36,6 +38,25 @@ public class ZushiRenderer extends EntityRenderer<ZushiEntity> {
             float r = radius * Mth.sqrt((i + 0.5F) / 26F);
             float phase = Mth.positiveModulo(i * 0.73F - age * speed, 3.4F);
             Boxes.draw(pose, buffers, light, state, Mth.cos(angle) * r, 0.3F + phase, Mth.sin(angle) * r, 0.06F, 0.8F, 0.06F);
+        }
+    }
+
+    /** Une boule de roche et de magma d'environ 3 blocs de cote. */
+    private static void ball(PoseStack pose, MultiBufferSource buffers, int light) {
+        BlockState rock = Blocks.BLACKSTONE.defaultBlockState();
+        BlockState magma = Blocks.MAGMA_BLOCK.defaultBlockState();
+        int bright = LightTexture.FULL_BRIGHT;
+        Boxes.draw(pose, buffers, light, rock, 0, 0, 0, 2.6F, 2.6F, 2.6F);
+        for (int i = 0; i < 3; i++) {
+            pose.pushPose();
+            pose.mulPose(Axis.YP.rotationDegrees(30 + i * 30));
+            pose.mulPose(Axis.XP.rotationDegrees(25 + i * 30));
+            Boxes.draw(pose, buffers, i == 1 ? bright : light, i == 1 ? magma : rock, 0, 0, 0, 2.95F - i * 0.1F, 2F, 2F);
+            pose.popPose();
+        }
+        for (int i = 0; i < 6; i++) {
+            float side = i % 2 == 0 ? 1.4F : -1.4F;
+            Boxes.draw(pose, buffers, bright, magma, i < 2 ? side : 0, i >= 2 && i < 4 ? side : 0, i >= 4 ? side : 0, 1.1F, 1.1F, 1.1F);
         }
     }
 
@@ -96,20 +117,36 @@ public class ZushiRenderer extends EntityRenderer<ZushiEntity> {
                 pose.translate(0, 1.8, 0);
                 pose.mulPose(Axis.XP.rotationDegrees(age * 11));
                 pose.mulPose(Axis.ZP.rotationDegrees(age * 7));
-                BlockState rock = Blocks.BLACKSTONE.defaultBlockState();
-                BlockState magma = Blocks.MAGMA_BLOCK.defaultBlockState();
-                Boxes.draw(pose, buffers, light, rock, 0, 0, 0, 2.6F, 2.6F, 2.6F);
-                for (int i = 0; i < 3; i++) {
-                    pose.pushPose();
-                    pose.mulPose(Axis.YP.rotationDegrees(30 + i * 30));
-                    pose.mulPose(Axis.XP.rotationDegrees(25 + i * 30));
-                    Boxes.draw(pose, buffers, bright, i == 1 ? magma : rock, 0, 0, 0, 2.95F - i * 0.1F, 2F, 2F);
-                    pose.popPose();
+                ball(pose, buffers, light);
+            }
+            case GIANT -> {
+                float blocks = gravity.value();
+                float size = ZushiEntity.size(blocks);
+                boolean falling = gravity.aux() == 1;
+                Entity owner = gravity.level().getEntity(gravity.ownerId());
+                if (!falling && owner != null) {
+                    // les blocs arraches montent en tourbillon vers la meteorite
+                    Vec3 from = owner.getPosition(partialTick).subtract(gravity.getPosition(partialTick));
+                    for (int i = 0; i < 16; i++) {
+                        float t = Mth.positiveModulo(age * 0.035F + i / 16F, 1F);
+                        float angle = i * 2.39996F;
+                        float reach = 4F + (i % 5) * 1.4F;
+                        float x = (float) Mth.lerp(t, from.x + Mth.cos(angle) * reach, 0);
+                        float y = (float) Mth.lerp(t * t, from.y, size / 2);
+                        float zz = (float) Mth.lerp(t, from.z + Mth.sin(angle) * reach, 0);
+                        BlockState state = (i % 3 == 0 ? Blocks.DIRT : i % 3 == 1 ? Blocks.STONE : Blocks.COBBLESTONE).defaultBlockState();
+                        pose.pushPose();
+                        pose.translate(x, y, zz);
+                        pose.mulPose(Axis.YP.rotationDegrees(age * 12 + i * 40));
+                        Boxes.draw(pose, buffers, light, state, 0, 0, 0, 0.45F, 0.45F, 0.45F);
+                        pose.popPose();
+                    }
                 }
-                for (int i = 0; i < 6; i++) {
-                    float side = i % 2 == 0 ? 1.4F : -1.4F;
-                    Boxes.draw(pose, buffers, bright, magma, i < 2 ? side : 0, i >= 2 && i < 4 ? side : 0, i >= 4 ? side : 0, 1.1F, 1.1F, 1.1F);
-                }
+                pose.translate(0, size / 2, 0);
+                pose.mulPose(Axis.YP.rotationDegrees(age * (falling ? 9 : 3)));
+                if (falling) pose.mulPose(Axis.XP.rotationDegrees(age * 7));
+                pose.scale(size / 2.95F, size / 2.95F, size / 2.95F);
+                ball(pose, buffers, light);
             }
             case ROCK -> {
                 BlockState stone = Blocks.STONE.defaultBlockState();

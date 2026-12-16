@@ -56,7 +56,8 @@ public final class SelfTest {
                 wait = Integer.MAX_VALUE;
                 return;
             }
-            reset();
+            // une etape "Suite" continue la precedente
+            if (!STEPS.get(index).name.startsWith("Suite")) reset();
             STEPS.get(index).setup.run();
             wait = STEPS.get(index).delay;
         } catch (Throwable t) {
@@ -85,6 +86,13 @@ public final class SelfTest {
         for (var entity : level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new AABB(-32, 190, -32, 32, 230, 32))) entity.discard();
         a = null;
         b = null;
+        // le sol est refait : les meteorites le creusent
+        for (int x = -16; x <= 15; x++) {
+            for (int z = -16; z <= 15; z++) {
+                level.setBlockAndUpdate(new BlockPos(x, 199, z), Blocks.STONE.defaultBlockState());
+                level.setBlockAndUpdate(new BlockPos(x, 200, z), Blocks.AIR.defaultBlockState());
+            }
+        }
         player.moveTo(0.5, 200, 0.5, 0, 0);
         player.setYHeadRot(0);
         player.getInventory().clearContent();
@@ -96,6 +104,7 @@ public final class SelfTest {
         session.sealedTicks = 0;
         session.charge = 0;
         session.spiderTicks = 0;
+        session.meteor = null;
         Powers.stopRock(player);
         player.removeAllEffects();
         Powers.stopWing(player);
@@ -164,6 +173,15 @@ public final class SelfTest {
         return level.damageSources().mobAttack(a);
     }
 
+    /** Le sol (y = 199) a-t-il disparu a cet endroit ? */
+    private static boolean hole(int x, int z) { return level.getBlockState(new BlockPos(x, 199, z)).isAir(); }
+
+    private static int holes() {
+        int count = 0;
+        for (int x = -16; x <= 15; x++) for (int z = -16; z <= 15; z++) if (hole(x, z)) count++;
+        return count;
+    }
+
     private static void fujitora() {
         with(Fruit.ZUSHI, "Jigoku Tabi", 70, () -> { a = mob(EntityType.HUSK, 0.5, 8.5); cast(Move.JIGOKU); },
                 () -> a.getHealth() <= a.getMaxHealth() - 10);
@@ -172,8 +190,24 @@ public final class SelfTest {
                 () -> a.getY() > 202);
         with(Fruit.ZUSHI, "Soulevement : il est ecrase", 45, () -> { a = mob(EntityType.HUSK, 0.5, 5.5); cast(Move.LIFT); },
                 () -> hurt(a) && a.getY() < 200.5);
-        with(Fruit.ZUSHI, "Meteore, sans casser le sol", 45, () -> { a = mob(EntityType.HUSK, 0.5, 10.5); cast(Move.METEOR); },
-                () -> a.getHealth() <= 6 && !level.getBlockState(net.minecraft.core.BlockPos.containing(0.5, 199, 10.5)).isAir());
+        with(Fruit.ZUSHI, "Meteore : degats et cratere", 45, () -> { a = mob(EntityType.HUSK, 0.5, 10.5); cast(Move.METEOR); },
+                () -> a.getHealth() <= 6 && hole(0, 10));
+        with(Fruit.ZUSHI, "Cratere : le coffre reste", 45, () -> {
+            level.setBlockAndUpdate(new BlockPos(2, 200, 10), Blocks.CHEST.defaultBlockState());
+            a = mob(EntityType.HUSK, 0.5, 10.5);
+            cast(Move.METEOR);
+        }, () -> hole(0, 10) && level.getBlockState(new BlockPos(2, 200, 10)).is(Blocks.CHEST));
+        with(Fruit.ZUSHI, "Meteorite chargee : avale des blocs", 50, () -> cast(Move.GIANT),
+                () -> Powers.session(player).meteor.value() >= 20 && holes() >= 20);
+        step("Suite : limite de 64 blocs", 110, () -> {},
+                () -> Powers.session(player).meteor.value() == ZushiEntity.MAX_BLOCKS && holes() == ZushiEntity.MAX_BLOCKS);
+        step("Suite : lachee, gros cratere", 45, () -> { a = mob(EntityType.HUSK, 0.5, 14.5); Moves.release(player); },
+                () -> !a.isAlive() && hole(0, 14) && hole(4, 14) && hole(-4, 14));
+        with(Fruit.ZUSHI, "Petite meteorite (appui court)", 45, () -> {
+            a = mob(EntityType.HUSK, 0.5, 10.5);
+            cast(Move.GIANT);
+            Moves.release(player);
+        }, () -> hurt(a) && hole(0, 10));
         with(Fruit.ZUSHI, "Rocher volant", 5, () -> cast(Move.ROCK),
                 () -> player.getAttributeValue(net.neoforged.neoforge.common.NeoForgeMod.CREATIVE_FLIGHT) > 0);
         with(Fruit.ZUSHI, "Fleche plaquee au sol", 2, () -> arrow = EntityType.ARROW.create(level),

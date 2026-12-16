@@ -132,8 +132,13 @@ Les techniques qui saisissent demandent de viser une cible.
 | Jigoku Tabi | Plaque au sol tout ce qui est dans la zone visée, 3 s | 10 s |
 | Moko | Vague de gravité à l'horizontale qui projette loin | 6 s |
 | Soulèvement | Les ennemis autour s'envolent puis s'écrasent | 12 s |
-| Météore | Un météore sur l'endroit visé (ne casse aucun bloc) | 30 s |
+| Météore | Un météore sur l'endroit visé, petit cratère | 30 s |
 | Rocher volant | Vol sur un rocher pendant 15 s | 5 s |
+| Météorite géante | **Maintenir V** : arrache des blocs autour et grossit, relâcher pour la lancer | 40 s |
+
+**Météorite géante** : jusqu'à 64 blocs (environ 6,5 s), cratère de 2 à 7 blocs de rayon, lancée de force après 15 s.
+Les météorites ne détruisent ni les coffres, fours et autres blocs qui contiennent quelque chose, ni l'obsidienne et les
+blocs incassables, ni les zones protégées. Les blocs détruits ne lâchent pas d'objets.
 
 **Passifs** : aucun dégât de chute ; 60 % des projectiles sont plaqués au sol.
 **Faiblesses** : eau et granit marin.

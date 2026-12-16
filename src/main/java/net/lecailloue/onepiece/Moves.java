@@ -22,6 +22,13 @@ import java.util.List;
 /** Lancement des techniques (cote serveur). */
 public final class Moves {
 
+    /** La touche d'une technique chargee est relachee. */
+    public static void release(ServerPlayer player) {
+        Powers.Session session = Powers.session(player);
+        if (session.meteor != null) session.meteor.launch();
+        session.meteor = null;
+    }
+
     public static boolean use(ServerPlayer player, Move move) {
         if (Powers.fruit(player) != move.fruit || !player.isAlive() || player.isSpectator()) return false;
         if (Powers.disabled(player)) {
@@ -93,6 +100,7 @@ public final class Moves {
             case LIFT -> ZushiEntity.use(player, ZushiEntity.Kind.LIFT);
             case METEOR -> ZushiEntity.use(player, ZushiEntity.Kind.METEOR);
             case ROCK -> Powers.toggleRock(player);
+            case GIANT -> ZushiEntity.use(player, ZushiEntity.Kind.GIANT);
             case KUROUZU -> YamiEntity.vortex(player, target);
             case BLACK_HOLE -> YamiEntity.hole(player);
             case LIBERATION -> YamiEntity.liberation(player);

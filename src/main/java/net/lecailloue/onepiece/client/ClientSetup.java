@@ -47,6 +47,8 @@ public final class ClientSetup {
         if (System.getProperty("onepiece.clienttest") != null) ClientTest.init();
     }
 
+    private static boolean holding;
+
     private static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (!mc.isPaused()) ClientState.tickCooldowns();
@@ -55,7 +57,15 @@ public final class ClientSetup {
         // la technique choisie doit appartenir au fruit du joueur
         if (fruit && selected.fruit != current) selected = Move.of(current).get(0);
         while (USE_KEY.consumeClick()) {
-            if (fruit && mc.screen == null) PacketDistributor.sendToServer(new Net.UseMove(selected.ordinal()));
+            if (fruit && mc.screen == null) {
+                PacketDistributor.sendToServer(new Net.UseMove(selected.ordinal()));
+                if (selected.held()) holding = true;
+            }
+        }
+        // technique chargee : elle part quand la touche est relachee
+        if (holding && (!USE_KEY.isDown() || mc.screen != null)) {
+            holding = false;
+            if (mc.player != null) PacketDistributor.sendToServer(new Net.Release());
         }
         while (MENU_KEY.consumeClick()) {
             if (fruit && mc.screen == null) mc.setScreen(new MoveScreen());

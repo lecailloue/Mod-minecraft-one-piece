@@ -76,6 +76,7 @@
   "onepiecemod.move.lift": "Lift and slam",
   "onepiecemod.move.meteor": "Meteor",
   "onepiecemod.move.rock": "Flying rock",
+  "onepiecemod.move.giant": "Giant meteorite (hold)",
   "onepiecemod.fruit.already": "You already have a Devil Fruit.",
   "onepiecemod.fruit.given": "Power granted.",
   "onepiecemod.fruit.removed": "Power removed.",

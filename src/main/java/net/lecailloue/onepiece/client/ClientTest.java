@@ -126,13 +126,23 @@ public final class ClientTest {
         level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
         level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
         level.getGameRules().getRule(GameRules.RULE_WEATHER_CYCLE).set(false, server);
+        platform(level);
+    }
+
+    private static void platform(ServerLevel level) {
         for (int x = -20; x <= 20; x++) {
-            for (int z = -20; z <= 20; z++) level.setBlockAndUpdate(new BlockPos(x, 199, z), Blocks.SMOOTH_SANDSTONE.defaultBlockState());
+            for (int z = -20; z <= 26; z++) {
+                for (int y = 194; y <= 199; y++) {
+                    level.setBlockAndUpdate(new BlockPos(x, y, z),
+                            (y == 199 ? Blocks.SMOOTH_SANDSTONE : Blocks.STONE).defaultBlockState());
+                }
+            }
         }
     }
 
     private static void reset(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
+        platform(level);
         for (var mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(40))) mob.discard();
         player.setGameMode(GameType.CREATIVE);
         Powers.setFruit(player, Fruit.BARA);
@@ -182,6 +192,20 @@ public final class ClientTest {
             if (move == Move.DAMNED) p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 0);
             // le temps que le client voie les cibles
             p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, move)));
+        }));
+    }
+
+    /** Une meteorite pleine, lachee tout de suite sur une cible. */
+    private static void giant(String name, int ticks) {
+        SCENES.add(new Scene(name, ticks, CameraType.THIRD_PERSON_BACK, 0, p -> {
+            Powers.setFruit(p, Fruit.ZUSHI);
+            mob(p, 0.5, 16.5);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
+                Moves.use(p, Move.GIANT);
+                Powers.session(p).meteor.preload(64);
+                Moves.release(p);
+                p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 16);
+            }));
         }));
     }
 
@@ -237,6 +261,13 @@ public final class ClientTest {
         fruit("74_meteore", 25, Fruit.ZUSHI, Move.METEOR, 0, 0.5, 14.5);
         fruit("75_impact", 34, Fruit.ZUSHI, Move.METEOR, 0, 0.5, 14.5);
         fruit("76_rocher", 30, Fruit.ZUSHI, Move.ROCK, 45);
+        scene("77_charge", 115, CameraType.THIRD_PERSON_BACK, p -> {
+            Powers.setFruit(p, Fruit.ZUSHI);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, -8);
+            Moves.use(p, Move.GIANT);
+        });
+        giant("78_en_vol", 22);
+        giant("79_cratere", 70);
         scene("01_fruit", 30, CameraType.FIRST_PERSON, p -> p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.BARA_FRUIT.get())));
         scene("02_menu", 20, CameraType.FIRST_PERSON, p -> { });
         scene("03_ho", 6, CameraType.THIRD_PERSON_BACK, p -> {

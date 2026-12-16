@@ -57,7 +57,8 @@ public enum Move {
     MOKO(Fruit.ZUSHI, "moko", 120),
     LIFT(Fruit.ZUSHI, "lift", 240),
     METEOR(Fruit.ZUSHI, "meteor", 600),
-    ROCK(Fruit.ZUSHI, "rock", 100);
+    ROCK(Fruit.ZUSHI, "rock", 100),
+    GIANT(Fruit.ZUSHI, "giant", 800);
 
     public final Fruit fruit;
     public final String key;
@@ -71,6 +72,9 @@ public enum Move {
     }
 
     public String translationKey() { return "onepiecemod.move." + key; }
+
+    /** Technique qu'on charge en maintenant la touche. */
+    public boolean held() { return this == GIANT; }
 
     public static List<Move> of(Fruit fruit) { return Arrays.stream(values()).filter(m -> m.fruit == fruit).toList(); }
 

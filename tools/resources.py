@@ -274,6 +274,7 @@ LANG = {
     "onepiecemod.move.lift": ("Soulèvement (lever puis écraser)", "Lift and slam"),
     "onepiecemod.move.meteor": ("Météore", "Meteor"),
     "onepiecemod.move.rock": ("Rocher volant", "Flying rock"),
+    "onepiecemod.move.giant": ("Météorite géante (maintenir)", "Giant meteorite (hold)"),
     "onepiecemod.fruit.already": ("Vous avez déjà un fruit du démon.", "You already have a Devil Fruit."),
     "onepiecemod.fruit.given": ("Pouvoir donné.", "Power granted."),
     "onepiecemod.fruit.removed": ("Pouvoir retiré.", "Power removed."),

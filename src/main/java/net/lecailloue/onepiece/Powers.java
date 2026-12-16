@@ -66,6 +66,8 @@ public final class Powers {
         public int spiderTicks;
         /** Rocher volant de Fujitora. */
         public int rockTicks;
+        /** Meteorite en cours de charge. */
+        public ZushiEntity meteor;
     }
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();

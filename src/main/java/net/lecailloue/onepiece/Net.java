@@ -16,6 +16,13 @@ public final class Net {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Client vers serveur : la touche d'une technique chargee est relachee. */
+    public record Release() implements CustomPacketPayload {
+        public static final Type<Release> TYPE = new Type<>(OnePieceMod.id("release"));
+        public static final StreamCodec<ByteBuf, Release> CODEC = StreamCodec.unit(new Release());
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Serveur vers client : etat d'un joueur (fruit, voiture, flottaison). */
     public record State(int entity, int flags) implements CustomPacketPayload {
         public static final Type<State> TYPE = new Type<>(OnePieceMod.id("state"));
@@ -44,6 +51,9 @@ public final class Net {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToServer(UseMove.TYPE, UseMove.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer player) Moves.use(player, Move.byId(payload.move()));
+        }));
+        registrar.playToServer(Release.TYPE, Release.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer player) Moves.release(player);
         }));
         registrar.playToClient(State.TYPE, State.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> ClientState.set(payload.entity(), payload.flags())));
         registrar.playToClient(Split.TYPE, Split.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> ClientState.split(payload.entity(), payload.cut())));
