@@ -26,7 +26,7 @@ import java.util.function.BooleanSupplier;
 
 /** Test automatique sur serveur (-Donepiece.selftest) : lance chaque technique sur des monstres. */
 public final class SelfTest {
-    private record Step(String name, int wait, Runnable setup, BooleanSupplier check) {}
+    private record Step(String name, int delay, Runnable setup, BooleanSupplier check) {}
 
     private static final List<Step> STEPS = new ArrayList<>();
     private static int index = -1, wait = 40, fails;
@@ -57,7 +57,7 @@ public final class SelfTest {
             }
             reset();
             STEPS.get(index).setup.run();
-            wait = STEPS.get(index).wait;
+            wait = STEPS.get(index).delay;
         } catch (Throwable t) {
             OnePieceMod.LOGGER.error("[SELFTEST] EXCEPTION", t);
             OnePieceMod.LOGGER.info("[SELFTEST] RESULTAT: ECHEC");
