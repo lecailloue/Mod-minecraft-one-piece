@@ -88,6 +88,11 @@ public final class Moves {
             case ATOMIC_SPURT -> SupaEntity.use(player, SupaEntity.Kind.SPURT);
             case DAISY -> SupaEntity.use(player, SupaEntity.Kind.DAISY);
             case SPIDER -> Powers.startSpider(player);
+            case JIGOKU -> ZushiEntity.use(player, ZushiEntity.Kind.CRUSH);
+            case MOKO -> ZushiEntity.use(player, ZushiEntity.Kind.TIGER);
+            case LIFT -> ZushiEntity.use(player, ZushiEntity.Kind.LIFT);
+            case METEOR -> ZushiEntity.use(player, ZushiEntity.Kind.METEOR);
+            case ROCK -> Powers.toggleRock(player);
             case KUROUZU -> YamiEntity.vortex(player, target);
             case BLACK_HOLE -> YamiEntity.hole(player);
             case LIBERATION -> YamiEntity.liberation(player);

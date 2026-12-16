@@ -25,6 +25,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
@@ -50,6 +51,7 @@ public final class Powers {
     public static final float YAMI_PAIN = 1.25F;
     public static final float SPIDER_MULTIPLIER = 0.1F;
     public static final float BLADE_HAND_BONUS = 6F;
+    public static final float GRAVITY_DEFLECT_CHANCE = 0.6F;
     public static final float BLUNT_MULTIPLIER = 1.5F;
     public static final double FLOAT_HEIGHT = 5.0;
 
@@ -62,6 +64,8 @@ public final class Powers {
         public int sealedTicks, charge;
         /** Corps d'acier de Mr. 1. */
         public int spiderTicks;
+        /** Rocher volant de Fujitora. */
+        public int rockTicks;
     }
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
@@ -96,6 +100,7 @@ public final class Powers {
         session(player).mochiBodyTicks = 0;
         session(player).charge = 0;
         stopSpider(player);
+        stopRock(player);
         player.setData(OnePieceMod.FRUIT, fruit.key);
         player.setData(OnePieceMod.BARA, false);
         sync(player);
@@ -201,6 +206,10 @@ public final class Powers {
                 // l'acier arrete les lames et les fleches
                 if (isSlashing(source) || source.getDirectEntity() instanceof AbstractArrow) return 0;
             }
+            case ZUSHI -> {
+                // la gravite plaque les projectiles au sol avant qu'ils arrivent
+                if (source.getDirectEntity() instanceof Projectile && roll < GRAVITY_DEFLECT_CHANCE) return 0;
+            }
             case YAMI -> {
                 // les tenebres attirent aussi la douleur
                 return amount * YAMI_PAIN;
@@ -235,7 +244,7 @@ public final class Powers {
             } else {
                 level.sendParticles(ParticleTypes.POOF, player.getX(), player.getY() + 1, player.getZ(), 12, 0.4, 0.5, 0.4, 0.02);
             }
-            if (fruit(player) != Fruit.SUPA) {
+            if (fruit(player) != Fruit.SUPA && fruit(player) != Fruit.ZUSHI) {
                 level.playSound(null, player.blockPosition(), SoundEvents.SLIME_BLOCK_BREAK, SoundSource.PLAYERS, 0.7F, 1.5F);
             }
         } else {
@@ -251,7 +260,8 @@ public final class Powers {
 
     private static void onFall(LivingFallEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && hasFruit(player) && fruit(player) != Fruit.YAMI && !disabled(player)) {
-            event.setDamageMultiplier(event.getDamageMultiplier() * 0.2F);
+            // Fujitora ne tombe jamais trop vite
+            event.setDamageMultiplier(fruit(player) == Fruit.ZUSHI ? 0 : event.getDamageMultiplier() * 0.2F);
         }
     }
 
@@ -288,6 +298,7 @@ public final class Powers {
             stopWing(server);
             stopRotten(server);
             stopSpider(server);
+            stopRock(server);
         }
         if (s.floating) {
             if (++s.floatTicks == 4) {
@@ -295,6 +306,17 @@ public final class Powers {
                 server.onUpdateAbilities();
             }
             limitHeight(server);
+        }
+        if (s.rockTicks > 0) {
+            if (s.rockTicks == ZushiEntity.ROCK_DURATION - 3) {
+                server.getAbilities().flying = true;
+                server.onUpdateAbilities();
+            }
+            if (--s.rockTicks == 0) {
+                s.rockTicks = 1;
+                stopRock(server);
+                server.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 100, 0, false, false, true));
+            }
         }
         if (s.wingTicks > 0) {
             if (s.wingTicks == WING_DURATION - 3) {
@@ -397,9 +419,33 @@ public final class Powers {
 
     public static final int WING_DURATION = 200, ROTTEN_DURATION = 400;
     private static final net.minecraft.resources.ResourceLocation WING_FLIGHT = OnePieceMod.id("wing_flight");
+    private static final net.minecraft.resources.ResourceLocation ROCK_FLIGHT = OnePieceMod.id("rock_flight");
     private static final net.minecraft.resources.ResourceLocation ROTTEN_DAMAGE = OnePieceMod.id("rotten_damage");
     private static final net.minecraft.resources.ResourceLocation ROTTEN_ARMOR = OnePieceMod.id("rotten_armor");
     private static final net.minecraft.resources.ResourceLocation ROTTEN_WEIGHT = OnePieceMod.id("rotten_weight");
+
+    public static void toggleRock(ServerPlayer player) {
+        if (session(player).rockTicks > 0) {
+            stopRock(player);
+            return;
+        }
+        session(player).rockTicks = ZushiEntity.ROCK_DURATION;
+        modifier(player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT), new AttributeModifier(ROCK_FLIGHT, 1, AttributeModifier.Operation.ADD_VALUE));
+        player.setDeltaMovement(player.getDeltaMovement().add(0, 0.7, 0));
+        player.hurtMarked = true;
+        ZushiEntity.use(player, ZushiEntity.Kind.ROCK);
+    }
+
+    public static void stopRock(ServerPlayer player) {
+        Session s = session(player);
+        if (s.rockTicks <= 0) return;
+        s.rockTicks = 0;
+        remove(player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT), ROCK_FLIGHT);
+        if (!player.isCreative() && !player.isSpectator()) {
+            player.getAbilities().flying = false;
+            player.onUpdateAbilities();
+        }
+    }
 
     public static void toggleWing(ServerPlayer player) {
         if (session(player).wingTicks > 0) {

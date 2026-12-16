@@ -230,6 +230,13 @@ public final class ClientTest {
             Powers.setFruit(pl, Fruit.SUPA);
             Moves.use(pl, Move.SPIDER);
         });
+        scene("70_fruit_zushi", 30, CameraType.FIRST_PERSON, p -> p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.ZUSHI_FRUIT.get())));
+        fruit("71_jigoku", 20, Fruit.ZUSHI, Move.JIGOKU, 35, 0.5, 9.5, 2.5, 10.5);
+        fruit("72_moko", 7, Fruit.ZUSHI, Move.MOKO, 35, 0.5, 9.5);
+        fruit("73_soulevement", 22, Fruit.ZUSHI, Move.LIFT, 0, 2.5, 5.5, -2.5, 6.5);
+        fruit("74_meteore", 25, Fruit.ZUSHI, Move.METEOR, 0, 0.5, 14.5);
+        fruit("75_impact", 34, Fruit.ZUSHI, Move.METEOR, 0, 0.5, 14.5);
+        fruit("76_rocher", 30, Fruit.ZUSHI, Move.ROCK, 45);
         scene("01_fruit", 30, CameraType.FIRST_PERSON, p -> p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.BARA_FRUIT.get())));
         scene("02_menu", 20, CameraType.FIRST_PERSON, p -> { });
         scene("03_ho", 6, CameraType.THIRD_PERSON_BACK, p -> {

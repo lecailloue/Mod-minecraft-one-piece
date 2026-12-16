@@ -51,7 +51,13 @@ public enum Move {
     SPIRAL_HOLLOW(Fruit.SUPA, "spiralhollow", 160),
     ATOMIC_SPURT(Fruit.SUPA, "atomicspurt", 120),
     DAISY(Fruit.SUPA, "daisy", 300),
-    SPIDER(Fruit.SUPA, "spider", 240);
+    SPIDER(Fruit.SUPA, "spider", 240),
+
+    JIGOKU(Fruit.ZUSHI, "jigoku", 200),
+    MOKO(Fruit.ZUSHI, "moko", 120),
+    LIFT(Fruit.ZUSHI, "lift", 240),
+    METEOR(Fruit.ZUSHI, "meteor", 600),
+    ROCK(Fruit.ZUSHI, "rock", 100);
 
     public final Fruit fruit;
     public final String key;

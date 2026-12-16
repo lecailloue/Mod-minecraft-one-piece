@@ -123,6 +123,21 @@ Les techniques qui saisissent demandent de viser une cible.
 **Passifs** : les épées, haches, houes, cisailles et flèches ne font rien ; à mains nues, les coups tranchent (+6 dégâts).
 **Faiblesses** : coups contondants, eau et granit marin. Les lames ne coupent pas Baggy.
 
+## Zushi Zushi no Mi (le fruit de Fujitora)
+
+`/fruit donner zushi`, ou à l'établi : pomme dorée au centre, 4 pierres (cobblestone) dans les coins, 4 perles de l'Ender sur les côtés.
+
+| Technique | Effet | Recharge |
+|---|---|---|
+| Jigoku Tabi | Plaque au sol tout ce qui est dans la zone visée, 3 s | 10 s |
+| Moko | Vague de gravité à l'horizontale qui projette loin | 6 s |
+| Soulèvement | Les ennemis autour s'envolent puis s'écrasent | 12 s |
+| Météore | Un météore sur l'endroit visé (ne casse aucun bloc) | 30 s |
+| Rocher volant | Vol sur un rocher pendant 15 s | 5 s |
+
+**Passifs** : aucun dégât de chute ; 60 % des projectiles sont plaqués au sol.
+**Faiblesses** : eau et granit marin.
+
 ## Granit marin
 
 **Recette** : 4 éclats de prismarine dans les coins, 4 lingots de fer sur les côtés, de la pierre au centre.

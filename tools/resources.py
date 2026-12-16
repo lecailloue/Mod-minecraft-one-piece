@@ -173,6 +173,11 @@ def supa_textures():
     save(skin, "entity/steel_skin")
 
 
+def zushi_textures():
+    round_fruit("zushi_zushi_fruit", (30, 20, 62), (74, 56, 140), (158, 136, 232), 3,
+                [(2, 14, (90, 86, 100)), (13, 14, (90, 86, 100)), (7, 15, (90, 86, 100))])
+
+
 def kairoseki_texture():
     rng = random.Random(7)
     img = Image.new("RGBA", (16, 16))
@@ -259,6 +264,16 @@ LANG = {
     "onepiecemod.move.atomicspurt": ("Atomic Spurt (patins)", "Atomic Spurt (skating)"),
     "onepiecemod.move.daisy": ("Sparkling Daisy (fleur de lames)", "Sparkling Daisy"),
     "onepiecemod.move.spider": ("Spider (corps d'acier)", "Spider (steel body)"),
+    "item.onepiecemod.zushi_zushi_fruit": ("Zushi Zushi no Mi", "Zushi Zushi no Mi"),
+    "entity.onepiecemod.zushi": ("Gravité", "Gravity"),
+    "onepiecemod.fruit.tooltip.zushi": ("Fruit de Fujitora (Paramecia)", "Fujitora's fruit (Paramecia)"),
+    "onepiecemod.fruit.eaten.zushi": ("Vous avez mangé le Zushi Zushi no Mi ! Vous ne savez plus nager.", "You ate the Zushi Zushi no Mi! You can no longer swim."),
+    "onepiecemod.menu.title.zushi": ("Techniques du Zushi Zushi no Mi", "Zushi Zushi no Mi techniques"),
+    "onepiecemod.move.jigoku": ("Jigoku Tabi (écraser au sol)", "Jigoku Tabi (crush)"),
+    "onepiecemod.move.moko": ("Moko (vague de gravité)", "Moko (gravity wave)"),
+    "onepiecemod.move.lift": ("Soulèvement (lever puis écraser)", "Lift and slam"),
+    "onepiecemod.move.meteor": ("Météore", "Meteor"),
+    "onepiecemod.move.rock": ("Rocher volant", "Flying rock"),
     "onepiecemod.fruit.already": ("Vous avez déjà un fruit du démon.", "You already have a Devil Fruit."),
     "onepiecemod.fruit.given": ("Pouvoir donné.", "Power granted."),
     "onepiecemod.fruit.removed": ("Pouvoir retiré.", "Power removed."),
@@ -296,6 +311,7 @@ def main():
     new_textures()
     yami_textures()
     supa_textures()
+    zushi_textures()
     for index, name in enumerate(("fr_fr", "en_us")):
         write(ASSETS / f"lang/{name}.json", {key: value[index] for key, value in LANG.items()})
     write(ASSETS / "models/item/bara_bara_fruit.json",
@@ -348,6 +364,13 @@ def main():
         "pattern": ["IFI", "FGF", "IFI"],
         "key": {"I": {"item": "minecraft:iron_ingot"}, "F": {"item": "minecraft:flint"}, "G": {"item": "minecraft:golden_apple"}},
         "result": {"id": f"{NS}:supa_supa_fruit", "count": 1}})
+    write(ASSETS / "models/item/zushi_zushi_fruit.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/zushi_zushi_fruit"}})
+    write(DATA / NS / "recipe/zushi_zushi_fruit.json", {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "pattern": ["CEC", "EGE", "CEC"],
+        "key": {"C": {"item": "minecraft:cobblestone"}, "E": {"item": "minecraft:ender_pearl"}, "G": {"item": "minecraft:golden_apple"}},
+        "result": {"id": f"{NS}:zushi_zushi_fruit", "count": 1}})
     write(ASSETS / "models/block/kairoseki_block.json",
           {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/kairoseki_block"}})
     write(ASSETS / "models/item/kairoseki_block.json", {"parent": f"{NS}:block/kairoseki_block"})

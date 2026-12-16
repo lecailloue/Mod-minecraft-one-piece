@@ -96,6 +96,7 @@ public final class SelfTest {
         session.sealedTicks = 0;
         session.charge = 0;
         session.spiderTicks = 0;
+        Powers.stopRock(player);
         player.removeAllEffects();
         Powers.stopWing(player);
         Powers.stopRotten(player);
@@ -161,6 +162,23 @@ public final class SelfTest {
     private static DamageSource sword() {
         a.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
         return level.damageSources().mobAttack(a);
+    }
+
+    private static void fujitora() {
+        with(Fruit.ZUSHI, "Jigoku Tabi", 70, () -> { a = mob(EntityType.HUSK, 0.5, 8.5); cast(Move.JIGOKU); },
+                () -> a.getHealth() <= a.getMaxHealth() - 10);
+        with(Fruit.ZUSHI, "Moko", 20, () -> { a = mob(EntityType.HUSK, 0.5, 8.5); cast(Move.MOKO); }, () -> hurt(a));
+        with(Fruit.ZUSHI, "Soulevement : l'ennemi monte", 18, () -> { a = mob(EntityType.HUSK, 0.5, 5.5); cast(Move.LIFT); },
+                () -> a.getY() > 202);
+        with(Fruit.ZUSHI, "Soulevement : il est ecrase", 45, () -> { a = mob(EntityType.HUSK, 0.5, 5.5); cast(Move.LIFT); },
+                () -> hurt(a) && a.getY() < 200.5);
+        with(Fruit.ZUSHI, "Meteore, sans casser le sol", 45, () -> { a = mob(EntityType.HUSK, 0.5, 10.5); cast(Move.METEOR); },
+                () -> a.getHealth() <= 6 && !level.getBlockState(net.minecraft.core.BlockPos.containing(0.5, 199, 10.5)).isAir());
+        with(Fruit.ZUSHI, "Rocher volant", 5, () -> cast(Move.ROCK),
+                () -> player.getAttributeValue(net.neoforged.neoforge.common.NeoForgeMod.CREATIVE_FLIGHT) > 0);
+        with(Fruit.ZUSHI, "Fleche plaquee au sol", 2, () -> arrow = EntityType.ARROW.create(level),
+                () -> Powers.adjustDamage(player, level.damageSources().arrow(arrow, null), 10, 0.1F) == 0);
+        step("Recette Zushi", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("zushi_zushi_fruit")).isPresent());
     }
 
     private static void mrOne() {
@@ -294,6 +312,7 @@ public final class SelfTest {
         robinAndKidd();
         blackbeard();
         mrOne();
+        fujitora();
         step("Corps en mochi", 2, () -> {
             Powers.setFruit(player, Fruit.MOCHI);
             a = mob(EntityType.HUSK, 0.5, 1.5);
