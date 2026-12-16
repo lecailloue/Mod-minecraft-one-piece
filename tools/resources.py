@@ -183,6 +183,106 @@ def soru_textures():
                 [(1, 12, (188, 220, 255)), (14, 7, (188, 220, 255)), (2, 4, (230, 244, 255))])
 
 
+def periodic_noise(size, cells, rng):
+    """Bruit lisse qui se repete sans couture : liste de lignes de valeurs entre 0 et 1."""
+    grid = [[rng.random() for _ in range(cells[0])] for _ in range(cells[1])]
+    out = []
+    for y in range(size):
+        fy = y * cells[1] / size
+        iy, ty = int(fy), fy - int(fy)
+        ty = ty * ty * (3 - 2 * ty)
+        row = []
+        for x in range(size):
+            fx = x * cells[0] / size
+            ix, tx = int(fx), fx - int(fx)
+            tx = tx * tx * (3 - 2 * tx)
+            a = grid[iy % cells[1]][ix % cells[0]]
+            b = grid[iy % cells[1]][(ix + 1) % cells[0]]
+            c = grid[(iy + 1) % cells[1]][ix % cells[0]]
+            d = grid[(iy + 1) % cells[1]][(ix + 1) % cells[0]]
+            row.append((a + (b - a) * tx) * (1 - ty) + (c + (d - c) * tx) * ty)
+        out.append(row)
+    return out
+
+
+def meteor_textures():
+    """Roche, fissures incandescentes et flammes du modele 3D des meteorites."""
+    size = 256
+    rng = random.Random(33)
+    layers = [(periodic_noise(size, (n, n), rng), w) for n, w in ((4, .4), (11, .28), (29, .2), (83, .12))]
+    warp_x = periodic_noise(size, (13, 13), rng)
+    warp_y = periodic_noise(size, (13, 13), rng)
+    heat = periodic_noise(size, (5, 5), rng)
+
+    # distance aux frontieres de cellules : un reseau de fissures
+    cells = 7
+    seeds = {(i, j): ((i + rng.random()) * size / cells, (j + rng.random()) * size / cells)
+             for i in range(cells) for j in range(cells)}
+
+    def crack(px, py):
+        ci, cj = int(px * cells // size), int(py * cells // size)
+        first = second = 1e9
+        for di in (-1, 0, 1):
+            for dj in (-1, 0, 1):
+                sx, sy = seeds[((ci + di) % cells, (cj + dj) % cells)]
+                sx += (ci + di - (ci + di) % cells) * size / cells
+                sy += (cj + dj - (cj + dj) % cells) * size / cells
+                d = math.hypot(px - sx, py - sy)
+                if d < first:
+                    first, second = d, first
+                elif d < second:
+                    second = d
+        return second - first
+
+    rock = Image.new("RGBA", (size, size))
+    glow = Image.new("RGBA", (size, size), (0, 0, 0, 255))
+    for y in range(size):
+        for x in range(size):
+            v = sum(layer[y][x] * w for layer, w in layers)
+            v = max(0.0, min(1.0, (v - 0.5) * 1.9 + 0.5))
+            color = [34 + v * 98, 29 + v * 84, 27 + v * 74]
+            color[0] += (warp_x[y][x] - 0.5) * 26
+            grain = rng.randint(-11, 11)
+            color = [c + grain for c in color]
+            w = crack(x + (warp_x[y][x] - 0.5) * 26, y + (warp_y[y][x] - 0.5) * 26)
+            strength = max(0.0, min(1.0, (heat[y][x] - 0.38) * 3))
+            if w < 3.5:
+                # fissures bien noires la ou ca brule, discretes ailleurs
+                color = [c * (1 - (0.7 - 0.2 * w) * (0.2 + 0.8 * strength)) for c in color]
+            rock.putpixel((x, y), tuple(int(max(0, min(255, c))) for c in color) + (255,))
+            line = max(0.0, 1 - w / 3.2) * strength
+            halo = max(0.0, 1 - w / 11) * strength * 0.35
+            red = min(255, int(255 * line + 190 * halo))
+            green = int(150 * line * line + 90 * line + 30 * halo)
+            blue = int(90 * line ** 3)
+            glow.putpixel((x, y), (red, min(255, green), blue, 255))
+
+    # petits impacts : un creux sombre borde d'un reflet
+    for _ in range(170):
+        cx, cy, radius = rng.randrange(size), rng.randrange(size), rng.choice((2, 2, 3, 3, 4, 6))
+        for dy in range(-radius, radius + 1):
+            for dx in range(-radius, radius + 1):
+                d = math.hypot(dx, dy) / radius
+                if d > 1:
+                    continue
+                pos = ((cx + dx) % size, (cy + dy) % size)
+                factor = 1.35 if d > 0.65 and dy > 0 else 0.62 + 0.3 * d
+                pixel = rock.getpixel(pos)
+                rock.putpixel(pos, tuple(min(255, int(c * factor)) for c in pixel[:3]) + (255,))
+    save(rock, "entity/meteor")
+    save(glow, "entity/meteor_glow")
+
+    flame = Image.new("RGBA", (128, 128))
+    wide = periodic_noise(128, (9, 4), rng)
+    thin = periodic_noise(128, (23, 9), rng)
+    for y in range(128):
+        for x in range(128):
+            v = wide[y][x] * 0.65 + thin[y][x] * 0.35
+            level = int(255 * max(0.0, min(1.0, (v - 0.28) * 2.1)))
+            flame.putpixel((x, y), (level, level, level, 255))
+    save(flame, "entity/meteor_flame")
+
+
 def kairoseki_texture():
     rng = random.Random(7)
     img = Image.new("RGBA", (16, 16))
@@ -341,6 +441,7 @@ def main():
     supa_textures()
     zushi_textures()
     soru_textures()
+    meteor_textures()
     for index, name in enumerate(("fr_fr", "en_us")):
         write(ASSETS / f"lang/{name}.json", {key: value[index] for key, value in LANG.items()})
     write(ASSETS / "models/item/bara_bara_fruit.json",

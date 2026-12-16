@@ -147,6 +147,7 @@ public final class ClientTest {
 
     private static void reset(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
+        for (var old : level.getEntitiesOfClass(net.lecailloue.onepiece.PowerEntity.class, player.getBoundingBox().inflate(64))) old.discard();
         platform(level);
         for (var mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(40))) mob.discard();
         player.setGameMode(GameType.CREATIVE);
@@ -301,6 +302,15 @@ public final class ClientTest {
         });
         giant("78_en_vol", 22);
         giant("79_cratere", 70);
+        scene("87_meteorite_3d", 40, CameraType.THIRD_PERSON_BACK, p -> {
+            Powers.setFruit(p, Fruit.ZUSHI);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, -14);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
+                Moves.use(p, Move.GIANT);
+                Powers.session(p).meteor.preload(64);
+            }));
+        });
+        giant("88_meteorite_3d_chute", 14);
         scene("80_fruit_big_mom", 30, CameraType.FIRST_PERSON, p -> p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.SORU_FRUIT.get())));
         homie("81_promethee_pierre", 35, CameraType.THIRD_PERSON_BACK, Blocks.STONE, Move.PROMETHEUS, 9.5);
         homie("82_zeus_bois", 9, CameraType.THIRD_PERSON_BACK, Blocks.OAK_LOG, Move.ZEUS, 9.5);
