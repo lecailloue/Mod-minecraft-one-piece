@@ -213,6 +213,12 @@ public final class ClientTest {
         fruit("44_corna", 9, Fruit.JIKI, Move.CORNA, 40, 0.5, 14.5);
         fruit("45_rotten", 20, Fruit.JIKI, Move.ROTTEN, 0);
         fruit("46_damned", 36, Fruit.JIKI, Move.DAMNED, 45, 0.5, 14.5);
+        scene("50_fruit_yami", 30, CameraType.FIRST_PERSON, p -> p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.YAMI_FRUIT.get())));
+        fruit("51_kurouzu", 8, Fruit.YAMI, Move.KUROUZU, 45, 0.5, 14.5);
+        fruit("52_blackhole", 40, Fruit.YAMI, Move.BLACK_HOLE, 0, 0.5, 5.5, 3.5, 4.5);
+        fruit("53_liberation", 9, Fruit.YAMI, Move.LIBERATION, 0, 2.5, 4.5, -2.5, 4.5);
+        fruit("54_absorb", 20, Fruit.YAMI, Move.ABSORB, 0);
+        fruit("55_poing", 7, Fruit.YAMI, Move.DARK_FIST, 55, 0.5, 2.5);
         scene("01_fruit", 30, CameraType.FIRST_PERSON, p -> p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.BARA_FRUIT.get())));
         scene("02_menu", 20, CameraType.FIRST_PERSON, p -> { });
         scene("03_ho", 6, CameraType.THIRD_PERSON_BACK, p -> {

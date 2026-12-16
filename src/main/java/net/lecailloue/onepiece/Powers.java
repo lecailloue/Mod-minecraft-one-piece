@@ -47,6 +47,7 @@ public final class Powers {
     public static final float DODGE_CHANCE = 0.25F;
     public static final float MOCHI_DODGE_CHANCE = 0.4F;
     public static final float ARROW_DEFLECT_CHANCE = 0.75F;
+    public static final float YAMI_PAIN = 1.25F;
     public static final float BLUNT_MULTIPLIER = 1.5F;
     public static final double FLOAT_HEIGHT = 5.0;
 
@@ -55,6 +56,8 @@ public final class Powers {
         public final long[] readyAt = new long[Move.values().length];
         public boolean car, floating;
         public int floatTicks, invulnerableTicks, mochiBodyTicks, wingTicks, rottenTicks;
+        /** Tenebres : pouvoirs coupes pendant ce temps ; charge = ce qui a ete avale. */
+        public int sealedTicks, charge;
     }
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
@@ -87,6 +90,7 @@ public final class Powers {
         stopWing(player);
         stopRotten(player);
         session(player).mochiBodyTicks = 0;
+        session(player).charge = 0;
         player.setData(OnePieceMod.FRUIT, fruit.key);
         player.setData(OnePieceMod.BARA, false);
         sync(player);
@@ -96,8 +100,20 @@ public final class Powers {
 
     /** Eau profonde ou granit marin : les pouvoirs ne marchent plus. */
     public static boolean disabled(Player player) {
+        if (!player.level().isClientSide && session(player).sealedTicks > 0) return true;
         if (player.isInWater() && player.getFluidHeight(FluidTags.WATER) > 0.6) return true;
         return nearKairoseki(player);
+    }
+
+    /** Les tenebres coupent les pouvoirs d'un joueur ; un monstre est seulement affaibli. */
+    public static void seal(LivingEntity target, int ticks) {
+        if (target instanceof Player player) {
+            if (!hasFruit(player)) return;
+            session(player).sealedTicks = Math.max(session(player).sealedTicks, ticks);
+            player.displayClientMessage(Component.translatable("onepiecemod.sealed"), true);
+        } else {
+            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, ticks, 1));
+        }
     }
 
     public static boolean nearKairoseki(Player player) {
@@ -154,12 +170,21 @@ public final class Powers {
                     return amount * 0.7F;
                 }
             }
+            case YAMI -> {
+                // les tenebres attirent aussi la douleur
+                return amount * YAMI_PAIN;
+            }
             default -> {}
         }
         return amount;
     }
 
     private static void onDamage(LivingIncomingDamageEvent event) {
+        // un coup de poing ou d'arme d'un utilisateur des tenebres coupe les pouvoirs
+        if (event.getEntity() instanceof ServerPlayer victim && event.getSource().getDirectEntity() instanceof ServerPlayer attacker
+                && fruit(attacker) == Fruit.YAMI && !disabled(attacker)) {
+            seal(victim, 100);
+        }
         if (!(event.getEntity() instanceof ServerPlayer player) || !hasFruit(player)) return;
         float result = adjustDamage(player, event.getSource(), event.getAmount(), player.getRandom().nextFloat());
         if (result <= 0) {
@@ -185,7 +210,7 @@ public final class Powers {
     }
 
     private static void onFall(LivingFallEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && hasFruit(player) && !disabled(player)) {
+        if (event.getEntity() instanceof ServerPlayer player && hasFruit(player) && fruit(player) != Fruit.YAMI && !disabled(player)) {
             event.setDamageMultiplier(event.getDamageMultiplier() * 0.2F);
         }
     }
@@ -210,8 +235,10 @@ public final class Powers {
         Session s = session(server);
         if (s.invulnerableTicks > 0) s.invulnerableTicks--;
         if (s.mochiBodyTicks > 0) s.mochiBodyTicks--;
+        boolean sealed = s.sealedTicks > 0;
+        if (sealed) s.sealedTicks--;
         if (off) {
-            if (server.tickCount % 10 == 0) {
+            if (!sealed && server.tickCount % 10 == 0) {
                 server.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 0, false, false, true));
                 server.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1, false, false, true));
             }

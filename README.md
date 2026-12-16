@@ -91,6 +91,22 @@ Les techniques qui saisissent demandent de viser une cible.
 
 **Passifs** : objets en métal attirés, 75 % des flèches déviées, armes en métal 30 % moins efficaces.
 
+## Yami Yami no Mi (le fruit de Barbe Noire)
+
+`/fruit donner yami`, ou à l'établi : pomme dorée au centre, 4 obsidiennes dans les coins, 4 poches d'encre sur les côtés.
+
+| Technique | Effet | Recharge |
+|---|---|---|
+| Kurouzu | Aspire la cible visée, la frappe et annule ses pouvoirs 8 s | 8 s |
+| Black Hole | Trou noir au sol qui retient et écrase pendant 5 s | 20 s |
+| Liberation | Recrache tout : plus puissant avec la charge | 12 s |
+| Absorption | Avale les projectiles pendant 5 s | 12 s |
+| Poing des ténèbres | Coup puissant qui annule les pouvoirs 5 s | 3 s |
+
+**Charge** : chaque ennemi pris dans le trou noir et chaque projectile avalé ajoute 1 (20 au maximum).
+**Passif** : tout coup porté par un joueur des ténèbres coupe les pouvoirs de la victime 5 s.
+**Faiblesses** : 25 % de dégâts en plus, aucune esquive, chutes non amorties.
+
 ## Granit marin
 
 **Recette** : 4 éclats de prismarine dans les coins, 4 lingots de fer sur les côtés, de la pierre au centre.

@@ -134,6 +134,22 @@ def new_textures():
     save(img, "block/magnet_beam_block")
 
 
+def yami_textures():
+    round_fruit("yami_yami_fruit", (14, 8, 22), (50, 28, 72), (132, 72, 176), 4,
+                [(2, 13, (50, 28, 72)), (13, 13, (50, 28, 72)), (1, 5, (132, 72, 176))])
+    rng = random.Random(13)
+    for name, base, spark in (("block/dark_block", (14, 9, 20), (74, 34, 104)),
+                              ("block/dark_glow_block", (92, 44, 132), (178, 112, 230))):
+        img = Image.new("RGBA", (16, 16))
+        for y in range(16):
+            for x in range(16):
+                v = rng.randint(-6, 6)
+                img.putpixel((x, y), tuple(max(0, min(255, c + v)) for c in base) + (255,))
+        for _ in range(9):
+            img.putpixel((rng.randrange(16), rng.randrange(16)), spark + (255,))
+        save(img, name)
+
+
 def kairoseki_texture():
     rng = random.Random(7)
     img = Image.new("RGBA", (16, 16))
@@ -193,6 +209,20 @@ LANG = {
     "onepiecemod.fruit.eaten.jiki": ("Vous avez mangé le Jiki Jiki no Mi ! Vous ne savez plus nager.", "You ate the Jiki Jiki no Mi! You can no longer swim."),
     "onepiecemod.menu.title.hana": ("Techniques du Hana Hana no Mi", "Hana Hana no Mi techniques"),
     "onepiecemod.menu.title.jiki": ("Techniques du Jiki Jiki no Mi", "Jiki Jiki no Mi techniques"),
+    "item.onepiecemod.yami_yami_fruit": ("Yami Yami no Mi", "Yami Yami no Mi"),
+    "block.onepiecemod.dark_block": ("Ténèbres", "Darkness"),
+    "block.onepiecemod.dark_glow_block": ("Lueur des ténèbres", "Dark Glow"),
+    "entity.onepiecemod.yami": ("Ténèbres", "Darkness"),
+    "onepiecemod.fruit.tooltip.yami": ("Fruit de Barbe Noire (Logia)", "Blackbeard's fruit (Logia)"),
+    "onepiecemod.fruit.eaten.yami": ("Vous avez mangé le Yami Yami no Mi ! Vous ne savez plus nager.", "You ate the Yami Yami no Mi! You can no longer swim."),
+    "onepiecemod.menu.title.yami": ("Techniques du Yami Yami no Mi", "Yami Yami no Mi techniques"),
+    "onepiecemod.move.kurouzu": ("Kurouzu (aspirer et annuler)", "Kurouzu (pull and nullify)"),
+    "onepiecemod.move.blackhole": ("Black Hole (trou noir)", "Black Hole"),
+    "onepiecemod.move.liberation": ("Liberation (tout recracher)", "Liberation"),
+    "onepiecemod.move.absorb": ("Absorption (avaler les tirs)", "Absorption (swallow shots)"),
+    "onepiecemod.move.darkfist": ("Poing des ténèbres", "Dark fist"),
+    "onepiecemod.charge": ("Ténèbres : %s/%s avalés", "Darkness: %s/%s swallowed"),
+    "onepiecemod.sealed": ("Les ténèbres annulent vos pouvoirs !", "Darkness nullifies your powers!"),
     "onepiecemod.fruit.already": ("Vous avez déjà un fruit du démon.", "You already have a Devil Fruit."),
     "onepiecemod.fruit.given": ("Pouvoir donné.", "Power granted."),
     "onepiecemod.fruit.removed": ("Pouvoir retiré.", "Power removed."),
@@ -228,6 +258,7 @@ def main():
     kairoseki_texture()
     mochi_textures()
     new_textures()
+    yami_textures()
     for index, name in enumerate(("fr_fr", "en_us")):
         write(ASSETS / f"lang/{name}.json", {key: value[index] for key, value in LANG.items()})
     write(ASSETS / "models/item/bara_bara_fruit.json",
@@ -260,6 +291,16 @@ def main():
         "pattern": ["IRI", "RGR", "IRI"],
         "key": {"I": {"item": "minecraft:iron_ingot"}, "R": {"item": "minecraft:redstone"}, "G": {"item": "minecraft:golden_apple"}},
         "result": {"id": f"{NS}:jiki_jiki_fruit", "count": 1}})
+    write(ASSETS / "models/item/yami_yami_fruit.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/yami_yami_fruit"}})
+    for block in ("dark_block", "dark_glow_block"):
+        write(ASSETS / f"models/block/{block}.json", {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/{block}"}})
+        write(ASSETS / f"blockstates/{block}.json", {"variants": {"": {"model": f"{NS}:block/{block}"}}})
+    write(DATA / NS / "recipe/yami_yami_fruit.json", {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "pattern": ["OIO", "IGI", "OIO"],
+        "key": {"O": {"item": "minecraft:obsidian"}, "I": {"item": "minecraft:ink_sac"}, "G": {"item": "minecraft:golden_apple"}},
+        "result": {"id": f"{NS}:yami_yami_fruit", "count": 1}})
     write(ASSETS / "models/block/kairoseki_block.json",
           {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/kairoseki_block"}})
     write(ASSETS / "models/item/kairoseki_block.json", {"parent": f"{NS}:block/kairoseki_block"})

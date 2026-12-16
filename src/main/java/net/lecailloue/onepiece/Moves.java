@@ -25,7 +25,7 @@ public final class Moves {
     public static boolean use(ServerPlayer player, Move move) {
         if (Powers.fruit(player) != move.fruit || !player.isAlive() || player.isSpectator()) return false;
         if (Powers.disabled(player)) {
-            player.displayClientMessage(Component.translatable("onepiecemod.disabled"), true);
+            player.displayClientMessage(Component.translatable(Powers.session(player).sealedTicks > 0 ? "onepiecemod.sealed" : "onepiecemod.disabled"), true);
             return false;
         }
         Powers.Session session = Powers.session(player);
@@ -35,7 +35,7 @@ public final class Moves {
         ServerLevel level = player.serverLevel();
         // les bras de Robin ne poussent que sur une cible en vue
         LivingEntity target = null;
-        if (move == Move.DOS || move == Move.CLUTCH || move == Move.SLAP || move == Move.GIGANTE) {
+        if (move == Move.DOS || move == Move.CLUTCH || move == Move.SLAP || move == Move.GIGANTE || move == Move.KUROUZU) {
             target = aimedTarget(player, 24);
             if (target == null) {
                 player.displayClientMessage(Component.translatable("onepiecemod.no_target"), true);
@@ -80,6 +80,11 @@ public final class Moves {
             case CORNA -> JikiEntity.bull(player);
             case ROTTEN -> Powers.toggleRotten(player);
             case DAMNED -> JikiEntity.beam(player);
+            case KUROUZU -> YamiEntity.vortex(player, target);
+            case BLACK_HOLE -> YamiEntity.hole(player);
+            case LIBERATION -> YamiEntity.liberation(player);
+            case ABSORB -> YamiEntity.shield(player);
+            case DARK_FIST -> YamiEntity.fist(player);
             case TSUKI -> MochiEntity.tsuki(player);
             case YAKI -> MochiEntity.yaki(player);
             case KAKU -> MochiEntity.kaku(player);

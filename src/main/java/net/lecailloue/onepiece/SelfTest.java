@@ -92,6 +92,8 @@ public final class SelfTest {
         java.util.Arrays.fill(session.readyAt, 0);
         session.invulnerableTicks = 0;
         session.mochiBodyTicks = 0;
+        session.sealedTicks = 0;
+        session.charge = 0;
         Powers.stopWing(player);
         Powers.stopRotten(player);
     }
@@ -149,6 +151,33 @@ public final class SelfTest {
         }, () -> Math.abs(Powers.adjustDamage(player, level.damageSources().mobAttack(a), 10, 0.9F) - 7) < 0.01);
         step("Recettes Robin et Kidd", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("hana_hana_fruit")).isPresent()
                 && level.getRecipeManager().byKey(OnePieceMod.id("jiki_jiki_fruit")).isPresent());
+    }
+
+    private static net.minecraft.world.entity.projectile.Arrow arrow;
+
+    private static void blackbeard() {
+        with(Fruit.YAMI, "Kurouzu attire et affaiblit", 40, () -> { a = mob(EntityType.HUSK, 0.5, 11.5); cast(Move.KUROUZU); },
+                () -> hurt(a) && a.distanceTo(player) < 4 && a.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS));
+        with(Fruit.YAMI, "Black Hole", 110, () -> { a = mob(EntityType.HUSK, 0.5, 5.5); cast(Move.BLACK_HOLE); },
+                () -> hurt(a) && Powers.session(player).charge >= 1);
+        with(Fruit.YAMI, "Liberation (charge)", 5, () -> {
+            a = mob(EntityType.HUSK, 0.5, 5.5);
+            Powers.session(player).charge = 10;
+            cast(Move.LIBERATION);
+        }, () -> a.getHealth() <= 6 && Powers.session(player).charge == 0);
+        with(Fruit.YAMI, "Absorption d'une fleche", 15, () -> {
+            cast(Move.ABSORB);
+            arrow = EntityType.ARROW.create(level);
+            arrow.setPos(0.5, 201.5, 7.5);
+            arrow.setDeltaMovement(0, 0.05, -0.8);
+            level.addFreshEntity(arrow);
+        }, () -> arrow.isRemoved() && Powers.session(player).charge == 1);
+        with(Fruit.YAMI, "Poing des tenebres", 20, () -> { a = mob(EntityType.HUSK, 0.5, 2.5); cast(Move.DARK_FIST); }, () -> hurt(a));
+        with(Fruit.YAMI, "Douleur en plus", 2, () -> a = mob(EntityType.HUSK, 0.5, 1.5),
+                () -> Math.abs(Powers.adjustDamage(player, level.damageSources().mobAttack(a), 10, 0.0F) - 12.5F) < 0.01);
+        with(Fruit.BARA, "Pouvoirs annules par les tenebres", 2, () -> Powers.seal(player, 100),
+                () -> Powers.disabled(player) && !Moves.use(player, Move.HO));
+        step("Recette Yami", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("yami_yami_fruit")).isPresent());
     }
 
     private static void mochi(String name, int delay, Move move, Runnable targets, BooleanSupplier check) {
@@ -235,6 +264,7 @@ public final class SelfTest {
         mochi("Muso Donuts", 70, Move.DONUTS, () -> a = mob(EntityType.HUSK, 0.5, 8.5), () -> hurt(a) || !a.isAlive());
         mochi("Zan Giri Mochi", 24, Move.ZANGIRI, () -> a = mob(EntityType.HUSK, 0.5, 2.5), () -> hurt(a));
         robinAndKidd();
+        blackbeard();
         step("Corps en mochi", 2, () -> {
             Powers.setFruit(player, Fruit.MOCHI);
             a = mob(EntityType.HUSK, 0.5, 1.5);

@@ -38,7 +38,13 @@ public enum Move {
     GIBSON(Fruit.JIKI, "gibson", 160),
     CORNA(Fruit.JIKI, "corna", 200),
     ROTTEN(Fruit.JIKI, "rotten", 600),
-    DAMNED(Fruit.JIKI, "damned", 500);
+    DAMNED(Fruit.JIKI, "damned", 500),
+
+    KUROUZU(Fruit.YAMI, "kurouzu", 160),
+    BLACK_HOLE(Fruit.YAMI, "blackhole", 400),
+    LIBERATION(Fruit.YAMI, "liberation", 240),
+    ABSORB(Fruit.YAMI, "absorb", 240),
+    DARK_FIST(Fruit.YAMI, "darkfist", 60);
 
     public final Fruit fruit;
     public final String key;

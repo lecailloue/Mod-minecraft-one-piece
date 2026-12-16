@@ -67,6 +67,15 @@ public class OnePieceMod {
     public static final DeferredBlock<Block> BEAM_BLOCK = BLOCKS.registerSimpleBlock("magnet_beam_block",
             BlockBehaviour.Properties.of().strength(2F).sound(SoundType.METAL));
 
+    public static final DeferredItem<Item> YAMI_FRUIT = ITEMS.register("yami_yami_fruit",
+            () -> new DevilFruitItem(Fruit.YAMI, fruitProperties()));
+
+    /** Blocs sans objet, pour dessiner les tenebres. */
+    public static final DeferredBlock<Block> DARK_BLOCK = BLOCKS.registerSimpleBlock("dark_block",
+            BlockBehaviour.Properties.of().strength(2F));
+    public static final DeferredBlock<Block> DARK_GLOW_BLOCK = BLOCKS.registerSimpleBlock("dark_glow_block",
+            BlockBehaviour.Properties.of().strength(2F));
+
     private static Item.Properties fruitProperties() {
         return new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)
                 .food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.2F).alwaysEdible().build());
@@ -98,6 +107,10 @@ public class OnePieceMod {
             () -> EntityType.Builder.<JikiEntity>of(JikiEntity::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("jiki"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<YamiEntity>> YAMI = ENTITIES.register("yami",
+            () -> EntityType.Builder.<YamiEntity>of(YamiEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("yami"));
+
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.onepiecemod"))
             .icon(() -> new ItemStack(BARA_FRUIT.get()))
@@ -106,6 +119,7 @@ public class OnePieceMod {
                 out.accept(MOCHI_FRUIT.get());
                 out.accept(HANA_FRUIT.get());
                 out.accept(JIKI_FRUIT.get());
+                out.accept(YAMI_FRUIT.get());
                 out.accept(KAIROSEKI_ITEM.get());
             })
             .build());

@@ -6,7 +6,8 @@ public enum Fruit {
     BARA("bara"),
     MOCHI("mochi"),
     HANA("hana"),
-    JIKI("jiki");
+    JIKI("jiki"),
+    YAMI("yami");
 
     public final String key;
 
