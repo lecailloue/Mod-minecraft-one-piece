@@ -149,11 +149,24 @@ public final class Powers {
         if (result <= 0) {
             event.setCanceled(true);
             ServerLevel level = player.serverLevel();
-            level.sendParticles(ParticleTypes.POOF, player.getX(), player.getY() + 1, player.getZ(), 12, 0.4, 0.5, 0.4, 0.02);
+            if (fruit(player) == Fruit.BARA && isSlashing(event.getSource())) {
+                // tranche pour de faux : le corps se separe puis se recolle (la hache eparpille tout)
+                boolean axe = ((LivingEntity) event.getSource().getDirectEntity()).getMainHandItem().is(ItemTags.AXES);
+                split(player, axe ? ClientState.CUT_SCATTER : player.getRandom().nextInt(3));
+                level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1F, 1.2F);
+            } else {
+                level.sendParticles(ParticleTypes.POOF, player.getX(), player.getY() + 1, player.getZ(), 12, 0.4, 0.5, 0.4, 0.02);
+            }
             level.playSound(null, player.blockPosition(), SoundEvents.SLIME_BLOCK_BREAK, SoundSource.PLAYERS, 0.7F, 1.5F);
         } else {
             event.setAmount(result);
         }
+    }
+
+    /** Montre la decoupe au joueur et a ceux qui le voient. */
+    public static void split(ServerPlayer player, int cut) {
+        if (player instanceof FakePlayer) return;
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new Net.Split(player.getId(), cut));
     }
 
     private static void onFall(LivingFallEvent event) {

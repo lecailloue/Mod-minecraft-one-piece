@@ -33,6 +33,8 @@ public final class Limbs {
         return DefaultPlayerSkin.get(Minecraft.getInstance().getUser().getProfileId());
     }
 
+    public static PlayerModel<LivingEntity> model(PlayerSkin skin) { return skin.model() == PlayerSkin.Model.SLIM ? slim : wide; }
+
     /** Dessine le morceau, centre sur l'origine courante. */
     public static void draw(PartEntity.Limb limb, PlayerSkin skin, PoseStack pose, MultiBufferSource buffers, int light) {
         PlayerModel<LivingEntity> model = skin.model() == PlayerSkin.Model.SLIM ? slim : wide;

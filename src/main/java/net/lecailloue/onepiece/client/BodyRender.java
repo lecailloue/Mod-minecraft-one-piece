@@ -40,6 +40,13 @@ public final class BodyRender {
 
     private static void before(RenderLivingEvent.Pre<?, ?> event) {
         if (!(event.getEntity() instanceof AbstractClientPlayer player) || !(event.getRenderer().getModel() instanceof PlayerModel<?> model)) return;
+        int[] split = ClientState.splitOf(player.getId());
+        if (split != null && !player.isInvisible()) {
+            event.setCanceled(true);
+            CutRender.draw(player, split[1], split[0] + event.getPartialTick(), event.getPartialTick(), away(player),
+                    ClientState.has(player.getId(), ClientState.FLOAT), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
+            return;
+        }
         if (ClientState.has(player.getId(), ClientState.CAR)) {
             event.setCanceled(true);
             car(player, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());

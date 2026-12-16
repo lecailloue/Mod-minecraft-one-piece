@@ -32,12 +32,21 @@ public final class Net {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Serveur vers client : ce joueur vient d'etre tranche. */
+    public record Split(int entity, int cut) implements CustomPacketPayload {
+        public static final Type<Split> TYPE = new Type<>(OnePieceMod.id("split"));
+        public static final StreamCodec<ByteBuf, Split> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Split::entity, ByteBufCodecs.VAR_INT, Split::cut, Split::new);
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToServer(UseMove.TYPE, UseMove.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer player) Moves.use(player, Move.byId(payload.move()));
         }));
         registrar.playToClient(State.TYPE, State.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> ClientState.set(payload.entity(), payload.flags())));
+        registrar.playToClient(Split.TYPE, Split.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> ClientState.split(payload.entity(), payload.cut())));
         registrar.playToClient(Cooldown.TYPE, Cooldown.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
             if (payload.move() >= 0 && payload.move() < ClientState.COOLDOWNS.length) ClientState.COOLDOWNS[payload.move()] = payload.ticks();
         }));

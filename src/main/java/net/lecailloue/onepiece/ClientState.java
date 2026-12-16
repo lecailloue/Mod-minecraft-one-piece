@@ -11,6 +11,15 @@ public final class ClientState {
     /** Ticks de recharge restants des techniques du joueur local. */
     public static final int[] COOLDOWNS = new int[Move.values().length];
 
+    /** Decoupe a l'epee : forme de la coupe et duree de l'animation. */
+    public static final int CUT_WAIST = 0, CUT_NECK = 1, CUT_ARM = 2, CUT_SCATTER = 3, SPLIT_TICKS = 30;
+    /** Par joueur : {age en ticks, forme de la coupe}. */
+    private static final Map<Integer, int[]> SPLITS = new HashMap<>();
+
+    public static void split(int entityId, int cut) { SPLITS.put(entityId, new int[]{0, cut}); }
+
+    public static int[] splitOf(int entityId) { return SPLITS.get(entityId); }
+
     public static void set(int entityId, int flags) { FLAGS.put(entityId, flags); }
 
     public static boolean has(int entityId, int flag) { return (FLAGS.getOrDefault(entityId, 0) & flag) != 0; }
@@ -21,11 +30,13 @@ public final class ClientState {
     }
 
     public static void tickCooldowns() {
+        SPLITS.values().removeIf(split -> ++split[0] >= SPLIT_TICKS);
         for (int i = 0; i < COOLDOWNS.length; i++) if (COOLDOWNS[i] > 0) COOLDOWNS[i]--;
     }
 
     public static void clear() {
         FLAGS.clear();
+        SPLITS.clear();
         java.util.Arrays.fill(COOLDOWNS, 0);
     }
 

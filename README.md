@@ -32,7 +32,7 @@ Pour **Minecraft Java 1.21.1** avec **NeoForge 21.1**.
 | Désarmement | Fait tomber l'arme de la cible | 8 s |
 | Flottaison | Flotte jusqu'à 5 blocs, les pieds restent au sol | 1 s |
 
-**Passifs** : immunité aux lames (épées, haches, houes, cisailles), dégâts de chute réduits de 80 %,
+**Passifs** : immunité aux lames (épées, haches, houes, cisailles : le corps se découpe puis se recolle, visible en vue F5), dégâts de chute réduits de 80 %,
 25 % de chances d'esquiver les autres attaques.
 
 **Faiblesses** : explosions, golems de fer, masses et coups de poing de joueurs font 50 % de dégâts en plus.

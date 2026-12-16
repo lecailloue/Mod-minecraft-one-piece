@@ -1,5 +1,6 @@
 package net.lecailloue.onepiece.client;
 
+import net.lecailloue.onepiece.ClientState;
 import net.lecailloue.onepiece.Fruit;
 import net.lecailloue.onepiece.Move;
 import net.lecailloue.onepiece.Moves;
@@ -160,7 +161,25 @@ public final class ClientTest {
         }));
     }
 
+    /** Un vrai coup d'arme recu en survie, photographie au milieu de la decoupe. */
+    private static void slash(String name, net.minecraft.world.item.Item weapon, int cut) {
+        SCENES.add(new Scene(name, 12, CameraType.THIRD_PERSON_FRONT, 0, p -> {
+            p.setGameMode(GameType.SURVIVAL);
+            Mob attacker = mob(p, 6.5, 2.5);
+            attacker.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(weapon));
+            float health = p.getHealth();
+            boolean hurt = p.hurt(p.serverLevel().damageSources().mobAttack(attacker), 6);
+            log("coup " + name + " : touche=" + hurt + " vie=" + health + "->" + p.getHealth());
+            if (cut >= 0) Powers.split(p, cut);
+        }));
+    }
+
     private static void scenes() {
+        slash("20_epee", net.minecraft.world.item.Items.IRON_SWORD, -1);
+        slash("21_taille", net.minecraft.world.item.Items.IRON_SWORD, ClientState.CUT_WAIST);
+        slash("22_tete", net.minecraft.world.item.Items.IRON_SWORD, ClientState.CUT_NECK);
+        slash("23_bras", net.minecraft.world.item.Items.IRON_SWORD, ClientState.CUT_ARM);
+        slash("24_hache", net.minecraft.world.item.Items.IRON_AXE, -1);
         scene("10_mochi_fruit", 30, CameraType.FIRST_PERSON, p -> p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.MOCHI_FRUIT.get())));
         mochi("11_tsuki", 8, Move.TSUKI, 0.5, 14.5);
         mochi("12_yaki", 8, Move.YAKI, 0.5, 14.5);
