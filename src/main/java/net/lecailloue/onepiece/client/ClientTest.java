@@ -225,7 +225,11 @@ public final class ClientTest {
         fruit("63_spiral_hollow", 12, Fruit.SUPA, Move.SPIRAL_HOLLOW, 60, 0.5, 2.5);
         fruit("64_atomic_spurt", 7, Fruit.SUPA, Move.ATOMIC_SPURT, 60, 0.5, 9.5);
         fruit("65_daisy", 14, Fruit.SUPA, Move.DAISY, 45, 0.5, 7.5);
-        fruit("66_spider", 20, Fruit.SUPA, Move.SPIDER, 150);
+        fruit("66_spider_dos", 20, Fruit.SUPA, Move.SPIDER, 0);
+        scene("67_spider_face", 20, CameraType.THIRD_PERSON_FRONT, pl -> {
+            Powers.setFruit(pl, Fruit.SUPA);
+            Moves.use(pl, Move.SPIDER);
+        });
         scene("01_fruit", 30, CameraType.FIRST_PERSON, p -> p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.BARA_FRUIT.get())));
         scene("02_menu", 20, CameraType.FIRST_PERSON, p -> { });
         scene("03_ho", 6, CameraType.THIRD_PERSON_BACK, p -> {
