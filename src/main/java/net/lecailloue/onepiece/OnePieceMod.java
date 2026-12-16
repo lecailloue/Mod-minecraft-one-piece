@@ -70,6 +70,13 @@ public class OnePieceMod {
     public static final DeferredItem<Item> YAMI_FRUIT = ITEMS.register("yami_yami_fruit",
             () -> new DevilFruitItem(Fruit.YAMI, fruitProperties()));
 
+    public static final DeferredItem<Item> SUPA_FRUIT = ITEMS.register("supa_supa_fruit",
+            () -> new DevilFruitItem(Fruit.SUPA, fruitProperties()));
+    public static final DeferredBlock<Block> BLADE_BLOCK = BLOCKS.registerSimpleBlock("blade_block",
+            BlockBehaviour.Properties.of().strength(2F));
+    public static final DeferredBlock<Block> BLADE_EDGE_BLOCK = BLOCKS.registerSimpleBlock("blade_edge_block",
+            BlockBehaviour.Properties.of().strength(2F));
+
     /** Blocs sans objet, pour dessiner les tenebres. */
     public static final DeferredBlock<Block> DARK_BLOCK = BLOCKS.registerSimpleBlock("dark_block",
             BlockBehaviour.Properties.of().strength(2F));
@@ -111,6 +118,10 @@ public class OnePieceMod {
             () -> EntityType.Builder.<YamiEntity>of(YamiEntity::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("yami"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<SupaEntity>> SUPA = ENTITIES.register("supa",
+            () -> EntityType.Builder.<SupaEntity>of(SupaEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("supa"));
+
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.onepiecemod"))
             .icon(() -> new ItemStack(BARA_FRUIT.get()))
@@ -120,6 +131,7 @@ public class OnePieceMod {
                 out.accept(HANA_FRUIT.get());
                 out.accept(JIKI_FRUIT.get());
                 out.accept(YAMI_FRUIT.get());
+                out.accept(SUPA_FRUIT.get());
                 out.accept(KAIROSEKI_ITEM.get());
             })
             .build());

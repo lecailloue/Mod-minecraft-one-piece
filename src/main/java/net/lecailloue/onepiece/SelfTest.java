@@ -1,5 +1,6 @@
 package net.lecailloue.onepiece;
 
+import net.minecraft.world.damagesource.DamageSource;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -94,6 +95,8 @@ public final class SelfTest {
         session.mochiBodyTicks = 0;
         session.sealedTicks = 0;
         session.charge = 0;
+        session.spiderTicks = 0;
+        player.removeAllEffects();
         Powers.stopWing(player);
         Powers.stopRotten(player);
     }
@@ -154,6 +157,31 @@ public final class SelfTest {
     }
 
     private static net.minecraft.world.entity.projectile.Arrow arrow;
+
+    private static DamageSource sword() {
+        a.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        return level.damageSources().mobAttack(a);
+    }
+
+    private static void mrOne() {
+        with(Fruit.SUPA, "Spar Claw", 10, () -> { a = mob(EntityType.HUSK, 0.5, 2.5); cast(Move.SPAR_CLAW); }, () -> hurt(a));
+        with(Fruit.SUPA, "Atomic Spar", 20, () -> { a = mob(EntityType.HUSK, 0.5, 6.5); cast(Move.ATOMIC_SPAR); }, () -> hurt(a));
+        with(Fruit.SUPA, "Spiral Hollow (coups repetes)", 40, () -> { a = mob(EntityType.HUSK, 0.5, 2.5); cast(Move.SPIRAL_HOLLOW); },
+                () -> a.getHealth() <= a.getMaxHealth() - 8);
+        with(Fruit.SUPA, "Atomic Spurt", 18, () -> { a = mob(EntityType.HUSK, 0.5, 2.5); cast(Move.ATOMIC_SPURT); }, () -> hurt(a));
+        with(Fruit.SUPA, "Sparkling Daisy", 25, () -> { a = mob(EntityType.HUSK, 0.5, 3.0); cast(Move.DAISY); }, () -> a.getHealth() <= 6);
+        with(Fruit.SUPA, "Acier contre les lames", 2, () -> a = mob(EntityType.HUSK, 0.5, 1.5),
+                () -> Powers.adjustDamage(player, sword(), 10, 0.9F) == 0);
+        with(Fruit.SUPA, "Spider", 2, () -> { a = mob(EntityType.HUSK, 0.5, 1.5); cast(Move.SPIDER); },
+                () -> Math.abs(Powers.adjustDamage(player, level.damageSources().mobAttack(a), 10, 0.9F) - 1F) < 0.01);
+        with(Fruit.SUPA, "Mains tranchantes", 2, () -> {
+            a = mob(EntityType.HUSK, 0.5, 1.5);
+            a.hurt(level.damageSources().playerAttack(player), 1);
+        }, () -> a.getHealth() <= 15);
+        with(Fruit.BARA, "Baggy insensible aux lames de Mr. 1", 2, () -> a = mob(EntityType.HUSK, 0.5, 1.5),
+                () -> Powers.adjustDamage(player, level.damageSources().mobProjectile(OnePieceMod.SUPA.get().create(level), a), 10, 0.9F) == 0);
+        step("Recette Supa", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("supa_supa_fruit")).isPresent());
+    }
 
     private static void blackbeard() {
         with(Fruit.YAMI, "Kurouzu attire et affaiblit", 40, () -> { a = mob(EntityType.HUSK, 0.5, 11.5); cast(Move.KUROUZU); },
@@ -265,6 +293,7 @@ public final class SelfTest {
         mochi("Zan Giri Mochi", 24, Move.ZANGIRI, () -> a = mob(EntityType.HUSK, 0.5, 2.5), () -> hurt(a));
         robinAndKidd();
         blackbeard();
+        mrOne();
         step("Corps en mochi", 2, () -> {
             Powers.setFruit(player, Fruit.MOCHI);
             a = mob(EntityType.HUSK, 0.5, 1.5);

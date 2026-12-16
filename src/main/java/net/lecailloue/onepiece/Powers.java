@@ -48,6 +48,8 @@ public final class Powers {
     public static final float MOCHI_DODGE_CHANCE = 0.4F;
     public static final float ARROW_DEFLECT_CHANCE = 0.75F;
     public static final float YAMI_PAIN = 1.25F;
+    public static final float SPIDER_MULTIPLIER = 0.1F;
+    public static final float BLADE_HAND_BONUS = 6F;
     public static final float BLUNT_MULTIPLIER = 1.5F;
     public static final double FLOAT_HEIGHT = 5.0;
 
@@ -58,6 +60,8 @@ public final class Powers {
         public int floatTicks, invulnerableTicks, mochiBodyTicks, wingTicks, rottenTicks;
         /** Tenebres : pouvoirs coupes pendant ce temps ; charge = ce qui a ete avale. */
         public int sealedTicks, charge;
+        /** Corps d'acier de Mr. 1. */
+        public int spiderTicks;
     }
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
@@ -91,6 +95,7 @@ public final class Powers {
         stopRotten(player);
         session(player).mochiBodyTicks = 0;
         session(player).charge = 0;
+        stopSpider(player);
         player.setData(OnePieceMod.FRUIT, fruit.key);
         player.setData(OnePieceMod.BARA, false);
         sync(player);
@@ -116,6 +121,24 @@ public final class Powers {
         }
     }
 
+    /** Les mains nues de Mr. 1 sont des lames. */
+    public static float bladeBonus(Player attacker) {
+        return fruit(attacker) == Fruit.SUPA && attacker.getMainHandItem().isEmpty() && !disabled(attacker) ? BLADE_HAND_BONUS : 0;
+    }
+
+    /** Spider : le corps devient un bloc d'acier, immobile. */
+    public static void startSpider(Player player) {
+        session(player).spiderTicks = SupaEntity.SPIDER_DURATION;
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SupaEntity.SPIDER_DURATION, 9, false, false, true));
+        SupaEntity.use(player, SupaEntity.Kind.SPIDER);
+    }
+
+    public static void stopSpider(Player player) {
+        if (session(player).spiderTicks <= 0) return;
+        session(player).spiderTicks = 0;
+        player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+    }
+
     public static boolean nearKairoseki(Player player) {
         if (player.getMainHandItem().is(OnePieceMod.KAIROSEKI_ITEM.get()) || player.getOffhandItem().is(OnePieceMod.KAIROSEKI_ITEM.get())) return true;
         BlockPos feet = player.blockPosition();
@@ -127,7 +150,10 @@ public final class Powers {
 
     private static boolean isSlashing(DamageSource source) {
         Entity direct = source.getDirectEntity();
+        // les lames de Mr. 1 tranchent aussi (et ne font donc rien a Baggy)
+        if (direct instanceof SupaEntity) return true;
         if (direct == null || direct != source.getEntity() || !(direct instanceof LivingEntity attacker)) return false;
+        if (attacker instanceof Player player && bladeBonus(player) > 0) return true;
         ItemStack weapon = attacker.getMainHandItem();
         return weapon.is(ItemTags.SWORDS) || weapon.is(ItemTags.AXES) || weapon.is(ItemTags.HOES) || weapon.is(Items.SHEARS);
     }
@@ -170,6 +196,11 @@ public final class Powers {
                     return amount * 0.7F;
                 }
             }
+            case SUPA -> {
+                if (s.spiderTicks > 0 && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return amount * SPIDER_MULTIPLIER;
+                // l'acier arrete les lames et les fleches
+                if (isSlashing(source) || source.getDirectEntity() instanceof AbstractArrow) return 0;
+            }
             case YAMI -> {
                 // les tenebres attirent aussi la douleur
                 return amount * YAMI_PAIN;
@@ -180,6 +211,9 @@ public final class Powers {
     }
 
     private static void onDamage(LivingIncomingDamageEvent event) {
+        if (event.getSource().getDirectEntity() instanceof ServerPlayer attacker && attacker == event.getSource().getEntity()) {
+            event.setAmount(event.getAmount() + bladeBonus(attacker));
+        }
         // un coup de poing ou d'arme d'un utilisateur des tenebres coupe les pouvoirs
         if (event.getEntity() instanceof ServerPlayer victim && event.getSource().getDirectEntity() instanceof ServerPlayer attacker
                 && fruit(attacker) == Fruit.YAMI && !disabled(attacker)) {
@@ -194,10 +228,16 @@ public final class Powers {
                 // tranche pour de faux : coupe a la taille, a la tete ou au bras, puis tout se recolle
                 split(player, player.getRandom().nextInt(3));
                 level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1F, 1.2F);
+            } else if (fruit(player) == Fruit.SUPA) {
+                // la lame rebondit sur l'acier
+                level.sendParticles(ParticleTypes.CRIT, player.getX(), player.getY() + 1, player.getZ(), 16, 0.3, 0.4, 0.3, 0.3);
+                level.playSound(null, player.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.35F, 1.9F);
             } else {
                 level.sendParticles(ParticleTypes.POOF, player.getX(), player.getY() + 1, player.getZ(), 12, 0.4, 0.5, 0.4, 0.02);
             }
-            level.playSound(null, player.blockPosition(), SoundEvents.SLIME_BLOCK_BREAK, SoundSource.PLAYERS, 0.7F, 1.5F);
+            if (fruit(player) != Fruit.SUPA) {
+                level.playSound(null, player.blockPosition(), SoundEvents.SLIME_BLOCK_BREAK, SoundSource.PLAYERS, 0.7F, 1.5F);
+            }
         } else {
             event.setAmount(result);
         }
@@ -237,6 +277,7 @@ public final class Powers {
         if (s.mochiBodyTicks > 0) s.mochiBodyTicks--;
         boolean sealed = s.sealedTicks > 0;
         if (sealed) s.sealedTicks--;
+        if (s.spiderTicks > 0) s.spiderTicks--;
         if (off) {
             if (!sealed && server.tickCount % 10 == 0) {
                 server.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 0, false, false, true));
@@ -246,6 +287,7 @@ public final class Powers {
             stopFloat(server);
             stopWing(server);
             stopRotten(server);
+            stopSpider(server);
         }
         if (s.floating) {
             if (++s.floatTicks == 4) {

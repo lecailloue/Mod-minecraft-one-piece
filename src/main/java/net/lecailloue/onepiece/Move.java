@@ -44,7 +44,14 @@ public enum Move {
     BLACK_HOLE(Fruit.YAMI, "blackhole", 400),
     LIBERATION(Fruit.YAMI, "liberation", 240),
     ABSORB(Fruit.YAMI, "absorb", 240),
-    DARK_FIST(Fruit.YAMI, "darkfist", 60);
+    DARK_FIST(Fruit.YAMI, "darkfist", 60),
+
+    SPAR_CLAW(Fruit.SUPA, "sparclaw", 30),
+    ATOMIC_SPAR(Fruit.SUPA, "atomicspar", 120),
+    SPIRAL_HOLLOW(Fruit.SUPA, "spiralhollow", 160),
+    ATOMIC_SPURT(Fruit.SUPA, "atomicspurt", 120),
+    DAISY(Fruit.SUPA, "daisy", 300),
+    SPIDER(Fruit.SUPA, "spider", 240);
 
     public final Fruit fruit;
     public final String key;

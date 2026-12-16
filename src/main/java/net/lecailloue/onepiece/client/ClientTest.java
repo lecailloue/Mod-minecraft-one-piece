@@ -219,6 +219,13 @@ public final class ClientTest {
         fruit("53_liberation", 9, Fruit.YAMI, Move.LIBERATION, 0, 2.5, 4.5, -2.5, 4.5);
         fruit("54_absorb", 20, Fruit.YAMI, Move.ABSORB, 0);
         fruit("55_poing", 7, Fruit.YAMI, Move.DARK_FIST, 55, 0.5, 2.5);
+        scene("60_fruit_supa", 30, CameraType.FIRST_PERSON, p -> p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.SUPA_FRUIT.get())));
+        fruit("61_griffes", 5, Fruit.SUPA, Move.SPAR_CLAW, 40, 0.5, 2.5);
+        fruit("62_atomic_spar", 8, Fruit.SUPA, Move.ATOMIC_SPAR, 40, 0.5, 8.5);
+        fruit("63_spiral_hollow", 12, Fruit.SUPA, Move.SPIRAL_HOLLOW, 60, 0.5, 2.5);
+        fruit("64_atomic_spurt", 7, Fruit.SUPA, Move.ATOMIC_SPURT, 60, 0.5, 9.5);
+        fruit("65_daisy", 14, Fruit.SUPA, Move.DAISY, 45, 0.5, 7.5);
+        fruit("66_spider", 20, Fruit.SUPA, Move.SPIDER, 150);
         scene("01_fruit", 30, CameraType.FIRST_PERSON, p -> p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.BARA_FRUIT.get())));
         scene("02_menu", 20, CameraType.FIRST_PERSON, p -> { });
         scene("03_ho", 6, CameraType.THIRD_PERSON_BACK, p -> {

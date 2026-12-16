@@ -37,21 +37,31 @@ public final class Limbs {
 
     /** Dessine le morceau, centre sur l'origine courante. */
     public static void draw(PartEntity.Limb limb, PlayerSkin skin, PoseStack pose, MultiBufferSource buffers, int light) {
+        draw(limb, skin, skin.texture(), pose, buffers, light);
+    }
+
+    /** Meme morceau, avec une autre texture (le corps d'acier). */
+    public static void draw(PartEntity.Limb limb, PlayerSkin skin, ResourceLocation texture, PoseStack pose,
+                            MultiBufferSource buffers, int light) {
         PlayerModel<LivingEntity> model = skin.model() == PlayerSkin.Model.SLIM ? slim : wide;
         if (model == null) return;
         switch (limb) {
-            case RIGHT_ARM -> part(pose, buffers, skin.texture(), light, -1, 4, model.rightArm, model.rightSleeve);
-            case LEFT_ARM -> part(pose, buffers, skin.texture(), light, 1, 4, model.leftArm, model.leftSleeve);
-            case RIGHT_LEG -> part(pose, buffers, skin.texture(), light, 0, 6, model.rightLeg, model.rightPants);
-            case LEFT_LEG -> part(pose, buffers, skin.texture(), light, 0, 6, model.leftLeg, model.leftPants);
-            case TORSO -> part(pose, buffers, skin.texture(), light, 0, 6, model.body, model.jacket);
+            case RIGHT_ARM -> part(pose, buffers, texture, light, -1, 4, model.rightArm, model.rightSleeve);
+            case LEFT_ARM -> part(pose, buffers, texture, light, 1, 4, model.leftArm, model.leftSleeve);
+            case RIGHT_LEG -> part(pose, buffers, texture, light, 0, 6, model.rightLeg, model.rightPants);
+            case LEFT_LEG -> part(pose, buffers, texture, light, 0, 6, model.leftLeg, model.leftPants);
+            case TORSO -> part(pose, buffers, texture, light, 0, 6, model.body, model.jacket);
         }
     }
 
     public static void head(PlayerSkin skin, PoseStack pose, MultiBufferSource buffers, int light) {
+        head(skin, skin.texture(), pose, buffers, light);
+    }
+
+    public static void head(PlayerSkin skin, ResourceLocation texture, PoseStack pose, MultiBufferSource buffers, int light) {
         PlayerModel<LivingEntity> model = skin.model() == PlayerSkin.Model.SLIM ? slim : wide;
         if (model == null) return;
-        part(pose, buffers, skin.texture(), light, 0, -4, model.head, model.hat);
+        part(pose, buffers, texture, light, 0, -4, model.head, model.hat);
     }
 
     private static void part(PoseStack pose, MultiBufferSource buffers, ResourceLocation texture, int light,

@@ -150,6 +150,28 @@ def yami_textures():
         save(img, name)
 
 
+def supa_textures():
+    round_fruit("supa_supa_fruit", (44, 50, 62), (126, 136, 152), (214, 222, 234), 6,
+                [(2, 12, (214, 222, 234)), (13, 5, (214, 222, 234)), (1, 13, (126, 136, 152))])
+    rng = random.Random(21)
+    for name, base, shine in (("block/blade_block", (148, 158, 174), (196, 206, 220)),
+                              ("block/blade_edge_block", (222, 232, 244), (255, 255, 255))):
+        img = Image.new("RGBA", (16, 16))
+        for y in range(16):
+            for x in range(16):
+                color = shine if (x + y) % 9 == 0 else base
+                v = rng.randint(-5, 5)
+                img.putpixel((x, y), tuple(max(0, min(255, c + v)) for c in color) + (255,))
+        save(img, name)
+    skin = Image.new("RGBA", (64, 64))
+    for y in range(64):
+        row = rng.randint(-14, 14)
+        for x in range(64):
+            v = row + rng.randint(-6, 6) + (60 if (x * 2 + y) % 23 < 2 else 0)
+            skin.putpixel((x, y), tuple(max(0, min(255, c + v)) for c in (122, 132, 150)) + (255,))
+    save(skin, "entity/steel_skin")
+
+
 def kairoseki_texture():
     rng = random.Random(7)
     img = Image.new("RGBA", (16, 16))
@@ -223,6 +245,19 @@ LANG = {
     "onepiecemod.move.darkfist": ("Poing des ténèbres", "Dark fist"),
     "onepiecemod.charge": ("Ténèbres : %s/%s avalés", "Darkness: %s/%s swallowed"),
     "onepiecemod.sealed": ("Les ténèbres annulent vos pouvoirs !", "Darkness nullifies your powers!"),
+    "item.onepiecemod.supa_supa_fruit": ("Supa Supa no Mi", "Supa Supa no Mi"),
+    "block.onepiecemod.blade_block": ("Lame", "Blade"),
+    "block.onepiecemod.blade_edge_block": ("Tranchant", "Blade Edge"),
+    "entity.onepiecemod.supa": ("Lames", "Blades"),
+    "onepiecemod.fruit.tooltip.supa": ("Fruit de Mr. 1 (Paramecia)", "Mr. 1's fruit (Paramecia)"),
+    "onepiecemod.fruit.eaten.supa": ("Vous avez mangé le Supa Supa no Mi ! Vous ne savez plus nager.", "You ate the Supa Supa no Mi! You can no longer swim."),
+    "onepiecemod.menu.title.supa": ("Techniques du Supa Supa no Mi", "Supa Supa no Mi techniques"),
+    "onepiecemod.move.sparclaw": ("Spar Claw (griffes)", "Spar Claw"),
+    "onepiecemod.move.atomicspar": ("Atomic Spar (grand X)", "Atomic Spar (X slash)"),
+    "onepiecemod.move.spiralhollow": ("Spiral Hollow (forets)", "Spiral Hollow (drills)"),
+    "onepiecemod.move.atomicspurt": ("Atomic Spurt (patins)", "Atomic Spurt (skating)"),
+    "onepiecemod.move.daisy": ("Sparkling Daisy (fleur de lames)", "Sparkling Daisy"),
+    "onepiecemod.move.spider": ("Spider (corps d'acier)", "Spider (steel body)"),
     "onepiecemod.fruit.already": ("Vous avez déjà un fruit du démon.", "You already have a Devil Fruit."),
     "onepiecemod.fruit.given": ("Pouvoir donné.", "Power granted."),
     "onepiecemod.fruit.removed": ("Pouvoir retiré.", "Power removed."),
@@ -259,6 +294,7 @@ def main():
     mochi_textures()
     new_textures()
     yami_textures()
+    supa_textures()
     for index, name in enumerate(("fr_fr", "en_us")):
         write(ASSETS / f"lang/{name}.json", {key: value[index] for key, value in LANG.items()})
     write(ASSETS / "models/item/bara_bara_fruit.json",
@@ -301,6 +337,16 @@ def main():
         "pattern": ["OIO", "IGI", "OIO"],
         "key": {"O": {"item": "minecraft:obsidian"}, "I": {"item": "minecraft:ink_sac"}, "G": {"item": "minecraft:golden_apple"}},
         "result": {"id": f"{NS}:yami_yami_fruit", "count": 1}})
+    write(ASSETS / "models/item/supa_supa_fruit.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/supa_supa_fruit"}})
+    for block in ("blade_block", "blade_edge_block"):
+        write(ASSETS / f"models/block/{block}.json", {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/{block}"}})
+        write(ASSETS / f"blockstates/{block}.json", {"variants": {"": {"model": f"{NS}:block/{block}"}}})
+    write(DATA / NS / "recipe/supa_supa_fruit.json", {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "pattern": ["IFI", "FGF", "IFI"],
+        "key": {"I": {"item": "minecraft:iron_ingot"}, "F": {"item": "minecraft:flint"}, "G": {"item": "minecraft:golden_apple"}},
+        "result": {"id": f"{NS}:supa_supa_fruit", "count": 1}})
     write(ASSETS / "models/block/kairoseki_block.json",
           {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/kairoseki_block"}})
     write(ASSETS / "models/item/kairoseki_block.json", {"parent": f"{NS}:block/kairoseki_block"})

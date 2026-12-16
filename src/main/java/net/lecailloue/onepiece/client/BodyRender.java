@@ -3,6 +3,8 @@ package net.lecailloue.onepiece.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.lecailloue.onepiece.ClientState;
+import net.lecailloue.onepiece.OnePieceMod;
+import net.lecailloue.onepiece.SupaEntity;
 import net.lecailloue.onepiece.PartEntity;
 import net.lecailloue.onepiece.Powers;
 import net.minecraft.client.Minecraft;
@@ -10,6 +12,7 @@ import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -47,6 +50,11 @@ public final class BodyRender {
                     ClientState.has(player.getId(), ClientState.FLOAT), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
             return;
         }
+        if (!player.isInvisible() && steelBody(player)) {
+            event.setCanceled(true);
+            steel(player, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
+            return;
+        }
         if (ClientState.has(player.getId(), ClientState.CAR)) {
             event.setCanceled(true);
             car(player, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
@@ -60,6 +68,40 @@ public final class BodyRender {
         boolean floating = ClientState.has(player.getId(), ClientState.FLOAT);
         if (floating || away.contains(PartEntity.Limb.RIGHT_LEG)) model.rightLeg.visible = model.rightPants.visible = false;
         if (floating || away.contains(PartEntity.Limb.LEFT_LEG)) model.leftLeg.visible = model.leftPants.visible = false;
+    }
+
+    private static boolean steelBody(Entity player) {
+        return !player.level().getEntitiesOfClass(SupaEntity.class, player.getBoundingBox().inflate(4),
+                e -> e.ownerId() == player.getId() && e.kind() == SupaEntity.Kind.SPIDER).isEmpty();
+    }
+
+    /** Spider : tout le corps en acier, fige. */
+    private static void steel(AbstractClientPlayer player, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        PlayerSkin skin = Limbs.skin(player);
+        ResourceLocation metal = OnePieceMod.id("textures/entity/steel_skin.png");
+        float yaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
+        float headYaw = Mth.rotLerp(partialTick, player.yHeadRotO, player.yHeadRot);
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(180 - yaw));
+        pose.scale(0.9375F, 0.9375F, 0.9375F);
+        limb(PartEntity.Limb.TORSO, 0, 1.125, skin, metal, pose, buffers, light);
+        limb(PartEntity.Limb.RIGHT_ARM, 0.375, 1.125, skin, metal, pose, buffers, light);
+        limb(PartEntity.Limb.LEFT_ARM, -0.375, 1.125, skin, metal, pose, buffers, light);
+        limb(PartEntity.Limb.RIGHT_LEG, 0.125, 0.375, skin, metal, pose, buffers, light);
+        limb(PartEntity.Limb.LEFT_LEG, -0.125, 0.375, skin, metal, pose, buffers, light);
+        pose.translate(0, 1.5, 0);
+        pose.mulPose(Axis.YP.rotationDegrees(-Mth.wrapDegrees(headYaw - yaw)));
+        pose.translate(0, 0.25, 0);
+        Limbs.head(skin, metal, pose, buffers, light);
+        pose.popPose();
+    }
+
+    private static void limb(PartEntity.Limb limb, double x, double y, PlayerSkin skin, ResourceLocation texture,
+                             PoseStack pose, MultiBufferSource buffers, int light) {
+        pose.pushPose();
+        pose.translate(x, y, 0);
+        Limbs.draw(limb, skin, texture, pose, buffers, light);
+        pose.popPose();
     }
 
     private static void after(RenderLivingEvent.Post<?, ?> event) {

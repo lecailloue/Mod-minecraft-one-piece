@@ -42,6 +42,8 @@ public final class Moves {
                 return false;
             }
         }
+        // bouger pour attaquer met fin au corps d'acier
+        if (move != Move.SPIDER) Powers.stopSpider(player);
         switch (move) {
             case HO -> PartEntity.spawn(player, PartEntity.Kind.PUNCH, PartEntity.Limb.RIGHT_ARM);
             case CRAWL -> PartEntity.spawn(player, PartEntity.Kind.CRAWL, PartEntity.Limb.LEFT_ARM);
@@ -80,6 +82,12 @@ public final class Moves {
             case CORNA -> JikiEntity.bull(player);
             case ROTTEN -> Powers.toggleRotten(player);
             case DAMNED -> JikiEntity.beam(player);
+            case SPAR_CLAW -> SupaEntity.use(player, SupaEntity.Kind.CLAW);
+            case ATOMIC_SPAR -> SupaEntity.use(player, SupaEntity.Kind.SPAR);
+            case SPIRAL_HOLLOW -> SupaEntity.use(player, SupaEntity.Kind.SPIRAL);
+            case ATOMIC_SPURT -> SupaEntity.use(player, SupaEntity.Kind.SPURT);
+            case DAISY -> SupaEntity.use(player, SupaEntity.Kind.DAISY);
+            case SPIDER -> Powers.startSpider(player);
             case KUROUZU -> YamiEntity.vortex(player, target);
             case BLACK_HOLE -> YamiEntity.hole(player);
             case LIBERATION -> YamiEntity.liberation(player);

@@ -107,6 +107,22 @@ Les techniques qui saisissent demandent de viser une cible.
 **Passif** : tout coup porté par un joueur des ténèbres coupe les pouvoirs de la victime 5 s.
 **Faiblesses** : 25 % de dégâts en plus, aucune esquive, chutes non amorties.
 
+## Supa Supa no Mi (le fruit de Mr. 1)
+
+`/fruit donner supa`, ou à l'établi : pomme dorée au centre, 4 lingots de fer dans les coins, 4 silex sur les côtés.
+
+| Technique | Effet | Recharge |
+|---|---|---|
+| Spar Claw | Coup de griffes devant soi | 1,5 s |
+| Atomic Spar | Grande entaille en X qui avance | 6 s |
+| Spiral Hollow | Les avant-bras tournent comme des forets | 8 s |
+| Atomic Spurt | Charge en patinant sur des lames | 6 s |
+| Sparkling Daisy | Bond puis fleur de lames, très puissant | 15 s |
+| Spider | Corps d'acier 5 s : 90 % de dégâts en moins, très lent | 12 s |
+
+**Passifs** : les épées, haches, houes, cisailles et flèches ne font rien ; à mains nues, les coups tranchent (+6 dégâts).
+**Faiblesses** : coups contondants, eau et granit marin. Les lames ne coupent pas Baggy.
+
 ## Granit marin
 
 **Recette** : 4 éclats de prismarine dans les coins, 4 lingots de fer sur les côtés, de la pierre au centre.
