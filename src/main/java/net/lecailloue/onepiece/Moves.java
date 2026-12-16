@@ -12,6 +12,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -46,6 +47,15 @@ public final class Moves {
             target = aimedTarget(player, 24);
             if (target == null) {
                 player.displayClientMessage(Component.translatable("onepiecemod.no_target"), true);
+                return false;
+            }
+        }
+        // Big Mom donne une ame au bloc qu'elle regarde
+        BlockHitResult block = null;
+        if (move.fruit == Fruit.SORU && move != Move.RECALL) {
+            block = SoruEntity.aimedBlock(player);
+            if (block == null) {
+                player.displayClientMessage(Component.translatable("onepiecemod.no_block"), true);
                 return false;
             }
         }
@@ -95,6 +105,11 @@ public final class Moves {
             case ATOMIC_SPURT -> SupaEntity.use(player, SupaEntity.Kind.SPURT);
             case DAISY -> SupaEntity.use(player, SupaEntity.Kind.DAISY);
             case SPIDER -> Powers.startSpider(player);
+            case PROMETHEUS -> SoruEntity.infuse(player, SoruEntity.Soul.PROMETHEUS, block);
+            case ZEUS -> SoruEntity.infuse(player, SoruEntity.Soul.ZEUS, block);
+            case NAPOLEON -> SoruEntity.infuse(player, SoruEntity.Soul.NAPOLEON, block);
+            case GUARDIAN -> SoruEntity.infuse(player, SoruEntity.Soul.GUARDIAN, block);
+            case RECALL -> SoruEntity.dismissAll(player);
             case JIGOKU -> ZushiEntity.use(player, ZushiEntity.Kind.CRUSH);
             case MOKO -> ZushiEntity.use(player, ZushiEntity.Kind.TIGER);
             case LIFT -> ZushiEntity.use(player, ZushiEntity.Kind.LIFT);

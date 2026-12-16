@@ -130,6 +130,11 @@ public final class ClientTest {
     }
 
     private static void platform(ServerLevel level) {
+        for (int x = -3; x <= 3; x++) {
+            for (int z = 1; z <= 5; z++) {
+                for (int y = 200; y <= 202; y++) level.setBlockAndUpdate(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState());
+            }
+        }
         for (int x = -20; x <= 20; x++) {
             for (int z = -20; z <= 26; z++) {
                 for (int y = 194; y <= 199; y++) {
@@ -209,6 +214,34 @@ public final class ClientTest {
         }));
     }
 
+    /** Pose un bloc devant le joueur et lui donne une ame. */
+    private static void give(ServerPlayer p, net.minecraft.world.level.block.Block block, Move move) {
+        p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 0);
+        p.serverLevel().setBlockAndUpdate(new BlockPos(0, 201, 3), block.defaultBlockState());
+        Moves.use(p, move);
+        p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 12);
+    }
+
+    private static void homie(String name, int ticks, CameraType camera, net.minecraft.world.level.block.Block block, Move move, double foe) {
+        SCENES.add(new Scene(name, ticks, camera, 0, p -> {
+            Powers.setFruit(p, Fruit.SORU);
+            if (foe > 0) mob(p, 0.5, foe);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> give(p, block, move)));
+        }));
+    }
+
+    private static void twoHomies(String name, net.minecraft.world.level.block.Block first, Move a,
+                                  net.minecraft.world.level.block.Block second, Move b) {
+        SCENES.add(new Scene(name, 40, CameraType.THIRD_PERSON_FRONT, 0, p -> {
+            Powers.setFruit(p, Fruit.SORU);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
+                give(p, first, a);
+                give(p, second, b);
+                p.serverLevel().setBlockAndUpdate(new BlockPos(0, 201, 3), Blocks.AIR.defaultBlockState());
+            }));
+        }));
+    }
+
     private static void scenes() {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
         slash("20_epee", net.minecraft.world.item.Items.IRON_SWORD, -1);
@@ -268,6 +301,13 @@ public final class ClientTest {
         });
         giant("78_en_vol", 22);
         giant("79_cratere", 70);
+        scene("80_fruit_big_mom", 30, CameraType.FIRST_PERSON, p -> p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.SORU_FRUIT.get())));
+        homie("81_promethee_pierre", 35, CameraType.THIRD_PERSON_BACK, Blocks.STONE, Move.PROMETHEUS, 9.5);
+        homie("82_zeus_bois", 9, CameraType.THIRD_PERSON_BACK, Blocks.OAK_LOG, Move.ZEUS, 9.5);
+        homie("83_napoleon_glace", 6, CameraType.THIRD_PERSON_BACK, Blocks.PACKED_ICE, Move.NAPOLEON, 8.5);
+        homie("84_gardien_terre", 30, CameraType.THIRD_PERSON_BACK, Blocks.GRASS_BLOCK, Move.GUARDIAN, 0);
+        twoHomies("85_deux_ames", Blocks.STONE, Move.PROMETHEUS, Blocks.TNT, Move.ZEUS);
+        twoHomies("86_deux_autres", Blocks.DIAMOND_BLOCK, Move.NAPOLEON, Blocks.CHEST, Move.GUARDIAN);
         scene("01_fruit", 30, CameraType.FIRST_PERSON, p -> p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.BARA_FRUIT.get())));
         scene("02_menu", 20, CameraType.FIRST_PERSON, p -> { });
         scene("03_ho", 6, CameraType.THIRD_PERSON_BACK, p -> {

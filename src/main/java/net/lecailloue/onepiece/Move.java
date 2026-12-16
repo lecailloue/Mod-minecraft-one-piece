@@ -58,7 +58,13 @@ public enum Move {
     LIFT(Fruit.ZUSHI, "lift", 240),
     METEOR(Fruit.ZUSHI, "meteor", 600),
     ROCK(Fruit.ZUSHI, "rock", 100),
-    GIANT(Fruit.ZUSHI, "giant", 800);
+    GIANT(Fruit.ZUSHI, "giant", 800),
+
+    PROMETHEUS(Fruit.SORU, "prometheus", 100),
+    ZEUS(Fruit.SORU, "zeus", 100),
+    NAPOLEON(Fruit.SORU, "napoleon", 100),
+    GUARDIAN(Fruit.SORU, "guardian", 100),
+    RECALL(Fruit.SORU, "recall", 20);
 
     public final Fruit fruit;
     public final String key;

@@ -39,6 +39,7 @@ public final class ClientSetup {
             e.registerEntityRenderer(OnePieceMod.YAMI.get(), YamiRenderer::new);
             e.registerEntityRenderer(OnePieceMod.SUPA.get(), SupaRenderer::new);
             e.registerEntityRenderer(OnePieceMod.ZUSHI.get(), ZushiRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.SORU.get(), SoruRenderer::new);
         });
         modBus.addListener((RegisterGuiLayersEvent e) -> e.registerAboveAll(OnePieceMod.id("move"), ClientSetup::hud));
         NeoForge.EVENT_BUS.addListener(ClientSetup::tick);

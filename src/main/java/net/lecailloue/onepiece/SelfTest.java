@@ -1,5 +1,6 @@
 package net.lecailloue.onepiece;
 
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.damagesource.DamageSource;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
@@ -90,7 +91,7 @@ public final class SelfTest {
         for (int x = -16; x <= 15; x++) {
             for (int z = -16; z <= 15; z++) {
                 level.setBlockAndUpdate(new BlockPos(x, 199, z), Blocks.STONE.defaultBlockState());
-                level.setBlockAndUpdate(new BlockPos(x, 200, z), Blocks.AIR.defaultBlockState());
+                for (int y = 200; y <= 202; y++) level.setBlockAndUpdate(new BlockPos(x, y, z), Blocks.AIR.defaultBlockState());
             }
         }
         player.moveTo(0.5, 200, 0.5, 0, 0);
@@ -105,6 +106,7 @@ public final class SelfTest {
         session.charge = 0;
         session.spiderTicks = 0;
         session.meteor = null;
+        player.setHealth(player.getMaxHealth());
         Powers.stopRock(player);
         player.removeAllEffects();
         Powers.stopWing(player);
@@ -180,6 +182,54 @@ public final class SelfTest {
         int count = 0;
         for (int x = -16; x <= 15; x++) for (int z = -16; z <= 15; z++) if (hole(x, z)) count++;
         return count;
+    }
+
+    /** Pose un bloc dans la ligne de mire, a trois blocs. */
+    private static final BlockPos SIGHT = new BlockPos(0, 201, 3);
+
+    private static void give(Block block, Move move) {
+        level.setBlockAndUpdate(SIGHT, block.defaultBlockState());
+        cast(move);
+    }
+
+    private static java.util.List<SoruEntity> homies() {
+        Powers.session(player).homies.removeIf(net.minecraft.world.entity.Entity::isRemoved);
+        return Powers.session(player).homies;
+    }
+
+    private static void bigMom() {
+        with(Fruit.SORU, "Aucun bloc vise : refuse", 2, () -> {}, () -> !Moves.use(player, Move.PROMETHEUS));
+        with(Fruit.SORU, "Promethee dans la pierre", 60, () -> { a = mob(EntityType.HUSK, 0.5, 10.5); give(Blocks.STONE, Move.PROMETHEUS); },
+                () -> hurt(a) && level.getBlockState(SIGHT).isAir() && homies().size() == 1 && homies().get(0).trait() == BlockTrait.STONE);
+        step("Suite : rappeler rend le bloc", 3, () -> cast(Move.RECALL),
+                () -> homies().isEmpty() && level.getBlockState(SIGHT).is(Blocks.STONE));
+        with(Fruit.SORU, "Zeus dans le bois : foudre et racines", 90, () -> { a = mob(EntityType.HUSK, 0.5, 10.5); give(Blocks.OAK_LOG, Move.ZEUS); },
+                () -> hurt(a) && a.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN));
+        with(Fruit.SORU, "Napoleon dans la glace : lame et gel", 40, () -> { a = mob(EntityType.HUSK, 0.5, 7.5); give(Blocks.PACKED_ICE, Move.NAPOLEON); },
+                () -> hurt(a) && a.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN));
+        with(Fruit.SORU, "Gardien dans la terre : soigne", 60, () -> { player.setHealth(10); give(Blocks.DIRT, Move.GUARDIAN); },
+                () -> player.getHealth() >= 12);
+        with(Fruit.SORU, "Les animaux sont epargnes", 50, () -> { a = mob(EntityType.COW, 0.5, 8.5); give(Blocks.STONE, Move.PROMETHEUS); },
+                () -> !hurt(a));
+        with(Fruit.SORU, "Deux ames au maximum", 5, () -> {
+            give(Blocks.STONE, Move.PROMETHEUS);
+            give(Blocks.SAND, Move.ZEUS);
+            give(Blocks.TNT, Move.NAPOLEON);
+        }, () -> homies().size() == 2 && homies().get(0).soul() == SoruEntity.Soul.ZEUS && homies().get(1).trait() == BlockTrait.TNT);
+        with(Fruit.SORU, "Coffre : son double prend vie", 5, () -> give(Blocks.CHEST, Move.PROMETHEUS),
+                () -> level.getBlockState(SIGHT).is(Blocks.CHEST) && homies().size() == 1);
+        with(Fruit.SORU, "Bloc rendu en changeant de fruit", 5, () -> {
+            give(Blocks.GOLD_BLOCK, Move.GUARDIAN);
+            Powers.setFruit(player, Fruit.BARA);
+        }, () -> level.getBlockState(SIGHT).is(Blocks.GOLD_BLOCK));
+        step("Traits des blocs", 2, () -> {}, () -> BlockTrait.of(Blocks.OAK_PLANKS.defaultBlockState()) == BlockTrait.WOOD
+                && BlockTrait.of(Blocks.IRON_BLOCK.defaultBlockState()) == BlockTrait.METAL
+                && BlockTrait.of(Blocks.GLASS.defaultBlockState()) == BlockTrait.GLASS
+                && BlockTrait.of(Blocks.NETHERRACK.defaultBlockState()) == BlockTrait.FIRE
+                && BlockTrait.of(Blocks.GRASS_BLOCK.defaultBlockState()) == BlockTrait.PLANT
+                && BlockTrait.of(Blocks.SNOW_BLOCK.defaultBlockState()) == BlockTrait.ICE
+                && BlockTrait.of(Blocks.WHITE_WOOL.defaultBlockState()) == BlockTrait.OTHER);
+        step("Recette Soru", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("soru_soru_fruit")).isPresent());
     }
 
     private static void fujitora() {
@@ -347,6 +397,7 @@ public final class SelfTest {
         blackbeard();
         mrOne();
         fujitora();
+        bigMom();
         step("Corps en mochi", 2, () -> {
             Powers.setFruit(player, Fruit.MOCHI);
             a = mob(EntityType.HUSK, 0.5, 1.5);

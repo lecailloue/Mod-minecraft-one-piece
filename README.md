@@ -143,6 +143,37 @@ blocs incassables, ni les zones protégées. Les blocs détruits ne lâchent pas
 **Passifs** : aucun dégât de chute ; 60 % des projectiles sont plaqués au sol.
 **Faiblesses** : eau et granit marin.
 
+## Soru Soru no Mi (le fruit de Big Mom)
+
+`/fruit donner soru`, ou à l'établi : pomme dorée au centre, 4 sables des âmes dans les coins, 4 baies sucrées sur les côtés.
+
+Visez un bloc (16 blocs au plus) et donnez-lui une âme : il devient un **homie** qui vous suit. **Deux âmes au maximum**, la
+troisième reprend la plus ancienne. Un bloc ordinaire quitte sa place et la retrouve quand l'âme revient ; pour un coffre,
+une porte ou un bloc incassable, c'est un double qui prend vie.
+
+| Âme | Effet |
+|---|---|
+| Prométhée | Boules de feu à distance |
+| Zeus | Foudre (ne brûle pas le décor) |
+| Napoléon | Fonce sur l'ennemi et le tranche |
+| Gardien | Vous soigne, avale les projectiles, repousse les ennemis |
+| Reprendre les âmes | Les blocs retournent à leur place |
+
+| Bloc choisi | Capacité ajoutée au homie |
+|---|---|
+| Pierre, minerais | Dégâts +50 % |
+| Bois | Enracine |
+| Terre, herbe, feuilles | Vous soigne en frappant |
+| Sable, gravier | Aveugle |
+| Glace, neige | Gèle |
+| Métal, diamant | Dégâts +25 % et vous protège |
+| Netherrack, magma, pierre lumineuse | Enflamme |
+| TNT | Attaques explosives (sans casser) |
+| Verre | Portée +50 %, repère les ennemis |
+| Autres (laine...) | Repousse fort |
+
+Les homies attaquent les monstres, ce que vous frappez et ce qui vous frappe ; les animaux sont épargnés.
+
 ## Granit marin
 
 **Recette** : 4 éclats de prismarine dans les coins, 4 lingots de fer sur les côtés, de la pierre au centre.

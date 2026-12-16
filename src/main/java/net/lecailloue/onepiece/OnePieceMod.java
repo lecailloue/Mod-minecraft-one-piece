@@ -80,6 +80,9 @@ public class OnePieceMod {
     public static final DeferredItem<Item> ZUSHI_FRUIT = ITEMS.register("zushi_zushi_fruit",
             () -> new DevilFruitItem(Fruit.ZUSHI, fruitProperties()));
 
+    public static final DeferredItem<Item> SORU_FRUIT = ITEMS.register("soru_soru_fruit",
+            () -> new DevilFruitItem(Fruit.SORU, fruitProperties()));
+
     /** Blocs sans objet, pour dessiner les tenebres. */
     public static final DeferredBlock<Block> DARK_BLOCK = BLOCKS.registerSimpleBlock("dark_block",
             BlockBehaviour.Properties.of().strength(2F));
@@ -129,6 +132,10 @@ public class OnePieceMod {
             () -> EntityType.Builder.<ZushiEntity>of(ZushiEntity::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("zushi"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<SoruEntity>> SORU = ENTITIES.register("soru",
+            () -> EntityType.Builder.<SoruEntity>of(SoruEntity::new, MobCategory.MISC)
+                    .sized(0.9F, 0.9F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("soru"));
+
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.onepiecemod"))
             .icon(() -> new ItemStack(BARA_FRUIT.get()))
@@ -140,6 +147,7 @@ public class OnePieceMod {
                 out.accept(YAMI_FRUIT.get());
                 out.accept(SUPA_FRUIT.get());
                 out.accept(ZUSHI_FRUIT.get());
+                out.accept(SORU_FRUIT.get());
                 out.accept(KAIROSEKI_ITEM.get());
             })
             .build());

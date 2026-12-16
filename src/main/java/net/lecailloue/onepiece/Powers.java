@@ -1,5 +1,8 @@
 package net.lecailloue.onepiece;
 
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import java.util.List;
+import java.util.ArrayList;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
@@ -68,6 +71,8 @@ public final class Powers {
         public int rockTicks;
         /** Meteorite en cours de charge. */
         public ZushiEntity meteor;
+        /** Les homies de Big Mom, deux au plus. */
+        public final List<SoruEntity> homies = new ArrayList<>();
     }
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
@@ -76,6 +81,7 @@ public final class Powers {
 
     public static void init() {
         NeoForge.EVENT_BUS.addListener(Powers::onDamage);
+        NeoForge.EVENT_BUS.addListener(Powers::onDeath);
         NeoForge.EVENT_BUS.addListener(Powers::onFall);
         NeoForge.EVENT_BUS.addListener(Powers::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(Powers::onLogin);
@@ -103,6 +109,7 @@ public final class Powers {
         session(player).charge = 0;
         stopSpider(player);
         stopRock(player);
+        SoruEntity.dismissAll(player);
         player.setData(OnePieceMod.FRUIT, fruit.key);
         player.setData(OnePieceMod.BARA, false);
         sync(player);
@@ -159,6 +166,7 @@ public final class Powers {
         Entity direct = source.getDirectEntity();
         // les lames de Mr. 1 tranchent aussi (et ne font donc rien a Baggy)
         if (direct instanceof SupaEntity) return true;
+        if (direct instanceof SoruEntity homie && homie.soul() == SoruEntity.Soul.NAPOLEON) return true;
         if (direct == null || direct != source.getEntity() || !(direct instanceof LivingEntity attacker)) return false;
         if (attacker instanceof Player player && bladeBonus(player) > 0) return true;
         ItemStack weapon = attacker.getMainHandItem();
@@ -260,6 +268,10 @@ public final class Powers {
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new Net.Split(player.getId(), cut));
     }
 
+    private static void onDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && hasFruit(player)) SoruEntity.dismissAll(player);
+    }
+
     private static void onFall(LivingFallEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && hasFruit(player) && fruit(player) != Fruit.YAMI && !disabled(player)) {
             // Fujitora ne tombe jamais trop vite
@@ -285,6 +297,10 @@ public final class Powers {
         }
         if (!(player instanceof ServerPlayer server)) return;
         Session s = session(server);
+        // un homie reste pres de son maitre, meme apres une teleportation
+        for (SoruEntity homie : s.homies) {
+            if (!homie.isRemoved() && homie.level() == server.level() && homie.distanceToSqr(server) > 1024) homie.moveTo(server.position());
+        }
         if (s.invulnerableTicks > 0) s.invulnerableTicks--;
         if (s.mochiBodyTicks > 0) s.mochiBodyTicks--;
         boolean sealed = s.sealedTicks > 0;
@@ -514,6 +530,8 @@ public final class Powers {
 
     private static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            // les blocs sont rendus avant la sauvegarde
+            SoruEntity.dismissAll(player);
             stopCar(player);
             stopFloat(player);
             stopWing(player);
@@ -530,7 +548,10 @@ public final class Powers {
     }
 
     private static void onDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) sync(player);
+        if (event.getEntity() instanceof ServerPlayer player) {
+            SoruEntity.dismissAll(player);
+            sync(player);
+        }
     }
 
     private static void onStartTracking(PlayerEvent.StartTracking event) {

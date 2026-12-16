@@ -178,6 +178,11 @@ def zushi_textures():
                 [(2, 14, (90, 86, 100)), (13, 14, (90, 86, 100)), (7, 15, (90, 86, 100))])
 
 
+def soru_textures():
+    round_fruit("soru_soru_fruit", (80, 24, 50), (196, 64, 112), (255, 176, 200), 4,
+                [(1, 12, (188, 220, 255)), (14, 7, (188, 220, 255)), (2, 4, (230, 244, 255))])
+
+
 def kairoseki_texture():
     rng = random.Random(7)
     img = Image.new("RGBA", (16, 16))
@@ -275,6 +280,28 @@ LANG = {
     "onepiecemod.move.meteor": ("Météore", "Meteor"),
     "onepiecemod.move.rock": ("Rocher volant", "Flying rock"),
     "onepiecemod.move.giant": ("Météorite géante (maintenir)", "Giant meteorite (hold)"),
+    "item.onepiecemod.soru_soru_fruit": ("Soru Soru no Mi", "Soru Soru no Mi"),
+    "entity.onepiecemod.soru": ("Homie", "Homie"),
+    "onepiecemod.fruit.tooltip.soru": ("Fruit de Big Mom (Paramecia)", "Big Mom's fruit (Paramecia)"),
+    "onepiecemod.fruit.eaten.soru": ("Vous avez mangé le Soru Soru no Mi ! Vous ne savez plus nager.", "You ate the Soru Soru no Mi! You can no longer swim."),
+    "onepiecemod.menu.title.soru": ("Âmes du Soru Soru no Mi (visez un bloc)", "Soru Soru no Mi souls (aim at a block)"),
+    "onepiecemod.move.prometheus": ("Prométhée (boules de feu)", "Prometheus (fireballs)"),
+    "onepiecemod.move.zeus": ("Zeus (foudre)", "Zeus (lightning)"),
+    "onepiecemod.move.napoleon": ("Napoléon (lame)", "Napoleon (blade)"),
+    "onepiecemod.move.guardian": ("Gardien (soin et défense)", "Guardian (heal and defend)"),
+    "onepiecemod.move.recall": ("Reprendre les âmes", "Take souls back"),
+    "onepiecemod.homie": ("%s : %s", "%s: %s"),
+    "onepiecemod.no_block": ("Visez un bloc.", "Aim at a block."),
+    "onepiecemod.trait.stone": ("pierre, dégâts +50 %%", "stone, damage +50%%"),
+    "onepiecemod.trait.wood": ("bois, enracine", "wood, roots enemies"),
+    "onepiecemod.trait.plant": ("plante, vous soigne en frappant", "plant, heals you on hit"),
+    "onepiecemod.trait.sand": ("sable, aveugle", "sand, blinds"),
+    "onepiecemod.trait.ice": ("glace, gèle", "ice, freezes"),
+    "onepiecemod.trait.metal": ("métal, vous protège", "metal, protects you"),
+    "onepiecemod.trait.fire": ("feu, enflamme", "fire, burns"),
+    "onepiecemod.trait.tnt": ("TNT, attaques explosives", "TNT, explosive attacks"),
+    "onepiecemod.trait.glass": ("verre, portée +50 %% et repérage", "glass, range +50%% and spotting"),
+    "onepiecemod.trait.other": ("bloc souple, repousse fort", "soft block, strong knockback"),
     "onepiecemod.fruit.already": ("Vous avez déjà un fruit du démon.", "You already have a Devil Fruit."),
     "onepiecemod.fruit.given": ("Pouvoir donné.", "Power granted."),
     "onepiecemod.fruit.removed": ("Pouvoir retiré.", "Power removed."),
@@ -313,6 +340,7 @@ def main():
     yami_textures()
     supa_textures()
     zushi_textures()
+    soru_textures()
     for index, name in enumerate(("fr_fr", "en_us")):
         write(ASSETS / f"lang/{name}.json", {key: value[index] for key, value in LANG.items()})
     write(ASSETS / "models/item/bara_bara_fruit.json",
@@ -372,6 +400,13 @@ def main():
         "pattern": ["CEC", "EGE", "CEC"],
         "key": {"C": {"item": "minecraft:cobblestone"}, "E": {"item": "minecraft:ender_pearl"}, "G": {"item": "minecraft:golden_apple"}},
         "result": {"id": f"{NS}:zushi_zushi_fruit", "count": 1}})
+    write(ASSETS / "models/item/soru_soru_fruit.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/soru_soru_fruit"}})
+    write(DATA / NS / "recipe/soru_soru_fruit.json", {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "pattern": ["SBS", "BGB", "SBS"],
+        "key": {"S": {"item": "minecraft:soul_sand"}, "B": {"item": "minecraft:sweet_berries"}, "G": {"item": "minecraft:golden_apple"}},
+        "result": {"id": f"{NS}:soru_soru_fruit", "count": 1}})
     write(ASSETS / "models/block/kairoseki_block.json",
           {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/kairoseki_block"}})
     write(ASSETS / "models/item/kairoseki_block.json", {"parent": f"{NS}:block/kairoseki_block"})
