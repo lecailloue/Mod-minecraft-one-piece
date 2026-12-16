@@ -12,7 +12,7 @@ public final class ClientState {
     public static final int[] COOLDOWNS = new int[Move.values().length];
 
     /** Decoupe a l'epee : forme de la coupe et duree de l'animation. */
-    public static final int CUT_WAIST = 0, CUT_NECK = 1, CUT_ARM = 2, CUT_SCATTER = 3, SPLIT_TICKS = 30;
+    public static final int CUT_WAIST = 0, CUT_NECK = 1, CUT_ARM = 2, SPLIT_TICKS = 30;
     /** Par joueur : {age en ticks, forme de la coupe}. */
     private static final Map<Integer, int[]> SPLITS = new HashMap<>();
 

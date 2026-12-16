@@ -137,10 +137,12 @@ public final class BodyRender {
         pose.pushPose();
         pose.translate(0, 0.45, -0.05);
         pose.mulPose(Axis.XP.rotationDegrees(90));
+        pose.mulPose(Axis.YP.rotationDegrees(180));   // ventre vers le sol
         Limbs.draw(PartEntity.Limb.TORSO, skin, pose, buffers, light);
         pose.popPose();
         pose.pushPose();
         pose.translate(0, 0.85, 0.3);
+        pose.mulPose(Axis.YP.rotationDegrees(180));   // le visage regarde la route
         Limbs.head(skin, pose, buffers, light);
         pose.popPose();
         wheel(PartEntity.Limb.RIGHT_ARM, -0.45, 0.4, spin, skin, pose, buffers, light);

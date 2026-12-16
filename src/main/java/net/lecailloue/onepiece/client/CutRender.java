@@ -64,7 +64,6 @@ public final class CutRender {
         pose.scale(-0.9375F, -0.9375F, 0.9375F);
         pose.translate(0, -1.501F, 0);
 
-        boolean all = cut == ClientState.CUT_SCATTER;
         boolean waist = cut == ClientState.CUT_WAIST;
         boolean neck = cut == ClientState.CUT_NECK;
         boolean arm = cut == ClientState.CUT_ARM;
@@ -72,14 +71,12 @@ public final class CutRender {
         // tout ce qui est au-dessus de la coupe a la taille part ensemble
         pose.pushPose();
         if (waist) move(pose, 0.45F * s, -0.22F * s + bob, 0, 0, 0.375F, 22 * s);
-        if (all) move(pose, 0, -0.3F * s + bob, 0, 0, 0.2F, 12 * s);
 
         pose.pushPose();
         if (neck) {
             move(pose, 0.2F * s, -0.6F * s + bob, 0, 0, -0.25F, 35 * s);
             turn(pose, -0.25F, 360 * s);
         }
-        if (all) move(pose, 0.1F * s, -0.45F * s - bob, 0, 0, -0.25F, -25 * s);
         part(pose, consumer, light, model.head);
         if (player.isModelPartShown(PlayerModelPart.HAT)) part(pose, consumer, light, model.hat);
         pose.popPose();
@@ -92,14 +89,12 @@ public final class CutRender {
         if (!away.contains(PartEntity.Limb.RIGHT_ARM)) {
             pose.pushPose();
             if (arm) move(pose, -0.6F * s, 0.15F * s + bob, 0, -0.31F, 0.25F, 75 * s);
-            if (all) move(pose, -0.55F * s, bob, 0, -0.31F, 0.25F, 55 * s);
             part(pose, consumer, light, model.rightArm);
             if (player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE)) part(pose, consumer, light, model.rightSleeve);
             pose.popPose();
         }
         if (!away.contains(PartEntity.Limb.LEFT_ARM)) {
             pose.pushPose();
-            if (all) move(pose, 0.55F * s, -bob, 0, 0.31F, 0.25F, -55 * s);
             part(pose, consumer, light, model.leftArm);
             if (player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE)) part(pose, consumer, light, model.leftSleeve);
             pose.popPose();
@@ -109,21 +104,18 @@ public final class CutRender {
         // le bas du corps reste debout
         if (!away.contains(PartEntity.Limb.TORSO)) {
             pose.pushPose();
-            if (all) move(pose, 0, -0.08F * s, 0, 0, 0.56F, -8 * s);
             part(pose, consumer, light, TORSO.getChild("bottom"));
             if (player.isModelPartShown(PlayerModelPart.JACKET)) part(pose, consumer, light, TORSO.getChild("bottom_jacket"));
             pose.popPose();
         }
         if (!floating && !away.contains(PartEntity.Limb.RIGHT_LEG)) {
             pose.pushPose();
-            if (all) move(pose, -0.3F * s, 0, 0, -0.12F, 0.75F, 14 * s);
             part(pose, consumer, light, model.rightLeg);
             if (player.isModelPartShown(PlayerModelPart.RIGHT_PANTS_LEG)) part(pose, consumer, light, model.rightPants);
             pose.popPose();
         }
         if (!floating && !away.contains(PartEntity.Limb.LEFT_LEG)) {
             pose.pushPose();
-            if (all) move(pose, 0.3F * s, 0, 0, 0.12F, 0.75F, -14 * s);
             part(pose, consumer, light, model.leftLeg);
             if (player.isModelPartShown(PlayerModelPart.LEFT_PANTS_LEG)) part(pose, consumer, light, model.leftPants);
             pose.popPose();

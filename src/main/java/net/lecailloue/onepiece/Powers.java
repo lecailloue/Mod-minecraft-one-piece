@@ -166,9 +166,8 @@ public final class Powers {
             event.setCanceled(true);
             ServerLevel level = player.serverLevel();
             if (fruit(player) == Fruit.BARA && isSlashing(event.getSource())) {
-                // tranche pour de faux : le corps se separe puis se recolle (la hache eparpille tout)
-                boolean axe = ((LivingEntity) event.getSource().getDirectEntity()).getMainHandItem().is(ItemTags.AXES);
-                split(player, axe ? ClientState.CUT_SCATTER : player.getRandom().nextInt(3));
+                // tranche pour de faux : coupe a la taille, a la tete ou au bras, puis tout se recolle
+                split(player, player.getRandom().nextInt(3));
                 level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1F, 1.2F);
             } else {
                 level.sendParticles(ParticleTypes.POOF, player.getX(), player.getY() + 1, player.getZ(), 12, 0.4, 0.5, 0.4, 0.02);
