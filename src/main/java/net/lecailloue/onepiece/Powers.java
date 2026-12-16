@@ -1,0 +1,323 @@
+package net.lecailloue.onepiece;
+
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.NeoForgeMod;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/** Passifs, faiblesses et etat des utilisateurs du Bara Bara no Mi. */
+public final class Powers {
+    public static final float DODGE_CHANCE = 0.25F;
+    public static final float BLUNT_MULTIPLIER = 1.5F;
+    public static final double FLOAT_HEIGHT = 5.0;
+
+    /** Etat temporaire cote serveur (oublie a la deconnexion et a la mort). */
+    public static final class Session {
+        public final long[] readyAt = new long[Move.values().length];
+        public boolean car, floating;
+        public int floatTicks, invulnerableTicks;
+    }
+
+    private static final Map<UUID, Session> SESSIONS = new HashMap<>();
+
+    public static Session session(Player player) { return SESSIONS.computeIfAbsent(player.getUUID(), id -> new Session()); }
+
+    public static void init() {
+        NeoForge.EVENT_BUS.addListener(Powers::onDamage);
+        NeoForge.EVENT_BUS.addListener(Powers::onFall);
+        NeoForge.EVENT_BUS.addListener(Powers::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(Powers::onLogin);
+        NeoForge.EVENT_BUS.addListener(Powers::onLogout);
+        NeoForge.EVENT_BUS.addListener(Powers::onRespawn);
+        NeoForge.EVENT_BUS.addListener(Powers::onDimension);
+        NeoForge.EVENT_BUS.addListener(Powers::onStartTracking);
+        NeoForge.EVENT_BUS.addListener(Powers::onCommands);
+    }
+
+    public static boolean hasFruit(Player player) {
+        return player.level().isClientSide ? ClientState.has(player.getId(), ClientState.FRUIT) : player.getData(OnePieceMod.BARA);
+    }
+
+    public static void setFruit(ServerPlayer player, boolean value) {
+        player.setData(OnePieceMod.BARA, value);
+        if (!value) {
+            stopCar(player);
+            stopFloat(player);
+        }
+        sync(player);
+    }
+
+    // ---------------------------------------------------------------- faiblesses
+
+    /** Eau profonde ou granit marin : les pouvoirs ne marchent plus. */
+    public static boolean disabled(Player player) {
+        if (player.isInWater() && player.getFluidHeight(FluidTags.WATER) > 0.6) return true;
+        return nearKairoseki(player);
+    }
+
+    public static boolean nearKairoseki(Player player) {
+        if (player.getMainHandItem().is(OnePieceMod.KAIROSEKI_ITEM.get()) || player.getOffhandItem().is(OnePieceMod.KAIROSEKI_ITEM.get())) return true;
+        BlockPos feet = player.blockPosition();
+        for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-2, -1, -2), feet.offset(2, 2, 2))) {
+            if (player.level().getBlockState(pos).is(OnePieceMod.KAIROSEKI.get())) return true;
+        }
+        return false;
+    }
+
+    private static boolean isSlashing(DamageSource source) {
+        Entity direct = source.getDirectEntity();
+        if (direct == null || direct != source.getEntity() || !(direct instanceof LivingEntity attacker)) return false;
+        ItemStack weapon = attacker.getMainHandItem();
+        return weapon.is(ItemTags.SWORDS) || weapon.is(ItemTags.AXES) || weapon.is(ItemTags.HOES) || weapon.is(Items.SHEARS);
+    }
+
+    private static boolean isBlunt(DamageSource source) {
+        if (source.is(DamageTypeTags.IS_EXPLOSION)) return true;
+        Entity direct = source.getDirectEntity();
+        if (direct == null || direct != source.getEntity()) return false;
+        if (direct instanceof IronGolem) return true;
+        if (direct instanceof Player p) return p.getMainHandItem().isEmpty() || p.getMainHandItem().is(Items.MACE);
+        return direct instanceof LivingEntity living && living.getMainHandItem().is(Items.MACE);
+    }
+
+    /**
+     * Degats subis par un utilisateur du fruit. Renvoie 0 si l'attaque est annulee.
+     *
+     * @param roll nombre au hasard entre 0 et 1 pour l'esquive automatique
+     */
+    public static float adjustDamage(Player player, DamageSource source, float amount, float roll) {
+        if (disabled(player)) return amount;
+        if (session(player).invulnerableTicks > 0 && source.getEntity() != null) return 0;
+        if (isSlashing(source)) return 0;
+        if (isBlunt(source)) return amount * BLUNT_MULTIPLIER;
+        if (source.getEntity() != null && roll < DODGE_CHANCE) return 0;
+        return amount;
+    }
+
+    private static void onDamage(LivingIncomingDamageEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !player.getData(OnePieceMod.BARA)) return;
+        float result = adjustDamage(player, event.getSource(), event.getAmount(), player.getRandom().nextFloat());
+        if (result <= 0) {
+            event.setCanceled(true);
+            ServerLevel level = player.serverLevel();
+            level.sendParticles(ParticleTypes.POOF, player.getX(), player.getY() + 1, player.getZ(), 12, 0.4, 0.5, 0.4, 0.02);
+            level.playSound(null, player.blockPosition(), SoundEvents.SLIME_BLOCK_BREAK, SoundSource.PLAYERS, 0.7F, 1.5F);
+        } else {
+            event.setAmount(result);
+        }
+    }
+
+    private static void onFall(LivingFallEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.getData(OnePieceMod.BARA) && !disabled(player)) {
+            event.setDamageMultiplier(event.getDamageMultiplier() * 0.2F);
+        }
+    }
+
+    // ---------------------------------------------------------------- tick
+
+    private static void onPlayerTick(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
+        if (!hasFruit(player)) return;
+        boolean off = disabled(player);
+        if (off && player.isInWater() && !player.getAbilities().flying) {
+            // l'utilisateur d'un fruit coule
+            Vec3 v = player.getDeltaMovement();
+            player.setDeltaMovement(v.x * 0.8, Math.min(v.y, 0) - 0.04, v.z * 0.8);
+            player.setSwimming(false);
+        }
+        if (player.level().isClientSide) {
+            if (ClientState.has(player.getId(), ClientState.FLOAT)) limitHeight(player);
+            return;
+        }
+        if (!(player instanceof ServerPlayer server)) return;
+        Session s = session(server);
+        if (s.invulnerableTicks > 0) s.invulnerableTicks--;
+        if (off) {
+            if (server.tickCount % 10 == 0) {
+                server.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 0, false, false, true));
+                server.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1, false, false, true));
+            }
+            stopCar(server);
+            stopFloat(server);
+        }
+        if (s.floating) {
+            if (++s.floatTicks == 4) {
+                server.getAbilities().flying = true;
+                server.onUpdateAbilities();
+            }
+            limitHeight(server);
+        }
+    }
+
+    /** Distance entre les pieds du joueur et le sol (16 au maximum). */
+    public static double heightAboveGround(Player player) {
+        for (double d = 0; d < 16; d += 0.25) {
+            if (!player.level().noCollision(player, player.getBoundingBox().move(0, -d - 0.25, 0))) return d;
+        }
+        return 16;
+    }
+
+    /** Les pieds ne volent pas : on ne peut pas s'eloigner du sol. */
+    private static void limitHeight(Player player) {
+        double height = heightAboveGround(player);
+        if (height > FLOAT_HEIGHT) {
+            Vec3 v = player.getDeltaMovement();
+            player.setDeltaMovement(v.x, Math.min(v.y, -0.2), v.z);
+        }
+    }
+
+    // ---------------------------------------------------------------- voiture et flottaison
+
+    private static final net.minecraft.resources.ResourceLocation CAR_SPEED = OnePieceMod.id("car_speed");
+    private static final net.minecraft.resources.ResourceLocation CAR_STEP = OnePieceMod.id("car_step");
+    private static final net.minecraft.resources.ResourceLocation FLOAT_FLIGHT = OnePieceMod.id("float_flight");
+
+    public static void toggleCar(ServerPlayer player) {
+        if (session(player).car) {
+            stopCar(player);
+            return;
+        }
+        stopFloat(player);
+        session(player).car = true;
+        modifier(player.getAttribute(Attributes.MOVEMENT_SPEED), new AttributeModifier(CAR_SPEED, 0.9, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        modifier(player.getAttribute(Attributes.STEP_HEIGHT), new AttributeModifier(CAR_STEP, 0.6, AttributeModifier.Operation.ADD_VALUE));
+        sync(player);
+    }
+
+    public static void stopCar(ServerPlayer player) {
+        Session s = session(player);
+        if (!s.car) return;
+        s.car = false;
+        remove(player.getAttribute(Attributes.MOVEMENT_SPEED), CAR_SPEED);
+        remove(player.getAttribute(Attributes.STEP_HEIGHT), CAR_STEP);
+        sync(player);
+    }
+
+    public static void toggleFloat(ServerPlayer player) {
+        if (session(player).floating) {
+            stopFloat(player);
+            return;
+        }
+        stopCar(player);
+        Session s = session(player);
+        s.floating = true;
+        s.floatTicks = 0;
+        modifier(player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT), new AttributeModifier(FLOAT_FLIGHT, 1, AttributeModifier.Operation.ADD_VALUE));
+        player.setDeltaMovement(player.getDeltaMovement().add(0, 0.5, 0));
+        player.hurtMarked = true;
+        sync(player);
+    }
+
+    public static void stopFloat(ServerPlayer player) {
+        Session s = session(player);
+        if (!s.floating) return;
+        s.floating = false;
+        remove(player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT), FLOAT_FLIGHT);
+        if (!player.isCreative() && !player.isSpectator()) {
+            player.getAbilities().flying = false;
+            player.onUpdateAbilities();
+        }
+        sync(player);
+    }
+
+    private static void modifier(AttributeInstance attribute, AttributeModifier modifier) {
+        if (attribute != null) attribute.addOrUpdateTransientModifier(modifier);
+    }
+
+    private static void remove(AttributeInstance attribute, net.minecraft.resources.ResourceLocation id) {
+        if (attribute != null) attribute.removeModifier(id);
+    }
+
+    // ---------------------------------------------------------------- synchronisation
+
+    private static int flags(ServerPlayer player) {
+        Session s = session(player);
+        return (player.getData(OnePieceMod.BARA) ? ClientState.FRUIT : 0) | (s.car ? ClientState.CAR : 0) | (s.floating ? ClientState.FLOAT : 0);
+    }
+
+    public static void sync(ServerPlayer player) {
+        if (player instanceof FakePlayer) return;
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new Net.State(player.getId(), flags(player)));
+    }
+
+    private static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) sync(player);
+    }
+
+    private static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            stopCar(player);
+            stopFloat(player);
+            SESSIONS.remove(player.getUUID());
+        }
+    }
+
+    private static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            SESSIONS.remove(player.getUUID());
+            sync(player);
+        }
+    }
+
+    private static void onDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) sync(player);
+    }
+
+    private static void onStartTracking(PlayerEvent.StartTracking event) {
+        if (event.getTarget() instanceof ServerPlayer target && event.getEntity() instanceof ServerPlayer watcher) {
+            PacketDistributor.sendToPlayer(watcher, new Net.State(target.getId(), flags(target)));
+        }
+    }
+
+    // ---------------------------------------------------------------- commande /fruit
+
+    private static void onCommands(RegisterCommandsEvent event) {
+        event.getDispatcher().register(Commands.literal("fruit").requires(source -> source.hasPermission(2))
+                .then(Commands.literal("donner").executes(context -> command(context, true)))
+                .then(Commands.literal("retirer").executes(context -> command(context, false))));
+    }
+
+    private static int command(CommandContext<CommandSourceStack> context, boolean give) throws CommandSyntaxException {
+        setFruit(context.getSource().getPlayerOrException(), give);
+        context.getSource().sendSuccess(() -> Component.translatable(give ? "onepiecemod.fruit.given" : "onepiecemod.fruit.removed"), false);
+        return 1;
+    }
+
+    private Powers() {}
+}

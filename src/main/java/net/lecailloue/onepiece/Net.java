@@ -1,0 +1,47 @@
+package net.lecailloue.onepiece;
+
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+public final class Net {
+    /** Client vers serveur : lancer une technique. */
+    public record UseMove(int move) implements CustomPacketPayload {
+        public static final Type<UseMove> TYPE = new Type<>(OnePieceMod.id("use_move"));
+        public static final StreamCodec<ByteBuf, UseMove> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, UseMove::move, UseMove::new);
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Serveur vers client : etat d'un joueur (fruit, voiture, flottaison). */
+    public record State(int entity, int flags) implements CustomPacketPayload {
+        public static final Type<State> TYPE = new Type<>(OnePieceMod.id("state"));
+        public static final StreamCodec<ByteBuf, State> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, State::entity, ByteBufCodecs.VAR_INT, State::flags, State::new);
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Serveur vers client : temps de recharge d'une technique. */
+    public record Cooldown(int move, int ticks) implements CustomPacketPayload {
+        public static final Type<Cooldown> TYPE = new Type<>(OnePieceMod.id("cooldown"));
+        public static final StreamCodec<ByteBuf, Cooldown> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Cooldown::move, ByteBufCodecs.VAR_INT, Cooldown::ticks, Cooldown::new);
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    public static void register(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar registrar = event.registrar("1");
+        registrar.playToServer(UseMove.TYPE, UseMove.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer player) Moves.use(player, Move.byId(payload.move()));
+        }));
+        registrar.playToClient(State.TYPE, State.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> ClientState.set(payload.entity(), payload.flags())));
+        registrar.playToClient(Cooldown.TYPE, Cooldown.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
+            if (payload.move() >= 0 && payload.move() < ClientState.COOLDOWNS.length) ClientState.COOLDOWNS[payload.move()] = payload.ticks();
+        }));
+    }
+
+    private Net() {}
+}

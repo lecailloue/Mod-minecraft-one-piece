@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="onepiecemod"
+version="0.1.0"
+displayName="Mod One Piece"
+authors="lecailloue"
+description='''
+Mod de fan, non officiel. Fruits du demon : Bara Bara no Mi.
+'''
+
+[[dependencies.onepiecemod]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.0,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.onepiecemod]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.21.2)"
+ordering="NONE"
+side="BOTH"

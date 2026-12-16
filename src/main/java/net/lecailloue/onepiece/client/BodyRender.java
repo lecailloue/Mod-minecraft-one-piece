@@ -1,0 +1,119 @@
+package net.lecailloue.onepiece.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.lecailloue.onepiece.ClientState;
+import net.lecailloue.onepiece.PartEntity;
+import net.lecailloue.onepiece.Powers;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.RenderLivingEvent;
+import net.neoforged.neoforge.common.NeoForge;
+
+import java.util.EnumSet;
+
+/** Apparence du joueur : morceaux absents, voiture, pieds restes au sol. */
+public final class BodyRender {
+
+    public static void init() {
+        NeoForge.EVENT_BUS.addListener(BodyRender::before);
+        NeoForge.EVENT_BUS.addListener(BodyRender::after);
+        NeoForge.EVENT_BUS.addListener(BodyRender::hand);
+    }
+
+    /** Morceaux actuellement detaches de ce joueur. */
+    private static EnumSet<PartEntity.Limb> away(Entity player) {
+        EnumSet<PartEntity.Limb> set = EnumSet.noneOf(PartEntity.Limb.class);
+        for (PartEntity part : player.level().getEntitiesOfClass(PartEntity.class, player.getBoundingBox().inflate(24),
+                p -> p.ownerId() == player.getId())) {
+            set.add(part.limb());
+        }
+        return set;
+    }
+
+    private static void before(RenderLivingEvent.Pre<?, ?> event) {
+        if (!(event.getEntity() instanceof AbstractClientPlayer player) || !(event.getRenderer().getModel() instanceof PlayerModel<?> model)) return;
+        if (ClientState.has(player.getId(), ClientState.CAR)) {
+            event.setCanceled(true);
+            car(player, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
+            return;
+        }
+        // PlayerRenderer remet toutes les parties visibles a chaque image
+        EnumSet<PartEntity.Limb> away = away(player);
+        if (away.contains(PartEntity.Limb.RIGHT_ARM)) model.rightArm.visible = model.rightSleeve.visible = false;
+        if (away.contains(PartEntity.Limb.LEFT_ARM)) model.leftArm.visible = model.leftSleeve.visible = false;
+        if (away.contains(PartEntity.Limb.TORSO)) model.body.visible = model.jacket.visible = false;
+        boolean floating = ClientState.has(player.getId(), ClientState.FLOAT);
+        if (floating || away.contains(PartEntity.Limb.RIGHT_LEG)) model.rightLeg.visible = model.rightPants.visible = false;
+        if (floating || away.contains(PartEntity.Limb.LEFT_LEG)) model.leftLeg.visible = model.leftPants.visible = false;
+    }
+
+    /** En flottaison, les pieds restent au sol sous le joueur. */
+    private static void after(RenderLivingEvent.Post<?, ?> event) {
+        if (!(event.getEntity() instanceof AbstractClientPlayer player) || !ClientState.has(player.getId(), ClientState.FLOAT)) return;
+        EnumSet<PartEntity.Limb> away = away(player);
+        double height = Powers.heightAboveGround(player);
+        PoseStack pose = event.getPoseStack();
+        PlayerSkin skin = Limbs.skin(player);
+        float yaw = Mth.rotLerp(event.getPartialTick(), player.yBodyRotO, player.yBodyRot);
+        pose.pushPose();
+        pose.translate(0, -height + 0.375, 0);
+        pose.mulPose(Axis.YP.rotationDegrees(180 - yaw));
+        for (PartEntity.Limb leg : new PartEntity.Limb[]{PartEntity.Limb.RIGHT_LEG, PartEntity.Limb.LEFT_LEG}) {
+            if (away.contains(leg)) continue;
+            pose.pushPose();
+            pose.translate(leg == PartEntity.Limb.RIGHT_LEG ? 0.125 : -0.125, 0, 0);
+            Limbs.draw(leg, skin, pose, event.getMultiBufferSource(), event.getPackedLight());
+            pose.popPose();
+        }
+        pose.popPose();
+    }
+
+    /** Bara Bara Car : torse couche, tete devant, bras et jambes en guise de roues. */
+    private static void car(AbstractClientPlayer player, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        PlayerSkin skin = Limbs.skin(player);
+        float yaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
+        float spin = player.walkAnimation.position(partialTick) * 90;
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(-yaw));
+        // chassis : +z est l'avant
+        pose.pushPose();
+        pose.translate(0, 0.45, -0.05);
+        pose.mulPose(Axis.XP.rotationDegrees(90));
+        Limbs.draw(PartEntity.Limb.TORSO, skin, pose, buffers, light);
+        pose.popPose();
+        pose.pushPose();
+        pose.translate(0, 0.85, 0.3);
+        Limbs.head(skin, pose, buffers, light);
+        pose.popPose();
+        wheel(PartEntity.Limb.RIGHT_ARM, -0.45, 0.4, spin, skin, pose, buffers, light);
+        wheel(PartEntity.Limb.LEFT_ARM, 0.45, 0.4, spin, skin, pose, buffers, light);
+        wheel(PartEntity.Limb.RIGHT_LEG, -0.45, -0.45, spin, skin, pose, buffers, light);
+        wheel(PartEntity.Limb.LEFT_LEG, 0.45, -0.45, spin, skin, pose, buffers, light);
+        pose.popPose();
+    }
+
+    private static void wheel(PartEntity.Limb limb, double x, double z, float spin, PlayerSkin skin, PoseStack pose, MultiBufferSource buffers, int light) {
+        pose.pushPose();
+        pose.translate(x, 0.38, z);
+        pose.mulPose(Axis.XP.rotationDegrees(spin));
+        Limbs.draw(limb, skin, pose, buffers, light);
+        pose.popPose();
+    }
+
+    /** Vue a la premiere personne : pas de bras quand il est parti. */
+    private static void hand(RenderHandEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || !event.getItemStack().isEmpty() || event.getHand() != InteractionHand.MAIN_HAND) return;
+        if (away(mc.player).contains(PartEntity.Limb.RIGHT_ARM)) event.setCanceled(true);
+    }
+
+    private BodyRender() {}
+}

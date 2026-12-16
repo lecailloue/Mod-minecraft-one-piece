@@ -1,0 +1,66 @@
+package net.lecailloue.onepiece.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.lecailloue.onepiece.ClientState;
+import net.lecailloue.onepiece.Move;
+import net.lecailloue.onepiece.Net;
+import net.lecailloue.onepiece.OnePieceMod;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+public final class ClientSetup {
+    public static final KeyMapping USE_KEY = new KeyMapping("key.onepiecemod.use", InputConstants.KEY_V, "key.categories.onepiecemod");
+    public static final KeyMapping MENU_KEY = new KeyMapping("key.onepiecemod.menu", InputConstants.KEY_B, "key.categories.onepiecemod");
+    /** Technique choisie dans le menu. */
+    public static Move selected = Move.HO;
+
+    public static void init(IEventBus modBus) {
+        modBus.addListener((RegisterKeyMappingsEvent e) -> {
+            e.register(USE_KEY);
+            e.register(MENU_KEY);
+        });
+        modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> e.registerEntityRenderer(OnePieceMod.PART.get(), PartRenderer::new));
+        modBus.addListener((RegisterGuiLayersEvent e) -> e.registerAboveAll(OnePieceMod.id("move"), ClientSetup::hud));
+        NeoForge.EVENT_BUS.addListener(ClientSetup::tick);
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> ClientState.clear());
+        BodyRender.init();
+        if (System.getProperty("onepiece.clienttest") != null) ClientTest.init();
+    }
+
+    private static void tick(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!mc.isPaused()) ClientState.tickCooldowns();
+        boolean fruit = mc.player != null && ClientState.has(mc.player.getId(), ClientState.FRUIT);
+        while (USE_KEY.consumeClick()) {
+            if (fruit && mc.screen == null) PacketDistributor.sendToServer(new Net.UseMove(selected.ordinal()));
+        }
+        while (MENU_KEY.consumeClick()) {
+            if (fruit && mc.screen == null) mc.setScreen(new MoveScreen());
+        }
+    }
+
+    private static void hud(GuiGraphics graphics, DeltaTracker delta) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.options.hideGui || !ClientState.has(mc.player.getId(), ClientState.FRUIT)) return;
+        int cooldown = ClientState.COOLDOWNS[selected.ordinal()];
+        Component name = Component.translatable(selected.translationKey());
+        Component line = cooldown > 0 ? Component.literal(name.getString() + "  " + (cooldown + 19) / 20 + " s") : name;
+        Component help = Component.translatable("onepiecemod.hud.help", USE_KEY.getTranslatedKeyMessage(), MENU_KEY.getTranslatedKeyMessage());
+        int y = graphics.guiHeight() - 30;
+        graphics.drawString(mc.font, line, 6, y, cooldown > 0 ? 0x999999 : 0xFFD54A);
+        graphics.drawString(mc.font, help, 6, y + 11, 0xBBBBBB);
+    }
+
+    private ClientSetup() {}
+}

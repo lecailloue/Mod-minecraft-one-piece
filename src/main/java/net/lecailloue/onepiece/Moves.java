@@ -1,0 +1,92 @@
+package net.lecailloue.onepiece;
+
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.Comparator;
+import java.util.List;
+
+/** Lancement des techniques (cote serveur). */
+public final class Moves {
+
+    public static boolean use(ServerPlayer player, Move move) {
+        if (!player.getData(OnePieceMod.BARA) || !player.isAlive() || player.isSpectator()) return false;
+        if (Powers.disabled(player)) {
+            player.displayClientMessage(Component.translatable("onepiecemod.disabled"), true);
+            return false;
+        }
+        Powers.Session session = Powers.session(player);
+        long now = player.serverLevel().getGameTime();
+        if (now < session.readyAt[move.ordinal()]) return false;
+
+        ServerLevel level = player.serverLevel();
+        switch (move) {
+            case HO -> PartEntity.spawn(player, PartEntity.Kind.PUNCH, PartEntity.Limb.RIGHT_ARM);
+            case CRAWL -> PartEntity.spawn(player, PartEntity.Kind.CRAWL, PartEntity.Limb.LEFT_ARM);
+            case SENBEI -> {
+                PartEntity.spawn(player, PartEntity.Kind.SENBEI, PartEntity.Limb.RIGHT_LEG);
+                PartEntity.spawn(player, PartEntity.Kind.SENBEI, PartEntity.Limb.LEFT_LEG);
+            }
+            case FESTIVAL -> {
+                PartEntity.Limb[] limbs = PartEntity.Limb.values();
+                for (int i = 0; i < limbs.length; i++) {
+                    PartEntity part = PartEntity.spawn(player, PartEntity.Kind.FESTIVAL, limbs[i]);
+                    part.setOrbit(i, limbs.length);
+                }
+            }
+            case CIRCUS -> PartEntity.spawn(player, PartEntity.Kind.CIRCUS, PartEntity.Limb.RIGHT_ARM);
+            case DISARM -> PartEntity.spawn(player, PartEntity.Kind.DISARM, PartEntity.Limb.LEFT_ARM);
+            case CAR -> Powers.toggleCar(player);
+            case FLOAT -> Powers.toggleFloat(player);
+            case DODGE -> dodge(player);
+        }
+        level.playSound(null, player.blockPosition(), SoundEvents.SLIME_BLOCK_PLACE, SoundSource.PLAYERS, 0.8F, 1.3F);
+        session.readyAt[move.ordinal()] = now + move.cooldown;
+        if (!(player instanceof FakePlayer)) PacketDistributor.sendToPlayer(player, new Net.Cooldown(move.ordinal(), move.cooldown));
+        return true;
+    }
+
+    /** Le corps se separe : petit bond sur le cote et une demi-seconde d'invulnerabilite. */
+    private static void dodge(ServerPlayer player) {
+        Vec3 look = Vec3.directionFromRotation(0, player.getYRot());
+        // vers la ou le joueur regarde s'il s'accroupit, sinon en arriere
+        Vec3 way = player.isShiftKeyDown() ? look : look.scale(-1);
+        player.setDeltaMovement(way.x * 1.2, 0.35, way.z * 1.2);
+        player.hurtMarked = true;
+        Powers.session(player).invulnerableTicks = 12;
+        player.serverLevel().sendParticles(ParticleTypes.POOF, player.getX(), player.getY() + 1, player.getZ(), 25, 0.5, 0.7, 0.5, 0.05);
+    }
+
+    /** Peut-on blesser cette cible ? */
+    public static boolean canHit(Player owner, LivingEntity target) {
+        if (target == owner || !target.isAlive() || target instanceof ArmorStand) return false;
+        if (target instanceof OwnableEntity pet && owner.getUUID().equals(pet.getOwnerUUID())) return false;
+        if (target instanceof Player other) return !other.isCreative() && !other.isSpectator() && owner.canHarmPlayer(other);
+        return !owner.isAlliedTo(target);
+    }
+
+    /** La cible la plus proche du viseur, ou null. */
+    public static LivingEntity aimedTarget(Player owner, double range) {
+        Vec3 eye = owner.getEyePosition();
+        Vec3 look = owner.getLookAngle();
+        List<LivingEntity> list = owner.level().getEntitiesOfClass(LivingEntity.class, owner.getBoundingBox().inflate(range), target -> {
+            if (!canHit(owner, target) || !owner.hasLineOfSight(target)) return false;
+            Vec3 to = target.getBoundingBox().getCenter().subtract(eye);
+            return to.length() <= range && to.normalize().dot(look) > 0.9;
+        });
+        return list.stream().min(Comparator.comparingDouble(t -> 1 - t.getBoundingBox().getCenter().subtract(eye).normalize().dot(look))).orElse(null);
+    }
+
+    private Moves() {}
+}

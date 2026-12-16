@@ -1,0 +1,158 @@
+package net.lecailloue.onepiece;
+
+import com.mojang.authlib.GameProfile;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
+
+/** Test automatique sur serveur (-Donepiece.selftest) : lance chaque technique sur des monstres. */
+public final class SelfTest {
+    private record Step(String name, int wait, Runnable setup, BooleanSupplier check) {}
+
+    private static final List<Step> STEPS = new ArrayList<>();
+    private static int index = -1, wait = 40, fails;
+    private static ServerLevel level;
+    private static FakePlayer player;
+    private static Mob a, b;
+
+    public static void init() { NeoForge.EVENT_BUS.addListener(SelfTest::tick); }
+
+    private static void tick(ServerTickEvent.Post event) {
+        MinecraftServer server = event.getServer();
+        if (wait-- > 0) return;
+        try {
+            if (level == null) {
+                prepare(server);
+                wait = 60;
+                return;
+            }
+            if (index >= 0) {
+                Step done = STEPS.get(index);
+                report(done.name, done.check.getAsBoolean());
+            }
+            if (++index >= STEPS.size()) {
+                OnePieceMod.LOGGER.info("[SELFTEST] RESULTAT: {}", fails == 0 ? "OK" : "ECHECS=" + fails);
+                server.halt(false);
+                wait = Integer.MAX_VALUE;
+                return;
+            }
+            reset();
+            STEPS.get(index).setup.run();
+            wait = STEPS.get(index).wait;
+        } catch (Throwable t) {
+            OnePieceMod.LOGGER.error("[SELFTEST] EXCEPTION", t);
+            OnePieceMod.LOGGER.info("[SELFTEST] RESULTAT: ECHEC");
+            server.halt(false);
+            wait = Integer.MAX_VALUE;
+        }
+    }
+
+    private static void report(String name, boolean ok) {
+        if (!ok) fails++;
+        String details = a == null ? "" : " (cible A : " + a.getHealth() + "/" + a.getMaxHealth() + " en " + a.position() + ")";
+        OnePieceMod.LOGGER.info("[SELFTEST] {} : {}{}", name, ok ? "ok" : "ECHEC", ok ? "" : details);
+    }
+
+    private static void prepare(MinecraftServer server) {
+        level = server.overworld();
+        for (int x = -2; x <= 1; x++) for (int z = -2; z <= 1; z++) level.setChunkForced(x, z, true);
+        for (int x = -16; x <= 15; x++) for (int z = -16; z <= 15; z++) level.setBlockAndUpdate(new BlockPos(x, 199, z), Blocks.STONE.defaultBlockState());
+        player = FakePlayerFactory.get(level, new GameProfile(UUID.fromString("0f8fad5b-d9cb-469f-a165-70867728950e"), "Testeur"));
+        steps();
+    }
+
+    private static void reset() {
+        for (var entity : level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new AABB(-32, 190, -32, 32, 230, 32))) entity.discard();
+        a = null;
+        b = null;
+        player.moveTo(0.5, 200, 0.5, 0, 0);
+        player.setYHeadRot(0);
+        player.setData(OnePieceMod.BARA, true);
+        player.getInventory().clearContent();
+        Powers.Session session = Powers.session(player);
+        java.util.Arrays.fill(session.readyAt, 0);
+        session.invulnerableTicks = 0;
+    }
+
+    private static Mob mob(EntityType<? extends Mob> type, double x, double z) {
+        Mob mob = type.spawn(level, BlockPos.containing(x, 200, z), MobSpawnType.COMMAND);
+        mob.setNoAi(true);
+        mob.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        for (EquipmentSlot slot : EquipmentSlot.values()) if (slot.isArmor()) mob.setItemSlot(slot, ItemStack.EMPTY);
+        mob.setBaby(false);
+        return mob;
+    }
+
+    private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
+
+    private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { STEPS.add(new Step(name, wait, setup, check)); }
+
+    private static void cast(Move move) {
+        if (!Moves.use(player, move)) throw new IllegalStateException("technique refusee : " + move);
+    }
+
+    private static void steps() {
+        step("Bara Bara Ho", 30, () -> { a = mob(EntityType.HUSK, 0.5, 6.5); cast(Move.HO); }, () -> hurt(a));
+        step("Chi wo Hau (main rampante)", 30, () -> { a = mob(EntityType.HUSK, 1.5, 7.5); cast(Move.CRAWL); },
+                () -> hurt(a) && a.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN));
+        step("Bara Bara Senbei", 40, () -> { a = mob(EntityType.HUSK, 0.5, 5.5); cast(Move.SENBEI); }, () -> hurt(a));
+        step("Bara Bara Festival (2 cibles)", 90, () -> {
+            a = mob(EntityType.HUSK, 0.5, 3.5);
+            b = mob(EntityType.HUSK, 0.5, -2.5);
+            cast(Move.FESTIVAL);
+        }, () -> hurt(a) && hurt(b));
+        step("Dai Circus", 90, () -> { a = mob(EntityType.HUSK, 0.5, 6.5); cast(Move.CIRCUS); },
+                () -> hurt(a) && Math.abs(a.getY() - 200) < 0.2);
+        step("Desarmement", 30, () -> {
+            a = mob(EntityType.HUSK, 0.5, 6.5);
+            a.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+            cast(Move.DISARM);
+        }, () -> a.getMainHandItem().isEmpty()
+                && !level.getEntitiesOfClass(ItemEntity.class, a.getBoundingBox().inflate(8), i -> i.getItem().is(Items.IRON_SWORD)).isEmpty());
+        step("Esquive", 2, () -> cast(Move.DODGE), () -> Powers.session(player).invulnerableTicks > 0 && player.getDeltaMovement().z < -0.5);
+        step("Voiture", 2, () -> cast(Move.CAR), () -> {
+            boolean on = Powers.session(player).car;
+            Powers.stopCar(player);
+            return on && !Powers.session(player).car;
+        });
+        step("Flottaison", 2, () -> cast(Move.FLOAT), () -> {
+            boolean on = Powers.session(player).floating;
+            Powers.stopFloat(player);
+            return on && !Powers.session(player).floating;
+        });
+        step("Immunite aux lames", 2, () -> {
+            a = mob(EntityType.HUSK, 0.5, 1.5);
+            a.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+        }, () -> Powers.adjustDamage(player, level.damageSources().mobAttack(a), 8, 0.99F) == 0);
+        step("Faiblesse aux coups contondants", 2, () -> a = mob(EntityType.IRON_GOLEM, 0.5, 3.5),
+                () -> Powers.adjustDamage(player, level.damageSources().mobAttack(a), 8, 0.0F) == 12
+                        && Powers.adjustDamage(player, level.damageSources().explosion(null, null), 8, 0.0F) == 12);
+        step("Esquive automatique", 2, () -> a = mob(EntityType.HUSK, 0.5, 1.5),
+                () -> Powers.adjustDamage(player, level.damageSources().mobAttack(a), 8, 0.1F) == 0
+                        && Powers.adjustDamage(player, level.damageSources().mobAttack(a), 8, 0.9F) == 8);
+        step("Granit marin : pouvoirs bloques", 2, () -> player.getInventory().setItem(player.getInventory().selected, new ItemStack(OnePieceMod.KAIROSEKI_ITEM.get())),
+                () -> Powers.disabled(player) && !Moves.use(player, Move.HO));
+        step("Sans le fruit : rien", 2, () -> player.setData(OnePieceMod.BARA, false), () -> !Moves.use(player, Move.HO));
+    }
+
+    private SelfTest() {}
+}
