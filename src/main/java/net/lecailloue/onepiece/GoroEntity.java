@@ -57,6 +57,12 @@ public class GoroEntity extends PowerEntity {
 
     /** Un eclair dessine d'un point a un autre ("value" : sa longueur, "aux" a 1 : un gros). */
     static void bolt(Player owner, Vec3 from, Vec3 to, boolean big) {
+        // dessine depuis son bout le plus bas : le jeu n'affiche pas une entite placee dans un ciel jamais regarde
+        if (from.y > to.y) {
+            Vec3 high = from;
+            from = to;
+            to = high;
+        }
         Vec3 way = to.subtract(from);
         if (way.lengthSqr() < 0.01) return;
         GoroEntity bolt = create(owner, Kind.BOLT, from, way);
