@@ -161,8 +161,8 @@ public final class Terrain {
             // des mesas en gradins et un massif au nord
             case "mesas" -> {
                 double v = in * (10 + 16 * fbm(x, z, 90, seed));
-                double step = 4, low = Math.floor(v / step);
-                double terraces = base + (low + smooth((v / step - low - 0.8) / 0.2)) * step;
+                double step = 6, low = Math.floor(v / step);
+                double terraces = base + (low + smooth((v / step - low - 0.9) / 0.1)) * step;
                 yield terraces + massif(x, z, dx, dz + r * 0.25, r * 0.42, 62, seed);
             }
             case "falaises" -> {
@@ -184,7 +184,7 @@ public final class Terrain {
                 double v = base + in * (24 + 12 * fbm(x, z, 75, seed) + 5 * fbm(x, z, 24, seed + 1));
                 double cut = Math.abs(noise((x + 24 * noise(x / 40, z / 40, seed + 4)) / 135,
                         (z + 24 * noise(x / 40, z / 40, seed + 5)) / 135, seed + 2));
-                yield mix(v, 57, in * smooth((0.17 - cut) / 0.04));
+                yield mix(v, 56, in * smooth((0.22 - cut) / 0.04));
             }
             // des buttes rocheuses aux flancs raides
             case "buttes" -> {

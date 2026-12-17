@@ -674,17 +674,17 @@
   {
    "name": "lucioles_turquoise",
    "kind": "leaves",
-   "light": 5
+   "light": 6
   },
   {
    "name": "lucioles_menthe",
    "kind": "leaves",
-   "light": 7
+   "light": 8
   },
   {
    "name": "lucioles_abysse",
    "kind": "leaves",
-   "light": 2
+   "light": 3
   },
   {
    "name": "lucioles_tronc",
@@ -1544,9 +1544,9 @@
      "leaves": [
       "desert_epineux"
      ],
-     "tries": 3,
-     "chance": 0.45,
-     "spacing": 7,
+     "tries": 1,
+     "chance": 0.55,
+     "spacing": 9,
      "min": 2,
      "max": 5
     },
@@ -1558,8 +1558,8 @@
       "desert_epineux"
      ],
      "tries": 1,
-     "chance": 0.35,
-     "spacing": 12,
+     "chance": 0.07,
+     "spacing": 14,
      "min": 5,
      "max": 8
     },
@@ -1569,15 +1569,27 @@
      "leaves": [
       "desert_cactus"
      ],
-     "tries": 2,
-     "chance": 0.4,
-     "spacing": 6,
+     "tries": 1,
+     "chance": 0.3,
+     "spacing": 7,
      "min": 3,
      "max": 7
+    },
+    {
+     "shape": "aiguille",
+     "log": "desert_gres",
+     "leaves": [
+      "desert_gres_ocre"
+     ],
+     "tries": 1,
+     "chance": 0.12,
+     "spacing": 12,
+     "min": 3,
+     "max": 8
     }
    ],
-   "boulders": 0.55,
-   "fallen": 0.18,
+   "boulders": 0.7,
+   "fallen": 0.12,
    "cliff": 2
   },
   "cerisiers": {
@@ -1668,9 +1680,9 @@
       "cerisiers_fleurs_pales",
       "cerisiers_fleurs_magenta"
      ],
-     "tries": 4,
-     "chance": 0.6,
-     "spacing": 9,
+     "tries": 2,
+     "chance": 0.7,
+     "spacing": 12,
      "min": 5,
      "max": 8
     },
@@ -1682,9 +1694,9 @@
       "cerisiers_leaves",
       "cerisiers_fleurs_lilas"
      ],
-     "tries": 2,
-     "chance": 0.4,
-     "spacing": 9,
+     "tries": 1,
+     "chance": 0.45,
+     "spacing": 12,
      "min": 6,
      "max": 10
     },
@@ -1697,8 +1709,8 @@
       "cerisiers_fleurs_pales"
      ],
      "tries": 1,
-     "chance": 0.3,
-     "spacing": 9,
+     "chance": 0.25,
+     "spacing": 11,
      "min": 4,
      "max": 7
     },
@@ -1819,11 +1831,11 @@
       "champignons_chapeau_rouge",
       "champignons_lamelles"
      ],
-     "tries": 4,
+     "tries": 2,
      "chance": 0.6,
-     "spacing": 10,
-     "min": 7,
-     "max": 12
+     "spacing": 13,
+     "min": 11,
+     "max": 17
     },
     {
      "shape": "champignon",
@@ -1833,10 +1845,10 @@
       "champignons_lamelles"
      ],
      "tries": 1,
-     "chance": 0.35,
-     "spacing": 12,
-     "min": 15,
-     "max": 23
+     "chance": 0.3,
+     "spacing": 14,
+     "min": 20,
+     "max": 28
     },
     {
      "shape": "champignon",
@@ -1845,9 +1857,9 @@
       "champignons_chapeau_cramoisi",
       "champignons_lamelles"
      ],
-     "tries": 2,
+     "tries": 1,
      "chance": 0.4,
-     "spacing": 8,
+     "spacing": 9,
      "min": 4,
      "max": 8
     },
@@ -1957,9 +1969,9 @@
       "neige_sapin_sombre",
       "neige_sapin_enneige"
      ],
-     "tries": 5,
-     "chance": 0.6,
-     "spacing": 7,
+     "tries": 2,
+     "chance": 0.65,
+     "spacing": 10,
      "min": 9,
      "max": 16
     },
@@ -1983,9 +1995,9 @@
       "neige_sapin_sombre",
       "neige_sapin_enneige"
      ],
-     "tries": 3,
-     "chance": 0.4,
-     "spacing": 4,
+     "tries": 2,
+     "chance": 0.35,
+     "spacing": 5,
      "min": 3,
      "max": 6
     }
@@ -2345,11 +2357,11 @@
       "cristal_glace_bleue",
       "cristal_glace_claire"
      ],
-     "tries": 3,
-     "chance": 0.55,
-     "spacing": 9,
-     "min": 14,
-     "max": 28
+     "tries": 1,
+     "chance": 0.5,
+     "spacing": 15,
+     "min": 18,
+     "max": 32
     },
     {
      "shape": "glace",
@@ -2359,10 +2371,10 @@
       "cristal_glace_bleue"
      ],
      "tries": 1,
-     "chance": 0.3,
-     "spacing": 14,
-     "min": 26,
-     "max": 40
+     "chance": 0.14,
+     "spacing": 18,
+     "min": 32,
+     "max": 46
     },
     {
      "shape": "glace",
@@ -2371,11 +2383,11 @@
       "cristal_glace_claire",
       "cristal_glace_lilas"
      ],
-     "tries": 4,
-     "chance": 0.5,
-     "spacing": 5,
+     "tries": 2,
+     "chance": 0.35,
+     "spacing": 7,
      "min": 4,
-     "max": 11
+     "max": 10
     },
     {
      "shape": "sapin",
@@ -2481,9 +2493,9 @@
       "lucioles_menthe",
       "lucioles_abysse"
      ],
-     "tries": 4,
-     "chance": 0.6,
-     "spacing": 7,
+     "tries": 2,
+     "chance": 0.65,
+     "spacing": 10,
      "min": 6,
      "max": 11
     },

@@ -357,7 +357,7 @@ public final class ClientTest {
             String[] keys = {"desert", "cerisiers", "champignons", "neige", "automne", "volcan", "cristal", "lucioles",
                     "arc_en_ciel", "aube", "foudre", "geants", "prehistoire", "corail", "bambous", "lions"};
             for (String key : keys) highView(net.lecailloue.onepiece.world.Islands.byId(idOf(key)));
-            for (String key : new String[] {"cerisiers", "champignons", "lucioles", "corail", "lions", "neige"}) {
+            for (String key : new String[] {"desert", "champignons", "corail", "foudre"}) {
                 groundView(net.lecailloue.onepiece.world.Islands.byId(idOf(key)));
             }
             return;

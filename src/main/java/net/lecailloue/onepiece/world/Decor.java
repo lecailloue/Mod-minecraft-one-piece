@@ -18,6 +18,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -248,6 +249,9 @@ public final class Decor extends Feature<Decor.Config> {
                     int x = x0 + dx, z = z0 + dz;
                     if (!mine(x, z)) continue;
                     int y = groundY(x, z);
+                    for (int water = y + 1; water < Terrain.SEA; water++) {
+                        if (get(x, water, z).isAir()) set(x, water, z, Blocks.WATER.defaultBlockState());
+                    }
                     BlockState top = get(x, y, z);
                     boolean isle = soil(top) || top.is(block(palette.soil()));
                     int slope = slope(x, z, y);
@@ -746,6 +750,11 @@ public final class Decor extends Feature<Decor.Config> {
                     int x = x0 + dx, z = z0 + dz;
                     if (!mine(x, z)) continue;
                     int y = groundY(x, z);
+                    if (y < Terrain.SEA - 1 && y > Terrain.SEA - 8 && get(x, Terrain.SEA, z).isAir() && rnd(x, z, 70) < 0.035
+                            && get(x, Terrain.SEA - 1, z).is(Blocks.WATER) && palette.soils().get(0).matches("(foudre|prehistoire|corail|bambous|lucioles)_.*")) {
+                        set(x, Terrain.SEA, z, Blocks.LILY_PAD.defaultBlockState());
+                        continue;
+                    }
                     if (!soil(get(x, y, z)) || !dry(x, y, z) || !get(x, y + 1, z).isAir()) continue;
                     boolean under = false;
                     for (int[] t : trees) under |= Math.hypot(t[0] - x, t[1] - z) <= t[2];
