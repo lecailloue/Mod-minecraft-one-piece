@@ -5,7 +5,7 @@ import math
 import random
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent / "src/main/resources"
 ASSETS = ROOT / "assets/onepiecemod"
@@ -198,6 +198,74 @@ def yomi_textures():
     round_fruit("yomi_yomi_fruit", (30, 92, 60), (122, 224, 138), (240, 255, 228), 5,
                 [(5, 8, (16, 40, 24)), (6, 8, (16, 40, 24)), (10, 8, (16, 40, 24)), (11, 8, (16, 40, 24)),
                  (8, 10, (16, 40, 24)), (6, 12, (240, 255, 228)), (8, 12, (240, 255, 228)), (10, 12, (240, 255, 228))])
+
+
+def _smooth(a, b, x):
+    k = min(1.0, max(0.0, (x - a) / (b - a)))
+    return k * k * (3 - 2 * k)
+
+
+def skull_features(x, y, z):
+    """Memes formules que SoulModel.java : (orbite, nez, ecart le plus faible a une orbite) pour une direction."""
+    orbit, nearest = 0.0, 9.0
+    for side in (1, -1):
+        cx, cy, cz = side * 0.40, -0.06, 0.91
+        length = math.sqrt(cx * cx + cy * cy + cz * cz)
+        cx, cy, cz = cx / length, cy / length, cz / length
+        flat = math.hypot(cz, cx)
+        tx, tz = cz / flat, -cx / flat
+        ux, uy, uz = cy * tz, cz * tx - cx * tz, -cy * tx
+        a = (x - cx) * tx + (z - cz) * tz
+        b = (x - cx) * ux + (y - cy) * uy + (z - cz) * uz - side * 0.35 * a
+        if z <= 0:
+            continue
+        e = math.hypot(a / 0.29, b / (0.19 if b > 0 else 0.25))
+        nearest = min(nearest, e)
+        orbit = max(orbit, _smooth(1.15, 0.6, e))
+    nose = 0.0
+    if z > 0:
+        b = y + 0.40
+        half = 0.105 * (0.13 - b) / 0.22
+        nose = _smooth(-0.015, 0.02, half - abs(x)) * _smooth(-0.10, -0.06, b) * _smooth(0.13, 0.09, b)
+        nose *= 1 - 0.6 * _smooth(0.02, 0.0, abs(x)) * _smooth(-0.02, -0.07, b)
+    return orbit, nose, nearest
+
+
+def soul_skull_texture():
+    """La peau du crane de l'ame : os vert pale, orbites et nez creux, felures."""
+    width, height = 384, 256
+    rng = random.Random(23)
+    img = Image.new("RGBA", (width, height))
+
+    def mix(a, b, k):
+        return tuple(a[i] + (b[i] - a[i]) * k for i in range(3))
+
+    for py in range(height):
+        lat = -math.pi / 2 + math.pi * (py + 0.5) / height
+        for px in range(width):
+            lon = -2 * math.pi * (px + 0.5) / width
+            x, y, z = math.cos(lat) * math.cos(lon), math.sin(lat), math.cos(lat) * math.sin(lon)
+            orbit, nose, e = skull_features(x, y, z)
+            color = mix((232, 255, 214), (166, 222, 156), _smooth(-0.3, -0.85, y))
+            for side in (1, -1):
+                hollow = math.exp(-((x - side * 0.55) ** 2 + (y + 0.66) ** 2 + (z - 0.50) ** 2) / 0.035)
+                temple = math.exp(-((x - side * 0.93) ** 2 + (y - 0.02) ** 2 + (z - 0.36) ** 2) / 0.06)
+                cheek = math.exp(-((x - side * 0.70) ** 2 + (y + 0.36) ** 2 + (z - 0.62) ** 2) / 0.02)
+                color = mix(color, (138, 208, 132), max(hollow, temple) * 0.85)
+                color = mix(color, (248, 255, 236), cheek * 0.7)
+            color = mix(color, (150, 212, 140), _smooth(1.55, 1.15, e) * _smooth(0.95, 1.15, e))
+            color = mix(color, (16, 62, 34), orbit)
+            color = mix(color, (3, 20, 10), _smooth(0.85, 0.25, e))
+            color = mix(color, (12, 50, 28), nose)
+            grain = rng.randint(-5, 5)
+            img.putpixel((px, py), tuple(int(min(255, max(0, c + grain))) for c in color) + (255,))
+    draw = ImageDraw.Draw(img)
+    for crack in ([(0.690, 0.905), (0.712, 0.842), (0.698, 0.800), (0.722, 0.752), (0.716, 0.722)],
+                  [(0.712, 0.842), (0.734, 0.826), (0.741, 0.800)],
+                  [(0.815, 0.800), (0.797, 0.768), (0.806, 0.735)],
+                  [(0.846, 0.470), (0.838, 0.420), (0.852, 0.385), (0.842, 0.345)]):
+        draw.line([(u * width, v * height) for u, v in crack], fill=(54, 122, 68, 255), width=2)
+    save(img, "entity/soul_skull")
 
 
 def periodic_noise(size, cells, rng):
@@ -526,6 +594,7 @@ def main():
     gura_textures()
     ito_textures()
     yomi_textures()
+    soul_skull_texture()
     meteor_textures()
     plain_texture()
     blade_arm_textures()

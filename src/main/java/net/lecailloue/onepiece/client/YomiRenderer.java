@@ -31,19 +31,8 @@ import static net.lecailloue.onepiece.client.Mesh.v;
 
 /** Les flammes d'ame vert pale, le crane, les notes de musique et le corps laisse derriere soi. */
 public class YomiRenderer extends EntityRenderer<YomiEntity> {
-    private static final int BONE = 0xFFE6FFD2, HOLLOW = 0xFF123D1E;
     private static final int CORE = 0xF0EEFFDC, MIDDLE = 0xB49CFF78, OUTER = 0x803CDC62;
 
-    private static final Mesh CRANIUM = Mesh.ball(0.26F, 0.23F, 0.27F, 12, 0, 0, false).moved(0, 0.06F, -0.02F);
-    private static final Mesh CHEEKS = Mesh.ball(0.19F, 0.12F, 0.16F, 10, 0, 0, false).moved(0, -0.07F, 0.09F);
-    private static final Mesh SOCKET_LEFT = Mesh.ball(0.085F, 0.072F, 0.05F, 8, 0, 0, false).moved(0.1F, 0.02F, 0.235F);
-    private static final Mesh SOCKET_RIGHT = Mesh.ball(0.085F, 0.072F, 0.05F, 8, 0, 0, false).moved(-0.1F, 0.02F, 0.235F);
-    private static final Mesh NOSE = Mesh.cone(v(0, -0.045F, 0.26F), v(0, -0.11F, 0.262F), 0.004F, 0.034F, 6, false);
-    private static final Mesh JAW = Mesh.tube(new Vector3f[]{v(-0.17F, -0.09F, 0.02F), v(-0.15F, -0.22F, 0.09F), v(-0.09F, -0.27F, 0.19F),
-            v(0, -0.285F, 0.22F), v(0.09F, -0.27F, 0.19F), v(0.15F, -0.22F, 0.09F), v(0.17F, -0.09F, 0.02F)},
-            new float[]{0.035F, 0.04F, 0.042F, 0.045F, 0.042F, 0.04F, 0.035F}, 8, false);
-    private static final Mesh TOOTH_DOWN = Mesh.cone(v(0, 0, 0), v(0, -0.055F, 0), 0.016F, 0.011F, 6, false);
-    private static final Mesh TOOTH_UP = Mesh.cone(v(0, 0, 0), v(0, 0.05F, 0), 0.015F, 0.01F, 6, false);
     private static final Mesh NOTE_HEAD = Mesh.ball(0.12F, 0.085F, 0.07F, 8, 0, 0, false);
     private static final Mesh NOTE_STEM = Mesh.cone(v(0.105F, 0.02F, 0), v(0.105F, 0.46F, 0), 0.018F, 0.018F, 6, false);
     private static final Mesh NOTE_FLAG = Mesh.horn(v(0.105F, 0.46F, 0), v(0.3F, 0.38F, 0), v(0.24F, 0.18F, 0), 0.04F, 6);
@@ -80,31 +69,6 @@ public class YomiRenderer extends EntityRenderer<YomiEntity> {
             radius[i] = width * (t < 0.25F ? 0.45F + t * 2.2F : (1 - t) / 0.75F);
         }
         Shapes.shine(Mesh.tube(path, radius, 7, false), pose, buffers, argb);
-    }
-
-    /** Le crane, de face vers +z. "open" ouvre la machoire. */
-    private static void skull(PoseStack pose, MultiBufferSource buffers, float open) {
-        Shapes.tinted(CRANIUM, pose, buffers, Shapes.PLAIN, LightTexture.FULL_BRIGHT, BONE);
-        Shapes.tinted(CHEEKS, pose, buffers, Shapes.PLAIN, LightTexture.FULL_BRIGHT, BONE);
-        for (Mesh hollow : new Mesh[]{SOCKET_LEFT, SOCKET_RIGHT, NOSE}) {
-            Shapes.tinted(hollow, pose, buffers, Shapes.PLAIN, LightTexture.FULL_BRIGHT, HOLLOW);
-        }
-        for (int i = -3; i <= 3; i++) {
-            pose.pushPose();
-            pose.translate(i * 0.036F, -0.155F, 0.235F - Math.abs(i) * 0.01F);
-            Shapes.tinted(TOOTH_DOWN, pose, buffers, Shapes.PLAIN, LightTexture.FULL_BRIGHT, BONE);
-            pose.popPose();
-        }
-        pose.pushPose();
-        pose.translate(0, -open, 0);
-        Shapes.tinted(JAW, pose, buffers, Shapes.PLAIN, LightTexture.FULL_BRIGHT, BONE);
-        for (int i = -2; i <= 2; i++) {
-            pose.pushPose();
-            pose.translate(i * 0.038F, -0.265F, 0.215F - Math.abs(i) * 0.01F);
-            Shapes.tinted(TOOTH_UP, pose, buffers, Shapes.PLAIN, LightTexture.FULL_BRIGHT, BONE);
-            pose.popPose();
-        }
-        pose.popPose();
     }
 
     @Override
@@ -249,10 +213,10 @@ public class YomiRenderer extends EntityRenderer<YomiEntity> {
         }
         pose.translate(0, 4.2F, 0);
         pose.scale(4.6F, 4.6F, 4.6F);
-        skull(pose, buffers, 0.09F + 0.035F * Mth.sin(age * 0.5F));
+        SoulModel.skull(pose, buffers, 0.10F + 0.035F * Mth.sin(age * 0.5F));
     }
 
-    /** L'ame sortie : le crane dans son nuage, relie au corps par un long filet. */
+    /** L'ame sortie : le crane dans sa flamme, relie au corps par un long filet. */
     private static void ghost(YomiEntity soul, Vec3 here, float partialTick, PoseStack pose, MultiBufferSource buffers, float age) {
         Minecraft mc = Minecraft.getInstance();
         boolean inside = mc.player != null && soul.ownerId() == mc.player.getId() && mc.options.getCameraType().isFirstPerson()
@@ -260,7 +224,9 @@ public class YomiRenderer extends EntityRenderer<YomiEntity> {
         Vec3 at = inside ? mc.player.getPosition(partialTick) : here;
         pose.translate(at.x - here.x, at.y - here.y, at.z - here.z);
         Vector3f anchor = v((float) (soul.anchor().x - at.x), (float) (soul.anchor().y + 0.3 - at.y), (float) (soul.anchor().z - at.z));
-        Vector3f neck = v(0, inside ? 0.6F : 1.1F, 0);
+        Vec3 forward = Vec3.directionFromRotation(0, soul.getYRot());
+        // le filet rejoint la queue de la flamme, un peu en arriere du visage
+        Vector3f neck = inside ? v(0, 0.6F, 0) : v((float) -forward.x * 0.2F, 0.25F, (float) -forward.z * 0.2F);
         Vector3f along = new Vector3f(neck).sub(anchor);
         float length = along.length();
         if (length > 0.6F) {
@@ -283,21 +249,20 @@ public class YomiRenderer extends EntityRenderer<YomiEntity> {
             if (end > 0) Shapes.shine(Mesh.tube(path, radius, 8, false), pose, buffers, MIDDLE);
         }
         if (inside) return;
-        pose.translate(0, 1.55F, 0);
+        pose.translate(0, 1.65F, 0);
         pose.mulPose(Axis.YP.rotationDegrees(-soul.getYRot()));
         pose.translate(0, 0.06F * Mth.sin(age * 0.15F), 0);
-        pose.pushPose();
-        pose.scale(1.5F, 1.5F, 1.5F);
-        skull(pose, buffers, 0.02F + 0.015F * Mth.sin(age * 0.3F));
-        pose.popPose();
-        for (int i = 0; i < 12; i++) {
-            float a = i * Mth.TWO_PI / 12;
-            Vector3f from = v(Mth.cos(a) * 0.35F, Mth.sin(a) * 0.32F - 0.05F, -0.2F);
-            Vector3f to = v(Mth.cos(a) * 0.68F, Mth.sin(a) * 0.55F + 0.25F, -0.35F);
-            flame(pose, buffers, from, to, 0.14F, age * 0.4F + i * 1.9F, i % 2 == 0 ? MIDDLE : OUTER);
+        pose.scale(1.6F, 1.6F, 1.6F);
+        SoulModel.skull(pose, buffers, 0.012F + 0.02F * Math.max(0, Mth.sin(age * 0.2F)));
+        SoulModel.shroud(pose, buffers, age);
+        // quelques flammeches qui s'en detachent
+        for (int i = 0; i < 4; i++) {
+            float rise = Mth.frac(age / 26F + i * 0.25F);
+            float x = (i % 2 == 0 ? -1 : 1) * (0.42F + 0.08F * i);
+            Vector3f from = v(x, -0.15F + rise * 0.8F, -0.2F);
+            Vector3f to = v(x * 1.1F, from.y + 0.28F * (1 - rise), -0.25F);
+            flame(pose, buffers, from, to, 0.07F * (1 - rise), age * 0.5F + i, MIDDLE);
         }
-        pose.translate(0, 0, -0.15F);
-        GuraRenderer.glowBall(buffers, pose, 0.34F, 0x605CF07A, 0x3040DC64);
     }
 
     /** Le corps reste allonge la ou l'ame l'a quitte. */
@@ -341,7 +306,7 @@ public class YomiRenderer extends EntityRenderer<YomiEntity> {
         pose.mulPose(Axis.YP.rotationDegrees(-(owner instanceof LivingEntity living ? living.yBodyRot : soul.getYRot()) + age * 9));
         float size = 1.6F * fade;
         pose.scale(size, size, size);
-        skull(pose, buffers, 0.05F);
+        SoulModel.skull(pose, buffers, 0.05F);
     }
 
     @Override

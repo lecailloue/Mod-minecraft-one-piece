@@ -161,8 +161,8 @@ public final class ClientTest {
     /** Regarde de pres, par le cote, ce qui se passe devant le joueur. */
     private static void sideCamera(Minecraft mc, String scene) {
         mc.options.setCameraType(CameraType.FIRST_PERSON);
-        boolean far = scene.startsWith("97b"), cage = scene.startsWith("A5b"), soul = scene.startsWith("B5_");
-        double x = soul ? 7 : cage ? 52 : far ? 17 : 3.3, y = cage ? 214 : far ? 204 : soul ? 200.2 : 199.6, z = cage ? 2 : far ? 6 : 3;
+        boolean far = scene.startsWith("97b"), cage = scene.startsWith("A5b"), soul = scene.startsWith("B5_"), close = scene.startsWith("B5d") || scene.startsWith("B5e");
+        double x = close ? 3.0 : soul ? 7 : cage ? 52 : far ? 17 : 3.3, y = cage ? 214 : far ? 204 : close ? 200.0 : soul ? 200.2 : 199.6, z = cage ? 2 : far ? 6 : 3;
         float pitch = cage ? 16 : far ? 20 : 0;
         var eye = new net.minecraft.world.entity.decoration.ArmorStand(mc.level, x, y, z);
         eye.moveTo(x, y, z, 90, pitch);
@@ -524,6 +524,19 @@ public final class ClientTest {
                 p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 10, () -> Moves.use(p, Move.SOUL)));
             }));
         });
+        // l'ame de pres, de face puis de trois quarts
+        for (String[] view : new String[][]{{"B5d_ame_gros_plan_cote", "-90"}, {"B5e_ame_trois_quarts_cote", "-50"}}) {
+            scene(view[0], 40, CameraType.FIRST_PERSON, p -> {
+                clearSky(p);
+                Powers.endSoul(p);
+                Powers.setFruit(p, Fruit.YOMI);
+                p.teleportTo(p.serverLevel(), -3.5, 200, 3, 0, 0);
+                p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
+                    Moves.use(p, Move.SOUL);
+                    p.teleportTo(p.serverLevel(), 0.5, 200, 3, Float.parseFloat(view[1]), 0);
+                }));
+            });
+        }
         bones("B6_retour", 14, CameraType.THIRD_PERSON_FRONT);
         bones("B6b_squelette", 60, CameraType.THIRD_PERSON_FRONT);
         bones("B6c_squelette_main", 60, CameraType.FIRST_PERSON);
