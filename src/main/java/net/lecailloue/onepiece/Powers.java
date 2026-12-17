@@ -790,6 +790,8 @@ public final class Powers {
     public static void glide(ServerPlayer player) {
         Session s = session(player);
         if (player.onGround() || player.isInWater() || player.isPassenger() || player.getAbilities().flying) {
+            // pose : il replie les ailes
+            if (s.gliding) player.stopFallFlying();
             s.gliding = false;
             return;
         }
