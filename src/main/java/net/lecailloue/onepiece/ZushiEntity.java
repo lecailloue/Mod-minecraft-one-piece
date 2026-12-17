@@ -341,7 +341,7 @@ public class ZushiEntity extends PowerEntity {
      * Les coffres, fours et autres blocs qui contiennent quelque chose, les blocs incassables ou tres
      * resistants (obsidienne) et les zones protegees ne sont jamais touches.
      */
-    private boolean breakable(ServerLevel server, BlockPos pos, BlockState state) {
+    static boolean breakable(Player owner, ServerLevel server, BlockPos pos, BlockState state) {
         if (state.isAir() || !state.getFluidState().isEmpty() || state.hasBlockEntity()) return false;
         if (state.getDestroySpeed(server, pos) < 0 || state.getBlock().getExplosionResistance() >= 600) return false;
         if (!owner.mayBuild() || !server.mayInteract(owner, pos)) return false;
@@ -359,7 +359,7 @@ public class ZushiEntity extends PowerEntity {
             for (int depth = 0; depth < 28; depth++, pos.move(Direction.DOWN)) {
                 BlockState state = server.getBlockState(pos);
                 if (state.getCollisionShape(server, pos).isEmpty()) continue;
-                if (!breakable(server, pos, state)) break;
+                if (!breakable(owner, server, pos, state)) break;
                 server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state),
                         pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 12, 0.2, 0.6, 0.2, 0.1);
                 server.setBlockAndUpdate(pos.immutable(), Blocks.AIR.defaultBlockState());
@@ -383,7 +383,7 @@ public class ZushiEntity extends PowerEntity {
             double edge = radius - random.nextDouble() * 0.7;
             if (dx * dx + depth * depth + dz * dz > edge * edge) continue;
             BlockState state = server.getBlockState(pos);
-            if (!breakable(server, pos, state)) continue;
+            if (!breakable(owner, server, pos, state)) continue;
             if (effects < 40 && random.nextInt(10) == 0) {
                 server.levelEvent(2001, pos, Block.getId(state));
                 effects++;

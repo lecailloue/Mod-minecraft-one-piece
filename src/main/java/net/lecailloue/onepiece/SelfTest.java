@@ -310,6 +310,40 @@ public final class SelfTest {
         step("Recette Yami", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("yami_yami_fruit")).isPresent());
     }
 
+    private static boolean isAir(int x, int y, int z) { return level.getBlockState(new BlockPos(x, y, z)).isAir(); }
+
+    private static void whitebeard() {
+        with(Fruit.GURA, "Kaishin : onde, degats et mur pulverise", 20, () -> {
+            for (int x = -1; x <= 1; x++) level.setBlockAndUpdate(new BlockPos(x, 201, 5), Blocks.STONE.defaultBlockState());
+            a = mob(EntityType.HUSK, 0.5, 9.5);
+            cast(Move.KAISHIN);
+        }, () -> hurt(a) && isAir(0, 201, 5));
+        with(Fruit.GURA, "Gekishin : crevasses", 50, () -> {
+            a = mob(EntityType.HUSK, 0.5, 8.5);
+            cast(Move.FISSURE);
+        }, () -> hurt(a) && holes() >= 30 && !isAir(0, 199, 0));
+        with(Fruit.GURA, "Jishin : tout le monde est secoue", 90, () -> {
+            a = mob(EntityType.HUSK, 0.5, 6.5);
+            b = mob(EntityType.HUSK, 0.5, -9.5);
+            cast(Move.QUAKE);
+        }, () -> a.getHealth() <= a.getMaxHealth() - 15 && hurt(b) && !isAir(0, 199, 0));
+        with(Fruit.GURA, "Shima Yurashi : l'ile bascule", 75, () -> {
+            a = mob(EntityType.HUSK, 8.5, 8.5);
+            cast(Move.TILT);
+        }, () -> !a.isAlive() || a.getHealth() <= a.getMaxHealth() - 15);
+        with(Fruit.GURA, "Kabutsuchi : la bulle eclate, le coffre reste", 45, () -> {
+            level.setBlockAndUpdate(new BlockPos(2, 200, 12), Blocks.CHEST.defaultBlockState());
+            a = mob(EntityType.HUSK, 0.5, 12.5);
+            cast(Move.BUBBLE);
+        }, () -> (!a.isAlive() || a.getHealth() <= 2) && hole(0, 12)
+                && level.getBlockState(new BlockPos(2, 200, 12)).is(Blocks.CHEST) && !isAir(0, 199, 0));
+        with(Fruit.GURA, "Poing sismique", 2, () -> {
+            a = mob(EntityType.HUSK, 0.5, 1.5);
+            a.hurt(level.damageSources().playerAttack(player), 1);
+        }, () -> a.getHealth() <= a.getMaxHealth() - 4);
+        step("Recette Gura", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("gura_gura_fruit")).isPresent());
+    }
+
     private static void mochi(String name, int delay, Move move, Runnable targets, BooleanSupplier check) {
         step(name, delay, () -> {
             Powers.setFruit(player, Fruit.MOCHI);
@@ -398,6 +432,7 @@ public final class SelfTest {
         mrOne();
         fujitora();
         bigMom();
+        whitebeard();
         step("Corps en mochi", 2, () -> {
             Powers.setFruit(player, Fruit.MOCHI);
             a = mob(EntityType.HUSK, 0.5, 1.5);

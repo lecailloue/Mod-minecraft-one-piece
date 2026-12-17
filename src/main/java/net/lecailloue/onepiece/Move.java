@@ -64,7 +64,13 @@ public enum Move {
     ZEUS(Fruit.SORU, "zeus", 100),
     NAPOLEON(Fruit.SORU, "napoleon", 100),
     GUARDIAN(Fruit.SORU, "guardian", 100),
-    RECALL(Fruit.SORU, "recall", 20);
+    RECALL(Fruit.SORU, "recall", 20),
+
+    KAISHIN(Fruit.GURA, "kaishin", 80),
+    FISSURE(Fruit.GURA, "fissure", 200),
+    QUAKE(Fruit.GURA, "quake", 400),
+    TILT(Fruit.GURA, "tilt", 500),
+    BUBBLE(Fruit.GURA, "bubble", 240);
 
     public final Fruit fruit;
     public final String key;

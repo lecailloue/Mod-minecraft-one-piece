@@ -96,7 +96,7 @@ public final class ClientTest {
                     state = 3;
                 }
                 case 3 -> {
-                    if (wait == 3 && SCENES.get(index).name.endsWith("_cote")) sideCamera(mc);
+                    if (wait == 3 && SCENES.get(index).name.endsWith("_cote")) sideCamera(mc, SCENES.get(index).name.startsWith("97b"));
                     // tourne la camera apres le lancement pour voir la technique de cote
                     if (wait == 3 && SCENES.get(index).turn != 0) mc.player.setYRot(SCENES.get(index).turn);
                     if (--wait <= 0) {
@@ -124,10 +124,35 @@ public final class ClientTest {
         }
     }
 
+    private static void gura(String name, int ticks, Move move, float turn, double... targets) {
+        SCENES.add(new Scene(name, ticks, CameraType.THIRD_PERSON_BACK, turn, p -> {
+            clearSky(p);
+            Powers.setFruit(p, Fruit.GURA);
+            for (int i = 0; i < targets.length; i += 2) mob(p, targets[i], targets[i + 1]);
+            // les coups qui partent du poing se tirent droit devant
+            if (move == Move.KAISHIN || move == Move.BUBBLE) p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 0);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, move)));
+        }));
+    }
+
+    /** Les gravats des seismes precedents sont balayes. */
+    private static void clearSky(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        for (var block : level.getEntitiesOfClass(net.minecraft.world.entity.item.FallingBlockEntity.class,
+                player.getBoundingBox().inflate(64))) block.discard();
+        for (BlockPos pos : BlockPos.betweenClosed(-28, 200, -28, 28, 214, 34)) {
+            level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        }
+        platform(level);
+    }
+
     /** Regarde de pres, par le cote, ce qui se passe devant le joueur. */
-    private static void sideCamera(Minecraft mc) {
-        var eye = new net.minecraft.world.entity.decoration.ArmorStand(mc.level, 3.3, 199.6, 3);
-        eye.moveTo(3.3, 199.6, 3, 90, 0);
+    private static void sideCamera(Minecraft mc, boolean far) {
+        mc.options.setCameraType(CameraType.FIRST_PERSON);
+        double x = far ? 17 : 3.3, y = far ? 204 : 199.6, z = far ? 6 : 3;
+        float pitch = far ? 20 : 0;
+        var eye = new net.minecraft.world.entity.decoration.ArmorStand(mc.level, x, y, z);
+        eye.moveTo(x, y, z, 90, pitch);
         eye.yHeadRot = eye.yHeadRotO = 90;
         mc.options.hideGui = true;
         mc.setCameraEntity(eye);
@@ -402,6 +427,19 @@ public final class ClientTest {
             p.setGameMode(GameType.SURVIVAL);
             Moves.use(p, Move.FLOAT);
         });
+        scene("94_fruit_barbe_blanche", 30, CameraType.FIRST_PERSON, p -> {
+            clearSky(p);
+            p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.GURA_FRUIT.get()));
+        });
+        gura("95_kaishin", 6, Move.KAISHIN, 40, 0.5, 8.5);
+        gura("95b_kaishin_onde", 11, Move.KAISHIN, 25, 0.5, 14.5);
+        gura("96_crevasses", 14, Move.FISSURE, 0, 0.5, 9.5);
+        gura("96b_crevasses_apres", 50, Move.FISSURE, 0, 0.5, 9.5);
+        gura("97_tremblement", 25, Move.QUAKE, 0, 0.5, 8.5, 6.5, 6.5);
+        gura("97b_tremblement_cote", 27, Move.QUAKE, 0, 0.5, 8.5);
+        gura("98_ile_bascule", 20, Move.TILT, 0, 4.5, 9.5, -4.5, 12.5);
+        gura("99_bulle", 6, Move.BUBBLE, 30, 0.5, 18.5);
+        gura("99b_bulle_eclate", 16, Move.BUBBLE, 0, 0.5, 14.5);
     }
 
     private ClientTest() {}

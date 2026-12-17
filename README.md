@@ -179,6 +179,27 @@ une porte ou un bloc incassable, c'est un double qui prend vie.
 
 Les homies attaquent les monstres, ce que vous frappez et ce qui vous frappe ; les animaux sont épargnés.
 
+## Gura Gura no Mi (le fruit de Barbe Blanche)
+
+`/fruit donner gura`, ou à l'établi : pomme dorée au centre, 4 pierres (stone) dans les coins, 4 TNT sur les côtés.
+
+Les séismes se voient : l'air se fissure comme une vitre, le sol ondule, des rochers volent et l'écran tremble.
+
+| Technique | Effet |
+|---|---|
+| Kaishin (coup de séisme) | Une onde de choc droit devant (20 blocs) qui pulvérise tout sur son passage |
+| Gekishin (crevasses) | Le sol s'ouvre en trois grandes failles devant vous |
+| Jishin (grand tremblement) | Cinq vagues de terrain autour de vous (20 blocs) |
+| Shima Yurashi (l'île bascule) | La zone penche d'un côté puis de l'autre, puis tout retombe (24 blocs) |
+| Kabutsuchi (bulle sismique) | Une bulle qui explose au contact et laisse un énorme cratère |
+
+**Passif :** à mains nues, chaque coup de poing fait en plus trembler l'air (dégâts et recul).
+
+**Attention, c'est destructeur :** le terrain est vraiment cassé et ne revient pas. Les coffres, les fours, les
+blocs incassables, l'obsidienne, les zones protégées et le sol sous vos pieds sont épargnés.
+
+L'écran qui tremble suit le réglage « Effets de distorsion » (Options, Accessibilité).
+
 ## Granit marin
 
 **Recette** : 4 éclats de prismarine dans les coins, 4 lingots de fer sur les côtés, de la pierre au centre.

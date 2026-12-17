@@ -121,6 +121,11 @@ public final class Moves {
             case LIBERATION -> YamiEntity.liberation(player);
             case ABSORB -> YamiEntity.shield(player);
             case DARK_FIST -> YamiEntity.fist(player);
+            case KAISHIN -> GuraEntity.use(player, GuraEntity.Kind.SHOCK);
+            case FISSURE -> GuraEntity.use(player, GuraEntity.Kind.FISSURE);
+            case QUAKE -> GuraEntity.use(player, GuraEntity.Kind.QUAKE);
+            case TILT -> GuraEntity.use(player, GuraEntity.Kind.TILT);
+            case BUBBLE -> GuraEntity.use(player, GuraEntity.Kind.BUBBLE);
             case TSUKI -> MochiEntity.tsuki(player);
             case YAKI -> MochiEntity.yaki(player);
             case KAKU -> MochiEntity.kaku(player);
@@ -136,7 +141,9 @@ public final class Moves {
                 level.sendParticles(ParticleTypes.ITEM_SNOWBALL, player.getX(), player.getY() + 1, player.getZ(), 40, 0.5, 0.8, 0.5, 0.05);
             }
         }
-        level.playSound(null, player.blockPosition(), SoundEvents.SLIME_BLOCK_PLACE, SoundSource.PLAYERS, 0.8F, 1.3F);
+        if (move.fruit != Fruit.GURA) {
+            level.playSound(null, player.blockPosition(), SoundEvents.SLIME_BLOCK_PLACE, SoundSource.PLAYERS, 0.8F, 1.3F);
+        }
         session.readyAt[move.ordinal()] = now + move.cooldown;
         if (!(player instanceof FakePlayer)) PacketDistributor.sendToPlayer(player, new Net.Cooldown(move.ordinal(), move.cooldown));
         return true;

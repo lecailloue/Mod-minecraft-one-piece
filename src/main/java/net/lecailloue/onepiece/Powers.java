@@ -54,6 +54,7 @@ public final class Powers {
     public static final float YAMI_PAIN = 1.25F;
     public static final float SPIDER_MULTIPLIER = 0.1F;
     public static final float BLADE_HAND_BONUS = 6F;
+    public static final float TREMOR_FIST_BONUS = 5F;
     public static final float GRAVITY_DEFLECT_CHANCE = 0.6F;
     public static final float BLUNT_MULTIPLIER = 1.5F;
     public static final double FLOAT_HEIGHT = 5.0;
@@ -232,6 +233,14 @@ public final class Powers {
     private static void onDamage(LivingIncomingDamageEvent event) {
         if (event.getSource().getDirectEntity() instanceof ServerPlayer attacker && attacker == event.getSource().getEntity()) {
             event.setAmount(event.getAmount() + bladeBonus(attacker));
+        }
+        // les poings de Barbe Blanche font trembler l'air a chaque coup
+        if (event.getSource().getDirectEntity() instanceof ServerPlayer attacker && attacker == event.getSource().getEntity()
+                && fruit(attacker) == Fruit.GURA && attacker.getMainHandItem().isEmpty() && !disabled(attacker)) {
+            event.setAmount(event.getAmount() + TREMOR_FIST_BONUS);
+            LivingEntity target = event.getEntity();
+            target.knockback(1.2, attacker.getX() - target.getX(), attacker.getZ() - target.getZ());
+            GuraEntity.punch(attacker, target);
         }
         // un coup de poing ou d'arme d'un utilisateur des tenebres coupe les pouvoirs
         if (event.getEntity() instanceof ServerPlayer victim && event.getSource().getDirectEntity() instanceof ServerPlayer attacker

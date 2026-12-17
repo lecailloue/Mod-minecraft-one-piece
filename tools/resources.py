@@ -183,6 +183,11 @@ def soru_textures():
                 [(1, 12, (188, 220, 255)), (14, 7, (188, 220, 255)), (2, 4, (230, 244, 255))])
 
 
+def gura_textures():
+    round_fruit("gura_gura_fruit", (36, 66, 92), (140, 194, 220), (236, 250, 255), 3,
+                [(1, 5, (236, 250, 255)), (2, 6, (190, 232, 255)), (14, 12, (236, 250, 255)), (13, 13, (190, 232, 255))])
+
+
 def periodic_noise(size, cells, rng):
     """Bruit lisse qui se repete sans couture : liste de lignes de valeurs entre 0 et 1."""
     grid = [[rng.random() for _ in range(cells[0])] for _ in range(cells[1])]
@@ -432,6 +437,16 @@ LANG = {
     "onepiecemod.trait.tnt": ("TNT, attaques explosives", "TNT, explosive attacks"),
     "onepiecemod.trait.glass": ("verre, portée +50 %% et repérage", "glass, range +50%% and spotting"),
     "onepiecemod.trait.other": ("bloc souple, repousse fort", "soft block, strong knockback"),
+    "item.onepiecemod.gura_gura_fruit": ("Gura Gura no Mi", "Gura Gura no Mi"),
+    "entity.onepiecemod.gura": ("Séisme", "Quake"),
+    "onepiecemod.fruit.tooltip.gura": ("Fruit de Barbe Blanche (Paramecia)", "Whitebeard's fruit (Paramecia)"),
+    "onepiecemod.fruit.eaten.gura": ("Vous avez mangé le Gura Gura no Mi ! Vous ne savez plus nager.", "You ate the Gura Gura no Mi! You can no longer swim."),
+    "onepiecemod.menu.title.gura": ("Techniques du Gura Gura no Mi", "Gura Gura no Mi techniques"),
+    "onepiecemod.move.kaishin": ("Kaishin (coup de séisme)", "Kaishin (sea quake punch)"),
+    "onepiecemod.move.fissure": ("Gekishin (crevasses)", "Gekishin (crevasses)"),
+    "onepiecemod.move.quake": ("Jishin (grand tremblement)", "Jishin (great earthquake)"),
+    "onepiecemod.move.tilt": ("Shima Yurashi (l'île bascule)", "Shima Yurashi (island tilt)"),
+    "onepiecemod.move.bubble": ("Kabutsuchi (bulle sismique)", "Kabutsuchi (quake bubble)"),
     "onepiecemod.fruit.already": ("Vous avez déjà un fruit du démon.", "You already have a Devil Fruit."),
     "onepiecemod.fruit.given": ("Pouvoir donné.", "Power granted."),
     "onepiecemod.fruit.removed": ("Pouvoir retiré.", "Power removed."),
@@ -471,6 +486,7 @@ def main():
     supa_textures()
     zushi_textures()
     soru_textures()
+    gura_textures()
     meteor_textures()
     plain_texture()
     blade_arm_textures()
@@ -540,6 +556,13 @@ def main():
         "pattern": ["SBS", "BGB", "SBS"],
         "key": {"S": {"item": "minecraft:soul_sand"}, "B": {"item": "minecraft:sweet_berries"}, "G": {"item": "minecraft:golden_apple"}},
         "result": {"id": f"{NS}:soru_soru_fruit", "count": 1}})
+    write(ASSETS / "models/item/gura_gura_fruit.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/gura_gura_fruit"}})
+    write(DATA / NS / "recipe/gura_gura_fruit.json", {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "pattern": ["CTC", "TGT", "CTC"],
+        "key": {"C": {"item": "minecraft:stone"}, "T": {"item": "minecraft:tnt"}, "G": {"item": "minecraft:golden_apple"}},
+        "result": {"id": f"{NS}:gura_gura_fruit", "count": 1}})
     write(ASSETS / "models/block/kairoseki_block.json",
           {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/kairoseki_block"}})
     write(ASSETS / "models/item/kairoseki_block.json", {"parent": f"{NS}:block/kairoseki_block"})

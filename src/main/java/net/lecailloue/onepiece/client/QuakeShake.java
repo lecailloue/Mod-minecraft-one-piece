@@ -1,0 +1,31 @@
+package net.lecailloue.onepiece.client;
+
+import net.lecailloue.onepiece.GuraEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+
+/** L'ecran tremble et penche pres d'un seisme. Suit le reglage "Effets de distorsion" du jeu. */
+public final class QuakeShake {
+    static void camera(ViewportEvent.ComputeCameraAngles event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        float partialTick = (float) event.getPartialTick();
+        float shake = 0, roll = 0;
+        for (Entity entity : mc.level.entitiesForRendering()) {
+            if (!(entity instanceof GuraEntity quake)) continue;
+            float near = Mth.clamp(1.2F - (float) quake.position().distanceTo(event.getCamera().getPosition()) / 40, 0, 1);
+            shake = Math.max(shake, quake.shake(partialTick) * near);
+            roll += quake.tiltAngle(partialTick) * near;
+        }
+        float scale = mc.options.screenEffectScale().get().floatValue();
+        if (scale <= 0 || shake <= 0 && roll == 0) return;
+        float time = mc.level.getGameTime() % 1000 + partialTick;
+        event.setYaw(event.getYaw() + Mth.sin(time * 2.9F) * shake * 2.2F * scale);
+        event.setPitch(event.getPitch() + Mth.sin(time * 3.7F + 1) * shake * 2 * scale);
+        event.setRoll(event.getRoll() + (Mth.sin(time * 3.3F + 2) * shake * 3 + roll) * scale);
+    }
+
+    private QuakeShake() {}
+}

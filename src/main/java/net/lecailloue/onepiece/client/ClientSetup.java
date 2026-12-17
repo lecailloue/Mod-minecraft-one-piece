@@ -42,6 +42,7 @@ public final class ClientSetup {
             e.registerEntityRenderer(OnePieceMod.SUPA.get(), SupaRenderer::new);
             e.registerEntityRenderer(OnePieceMod.ZUSHI.get(), ZushiRenderer::new);
             e.registerEntityRenderer(OnePieceMod.SORU.get(), SoruRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.GURA.get(), GuraRenderer::new);
         });
         modBus.addListener((EntityRenderersEvent.AddLayers e) -> {
             for (PlayerSkin.Model skin : e.getSkins()) {
@@ -54,6 +55,7 @@ public final class ClientSetup {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> ClientState.clear());
         BodyRender.init();
         NeoForge.EVENT_BUS.addListener(SoulTarget::render);
+        NeoForge.EVENT_BUS.addListener(QuakeShake::camera);
         if (System.getProperty("onepiece.clienttest") != null) ClientTest.init();
     }
 
