@@ -1315,6 +1315,21 @@
    "light": 0
   },
   {
+   "name": "bambous_arbre_jade",
+   "kind": "pole",
+   "light": 0
+  },
+  {
+   "name": "bambous_arbre_dore",
+   "kind": "pole",
+   "light": 0
+  },
+  {
+   "name": "bambous_arbre_sombre",
+   "kind": "pole",
+   "light": 0
+  },
+  {
    "name": "bambous_feuilles",
    "kind": "carpet",
    "light": 0
@@ -3573,6 +3588,48 @@
      "spacing": 5,
      "min": 1,
      "max": 2
+    },
+    {
+     "shape": "arbre_bambou",
+     "log": "bambous_arbre_jade",
+     "leaves": [
+      "bambous_leaves",
+      "bambous_pousses",
+      "bambous_ombre"
+     ],
+     "tries": 2,
+     "chance": 0.6,
+     "spacing": 7,
+     "min": 16,
+     "max": 26
+    },
+    {
+     "shape": "arbre_bambou",
+     "log": "bambous_arbre_dore",
+     "leaves": [
+      "bambous_pousses",
+      "bambous_leaves",
+      "bambous_canne_tendre"
+     ],
+     "tries": 1,
+     "chance": 0.45,
+     "spacing": 8,
+     "min": 13,
+     "max": 21
+    },
+    {
+     "shape": "arbre_bambou",
+     "log": "bambous_arbre_sombre",
+     "leaves": [
+      "bambous_ombre",
+      "bambous_leaves",
+      "bambous_pousses"
+     ],
+     "tries": 1,
+     "chance": 0.35,
+     "spacing": 8,
+     "min": 20,
+     "max": 30
     },
     {
      "shape": "bambou",

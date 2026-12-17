@@ -433,6 +433,7 @@ public final class Decor extends Feature<Decor.Config> {
                     case "noueux" -> gnarled(height);
                     case "glace" -> ice(height);
                     case "bambou" -> bamboo(height);
+                    case "arbre_bambou" -> bambooTree(height);
                     case "aiguille" -> needle(height);
                     default -> round(height);
                 };
@@ -691,6 +692,22 @@ public final class Decor extends Feature<Decor.Config> {
                     }
                 }
                 return 0;
+            }
+
+            /** Un arbre-bambou : un fut fin, des bouquets de feuilles en spirale et une couronne en etages. */
+            private int bambooTree(int h) {
+                for (int i = -1; i < h; i++) log(x, y + i, z);
+                Direction side = Direction.Plane.HORIZONTAL.getRandomDirection(random);
+                for (int i = h / 3; i < h - 3; i += 2 + random.nextInt(3)) {
+                    side = side.getClockWise();
+                    BlockState tint = random.nextInt(3) == 0 ? leaf(1) : main;
+                    blob(x + side.getStepX() * 1.4, y + i, z + side.getStepZ() * 1.4, 1.3, 0.8, tint);
+                }
+                blob(x, y + h - 2, z, 2.9, 0.9, main);
+                blob(x, y + h, z, 2.0, 0.9, leaf(1));
+                put(x, y + h + 1, z, main);
+                put(x, y + h + 2, z, leaf(1));
+                return 2;
             }
 
             private int needle(int h) {

@@ -506,7 +506,7 @@ def tags():
     leaves += forests.names("leaves")
     flowers += forests.names("flower") + details.names("flower")
     soils += details.names("soil")
-    logs += details.names("log")
+    logs += details.names("log", "pole")
     leaves += details.names("leaves")
 
     def tag(kind, name, values):

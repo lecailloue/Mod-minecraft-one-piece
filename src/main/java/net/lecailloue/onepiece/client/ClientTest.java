@@ -364,6 +364,16 @@ public final class ClientTest {
         }));
     }
 
+    /** A mi-hauteur, pour voir les couronnes des grands arbres. */
+    private static void middleView(net.lecailloue.onepiece.world.Islands.Island island) {
+        SCENES.add(new Scene("M_" + String.format("%02d", island.index()) + "_" + island.key() + "_milieu", 340,
+                CameraType.FIRST_PERSON, 0, p -> {
+            var pos = net.lecailloue.onepiece.world.Travel.go(p, island);
+            p.setGameMode(GameType.SPECTATOR);
+            p.teleportTo(p.serverLevel(), pos.getX() + 0.5, pos.getY() + 24, pos.getZ() + 0.5, 135, 12);
+        }));
+    }
+
     /** La meme ile, a hauteur d'homme. */
     private static void groundView(net.lecailloue.onepiece.world.Islands.Island island) {
         SCENES.add(new Scene("L_" + String.format("%02d", island.index()) + "_" + island.key() + "_sol", 260, CameraType.FIRST_PERSON, 0, p -> {
@@ -376,16 +386,10 @@ public final class ClientTest {
     private static void scenes() {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
         if (ONLY_ISLANDS) {
-            // les seize iles refaites d'apres l'image, dans son ordre
-            String[] keys = {"desert", "cerisiers", "champignons", "neige", "automne", "volcan", "cristal", "lucioles",
-                    "arc_en_ciel", "aube", "foudre", "geants", "prehistoire", "corail", "bambous", "lions"};
-            for (String key : keys) highView(net.lecailloue.onepiece.world.Islands.byId(idOf(key)));
-            for (String key : new String[] {"desert", "cerisiers", "neige", "foudre", "geants"}) {
-                beachView(net.lecailloue.onepiece.world.Islands.byId(idOf(key)));
-            }
-            for (String key : new String[] {"cerisiers", "aube", "bambous"}) {
-                groundView(net.lecailloue.onepiece.world.Islands.byId(idOf(key)));
-            }
+            var bambous = net.lecailloue.onepiece.world.Islands.byId(idOf("bambous"));
+            highView(bambous);
+            groundView(bambous);
+            middleView(bambous);
             return;
         }
         slash("20_epee", net.minecraft.world.item.Items.IRON_SWORD, -1);

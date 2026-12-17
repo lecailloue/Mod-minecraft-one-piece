@@ -470,6 +470,13 @@ class Palette:
         self.texture(full + "_top", end)
         return full
 
+    def pole(self, suffix, name, bark):
+        full = self.add(suffix, "pole", name)
+        side, end = log_texture(self.rng, rgb(bark), "bambou")
+        self.texture(full, side)
+        self.texture(full + "_top", end)
+        return full
+
     def cap(self, suffix, name, base, spot, light=0):
         full = self.add(suffix, "cube", name, light)
         self.texture(full, cap_texture(self.rng, rgb(base), rgb(spot)))
@@ -900,6 +907,13 @@ def bambous(p):
     light = p.leaves("pousses", "Jeunes feuilles", (0x6C9C24, 0x8CBC30, 0xB4D848), "palme")
     deep = p.leaves("ombre", "Feuilles d'ombre", (0x2C5C16, 0x3C741C, 0x549024), "palme")
     p.tree("buisson", cane, [deep, leaf], tries=2, chance=0.4, spacing=5, low=1, high=2)
+    # les arbres-bambous depassent la foret
+    jade = p.pole("arbre_jade", "Arbre-bambou de jade", 0x5C9A2C)
+    gold = p.pole("arbre_dore", "Arbre-bambou doré", 0xB4A02C)
+    dusk = p.pole("arbre_sombre", "Arbre-bambou sombre", 0x3C6C34)
+    p.tree("arbre_bambou", jade, [leaf, light, deep], tries=2, chance=0.6, spacing=7, low=16, high=26)
+    p.tree("arbre_bambou", gold, [light, leaf, young], tries=1, chance=0.45, spacing=8, low=13, high=21)
+    p.tree("arbre_bambou", dusk, [deep, leaf, light], tries=1, chance=0.35, spacing=8, low=20, high=30)
     p.tree("bambou", ripe, [leaf, light, young], tries=16, chance=0.9, spacing=0, low=9, high=18)
     p.carpet("feuilles", "Feuilles de bambou tombées", (0xA8A438, 0x84942C, 0xC4BC54), "feuilles", under=True, open_=3)
     p.tuft("herbe", "Herbe haute", "herbe", 0x5C8C24, 0xA8C844, open_=5, under=2)
@@ -966,6 +980,17 @@ def block_files(block):
 
     if kind == "soil":
         soil_model(name, block["under"])
+    elif kind == "pole":
+        def box(low, high):
+            faces = {face: {"texture": "#side"} for face in ("north", "south", "west", "east")}
+            faces["up"] = {"texture": "#end"}
+            faces["down"] = {"texture": "#end"}
+            return {"from": low, "to": high, "faces": faces}
+        # le fut, et un noeud en relief a la base de chaque troncon
+        write(models / f"{name}.json", {"parent": "minecraft:block/block",
+                                        "textures": {"side": ref, "end": f"{ref}_top", "particle": ref},
+                                        "elements": [box([4, 0, 4], [12, 16, 12]), box([3.25, 0, 3.25], [12.75, 1.5, 12.75]),
+                                                     box([3.5, 8, 3.5], [12.5, 9, 12.5])]})
     elif kind in ("rock", "cube"):
         write(models / f"{name}.json", {"parent": "minecraft:block/cube_all", "textures": {"all": ref}})
     elif kind == "log":

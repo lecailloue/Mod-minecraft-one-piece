@@ -1,5 +1,10 @@
 package net.lecailloue.onepiece.world;
 
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.core.BlockPos;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
@@ -154,6 +159,14 @@ public final class WorldContent {
                         BlockBehaviour.Properties.of().strength(1.5F, 6F).sound(SoundType.STONE).requiresCorrectToolForDrops()));
                 case "log" -> OnePieceMod.BLOCKS.register(name, () -> new RotatedPillarBlock(
                         BlockBehaviour.Properties.of().strength(2F).sound(SoundType.WOOD).ignitedByLava()));
+                // un tronc fin, comme une canne de bambou
+                case "pole" -> OnePieceMod.BLOCKS.register(name, () -> new Block(
+                        BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.BAMBOO_WOOD).ignitedByLava().noOcclusion()) {
+                    @Override
+                    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+                        return Block.box(4, 0, 4, 12, 16, 12);
+                    }
+                });
                 case "carpet" -> OnePieceMod.BLOCKS.register(name, () -> new CarpetBlock(
                         BlockBehaviour.Properties.ofFullCopy(Blocks.MOSS_CARPET).noOcclusion()));
                 case "flower" -> OnePieceMod.BLOCKS.register(name, () -> new FlowerBlock(MobEffects.GLOWING, 5F,
