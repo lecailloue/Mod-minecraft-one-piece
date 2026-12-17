@@ -46,6 +46,7 @@ public final class ClientSetup {
             e.registerEntityRenderer(OnePieceMod.SORU.get(), SoruRenderer::new);
             e.registerEntityRenderer(OnePieceMod.GURA.get(), GuraRenderer::new);
             e.registerEntityRenderer(OnePieceMod.ITO.get(), ItoRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.YOMI.get(), YomiRenderer::new);
         });
         modBus.addListener((EntityRenderersEvent.AddLayers e) -> {
             for (PlayerSkin.Model skin : e.getSkins()) {
@@ -53,6 +54,7 @@ public final class ClientSetup {
                     renderer.addLayer(new BladeHand.Layer(renderer));
                     renderer.addLayer(new GuraBody.Layer(renderer));
                     renderer.addLayer(new ItoBody.Layer(renderer));
+                    renderer.addLayer(new SkeletonBody.Layer(renderer, e.getEntityModels()));
                 }
             }
         });

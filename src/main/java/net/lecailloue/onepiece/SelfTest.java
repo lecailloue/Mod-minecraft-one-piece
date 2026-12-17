@@ -110,6 +110,9 @@ public final class SelfTest {
         Powers.stopRock(player);
         Powers.stopSwing(player);
         session.cage = null;
+        Powers.endSoul(player);
+        Powers.setSkeleton(player, false);
+        player.setData(OnePieceMod.REVIVE_AT, 0L);
         player.removeAllEffects();
         Powers.stopWing(player);
         Powers.stopRotten(player);
@@ -351,6 +354,48 @@ public final class SelfTest {
         return list.isEmpty() ? null : list.get(0);
     }
 
+    private static void brook() {
+        with(Fruit.YOMI, "Hitodama : les feux follets brulent de froid", 40,
+                () -> { a = mob(EntityType.HUSK, 0.5, 8.5); cast(Move.HITODAMA); },
+                () -> hurt(a) && a.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN));
+        with(Fruit.YOMI, "Hanauta Sancho : la coupure arrive apres le passage", 24,
+                () -> { a = mob(EntityType.HUSK, 0.5, 4.5); cast(Move.SLASH); },
+                () -> a.getHealth() <= 8 && player.getZ() > 5);
+        with(Fruit.YOMI, "Berceuse : la cible dort", 30,
+                () -> { a = mob(EntityType.HUSK, 0.5, 6.5); cast(Move.LULLABY); },
+                () -> a.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN)
+                        && a.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS));
+        with(Fruit.YOMI, "Ame geante : tout ce qui est autour est frappe", 22, () -> {
+            a = mob(EntityType.HUSK, 0.5, 9.5);
+            b = mob(EntityType.HUSK, -11.5, -3.5);
+            cast(Move.PARADE);
+        }, () -> hurt(a) && hurt(b) && a.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS));
+        with(Fruit.YOMI, "Sortie de l'ame : le joueur traverse, le corps reste", 5, () -> cast(Move.SOUL),
+                () -> player.gameMode.getGameModeForPlayer() == net.minecraft.world.level.GameType.SPECTATOR
+                        && Powers.session(player).body != null && Powers.session(player).ghost != null);
+        step("Suite : l'ame rentre dans son corps", 5, () -> {
+            player.teleportTo(6.5, 203, 6.5);
+            Moves.use(player, Move.SOUL);
+        }, () -> player.gameMode.getGameModeForPlayer() != net.minecraft.world.level.GameType.SPECTATOR
+                && Powers.session(player).body == null
+                && player.position().distanceTo(new net.minecraft.world.phys.Vec3(0.5, 200, 0.5)) < 1);
+        with(Fruit.YOMI, "Retour d'entre les morts : une seule fois, puis squelette", 3, () -> player.setHealth(1),
+                () -> Powers.revive(player) && player.getHealth() == player.getMaxHealth()
+                        && player.getData(OnePieceMod.SKELETON) && !Powers.revive(player));
+        with(Fruit.YOMI, "Court sur l'eau", 2, () -> {}, () -> {
+            BlockPos under = new BlockPos(0, 199, 0);
+            level.setBlockAndUpdate(under, Blocks.WATER.defaultBlockState());
+            player.moveTo(0.5, 199.89, 0.5, 0, 0);
+            player.setSprinting(true);
+            player.setDeltaMovement(0, -0.08, 0.2);
+            boolean carried = Powers.runOnWater(player) && player.getDeltaMovement().y == 0;
+            player.setSprinting(false);
+            level.setBlockAndUpdate(under, Blocks.STONE.defaultBlockState());
+            return carried;
+        });
+        step("Recette Yomi", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("yomi_yomi_fruit")).isPresent());
+    }
+
     private static void doflamingo() {
         with(Fruit.ITO, "Tama Ito", 25, () -> { a = mob(EntityType.HUSK, 0.5, 7.5); cast(Move.TAMAITO); }, () -> hurt(a));
         with(Fruit.ITO, "Goshiki Ito", 15, () -> { a = mob(EntityType.HUSK, 0.5, 5.5); cast(Move.GOSHIKI); },
@@ -470,6 +515,7 @@ public final class SelfTest {
         bigMom();
         whitebeard();
         doflamingo();
+        brook();
         step("Corps en mochi", 2, () -> {
             Powers.setFruit(player, Fruit.MOCHI);
             a = mob(EntityType.HUSK, 0.5, 1.5);

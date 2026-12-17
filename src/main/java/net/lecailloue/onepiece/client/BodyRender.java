@@ -65,6 +65,8 @@ public final class BodyRender {
         }
         // PlayerRenderer remet toutes les parties visibles a chaque image
         EnumSet<PartEntity.Limb> away = away(player);
+        // un squelette : la chair n'est plus dessinee, les os le sont par une couche a part
+        if (ClientState.has(player.getId(), ClientState.SKELETON)) model.setAllVisible(false);
         // le bras tendu de Doflamingo est dessine a part
         if (ItoBody.aim(player, event.getPartialTick()) != null) model.rightArm.visible = model.rightSleeve.visible = false;
         // les bras ecartes de Barbe Blanche sont dessines a part
@@ -245,6 +247,12 @@ public final class BodyRender {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || !event.getItemStack().isEmpty() || event.getHand() != InteractionHand.MAIN_HAND) return;
         if (away(mc.player).contains(PartEntity.Limb.RIGHT_ARM) || BladeHand.firstPerson(event)) {
+            event.setCanceled(true);
+            return;
+        }
+        // le bras d'os de Brook
+        if (ClientState.has(mc.player.getId(), ClientState.SKELETON) && !mc.player.isInvisible()
+                && BladeHand.bareHand(event, pose -> {})) {
             event.setCanceled(true);
             return;
         }

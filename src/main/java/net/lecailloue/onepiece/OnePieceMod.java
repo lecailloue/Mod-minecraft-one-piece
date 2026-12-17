@@ -89,6 +89,19 @@ public class OnePieceMod {
     public static final DeferredItem<Item> ITO_FRUIT = ITEMS.register("ito_ito_fruit",
             () -> new DevilFruitItem(Fruit.ITO, fruitProperties()));
 
+    public static final DeferredItem<Item> YOMI_FRUIT = ITEMS.register("yomi_yomi_fruit",
+            () -> new DevilFruitItem(Fruit.YOMI, fruitProperties()));
+
+    /** Revenu d'entre les morts : le joueur est un squelette jusqu'a sa vraie mort. */
+    public static final Supplier<AttachmentType<Boolean>> SKELETON = ATTACHMENTS.register("skeleton",
+            () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).build());
+    /** Moment (temps du monde) a partir duquel on peut de nouveau revenir d'entre les morts. */
+    public static final Supplier<AttachmentType<Long>> REVIVE_AT = ATTACHMENTS.register("revive_at",
+            () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG).copyOnDeath().build());
+    /** Ame sortie du corps : "x y z mode", pour retrouver son corps meme apres un plantage. */
+    public static final Supplier<AttachmentType<String>> SOUL_AWAY = ATTACHMENTS.register("soul_away",
+            () -> AttachmentType.builder(() -> "").serialize(Codec.STRING).build());
+
     /** Blocs sans objet, pour dessiner les tenebres. */
     public static final DeferredBlock<Block> DARK_BLOCK = BLOCKS.registerSimpleBlock("dark_block",
             BlockBehaviour.Properties.of().strength(2F));
@@ -150,6 +163,10 @@ public class OnePieceMod {
             () -> EntityType.Builder.<ItoEntity>of(ItoEntity::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("ito"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<YomiEntity>> YOMI = ENTITIES.register("yomi",
+            () -> EntityType.Builder.<YomiEntity>of(YomiEntity::new, MobCategory.MISC)
+                    .sized(0.8F, 0.8F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("yomi"));
+
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.onepiecemod"))
             .icon(() -> new ItemStack(BARA_FRUIT.get()))
@@ -164,6 +181,7 @@ public class OnePieceMod {
                 out.accept(SORU_FRUIT.get());
                 out.accept(GURA_FRUIT.get());
                 out.accept(ITO_FRUIT.get());
+                out.accept(YOMI_FRUIT.get());
                 out.accept(KAIROSEKI_ITEM.get());
             })
             .build());

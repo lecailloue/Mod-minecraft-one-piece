@@ -31,6 +31,8 @@ import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.NeoForgeMod;
@@ -56,6 +58,11 @@ public final class Powers {
     public static final float BLADE_HAND_BONUS = 6F;
     public static final float TREMOR_FIST_BONUS = 5F;
     public static final float GRAVITY_DEFLECT_CHANCE = 0.6F;
+    public static final float RIB_CHANCE = 0.5F;
+    /** Temps avant de pouvoir revenir une nouvelle fois d'entre les morts (5 minutes). */
+    public static final int REVIVE_COOLDOWN = 6000;
+    public static final int SOUL_TIME = 300;
+    public static final double SOUL_RANGE = 48;
     public static final float BLUNT_MULTIPLIER = 1.5F;
     public static final double FLOAT_HEIGHT = 5.0;
 
@@ -75,6 +82,9 @@ public final class Powers {
         /** Fils de Doflamingo : la cage, le fil tenu, et le temps pendant lequel on peut rester en l'air. */
         public ItoEntity cage, swing;
         public int airTicks;
+        /** Ame de Brook sortie du corps : le corps reste, l'ame visite. */
+        public YomiEntity body, ghost;
+        public int soulTicks;
         /** Les homies de Big Mom, deux au plus. */
         public final List<SoruEntity> homies = new ArrayList<>();
     }
@@ -114,7 +124,9 @@ public final class Powers {
         stopSpider(player);
         stopRock(player);
         stopSwing(player);
+        endSoul(player);
         SoruEntity.dismissAll(player);
+        if (fruit != Fruit.YOMI) setSkeleton(player, false);
         player.setData(OnePieceMod.FRUIT, fruit.key);
         player.setData(OnePieceMod.BARA, false);
         sync(player);
@@ -230,6 +242,11 @@ public final class Powers {
                 // les tenebres attirent aussi la douleur
                 return amount * YAMI_PAIN;
             }
+            case YOMI -> {
+                // les fleches passent entre les os
+                if (player instanceof ServerPlayer && player.getData(OnePieceMod.SKELETON)
+                        && source.getDirectEntity() instanceof AbstractArrow && roll < RIB_CHANCE) return 0;
+            }
             default -> {}
         }
         return amount;
@@ -283,7 +300,13 @@ public final class Powers {
     }
 
     private static void onDeath(LivingDeathEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && hasFruit(player)) SoruEntity.dismissAll(player);
+        if (!(event.getEntity() instanceof ServerPlayer player) || !hasFruit(player)) return;
+        if (!event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) && revive(player)) {
+            event.setCanceled(true);
+            return;
+        }
+        SoruEntity.dismissAll(player);
+        endSoul(player);
     }
 
     private static void onFall(LivingFallEvent event) {
@@ -295,11 +318,136 @@ public final class Powers {
         }
     }
 
+    // ---------------------------------------------------------------- Yomi Yomi : revenir, sortir de son corps, courir sur l'eau
+
+    /** Une seconde vie : l'ame retrouve le corps, qui n'est plus qu'un squelette. */
+    public static boolean revive(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        if (fruit(player) != Fruit.YOMI || disabled(player) || level.getGameTime() < player.getData(OnePieceMod.REVIVE_AT)) return false;
+        player.setData(OnePieceMod.REVIVE_AT, level.getGameTime() + REVIVE_COOLDOWN);
+        endSoul(player);
+        player.setHealth(player.getMaxHealth());
+        player.removeAllEffects();
+        player.clearFire();
+        player.setTicksFrozen(0);
+        player.fallDistance = 0;
+        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 1));
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 80, 3));
+        setSkeleton(player, true);
+        YomiEntity.revival(player);
+        level.playSound(null, player.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.8F, 1.3F);
+        level.playSound(null, player.blockPosition(), SoundEvents.SKELETON_AMBIENT, SoundSource.PLAYERS, 1F, 1F);
+        level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, player.getX(), player.getY() + 1, player.getZ(), 60, 0.5, 0.9, 0.5, 0.05);
+        player.displayClientMessage(Component.translatable("onepiecemod.revived"), true);
+        return true;
+    }
+
+    private static final net.minecraft.resources.ResourceLocation BONE_SPEED = OnePieceMod.id("bone_speed");
+
+    public static void setSkeleton(ServerPlayer player, boolean skeleton) {
+        boolean was = player.getData(OnePieceMod.SKELETON);
+        player.setData(OnePieceMod.SKELETON, skeleton);
+        // un squelette est leger
+        if (skeleton) {
+            modifier(player.getAttribute(Attributes.MOVEMENT_SPEED),
+                    new AttributeModifier(BONE_SPEED, 0.2, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        } else remove(player.getAttribute(Attributes.MOVEMENT_SPEED), BONE_SPEED);
+        if (was != skeleton) sync(player);
+    }
+
+    /** L'ame quitte le corps : on traverse les murs pour aller voir, le corps reste sans defense. */
+    public static void startSoul(ServerPlayer player) {
+        Session s = session(player);
+        if (s.body != null) return;
+        stopCar(player);
+        stopFloat(player);
+        player.stopRiding();
+        Vec3 at = player.position();
+        player.setData(OnePieceMod.SOUL_AWAY, at.x + " " + at.y + " " + at.z + " " + player.gameMode.getGameModeForPlayer().getName());
+        s.body = YomiEntity.body(player);
+        s.ghost = YomiEntity.ghost(player, at);
+        s.soulTicks = SOUL_TIME;
+        player.setGameMode(GameType.SPECTATOR);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 3F, 0.9F);
+    }
+
+    /** L'ame rentre dans son corps. */
+    public static void endSoul(ServerPlayer player) {
+        Session s = session(player);
+        String away = player.getData(OnePieceMod.SOUL_AWAY);
+        if (s.body != null) s.body.discard();
+        if (s.ghost != null) s.ghost.discard();
+        s.body = null;
+        s.ghost = null;
+        s.soulTicks = 0;
+        if (away.isEmpty()) return;
+        player.setData(OnePieceMod.SOUL_AWAY, "");
+        String[] parts = away.split(" ");
+        // quelqu'un d'autre a deja change le mode de jeu : on n'y touche pas
+        if (player.gameMode.getGameModeForPlayer() != GameType.SPECTATOR) return;
+        player.setCamera(player);
+        player.setGameMode(GameType.byName(parts[3], GameType.SURVIVAL));
+        player.teleportTo(Double.parseDouble(parts[0]), Double.parseDouble(parts[1]), Double.parseDouble(parts[2]));
+        player.fallDistance = 0;
+        player.level().playSound(null, player.blockPosition(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 2F, 1.6F);
+    }
+
+    private static void wander(ServerPlayer player, Session s) {
+        if (s.body.isRemoved() || s.body.level() != player.level() || player.gameMode.getGameModeForPlayer() != GameType.SPECTATOR
+                || --s.soulTicks <= 0) {
+            endSoul(player);
+            return;
+        }
+        Vec3 out = player.position().subtract(s.body.position());
+        if (out.length() > SOUL_RANGE) {
+            Vec3 edge = s.body.position().add(out.normalize().scale(SOUL_RANGE - 1));
+            player.teleportTo(edge.x, edge.y, edge.z);
+        }
+        // l'ame voit les vivants a travers les murs
+        if (player.tickCount % 10 == 0) {
+            for (LivingEntity seen : player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(16))) {
+                if (seen != player) seen.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0, false, false), player);
+            }
+        }
+        if (s.soulTicks % 100 == 0) {
+            player.displayClientMessage(Component.translatable("onepiecemod.soul_time", s.soulTicks / 20), true);
+        }
+    }
+
+    /**
+     * Assez leger pour courir sur l'eau. Appele chez le joueur (c'est lui qui calcule son mouvement).
+     * Renvoie vrai quand il est porte par la surface.
+     */
+    public static boolean runOnWater(Player player) {
+        if (fruit(player) != Fruit.YOMI || !player.isSprinting() || player.isShiftKeyDown() || player.getAbilities().flying
+                || player.isPassenger()) return false;
+        BlockPos below = BlockPos.containing(player.getX(), player.getY() - 0.2, player.getZ());
+        FluidState water = player.level().getFluidState(below);
+        if (!water.is(FluidTags.WATER) || !player.level().getBlockState(below).getCollisionShape(player.level(), below).isEmpty()) return false;
+        double surface = below.getY() + water.getHeight(player.level(), below);
+        Vec3 speed = player.getDeltaMovement();
+        if (player.getY() < surface - 0.45 || player.getY() > surface + 0.12 || speed.y > 0.05) return false;
+        player.setPos(player.getX(), surface + 0.001, player.getZ());
+        player.setDeltaMovement(speed.x, 0, speed.z);
+        player.setOnGround(true);
+        player.fallDistance = 0;
+        return true;
+    }
+
     // ---------------------------------------------------------------- tick
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
+        // une ame laissee dehors (plantage, rechargement) retrouve son corps
+        if (player instanceof ServerPlayer lost && !lost.getData(OnePieceMod.SOUL_AWAY).isEmpty() && session(lost).body == null) {
+            endSoul(lost);
+        }
         if (!hasFruit(player)) return;
+        if (player instanceof ServerPlayer wanderer && session(wanderer).body != null) {
+            // spectateur : ni noyade ni faiblesse, seulement le temps qui passe
+            wander(wanderer, session(wanderer));
+            return;
+        }
         boolean off = disabled(player);
         if (off && player.isInWater() && !player.getAbilities().flying) {
             // l'utilisateur d'un fruit coule
@@ -309,6 +457,7 @@ public final class Powers {
         }
         if (player.level().isClientSide) {
             if (ClientState.has(player.getId(), ClientState.FLOAT)) limitHeight(player);
+            if (!off && player.isLocalPlayer()) runOnWater(player);
             return;
         }
         if (!(player instanceof ServerPlayer server)) return;
@@ -350,6 +499,17 @@ public final class Powers {
                 s.rockTicks = 1;
                 stopRock(server);
                 server.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 100, 0, false, false, true));
+            }
+        }
+        if (fruit(server) == Fruit.YOMI) {
+            if (server.getData(OnePieceMod.SKELETON)) {
+                // pas de chair : le poison ne prend pas, et la legerete revient apres une reconnexion
+                if (server.hasEffect(MobEffects.POISON)) server.removeEffect(MobEffects.POISON);
+                if (server.tickCount % 20 == 0) setSkeleton(server, true);
+            }
+            if (server.isSprinting() && server.tickCount % 3 == 0
+                    && server.level().getFluidState(BlockPos.containing(server.getX(), server.getY() - 0.2, server.getZ())).is(FluidTags.WATER)) {
+                server.serverLevel().sendParticles(ParticleTypes.SPLASH, server.getX(), server.getY() + 0.1, server.getZ(), 12, 0.3, 0, 0.3, 0.1);
             }
         }
         if (s.swing != null && s.swing.isRemoved()) s.swing = null;
@@ -559,7 +719,8 @@ public final class Powers {
 
     private static int flags(ServerPlayer player) {
         Session s = session(player);
-        return fruit(player).ordinal() | (s.car ? ClientState.CAR : 0) | (s.floating ? ClientState.FLOAT : 0)
+        boolean bones = fruit(player) == Fruit.YOMI && player.getData(OnePieceMod.SKELETON);
+        return (bones ? ClientState.SKELETON : 0) | fruit(player).ordinal() | (s.car ? ClientState.CAR : 0) | (s.floating ? ClientState.FLOAT : 0)
                 | (s.wingTicks > 0 ? ClientState.WING : 0) | (s.rottenTicks > 0 ? ClientState.ROTTEN : 0);
     }
 
@@ -581,6 +742,7 @@ public final class Powers {
             stopWing(player);
             stopRotten(player);
             stopSwing(player);
+            endSoul(player);
             SESSIONS.remove(player.getUUID());
         }
     }

@@ -12,7 +12,8 @@ public enum Fruit {
     ZUSHI("zushi"),
     SORU("soru"),
     GURA("gura"),
-    ITO("ito");
+    ITO("ito"),
+    YOMI("yomi");
 
     public final String key;
 

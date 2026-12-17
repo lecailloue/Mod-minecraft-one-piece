@@ -219,6 +219,25 @@ L'écran qui tremble suit le réglage « Effets de distorsion » (Options, Acces
 Pour bien se balancer : visez haut devant vous, maintenez G, avancez, puis relâchez en haut du mouvement et
 recommencez.
 
+## Yomi Yomi no Mi (le fruit de Brook)
+
+`/fruit donner yomi`, ou à l'établi : pomme dorée au centre, 4 os dans les coins, 4 teintures vert clair sur les côtés.
+
+| Technique | Effet |
+|---|---|
+| Hitodama | Cinq feux follets qui cherchent les ennemis, les brûlent de froid et les ralentissent |
+| Hanauta Sancho | Vous traversez vos ennemis ; la coupure glacée les frappe un instant après |
+| Nemuriuta | Une berceuse : les monstres autour s'endorment (un coup les réveille) |
+| Âme géante | Un esprit immense se dresse, frappe tout ce qui est autour et fait fuir les monstres |
+| Sortie de l'âme | Votre âme traverse les murs pendant 15 secondes (48 blocs au plus) et voit les êtres vivants. Le corps reste sur place : s'il est touché, vous revenez. Relancez pour rentrer |
+
+**Passifs :**
+
+- Si vous mourez, vous revenez avec toute votre vie, **en squelette** (une fois toutes les 5 minutes). Un squelette
+  est plus rapide, insensible au poison, et la moitié des flèches passent entre ses os. On redevient normal après
+  une vraie mort.
+- En sprintant, vous courez sur l'eau. Si vous vous arrêtez, vous coulez.
+
 ## Granit marin
 
 **Recette** : 4 éclats de prismarine dans les coins, 4 lingots de fer sur les côtés, de la pierre au centre.

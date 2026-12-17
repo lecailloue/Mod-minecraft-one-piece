@@ -201,7 +201,8 @@ public final class BladeHand {
         pose.mulPose(Axis.YP.rotationDegrees(side * -135));
         pose.translate(side * 5.6F, 0, 0);
         MultiBufferSource buffers = event.getMultiBufferSource();
-        if (right) renderer.renderRightHand(pose, buffers, event.getPackedLight(), player);
+        if (ClientState.has(player.getId(), ClientState.SKELETON)) SkeletonBody.arm(pose, buffers, event.getPackedLight(), right);
+        else if (right) renderer.renderRightHand(pose, buffers, event.getPackedLight(), player);
         else renderer.renderLeftHand(pose, buffers, event.getPackedLight(), player);
         var arm = right ? renderer.getModel().rightArm : renderer.getModel().leftArm;
         arm.translateAndRotate(pose);

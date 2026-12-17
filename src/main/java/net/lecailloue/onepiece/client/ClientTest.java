@@ -161,8 +161,8 @@ public final class ClientTest {
     /** Regarde de pres, par le cote, ce qui se passe devant le joueur. */
     private static void sideCamera(Minecraft mc, String scene) {
         mc.options.setCameraType(CameraType.FIRST_PERSON);
-        boolean far = scene.startsWith("97b"), cage = scene.startsWith("A5b");
-        double x = cage ? 52 : far ? 17 : 3.3, y = cage ? 214 : far ? 204 : 199.6, z = cage ? 2 : far ? 6 : 3;
+        boolean far = scene.startsWith("97b"), cage = scene.startsWith("A5b"), soul = scene.startsWith("B5_");
+        double x = soul ? 7 : cage ? 52 : far ? 17 : 3.3, y = cage ? 214 : far ? 204 : soul ? 200.2 : 199.6, z = cage ? 2 : far ? 6 : 3;
         float pitch = cage ? 16 : far ? 20 : 0;
         var eye = new net.minecraft.world.entity.decoration.ArmorStand(mc.level, x, y, z);
         eye.moveTo(x, y, z, 90, pitch);
@@ -488,6 +488,57 @@ public final class ClientTest {
         });
         ito("A7_fil_volant", 16, Move.SWING, 0);
         ito("A7b_fil_volant_loin", 28, Move.SWING, 35);
+        yomi("B1_hitodama", 11, Move.HITODAMA, 30, 3, 0.5, 14.5, 3.5, 13.5);
+        yomi("B2_coup_glace", 17, Move.SLASH, 40, 3, 0.5, 5.5);
+        yomi("B3_berceuse", 36, Move.LULLABY, 0, 8, 0.5, 6.5, 3.5, 7.5);
+        yomi("B4_ame_geante", 32, Move.PARADE, 0, -8, 0.5, 11.5, 4.5, 9.5);
+        yomi("B4b_ame_geante_de_cote", 32, Move.PARADE, 28, -8, 0.5, 11.5);
+        scene("B5_ame_sortie_cote", 40, CameraType.FIRST_PERSON, p -> {
+            clearSky(p);
+            Powers.setFruit(p, Fruit.YOMI);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 0);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
+                Moves.use(p, Move.SOUL);
+                p.teleportTo(p.serverLevel(), 0.5, 201, 5.5, 180, 20);
+            }));
+        });
+        scene("B5b_ame_vue_du_corps", 30, CameraType.FIRST_PERSON, p -> {
+            clearSky(p);
+            Powers.endSoul(p);
+            Powers.setFruit(p, Fruit.YOMI);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 0);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
+                Moves.use(p, Move.SOUL);
+                p.teleportTo(p.serverLevel(), 2.5, 201, 4.5, 154, 35);
+            }));
+        });
+        bones("B6_retour", 14, CameraType.THIRD_PERSON_FRONT);
+        bones("B6b_squelette", 60, CameraType.THIRD_PERSON_FRONT);
+        bones("B6c_squelette_main", 60, CameraType.FIRST_PERSON);
+    }
+
+    /** Une technique de Brook : on donne l'inclinaison du regard puis les cibles. */
+    private static void yomi(String name, int ticks, Move move, float turn, float pitch, double... targets) {
+        SCENES.add(new Scene(name, ticks, CameraType.THIRD_PERSON_BACK, turn, p -> {
+            clearSky(p);
+            Powers.endSoul(p);
+            Powers.setFruit(p, Fruit.YOMI);
+            for (int i = 0; i < targets.length; i += 2) mob(p, targets[i], targets[i + 1]);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, pitch);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, move)));
+        }));
+    }
+
+    private static void bones(String name, int ticks, CameraType camera) {
+        scene(name, ticks, camera, p -> {
+            clearSky(p);
+            Powers.endSoul(p);
+            Powers.setFruit(p, Fruit.BARA);
+            Powers.setFruit(p, Fruit.YOMI);
+            p.setData(OnePieceMod.REVIVE_AT, 0L);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 5);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Powers.revive(p)));
+        });
     }
 
     private ClientTest() {}

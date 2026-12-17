@@ -78,7 +78,13 @@ public enum Move {
     PARASITE(Fruit.ITO, "parasite", 300),
     BIRDCAGE(Fruit.ITO, "birdcage", 900),
     SEW(Fruit.ITO, "sew", 500),
-    SWING(Fruit.ITO, "swing", 4);
+    SWING(Fruit.ITO, "swing", 4),
+
+    HITODAMA(Fruit.YOMI, "hitodama", 60),
+    SLASH(Fruit.YOMI, "slash", 100),
+    LULLABY(Fruit.YOMI, "lullaby", 400),
+    PARADE(Fruit.YOMI, "parade", 700),
+    SOUL(Fruit.YOMI, "soul", 400);
 
     public final Fruit fruit;
     public final String key;

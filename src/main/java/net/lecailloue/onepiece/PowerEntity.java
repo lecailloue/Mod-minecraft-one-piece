@@ -78,12 +78,18 @@ public abstract class PowerEntity extends Entity {
     public void tick() {
         super.tick();
         if (level().isClientSide) return;
-        if (owner == null || !owner.isAlive() || owner.isRemoved() || owner.level() != level() || Powers.disabled(owner) || tickCount > 200) {
+        if (owner == null || !owner.isAlive() || owner.isRemoved() || owner.level() != level() || (!detached() && Powers.disabled(owner)) || (!detached() && tickCount > lifetime())) {
             discard();
             return;
         }
         act();
     }
+
+    /** Duree de vie maximale en ticks. */
+    protected int lifetime() { return 200; }
+
+    /** Une creation detachee survit a la perte des pouvoirs : son proprietaire s'en occupe. */
+    protected boolean detached() { return false; }
 
     /** Comportement, cote serveur. */
     protected abstract void act();

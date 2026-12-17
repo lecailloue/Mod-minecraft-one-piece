@@ -33,6 +33,11 @@ public final class Moves {
     }
 
     public static boolean use(ServerPlayer player, Move move) {
+        // sorti de son corps, on est spectateur : seule la technique de l'ame marche, pour rentrer
+        if (move == Move.SOUL && Powers.session(player).body != null) {
+            Powers.endSoul(player);
+            return true;
+        }
         if (Powers.fruit(player) != move.fruit || !player.isAlive() || player.isSpectator()) return false;
         if (Powers.disabled(player)) {
             player.displayClientMessage(Component.translatable(Powers.session(player).sealedTicks > 0 ? "onepiecemod.sealed" : "onepiecemod.disabled"), true);
@@ -142,6 +147,11 @@ public final class Moves {
             case BIRDCAGE -> session.cage = ItoEntity.cage(player);
             case SEW -> ItoEntity.sew(player);
             case SWING -> Powers.startSwing(player);
+            case HITODAMA -> YomiEntity.hitodama(player);
+            case SLASH -> YomiEntity.slash(player);
+            case LULLABY -> YomiEntity.lullaby(player);
+            case PARADE -> YomiEntity.parade(player);
+            case SOUL -> Powers.startSoul(player);
             case TSUKI -> MochiEntity.tsuki(player);
             case YAKI -> MochiEntity.yaki(player);
             case KAKU -> MochiEntity.kaku(player);

@@ -194,6 +194,12 @@ def ito_textures():
                  (14, 13, (244, 248, 255)), (13, 12, (244, 248, 255))])
 
 
+def yomi_textures():
+    round_fruit("yomi_yomi_fruit", (30, 92, 60), (122, 224, 138), (240, 255, 228), 5,
+                [(5, 8, (16, 40, 24)), (6, 8, (16, 40, 24)), (10, 8, (16, 40, 24)), (11, 8, (16, 40, 24)),
+                 (8, 10, (16, 40, 24)), (6, 12, (240, 255, 228)), (8, 12, (240, 255, 228)), (10, 12, (240, 255, 228))])
+
+
 def periodic_noise(size, cells, rng):
     """Bruit lisse qui se repete sans couture : liste de lignes de valeurs entre 0 et 1."""
     grid = [[rng.random() for _ in range(cells[0])] for _ in range(cells[1])]
@@ -466,6 +472,18 @@ LANG = {
     "onepiecemod.move.sew": ("Recoudre (soin)", "Stitch yourself (heal)"),
     "onepiecemod.move.swing": ("Fil volant (maintenir, ou touche G)", "String swing (hold, or G key)"),
     "key.onepiecemod.swing": ("Se balancer aux fils (Doflamingo)", "Swing on strings (Doflamingo)"),
+    "item.onepiecemod.yomi_yomi_fruit": ("Yomi Yomi no Mi", "Yomi Yomi no Mi"),
+    "entity.onepiecemod.yomi": ("Âme", "Soul"),
+    "onepiecemod.fruit.tooltip.yomi": ("Fruit de Brook (Paramecia)", "Brook's fruit (Paramecia)"),
+    "onepiecemod.fruit.eaten.yomi": ("Vous avez mangé le Yomi Yomi no Mi ! Vous ne savez plus nager.", "You ate the Yomi Yomi no Mi! You can no longer swim."),
+    "onepiecemod.menu.title.yomi": ("Techniques du Yomi Yomi no Mi", "Yomi Yomi no Mi techniques"),
+    "onepiecemod.move.hitodama": ("Hitodama (feux follets)", "Hitodama (will-o'-wisps)"),
+    "onepiecemod.move.slash": ("Hanauta Sancho (coup glacé)", "Hanauta Sancho (freezing slash)"),
+    "onepiecemod.move.lullaby": ("Nemuriuta (berceuse)", "Nemuriuta (lullaby)"),
+    "onepiecemod.move.parade": ("Âme géante (terreur)", "Giant soul (terror)"),
+    "onepiecemod.move.soul": ("Sortie de l'âme (relancer pour rentrer)", "Leave your body (use again to return)"),
+    "onepiecemod.revived": ("Yohohoho ! Vous revenez d'entre les morts.", "Yohohoho! You return from the dead."),
+    "onepiecemod.soul_time": ("Âme dehors : encore %s s", "Soul outside: %s s left"),
     "onepiecemod.fruit.already": ("Vous avez déjà un fruit du démon.", "You already have a Devil Fruit."),
     "onepiecemod.fruit.given": ("Pouvoir donné.", "Power granted."),
     "onepiecemod.fruit.removed": ("Pouvoir retiré.", "Power removed."),
@@ -507,6 +525,7 @@ def main():
     soru_textures()
     gura_textures()
     ito_textures()
+    yomi_textures()
     meteor_textures()
     plain_texture()
     blade_arm_textures()
@@ -590,6 +609,13 @@ def main():
         "pattern": ["PSP", "SGS", "PSP"],
         "key": {"P": {"item": "minecraft:pink_dye"}, "S": {"item": "minecraft:string"}, "G": {"item": "minecraft:golden_apple"}},
         "result": {"id": f"{NS}:ito_ito_fruit", "count": 1}})
+    write(ASSETS / "models/item/yomi_yomi_fruit.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/yomi_yomi_fruit"}})
+    write(DATA / NS / "recipe/yomi_yomi_fruit.json", {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "pattern": ["BLB", "LGL", "BLB"],
+        "key": {"B": {"item": "minecraft:bone"}, "L": {"item": "minecraft:lime_dye"}, "G": {"item": "minecraft:golden_apple"}},
+        "result": {"id": f"{NS}:yomi_yomi_fruit", "count": 1}})
     write(ASSETS / "models/block/kairoseki_block.json",
           {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/kairoseki_block"}})
     write(ASSETS / "models/item/kairoseki_block.json", {"parent": f"{NS}:block/kairoseki_block"})
