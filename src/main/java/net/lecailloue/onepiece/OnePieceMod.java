@@ -129,6 +129,12 @@ public class OnePieceMod {
     public static final DeferredBlock<Block> DARK_GLOW_BLOCK = BLOCKS.registerSimpleBlock("dark_glow_block",
             BlockBehaviour.Properties.of().strength(2F));
 
+    /** Le pont invisible de l'arche d'Ener : indestructible, sans objet et sans butin. */
+    public static final DeferredBlock<Block> MAXIM_DECK = BLOCKS.register("maxim_deck", () -> new MaximDeckBlock(
+            BlockBehaviour.Properties.of().strength(-1F, 3_600_000F).noLootTable().noOcclusion()
+                    .isValidSpawn((state, level, pos, type) -> false).isSuffocating((state, level, pos) -> false)
+                    .isViewBlocking((state, level, pos) -> false)));
+
     private static Item.Properties fruitProperties() {
         return new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)
                 .food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.2F).alwaysEdible().build());
@@ -211,6 +217,10 @@ public class OnePieceMod {
     public static final DeferredHolder<EntityType<?>, EntityType<GoroEntity>> GORO = ENTITIES.register("goro",
             () -> EntityType.Builder.<GoroEntity>of(GoroEntity::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("goro"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<MaximEntity>> MAXIM = ENTITIES.register("maxim",
+            () -> EntityType.Builder.<MaximEntity>of(MaximEntity::new, MobCategory.MISC)
+                    .sized(2F, 2F).clientTrackingRange(16).updateInterval(2).noSave().noSummon().build("maxim"));
 
     public static final DeferredHolder<EntityType<?>, EntityType<PikaEntity>> PIKA = ENTITIES.register("pika",
             () -> EntityType.Builder.<PikaEntity>of(PikaEntity::new, MobCategory.MISC)

@@ -470,6 +470,32 @@ def blade_arm_textures():
     save(arm, "entity/blade_arm")
 
 
+def gold_textures():
+    """La coque et le plancher de l'arche d'or : des plaques, des joints et des rivets."""
+    rng = random.Random("maxim")
+
+    def tone(base, k):
+        return tuple(max(0, min(255, int(c * k))) for c in base) + (255,)
+
+    hull = Image.new("RGBA", (32, 32))
+    for y in range(32):
+        for x in range(32):
+            shift = 8 if (y // 8) % 2 else 0
+            seam = y % 8 == 0 or (x + shift) % 16 == 0
+            k = 0.62 if seam else 1.08 if y % 8 == 1 else 0.9 if y % 8 == 7 else 0.97 + rng.random() * 0.07
+            if not seam and y % 8 in (2, 6) and (x + shift) % 16 in (2, 14):
+                k = 1.25
+            hull.putpixel((x, y), tone((244, 232, 190), k))
+    save(hull, "entity/gold_hull")
+    deck = Image.new("RGBA", (32, 32))
+    for y in range(32):
+        for x in range(32):
+            seam = x % 8 == 0 or (y + (x // 8) * 11) % 16 == 0
+            k = 0.66 if seam else 0.93 + rng.random() * 0.12
+            deck.putpixel((x, y), tone((222, 170, 62), k))
+    save(deck, "entity/gold_deck")
+
+
 def plain_texture():
     """Texture unie des formes 3D dont la couleur vient du code."""
     save(Image.new("RGBA", (4, 4), (255, 255, 255, 255)), "entity/plain")
@@ -674,11 +700,18 @@ LANG = {
     "onepiecemod.fruit.tooltip.goro": ("Fruit d'Ener (Logia de la foudre)", "Enel's fruit (lightning Logia)"),
     "onepiecemod.fruit.eaten.goro": ('Vous avez mangé le Goro Goro no Mi ! Vous ne savez plus nager.', 'You ate the Goro Goro no Mi! You can no longer swim.'),
     "onepiecemod.menu.title.goro": ('Techniques du Goro Goro no Mi', 'Goro Goro no Mi techniques'),
-    "onepiecemod.move.sango": ('Sango (éclair en chaîne)', 'Chain Lightning'),
-    "onepiecemod.move.raiden": ('Raiden (course éclair)', 'Lightning Dash'),
-    "onepiecemod.move.raiju": ('Raiju (loup de foudre)', 'Lightning Beast'),
-    "onepiecemod.move.el_thor": ('El Thor', 'El Thor'),
-    "onepiecemod.move.mamaragan": ('Mamaragan (orage)', 'Mamaragan'),
+    "onepiecemod.move.kari": ('Kari (éclair sur le plus proche)', 'Strike the Nearest'),
+    "onepiecemod.move.raikyu": ('Raikyu (rafale de boules)', 'Lightning Ball Volley'),
+    "onepiecemod.move.hoden": ('Hoden (décharge autour de soi)', 'Discharge'),
+    "onepiecemod.move.raiun": ('Raiun (petit nuage)', 'Thunder Cloud'),
+    "onepiecemod.move.rairyu": ('Rairyu (dragon de foudre)', 'Lightning Dragon'),
+    "onepiecemod.move.raigo": ('Raigo (sphère géante)', 'Raigo'),
+    "onepiecemod.move.mamaragan": ('Mamaragan (grand orage)', 'Mamaragan'),
+    "onepiecemod.move.maxim": ("Maxim (arche d'or)", 'Golden Ark'),
+    "onepiecemod.maxim.energy": ("Énergie de l'arche : %s %%", 'Ark energy: %s%%'),
+    "onepiecemod.maxim.full": ("L'arche est chargée !", 'The ark is fully charged!'),
+    "entity.onepiecemod.maxim": ("Arche d'or", 'Golden Ark'),
+    "block.onepiecemod.maxim_deck": ("Pont de l'arche", 'Ark deck'),
     "item.onepiecemod.pika_pika_fruit": ('Pika Pika no Mi', 'Pika Pika no Mi'),
     "entity.onepiecemod.pika": ('Pika', 'Pika'),
     "onepiecemod.fruit.tooltip.pika": ('Fruit de Kizaru (Logia de la lumière)', "Kizaru's fruit (light Logia)"),
@@ -760,6 +793,7 @@ def main():
     element_textures()
     meteor_textures()
     plain_texture()
+    gold_textures()
     blade_arm_textures()
     for index, name in enumerate(("fr_fr", "en_us")):
         write(ASSETS / f"lang/{name}.json", {key: value[index] for key, value in LANG.items()})
@@ -793,6 +827,9 @@ def main():
         "pattern": ["IRI", "RGR", "IRI"],
         "key": {"I": {"item": "minecraft:iron_ingot"}, "R": {"item": "minecraft:redstone"}, "G": {"item": "minecraft:golden_apple"}},
         "result": {"id": f"{NS}:jiki_jiki_fruit", "count": 1}})
+    # le pont de l'arche ne se voit pas
+    write(ASSETS / "models/block/maxim_deck.json", {"textures": {"particle": "minecraft:block/gold_block"}})
+    write(ASSETS / "blockstates/maxim_deck.json", {"variants": {"": {"model": f"{NS}:block/maxim_deck"}}})
     write(ASSETS / "models/item/yami_yami_fruit.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/yami_yami_fruit"}})
     for block in ("dark_block", "dark_glow_block"):
         write(ASSETS / f"models/block/{block}.json", {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/{block}"}})

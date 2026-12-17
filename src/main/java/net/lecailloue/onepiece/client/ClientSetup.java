@@ -52,6 +52,7 @@ public final class ClientSetup {
             e.registerEntityRenderer(OnePieceMod.HIE.get(), HieRenderer::new);
             e.registerEntityRenderer(OnePieceMod.MAGU.get(), MaguRenderer::new);
             e.registerEntityRenderer(OnePieceMod.GORO.get(), GoroRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.MAXIM.get(), MaximRenderer::new);
             e.registerEntityRenderer(OnePieceMod.PIKA.get(), PikaRenderer::new);
             e.registerEntityRenderer(OnePieceMod.OPE.get(), OpeRenderer::new);
             e.registerEntityRenderer(OnePieceMod.SUNA.get(), SunaRenderer::new);

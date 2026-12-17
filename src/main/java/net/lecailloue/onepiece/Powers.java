@@ -97,6 +97,8 @@ public final class Powers {
         public float armorHealth;
         /** Kizaru : temps restant de l'epee de lumiere. */
         public int swordTicks;
+        /** Ener : son arche d'or. */
+        public MaximEntity ark;
         /** Law : la Room ouverte. */
         public OpeEntity room;
         /** Les homies de Big Mom, deux au plus. */

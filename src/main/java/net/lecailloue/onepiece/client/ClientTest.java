@@ -2,6 +2,8 @@ package net.lecailloue.onepiece.client;
 
 import net.lecailloue.onepiece.ClientState;
 import net.lecailloue.onepiece.Fruit;
+import net.lecailloue.onepiece.GoroEntity;
+import net.lecailloue.onepiece.MaximEntity;
 import net.lecailloue.onepiece.Move;
 import net.lecailloue.onepiece.Moves;
 import net.lecailloue.onepiece.OnePieceMod;
@@ -309,7 +311,70 @@ public final class ClientTest {
     }
 
     /** Pour l'instant on ne photographie que les iles : les pouvoirs n'ont pas change. */
-    private static final boolean ONLY_ISLANDS = true;
+    private static final boolean ONLY_ISLANDS = false;
+    /** Pour l'instant on ne photographie qu'Ener : le reste n'a pas change. */
+    private static final boolean ONLY_ENER = true;
+
+    private static void enerScenes() {
+        power("H1_kari", Fruit.GORO, 4, Move.KARI, 25, 0.5, 9.5);
+        power("H2_raikyu", Fruit.GORO, 16, Move.RAIKYU, 40, 0.5, 16.5);
+        power("H3_hoden", Fruit.GORO, 6, Move.HODEN, 20, 2.5, 4.5, -3.5, 3.5);
+        power("H4_raiun", Fruit.GORO, 13, Move.RAIUN, 20, 0.5, 7.5);
+        power("H5_dragon", Fruit.GORO, 8, Move.RAIRYU, 45, 0.5, 14.5);
+        skyScene("H5b_morsure", 13, 8, Move.RAIRYU, 0.5, 12.5);
+        skyScene("H6_raigo", 30, -14, Move.RAIGO, 0.5, 26.5);
+        skyScene("H6b_impact", GoroEntity.RAIGO_FALL + 6, 4, Move.RAIGO, 0.5, 24.5);
+        skyScene("H7_mamaragan", 34, -10, Move.MAMARAGAN, 0.5, 22.5, -3.5, 24.5, 3.5, 20.5);
+        arkScene("H8_arche", 30, -20, p -> {});
+        arkScene("H8b_arche_loin", 30, -12, p -> {
+            p.setGameMode(GameType.SPECTATOR);
+            p.teleportTo(p.serverLevel(), 0.5, 214, -34.5, 0, -6);
+        });
+        arkScene("H8c_pont", 30, 0, p -> {
+            Moves.use(p, Move.MAXIM);
+            p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), p.getYRot(), -14);
+        });
+        arkScene("H8d_charge", 16, -20, p -> {
+            var session = Powers.session(p);
+            session.ark.feed(Move.MAMARAGAN);
+            session.ark.feed(Move.MAMARAGAN);
+        });
+        arkScene("H8e_desintegration", MaximEntity.WARNING + 14, -20, p -> {
+            var session = Powers.session(p);
+            for (int i = 0; i < 3; i++) session.ark.feed(Move.MAMARAGAN);
+        });
+    }
+
+    /** Comme "power", en levant les yeux pour voir ce qui vient du ciel. */
+    private static void skyScene(String name, int ticks, int pitch, Move move, double... targets) {
+        SCENES.add(new Scene(name, ticks, CameraType.THIRD_PERSON_BACK, 0, p -> {
+            clearSky(p);
+            clearSoldiers(p);
+            p.setGameMode(GameType.CREATIVE);
+            Powers.setFruit(p, Fruit.GORO);
+            java.util.Arrays.fill(Powers.session(p).readyAt, 0);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, pitch);
+            for (int i = 0; i < targets.length; i += 2) mob(p, targets[i], targets[i + 1]);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, move)));
+        }));
+    }
+
+    /** Fait venir l'arche, la regarde (turn : l'inclinaison de la camera) et lui applique "then". */
+    private static void arkScene(String name, int ticks, int pitch, Consumer<ServerPlayer> then) {
+        SCENES.add(new Scene(name, ticks + 30, CameraType.FIRST_PERSON, 0, p -> {
+            clearSky(p);
+            clearSoldiers(p);
+            p.setGameMode(GameType.CREATIVE);
+            Powers.setFruit(p, Fruit.GORO);
+            var session = Powers.session(p);
+            if (session.ark != null) session.ark.discard();
+            session.ark = null;
+            java.util.Arrays.fill(session.readyAt, 0);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, pitch);
+            Moves.use(p, Move.MAXIM);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 28, () -> then.accept(p)));
+        }));
+    }
 
     /** Vue d'une ile depuis sa cote, un peu en hauteur. */
     private static void islandView(net.lecailloue.onepiece.world.Islands.Island island) {
@@ -385,6 +450,10 @@ public final class ClientTest {
 
     private static void scenes() {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
+        if (ONLY_ENER) {
+            enerScenes();
+            return;
+        }
         if (ONLY_ISLANDS) {
             var bambous = net.lecailloue.onepiece.world.Islands.byId(idOf("bambous"));
             highView(bambous);
@@ -663,11 +732,6 @@ public final class ClientTest {
         power("G3_inugami", Fruit.MAGU, 8, Move.INUGAMI, 55, 0.5, 24.5);
         power("G4_ryusei", Fruit.MAGU, 27, Move.RYUSEI, 20, 0.5, 14.5);
         // la foudre et la lumiere
-        power("H1_sango", Fruit.GORO, 4, Move.SANGO, 35, 0.5, 9.5, 3.5, 12.5, -3.5, 13.5);
-        power("H2_raiden", Fruit.GORO, 4, Move.RAIDEN, 50);
-        power("H3_raiju", Fruit.GORO, 8, Move.RAIJU, 55, 0.5, 24.5);
-        power("H4_el_thor", Fruit.GORO, 18, Move.EL_THOR, 0, 0.5, 15.5);
-        power("H5_mamaragan", Fruit.GORO, 22, Move.MAMARAGAN, 20, 0.5, 9.5, -5.5, 7.5, 6.5, 8.5);
         power("I1_laser", Fruit.PIKA, 4, Move.LASER, 40, 0.5, 14.5);
         power("I2_yasakani", Fruit.PIKA, 12, Move.YASAKANI, 0, 0.5, 14.5);
         power("I2b_yasakani_tir", Fruit.PIKA, 24, Move.YASAKANI, 40, 0.5, 14.5);

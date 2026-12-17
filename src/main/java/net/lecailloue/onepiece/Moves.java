@@ -51,14 +51,28 @@ public final class Moves {
             session.cage = null;
             return true;
         }
+        // l'arche deja la : on monte a bord ou on redescend ; accroupi, on la renvoie
+        if (move == Move.MAXIM && session.ark != null && !session.ark.isRemoved()) {
+            MaximMoves.board(player, session.ark);
+            return true;
+        }
         if (now < session.readyAt[move.ordinal()]) return false;
 
         ServerLevel level = player.serverLevel();
+        // une attaque lancee sur l'arche la charge
+        if (move.fruit == Fruit.GORO && move != Move.MAXIM && session.ark != null && !session.ark.isRemoved()
+                && session.ark.fedBy(player)) {
+            session.ark.feed(move);
+            session.readyAt[move.ordinal()] = now + move.cooldown;
+            if (!(player instanceof FakePlayer)) PacketDistributor.sendToPlayer(player, new Net.Cooldown(move.ordinal(), move.cooldown));
+            return true;
+        }
         // les bras de Robin ne poussent que sur une cible en vue
         LivingEntity target = null;
         if (move == Move.DOS || move == Move.CLUTCH || move == Move.SLAP || move == Move.GIGANTE || move == Move.KUROUZU
-                || move == Move.PARASITE || move == Move.ICE_TIME || move == Move.LIGHT_KICK) {
-            target = aimedTarget(player, 24);
+                || move == Move.PARASITE || move == Move.ICE_TIME || move == Move.LIGHT_KICK || move == Move.RAIUN
+                || move == Move.RAIRYU) {
+            target = aimedTarget(player, move.fruit == Fruit.GORO ? 40 : 24);
             if (target == null) {
                 player.displayClientMessage(Component.translatable("onepiecemod.no_target"), true);
                 return false;
@@ -171,11 +185,14 @@ public final class Moves {
             case MEIGO -> MaguEntity.meigo(player);
             case INUGAMI -> MaguEntity.inugami(player);
             case RYUSEI -> MaguEntity.ryusei(player);
-            case SANGO -> GoroEntity.sango(player);
-            case RAIDEN -> GoroEntity.raiden(player);
-            case RAIJU -> GoroEntity.raiju(player);
-            case EL_THOR -> GoroEntity.elThor(player);
+            case KARI -> { if (!GoroEntity.kari(player)) return false; }
+            case RAIKYU -> GoroEntity.raikyu(player);
+            case HODEN -> GoroEntity.hoden(player);
+            case RAIUN -> GoroEntity.raiun(player, target);
+            case RAIRYU -> GoroEntity.rairyu(player, target);
+            case RAIGO -> GoroEntity.raigo(player);
             case MAMARAGAN -> GoroEntity.mamaragan(player);
+            case MAXIM -> session.ark = MaximEntity.summon(player);
             case LASER -> PikaEntity.laser(player);
             case YATA -> PikaEntity.yata(player);
             case LIGHT_KICK -> PikaEntity.kick(player, target);

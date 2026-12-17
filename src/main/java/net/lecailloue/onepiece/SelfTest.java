@@ -77,7 +77,7 @@ public final class SelfTest {
 
     private static void prepare(MinecraftServer server) {
         level = server.overworld();
-        for (int x = -2; x <= 1; x++) for (int z = -2; z <= 1; z++) level.setChunkForced(x, z, true);
+        for (int x = -4; x <= 3; x++) for (int z = -2; z <= 4; z++) level.setChunkForced(x, z, true);
         for (int x = -16; x <= 15; x++) for (int z = -16; z <= 15; z++) level.setBlockAndUpdate(new BlockPos(x, 199, z), Blocks.STONE.defaultBlockState());
         player = FakePlayerFactory.get(level, new GameProfile(UUID.fromString("0f8fad5b-d9cb-469f-a165-70867728950e"), "Testeur"));
         steps();
@@ -110,6 +110,8 @@ public final class SelfTest {
         Powers.stopRock(player);
         Powers.stopSwing(player);
         session.cage = null;
+        if (session.ark != null) session.ark.discard();
+        session.ark = null;
         Powers.stopArmor(player);
         Powers.stopSword(player);
         Powers.dismissSoldiers(player);
@@ -462,19 +464,7 @@ public final class SelfTest {
     }
 
     private static void light() {
-        with(Fruit.GORO, "Sango : l'eclair rebondit", 3, () -> {
-            a = mob(EntityType.HUSK, 0.5, 8.5);
-            b = mob(EntityType.HUSK, 4.5, 10.5);
-            cast(Move.SANGO);
-        }, () -> hurt(a) && hurt(b));
-        with(Fruit.GORO, "Raiden : il foudroie ce qu'il traverse", 3, () -> { a = mob(EntityType.HUSK, 0.5, 6.5); cast(Move.RAIDEN); },
-                () -> hurt(a));
-        with(Fruit.GORO, "Raiju : le loup de foudre", 30, () -> { a = mob(EntityType.HUSK, 0.5, 10.5); cast(Move.RAIJU); },
-                () -> !a.isAlive() || hurt(a));
-        with(Fruit.GORO, "El Thor : la colonne du ciel", 18, () -> { a = mob(EntityType.HUSK, 0.5, 12.5); cast(Move.EL_THOR); },
-                () -> !a.isAlive() || a.getHealth() <= 2);
-        with(Fruit.GORO, "Mamaragan : l'orage", 40, () -> { a = mob(EntityType.HUSK, -6.5, 3.5); cast(Move.MAMARAGAN); },
-                () -> !a.isAlive() || hurt(a));
+        ener();
         with(Fruit.GORO, "Logia : la foudre ne fait rien", 2, () -> {},
                 () -> Powers.adjustDamage(player, level.damageSources().lightningBolt(), 5, 0.9F) == 0);
         with(Fruit.PIKA, "Laser", 3, () -> { a = mob(EntityType.HUSK, 0.5, 12.5); cast(Move.LASER); }, () -> !a.isAlive() || a.getHealth() <= 8);
@@ -491,6 +481,72 @@ public final class SelfTest {
         });
         step("Recettes Goro et Pika", 2, () -> {}, () -> java.util.List.of("goro_goro_fruit", "pika_pika_fruit").stream()
                 .allMatch(name -> level.getRecipeManager().byKey(OnePieceMod.id(name)).isPresent()));
+    }
+
+    private static List<GoroEntity> goros(GoroEntity.Kind kind) {
+        return level.getEntitiesOfClass(GoroEntity.class, player.getBoundingBox().inflate(80), goro -> goro.kind() == kind);
+    }
+
+    private static void ener() {
+        with(Fruit.GORO, "Kari : personne, refuse", 2, () -> {}, () -> !Moves.use(player, Move.KARI));
+        with(Fruit.GORO, "Kari : le plus proche, meme dans le dos", 3, () -> {
+            a = mob(EntityType.HUSK, -4.5, -6.5);
+            b = mob(EntityType.HUSK, 10.5, 10.5);
+            cast(Move.KARI);
+        }, () -> hurt(a) && !hurt(b));
+        with(Fruit.GORO, "Raikyu : la rafale de boules", 45, () -> { a = mob(EntityType.HUSK, 0.5, 9.5); cast(Move.RAIKYU); },
+                () -> !a.isAlive() || hurt(a));
+        with(Fruit.GORO, "Hoden : 5 blocs, pas plus", 6, () -> {
+            a = mob(EntityType.HUSK, 0.5, 4.5);
+            b = mob(EntityType.HUSK, 0.5, 9.5);
+            cast(Move.HODEN);
+        }, () -> hurt(a) && !hurt(b));
+        with(Fruit.GORO, "Raiun : 4 frappes puis le nuage disparait", GoroEntity.CLOUD_END + 8,
+                () -> { a = mob(EntityType.IRON_GOLEM, 0.5, 8.5); cast(Move.RAIUN); },
+                () -> a.getHealth() <= a.getMaxHealth() - 25 && goros(GoroEntity.Kind.CLOUD).isEmpty());
+        with(Fruit.GORO, "Rairyu : le dragon devore", 40, () -> { a = mob(EntityType.HUSK, 0.5, 12.5); cast(Move.RAIRYU); },
+                () -> !a.isAlive());
+        with(Fruit.GORO, "Raigo : la sphere tombe", GoroEntity.RAIGO_FALL + 5,
+                () -> { a = mob(EntityType.HUSK, 0.5, 14.5); b = mob(EntityType.HUSK, 4.5, 14.5); cast(Move.RAIGO); },
+                () -> (!a.isAlive() || a.getHealth() <= 2) && (!b.isAlive() || b.getHealth() <= 2));
+        with(Fruit.GORO, "Mamaragan : la zone de 10 sur 10", GoroEntity.STORM_GATHER + 60, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 9.5);
+            b = mob(EntityType.IRON_GOLEM, 4.5, 12.5);
+            cast(Move.MAMARAGAN);
+        }, () -> a.getHealth() <= a.getMaxHealth() - 20 && b.getHealth() <= b.getMaxHealth() - 20);
+        with(Fruit.GORO, "Maxim : l'arche de 100 blocs et son pont", 10, () -> cast(Move.MAXIM), () -> {
+            var ark = Powers.session(player).ark;
+            return ark != null && !ark.isRemoved() && ark.deckSize() > 1200
+                    && level.getBlockState(ark.blockPosition().below()).is(OnePieceMod.MAXIM_DECK.get());
+        });
+        step("Suite : on monte a bord", 3, () -> cast(Move.MAXIM),
+                () -> Powers.session(player).ark.onDeck(player));
+        step("Suite : et on redescend", 3, () -> cast(Move.MAXIM),
+                () -> !Powers.session(player).ark.onDeck(player) && player.getY() < 205);
+        step("Suite : une attaque sur l'arche la charge", 5, () -> { player.moveTo(0.5, 200, 0.5, 0, 0); lookAt(Powers.session(player).ark.core()); cast(Move.MAMARAGAN); },
+                () -> Powers.session(player).ark.energy() == 40 && goros(GoroEntity.Kind.STORM).isEmpty());
+        step("Suite : pleine, elle desintegre dessous", MaximEntity.WARNING + 25, () -> {
+            var session = Powers.session(player);
+            var ark = session.ark;
+            a = mob(EntityType.IRON_GOLEM, ark.getX() + 6, ark.getZ());
+            b = mob(EntityType.HUSK, 0.5, 10.5);
+            for (int i = 0; i < 2; i++) {
+                java.util.Arrays.fill(session.readyAt, 0);
+                lookAt(ark.core());
+                cast(Move.MAMARAGAN);
+            }
+        }, () -> !a.isAlive() && b.isAlive() && !hurt(b));
+        step("Suite : puis l'arche s'en va avec son pont", MaximEntity.BEAM + MaximEntity.LEAVE, () -> {}, () -> {
+            var ark = Powers.session(player).ark;
+            return ark.isRemoved() && !level.getBlockState(ark.blockPosition().below()).is(OnePieceMod.MAXIM_DECK.get());
+        });
+    }
+
+    private static void lookAt(net.minecraft.world.phys.Vec3 point) {
+        var to = point.subtract(player.getEyePosition());
+        player.setYRot((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
+        player.setYHeadRot(player.getYRot());
+        player.setXRot((float) Math.toDegrees(Math.atan2(-to.y, to.horizontalDistance())));
     }
 
     private static void cracker() {
