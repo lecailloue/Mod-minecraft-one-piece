@@ -47,6 +47,8 @@ public final class ClientSetup {
             e.registerEntityRenderer(OnePieceMod.GURA.get(), GuraRenderer::new);
             e.registerEntityRenderer(OnePieceMod.ITO.get(), ItoRenderer::new);
             e.registerEntityRenderer(OnePieceMod.YOMI.get(), YomiRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.BISU.get(), BisuRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.SOLDIER.get(), BiscuitRenderer::new);
         });
         modBus.addListener((EntityRenderersEvent.AddLayers e) -> {
             for (PlayerSkin.Model skin : e.getSkins()) {
@@ -54,6 +56,8 @@ public final class ClientSetup {
                     renderer.addLayer(new BladeHand.Layer(renderer));
                     renderer.addLayer(new GuraBody.Layer(renderer));
                     renderer.addLayer(new ItoBody.Layer(renderer));
+                    renderer.addLayer(new Wings.Layer(renderer));
+                    renderer.addLayer(new BisuModels.Armor(renderer));
                     renderer.addLayer(new SkeletonBody.Layer(renderer, e.getEntityModels()));
                 }
             }
@@ -66,6 +70,7 @@ public final class ClientSetup {
         NeoForge.EVENT_BUS.addListener(SoulTarget::render);
         NeoForge.EVENT_BUS.addListener(QuakeShake::camera);
         NeoForge.EVENT_BUS.addListener(StringSwing::tick);
+        NeoForge.EVENT_BUS.addListener(Wings::tick);
         if (System.getProperty("onepiece.clienttest") != null) ClientTest.init();
     }
 

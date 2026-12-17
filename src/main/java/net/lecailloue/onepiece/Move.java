@@ -84,7 +84,14 @@ public enum Move {
     SLASH(Fruit.YOMI, "slash", 100),
     LULLABY(Fruit.YOMI, "lullaby", 400),
     PARADE(Fruit.YOMI, "parade", 700),
-    SOUL(Fruit.YOMI, "soul", 400);
+    SOUL(Fruit.YOMI, "soul", 400),
+
+    SOLDIER(Fruit.BISU, "soldier", 160),
+    ARMY(Fruit.BISU, "army", 900),
+    ARMOR(Fruit.BISU, "armor", 500),
+    PRETZEL(Fruit.BISU, "pretzel", 120),
+    DISCS(Fruit.BISU, "discs", 50),
+    SNACK(Fruit.BISU, "snack", 1200);
 
     public final Fruit fruit;
     public final String key;

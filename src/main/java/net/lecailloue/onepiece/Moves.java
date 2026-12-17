@@ -152,6 +152,12 @@ public final class Moves {
             case LULLABY -> YomiEntity.lullaby(player);
             case PARADE -> YomiEntity.parade(player);
             case SOUL -> Powers.startSoul(player);
+            case SOLDIER -> Powers.summonSoldiers(player, 1);
+            case ARMY -> Powers.summonSoldiers(player, 5);
+            case ARMOR -> Powers.startArmor(player);
+            case PRETZEL -> BisuEntity.pretzel(player);
+            case DISCS -> BisuEntity.discs(player);
+            case SNACK -> Powers.snack(player);
             case TSUKI -> MochiEntity.tsuki(player);
             case YAKI -> MochiEntity.yaki(player);
             case KAKU -> MochiEntity.kaku(player);

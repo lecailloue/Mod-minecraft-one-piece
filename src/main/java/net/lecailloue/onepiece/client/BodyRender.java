@@ -129,7 +129,6 @@ public final class BodyRender {
         // dans ce repere, +z est derriere le joueur
         pose.mulPose(Axis.YP.rotationDegrees(180 - yaw));
         if (ClientState.has(player.getId(), ClientState.FLOAT)) feet(player, pose, event.getMultiBufferSource(), event.getPackedLight());
-        if (ClientState.has(player.getId(), ClientState.WING)) wings(player, event.getPartialTick(), pose, event.getMultiBufferSource(), event.getPackedLight());
         if (ClientState.has(player.getId(), ClientState.ROTTEN)) rotten(pose, event.getMultiBufferSource(), event.getPackedLight());
         pose.popPose();
     }
@@ -149,24 +148,6 @@ public final class BodyRender {
             pose.popPose();
         }
         pose.popPose();
-    }
-
-    /** Cien Fleur Wing : deux ailes faites de bras, qui battent. */
-    private static void wings(AbstractClientPlayer player, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
-        PlayerSkin skin = Limbs.skin(player);
-        float flap = Mth.sin((player.tickCount + partialTick) * 0.35F) * 18;
-        for (int side = -1; side <= 1; side += 2) {
-            for (int row = 0; row < 3; row++) {
-                for (int i = 0; i <= row + 2; i++) {
-                    pose.pushPose();
-                    pose.translate(side * 0.2, 1.3, 0.22 + row * 0.04);
-                    pose.mulPose(Axis.ZP.rotationDegrees(side * (55 + i * 24 + row * 6 + flap)));
-                    pose.translate(0, -0.45 - row * 0.5, 0);
-                    Limbs.draw(PartEntity.Limb.RIGHT_ARM, skin, pose, buffers, light);
-                    pose.popPose();
-                }
-            }
-        }
     }
 
     private static final Mesh CHEST = Mesh.ball(0.36F, 0.34F, 0.24F, 7, 0.1F, 71, true);
@@ -253,6 +234,13 @@ public final class BodyRender {
         // le bras d'os de Brook
         if (ClientState.has(mc.player.getId(), ClientState.SKELETON) && !mc.player.isInvisible()
                 && BladeHand.bareHand(event, pose -> {})) {
+            event.setCanceled(true);
+            return;
+        }
+        // le gantelet de biscuit
+        if (ClientState.has(mc.player.getId(), ClientState.BISCUIT) && !mc.player.isInvisible()
+                && BladeHand.bareHand(event, pose -> BisuModels.gauntlet(pose, event.getMultiBufferSource(), event.getPackedLight(),
+                mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT))) {
             event.setCanceled(true);
             return;
         }

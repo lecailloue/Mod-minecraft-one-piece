@@ -6,7 +6,7 @@ import java.util.Map;
 /** Ce que le client sait des joueurs (rempli par les paquets). Aucune classe client ici. */
 public final class ClientState {
     /** Les 4 bits du bas donnent le fruit. */
-    public static final int CAR = 16, FLOAT = 32, WING = 64, ROTTEN = 128, SKELETON = 256;
+    public static final int CAR = 16, FLOAT = 32, WING = 64, ROTTEN = 128, SKELETON = 256, BISCUIT = 512;
     private static final Map<Integer, Integer> FLAGS = new HashMap<>();
     /** Ticks de recharge restants des techniques du joueur local. */
     public static final int[] COOLDOWNS = new int[Move.values().length];

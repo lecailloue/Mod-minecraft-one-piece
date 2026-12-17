@@ -110,6 +110,8 @@ public final class SelfTest {
         Powers.stopRock(player);
         Powers.stopSwing(player);
         session.cage = null;
+        Powers.stopArmor(player);
+        Powers.dismissSoldiers(player);
         Powers.endSoul(player);
         Powers.setSkeleton(player, false);
         player.setData(OnePieceMod.REVIVE_AT, 0L);
@@ -151,6 +153,18 @@ public final class SelfTest {
         }, () -> hurt(a) && hurt(b));
         with(Fruit.HANA, "Gigantesco Mano", 40, () -> { a = mob(EntityType.HUSK, 0.5, 8.5); cast(Move.GIGANTE); }, () -> !a.isAlive() || hurt(a));
         with(Fruit.HANA, "Ailes", 2, () -> cast(Move.WING), () -> Powers.session(player).wingTicks > 0);
+        with(Fruit.HANA, "Ailes : vol d'elytres en retombant", 2, () -> cast(Move.WING), () -> {
+            player.moveTo(0.5, 230, 0.5, 0, 0);
+            player.setOnGround(false);
+            player.fallDistance = 3;
+            Powers.glide(player);
+            boolean flies = player.isFallFlying();
+            player.setOnGround(true);
+            Powers.glide(player);
+            Powers.stopWing(player);
+            player.moveTo(0.5, 200, 0.5, 0, 0);
+            return flies && !player.isFallFlying();
+        });
         with(Fruit.HANA, "Ojos Fleur", 3, () -> { a = mob(EntityType.HUSK, 0.5, 20.5); cast(Move.OJOS); },
                 () -> a.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING));
         with(Fruit.JIKI, "Repel", 5, () -> { a = mob(EntityType.HUSK, 0.5, 3.5); cast(Move.REPEL); }, () -> hurt(a));
@@ -394,6 +408,31 @@ public final class SelfTest {
         step("Recette Yomi", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("yomi_yomi_fruit")).isPresent());
     }
 
+    private static void cracker() {
+        with(Fruit.BISU, "Soldat biscuit : il va frapper le monstre", 100,
+                () -> { a = mob(EntityType.HUSK, 0.5, 9.5); cast(Move.SOLDIER); },
+                () -> hurt(a) && Powers.session(player).soldiers.size() == 1);
+        with(Fruit.BISU, "Armee : cinq soldats", 5, () -> cast(Move.ARMY),
+                () -> Powers.session(player).soldiers.stream().filter(e -> e.isAlive() && !e.isRemoved()).count() == 5);
+        with(Fruit.BISU, "Les soldats sont les siens : ses coups ne les touchent pas", 3, () -> cast(Move.SOLDIER), () -> {
+            var soldier = Powers.session(player).soldiers.get(0);
+            return !Moves.canHit(player, soldier) && !soldier.hurt(level.damageSources().playerAttack(player), 10);
+        });
+        with(Fruit.BISU, "Armure de biscuit : encaisse puis se brise", 3, () -> cast(Move.ARMOR), () -> {
+            var source = level.damageSources().mobAttack(mob(EntityType.HUSK, 3.5, 3.5));
+            boolean absorbs = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR) >= 12
+                    && Powers.adjustDamage(player, source, 10, 1F) < 4;
+            Powers.adjustDamage(player, source, 40, 1F);
+            return absorbs && Powers.session(player).armorTicks == 0;
+        });
+        with(Fruit.BISU, "Roll Pretzel", 5, () -> { a = mob(EntityType.HUSK, 0.5, 4.5); cast(Move.PRETZEL); },
+                () -> !a.isAlive() || a.getHealth() <= 4);
+        with(Fruit.BISU, "Disques de biscuit", 15, () -> { a = mob(EntityType.HUSK, 0.5, 8.5); cast(Move.DISCS); }, () -> hurt(a));
+        with(Fruit.BISU, "Biscuits a croquer", 2, () -> cast(Move.SNACK),
+                () -> player.getInventory().countItem(Items.COOKIE) == 6);
+        step("Recette Bisu", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("bisu_bisu_fruit")).isPresent());
+    }
+
     private static void doflamingo() {
         with(Fruit.ITO, "Tama Ito", 25, () -> { a = mob(EntityType.HUSK, 0.5, 7.5); cast(Move.TAMAITO); }, () -> hurt(a));
         with(Fruit.ITO, "Goshiki Ito", 15, () -> { a = mob(EntityType.HUSK, 0.5, 5.5); cast(Move.GOSHIKI); },
@@ -514,6 +553,7 @@ public final class SelfTest {
         whitebeard();
         doflamingo();
         brook();
+        cracker();
         step("Corps en mochi", 2, () -> {
             Powers.setFruit(player, Fruit.MOCHI);
             a = mob(EntityType.HUSK, 0.5, 1.5);

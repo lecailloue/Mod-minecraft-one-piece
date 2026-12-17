@@ -8,6 +8,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -33,6 +34,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.NeoForgeMod;
@@ -71,6 +73,8 @@ public final class Powers {
         public final long[] readyAt = new long[Move.values().length];
         public boolean car, floating;
         public int floatTicks, invulnerableTicks, mochiBodyTicks, wingTicks, rottenTicks;
+        /** Les ailes de Robin : en train de planer. */
+        public boolean gliding;
         /** Tenebres : pouvoirs coupes pendant ce temps ; charge = ce qui a ete avale. */
         public int sealedTicks, charge;
         /** Corps d'acier de Mr. 1. */
@@ -85,6 +89,10 @@ public final class Powers {
         /** Ame de Brook sortie du corps : le corps reste, l'ame visite. */
         public YomiEntity body, ghost;
         public int soulTicks;
+        /** Cracker : ses soldats et l'armure qu'il porte (temps et solidite). */
+        public final List<BiscuitSoldier> soldiers = new ArrayList<>();
+        public int armorTicks;
+        public float armorHealth;
         /** Les homies de Big Mom, deux au plus. */
         public final List<SoruEntity> homies = new ArrayList<>();
     }
@@ -125,6 +133,8 @@ public final class Powers {
         stopRock(player);
         stopSwing(player);
         endSoul(player);
+        stopArmor(player);
+        dismissSoldiers(player);
         SoruEntity.dismissAll(player);
         if (fruit != Fruit.YOMI) setSkeleton(player, false);
         player.setData(OnePieceMod.FRUIT, fruit.key);
@@ -247,6 +257,14 @@ public final class Powers {
                 if (player instanceof ServerPlayer && player.getData(OnePieceMod.SKELETON)
                         && source.getDirectEntity() instanceof AbstractArrow && roll < RIB_CHANCE) return 0;
             }
+            case BISU -> {
+                // l'armure de biscuit encaisse, puis finit par se briser
+                if (s.armorTicks > 0 && (attack || explosion)) {
+                    s.armorHealth -= amount;
+                    if (s.armorHealth <= 0 && player instanceof ServerPlayer wearer) stopArmor(wearer);
+                    return amount * 0.3F;
+                }
+            }
             default -> {}
         }
         return amount;
@@ -313,7 +331,7 @@ public final class Powers {
         if (event.getEntity() instanceof ServerPlayer player && hasFruit(player) && fruit(player) != Fruit.YAMI && !disabled(player)) {
             // Fujitora ne tombe jamais trop vite
             // et les fils rattrapent Doflamingo
-            boolean caught = fruit(player) == Fruit.ZUSHI || fruit(player) == Fruit.ITO;
+            boolean caught = fruit(player) == Fruit.ZUSHI || fruit(player) == Fruit.ITO || session(player).wingTicks > 0;
             event.setDamageMultiplier(caught ? 0 : event.getDamageMultiplier() * 0.2F);
         }
     }
@@ -437,6 +455,72 @@ public final class Powers {
         return true;
     }
 
+    // ---------------------------------------------------------------- Bisu Bisu : soldats, armure, biscuits
+
+    public static final int MAX_SOLDIERS = 6, ARMOR_DURATION = 600;
+    public static final float ARMOR_HEALTH = 40;
+    private static final net.minecraft.resources.ResourceLocation BISCUIT_ARMOR = OnePieceMod.id("biscuit_armor");
+    private static final net.minecraft.resources.ResourceLocation BISCUIT_TOUGH = OnePieceMod.id("biscuit_tough");
+    private static final net.minecraft.resources.ResourceLocation BISCUIT_WEIGHT = OnePieceMod.id("biscuit_weight");
+    private static final net.minecraft.resources.ResourceLocation BISCUIT_FIST = OnePieceMod.id("biscuit_fist");
+
+    /** Il frappe dans ses mains : les biscuits sortent de terre autour de lui. */
+    public static void summonSoldiers(ServerPlayer player, int count) {
+        Session s = session(player);
+        s.soldiers.removeIf(soldier -> soldier.isRemoved() || !soldier.isAlive());
+        while (!s.soldiers.isEmpty() && s.soldiers.size() + count > MAX_SOLDIERS) s.soldiers.remove(0).crumble();
+        for (int i = 0; i < count; i++) {
+            float yaw = player.getYRot() + (count == 1 ? 0 : (i - (count - 1) / 2F) * 38);
+            Vec3 way = Vec3.directionFromRotation(0, yaw);
+            Vec3 at = player.position().add(way.scale(2.8));
+            AABB room = new AABB(at.x - 0.5, at.y, at.z - 0.5, at.x + 0.5, at.y + 2.6, at.z + 0.5);
+            // pas de place devant : il nait aux cotes de son maitre
+            if (!player.level().noCollision(room)) at = player.position();
+            s.soldiers.add(BiscuitSoldier.summon(player, at.x, at.y, at.z));
+        }
+        player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 1.5F, 1.6F);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.ROOTED_DIRT_PLACE, SoundSource.PLAYERS, 1.5F, 0.6F);
+    }
+
+    public static void dismissSoldiers(ServerPlayer player) {
+        Session s = session(player);
+        for (BiscuitSoldier soldier : s.soldiers) if (!soldier.isRemoved()) soldier.crumble();
+        s.soldiers.clear();
+    }
+
+    public static void startArmor(ServerPlayer player) {
+        Session s = session(player);
+        boolean worn = s.armorTicks > 0;
+        s.armorTicks = ARMOR_DURATION;
+        s.armorHealth = ARMOR_HEALTH;
+        modifier(player.getAttribute(Attributes.ARMOR), new AttributeModifier(BISCUIT_ARMOR, 12, AttributeModifier.Operation.ADD_VALUE));
+        modifier(player.getAttribute(Attributes.ARMOR_TOUGHNESS), new AttributeModifier(BISCUIT_TOUGH, 4, AttributeModifier.Operation.ADD_VALUE));
+        modifier(player.getAttribute(Attributes.KNOCKBACK_RESISTANCE), new AttributeModifier(BISCUIT_WEIGHT, 0.6, AttributeModifier.Operation.ADD_VALUE));
+        modifier(player.getAttribute(Attributes.ATTACK_DAMAGE), new AttributeModifier(BISCUIT_FIST, 7, AttributeModifier.Operation.ADD_VALUE));
+        player.level().playSound(null, player.blockPosition(), SoundEvents.ROOTED_DIRT_PLACE, SoundSource.PLAYERS, 1.5F, 0.8F);
+        if (!worn) sync(player);
+    }
+
+    public static void stopArmor(ServerPlayer player) {
+        Session s = session(player);
+        if (s.armorTicks <= 0) return;
+        s.armorTicks = 0;
+        remove(player.getAttribute(Attributes.ARMOR), BISCUIT_ARMOR);
+        remove(player.getAttribute(Attributes.ARMOR_TOUGHNESS), BISCUIT_TOUGH);
+        remove(player.getAttribute(Attributes.KNOCKBACK_RESISTANCE), BISCUIT_WEIGHT);
+        remove(player.getAttribute(Attributes.ATTACK_DAMAGE), BISCUIT_FIST);
+        player.serverLevel().sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.COOKIE)),
+                player.getX(), player.getY() + 1, player.getZ(), 40, 0.4, 0.6, 0.4, 0.1);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.ROOTED_DIRT_BREAK, SoundSource.PLAYERS, 1.5F, 1F);
+        sync(player);
+    }
+
+    /** Des biscuits qu'on peut manger. */
+    public static void snack(ServerPlayer player) {
+        player.getInventory().placeItemBackInInventory(new ItemStack(Items.COOKIE, 6));
+        player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 1.5F, 1.8F);
+    }
+
     // ---------------------------------------------------------------- tick
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {
@@ -485,6 +569,7 @@ public final class Powers {
             stopRotten(server);
             stopSpider(server);
             stopRock(server);
+            stopArmor(server);
         }
         if (s.floating) {
             if (++s.floatTicks == 4) {
@@ -515,14 +600,17 @@ public final class Powers {
                 server.serverLevel().sendParticles(ParticleTypes.SPLASH, server.getX(), server.getY() + 0.1, server.getZ(), 12, 0.3, 0, 0.3, 0.1);
             }
         }
+        if (s.armorTicks > 0) {
+            // la pluie ramollit le biscuit
+            if (server.tickCount % 10 == 0 && server.level().isRainingAt(server.blockPosition())) s.armorHealth -= 2;
+            if (s.armorTicks == 1 || s.armorHealth <= 0) stopArmor(server);
+            else s.armorTicks--;
+        }
         if (s.swing != null && s.swing.isRemoved()) s.swing = null;
         // apres avoir lache le fil, on garde le droit d'etre en l'air jusqu'a l'atterrissage
         if (s.swing == null && s.airTicks > 0 && (--s.airTicks == 0 || server.onGround())) stopSwing(server);
         if (s.wingTicks > 0) {
-            if (s.wingTicks == WING_DURATION - 3) {
-                server.getAbilities().flying = true;
-                server.onUpdateAbilities();
-            }
+            glide(server);
             if (--s.wingTicks == 0) {
                 s.wingTicks = 1;
                 stopWing(server);
@@ -617,8 +705,7 @@ public final class Powers {
 
     // ---------------------------------------------------------------- ailes de bras et Punk Rotten
 
-    public static final int WING_DURATION = 200, ROTTEN_DURATION = 400;
-    private static final net.minecraft.resources.ResourceLocation WING_FLIGHT = OnePieceMod.id("wing_flight");
+    public static final int WING_DURATION = 600, ROTTEN_DURATION = 400;
     private static final net.minecraft.resources.ResourceLocation ROCK_FLIGHT = OnePieceMod.id("rock_flight");
     private static final net.minecraft.resources.ResourceLocation ROTTEN_DAMAGE = OnePieceMod.id("rotten_damage");
     private static final net.minecraft.resources.ResourceLocation ROTTEN_ARMOR = OnePieceMod.id("rotten_armor");
@@ -677,9 +764,12 @@ public final class Powers {
             stopWing(player);
             return;
         }
+        stopCar(player);
+        stopFloat(player);
         session(player).wingTicks = WING_DURATION;
-        modifier(player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT), new AttributeModifier(WING_FLIGHT, 1, AttributeModifier.Operation.ADD_VALUE));
-        player.setDeltaMovement(player.getDeltaMovement().add(0, 0.7, 0));
+        session(player).gliding = false;
+        // le premier coup d'aile lance haut dans le ciel
+        player.setDeltaMovement(player.getDeltaMovement().add(0, 1.25, 0));
         player.hurtMarked = true;
         sync(player);
     }
@@ -688,12 +778,24 @@ public final class Powers {
         Session s = session(player);
         if (s.wingTicks <= 0) return;
         s.wingTicks = 0;
-        remove(player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT), WING_FLIGHT);
-        if (!player.isCreative() && !player.isSpectator()) {
-            player.getAbilities().flying = false;
-            player.onUpdateAbilities();
-        }
+        if (s.gliding) player.stopFallFlying();
+        s.gliding = false;
         sync(player);
+    }
+
+    /**
+     * Vol d'elytres sans elytres : le jeu coupe ce vol a chaque tick quand rien n'est porte sur le torse, on le
+     * retablit juste apres. Il commence des que le joueur retombe et cesse quand il se pose.
+     */
+    public static void glide(ServerPlayer player) {
+        Session s = session(player);
+        if (player.onGround() || player.isInWater() || player.isPassenger() || player.getAbilities().flying) {
+            s.gliding = false;
+            return;
+        }
+        if (!s.gliding && player.fallDistance < 0.6F) return;
+        s.gliding = true;
+        player.startFallFlying();
     }
 
     public static void toggleRotten(ServerPlayer player) {
@@ -723,7 +825,7 @@ public final class Powers {
     private static int flags(ServerPlayer player) {
         Session s = session(player);
         boolean bones = fruit(player) == Fruit.YOMI && player.getData(OnePieceMod.SKELETON);
-        return (bones ? ClientState.SKELETON : 0) | fruit(player).ordinal() | (s.car ? ClientState.CAR : 0) | (s.floating ? ClientState.FLOAT : 0)
+        return (s.armorTicks > 0 ? ClientState.BISCUIT : 0) | (bones ? ClientState.SKELETON : 0) | fruit(player).ordinal() | (s.car ? ClientState.CAR : 0) | (s.floating ? ClientState.FLOAT : 0)
                 | (s.wingTicks > 0 ? ClientState.WING : 0) | (s.rottenTicks > 0 ? ClientState.ROTTEN : 0);
     }
 
@@ -746,6 +848,8 @@ public final class Powers {
             stopRotten(player);
             stopSwing(player);
             endSoul(player);
+            stopArmor(player);
+            dismissSoldiers(player);
             SESSIONS.remove(player.getUUID());
         }
     }

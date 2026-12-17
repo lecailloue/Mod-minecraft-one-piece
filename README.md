@@ -70,7 +70,7 @@ On ne peut avoir qu'un seul fruit : `/fruit retirer` pour en changer.
 | Cien Fleur : Slap | Rafale de gifles | 5 s |
 | Cien Fleur | Champ de bras qui touche tout à 8 blocs | 12 s |
 | Gigantesco Mano | Bras géant qui s'abat | 15 s |
-| Cien Fleur : Wing | Ailes de bras, vol pendant 10 s | 15 s |
+| Cien Fleur Wing | 30 secondes d'ailes faites de bras : on vole **comme avec des élytres**. Saut au sol pour décoller, saut en vol pour battre des ailes (monter et accélérer). Aucun dégât de chute |
 | Ojos Fleur | Fait briller les êtres vivants à 32 blocs | 10 s |
 
 Les techniques qui saisissent demandent de viser une cible.
@@ -237,6 +237,21 @@ recommencez.
   est plus rapide, insensible au poison, et la moitié des flèches passent entre ses os. On redevient normal après
   une vraie mort.
 - En sprintant, vous courez sur l'eau. Si vous vous arrêtez, vous coulez.
+
+## Bisu Bisu no Mi (le fruit de Cracker)
+
+`/fruit donner bisu`, ou à l'établi : pomme dorée au centre, 4 blés dans les coins, 4 cookies sur les côtés.
+
+| Technique | Effet |
+|---|---|
+| Soldat biscuit | Un grand soldat (épée bretzel et bouclier) qui vous suit et combat pour vous pendant 45 secondes |
+| Armée de biscuits | Cinq soldats d'un coup (6 au maximum) |
+| Armure de biscuit | 30 secondes d'armure : vous encaissez beaucoup moins et frappez plus fort, jusqu'à ce qu'elle se brise |
+| Roll Pretzel | Vous chargez avec une épée bretzel géante qui tourne |
+| Disques de biscuit | Trois biscuits durs lancés en éventail |
+| Biscuits à croquer | Six cookies dans l'inventaire |
+
+**Faiblesse :** le biscuit ramollit sous la pluie et se dissout dans l'eau.
 
 ## Granit marin
 

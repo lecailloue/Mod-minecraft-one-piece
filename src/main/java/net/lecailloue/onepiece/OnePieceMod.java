@@ -20,6 +20,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -91,6 +92,9 @@ public class OnePieceMod {
 
     public static final DeferredItem<Item> YOMI_FRUIT = ITEMS.register("yomi_yomi_fruit",
             () -> new DevilFruitItem(Fruit.YOMI, fruitProperties()));
+
+    public static final DeferredItem<Item> BISU_FRUIT = ITEMS.register("bisu_bisu_fruit",
+            () -> new DevilFruitItem(Fruit.BISU, fruitProperties()));
 
     /** Revenu d'entre les morts : le joueur est un squelette jusqu'a sa vraie mort. */
     public static final Supplier<AttachmentType<Boolean>> SKELETON = ATTACHMENTS.register("skeleton",
@@ -167,6 +171,14 @@ public class OnePieceMod {
             () -> EntityType.Builder.<YomiEntity>of(YomiEntity::new, MobCategory.MISC)
                     .sized(0.8F, 0.8F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("yomi"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<BisuEntity>> BISU = ENTITIES.register("bisu",
+            () -> EntityType.Builder.<BisuEntity>of(BisuEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("bisu"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<BiscuitSoldier>> SOLDIER = ENTITIES.register("biscuit_soldier",
+            () -> EntityType.Builder.<BiscuitSoldier>of(BiscuitSoldier::new, MobCategory.MISC)
+                    .sized(1.0F, 2.6F).clientTrackingRange(8).noSave().noSummon().build("biscuit_soldier"));
+
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.onepiecemod"))
             .icon(() -> new ItemStack(BARA_FRUIT.get()))
@@ -182,6 +194,7 @@ public class OnePieceMod {
                 out.accept(GURA_FRUIT.get());
                 out.accept(ITO_FRUIT.get());
                 out.accept(YOMI_FRUIT.get());
+                out.accept(BISU_FRUIT.get());
                 out.accept(KAIROSEKI_ITEM.get());
             })
             .build());
@@ -193,6 +206,7 @@ public class OnePieceMod {
         TABS.register(modBus);
         ATTACHMENTS.register(modBus);
         modBus.addListener(Net::register);
+        modBus.addListener((EntityAttributeCreationEvent e) -> e.put(SOLDIER.get(), BiscuitSoldier.createAttributes().build()));
         Powers.init();
         if (System.getProperty("onepiece.selftest") != null) SelfTest.init();
         if (FMLEnvironment.dist == Dist.CLIENT) net.lecailloue.onepiece.client.ClientSetup.init(modBus);

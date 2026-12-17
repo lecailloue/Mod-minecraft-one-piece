@@ -161,8 +161,8 @@ public final class ClientTest {
     /** Regarde de pres, par le cote, ce qui se passe devant le joueur. */
     private static void sideCamera(Minecraft mc, String scene) {
         mc.options.setCameraType(CameraType.FIRST_PERSON);
-        boolean far = scene.startsWith("97b"), cage = scene.startsWith("A5b"), soul = scene.startsWith("B5_"), close = scene.startsWith("B5d") || scene.startsWith("B5e");
-        double x = close ? 3.0 : soul ? 7 : cage ? 52 : far ? 17 : 3.3, y = cage ? 214 : far ? 204 : close ? 200.0 : soul ? 200.2 : 199.6, z = cage ? 2 : far ? 6 : 3;
+        boolean far = scene.startsWith("97b"), cage = scene.startsWith("A5b"), soul = scene.startsWith("B5_"), close = scene.startsWith("B5d") || scene.startsWith("B5e"), big = scene.startsWith("D3");
+        double x = big ? 4.6 : close ? 3.0 : soul ? 7 : cage ? 52 : far ? 17 : 3.3, y = cage ? 214 : far ? 204 : big ? 199.9 : close ? 200.0 : soul ? 200.2 : 199.6, z = cage ? 2 : far ? 6 : 3;
         float pitch = cage ? 16 : far ? 20 : 0;
         var eye = new net.minecraft.world.entity.decoration.ArmorStand(mc.level, x, y, z);
         eye.moveTo(x, y, z, 90, pitch);
@@ -524,6 +524,35 @@ public final class ClientTest {
                 p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 10, () -> Moves.use(p, Move.SOUL)));
             }));
         });
+        // les ailes de Robin : en vol, vues de derriere puis de cote
+        for (String[] view : new String[][]{{"C1_ailes_vol", "0"}, {"C2_ailes_vol_de_cote", "65"}}) {
+            SCENES.add(new Scene(view[0], 34, CameraType.THIRD_PERSON_BACK, Float.parseFloat(view[1]), p -> {
+                clearSky(p);
+                Powers.endSoul(p);
+                Powers.setFruit(p, Fruit.HANA);
+                p.teleportTo(p.serverLevel(), 0.5, 232, 0.5, 0, 8);
+                p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, Move.WING)));
+            }));
+        }
+        // Cracker : ses soldats, son armure, son epee
+        cracker("D1_soldat", 30, Move.SOLDIER, 25, 0.5, 11.5);
+        cracker("D2_armee", 30, Move.ARMY, 0, 0.5, 14.5);
+        soldierView("D3_soldat_gros_plan_cote");
+        cracker("D4_armure", 20, Move.ARMOR, 0);
+        scene("D4b_armure_face", 25, CameraType.THIRD_PERSON_FRONT, p -> {
+            clearSky(p);
+            clearSoldiers(p);
+            Powers.setFruit(p, Fruit.BISU);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 5);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, Move.ARMOR)));
+        });
+        scene("D4c_armure_main", 25, CameraType.FIRST_PERSON, p -> {
+            clearSky(p);
+            Powers.setFruit(p, Fruit.BISU);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, Move.ARMOR)));
+        });
+        cracker("D5_pretzel", 6, Move.PRETZEL, 40, 0.5, 6.5);
+        cracker("D6_disques", 6, Move.DISCS, 30, 0.5, 14.5);
         // l'ame de pres, de face puis de trois quarts
         for (String[] view : new String[][]{{"B5d_ame_gros_plan_cote", "-90"}, {"B5e_ame_trois_quarts_cote", "-50"}}) {
             scene(view[0], 40, CameraType.FIRST_PERSON, p -> {
@@ -552,6 +581,40 @@ public final class ClientTest {
             p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, pitch);
             p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, move)));
         }));
+    }
+
+    private static void clearSoldiers(ServerPlayer player) {
+        Powers.dismissSoldiers(player);
+        for (var mob : player.serverLevel().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(64))) mob.discard();
+    }
+
+    private static void cracker(String name, int ticks, Move move, float turn, double... targets) {
+        SCENES.add(new Scene(name, ticks, CameraType.THIRD_PERSON_BACK, turn, p -> {
+            clearSky(p);
+            clearSoldiers(p);
+            Powers.setFruit(p, Fruit.BISU);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 6);
+            for (int i = 0; i < targets.length; i += 2) mob(p, targets[i], targets[i + 1]);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, move)));
+        }));
+    }
+
+    /** Un soldat seul, vu de cote et de pres. */
+    private static void soldierView(String name) {
+        scene(name, 30, CameraType.FIRST_PERSON, p -> {
+            clearSky(p);
+            clearSoldiers(p);
+            Powers.setFruit(p, Fruit.BISU);
+            p.teleportTo(p.serverLevel(), -3.5, 200, 3, 0, 0);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
+                Moves.use(p, Move.SOLDIER);
+                for (var soldier : Powers.session(p).soldiers) {
+                    soldier.setNoAi(true);
+                    soldier.moveTo(0.5, 200, 3, -65, 0);
+                    soldier.yBodyRot = soldier.yHeadRot = -65;
+                }
+            }));
+        });
     }
 
     private static void bones(String name, int ticks, CameraType camera) {

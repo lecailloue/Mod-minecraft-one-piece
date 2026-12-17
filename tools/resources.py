@@ -268,6 +268,27 @@ def soul_skull_texture():
     save(img, "entity/soul_skull")
 
 
+def biscuit_textures():
+    """La pate cuite des soldats, et le fruit."""
+    rng = random.Random(31)
+    img = Image.new("RGBA", (64, 64))
+    noise = periodic_noise(64, (7, 7), rng)
+    fine = periodic_noise(64, (23, 23), rng)
+    for y in range(64):
+        for x in range(64):
+            k = 0.65 * noise[y][x] + 0.35 * fine[y][x]
+            color = tuple(int(a + (b - a) * min(1, max(0, (k - 0.3) / 0.4)))
+                          for a, b in zip((182, 112, 48), (240, 186, 102)))
+            grain = rng.randint(-9, 9)
+            img.putpixel((x, y), tuple(min(255, max(0, c + grain)) for c in color) + (255,))
+    for _ in range(36):
+        img.putpixel((rng.randrange(64), rng.randrange(64)), (252, 232, 190, 255))
+    save(img, "entity/biscuit")
+    round_fruit("bisu_bisu_fruit", (110, 64, 24), (212, 144, 66), (250, 214, 140), 0,
+                [(5, 7, (110, 64, 24)), (10, 7, (110, 64, 24)), (8, 9, (110, 64, 24)), (5, 11, (110, 64, 24)),
+                 (10, 11, (110, 64, 24))])
+
+
 def periodic_noise(size, cells, rng):
     """Bruit lisse qui se repete sans couture : liste de lignes de valeurs entre 0 et 1."""
     grid = [[rng.random() for _ in range(cells[0])] for _ in range(cells[1])]
@@ -552,6 +573,18 @@ LANG = {
     "onepiecemod.move.soul": ("Sortie de l'âme (relancer pour rentrer)", "Leave your body (use again to return)"),
     "onepiecemod.revived": ("Yohohoho ! Vous revenez d'entre les morts.", "Yohohoho! You return from the dead."),
     "onepiecemod.soul_time": ("Âme dehors : encore %s s", "Soul outside: %s s left"),
+    "item.onepiecemod.bisu_bisu_fruit": ("Bisu Bisu no Mi", "Bisu Bisu no Mi"),
+    "entity.onepiecemod.bisu": ("Biscuit", "Biscuit"),
+    "entity.onepiecemod.biscuit_soldier": ("Soldat biscuit", "Biscuit soldier"),
+    "onepiecemod.fruit.tooltip.bisu": ("Fruit de Cracker (Paramecia)", "Cracker's fruit (Paramecia)"),
+    "onepiecemod.fruit.eaten.bisu": ("Vous avez mangé le Bisu Bisu no Mi ! Vous ne savez plus nager.", "You ate the Bisu Bisu no Mi! You can no longer swim."),
+    "onepiecemod.menu.title.bisu": ("Techniques du Bisu Bisu no Mi", "Bisu Bisu no Mi techniques"),
+    "onepiecemod.move.soldier": ("Soldat biscuit", "Biscuit soldier"),
+    "onepiecemod.move.army": ("Armée de biscuits", "Biscuit army"),
+    "onepiecemod.move.armor": ("Armure de biscuit", "Biscuit armour"),
+    "onepiecemod.move.pretzel": ("Roll Pretzel (épée bretzel)", "Roll Pretzel"),
+    "onepiecemod.move.discs": ("Disques de biscuit", "Cracker discs"),
+    "onepiecemod.move.snack": ("Biscuits à croquer", "Snack biscuits"),
     "onepiecemod.fruit.already": ("Vous avez déjà un fruit du démon.", "You already have a Devil Fruit."),
     "onepiecemod.fruit.given": ("Pouvoir donné.", "Power granted."),
     "onepiecemod.fruit.removed": ("Pouvoir retiré.", "Power removed."),
@@ -595,6 +628,7 @@ def main():
     ito_textures()
     yomi_textures()
     soul_skull_texture()
+    biscuit_textures()
     meteor_textures()
     plain_texture()
     blade_arm_textures()
@@ -685,6 +719,13 @@ def main():
         "pattern": ["BLB", "LGL", "BLB"],
         "key": {"B": {"item": "minecraft:bone"}, "L": {"item": "minecraft:lime_dye"}, "G": {"item": "minecraft:golden_apple"}},
         "result": {"id": f"{NS}:yomi_yomi_fruit", "count": 1}})
+    write(ASSETS / "models/item/bisu_bisu_fruit.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/bisu_bisu_fruit"}})
+    write(DATA / NS / "recipe/bisu_bisu_fruit.json", {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "pattern": ["WCW", "CGC", "WCW"],
+        "key": {"W": {"item": "minecraft:wheat"}, "C": {"item": "minecraft:cookie"}, "G": {"item": "minecraft:golden_apple"}},
+        "result": {"id": f"{NS}:bisu_bisu_fruit", "count": 1}})
     write(ASSETS / "models/block/kairoseki_block.json",
           {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/kairoseki_block"}})
     write(ASSETS / "models/item/kairoseki_block.json", {"parent": f"{NS}:block/kairoseki_block"})

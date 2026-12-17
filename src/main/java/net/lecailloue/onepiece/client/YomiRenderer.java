@@ -116,7 +116,7 @@ public class YomiRenderer extends EntityRenderer<YomiEntity> {
                 Vector3f off = new Vector3f(side).mul((chance(i) - 0.5F) * 1.1F).add(0, (chance(i + 8) - 0.5F) * 0.8F, 0);
                 Vector3f from = new Vector3f(off).add(new Vector3f(forward).mul(chance(i + 3) * 1.5F));
                 Vector3f to = new Vector3f(forward).mul(reach * (0.75F + 0.25F * chance(i + 5))).add(off);
-                Shapes.stroke(glow, pose.last(), from, to, (i == 0 ? 0.34F : 0.1F) * fade, i == 0 ? 0xE0E4FBFF : 0xC078D2FF);
+                Shapes.stroke(glow, pose.last(), from, to, (i == 0 ? 0.18F : 0.08F) * fade, i == 0 ? 0xE0E4FBFF : 0xC078D2FF);
             }
         }
         float cut = age - YomiEntity.SLASH_DELAY;
