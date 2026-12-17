@@ -186,6 +186,11 @@ public final class MeteorModel {
         }
     }
 
+    /** Un gros rocher froid, pour le rocher volant. */
+    static void stone(PoseStack pose, MultiBufferSource buffers, int light, float radius) {
+        emit(BOULDER, pose.last(), buffers.getBuffer(RenderType.entitySolid(ROCK)), light, radius, 1.2F);
+    }
+
     /** Un petit caillou, pour les debris arraches au sol. */
     static void pebble(PoseStack pose, MultiBufferSource buffers, int light, float radius) {
         emit(PEBBLE, pose.last(), buffers.getBuffer(RenderType.entitySolid(ROCK)), light, radius, 1.15F);

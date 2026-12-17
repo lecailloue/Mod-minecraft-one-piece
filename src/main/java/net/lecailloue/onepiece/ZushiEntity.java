@@ -4,6 +4,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -23,6 +26,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,12 +37,19 @@ public class ZushiEntity extends PowerEntity {
 
     public static final double CRUSH_RADIUS = 4.5;
     public static final double LIFT_RADIUS = 8;
-    public static final int METEOR_FALL = 30;
+    /** La chute est tres rapide : un peu plus d'une demi-seconde. */
+    public static final int METEOR_FALL = 12;
+    public static final int GIANT_FALL = 10;
     public static final int ROCK_DURATION = 300;
     /** Meteorite chargee : limite de blocs, un bloc tous les 2 ticks, lancement force apres 15 s. */
     public static final int MAX_BLOCKS = 64;
     private static final int ABSORB_EVERY = 2;
     private static final int MAX_HOLD = 300;
+
+    /** Le depart et le point d'atterrissage, connus du client pour le repere au sol et la chute. */
+    private static final EntityDataAccessor<Vector3f> START = SynchedEntityData.defineId(ZushiEntity.class, EntityDataSerializers.VECTOR3);
+    private static final EntityDataAccessor<Vector3f> TARGET = SynchedEntityData.defineId(ZushiEntity.class, EntityDataSerializers.VECTOR3);
+    private int clientFall;
 
     private final List<LivingEntity> lifted = new ArrayList<>();
     private Vec3 goal = Vec3.ZERO;
@@ -53,6 +64,43 @@ public class ZushiEntity extends PowerEntity {
     public ZushiEntity(EntityType<? extends ZushiEntity> type, Level level) { super(type, level); }
 
     public Kind kind() { return Kind.values()[kindId()]; }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(START, new Vector3f()).define(TARGET, new Vector3f());
+    }
+
+    private void path(Vec3 start, Vec3 end) {
+        entityData.set(START, start.toVector3f());
+        entityData.set(TARGET, end.toVector3f());
+    }
+
+    public Vec3 start() { return new Vec3(entityData.get(START)); }
+
+    public Vec3 target() { return new Vec3(entityData.get(TARGET)); }
+
+    public boolean falling() { return kind() == Kind.METEOR || kind() == Kind.GIANT && aux() == 1; }
+
+    /** Avancement de la chute, vu du client (0 a 1). */
+    public float fallProgress(float partialTick) {
+        int ticks = kind() == Kind.METEOR ? METEOR_FALL : GIANT_FALL;
+        return Mth.clamp((clientFall + partialTick) / ticks, 0, 1);
+    }
+
+    /** La trajectoire : elle accelere jusqu'a s'ecraser. */
+    public static Vec3 fallPoint(Vec3 start, Vec3 end, double progress) {
+        return start.lerp(end, Math.pow(progress, 1.7));
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide && falling()) clientFall++;
+    }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) { return distance < 160 * 160; }
 
     /** L'endroit vise : la cible sous le viseur, sinon le sol regarde. */
     private static Vec3 aimPoint(Player owner) {
@@ -79,12 +127,15 @@ public class ZushiEntity extends PowerEntity {
             case TIGER -> owner.position().add(flat).add(0, 1, 0);
             case METEOR -> {
                 gravity.goal = aimPoint(owner);
-                // il arrive de haut, par-dessus l'epaule
-                yield gravity.goal.subtract(flat.scale(8)).add(0, 26, 0);
+                // il arrive de tres haut, par-dessus l'epaule
+                Vec3 sky = gravity.goal.subtract(flat.scale(14)).add(0, 48, 0);
+                gravity.path(sky, gravity.goal);
+                yield sky;
             }
             default -> owner.position();
         };
         gravity.init(owner, kind.ordinal(), pos, flat);
+        if (kind == Kind.GIANT) gravity.path(pos, aimPoint(owner));
         owner.level().addFreshEntity(gravity);
         if (kind == Kind.GIANT) Powers.session(owner).meteor = gravity;
         switch (kind) {
@@ -142,9 +193,6 @@ public class ZushiEntity extends PowerEntity {
             enemy.hurtMarked = true;
             if (age % 10 == 0) strike(enemy, 4, 0);
         }
-        if (age % 4 == 0 && level() instanceof ServerLevel server) {
-            server.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 0.1, getZ(), 6, 2.5, 0, 2.5, 0.01);
-        }
         if (age >= 60) discard();
     }
 
@@ -185,7 +233,7 @@ public class ZushiEntity extends PowerEntity {
     /** Un meteore arrache au ciel : il blesse et creuse un petit cratere. */
     private void meteor() {
         if (age <= METEOR_FALL) {
-            Vec3 next = origin.lerp(goal, (double) age / METEOR_FALL);
+            Vec3 next = fallPoint(origin, goal, (double) age / METEOR_FALL);
             setPos(next.x, next.y, next.z);
             if (level() instanceof ServerLevel server) {
                 server.sendParticles(ParticleTypes.FLAME, next.x, next.y + 1, next.z, 8, 0.8, 0.8, 0.8, 0.02);
@@ -209,9 +257,9 @@ public class ZushiEntity extends PowerEntity {
 
     // ------------------------------------------------------------ meteorite chargee
 
-    /** Devant et au-dessus du lanceur, la ou il peut la voir grossir. */
+    /** Haut dans le ciel devant le lanceur : il leve les yeux pour la voir grossir. */
     private static Vec3 holdPosition(Player owner) {
-        return owner.position().add(Vec3.directionFromRotation(0, owner.getYRot()).scale(9)).add(0, 4, 0);
+        return owner.position().add(Vec3.directionFromRotation(0, owner.getYRot()).scale(18)).add(0, 30, 0);
     }
 
     private void giant() {
@@ -222,6 +270,7 @@ public class ZushiEntity extends PowerEntity {
         if (aux() == 0) {
             Vec3 hold = holdPosition(owner);
             setPos(hold.x, hold.y, hold.z);
+            path(hold, aimPoint(owner));
             if (age % ABSORB_EVERY == 0 && value() < MAX_BLOCKS && absorb()) setValue(value() + 1);
             if (age % 10 == 0) sound(SoundEvents.STONE_PLACE, 1.5F, 0.5F);
             if (age >= MAX_HOLD) launch();
@@ -230,14 +279,14 @@ public class ZushiEntity extends PowerEntity {
             return;
         }
         fall++;
-        Vec3 next = origin.lerp(goal, (double) fall / METEOR_FALL);
+        Vec3 next = fallPoint(origin, goal, (double) fall / GIANT_FALL);
         setPos(next.x, next.y, next.z);
         if (level() instanceof ServerLevel server) {
             double half = size(value()) / 2;
             server.sendParticles(ParticleTypes.FLAME, next.x, next.y + half, next.z, 12, half, half, half, 0.02);
             server.sendParticles(ParticleTypes.LARGE_SMOKE, next.x, next.y + half * 1.5, next.z, 6, half, half, half, 0.01);
         }
-        if (fall >= METEOR_FALL) impact();
+        if (fall >= GIANT_FALL) impact();
     }
 
     /** La touche est relachee : la meteorite part vers l'endroit vise. */
@@ -245,6 +294,7 @@ public class ZushiEntity extends PowerEntity {
         if (kind() != Kind.GIANT || aux() != 0 || isRemoved()) return;
         goal = aimPoint(owner);
         origin = position();
+        path(origin, goal);
         setAux(1);
         tickCount = 0;
         sound(SoundEvents.LIGHTNING_BOLT_THUNDER, 1.5F, 0.5F);

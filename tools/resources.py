@@ -283,6 +283,11 @@ def meteor_textures():
     save(flame, "entity/meteor_flame")
 
 
+def plain_texture():
+    """Texture unie des formes 3D dont la couleur vient du code."""
+    save(Image.new("RGBA", (4, 4), (255, 255, 255, 255)), "entity/plain")
+
+
 def kairoseki_texture():
     rng = random.Random(7)
     img = Image.new("RGBA", (16, 16))
@@ -442,6 +447,7 @@ def main():
     zushi_textures()
     soru_textures()
     meteor_textures()
+    plain_texture()
     for index, name in enumerate(("fr_fr", "en_us")):
         write(ASSETS / f"lang/{name}.json", {key: value[index] for key, value in LANG.items()})
     write(ASSETS / "models/item/bara_bara_fruit.json",

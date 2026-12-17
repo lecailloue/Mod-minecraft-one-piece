@@ -84,7 +84,7 @@ public final class SelfTest {
     }
 
     private static void reset() {
-        for (var entity : level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new AABB(-32, 190, -32, 32, 230, 32))) entity.discard();
+        for (var entity : level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new AABB(-32, 190, -32, 32, 290, 32))) entity.discard();
         a = null;
         b = null;
         // le sol est refait : les meteorites le creusent
