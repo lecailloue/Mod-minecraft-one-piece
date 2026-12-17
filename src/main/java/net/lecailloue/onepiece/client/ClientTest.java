@@ -253,6 +253,8 @@ public final class ClientTest {
         scene("10_mochi_fruit", 30, CameraType.FIRST_PERSON, p -> p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.MOCHI_FRUIT.get())));
         mochi("11_tsuki", 8, Move.TSUKI, 0.5, 14.5);
         mochi("12_yaki", 8, Move.YAKI, 0.5, 14.5);
+        mochi("18_tsuki_debut", 4, Move.TSUKI, 0.5, 14.5);
+        mochi("19_yaki_debut", 4, Move.YAKI, 0.5, 14.5);
         mochi("13_kaku", 14, Move.KAKU, 0.5, 11.5);
         mochi("14_yanagi", 9, Move.YANAGI, 0.5, 9.5);
         mochi("15_nagare", 11, Move.NAGARE, 0.5, 11.5, 2.5, 11.5);

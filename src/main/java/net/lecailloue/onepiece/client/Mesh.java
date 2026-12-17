@@ -66,6 +66,15 @@ public final class Mesh {
 
     /** Un tube qui suit un chemin, avec son rayon en chaque point. Les bouts sont fermes. */
     static Mesh tube(Vector3f[] path, float[] radius, int sides, boolean facets) {
+        return tube(path, radius, sides, facets, 0, 0);
+    }
+
+    /** Un tube de pate coulante : sa surface ondule, et bouge quand "phase" avance. */
+    static Mesh goo(Vector3f[] path, float[] radius, int sides, float wobble, float phase) {
+        return tube(path, radius, sides, false, wobble, phase);
+    }
+
+    private static Mesh tube(Vector3f[] path, float[] radius, int sides, boolean facets, float wobble, float phase) {
         int points = path.length;
         Vector3f[][] rings = new Vector3f[points + 2][sides];
         Vector3f side = null;
@@ -82,13 +91,15 @@ public final class Mesh {
             if (side.lengthSquared() < 1.0E-8F) side = Math.abs(tangent.x) < 0.9F ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0);
             side.normalize();
             Vector3f other = new Vector3f(tangent).cross(side);
+            if (i > 0) length += path[i].distance(path[i - 1]);
             for (int k = 0; k < sides; k++) {
                 float a = k * Mth.TWO_PI / sides;
+                float r = radius[i] * (1 + wobble * (0.6F * Mth.sin(2 * a + length * 6 + phase)
+                        + 0.4F * Mth.sin(3 * a - length * 11 - phase * 1.4F)));
                 rings[i + 1][k] = new Vector3f(path[i])
-                        .add(new Vector3f(side).mul(Mth.cos(a) * radius[i]))
-                        .add(new Vector3f(other).mul(Mth.sin(a) * radius[i]));
+                        .add(new Vector3f(side).mul(Mth.cos(a) * r))
+                        .add(new Vector3f(other).mul(Mth.sin(a) * r));
             }
-            if (i > 0) length += path[i].distance(path[i - 1]);
         }
         for (int k = 0; k < sides; k++) {
             rings[0][k] = new Vector3f(path[0]);
@@ -158,6 +169,23 @@ public final class Mesh {
             }
         }
         return loft(rings, facets, 2, 1);
+    }
+
+    /** Une masse molle et bosselee, qui remue quand "phase" avance. */
+    static Mesh lump(float rx, float ry, float rz, float amount, float phase) {
+        int detail = 12, around = 22;
+        Vector3f[][] rings = new Vector3f[detail + 1][around];
+        for (int i = 0; i <= detail; i++) {
+            float lat = -Mth.HALF_PI + Mth.PI * i / detail;
+            for (int k = 0; k < around; k++) {
+                float lon = -k * Mth.TWO_PI / around;
+                float r = 1 + amount * Mth.cos(lat) * (0.6F * Mth.sin(3 * lon + 2 * lat + phase)
+                        + 0.5F * Mth.sin(5 * lon - 4 * lat - phase * 1.4F));
+                rings[i][k] = new Vector3f(Mth.cos(lat) * Mth.cos(lon) * rx * r, Mth.sin(lat) * ry * r,
+                        Mth.cos(lat) * Mth.sin(lon) * rz * r);
+            }
+        }
+        return loft(rings, false, 2, 1);
     }
 
     /**
