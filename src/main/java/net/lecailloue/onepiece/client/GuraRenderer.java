@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.lecailloue.onepiece.GuraEntity;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -33,11 +34,37 @@ public class GuraRenderer extends EntityRenderer<GuraEntity> {
 
     private static Vector3f v(double x, double y, double z) { return new Vector3f((float) x, (float) y, (float) z); }
 
-    /** Un trait de fissure : un bord bleu et un coeur blanc. */
-    private static void line(MultiBufferSource buffers, PoseStack pose, Vector3f from, Vector3f to, float width, float alpha) {
+    private static final Vector3f FRONT = new Vector3f(0, 0, 1), UP = new Vector3f(0, 1, 0);
+
+    /**
+     * Une felure continue qui s'affine vers le bout : un bord bleu puis un coeur blanc.
+     *
+     * @param normal la direction perpendiculaire a la surface fendue
+     */
+    private static void crack(MultiBufferSource buffers, PoseStack pose, Vector3f[] path, float from, float to,
+                              Vector3f normal, float alpha) {
         VertexConsumer glow = Shapes.glow(buffers);
-        Shapes.stroke(glow, pose.last(), from, to, width * 3, colour(EDGE, alpha * 0.6F));
-        Shapes.stroke(glow, pose.last(), from, to, width, colour(CORE, alpha));
+        ribbon(glow, pose.last(), path, from * 2.6F, to * 2.6F, normal, colour(EDGE, alpha * 0.55F));
+        ribbon(glow, pose.last(), path, from, to, normal, colour(CORE, alpha));
+    }
+
+    private static void ribbon(VertexConsumer glow, PoseStack.Pose pose, Vector3f[] path, float from, float to,
+                               Vector3f normal, int argb) {
+        int last = path.length - 1;
+        Vector3f[] side = new Vector3f[path.length];
+        for (int i = 0; i <= last; i++) {
+            Vector3f along = new Vector3f(path[Math.min(last, i + 1)]).sub(path[Math.max(0, i - 1)]);
+            side[i] = along.cross(normal);
+            if (side[i].lengthSquared() < 1.0E-8F) side[i].set(1, 0, 0);
+            side[i].normalize((Mth.lerp(i / (float) last, from, to)) / 2);
+        }
+        for (int i = 0; i < last; i++) {
+            Vector3f[] corners = {new Vector3f(path[i]).add(side[i]), new Vector3f(path[i]).sub(side[i]),
+                    new Vector3f(path[i + 1]).sub(side[i + 1]), new Vector3f(path[i + 1]).add(side[i + 1])};
+            for (Vector3f c : corners) {
+                Shapes.vertex(glow, pose, c.x, c.y, c.z, argb, 0.5F, 0.5F, LightTexture.FULL_BRIGHT, 0, 1, 0);
+            }
+        }
     }
 
     /**
@@ -45,31 +72,33 @@ public class GuraRenderer extends EntityRenderer<GuraEntity> {
      * reliees entre elles.
      */
     private static void cracks(MultiBufferSource buffers, PoseStack pose, float radius, float growth, float alpha, int seed) {
-        int rays = 9, steps = 4;
+        int rays = 10, steps = 5;
         Vector3f[] ring = new Vector3f[rays];
         Vector3f[] first = new Vector3f[rays];
         for (int i = 0; i < rays; i++) {
             float angle = (i + chance(seed + i) * 0.6F) * Mth.TWO_PI / rays;
-            float length = radius * (0.65F + 0.5F * chance(seed + i * 7)) * growth;
-            Vector3f previous = v(0, 0, 0);
+            float length = radius * (0.65F + 0.55F * chance(seed + i * 7)) * growth;
+            Vector3f[] ray = new Vector3f[steps + 1];
+            ray[0] = v(0, 0, 0);
             for (int s = 1; s <= steps; s++) {
-                float bend = angle + (chance(seed + i * 13 + s) - 0.5F) * 0.7F;
+                float bend = angle + (chance(seed + i * 13 + s) - 0.5F) * 0.55F;
                 float r = length * s / steps;
-                Vector3f point = v(Mth.cos(bend) * r, Mth.sin(bend) * r, (chance(seed + i + s * 3) - 0.5F) * 0.12F);
-                line(buffers, pose, previous, point, radius * 0.035F * (1.3F - s * 0.22F), alpha);
-                if (s == 2) {
-                    ring[i] = point;
-                    float side = bend + (i % 2 == 0 ? 0.8F : -0.8F);
-                    line(buffers, pose, point, v(point.x + Mth.cos(side) * length * 0.3F,
-                            point.y + Mth.sin(side) * length * 0.3F, point.z), radius * 0.018F, alpha);
-                }
-                if (s == 1) first[i] = point;
-                previous = point;
+                ray[s] = v(Mth.cos(bend) * r, Mth.sin(bend) * r, (chance(seed + i + s * 3) - 0.5F) * 0.1F);
             }
+            crack(buffers, pose, ray, radius * 0.028F, radius * 0.002F, FRONT, alpha);
+            first[i] = ray[1];
+            ring[i] = ray[2];
+            // une branche secondaire
+            float side = angle + (i % 2 == 0 ? 0.7F : -0.7F);
+            Vector3f root = ray[3];
+            Vector3f tip = v(root.x + Mth.cos(side) * length * 0.28F, root.y + Mth.sin(side) * length * 0.28F, root.z);
+            crack(buffers, pose, new Vector3f[]{root, tip}, radius * 0.01F, radius * 0.002F, FRONT, alpha);
         }
         for (int i = 0; i < rays; i++) {
-            line(buffers, pose, ring[i], ring[(i + 1) % rays], radius * 0.014F, alpha * 0.85F);
-            if (i % 2 == 0) line(buffers, pose, first[i], first[(i + 1) % rays], radius * 0.014F, alpha * 0.85F);
+            crack(buffers, pose, new Vector3f[]{ring[i], ring[(i + 1) % rays]}, radius * 0.008F, radius * 0.008F, FRONT, alpha * 0.8F);
+            if (i % 2 == 0) {
+                crack(buffers, pose, new Vector3f[]{first[i], first[(i + 1) % rays]}, radius * 0.008F, radius * 0.008F, FRONT, alpha * 0.8F);
+            }
         }
     }
 
@@ -96,8 +125,8 @@ public class GuraRenderer extends EntityRenderer<GuraEntity> {
         pose.translate(0, 0, z);
         pose.mulPose(Axis.XP.rotationDegrees(90));
         VertexConsumer glow = Shapes.glow(buffers);
-        Shapes.ring(glow, pose.last(), radius, radius * 0.22F, 0, 0, colour(EDGE, alpha * 0.55F));
-        Shapes.ring(glow, pose.last(), radius, radius * 0.07F, 0, 0.01F, colour(CORE, alpha));
+        Shapes.ring(glow, pose.last(), radius, radius * 0.34F, 0, 0, colour(EDGE, alpha * 0.8F));
+        Shapes.ring(glow, pose.last(), radius, radius * 0.13F, 0, 0.01F, colour(CORE, alpha));
         pose.popPose();
     }
 
@@ -144,7 +173,7 @@ public class GuraRenderer extends EntityRenderer<GuraEntity> {
                 }
                 if (distance > 3 && distance <= GuraEntity.SHOCK_RANGE) {
                     pose.translate(0, 0, distance);
-                    cracks(buffers, pose, GuraEntity.shockRadius(distance) * 0.9F, 1, 0.9F, seed + 40);
+                    cracks(buffers, pose, GuraEntity.shockRadius(distance) * 0.7F, 1, 0.75F, seed + 40);
                 }
             }
             case FISSURE -> fissure(quake, pose, buffers, here, age);
@@ -178,17 +207,20 @@ public class GuraRenderer extends EntityRenderer<GuraEntity> {
         float fade = Mth.clamp((40 - age) / 14F, 0, 1);
         float front = Math.min(GuraEntity.FISSURE_LENGTH, GuraEntity.FISSURE_START + age * GuraEntity.FISSURE_SPEED);
         for (int b = 0; b < 3; b++) {
-            Vector3f previous = v(0, 0.15, 0);
-            for (float s = 1; s <= front; s += 1) {
+            int steps = Math.max(1, Mth.floor(front));
+            Vector3f[] path = new Vector3f[steps + 1];
+            path[0] = v(0, 0.15, 0);
+            for (int s = 1; s <= steps; s++) {
                 Vec3 p = GuraEntity.branch(quake.getId(), b, here, quake.getYRot(), s).subtract(here);
-                Vector3f point = v(p.x, 0.15, p.z);
-                line(buffers, pose, previous, point, 0.16F, fade);
-                // des eclats de lumiere jaillissent de la crevasse
-                if (age < 20 && (int) s % 3 == b) {
-                    float up = 1.2F + 2 * chance((int) s * 5 + b);
-                    line(buffers, pose, point, v(point.x + chance((int) s + b) - 0.5F, up, point.z), 0.07F, fade * (1 - age / 20));
-                }
-                previous = point;
+                path[s] = v(p.x, 0.15, p.z);
+            }
+            crack(buffers, pose, path, 0.3F, 0.04F, UP, fade);
+            // des eclats de lumiere jaillissent de la crevasse
+            for (int s = 1; s <= steps && age < 20; s++) {
+                if (s % 3 != b) continue;
+                float up = 1.2F + 2 * chance(s * 5 + b);
+                Vector3f tip = v(path[s].x + chance(s + b) - 0.5F, up, path[s].z);
+                crack(buffers, pose, new Vector3f[]{path[s], tip}, 0.1F, 0.01F, FRONT, fade * (1 - age / 20));
             }
         }
         if (age < 14) {
