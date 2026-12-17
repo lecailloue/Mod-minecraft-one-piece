@@ -121,7 +121,7 @@ Les techniques qui saisissent demandent de viser une cible.
 | Spider | Corps d'acier 5 s : 90 % de dégâts en moins, très lent | 12 s |
 
 **Passifs** : les épées, haches, houes, cisailles et flèches ne font rien ; à mains nues, les coups tranchent (+6 dégâts).
-Quand on frappe à mains nues, la main se change en lame.
+Quand on frappe à mains nues, les avant-bras et les mains se changent en lames d'acier.
 
 **Faiblesses** : coups contondants, eau et granit marin. Les lames ne coupent pas Baggy.
 

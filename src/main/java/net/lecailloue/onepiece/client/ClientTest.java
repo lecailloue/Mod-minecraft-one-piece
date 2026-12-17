@@ -305,6 +305,11 @@ public final class ClientTest {
             p.onUpdateAbilities();
             Moves.use(p, Move.ROCK);
         });
+        scene("91_main_lame_repos", 18, CameraType.FIRST_PERSON, p -> {
+            Powers.setFruit(p, Fruit.SUPA);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 2,
+                    () -> p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true)));
+        });
         scene("70_fruit_zushi", 30, CameraType.FIRST_PERSON, p -> p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.ZUSHI_FRUIT.get())));
         fruit("71_jigoku", 20, Fruit.ZUSHI, Move.JIGOKU, 35, 0.5, 9.5, 2.5, 10.5);
         fruit("72_moko", 7, Fruit.ZUSHI, Move.MOKO, 35, 0.5, 9.5);

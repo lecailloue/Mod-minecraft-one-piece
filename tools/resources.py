@@ -283,6 +283,31 @@ def meteor_textures():
     save(flame, "entity/meteor_flame")
 
 
+def blade_arm_textures():
+    """L'avant-bras d'acier de Mr. 1 : metal clair raye en biais ; sur le bras, bord ondule contre la peau."""
+    size = 64
+
+    def steel(x, y):
+        # des rayures bleues en biais, fines en haut et plus larges vers la main
+        if (x * 1.0 + y * 0.55) % 21.33 < 2 + 6.5 * y / size:
+            return (96, 116, 168, 255)
+        if (x * 1.0 + y * 0.55) % 21.33 > 18.5:
+            return (255, 255, 255, 255)
+        return (214, 226, 242, 255)
+
+    plain = Image.new("RGBA", (size, size))
+    arm = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    for x in range(size):
+        turn = 2 * math.pi * x / size
+        edge = 9 + 5.5 * math.sin(2 * turn) + 2.5 * math.sin(3 * turn + 1)
+        for y in range(size):
+            plain.putpixel((x, y), steel(x, y))
+            if y >= edge:
+                arm.putpixel((x, y), (52, 40, 62, 255) if y < edge + 2.6 else steel(x, y))
+    save(plain, "entity/blade_steel")
+    save(arm, "entity/blade_arm")
+
+
 def plain_texture():
     """Texture unie des formes 3D dont la couleur vient du code."""
     save(Image.new("RGBA", (4, 4), (255, 255, 255, 255)), "entity/plain")
@@ -448,6 +473,7 @@ def main():
     soru_textures()
     meteor_textures()
     plain_texture()
+    blade_arm_textures()
     for index, name in enumerate(("fr_fr", "en_us")):
         write(ASSETS / f"lang/{name}.json", {key: value[index] for key, value in LANG.items()})
     write(ASSETS / "models/item/bara_bara_fruit.json",
