@@ -323,10 +323,23 @@ public final class ClientTest {
         }));
     }
 
+    /** La meme ile, a hauteur d'homme. */
+    private static void groundView(net.lecailloue.onepiece.world.Islands.Island island) {
+        SCENES.add(new Scene("L_" + String.format("%02d", island.index()) + "_" + island.key() + "_sol", 260, CameraType.FIRST_PERSON, 0, p -> {
+            var pos = net.lecailloue.onepiece.world.Travel.go(p, island);
+            p.setGameMode(GameType.SPECTATOR);
+            p.teleportTo(p.serverLevel(), pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 135, 2);
+        }));
+    }
+
     private static void scenes() {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
         if (ONLY_ISLANDS) {
-            for (var island : net.lecailloue.onepiece.world.Islands.ALL) islandView(island);
+            for (var island : net.lecailloue.onepiece.world.Islands.ALL) {
+                if (island.forest().isEmpty() && !island.key().equals("bonbons")) continue;
+                islandView(island);
+                groundView(island);
+            }
             return;
         }
         slash("20_epee", net.minecraft.world.item.Items.IRON_SWORD, -1);

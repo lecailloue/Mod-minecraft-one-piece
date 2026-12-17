@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "onepiecemod:sombre_log"
+    }
+  ],
+  "result": {
+    "id": "minecraft:dark_oak_planks",
+    "count": 4
+  }
+}

@@ -356,18 +356,18 @@ Avec les commandes activées, `/ile 2.1` téléporte sur une île.
 |---|---|---|
 | 0 | Île de l'Aube | 0 / 0 |
 | 1.1 | Île des Cerisiers | -6500 / -6500 |
-| 1.2 | Île Sauvage | 0 / -6500 |
+| 1.2 | Île Elfique | 0 / -6500 |
 | 1.3 | Île aux Champignons | 6500 / -6500 |
 | 2.1 | Île des Sables | -6500 / -13000 |
 | 2.2 | Île des Neiges | 0 / -13000 |
 | 2.3 | Île d'Automne | 6500 / -13000 |
 | 3.1 | Île du Volcan | -6500 / -19500 |
 | 3.2 | Île de Cristal | 0 / -19500 |
-| 3.3 | Île des Brumes | 6500 / -19500 |
+| 3.3 | Île aux Cyprès | 6500 / -19500 |
 | 4 | Marineford | 0 / -26000 |
 | 5.1 | Île Bonbon | -3250 / -32500 |
 | 5.2 | Île des Lions | 3250 / -32500 |
-| 6.1 | Île des Ombres | -3250 / -39000 |
+| 6.1 | Forêt Sombre | -3250 / -39000 |
 | 6.2 | Île des Géants | 3250 / -39000 |
 | 7.1 | Île Corail | -3250 / -45500 |
 | 7.2 | Île Bambou | 3250 / -45500 |
@@ -377,6 +377,8 @@ Avec les commandes activées, `/ile 2.1` téléporte sur une île.
 | 9.3 | Île Préhistorique | 3250 / -58500 |
 | 9.4 | Île Arc-en-ciel | 9750 / -58500 |
 | 10 | Laugh Tale | 0 / -65000 |
+
+Les îles 1.2, 3.3 et 6.1 reprennent la forêt elfique, la forêt de cyprès et le Bois-Noir du mod Terre du Milieu (arbres et sous-bois).
 
 ## Granit marin
 

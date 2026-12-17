@@ -319,7 +319,7 @@
               "if_true": {
                 "type": "minecraft:biome",
                 "biome_is": [
-                  "onepiecemod:sauvage"
+                  "onepiecemod:elfique"
                 ]
               },
               "then_run": {
@@ -361,7 +361,7 @@
                                 "then_run": {
                                   "type": "minecraft:block",
                                   "result_state": {
-                                    "Name": "onepiecemod:sauvage_soil"
+                                    "Name": "onepiecemod:elfique_soil"
                                   }
                                 }
                               },
@@ -1089,7 +1089,7 @@
               "if_true": {
                 "type": "minecraft:biome",
                 "biome_is": [
-                  "onepiecemod:brumes"
+                  "onepiecemod:cypres"
                 ]
               },
               "then_run": {
@@ -1112,7 +1112,7 @@
                           "if_true": {
                             "type": "minecraft:y_above",
                             "anchor": {
-                              "absolute": 61
+                              "absolute": 66
                             },
                             "surface_depth_multiplier": 0,
                             "add_stone_depth": false
@@ -1131,7 +1131,7 @@
                                 "then_run": {
                                   "type": "minecraft:block",
                                   "result_state": {
-                                    "Name": "onepiecemod:brumes_soil"
+                                    "Name": "onepiecemod:cypres_soil"
                                   }
                                 }
                               },
@@ -1170,7 +1170,7 @@
                           "if_true": {
                             "type": "minecraft:y_above",
                             "anchor": {
-                              "absolute": 59
+                              "absolute": 64
                             },
                             "surface_depth_multiplier": 0,
                             "add_stone_depth": false
@@ -1529,7 +1529,7 @@
               "if_true": {
                 "type": "minecraft:biome",
                 "biome_is": [
-                  "onepiecemod:ombres"
+                  "onepiecemod:sombre"
                 ]
               },
               "then_run": {
@@ -1571,7 +1571,7 @@
                                 "then_run": {
                                   "type": "minecraft:block",
                                   "result_state": {
-                                    "Name": "onepiecemod:ombres_soil"
+                                    "Name": "onepiecemod:sombre_soil"
                                   }
                                 }
                               },

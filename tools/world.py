@@ -2,6 +2,7 @@
 """Le monde de Grand Line : la table des 23 iles, et tout ce qui en decoule
 (blocs, textures, biomes, plantes, dimension). Appele par resources.py."""
 
+import forests
 import json
 import math
 import random
@@ -37,7 +38,8 @@ def isle(id, key, fr, en, relief, soil, log, leaves, flower, trees, creatures, *
                 trees=trees, creatures=creatures, under="dirt", shore="sand", beach=66, sound="grass",
                 temp=0.8, rain=0.6, sky=0x78A7FF, fog=0xC0D8FF, water=0x3F9FE4, water_fog=0x0A3060,
                 grass=0x7CBD4F, foliage=0x5CA830, particle=None, plants=[], monsters=[], radius=400,
-                planks="oak_planks", names=None, flower_light=0, leaf_light=0, leaf_style="feuilles", colours=[])
+                planks="oak_planks", names=None, flower_light=0, leaf_light=0, leaf_style="feuilles", colours=[],
+                forest=None, copies={})
     base.update(extra)
     return base
 
@@ -56,13 +58,14 @@ ISLANDS = [
          particle="cherry_leaves", sky=0x8FB8FF, fog=0xF6D6E8, grass=0x8FCB6A, planks="cherry_planks",
          plants=["patch_grass_plain", "flower_meadow", "patch_sugar_cane"],
          names=("Herbe aux pétales", "Tronc de cerisier sacré", "Fleurs de cerisier", "Tulipe rose")),
-    isle("1.2", "sauvage", "Île Sauvage", "Wild Island", "canyons",
-         soil=((46, 128, 44), (84, 150, 36)), log=((104, 82, 40), (78, 62, 30), (168, 130, 72)),
-         leaves=((24, 110, 30), (44, 138, 34), (90, 170, 40)), flower=("etoile", (255, 140, 20), (240, 40, 40)),
-         trees=[("large", 3), ("geant", "rare:3"), ("fougere", 1)], creatures=[("parrot", 30, 2), ("pig", 8, 4), ("chicken", 14, 4), ("panda", 3, 2)],
-         temp=0.95, rain=0.9, grass=0x2FB52A, foliage=0x1FA016, water=0x2FB4A8, planks="jungle_planks",
-         plants=["patch_grass_jungle", "patch_large_fern", "melons", "vines", "bamboo_light", "patch_waterlily"],
-         names=("Mousse sauvage", "Tronc de géant sauvage", "Frondaison sauvage", "Fleur tigre")),
+    isle("1.2", "elfique", "Île Elfique", "Elven Island", "canyons",
+         soil=((132, 164, 76), (178, 158, 70)), log=((150, 116, 70), (120, 90, 56), (210, 180, 120)),
+         leaves=((214, 168, 46), (232, 190, 60), (248, 214, 90)), flower=("etoile", (255, 120, 30), (240, 60, 40)),
+         trees=[], forest="elfique", creatures=[("fox", 8, 2), ("rabbit", 8, 3), ("sheep", 6, 3), ("pig", 6, 3), ("chicken", 8, 3)],
+         temp=0.6, rain=0.7, sky=8828144, fog=15326644, water=4165584, water_fog=933212, grass=9285205, foliage=12623936,
+         particle="spore_blossom_air@0.0035", planks="birch_planks", plants=["patch_large_fern", "brown_mushroom_normal"],
+         copies={"log": "golden_log", "log_top": "golden_log_top", "leaves": "golden_leaves", "flower": "flame_rose"},
+         names=("Herbe elfique", "Tronc doré", "Feuillage doré", "Rose de flamme")),
     isle("1.3", "champignons", "Île aux Champignons", "Mushroom Island", "collines",
          soil=((128, 96, 150), (168, 132, 178)), log=((222, 212, 190), (196, 184, 160), (236, 228, 210)),
          leaves=((196, 40, 52), (220, 58, 60), (250, 236, 220)), flower=("champi", (100, 230, 220), (230, 255, 250)),
@@ -105,15 +108,14 @@ ISLANDS = [
          under="stone", sky=0x9AA0FF, fog=0xD8D0FF, water=0x66C8F0, grass=0x9FC8D8, particle="end_rod",
          flower_light=12, leaf_light=9, plants=["amethystes"],
          names=("Roche de cristal", "Cœur de cristal", "Cristal lumineux", "Éclat violet")),
-    isle("3.3", "brumes", "Île des Brumes", "Misty Island", "marais",
-         soil=((88, 108, 62), (106, 96, 58)), log=((90, 76, 50), (66, 56, 38), (140, 118, 80)),
-         leaves=((78, 112, 56), (104, 138, 66), (140, 160, 90)), flower=("bulbe", (170, 255, 120), (240, 255, 200)),
-         trees=[("saule", 1)], creatures=[("frog", 16, 4), ("pig", 6, 3), ("chicken", 6, 3)], beach=61,
-         temp=0.8, rain=0.95, sky=0x7C8C9C, fog=0x9CAC9C, water=0x5C7A5A, water_fog=0x202C20, grass=0x6A7039,
-         foliage=0x6A7039, particle="white_ash", planks="mangrove_planks", flower_light=8,
-         monsters=[("slime", 120, 4), ("witch", 20, 1)],
-         plants=["patch_waterlily", "brown_mushroom_normal", "patch_grass_normal", "patch_sugar_cane", "vines"],
-         names=("Tourbe des brumes", "Tronc de saule", "Branches de saule", "Lueur des marais")),
+    isle("3.3", "cypres", "Île aux Cyprès", "Cypress Island", "collines",
+         soil=((78, 140, 58), (104, 108, 58)), log=((104, 74, 56), (80, 56, 42), (170, 130, 90)),
+         leaves=((36, 92, 60), (50, 110, 70), (70, 130, 80)), flower=("tulipe", (220, 40, 40), (250, 120, 60)),
+         trees=[], forest="cypres", creatures=[("fox", 9, 2), ("rabbit", 6, 3), ("pig", 10, 3), ("frog", 6, 3), ("chicken", 6, 3)],
+         temp=0.55, rain=0.85, sky=8366296, fog=13031134, water=4160396, water_fog=1981254, grass=5147706, foliage=3104298,
+         particle="spore_blossom_air@0.002", planks="spruce_planks", plants=["patch_large_fern", "brown_mushroom_normal"],
+         copies={"log": "cypress_log", "log_top": "cypress_log_top", "leaves": "cypress_leaves", "flower": "forest_poppy"},
+         names=("Herbe des cyprès", "Tronc de cyprès", "Feuillage de cyprès", "Coquelicot des bois")),
     isle("4", "marineford", "Marineford", "Marineford", "marineford",
          soil=((196, 200, 208), (214, 216, 222)), log=((150, 140, 126), (122, 114, 102), (214, 200, 170)),
          leaves=((38, 96, 120), (58, 124, 140), (90, 156, 160)), flower=("tulipe", (60, 120, 230), (240, 248, 255)),
@@ -124,7 +126,8 @@ ISLANDS = [
     isle("5.1", "bonbons", "Île Bonbon", "Candy Island", "collines",
          soil=((250, 160, 196), (255, 196, 218)), log=((244, 238, 226), (230, 90, 110), (250, 240, 230)),
          leaves=((255, 120, 170), (255, 250, 250), (130, 220, 240)), flower=("bulbe", (255, 90, 120), (255, 240, 120)),
-         trees=[("sucette", 1)], creatures=[("pig", 14, 4), ("rabbit", 12, 3), ("chicken", 8, 4)], leaf_style="bonbon",
+         trees=[], colours=[("fraise", (240, 60, 110), "sucette"), ("menthe", (60, 210, 190), "sucette"),
+                             ("citron", (255, 210, 50), "sucette"), ("myrtille", (110, 100, 240), "sucette")], creatures=[("pig", 14, 4), ("rabbit", 12, 3), ("chicken", 8, 4)], leaf_style="bonbon",
          under="dirt", sky=0x9FD0FF, fog=0xFFE0F0, water=0x60D8F0, grass=0xF0A0D0, particle="happy_villager",
          planks="cherry_planks", plants=["patch_grass_plain", "citrouilles", "patch_sugar_cane", "melons"],
          names=("Glaçage à la fraise", "Sucre d'orge", "Bonbon géant", "Sucette fleurie")),
@@ -135,14 +138,14 @@ ISLANDS = [
          temp=2.0, rain=0.0, sky=0x78B0FF, fog=0xE8D8A8, grass=0xC8B046, foliage=0xAEA42A, planks="acacia_planks",
          plants=["patch_grass_savanna", "patch_tall_grass_2", "patch_dead_bush_2", "citrouilles"],
          names=("Herbe dorée", "Tronc parasol", "Ombrelle de la savane", "Crinière d'or")),
-    isle("6.1", "ombres", "Île des Ombres", "Shadow Island", "collines",
-         soil=((74, 70, 88), (90, 82, 100)), log=((70, 64, 66), (50, 46, 50), (120, 108, 104)),
-         leaves=((80, 200, 220), (130, 240, 240), (200, 255, 250)), flower=("bulbe", (90, 220, 255), (220, 250, 255)),
-         trees=[("mort", 1)], creatures=[("rabbit", 4, 2)], sky=0x3C3A58, fog=0x45405C, water=0x2A3A60,
-         water_fog=0x080818, grass=0x55506A, foliage=0x55506A, particle="white_ash", flower_light=10, leaf_light=14,
-         planks="dark_oak_planks", monsters=[("enderman", 30, 2), ("witch", 15, 1)],
-         plants=["patch_dead_bush_2", "brown_mushroom_normal", "red_mushroom_normal", "citrouilles"],
-         names=("Terre des ombres", "Tronc hanté", "Feu follet", "Lys fantôme")),
+    isle("6.1", "sombre", "Forêt Sombre", "Dark Forest", "collines",
+         soil=((58, 80, 40), (74, 60, 40)), log=((62, 44, 26), (44, 30, 18), (104, 76, 46)),
+         leaves=((40, 74, 30), (52, 88, 36), (66, 104, 44)), flower=("bulbe", (150, 90, 200), (210, 170, 240)),
+         trees=[], forest="sombre", creatures=[("rabbit", 4, 2)], temp=0.5, rain=0.8,
+         sky=4872816, fog=2765368, water=3033672, water_fog=528912, grass=4152370, foliage=3428394,
+         planks="dark_oak_planks", monsters=[("spider", 120, 2), ("witch", 15, 1)],
+         plants=["patch_large_fern", "brown_mushroom_normal", "red_mushroom_normal", "champignons_geants"],
+         names=("Terreau sombre", "Tronc du Bois-Noir", "Feuillage sombre", "Fleur du Bois-Noir")),
     isle("6.2", "geants", "Île des Géants", "Giant Island", "plaine",
          soil=((90, 150, 66), (120, 140, 60)), log=((130, 72, 48), (100, 52, 36), (190, 128, 84)),
          leaves=((38, 100, 46), (58, 128, 52), (94, 154, 60)), flower=("etoile", (250, 240, 120), (240, 140, 30)),
@@ -462,6 +465,10 @@ def tags():
     leaves += [f"{NS}:{i['key']}_leaves_{name}" for i in ISLANDS for name, _, _ in i["colours"]]
     flowers = [f"{NS}:{i['key']}_flower" for i in ISLANDS]
 
+    logs += forests.names("log")
+    leaves += forests.names("leaves")
+    flowers += forests.names("flower")
+
     def tag(kind, name, values):
         write(DATA / f"minecraft/tags/{kind}/{name}.json", {"values": values})
 
@@ -522,7 +529,7 @@ VANILLA_PLANTS = ["bamboo_light", "vines", "patch_large_fern", "patch_tall_grass
                   "patch_grass_normal", "patch_grass_jungle", "patch_grass_savanna", "flower_default", "flower_meadow",
                   "flower_flower_forest", "patch_dead_bush_2", "brown_mushroom_normal", "red_mushroom_normal",
                   "patch_sugar_cane", "patch_sugar_cane_desert", "patch_cactus_desert", "patch_waterlily"]
-OWN_PLANTS = ["citrouilles", "melons", "baies", "amethystes", "os"]
+OWN_PLANTS = ["citrouilles", "melons", "baies", "amethystes", "os", "champignons_geants"]
 CARVERS = {"air": ["minecraft:cave", "minecraft:cave_extra_underground", "minecraft:canyon"]}
 
 MONSTERS = [("spider", 100, 4), ("zombie", 95, 4), ("skeleton", 100, 4), ("creeper", 100, 4), ("enderman", 10, 2), ("witch", 5, 1)]
@@ -542,6 +549,9 @@ def particle(spec):
     if spec.startswith("dust:"):
         rgb = [float(v) for v in spec[5:].split(",")]
         return {"options": {"type": "minecraft:dust", "color": rgb, "scale": 1.0}, "probability": 0.004}
+    if "@" in spec:
+        name, chance = spec.split("@")
+        return {"options": {"type": f"minecraft:{name}"}, "probability": float(chance)}
     density = {"ash": 0.04, "white_ash": 0.03, "cherry_leaves": 0.006, "snowflake": 0.006, "spore_blossom_air": 0.012}
     return {"options": {"type": f"minecraft:{spec}"}, "probability": density.get(spec, 0.0025)}
 
@@ -571,6 +581,11 @@ def features():
     configured("os", {"type": f"{NS}:island_tree", "config": {
         "shape": "squelette", "log": tree_state("minecraft:bone_block", axis="y"), "leaves": tree_state("minecraft:bone_block", axis="y")}})
     placed("os", f"{NS}:os", count("rare:40"), IN_SQUARE, {"type": "minecraft:heightmap", "heightmap": "OCEAN_FLOOR"}, BIOME)
+    placed("champignons_geants", "minecraft:huge_brown_mushroom", count("rare:4"), IN_SQUARE,
+           {"type": "minecraft:heightmap", "heightmap": "OCEAN_FLOOR"}, BIOME)
+    for forest in ("elfique", "cypres", "sombre"):
+        configured(f"foret_{forest}", {"type": f"{NS}:foret_{forest}", "config": {}})
+        placed(f"foret_{forest}", f"{NS}:foret_{forest}")
     configured("lac_de_lave", {"type": f"{NS}:crater", "config": {}})
     placed("lac_de_lave", f"{NS}:lac_de_lave", BIOME)
 
@@ -598,7 +613,8 @@ def island_biome(island):
         trees.append(f"{NS}:{name}")
     patch(f"{key}_flowers", f"{NS}:{key}_flower", 1, tries=36, spread=7)
 
-    vegetal = trees + [f"{NS}:{key}_flowers"]
+    vegetal = [f"{NS}:foret_{island['forest']}"] if island["forest"] else []
+    vegetal += trees + [f"{NS}:{key}_flowers"]
     vegetal += [f"{NS}:{name}" for name in OWN_PLANTS if name in island["plants"]]
     vegetal += [f"minecraft:{name}" for name in VANILLA_PLANTS if name in island["plants"]]
     steps = [[], [f"{NS}:lac_de_lave"] if island["relief"] == "volcan" else [], ["minecraft:amethyst_geode"], [], [], [],
@@ -713,6 +729,7 @@ def table():
         "id": i["id"], "key": i["key"], "x": i["x"], "z": i["z"], "radius": i["radius"], "relief": i["relief"],
         "sound": i["sound"], "flowerLight": i["flower_light"], "leafLight": i["leaf_light"],
         "extraLeaves": [f"{i['key']}_leaves_{name}" for name, _, _ in i["colours"]],
+        "forest": i["forest"] or "",
         "color": "%06x" % (i["soil"][0][0] << 16 | i["soil"][0][1] << 8 | i["soil"][0][2])} for i in ISLANDS])
 
 
@@ -760,6 +777,7 @@ def lang():
             words[f"block.onepiecemod.{key}_{kind}"] = (fr, f"{island['en']} {en}")
         for name, _, _ in island["colours"]:
             words[f"block.onepiecemod.{key}_leaves_{name}"] = (f"Feuillage {name}", f"{island['en']} {name} leaves")
+    words.update(forests.lang())
     return words
 
 
@@ -771,9 +789,14 @@ def generate():
         log_textures(island, rng)
         leaf_textures(island, rng)
         flower_texture(island, rng)
+        for kind, source in island["copies"].items():
+            target = {"log": f"{island['key']}_log", "log_top": f"{island['key']}_log_top",
+                      "leaves": f"{island['key']}_leaves", "flower": f"{island['key']}_flower"}[kind]
+            forests.texture(source, target)
         block_files(island)
         colour_files(island, rng)
         island_biome(island)
+    forests.generate()
     ocean_biome()
     features()
     tags()

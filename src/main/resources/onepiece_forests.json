@@ -1,0 +1,138 @@
+[
+  {
+    "name": "autumn_orange_leaves",
+    "kind": "leaves"
+  },
+  {
+    "name": "autumn_red_leaves",
+    "kind": "leaves"
+  },
+  {
+    "name": "redwood_log",
+    "kind": "log"
+  },
+  {
+    "name": "redwood_leaves",
+    "kind": "leaves"
+  },
+  {
+    "name": "golden_leaf_litter",
+    "kind": "litter"
+  },
+  {
+    "name": "orange_leaf_litter",
+    "kind": "litter"
+  },
+  {
+    "name": "red_leaf_litter",
+    "kind": "litter"
+  },
+  {
+    "name": "deep_leaf_litter",
+    "kind": "litter"
+  },
+  {
+    "name": "brown_leaf_litter",
+    "kind": "litter"
+  },
+  {
+    "name": "needle_litter",
+    "kind": "litter"
+  },
+  {
+    "name": "twigs",
+    "kind": "litter"
+  },
+  {
+    "name": "pebbles",
+    "kind": "litter"
+  },
+  {
+    "name": "gold_bell",
+    "kind": "flower"
+  },
+  {
+    "name": "ember_bloom",
+    "kind": "flower"
+  },
+  {
+    "name": "scarlet_spike",
+    "kind": "flower"
+  },
+  {
+    "name": "pale_daisy",
+    "kind": "flower"
+  },
+  {
+    "name": "red_sprig",
+    "kind": "flower"
+  },
+  {
+    "name": "golden_lily",
+    "kind": "flower"
+  },
+  {
+    "name": "sunstar",
+    "kind": "flower"
+  },
+  {
+    "name": "moonbell",
+    "kind": "flower"
+  },
+  {
+    "name": "forest_gold",
+    "kind": "flower"
+  },
+  {
+    "name": "snow_bell",
+    "kind": "flower"
+  },
+  {
+    "name": "crimson_spire",
+    "kind": "flower"
+  },
+  {
+    "name": "gold_tuft",
+    "kind": "tuft"
+  },
+  {
+    "name": "red_tuft",
+    "kind": "tuft"
+  },
+  {
+    "name": "orange_tuft",
+    "kind": "tuft"
+  },
+  {
+    "name": "green_tuft",
+    "kind": "tuft"
+  },
+  {
+    "name": "pale_green_tuft",
+    "kind": "tuft"
+  },
+  {
+    "name": "gold_bush",
+    "kind": "tuft"
+  },
+  {
+    "name": "red_bush",
+    "kind": "tuft"
+  },
+  {
+    "name": "fern_bush",
+    "kind": "tuft"
+  },
+  {
+    "name": "blueberry_bush",
+    "kind": "tuft"
+  },
+  {
+    "name": "amber_mushroom",
+    "kind": "tuft"
+  },
+  {
+    "name": "pale_mushroom",
+    "kind": "tuft"
+  }
+]

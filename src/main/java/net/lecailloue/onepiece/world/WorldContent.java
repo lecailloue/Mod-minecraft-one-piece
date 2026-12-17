@@ -1,5 +1,6 @@
 package net.lecailloue.onepiece.world;
 
+import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.lecailloue.onepiece.OnePieceMod;
@@ -13,6 +14,8 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CarpetBlock;
+import net.minecraft.world.level.block.TallGrassBlock;
 import net.minecraft.world.level.block.FlowerBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -27,8 +30,12 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Supplier;
 
 /** Tout ce que Grand Line ajoute au jeu : sols, arbres, fleurs, livre et generateur. */
@@ -68,6 +75,10 @@ public final class WorldContent {
         FEATURES.register("island_tree", IslandTree::new);
         FEATURES.register("crater", CraterLava::new);
         for (Islands.Island island : Islands.ALL) register(island);
+        for (ForestDecor.Kind kind : ForestDecor.Kind.values()) {
+            FEATURES.register("foret_" + kind.name().toLowerCase(Locale.ROOT), () -> new ForestDecor(kind));
+        }
+        registerForestBlocks();
     }
 
     private static SoundType sound(String name) {
@@ -92,6 +103,30 @@ public final class WorldContent {
         BLOCKS.add(new IslandBlocks(soil, log, leaves, flower));
         for (DeferredBlock<Block> block : List.of(soil, log, leaves, flower)) {
             TAB_ITEMS.add(OnePieceMod.ITEMS.registerSimpleBlockItem(block));
+        }
+    }
+
+    /** Les troncs, feuillages, fleurs et tapis des forets reprises du mod Terre du Milieu. */
+    private static void registerForestBlocks() {
+        try (var in = WorldContent.class.getResourceAsStream("/onepiece_forests.json")) {
+            for (var entry : JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonArray()) {
+                String name = entry.getAsJsonObject().get("name").getAsString();
+                String kind = entry.getAsJsonObject().get("kind").getAsString();
+                DeferredBlock<Block> block = switch (kind) {
+                    case "leaves" -> leaves(name, 0);
+                    case "log" -> OnePieceMod.BLOCKS.register(name, () -> new RotatedPillarBlock(
+                            BlockBehaviour.Properties.ofFullCopy(Blocks.SPRUCE_LOG)));
+                    case "litter" -> OnePieceMod.BLOCKS.register(name, () -> new CarpetBlock(
+                            BlockBehaviour.Properties.ofFullCopy(Blocks.MOSS_CARPET).noOcclusion()));
+                    case "flower" -> OnePieceMod.BLOCKS.register(name, () -> new FlowerBlock(MobEffects.GLOWING, 5F,
+                            BlockBehaviour.Properties.ofFullCopy(Blocks.DANDELION)));
+                    default -> OnePieceMod.BLOCKS.register(name, () -> new TallGrassBlock(
+                            BlockBehaviour.Properties.ofFullCopy(Blocks.SHORT_GRASS)));
+                };
+                TAB_ITEMS.add(OnePieceMod.ITEMS.registerSimpleBlockItem(block));
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("onepiece_forests.json illisible", e);
         }
     }
 

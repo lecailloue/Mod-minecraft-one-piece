@@ -172,7 +172,10 @@
       "minecraft:spring_water"
     ],
     [
-      "onepiecemod:bonbons_tree_0",
+      "onepiecemod:bonbons_tree_fraise",
+      "onepiecemod:bonbons_tree_menthe",
+      "onepiecemod:bonbons_tree_citron",
+      "onepiecemod:bonbons_tree_myrtille",
       "onepiecemod:bonbons_flowers",
       "onepiecemod:citrouilles",
       "onepiecemod:melons",

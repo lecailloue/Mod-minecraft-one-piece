@@ -10,6 +10,7 @@
     "flowerLight": 0,
     "leafLight": 0,
     "extraLeaves": [],
+    "forest": "",
     "color": "70be48"
   },
   {
@@ -23,11 +24,12 @@
     "flowerLight": 0,
     "leafLight": 0,
     "extraLeaves": [],
+    "forest": "",
     "color": "84be64"
   },
   {
     "id": "1.2",
-    "key": "sauvage",
+    "key": "elfique",
     "x": 0,
     "z": -6500,
     "radius": 400,
@@ -36,7 +38,8 @@
     "flowerLight": 0,
     "leafLight": 0,
     "extraLeaves": [],
-    "color": "2e802c"
+    "forest": "elfique",
+    "color": "84a44c"
   },
   {
     "id": "1.3",
@@ -49,6 +52,7 @@
     "flowerLight": 10,
     "leafLight": 0,
     "extraLeaves": [],
+    "forest": "",
     "color": "806096"
   },
   {
@@ -62,6 +66,7 @@
     "flowerLight": 0,
     "leafLight": 0,
     "extraLeaves": [],
+    "forest": "",
     "color": "e6cc8c"
   },
   {
@@ -75,6 +80,7 @@
     "flowerLight": 7,
     "leafLight": 0,
     "extraLeaves": [],
+    "forest": "",
     "color": "f0f8ff"
   },
   {
@@ -88,6 +94,7 @@
     "flowerLight": 0,
     "leafLight": 0,
     "extraLeaves": [],
+    "forest": "",
     "color": "b08638"
   },
   {
@@ -101,6 +108,7 @@
     "flowerLight": 9,
     "leafLight": 7,
     "extraLeaves": [],
+    "forest": "",
     "color": "40383a"
   },
   {
@@ -114,20 +122,22 @@
     "flowerLight": 12,
     "leafLight": 9,
     "extraLeaves": [],
+    "forest": "",
     "color": "96aadc"
   },
   {
     "id": "3.3",
-    "key": "brumes",
+    "key": "cypres",
     "x": 6500,
     "z": -19500,
     "radius": 400,
-    "relief": "marais",
+    "relief": "collines",
     "sound": "grass",
-    "flowerLight": 8,
+    "flowerLight": 0,
     "leafLight": 0,
     "extraLeaves": [],
-    "color": "586c3e"
+    "forest": "cypres",
+    "color": "4e8c3a"
   },
   {
     "id": "4",
@@ -140,6 +150,7 @@
     "flowerLight": 0,
     "leafLight": 0,
     "extraLeaves": [],
+    "forest": "",
     "color": "c4c8d0"
   },
   {
@@ -152,7 +163,13 @@
     "sound": "grass",
     "flowerLight": 0,
     "leafLight": 0,
-    "extraLeaves": [],
+    "extraLeaves": [
+      "bonbons_leaves_fraise",
+      "bonbons_leaves_menthe",
+      "bonbons_leaves_citron",
+      "bonbons_leaves_myrtille"
+    ],
+    "forest": "",
     "color": "faa0c4"
   },
   {
@@ -166,20 +183,22 @@
     "flowerLight": 0,
     "leafLight": 0,
     "extraLeaves": [],
+    "forest": "",
     "color": "d0b250"
   },
   {
     "id": "6.1",
-    "key": "ombres",
+    "key": "sombre",
     "x": -3250,
     "z": -39000,
     "radius": 400,
     "relief": "collines",
     "sound": "grass",
-    "flowerLight": 10,
-    "leafLight": 14,
+    "flowerLight": 0,
+    "leafLight": 0,
     "extraLeaves": [],
-    "color": "4a4658"
+    "forest": "sombre",
+    "color": "3a5028"
   },
   {
     "id": "6.2",
@@ -192,6 +211,7 @@
     "flowerLight": 0,
     "leafLight": 0,
     "extraLeaves": [],
+    "forest": "",
     "color": "5a9642"
   },
   {
@@ -205,6 +225,7 @@
     "flowerLight": 0,
     "leafLight": 0,
     "extraLeaves": [],
+    "forest": "",
     "color": "f4e2be"
   },
   {
@@ -218,6 +239,7 @@
     "flowerLight": 0,
     "leafLight": 0,
     "extraLeaves": [],
+    "forest": "",
     "color": "8aaa50"
   },
   {
@@ -231,6 +253,7 @@
     "flowerLight": 0,
     "leafLight": 6,
     "extraLeaves": [],
+    "forest": "",
     "color": "ece8de"
   },
   {
@@ -244,6 +267,7 @@
     "flowerLight": 11,
     "leafLight": 13,
     "extraLeaves": [],
+    "forest": "",
     "color": "464c68"
   },
   {
@@ -257,6 +281,7 @@
     "flowerLight": 14,
     "leafLight": 13,
     "extraLeaves": [],
+    "forest": "",
     "color": "1e5a68"
   },
   {
@@ -270,6 +295,7 @@
     "flowerLight": 0,
     "leafLight": 0,
     "extraLeaves": [],
+    "forest": "",
     "color": "7c823c"
   },
   {
@@ -290,6 +316,7 @@
       "arc_en_ciel_leaves_bleu",
       "arc_en_ciel_leaves_violet"
     ],
+    "forest": "",
     "color": "78c896"
   },
   {
@@ -303,6 +330,7 @@
     "flowerLight": 0,
     "leafLight": 6,
     "extraLeaves": [],
+    "forest": "",
     "color": "40be82"
   }
 ]

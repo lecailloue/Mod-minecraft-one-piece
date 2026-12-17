@@ -2,18 +2,18 @@
   "values": [
     "onepiecemod:aube_log",
     "onepiecemod:cerisiers_log",
-    "onepiecemod:sauvage_log",
+    "onepiecemod:elfique_log",
     "onepiecemod:champignons_log",
     "onepiecemod:desert_log",
     "onepiecemod:neige_log",
     "onepiecemod:automne_log",
     "onepiecemod:volcan_log",
     "onepiecemod:cristal_log",
-    "onepiecemod:brumes_log",
+    "onepiecemod:cypres_log",
     "onepiecemod:marineford_log",
     "onepiecemod:bonbons_log",
     "onepiecemod:lions_log",
-    "onepiecemod:ombres_log",
+    "onepiecemod:sombre_log",
     "onepiecemod:geants_log",
     "onepiecemod:corail_log",
     "onepiecemod:bambous_log",
@@ -22,6 +22,7 @@
     "onepiecemod:lucioles_log",
     "onepiecemod:prehistoire_log",
     "onepiecemod:arc_en_ciel_log",
-    "onepiecemod:laugh_tale_log"
+    "onepiecemod:laugh_tale_log",
+    "onepiecemod:redwood_log"
   ]
 }

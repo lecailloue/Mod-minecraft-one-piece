@@ -62,6 +62,7 @@ public final class WorldTest {
         BlockPos arrival = Travel.arrival(level, island);
         WorldContent.IslandBlocks blocks = WorldContent.BLOCKS.get(island.index());
         int soils = 0, logs = 0, leaves = 0, flowers = 0;
+        java.util.Map<String, Integer> forest = new java.util.TreeMap<>();
         for (int cx = -2; cx <= 2; cx++) {
             for (int cz = -2; cz <= 2; cz++) {
                 LevelChunk chunk = level.getChunk((arrival.getX() >> 4) + cx, (arrival.getZ() >> 4) + cz);
@@ -71,6 +72,12 @@ public final class WorldTest {
                         for (int y = 58; y < 200; y++) {
                             Block block = chunk.getBlockState(pos.set(chunk.getPos().getMinBlockX() + x, y,
                                     chunk.getPos().getMinBlockZ() + z)).getBlock();
+                            if (!island.forest().isEmpty()) {
+                                var name = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
+                                if (name.getNamespace().equals(OnePieceMod.MODID) || block == net.minecraft.world.level.block.Blocks.COBWEB) {
+                                    forest.merge(name.getPath(), 1, Integer::sum);
+                                }
+                            }
                             if (block == blocks.soil().get()) soils++;
                             else if (block == blocks.log().get()) logs++;
                             else if (block == blocks.leaves().get()) leaves++;
@@ -83,7 +90,10 @@ public final class WorldTest {
         String biome = level.getBiome(arrival).unwrapKey().map(key -> key.location().getPath()).orElse("?");
         OnePieceMod.LOGGER.info("[SELFTEST] ile {} : arrivee {}, biome {}, sol {}, troncs {}, feuilles {}, fleurs {}, {} ms",
                 island.id(), arrival.toShortString(), biome, soils, logs, leaves, flowers, System.currentTimeMillis() - start);
-        return biome.equals(island.key()) && arrival.getY() > Terrain.SEA && soils > 200 && logs + leaves > 0 && flowers > 0;
+        if (!island.forest().isEmpty()) OnePieceMod.LOGGER.info("[SELFTEST] foret {} : {}", island.forest(), forest);
+        // le sous-bois repris du mod Terre du Milieu doit etre la, pas seulement les fleurs
+        boolean decor = island.forest().isEmpty() || forest.keySet().stream().filter(name -> !name.startsWith(island.key() + "_")).count() >= 1;
+        return biome.equals(island.key()) && arrival.getY() > Terrain.SEA && soils > 200 && logs + leaves > 0 && flowers > 0 && decor;
     }
 
     /** Une vue du dessus du relief de chaque ile, pour controler les formes. */

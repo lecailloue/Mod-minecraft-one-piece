@@ -14,7 +14,7 @@ import java.util.Objects;
 /** La table des iles de Grand Line, ecrite par tools/world.py. */
 public final class Islands {
     public record Island(int index, String id, String key, int x, int z, int radius, String relief, String sound,
-                         int flowerLight, int leafLight, List<String> extraLeaves, int color) {}
+                         int flowerLight, int leafLight, List<String> extraLeaves, String forest, int color) {}
 
     public static final List<Island> ALL = load();
 
@@ -28,6 +28,7 @@ public final class Islands {
                         o.get("x").getAsInt(), o.get("z").getAsInt(), o.get("radius").getAsInt(), o.get("relief").getAsString(),
                         o.get("sound").getAsString(), o.get("flowerLight").getAsInt(), o.get("leafLight").getAsInt(),
                         o.get("extraLeaves").getAsJsonArray().asList().stream().map(JsonElement::getAsString).toList(),
+                        o.get("forest").getAsString(),
                         Integer.parseInt(o.get("color").getAsString(), 16)));
             }
         } catch (java.io.IOException e) {
