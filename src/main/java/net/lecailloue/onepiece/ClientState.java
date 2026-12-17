@@ -5,8 +5,8 @@ import java.util.Map;
 
 /** Ce que le client sait des joueurs (rempli par les paquets). Aucune classe client ici. */
 public final class ClientState {
-    /** Les 4 bits du bas donnent le fruit. */
-    public static final int CAR = 16, FLOAT = 32, WING = 64, ROTTEN = 128, SKELETON = 256, BISCUIT = 512;
+    /** Les 5 bits du bas donnent le fruit. */
+    public static final int CAR = 32, FLOAT = 64, WING = 128, ROTTEN = 256, SKELETON = 512, BISCUIT = 1024;
     private static final Map<Integer, Integer> FLAGS = new HashMap<>();
     /** Ticks de recharge restants des techniques du joueur local. */
     public static final int[] COOLDOWNS = new int[Move.values().length];
@@ -25,7 +25,7 @@ public final class ClientState {
     public static boolean has(int entityId, int flag) { return (FLAGS.getOrDefault(entityId, 0) & flag) != 0; }
 
     public static Fruit fruit(int entityId) {
-        int id = FLAGS.getOrDefault(entityId, 0) & 15;
+        int id = FLAGS.getOrDefault(entityId, 0) & 31;
         return id < Fruit.values().length ? Fruit.values()[id] : Fruit.NONE;
     }
 

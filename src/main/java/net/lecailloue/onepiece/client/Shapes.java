@@ -46,6 +46,11 @@ public final class Shapes {
         emit(mesh, pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(texture)), light, argb);
     }
 
+    /** De la glace : la texture laisse voir au travers. */
+    static void glass(Mesh mesh, PoseStack pose, MultiBufferSource buffers, ResourceLocation texture, int light, int argb) {
+        emit(mesh, pose.last(), buffers.getBuffer(RenderType.entityTranslucent(texture)), light, argb);
+    }
+
     /** Lumiere, flammes, tenebres : la couleur ne depend pas de l'eclairage, l'alpha rend transparent. */
     static void shine(Mesh mesh, PoseStack pose, MultiBufferSource buffers, int argb) {
         emit(mesh, pose.last(), glow(buffers), LightTexture.FULL_BRIGHT, argb);

@@ -57,7 +57,7 @@ public final class Moves {
         // les bras de Robin ne poussent que sur une cible en vue
         LivingEntity target = null;
         if (move == Move.DOS || move == Move.CLUTCH || move == Move.SLAP || move == Move.GIGANTE || move == Move.KUROUZU
-                || move == Move.PARASITE) {
+                || move == Move.PARASITE || move == Move.ICE_TIME) {
             target = aimedTarget(player, 24);
             if (target == null) {
                 player.displayClientMessage(Component.translatable("onepiecemod.no_target"), true);
@@ -158,6 +158,19 @@ public final class Moves {
             case PRETZEL -> BisuEntity.pretzel(player);
             case DISCS -> BisuEntity.discs(player);
             case SNACK -> Powers.snack(player);
+            case HIGAN -> MeraEntity.higan(player);
+            case HIKEN -> MeraEntity.hiken(player);
+            case HOTARUBI -> MeraEntity.hotarubi(player);
+            case HIBASHIRA -> MeraEntity.hibashira(player);
+            case ENTEI -> MeraEntity.entei(player);
+            case PARTISAN -> HieEntity.partisan(player);
+            case PHEASANT -> HieEntity.pheasant(player);
+            case ICE_TIME -> HieEntity.iceTime(player, target);
+            case ICE_AGE -> HieEntity.iceAge(player);
+            case DAIFUNKA -> MaguEntity.daifunka(player);
+            case MEIGO -> MaguEntity.meigo(player);
+            case INUGAMI -> MaguEntity.inugami(player);
+            case RYUSEI -> MaguEntity.ryusei(player);
             case TSUKI -> MochiEntity.tsuki(player);
             case YAKI -> MochiEntity.yaki(player);
             case KAKU -> MochiEntity.kaku(player);
@@ -173,7 +186,7 @@ public final class Moves {
                 level.sendParticles(ParticleTypes.ITEM_SNOWBALL, player.getX(), player.getY() + 1, player.getZ(), 40, 0.5, 0.8, 0.5, 0.05);
             }
         }
-        if (move.fruit != Fruit.GURA && move.fruit != Fruit.ITO) {
+        if (move.fruit != Fruit.GURA && move.fruit != Fruit.ITO && !move.fruit.logia()) {
             level.playSound(null, player.blockPosition(), SoundEvents.SLIME_BLOCK_PLACE, SoundSource.PLAYERS, 0.8F, 1.3F);
         }
         session.readyAt[move.ordinal()] = now + move.cooldown;

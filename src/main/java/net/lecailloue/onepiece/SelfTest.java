@@ -408,6 +408,58 @@ public final class SelfTest {
         step("Recette Yomi", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("yomi_yomi_fruit")).isPresent());
     }
 
+    private static void logia() {
+        with(Fruit.MERA, "Higan : balles de feu", 30, () -> { a = mob(EntityType.HUSK, 0.5, 8.5); cast(Move.HIGAN); },
+                () -> !a.isAlive() || a.getHealth() <= 12);
+        with(Fruit.MERA, "Hiken : le poing traverse", 20, () -> {
+            a = mob(EntityType.HUSK, 0.5, 6.5);
+            b = mob(EntityType.HUSK, 0.5, 11.5);
+            cast(Move.HIKEN);
+        }, () -> hurt(a) && hurt(b));
+        with(Fruit.MERA, "Hotarubi : les lucioles eclatent", 40, () -> { a = mob(EntityType.HUSK, 0.5, 8.5); cast(Move.HOTARUBI); },
+                () -> !a.isAlive() || a.getHealth() <= 8);
+        with(Fruit.MERA, "Hibashira : la colonne brule autour", 15, () -> { a = mob(EntityType.HUSK, 2.5, 0.5); cast(Move.HIBASHIRA); },
+                () -> hurt(a));
+        with(Fruit.MERA, "Entei : le soleil", 60, () -> { a = mob(EntityType.HUSK, 0.5, 12.5); cast(Move.ENTEI); },
+                () -> !a.isAlive() || a.getHealth() <= 4);
+        with(Fruit.MERA, "Logia : le feu ne fait rien, les coups passent souvent", 2, () -> {}, () -> {
+            var punch = level.damageSources().mobAttack(mob(EntityType.HUSK, 3.5, 3.5));
+            return Powers.adjustDamage(player, level.damageSources().lava(), 4, 0.9F) == 0
+                    && Powers.adjustDamage(player, punch, 4, 0.1F) == 0 && Powers.adjustDamage(player, punch, 4, 0.9F) == 4;
+        });
+        with(Fruit.HIE, "Partisan : lances de glace", 15, () -> { a = mob(EntityType.HUSK, 0.5, 8.5); cast(Move.PARTISAN); },
+                () -> hurt(a));
+        with(Fruit.HIE, "Faisan de glace : il frappe et gele", 20, () -> { a = mob(EntityType.HUSK, 0.5, 9.5); cast(Move.PHEASANT); },
+                () -> !a.isAlive() || hurt(a) && a.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN));
+        with(Fruit.HIE, "Ice Time : la cible est prise dans la glace", 5, () -> { a = mob(EntityType.HUSK, 0.5, 6.5); cast(Move.ICE_TIME); },
+                () -> hurt(a) && a.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN) && a.getTicksFrozen() > 0);
+        with(Fruit.HIE, "Ice Age : tout gele autour", 20, () -> {
+            a = mob(EntityType.HUSK, 0.5, 7.5);
+            b = mob(EntityType.HUSK, -6.5, 0.5);
+            cast(Move.ICE_AGE);
+        }, () -> hurt(a) && hurt(b) && a.getTicksFrozen() > 0);
+        with(Fruit.HIE, "Il marche sur l'eau qui gele", 2, () -> {}, () -> {
+            var water = new net.minecraft.core.BlockPos(10, 199, 10);
+            level.setBlockAndUpdate(water, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState());
+            player.moveTo(10.5, 200, 10.5, 0, 0);
+            Powers.frostWalk(player);
+            boolean iced = level.getBlockState(water).is(net.minecraft.world.level.block.Blocks.FROSTED_ICE);
+            player.moveTo(0.5, 200, 0.5, 0, 0);
+            level.setBlockAndUpdate(water, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            return iced;
+        });
+        with(Fruit.MAGU, "Daifunka : le poing de magma explose", 20, () -> { a = mob(EntityType.HUSK, 0.5, 8.5); cast(Move.DAIFUNKA); },
+                () -> !a.isAlive() || a.getHealth() <= 4);
+        with(Fruit.MAGU, "Meigo : a bout portant", 8, () -> { a = mob(EntityType.HUSK, 0.5, 2.5); cast(Move.MEIGO); },
+                () -> !a.isAlive() || a.getHealth() <= 2);
+        with(Fruit.MAGU, "Inugami : la gueule poursuit sa proie", 30, () -> { a = mob(EntityType.HUSK, 3.5, 10.5); player.setYRot(-12); cast(Move.INUGAMI); },
+                () -> !a.isAlive() || a.getHealth() <= 6);
+        with(Fruit.MAGU, "Ryusei : pluie de magma", 80, () -> { a = mob(EntityType.HUSK, 0.5, 8.5); player.setXRot(12); cast(Move.RYUSEI); },
+                () -> !a.isAlive() || hurt(a));
+        step("Recettes Logia", 2, () -> {}, () -> java.util.List.of("mera_mera_fruit", "hie_hie_fruit", "magu_magu_fruit").stream()
+                .allMatch(name -> level.getRecipeManager().byKey(OnePieceMod.id(name)).isPresent()));
+    }
+
     private static void cracker() {
         with(Fruit.BISU, "Soldat biscuit : il va frapper le monstre", 100,
                 () -> { a = mob(EntityType.HUSK, 0.5, 9.5); cast(Move.SOLDIER); },
@@ -554,6 +606,7 @@ public final class SelfTest {
         doflamingo();
         brook();
         cracker();
+        logia();
         step("Corps en mochi", 2, () -> {
             Powers.setFruit(player, Fruit.MOCHI);
             a = mob(EntityType.HUSK, 0.5, 1.5);

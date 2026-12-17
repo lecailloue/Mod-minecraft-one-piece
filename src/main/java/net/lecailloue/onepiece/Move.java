@@ -91,7 +91,23 @@ public enum Move {
     ARMOR(Fruit.BISU, "armor", 500),
     PRETZEL(Fruit.BISU, "pretzel", 120),
     DISCS(Fruit.BISU, "discs", 50),
-    SNACK(Fruit.BISU, "snack", 1200);
+    SNACK(Fruit.BISU, "snack", 1200),
+
+    HIGAN(Fruit.MERA, "higan", 50),
+    HIKEN(Fruit.MERA, "hiken", 120),
+    HOTARUBI(Fruit.MERA, "hotarubi", 200),
+    HIBASHIRA(Fruit.MERA, "hibashira", 300),
+    ENTEI(Fruit.MERA, "entei", 700),
+
+    PARTISAN(Fruit.HIE, "partisan", 50),
+    PHEASANT(Fruit.HIE, "pheasant", 160),
+    ICE_TIME(Fruit.HIE, "ice_time", 200),
+    ICE_AGE(Fruit.HIE, "ice_age", 600),
+
+    DAIFUNKA(Fruit.MAGU, "daifunka", 140),
+    MEIGO(Fruit.MAGU, "meigo", 90),
+    INUGAMI(Fruit.MAGU, "inugami", 200),
+    RYUSEI(Fruit.MAGU, "ryusei", 600);
 
     public final Fruit fruit;
     public final String key;

@@ -111,6 +111,34 @@ public abstract class PowerEntity extends Entity {
         }
     }
 
+    /** Ce que vise le lanceur : l'etre vise, sinon le bloc regarde. */
+    public static Vec3 aimPoint(Player owner, double range) {
+        LivingEntity target = Moves.aimedTarget(owner, range);
+        return target != null ? target.position() : owner.pick(range, 1, false).getLocation();
+    }
+
+    /** Une explosion qui ne touche que les ennemis et ne casse aucun bloc. */
+    protected void blast(Vec3 at, double radius, float amount, double knockback, float fire) {
+        for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(radius))) {
+            if (!Moves.canHit(owner, target)
+                    || target.getBoundingBox().getCenter().distanceTo(at) > radius + target.getBbWidth()) continue;
+            strike(target, amount, knockback);
+            if (fire > 0) target.igniteForSeconds(fire);
+        }
+    }
+
+    protected boolean inWall() {
+        return !level().getBlockState(blockPosition()).getCollisionShape(level(), blockPosition()).isEmpty();
+    }
+
+    protected void spray(net.minecraft.core.particles.ParticleOptions type, Vec3 at, int count, double spread, double speed) {
+        if (level() instanceof ServerLevel server) server.sendParticles(type, at.x, at.y, at.z, count, spread, spread, spread, speed);
+    }
+
+    protected void play(net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
+        level().playSound(null, getX(), getY(), getZ(), sound, net.minecraft.sounds.SoundSource.PLAYERS, volume, pitch);
+    }
+
     @Override
     public boolean shouldRenderAtSqrDistance(double distance) { return distance < 64 * 64; }
 }

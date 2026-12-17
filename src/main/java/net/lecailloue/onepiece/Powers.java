@@ -54,6 +54,8 @@ import java.util.UUID;
 public final class Powers {
     public static final float DODGE_CHANCE = 0.25F;
     public static final float MOCHI_DODGE_CHANCE = 0.4F;
+    /** Un Logia laisse passer la plupart des coups. */
+    public static final float LOGIA_DODGE_CHANCE = 0.6F;
     public static final float ARROW_DEFLECT_CHANCE = 0.75F;
     public static final float YAMI_PAIN = 1.25F;
     public static final float SPIDER_MULTIPLIER = 0.1F;
@@ -265,6 +267,16 @@ public final class Powers {
                     return amount * 0.3F;
                 }
             }
+            case MERA, MAGU -> {
+                if (source.is(DamageTypeTags.IS_FIRE)) return 0;
+                // le magma brule meme le feu
+                if (fruit(player) == Fruit.MERA && source.getDirectEntity() instanceof MaguEntity) return amount * 1.5F;
+                if (attack && !explosion && roll < LOGIA_DODGE_CHANCE) return 0;
+            }
+            case HIE -> {
+                if (source.is(DamageTypeTags.IS_FREEZING)) return 0;
+                if (attack && !explosion && roll < LOGIA_DODGE_CHANCE) return 0;
+            }
             default -> {}
         }
         return amount;
@@ -291,7 +303,19 @@ public final class Powers {
         float result = adjustDamage(player, event.getSource(), event.getAmount(), player.getRandom().nextFloat());
         if (result <= 0) {
             event.setCanceled(true);
+            // le feu et le froid qui ne font rien a un Logia : ni bruit ni fumee a chaque fois
+            if (fruit(player).logia() && (event.getSource().is(DamageTypeTags.IS_FIRE)
+                    || event.getSource().is(DamageTypeTags.IS_FREEZING))) return;
             ServerLevel level = player.serverLevel();
+            if (fruit(player).logia()) {
+                // le coup traverse l'element
+                level.sendParticles(fruit(player) == Fruit.MERA ? ParticleTypes.FLAME
+                                : fruit(player) == Fruit.HIE ? ParticleTypes.SNOWFLAKE : ParticleTypes.LAVA,
+                        player.getX(), player.getY() + 1, player.getZ(), 20, 0.3, 0.5, 0.3, 0.03);
+                level.playSound(null, player.blockPosition(), fruit(player) == Fruit.HIE ? SoundEvents.GLASS_BREAK
+                        : SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.7F, 1.5F);
+                return;
+            }
             if (fruit(player) == Fruit.BARA && isSlashing(event.getSource())) {
                 // tranche pour de faux : coupe a la taille, a la tete ou au bras, puis tout se recolle
                 split(player, player.getRandom().nextInt(3));
@@ -455,6 +479,15 @@ public final class Powers {
         return true;
     }
 
+    /** Aokiji marche sur la mer : l'eau gele sous ses pieds. */
+    public static void frostWalk(ServerPlayer player) {
+        if (player.isInWater() || player.getAbilities().flying || player.isPassenger()) return;
+        BlockPos feet = player.blockPosition();
+        for (BlockPos pos : BlockPos.betweenClosed(feet.offset(-2, -2, -2), feet.offset(2, -1, 2))) {
+            if (Math.abs(pos.getX() - feet.getX()) + Math.abs(pos.getZ() - feet.getZ()) <= 3) HieEntity.frost(player.level(), pos);
+        }
+    }
+
     // ---------------------------------------------------------------- Bisu Bisu : soldats, armure, biscuits
 
     public static final int MAX_SOLDIERS = 6, ARMOR_DURATION = 600;
@@ -588,6 +621,13 @@ public final class Powers {
                 stopRock(server);
                 server.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 100, 0, false, false, true));
             }
+        }
+        if (!off && (fruit(server) == Fruit.MERA || fruit(server) == Fruit.MAGU) && server.getRemainingFireTicks() > 0) {
+            server.clearFire();
+        }
+        if (!off && fruit(server) == Fruit.HIE) {
+            server.setTicksFrozen(0);
+            frostWalk(server);
         }
         if (fruit(server) == Fruit.YOMI) {
             if (server.getData(OnePieceMod.SKELETON)) {

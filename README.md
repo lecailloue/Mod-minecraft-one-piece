@@ -253,6 +253,48 @@ recommencez.
 
 **Faiblesse :** le biscuit ramollit sous la pluie et se dissout dans l'eau.
 
+## Les Logia (Ace, Aokiji, Akainu)
+
+Le corps devient un élément : **60 % des coups passent au travers** (pas les explosions). Ils restent sans force dans l'eau ou près du granit marin.
+
+À l'établi : pomme dorée au centre, puis le reste indiqué pour chaque fruit (coins / côtés).
+
+### Mera Mera no Mi : `/fruit donner mera` (charbon / poudre de blaze)
+
+Insensible au feu et à la lave. Le magma lui fait plus mal.
+
+| Technique | Effet |
+|---|---|
+| Higan | Rafale de balles de feu |
+| Hiken | Un poing de feu géant qui traverse tous les ennemis |
+| Hotarubi | Des lucioles entourent la cible puis explosent |
+| Pilier de feu | Une colonne de flammes autour de vous |
+| Entei | Un soleil grossit au-dessus de vous puis s'écrase |
+
+### Hie Hie no Mi : `/fruit donner hie` (boules de neige / glace)
+
+Insensible au froid. L'eau gèle sous ses pieds.
+
+| Technique | Effet |
+|---|---|
+| Partisan | Trois lances de glace |
+| Faisan de glace | Un grand oiseau de glace qui gèle ce qu'il touche |
+| Ice Time | La cible visée est prise dans la glace 6 secondes |
+| Ice Age | Tout gèle dans un rayon de 11 blocs, la mer aussi |
+
+### Magu Magu no Mi : `/fruit donner magu` (crème de magma / blocs de magma)
+
+Insensible au feu et à la lave.
+
+| Technique | Effet |
+|---|---|
+| Daifunka | Un énorme poing de magma qui explose |
+| Meigo | Un coup à bout portant, le plus violent |
+| Inugami Guren | Une gueule de chien en magma qui poursuit la cible |
+| Ryusei Kazan | Une pluie de poings de magma, qui laisse des flaques brûlantes |
+
+Aucune de ces attaques ne casse le décor.
+
 ## Granit marin
 
 **Recette** : 4 éclats de prismarine dans les coins, 4 lingots de fer sur les côtés, de la pierre au centre.

@@ -562,6 +562,20 @@ public final class ClientTest {
         });
         cracker("D5_pretzel", 6, Move.PRETZEL, 40, 0.5, 6.5);
         cracker("D6_disques", 6, Move.DISCS, 30, 0.5, 14.5);
+        // les Logia : feu, glace et magma
+        power("E1_higan", Fruit.MERA, 13, Move.HIGAN, 30, 0.5, 16.5);
+        power("E2_hiken", Fruit.MERA, 9, Move.HIKEN, 40, 0.5, 24.5);
+        power("E3_lucioles", Fruit.MERA, 24, Move.HOTARUBI, 0, 0.5, 9.5);
+        power("E4_pilier", Fruit.MERA, 16, Move.HIBASHIRA, 0);
+        power("E5_entei", Fruit.MERA, 28, Move.ENTEI, 25, 0.5, 24.5);
+        power("F1_partisan", Fruit.HIE, 6, Move.PARTISAN, 40, 0.5, 24.5);
+        power("F2_faisan", Fruit.HIE, 10, Move.PHEASANT, 40, 0.5, 24.5);
+        power("F3_ice_time", Fruit.HIE, 14, Move.ICE_TIME, 25, 0.5, 7.5);
+        power("F4_ice_age", Fruit.HIE, 30, Move.ICE_AGE, 25, 0.5, 8.5, -5.5, 6.5);
+        power("G1_daifunka", Fruit.MAGU, 10, Move.DAIFUNKA, 40, 0.5, 24.5);
+        power("G2_meigo", Fruit.MAGU, 6, Move.MEIGO, 55, 0.5, 3.0);
+        power("G3_inugami", Fruit.MAGU, 9, Move.INUGAMI, 45, 0.5, 24.5);
+        power("G4_ryusei", Fruit.MAGU, 27, Move.RYUSEI, 20, 0.5, 14.5);
         // l'ame de pres, de face puis de trois quarts
         for (String[] view : new String[][]{{"B5d_ame_gros_plan_cote", "-90"}, {"B5e_ame_trois_quarts_cote", "-50"}}) {
             scene(view[0], 40, CameraType.FIRST_PERSON, p -> {
@@ -595,6 +609,17 @@ public final class ClientTest {
     private static void clearSoldiers(ServerPlayer player) {
         Powers.dismissSoldiers(player);
         for (var mob : player.serverLevel().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(64))) mob.discard();
+    }
+
+    private static void power(String name, Fruit fruit, int ticks, Move move, float turn, double... targets) {
+        SCENES.add(new Scene(name, ticks, CameraType.THIRD_PERSON_BACK, turn, p -> {
+            clearSky(p);
+            clearSoldiers(p);
+            Powers.setFruit(p, fruit);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 8);
+            for (int i = 0; i < targets.length; i += 2) mob(p, targets[i], targets[i + 1]);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, move)));
+        }));
     }
 
     private static void cracker(String name, int ticks, Move move, float turn, double... targets) {

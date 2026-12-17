@@ -96,6 +96,13 @@ public class OnePieceMod {
     public static final DeferredItem<Item> BISU_FRUIT = ITEMS.register("bisu_bisu_fruit",
             () -> new DevilFruitItem(Fruit.BISU, fruitProperties()));
 
+    public static final DeferredItem<Item> MERA_FRUIT = ITEMS.register("mera_mera_fruit",
+            () -> new DevilFruitItem(Fruit.MERA, fruitProperties()));
+    public static final DeferredItem<Item> HIE_FRUIT = ITEMS.register("hie_hie_fruit",
+            () -> new DevilFruitItem(Fruit.HIE, fruitProperties()));
+    public static final DeferredItem<Item> MAGU_FRUIT = ITEMS.register("magu_magu_fruit",
+            () -> new DevilFruitItem(Fruit.MAGU, fruitProperties()));
+
     /** Revenu d'entre les morts : le joueur est un squelette jusqu'a sa vraie mort. */
     public static final Supplier<AttachmentType<Boolean>> SKELETON = ATTACHMENTS.register("skeleton",
             () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).build());
@@ -179,6 +186,18 @@ public class OnePieceMod {
             () -> EntityType.Builder.<BiscuitSoldier>of(BiscuitSoldier::new, MobCategory.MISC)
                     .sized(1.0F, 2.6F).clientTrackingRange(8).noSave().noSummon().build("biscuit_soldier"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<MeraEntity>> MERA = ENTITIES.register("mera",
+            () -> EntityType.Builder.<MeraEntity>of(MeraEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("mera"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<HieEntity>> HIE = ENTITIES.register("hie",
+            () -> EntityType.Builder.<HieEntity>of(HieEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("hie"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<MaguEntity>> MAGU = ENTITIES.register("magu",
+            () -> EntityType.Builder.<MaguEntity>of(MaguEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("magu"));
+
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.onepiecemod"))
             .icon(() -> new ItemStack(BARA_FRUIT.get()))
@@ -195,6 +214,9 @@ public class OnePieceMod {
                 out.accept(ITO_FRUIT.get());
                 out.accept(YOMI_FRUIT.get());
                 out.accept(BISU_FRUIT.get());
+                out.accept(MERA_FRUIT.get());
+                out.accept(HIE_FRUIT.get());
+                out.accept(MAGU_FRUIT.get());
                 out.accept(KAIROSEKI_ITEM.get());
             })
             .build());

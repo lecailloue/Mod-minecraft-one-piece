@@ -289,6 +289,46 @@ def biscuit_textures():
                  (10, 11, (110, 64, 24))])
 
 
+def element_textures():
+    """Le feu, le magma et la glace des modeles 3D, et les trois fruits."""
+    rng = random.Random(53)
+
+    def ramp(stops, k):
+        k = min(1, max(0, k))
+        for (a, first), (b, second) in zip(stops, stops[1:]):
+            if k <= b:
+                return tuple(int(x + (y - x) * (k - a) / (b - a)) for x, y in zip(first, second))
+        return stops[-1][1]
+
+    soft = periodic_noise(64, (5, 5), rng)
+    fine = periodic_noise(64, (13, 13), rng)
+    fire = Image.new("RGBA", (64, 64))
+    magma = Image.new("RGBA", (64, 64))
+    ice = Image.new("RGBA", (64, 64))
+    crack = periodic_noise(64, (7, 7), rng)
+    for y in range(64):
+        for x in range(64):
+            k = 0.65 * soft[y][x] + 0.35 * fine[y][x]
+            fire.putpixel((x, y), ramp([(0, (214, 40, 6)), (0.42, (255, 112, 10)), (0.6, (255, 182, 32)),
+                                        (1, (255, 244, 160))], (k - 0.25) * 1.9) + (255,))
+            # le magma : de la roche sombre traversee de veines en fusion
+            vein = abs(crack[y][x] + 0.25 * (fine[y][x] - 0.5) - 0.5)
+            magma.putpixel((x, y), ramp([(0, (255, 236, 120)), (0.035, (255, 130, 12)), (0.075, (190, 32, 6)),
+                                         (0.13, (70, 16, 10)), (1, (34, 14, 14))], vein) + (255,))
+            ice.putpixel((x, y), ramp([(0, (112, 186, 240)), (0.5, (178, 228, 252)), (1, (246, 254, 255))],
+                                      (k - 0.25) * 1.9) + (196,))
+    draw = ImageDraw.Draw(ice)
+    for _ in range(14):
+        x, y = rng.randrange(64), rng.randrange(64)
+        draw.line((x, y, x + rng.randrange(-14, 15), y + rng.randrange(4, 18)), fill=(250, 255, 255, 235))
+    save(fire, "entity/fire")
+    save(magma, "entity/magma")
+    save(ice, "entity/ice")
+    round_fruit("mera_mera_fruit", (130, 24, 4), (232, 96, 12), (255, 190, 40), 5)
+    round_fruit("hie_hie_fruit", (30, 80, 150), (116, 190, 238), (220, 244, 255), 4)
+    round_fruit("magu_magu_fruit", (40, 10, 8), (96, 22, 14), (255, 120, 20), 7)
+
+
 def periodic_noise(size, cells, rng):
     """Bruit lisse qui se repete sans couture : liste de lignes de valeurs entre 0 et 1."""
     grid = [[rng.random() for _ in range(cells[0])] for _ in range(cells[1])]
@@ -585,6 +625,34 @@ LANG = {
     "onepiecemod.move.pretzel": ("Roll Pretzel (épée bretzel)", "Roll Pretzel"),
     "onepiecemod.move.discs": ("Disques de biscuit", "Cracker discs"),
     "onepiecemod.move.snack": ("Biscuits à croquer", "Snack biscuits"),
+    "item.onepiecemod.mera_mera_fruit": ('Mera Mera no Mi', 'Mera Mera no Mi'),
+    "entity.onepiecemod.mera": ('Mera', 'Mera'),
+    "onepiecemod.fruit.tooltip.mera": ("Fruit d'Ace (Logia du feu)", "Ace's fruit (fire Logia)"),
+    "onepiecemod.fruit.eaten.mera": ('Vous avez mangé le Mera Mera no Mi ! Vous ne savez plus nager.', 'You ate the Mera Mera no Mi! You can no longer swim.'),
+    "onepiecemod.menu.title.mera": ('Techniques du Mera Mera no Mi', 'Mera Mera no Mi techniques'),
+    "onepiecemod.move.higan": ('Higan (balles de feu)', 'Fire Gun'),
+    "onepiecemod.move.hiken": ('Hiken (poing de feu)', 'Fire Fist'),
+    "onepiecemod.move.hotarubi": ('Hotarubi (lucioles)', 'Firefly Light'),
+    "onepiecemod.move.hibashira": ('Enkai : pilier de feu', 'Flame Pillar'),
+    "onepiecemod.move.entei": ('Entei (le soleil)', 'Flame Emperor'),
+    "item.onepiecemod.hie_hie_fruit": ('Hie Hie no Mi', 'Hie Hie no Mi'),
+    "entity.onepiecemod.hie": ('Hie', 'Hie'),
+    "onepiecemod.fruit.tooltip.hie": ("Fruit d'Aokiji (Logia de la glace)", "Aokiji's fruit (ice Logia)"),
+    "onepiecemod.fruit.eaten.hie": ('Vous avez mangé le Hie Hie no Mi ! Vous ne savez plus nager.', 'You ate the Hie Hie no Mi! You can no longer swim.'),
+    "onepiecemod.menu.title.hie": ('Techniques du Hie Hie no Mi', 'Hie Hie no Mi techniques'),
+    "onepiecemod.move.partisan": ('Partisan (lances de glace)', 'Ice Partisan'),
+    "onepiecemod.move.pheasant": ('Faisan de glace', 'Pheasant Beak'),
+    "onepiecemod.move.ice_time": ('Ice Time (geler une cible)', 'Ice Time'),
+    "onepiecemod.move.ice_age": ('Ice Age', 'Ice Age'),
+    "item.onepiecemod.magu_magu_fruit": ('Magu Magu no Mi', 'Magu Magu no Mi'),
+    "entity.onepiecemod.magu": ('Magu', 'Magu'),
+    "onepiecemod.fruit.tooltip.magu": ("Fruit d'Akainu (Logia du magma)", "Akainu's fruit (magma Logia)"),
+    "onepiecemod.fruit.eaten.magu": ('Vous avez mangé le Magu Magu no Mi ! Vous ne savez plus nager.', 'You ate the Magu Magu no Mi! You can no longer swim.'),
+    "onepiecemod.menu.title.magu": ('Techniques du Magu Magu no Mi', 'Magu Magu no Mi techniques'),
+    "onepiecemod.move.daifunka": ('Daifunka (poing de magma)', 'Great Eruption'),
+    "onepiecemod.move.meigo": ('Meigo', 'Dark Dog'),
+    "onepiecemod.move.inugami": ('Inugami Guren (chien de magma)', 'Hellhound'),
+    "onepiecemod.move.ryusei": ('Ryusei Kazan (pluie de magma)', 'Meteor Volcano'),
     "onepiecemod.fruit.already": ("Vous avez déjà un fruit du démon.", "You already have a Devil Fruit."),
     "onepiecemod.fruit.given": ("Pouvoir donné.", "Power granted."),
     "onepiecemod.fruit.removed": ("Pouvoir retiré.", "Power removed."),
@@ -629,6 +697,7 @@ def main():
     yomi_textures()
     soul_skull_texture()
     biscuit_textures()
+    element_textures()
     meteor_textures()
     plain_texture()
     blade_arm_textures()
@@ -726,6 +795,27 @@ def main():
         "pattern": ["WCW", "CGC", "WCW"],
         "key": {"W": {"item": "minecraft:wheat"}, "C": {"item": "minecraft:cookie"}, "G": {"item": "minecraft:golden_apple"}},
         "result": {"id": f"{NS}:bisu_bisu_fruit", "count": 1}})
+    write(ASSETS / "models/item/mera_mera_fruit.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/mera_mera_fruit"}})
+    write(DATA / NS / "recipe/mera_mera_fruit.json", {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "pattern": ["CSC", "SGS", "CSC"],
+        "key": {"C": {"item": "minecraft:coal"}, "S": {"item": "minecraft:blaze_powder"}, "G": {"item": "minecraft:golden_apple"}},
+        "result": {"id": f"{NS}:mera_mera_fruit", "count": 1}})
+    write(ASSETS / "models/item/hie_hie_fruit.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/hie_hie_fruit"}})
+    write(DATA / NS / "recipe/hie_hie_fruit.json", {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "pattern": ["CSC", "SGS", "CSC"],
+        "key": {"C": {"item": "minecraft:snowball"}, "S": {"item": "minecraft:ice"}, "G": {"item": "minecraft:golden_apple"}},
+        "result": {"id": f"{NS}:hie_hie_fruit", "count": 1}})
+    write(ASSETS / "models/item/magu_magu_fruit.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/magu_magu_fruit"}})
+    write(DATA / NS / "recipe/magu_magu_fruit.json", {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "pattern": ["CSC", "SGS", "CSC"],
+        "key": {"C": {"item": "minecraft:magma_cream"}, "S": {"item": "minecraft:magma_block"}, "G": {"item": "minecraft:golden_apple"}},
+        "result": {"id": f"{NS}:magu_magu_fruit", "count": 1}})
     write(ASSETS / "models/block/kairoseki_block.json",
           {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/kairoseki_block"}})
     write(ASSETS / "models/item/kairoseki_block.json", {"parent": f"{NS}:block/kairoseki_block"})

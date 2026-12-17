@@ -14,9 +14,15 @@ public enum Fruit {
     GURA("gura"),
     ITO("ito"),
     YOMI("yomi"),
-    BISU("bisu");
+    BISU("bisu"),
+    MERA("mera"),
+    HIE("hie"),
+    MAGU("magu");
 
     public final String key;
+
+    /** Les Logia : leur corps est un element, les coups passent souvent au travers. */
+    public boolean logia() { return this == MERA || this == HIE || this == MAGU; }
 
     Fruit(String key) { this.key = key; }
 
