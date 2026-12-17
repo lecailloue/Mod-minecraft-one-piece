@@ -121,6 +121,8 @@ Les techniques qui saisissent demandent de viser une cible.
 | Spider | Corps d'acier 5 s : 90 % de dégâts en moins, très lent | 12 s |
 
 **Passifs** : les épées, haches, houes, cisailles et flèches ne font rien ; à mains nues, les coups tranchent (+6 dégâts).
+Quand on frappe à mains nues, la main se change en lame.
+
 **Faiblesses** : coups contondants, eau et granit marin. Les lames ne coupent pas Baggy.
 
 ## Zushi Zushi no Mi (le fruit de Fujitora)
@@ -136,7 +138,7 @@ Les techniques qui saisissent demandent de viser une cible.
 | Rocher volant | Vol sur un rocher pendant 15 s | 5 s |
 | Météorite géante | **Maintenir V** : arrache des blocs autour et grossit, relâcher pour la lancer | 40 s |
 
-**Météorite géante** : jusqu'à 64 blocs (environ 6,5 s), cratère de 2 à 7 blocs de rayon, lancée de force après 15 s.
+**Météorite géante** : jusqu'à 64 blocs (environ 6,5 s), cratère de 2 à 7 blocs de rayon, lancée de force après 15 s. Un point violet montre au sol où elle va tomber ; elle se forme très haut dans le ciel et s'écrase en une demi-seconde.
 Les météorites ne détruisent ni les coffres, fours et autres blocs qui contiennent quelque chose, ni l'obsidienne et les
 blocs incassables, ni les zones protégées. Les blocs détruits ne lâchent pas d'objets.
 
