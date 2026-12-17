@@ -56,6 +56,21 @@ public final class Shapes {
         emit(mesh, pose.last(), glow(buffers), LightTexture.FULL_BRIGHT, argb);
     }
 
+    /** Comme "shine", sans aucune ombre : la normale regarde toujours le ciel. Pour la foudre. */
+    static void bright(Mesh mesh, PoseStack pose, MultiBufferSource buffers, int argb) {
+        VertexConsumer consumer = glow(buffers);
+        float[] d = mesh.data;
+        for (int i = 0; i < d.length; i += 24) {
+            for (int k = 0; k < 4; k++) {
+                int c = i + Math.min(k, 2) * 8;
+                consumer.addVertex(pose.last(), d[c], d[c + 1], d[c + 2])
+                        .setColor((argb >> 16) & 255, (argb >> 8) & 255, argb & 255, argb >>> 24)
+                        .setUv(d[c + 6], d[c + 7]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT)
+                        .setNormal(0, 1, 0);
+            }
+        }
+    }
+
     /** Surface lumineuse, qui garde sa couleur meme sur un ciel clair. */
     static VertexConsumer glow(MultiBufferSource buffers) {
         return buffers.getBuffer(RenderType.entityTranslucentEmissive(PLAIN));

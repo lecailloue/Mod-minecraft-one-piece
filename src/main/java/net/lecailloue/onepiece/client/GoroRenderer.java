@@ -18,7 +18,7 @@ import static net.lecailloue.onepiece.client.Mesh.v;
 
 /** La foudre d'Ener. */
 public class GoroRenderer extends EntityRenderer<GoroEntity> {
-    private static final int CORE = 0xFFFFFFFF, INNER = 0x80E0FAFF, OUTER = 0x483C90FF;
+    private static final int CORE = 0xFFFFFFFF, INNER = 0xD070D4FF, OUTER = 0x702468FF;
 
     // la tete du dragon, face vers +z ; la charniere de la machoire est a l'origine
     private static final List<Mesh> SKULL = skull(), JAW = jaw(), UPPER_TEETH = teeth(true), LOWER_TEETH = teeth(false),
@@ -116,15 +116,15 @@ public class GoroRenderer extends EntityRenderer<GoroEntity> {
                 path[i].add(new Vector3f(side).mul(zig)).add(new Vector3f(up).mul((hash(seed + i * 3 + 1) - 0.5F) * swing * 1.6F));
             }
         }
-        Shapes.shine(Mesh.tube(path, Mesh.taper(pieces + 1, width * 0.72F, width * 0.4F), 4, false), pose, buffers, fade(CORE, strength));
-        Shapes.shine(Mesh.tube(path, Mesh.taper(pieces + 1, width, width * 0.55F), 4, false), pose, buffers, fade(INNER, strength * 0.7F));
-        Shapes.shine(Mesh.tube(path, Mesh.taper(pieces + 1, width * 1.8F, width * 0.8F), 4, false), pose, buffers, fade(OUTER, strength));
+        Shapes.bright(Mesh.tube(path, Mesh.taper(pieces + 1, width * 0.72F, width * 0.4F), 4, false), pose, buffers, fade(CORE, strength));
+        Shapes.bright(Mesh.tube(path, Mesh.taper(pieces + 1, width, width * 0.55F), 4, false), pose, buffers, fade(INNER, strength * 0.7F));
+        Shapes.bright(Mesh.tube(path, Mesh.taper(pieces + 1, width * 1.8F, width * 0.8F), 4, false), pose, buffers, fade(OUTER, strength));
         // des petites branches
         for (int i = 2; i < pieces; i += 3) {
             Vector3f end = new Vector3f(path[i]).add((hash(seed + i * 7) - 0.5F) * jag * 4, (hash(seed + i * 7 + 1) - 0.5F) * jag * 4,
                     (hash(seed + i * 7 + 2) - 0.5F) * jag * 4);
             Vector3f middle = new Vector3f(path[i]).lerp(end, 0.5F).add(0, jag * 0.4F, 0);
-            Shapes.shine(Mesh.tube(new Vector3f[]{path[i], middle, end}, new float[]{width * 0.4F, width * 0.25F, 0}, 4, false),
+            Shapes.bright(Mesh.tube(new Vector3f[]{path[i], middle, end}, new float[]{width * 0.4F, width * 0.25F, 0}, 4, false),
                     pose, buffers, fade(INNER, strength));
         }
     }
@@ -364,7 +364,7 @@ public class GoroRenderer extends EntityRenderer<GoroEntity> {
             pose.popPose();
         }
         pose.translate(0, GoroEntity.STORM_HEIGHT, 0);
-        puffs(pose, buffers, half - 0.6F, half - 0.6F, 70, 1.5F, age, light, grow);
+        puffs(pose, buffers, half - 0.2F, half - 0.2F, 100, 1.55F, age, light, grow);
         for (int i = 0; i < 6; i++) {
             Vector3f from = v((hash(seed + i * 4) - 0.5F) * 2 * half, -0.3F, (hash(seed + i * 4 + 1) - 0.5F) * 2 * half);
             Vector3f to = v((hash(seed + i * 4 + 2) - 0.5F) * 2 * half, -0.6F, (hash(seed + i * 4 + 3) - 0.5F) * 2 * half);

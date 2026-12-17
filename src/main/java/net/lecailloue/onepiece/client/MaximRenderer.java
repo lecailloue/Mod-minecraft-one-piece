@@ -22,7 +22,7 @@ import static net.lecailloue.onepiece.client.Mesh.v;
 public class MaximRenderer extends EntityRenderer<MaximEntity> {
     private static final ResourceLocation GOLD = OnePieceMod.id("textures/entity/gold_hull.png");
     private static final ResourceLocation PLANKS = OnePieceMod.id("textures/entity/gold_deck.png");
-    private static final int PALE = 0xFFFFF0B0, BRIGHT_GOLD = 0xFFFFD850, DEEP = 0xFFC08A20, DARK = 0xFF8A5C14, CLOTH = 0xFFF4F0E0;
+    private static final int PALE = 0xFFFFE488, BRIGHT_GOLD = 0xFFFFC634, DEEP = 0xFFE89014, DARK = 0xFFA45E0C, CLOTH = 0xFFF4F0E0;
 
     private record Part(Mesh mesh, ResourceLocation texture, int color) {}
 
@@ -30,11 +30,25 @@ public class MaximRenderer extends EntityRenderer<MaximEntity> {
     private static final Mesh BLADE = Mesh.leaf(v(0.4F, 0, 0), v(3.5F, 0, 0.9F), v(7, 0, 0.2F), 0.9F, v(0, 1, 0), 0.15F);
     private static final Mesh HUB = Mesh.ball(0.9F, 0.7F, 0.9F, 8, 0, 0, false);
     private static final Mesh OAR = Mesh.leaf(v(0, 0, 0), v(4, -0.6F, 0), v(8, -2.4F, 0), 0.75F, v(0, 1, 0), 0.18F);
-    private static final Mesh WING = Mesh.leaf(v(0, 0, 0), v(9, 3.5F, -2), v(19, 2.5F, -9), 2.6F, v(0, 1, 0), 0.35F);
+    private static final Mesh SPAR = Mesh.tube(Mesh.curve(v(0, 0, 0), v(9, 4, 0), v(20, 3, -7), 14), Mesh.taper(15, 0.8F, 0.2F), 8, false);
+    private static final List<Mesh> FEATHERS = feathers();
     private static final Mesh RING = Mesh.torus(1, 0.07F, 56, 8);
     private static final Mesh BALL = Mesh.ball(1, 1, 1, 12, 0, 0, false);
 
     public MaximRenderer(EntityRendererProvider.Context context) { super(context); }
+
+    /** Les plumes d'une aile : rangees le long de l'armature, de plus en plus longues vers le bout. */
+    private static List<Mesh> feathers() {
+        List<Mesh> parts = new ArrayList<>();
+        Vector3f[] spar = Mesh.curve(v(0, 0, 0), v(9, 4, 0), v(20, 3, -7), 8);
+        for (int i = 1; i <= 8; i++) {
+            float length = 4 + i * 0.9F, out = i * 0.55F;
+            Vector3f root = spar[i];
+            parts.add(Mesh.leaf(root, v(root.x + out * 0.4F, root.y - 0.4F, root.z - length * 0.55F),
+                    v(root.x + out, root.y - 1.6F, root.z - length), 0.85F, v(0, 1, 0), 0.12F));
+        }
+        return parts;
+    }
 
     // ------------------------------------------------------------------ le navire
 
@@ -228,17 +242,16 @@ public class MaximRenderer extends EntityRenderer<MaximEntity> {
                 Shapes.tinted(OAR, pose, buffers, GOLD, light, DEEP);
                 pose.popPose();
             }
-            // trois ailes l'une sur l'autre
-            for (int i = 0; i < 3; i++) {
-                pose.pushPose();
-                pose.translate(side * 11, -1.5F - i * 0.8F, 8 - i * 7);
-                if (side < 0) pose.scale(-1, 1, 1);
-                pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin(age * 0.07F - i * 0.6F) * 7 - i * 9));
-                float s = 1 - i * 0.18F;
-                pose.scale(s, s, s);
-                Shapes.tinted(WING, pose, buffers, GOLD, light, i == 0 ? PALE : BRIGHT_GOLD);
-                pose.popPose();
+            // une grande aile de plumes de chaque cote
+            pose.pushPose();
+            pose.translate(side * 11, -1, 6);
+            if (side < 0) pose.scale(-1, 1, 1);
+            pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin(age * 0.07F) * 9 - 4));
+            Shapes.tinted(SPAR, pose, buffers, GOLD, light, BRIGHT_GOLD);
+            for (int i = 0; i < FEATHERS.size(); i++) {
+                Shapes.tinted(FEATHERS.get(i), pose, buffers, Shapes.PLAIN, light, i % 2 == 0 ? 0xFFFFF0B8 : 0xFFF4C850);
             }
+            pose.popPose();
         }
     }
 

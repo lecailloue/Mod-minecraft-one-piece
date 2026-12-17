@@ -485,14 +485,14 @@ def gold_textures():
             k = 0.62 if seam else 1.08 if y % 8 == 1 else 0.9 if y % 8 == 7 else 0.97 + rng.random() * 0.07
             if not seam and y % 8 in (2, 6) and (x + shift) % 16 in (2, 14):
                 k = 1.25
-            hull.putpixel((x, y), tone((244, 232, 190), k))
+            hull.putpixel((x, y), tone((255, 232, 168), k))
     save(hull, "entity/gold_hull")
     deck = Image.new("RGBA", (32, 32))
     for y in range(32):
         for x in range(32):
             seam = x % 8 == 0 or (y + (x // 8) * 11) % 16 == 0
             k = 0.66 if seam else 0.93 + rng.random() * 0.12
-            deck.putpixel((x, y), tone((222, 170, 62), k))
+            deck.putpixel((x, y), tone((238, 174, 48), k))
     save(deck, "entity/gold_deck")
 
 

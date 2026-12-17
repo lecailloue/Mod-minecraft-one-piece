@@ -316,7 +316,7 @@ public final class ClientTest {
     private static final boolean ONLY_ENER = true;
 
     private static void enerScenes() {
-        power("H1_kari", Fruit.GORO, 4, Move.KARI, 25, 0.5, 9.5);
+        skyScene("H1_kari", 7, -8, Move.KARI, 4.5, 11.5);
         power("H2_raikyu", Fruit.GORO, 16, Move.RAIKYU, 40, 0.5, 16.5);
         power("H3_hoden", Fruit.GORO, 6, Move.HODEN, 20, 2.5, 4.5, -3.5, 3.5);
         power("H4_raiun", Fruit.GORO, 13, Move.RAIUN, 20, 0.5, 7.5);
