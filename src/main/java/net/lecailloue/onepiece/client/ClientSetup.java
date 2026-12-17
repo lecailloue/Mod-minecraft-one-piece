@@ -10,6 +10,8 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.network.chat.Component;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -41,6 +43,12 @@ public final class ClientSetup {
             e.registerEntityRenderer(OnePieceMod.ZUSHI.get(), ZushiRenderer::new);
             e.registerEntityRenderer(OnePieceMod.SORU.get(), SoruRenderer::new);
         });
+        modBus.addListener((EntityRenderersEvent.AddLayers e) -> {
+            for (PlayerSkin.Model skin : e.getSkins()) {
+                if (e.getSkin(skin) instanceof PlayerRenderer renderer) renderer.addLayer(new BladeHand.Layer(renderer));
+            }
+        });
+        NeoForge.EVENT_BUS.addListener(BladeHand::tick);
         modBus.addListener((RegisterGuiLayersEvent e) -> e.registerAboveAll(OnePieceMod.id("move"), ClientSetup::hud));
         NeoForge.EVENT_BUS.addListener(ClientSetup::tick);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> ClientState.clear());

@@ -237,7 +237,7 @@ public final class BodyRender {
     private static void hand(RenderHandEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || !event.getItemStack().isEmpty() || event.getHand() != InteractionHand.MAIN_HAND) return;
-        if (away(mc.player).contains(PartEntity.Limb.RIGHT_ARM)) event.setCanceled(true);
+        if (away(mc.player).contains(PartEntity.Limb.RIGHT_ARM) || BladeHand.firstPerson(event)) event.setCanceled(true);
     }
 
     private BodyRender() {}

@@ -288,6 +288,23 @@ public final class ClientTest {
             Powers.setFruit(pl, Fruit.SUPA);
             Moves.use(pl, Move.SPIDER);
         });
+        scene("68_main_lame", 6, CameraType.FIRST_PERSON, p -> {
+            Powers.setFruit(p, Fruit.SUPA);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 2,
+                    () -> p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true)));
+        });
+        scene("69_main_lame_face", 16, CameraType.THIRD_PERSON_FRONT, p -> {
+            Powers.setFruit(p, Fruit.SUPA);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 2,
+                    () -> p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true)));
+        });
+        scene("90_vol", 40, CameraType.THIRD_PERSON_BACK, p -> {
+            Powers.setFruit(p, Fruit.ZUSHI);
+            p.teleportTo(p.serverLevel(), 0.5, 204, 0.5, 0, 24);
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            Moves.use(p, Move.ROCK);
+        });
         scene("70_fruit_zushi", 30, CameraType.FIRST_PERSON, p -> p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.ZUSHI_FRUIT.get())));
         fruit("71_jigoku", 20, Fruit.ZUSHI, Move.JIGOKU, 35, 0.5, 9.5, 2.5, 10.5);
         fruit("72_moko", 7, Fruit.ZUSHI, Move.MOKO, 35, 0.5, 9.5);

@@ -3,6 +3,7 @@ package net.lecailloue.onepiece;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -97,6 +98,22 @@ public class ZushiEntity extends PowerEntity {
     public void tick() {
         super.tick();
         if (level().isClientSide && falling()) clientFall++;
+        if (level().isClientSide && kind() == Kind.ROCK) sparks();
+    }
+
+    /** Une poussiere violette tombe du rocher et reste derriere quand on avance. */
+    private void sparks() {
+        net.minecraft.world.entity.Entity rider = level().getEntity(ownerId());
+        if (rider == null) return;
+        for (int i = 0; i < 3; i++) {
+            double angle = random.nextDouble() * Mth.TWO_PI;
+            double r = 0.3 + random.nextDouble() * 1.1;
+            level().addParticle(new DustParticleOptions(new Vector3f(0.61F, 0.25F, 0.82F), 0.8F + random.nextFloat() * 0.7F),
+                    rider.getX() + Math.cos(angle) * r, rider.getY() - 0.7 - random.nextDouble() * 0.4,
+                    rider.getZ() + Math.sin(angle) * r, 0, 0, 0);
+        }
+        level().addParticle(ParticleTypes.REVERSE_PORTAL, rider.getX(), rider.getY() - 0.9, rider.getZ(),
+                (random.nextDouble() - 0.5) * 0.1, -0.08, (random.nextDouble() - 0.5) * 0.1);
     }
 
     @Override
