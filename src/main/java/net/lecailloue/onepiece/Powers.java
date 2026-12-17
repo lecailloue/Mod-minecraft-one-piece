@@ -97,6 +97,8 @@ public final class Powers {
         public float armorHealth;
         /** Kizaru : temps restant de l'epee de lumiere. */
         public int swordTicks;
+        /** Law : la Room ouverte. */
+        public OpeEntity room;
         /** Les homies de Big Mom, deux au plus. */
         public final List<SoruEntity> homies = new ArrayList<>();
     }
@@ -140,6 +142,7 @@ public final class Powers {
         stopArmor(player);
         dismissSoldiers(player);
         stopSword(player);
+        stopRoom(player);
         remove(player.getAttribute(Attributes.MOVEMENT_SPEED), LIGHT_SPEED);
         SoruEntity.dismissAll(player);
         if (fruit != Fruit.YOMI) setSkeleton(player, false);
@@ -284,6 +287,10 @@ public final class Powers {
             case PIKA -> {
                 if (attack && !explosion && roll < LOGIA_DODGE_CHANCE) return 0;
             }
+            case SUNA -> {
+                // mouille, le sable prend les coups comme un corps
+                if (attack && !explosion && !player.isInWaterOrRain() && roll < LOGIA_DODGE_CHANCE) return 0;
+            }
             case HIE -> {
                 if (source.is(DamageTypeTags.IS_FREEZING)) return 0;
                 if (attack && !explosion && roll < LOGIA_DODGE_CHANCE) return 0;
@@ -349,12 +356,15 @@ public final class Powers {
             case HIE -> ParticleTypes.SNOWFLAKE;
             case MAGU -> ParticleTypes.LAVA;
             case GORO -> ParticleTypes.ELECTRIC_SPARK;
+            case SUNA -> new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK,
+                    net.minecraft.world.level.block.Blocks.SAND.defaultBlockState());
             default -> ParticleTypes.END_ROD;
         };
         var sound = switch (fruit(player)) {
             case HIE -> SoundEvents.GLASS_BREAK;
             case GORO -> SoundEvents.TRIDENT_HIT;
             case PIKA -> SoundEvents.AMETHYST_BLOCK_BREAK;
+            case SUNA -> SoundEvents.SAND_BREAK;
             default -> SoundEvents.FIRECHARGE_USE;
         };
         player.serverLevel().sendParticles(particle, player.getX(), player.getY() + 1, player.getZ(), 20, 0.3, 0.5, 0.3, 0.03);
@@ -381,7 +391,7 @@ public final class Powers {
         if (event.getEntity() instanceof ServerPlayer player && hasFruit(player) && fruit(player) != Fruit.YAMI && !disabled(player)) {
             // Fujitora ne tombe jamais trop vite
             // et les fils rattrapent Doflamingo
-            boolean caught = fruit(player) == Fruit.ZUSHI || fruit(player) == Fruit.ITO || session(player).wingTicks > 0;
+            boolean caught = fruit(player) == Fruit.ZUSHI || fruit(player) == Fruit.ITO || fruit(player) == Fruit.SUNA || session(player).wingTicks > 0;
             event.setDamageMultiplier(caught ? 0 : event.getDamageMultiplier() * 0.2F);
         }
     }
@@ -520,6 +530,12 @@ public final class Powers {
     private static final net.minecraft.resources.ResourceLocation LIGHT_SPEED = OnePieceMod.id("light_speed");
     private static final net.minecraft.resources.ResourceLocation LIGHT_EDGE = OnePieceMod.id("light_edge");
     private static final net.minecraft.resources.ResourceLocation LIGHT_REACH = OnePieceMod.id("light_reach");
+
+    private static void stopRoom(ServerPlayer player) {
+        Session s = session(player);
+        if (s.room != null) s.room.discard();
+        s.room = null;
+    }
 
     /** Ama no Murakumo : une epee de lumiere dans la main. La relancer la fait disparaitre. */
     public static void toggleSword(ServerPlayer player) {
@@ -961,6 +977,7 @@ public final class Powers {
             stopArmor(player);
             dismissSoldiers(player);
             stopSword(player);
+            stopRoom(player);
             SESSIONS.remove(player.getUUID());
         }
     }

@@ -592,6 +592,17 @@ public final class ClientTest {
         power("I4_coup_de_pied", Fruit.PIKA, 5, Move.LIGHT_KICK, 45, 0.5, 10.5);
         power("I5_epee", Fruit.PIKA, 20, Move.MURAKUMO, 70);
         power("I5b_epee_main", Fruit.PIKA, 20, Move.MURAKUMO, 0);
+        // la chirurgie et le sable
+        operation("J1_room", 20, null, 0, 0.5, 8.5);
+        operation("J2_takt", 18, Move.TAKT, 40, 0.5, 7.5, -3.5, 9.5);
+        operation("J3_amputate", 6, Move.AMPUTATE, 0, 0.5, 9.5, 4.5, 8.5);
+        operation("J4_mes", 16, Move.MES, 55, 0.5, 6.5);
+        operation("J5_gamma_knife", 5, Move.GAMMA_KNIFE, 70, 0.5, 3.5);
+        power("K1_spada", Fruit.SUNA, 9, Move.SPADA, 45);
+        power("K2_sables", Fruit.SUNA, 34, Move.SABLES, 20, 0.5, 8.5);
+        power("K3_girasole", Fruit.SUNA, 30, Move.GIRASOLE, 20, 0.5, 14.5, 3.5, 15.5);
+        power("K4_grande_espada", Fruit.SUNA, 12, Move.GRANDE_ESPADA, 55);
+        power("K5_ground_death", Fruit.SUNA, 6, Move.GROUND_DEATH, 70, 0.5, 3.5);
         // l'ame de pres, de face puis de trois quarts
         for (String[] view : new String[][]{{"B5d_ame_gros_plan_cote", "-90"}, {"B5e_ame_trois_quarts_cote", "-50"}}) {
             scene(view[0], 40, CameraType.FIRST_PERSON, p -> {
@@ -635,6 +646,21 @@ public final class ClientTest {
             p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 8);
             for (int i = 0; i < targets.length; i += 2) mob(p, targets[i], targets[i + 1]);
             p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, move)));
+        }));
+    }
+
+    /** Ouvre la Room puis lance la technique. */
+    private static void operation(String name, int ticks, Move move, float turn, double... targets) {
+        SCENES.add(new Scene(name, ticks, CameraType.THIRD_PERSON_BACK, turn, p -> {
+            clearSky(p);
+            clearSoldiers(p);
+            Powers.setFruit(p, Fruit.OPE);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 8);
+            for (int i = 0; i < targets.length; i += 2) mob(p, targets[i], targets[i + 1]);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
+                Moves.use(p, Move.ROOM);
+                if (move != null) Moves.use(p, move);
+            }));
         }));
     }
 

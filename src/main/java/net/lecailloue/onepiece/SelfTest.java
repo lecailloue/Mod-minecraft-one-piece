@@ -559,6 +559,51 @@ public final class SelfTest {
         if (!Moves.use(player, move)) throw new IllegalStateException("technique refusee : " + move);
     }
 
+    private static void surgery() {
+        with(Fruit.OPE, "Sans Room, pas d'operation", 2, () -> a = mob(EntityType.HUSK, 0.5, 4.5),
+                () -> !Moves.use(player, Move.GAMMA_KNIFE));
+        with(Fruit.OPE, "Room : s'ouvre puis se referme", 2, () -> cast(Move.ROOM), () -> {
+            boolean open = OpeEntity.inRoom(player, player.position());
+            OpeEntity.room(player);
+            return open && !OpeEntity.inRoom(player, player.position());
+        });
+        with(Fruit.OPE, "Takt : souleve puis ecrase", 34, () -> {
+            a = mob(EntityType.HUSK, 0.5, 6.5);
+            cast(Move.ROOM);
+            cast(Move.TAKT);
+        }, () -> hurt(a));
+        with(Fruit.OPE, "Amputate", 3, () -> {
+            a = mob(EntityType.HUSK, 4.5, -4.5);
+            cast(Move.ROOM);
+            cast(Move.AMPUTATE);
+        }, () -> hurt(a));
+        with(Fruit.OPE, "Mes : le coeur", 65, () -> {
+            a = mob(EntityType.HUSK, 0.5, 8.5);
+            cast(Move.ROOM);
+            cast(Move.MES);
+        }, () -> !a.isAlive() || a.getHealth() <= 4);
+        with(Fruit.OPE, "Gamma Knife", 3, () -> {
+            a = mob(EntityType.HUSK, 0.5, 3.5);
+            cast(Move.ROOM);
+            cast(Move.GAMMA_KNIFE);
+        }, () -> !a.isAlive() || a.getHealth() <= 2);
+        with(Fruit.SUNA, "Desert Spada", 14, () -> { a = mob(EntityType.HUSK, 0.5, 8.5); cast(Move.SPADA); }, () -> hurt(a));
+        with(Fruit.SUNA, "Sables : la tempete emporte", 40, () -> { a = mob(EntityType.HUSK, 0.5, 6.5); cast(Move.SABLES); },
+                () -> !a.isAlive() || hurt(a));
+        with(Fruit.SUNA, "Girasole : le gouffre", 30, () -> { a = mob(EntityType.HUSK, 0.5, 12.5); cast(Move.GIRASOLE); },
+                () -> level.getEntitiesOfClass(SunaEntity.class, player.getBoundingBox().inflate(64)).size() > 0);
+        with(Fruit.SUNA, "Grande Espada", 16, () -> { a = mob(EntityType.HUSK, 0.5, 10.5); cast(Move.GRANDE_ESPADA); },
+                () -> !a.isAlive() || hurt(a));
+        with(Fruit.SUNA, "Ground Death : boit et soigne", 3, () -> {
+            a = mob(EntityType.HUSK, 0.5, 3.5);
+            player.setHealth(6);
+            cast(Move.GROUND_DEATH);
+        }, () -> hurt(a) && player.getHealth() > 6);
+        step("Recettes Ope et Suna", 2, () -> {}, () -> java.util.List.of("ope_ope_fruit", "suna_suna_fruit").stream()
+                .allMatch(name -> level.getRecipeManager().byKey(OnePieceMod.id(name)).isPresent()));
+    }
+
+
     private static void steps() {
         step("Manger le fruit", 2, () -> {
             Powers.setFruit(player, Fruit.NONE);
@@ -641,6 +686,7 @@ public final class SelfTest {
         cracker();
         logia();
         light();
+        surgery();
         step("Corps en mochi", 2, () -> {
             Powers.setFruit(player, Fruit.MOCHI);
             a = mob(EntityType.HUSK, 0.5, 1.5);

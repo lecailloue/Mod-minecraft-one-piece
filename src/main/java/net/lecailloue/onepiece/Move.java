@@ -119,7 +119,20 @@ public enum Move {
     YATA(Fruit.PIKA, "yata", 100),
     LIGHT_KICK(Fruit.PIKA, "light_kick", 140),
     YASAKANI(Fruit.PIKA, "yasakani", 300),
-    MURAKUMO(Fruit.PIKA, "murakumo", 60);
+    MURAKUMO(Fruit.PIKA, "murakumo", 60),
+
+    ROOM(Fruit.OPE, "room", 40),
+    SHAMBLES(Fruit.OPE, "shambles", 60),
+    TAKT(Fruit.OPE, "takt", 200),
+    AMPUTATE(Fruit.OPE, "amputate", 160),
+    MES(Fruit.OPE, "mes", 400),
+    GAMMA_KNIFE(Fruit.OPE, "gamma_knife", 200),
+
+    SPADA(Fruit.SUNA, "spada", 50),
+    SABLES(Fruit.SUNA, "sables", 240),
+    GIRASOLE(Fruit.SUNA, "girasole", 300),
+    GRANDE_ESPADA(Fruit.SUNA, "grande_espada", 200),
+    GROUND_DEATH(Fruit.SUNA, "ground_death", 100);
 
     public final Fruit fruit;
     public final String key;

@@ -53,6 +53,8 @@ public final class ClientSetup {
             e.registerEntityRenderer(OnePieceMod.MAGU.get(), MaguRenderer::new);
             e.registerEntityRenderer(OnePieceMod.GORO.get(), GoroRenderer::new);
             e.registerEntityRenderer(OnePieceMod.PIKA.get(), PikaRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.OPE.get(), OpeRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.SUNA.get(), SunaRenderer::new);
             e.registerEntityRenderer(OnePieceMod.SOLDIER.get(), BiscuitRenderer::new);
         });
         modBus.addListener((EntityRenderersEvent.AddLayers e) -> {

@@ -324,11 +324,23 @@ def element_textures():
     save(fire, "entity/fire")
     save(magma, "entity/magma")
     save(ice, "entity/ice")
+    # le sable de Crocodile : des grains et des strates
+    sand = Image.new("RGBA", (64, 64))
+    for y in range(64):
+        for x in range(64):
+            band = 0.5 + 0.5 * math.sin((y + 9 * soft[y][x]) * math.tau / 16)
+            k = 0.45 * band + 0.35 * soft[y][x] + 0.2 * fine[y][x]
+            colour = ramp([(0, (150, 108, 52)), (0.45, (206, 166, 92)), (0.75, (232, 201, 130)), (1, (250, 230, 172))], k)
+            grit = rng.randrange(-14, 15)
+            sand.putpixel((x, y), tuple(max(0, min(255, c + grit)) for c in colour) + (255,))
+    save(sand, "entity/sand")
     round_fruit("mera_mera_fruit", (130, 24, 4), (232, 96, 12), (255, 190, 40), 5)
     round_fruit("hie_hie_fruit", (30, 80, 150), (116, 190, 238), (220, 244, 255), 4)
     round_fruit("magu_magu_fruit", (40, 10, 8), (96, 22, 14), (255, 120, 20), 7)
     round_fruit("goro_goro_fruit", (20, 50, 110), (70, 140, 220), (240, 250, 255), 9)
     round_fruit("pika_pika_fruit", (150, 100, 0), (250, 200, 30), (255, 250, 200), 6)
+    round_fruit("ope_ope_fruit", (90, 10, 40), (196, 36, 84), (255, 190, 205), 8)
+    round_fruit("suna_suna_fruit", (100, 68, 26), (190, 148, 76), (238, 212, 140), 5)
 
 
 def periodic_noise(size, cells, rng):
@@ -675,6 +687,28 @@ LANG = {
     "onepiecemod.move.light_kick": ('Coup de pied lumière', 'Light Kick'),
     "onepiecemod.move.yasakani": ('Yasakani no Magatama', 'Yasakani Jewels'),
     "onepiecemod.move.murakumo": ('Ama no Murakumo (épée)', 'Light Sword'),
+    "item.onepiecemod.ope_ope_fruit": ('Ope Ope no Mi', 'Ope Ope no Mi'),
+    "entity.onepiecemod.ope": ('Ope', 'Ope'),
+    "onepiecemod.fruit.tooltip.ope": ('Fruit de Trafalgar Law (chirurgie)', "Trafalgar Law's fruit (surgery)"),
+    "onepiecemod.fruit.eaten.ope": ('Vous avez mangé le Ope Ope no Mi ! Vous ne savez plus nager.', 'You ate the Ope Ope no Mi! You can no longer swim.'),
+    "onepiecemod.menu.title.ope": ('Techniques du Ope Ope no Mi', 'Ope Ope no Mi techniques'),
+    "item.onepiecemod.suna_suna_fruit": ('Suna Suna no Mi', 'Suna Suna no Mi'),
+    "entity.onepiecemod.suna": ('Suna', 'Suna'),
+    "onepiecemod.fruit.tooltip.suna": ('Fruit de Crocodile (Logia du sable)', "Crocodile's fruit (sand Logia)"),
+    "onepiecemod.fruit.eaten.suna": ('Vous avez mangé le Suna Suna no Mi ! Vous ne savez plus nager.', 'You ate the Suna Suna no Mi! You can no longer swim.'),
+    "onepiecemod.menu.title.suna": ('Techniques du Suna Suna no Mi', 'Suna Suna no Mi techniques'),
+    "onepiecemod.move.room": ("Room (salle d'opération)", 'Room'),
+    "onepiecemod.move.shambles": ('Shambles (échange)', 'Shambles'),
+    "onepiecemod.move.takt": ('Takt (lévitation)', 'Takt'),
+    "onepiecemod.move.amputate": ('Amputate (grand coup)', 'Amputate'),
+    "onepiecemod.move.mes": ('Mes (le cœur)', 'Mes'),
+    "onepiecemod.move.gamma_knife": ('Gamma Knife', 'Gamma Knife'),
+    "onepiecemod.move.spada": ('Desert Spada', 'Desert Spada'),
+    "onepiecemod.move.sables": ('Sables (tempête de sable)', 'Sables'),
+    "onepiecemod.move.girasole": ('Desert Girasole (gouffre)', 'Desert Girasole'),
+    "onepiecemod.move.grande_espada": ('Desert Grande Espada', 'Desert Grande Espada'),
+    "onepiecemod.move.ground_death": ('Ground Death (dessèchement)', 'Ground Death'),
+    "onepiecemod.no_room": ("Ouvrez d'abord une Room (et restez dedans)", "Open a Room first (and stay inside)"),
     "onepiecemod.fruit.already": ("Vous avez déjà un fruit du démon.", "You already have a Devil Fruit."),
     "onepiecemod.fruit.given": ("Pouvoir donné.", "Power granted."),
     "onepiecemod.fruit.removed": ("Pouvoir retiré.", "Power removed."),
@@ -852,6 +886,20 @@ def main():
         "pattern": ["CSC", "SGS", "CSC"],
         "key": {"C": {"item": "minecraft:glowstone_dust"}, "S": {"item": "minecraft:amethyst_shard"}, "G": {"item": "minecraft:golden_apple"}},
         "result": {"id": f"{NS}:pika_pika_fruit", "count": 1}})
+    write(ASSETS / "models/item/ope_ope_fruit.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/ope_ope_fruit"}})
+    write(DATA / NS / "recipe/ope_ope_fruit.json", {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "pattern": ["CSC", "SGS", "CSC"],
+        "key": {"C": {"item": "minecraft:redstone"}, "S": {"item": "minecraft:bone"}, "G": {"item": "minecraft:golden_apple"}},
+        "result": {"id": f"{NS}:ope_ope_fruit", "count": 1}})
+    write(ASSETS / "models/item/suna_suna_fruit.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/suna_suna_fruit"}})
+    write(DATA / NS / "recipe/suna_suna_fruit.json", {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "pattern": ["CSC", "SGS", "CSC"],
+        "key": {"C": {"item": "minecraft:sand"}, "S": {"item": "minecraft:sandstone"}, "G": {"item": "minecraft:golden_apple"}},
+        "result": {"id": f"{NS}:suna_suna_fruit", "count": 1}})
     write(ASSETS / "models/block/kairoseki_block.json",
           {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/kairoseki_block"}})
     write(ASSETS / "models/item/kairoseki_block.json", {"parent": f"{NS}:block/kairoseki_block"})

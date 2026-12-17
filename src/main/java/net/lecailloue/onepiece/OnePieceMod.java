@@ -108,6 +108,11 @@ public class OnePieceMod {
     public static final DeferredItem<Item> PIKA_FRUIT = ITEMS.register("pika_pika_fruit",
             () -> new DevilFruitItem(Fruit.PIKA, fruitProperties()));
 
+    public static final DeferredItem<Item> OPE_FRUIT = ITEMS.register("ope_ope_fruit",
+            () -> new DevilFruitItem(Fruit.OPE, fruitProperties()));
+    public static final DeferredItem<Item> SUNA_FRUIT = ITEMS.register("suna_suna_fruit",
+            () -> new DevilFruitItem(Fruit.SUNA, fruitProperties()));
+
     /** Revenu d'entre les morts : le joueur est un squelette jusqu'a sa vraie mort. */
     public static final Supplier<AttachmentType<Boolean>> SKELETON = ATTACHMENTS.register("skeleton",
             () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).build());
@@ -211,6 +216,14 @@ public class OnePieceMod {
             () -> EntityType.Builder.<PikaEntity>of(PikaEntity::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("pika"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<OpeEntity>> OPE = ENTITIES.register("ope",
+            () -> EntityType.Builder.<OpeEntity>of(OpeEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("ope"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<SunaEntity>> SUNA = ENTITIES.register("suna",
+            () -> EntityType.Builder.<SunaEntity>of(SunaEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("suna"));
+
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.onepiecemod"))
             .icon(() -> new ItemStack(BARA_FRUIT.get()))
@@ -232,6 +245,8 @@ public class OnePieceMod {
                 out.accept(MAGU_FRUIT.get());
                 out.accept(GORO_FRUIT.get());
                 out.accept(PIKA_FRUIT.get());
+                out.accept(OPE_FRUIT.get());
+                out.accept(SUNA_FRUIT.get());
                 out.accept(KAIROSEKI_ITEM.get());
             })
             .build());

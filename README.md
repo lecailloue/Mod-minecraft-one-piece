@@ -253,7 +253,7 @@ recommencez.
 
 **Faiblesse :** le biscuit ramollit sous la pluie et se dissout dans l'eau.
 
-## Les Logia (Ace, Aokiji, Akainu, Ener, Kizaru)
+## Les Logia (Ace, Aokiji, Akainu, Ener, Kizaru, Crocodile)
 
 Le corps devient un élément : **60 % des coups passent au travers** (pas les explosions). Ils restent sans force dans l'eau ou près du granit marin.
 
@@ -318,6 +318,31 @@ Vous courez plus vite.
 | Coup de pied lumière | Vous apparaissez devant la cible et la projetez |
 | Yasakani no Magatama | Une pluie de balles de lumière |
 | Ama no Murakumo | Une épée de lumière dans la main pendant 30 secondes (relancez pour la ranger) |
+
+### Suna Suna no Mi (Crocodile) : `/fruit donner suna` (sable / grès)
+
+Aucun dégât de chute. Sous la pluie ou mouillé, les coups ne le traversent plus.
+
+| Technique | Effet |
+|---|---|
+| Desert Spada | Une lame de sable file au ras du sol |
+| Sables | Une tempête de sable qui avance et emporte les ennemis |
+| Desert Girasole | Un gouffre de sable qui aspire là où vous visez |
+| Desert Grande Espada | Une immense lame s'abat devant vous |
+| Ground Death | Dessèche la cible à bout portant et vous soigne |
+
+### Ope Ope no Mi (Law) : `/fruit donner ope` (redstone / os)
+
+Ouvrez d'abord la **Room** : toutes les autres techniques ne marchent que dedans.
+
+| Technique | Effet |
+|---|---|
+| Room | Une sphère de 14 blocs de rayon, 30 secondes (relancez pour fermer) |
+| Shambles | Échange votre place avec celle de la cible |
+| Takt | Soulève tous les ennemis de la Room puis les écrase |
+| Amputate | Un coup d'épée qui frappe tout ce qui est dans la Room |
+| Mes | Retire le cœur de la cible puis le serre |
+| Gamma Knife | Une lame de rayons à bout portant, très puissante |
 
 ## Granit marin
 

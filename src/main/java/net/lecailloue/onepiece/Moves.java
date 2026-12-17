@@ -181,6 +181,18 @@ public final class Moves {
             case LIGHT_KICK -> PikaEntity.kick(player, target);
             case YASAKANI -> PikaEntity.yasakani(player);
             case MURAKUMO -> Powers.toggleSword(player);
+            case ROOM -> OpeEntity.room(player);
+            // sans Room ou sans cible, rien ne se passe et rien n'est a recharger
+            case SHAMBLES -> { if (!OpeEntity.shambles(player)) return false; }
+            case TAKT -> { if (!OpeEntity.takt(player)) return false; }
+            case AMPUTATE -> { if (!OpeEntity.amputate(player)) return false; }
+            case MES -> { if (!OpeEntity.mes(player)) return false; }
+            case GAMMA_KNIFE -> { if (!OpeEntity.gammaKnife(player)) return false; }
+            case SPADA -> SunaEntity.spada(player);
+            case SABLES -> SunaEntity.sables(player);
+            case GIRASOLE -> SunaEntity.girasole(player);
+            case GRANDE_ESPADA -> SunaEntity.grandeEspada(player);
+            case GROUND_DEATH -> SunaEntity.drain(player);
             case TSUKI -> MochiEntity.tsuki(player);
             case YAKI -> MochiEntity.yaki(player);
             case KAKU -> MochiEntity.kaku(player);
@@ -196,7 +208,7 @@ public final class Moves {
                 level.sendParticles(ParticleTypes.ITEM_SNOWBALL, player.getX(), player.getY() + 1, player.getZ(), 40, 0.5, 0.8, 0.5, 0.05);
             }
         }
-        if (move.fruit != Fruit.GURA && move.fruit != Fruit.ITO && !move.fruit.logia()) {
+        if (move.fruit != Fruit.GURA && move.fruit != Fruit.ITO && move.fruit != Fruit.OPE && !move.fruit.logia()) {
             level.playSound(null, player.blockPosition(), SoundEvents.SLIME_BLOCK_PLACE, SoundSource.PLAYERS, 0.8F, 1.3F);
         }
         session.readyAt[move.ordinal()] = now + move.cooldown;
