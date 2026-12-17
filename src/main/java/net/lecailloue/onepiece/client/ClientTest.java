@@ -100,7 +100,7 @@ public final class ClientTest {
                     // tourne la camera apres le lancement pour voir la technique de cote
                     if (wait == 3 && SCENES.get(index).turn != 0) mc.player.setYRot(SCENES.get(index).turn);
                     if (--wait <= 0) {
-                        log("joueur : y=" + mc.player.getY() + " vole=" + mc.player.getAbilities().flying);
+                        log("joueur : x=" + mc.player.getX() + " y=" + mc.player.getY() + " z=" + mc.player.getZ() + " vole=" + mc.player.getAbilities().flying);
                         Screenshot.grab(mc.gameDirectory, SCENES.get(index).name + ".png", mc.getMainRenderTarget(), c -> { });
                         if (SCENES.get(index).name.endsWith("_cote")) {
                             mc.options.hideGui = false;
@@ -510,6 +510,18 @@ public final class ClientTest {
             p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
                 Moves.use(p, Move.SOUL);
                 p.teleportTo(p.serverLevel(), 2.5, 201, 4.5, 154, 35);
+            }));
+        });
+        // l'ame part loin puis rentre : le joueur doit se retrouver a son point de depart (0.5, 200, 0.5)
+        scene("B5c_ame_rentree", 30, CameraType.THIRD_PERSON_BACK, p -> {
+            clearSky(p);
+            Powers.endSoul(p);
+            Powers.setFruit(p, Fruit.YOMI);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 5);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
+                Moves.use(p, Move.SOUL);
+                p.teleportTo(p.serverLevel(), 8.5, 203, 8.5, 0, 5);
+                p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 10, () -> Moves.use(p, Move.SOUL)));
             }));
         });
         bones("B6_retour", 14, CameraType.THIRD_PERSON_FRONT);

@@ -387,6 +387,9 @@ public final class Powers {
         if (player.gameMode.getGameModeForPlayer() != GameType.SPECTATOR) return;
         player.setCamera(player);
         player.setGameMode(GameType.byName(parts[3], GameType.SURVIVAL));
+        // en creatif, le vol du spectateur resterait actif
+        player.getAbilities().flying = false;
+        player.onUpdateAbilities();
         player.teleportTo(Double.parseDouble(parts[0]), Double.parseDouble(parts[1]), Double.parseDouble(parts[2]));
         player.fallDistance = 0;
         player.level().playSound(null, player.blockPosition(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 2F, 1.6F);

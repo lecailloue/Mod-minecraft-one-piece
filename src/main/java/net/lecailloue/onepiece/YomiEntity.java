@@ -206,7 +206,7 @@ public class YomiEntity extends PowerEntity {
         setPos(next.x, next.y, next.z);
         face(direction);
         for (LivingEntity target : foes(getBoundingBox().inflate(0.35))) {
-            strike(target, 7, 0.4);
+            strike(target, 5, 0.4);
             chill(target, 80, 1);
             if (level() instanceof ServerLevel server) {
                 server.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY(), getZ(), 14, 0.25, 0.3, 0.25, 0.06);
