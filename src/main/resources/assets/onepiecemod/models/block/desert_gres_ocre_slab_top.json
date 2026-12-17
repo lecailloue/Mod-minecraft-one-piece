@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/slab_top",
+ "textures": {
+  "bottom": "onepiecemod:block/desert_gres_ocre",
+  "top": "onepiecemod:block/desert_gres_ocre",
+  "side": "onepiecemod:block/desert_gres_ocre"
+ }
+}

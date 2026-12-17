@@ -698,7 +698,7 @@
                               {
                                 "type": "minecraft:block",
                                 "result_state": {
-                                  "Name": "minecraft:dirt"
+                                  "Name": "minecraft:stone"
                                 }
                               }
                             ]
@@ -738,7 +738,7 @@
                           "then_run": {
                             "type": "minecraft:block",
                             "result_state": {
-                              "Name": "minecraft:dirt"
+                              "Name": "minecraft:stone"
                             }
                           }
                         },
@@ -1798,7 +1798,7 @@
                               {
                                 "type": "minecraft:block",
                                 "result_state": {
-                                  "Name": "minecraft:sandstone"
+                                  "Name": "minecraft:stone"
                                 }
                               }
                             ]
@@ -1838,7 +1838,7 @@
                           "then_run": {
                             "type": "minecraft:block",
                             "result_state": {
-                              "Name": "minecraft:sandstone"
+                              "Name": "minecraft:stone"
                             }
                           }
                         },

@@ -1,0 +1,3784 @@
+{
+ "blocks": [
+  {
+   "name": "desert_sable_clair",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "desert_sable_craquele",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "desert_gres",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "desert_gres_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "desert_gres"
+  },
+  {
+   "name": "desert_gres_ocre",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "desert_gres_ocre_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "desert_gres_ocre"
+  },
+  {
+   "name": "desert_roche",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "desert_roche_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "desert_roche"
+  },
+  {
+   "name": "desert_cactus",
+   "kind": "log",
+   "light": 0
+  },
+  {
+   "name": "desert_bois_mort",
+   "kind": "log",
+   "light": 0
+  },
+  {
+   "name": "desert_epineux",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "desert_herbe_seche",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "desert_buisson_sec",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "desert_broussaille",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "desert_fleur_cactus",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "desert_immortelle",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "desert_cailloux",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "desert_sable_ride",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "cerisiers_herbe_tendre",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "cerisiers_tapis_rose",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "cerisiers_roche",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "cerisiers_roche_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "cerisiers_roche"
+  },
+  {
+   "name": "cerisiers_roche_moussue",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "cerisiers_roche_moussue_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "cerisiers_roche_moussue"
+  },
+  {
+   "name": "cerisiers_fleurs_magenta",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "cerisiers_fleurs_pales",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "cerisiers_fleurs_lilas",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "cerisiers_petales",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "cerisiers_petales_magenta",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "cerisiers_primevere",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "cerisiers_blanche",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "cerisiers_clochette",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "cerisiers_tulipe",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "cerisiers_herbe",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "cerisiers_buisson",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "cerisiers_liane",
+   "kind": "vine",
+   "light": 0
+  },
+  {
+   "name": "cerisiers_cailloux",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "champignons_mycelium_rouge",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "champignons_mousse",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "champignons_roche",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "champignons_roche_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "champignons_roche"
+  },
+  {
+   "name": "champignons_roche_grise",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "champignons_roche_grise_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "champignons_roche_grise"
+  },
+  {
+   "name": "champignons_pied",
+   "kind": "log",
+   "light": 0
+  },
+  {
+   "name": "champignons_chapeau_rouge",
+   "kind": "cube",
+   "light": 0
+  },
+  {
+   "name": "champignons_chapeau_cramoisi",
+   "kind": "cube",
+   "light": 0
+  },
+  {
+   "name": "champignons_lamelles",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "champignons_ronces_rouges",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "champignons_spores",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "champignons_amanite",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "champignons_pourpre",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "champignons_lys_sang",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "champignons_epi_rouge",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "champignons_herbe_rouge",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "champignons_fougere_pourpre",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "champignons_buisson_baies",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "champignons_grande_herbe",
+   "kind": "tall",
+   "light": 0
+  },
+  {
+   "name": "champignons_liane",
+   "kind": "vine",
+   "light": 0
+  },
+  {
+   "name": "champignons_cailloux",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "neige_neige_fraiche",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "neige_neige_herbe",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "neige_roche_enneigee",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "neige_roche_enneigee_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "neige_roche_enneigee"
+  },
+  {
+   "name": "neige_roche",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "neige_roche_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "neige_roche"
+  },
+  {
+   "name": "neige_glace_roche",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "neige_glace_roche_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "neige_glace_roche"
+  },
+  {
+   "name": "neige_sapin_sombre",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "neige_sapin_enneige",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "neige_poudreuse",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "neige_herbe_givree",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "neige_brindilles",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "neige_buisson_givre",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "neige_perce_neige",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "neige_givre_bleu",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "neige_cristal_glace",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "neige_cailloux",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "automne_herbe_doree",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "automne_humus",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "automne_roche",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "automne_roche_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "automne_roche"
+  },
+  {
+   "name": "automne_jaune",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "automne_rouge",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "automne_ambre",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "automne_olive",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "automne_feuilles_rousses",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "automne_feuilles_dorees",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "automne_herbe_seche",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "automne_fougere_rousse",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "automne_buisson_rouge",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "automne_aster",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "automne_dahlia",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "automne_bolet",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "automne_liane",
+   "kind": "vine",
+   "light": 0
+  },
+  {
+   "name": "automne_cailloux",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "volcan_cendre_rousse",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "volcan_gravier_noir",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "volcan_basalte",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "volcan_basalte_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "volcan_basalte"
+  },
+  {
+   "name": "volcan_basalte_clair",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "volcan_basalte_clair_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "volcan_basalte_clair"
+  },
+  {
+   "name": "volcan_obsidienne_braise",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "volcan_obsidienne_braise_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "volcan_obsidienne_braise"
+  },
+  {
+   "name": "volcan_orange",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "volcan_brun",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "volcan_feuilles_brulees",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "volcan_braises",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "volcan_herbe_cuivre",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "volcan_ronces",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "volcan_buisson_braise",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "volcan_fleur_lave",
+   "kind": "flower",
+   "light": 8
+  },
+  {
+   "name": "volcan_cailloux",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "cristal_neige_bleue",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "cristal_givre",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "cristal_roche_gelee",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "cristal_roche_gelee_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "cristal_roche_gelee"
+  },
+  {
+   "name": "cristal_glace_claire",
+   "kind": "cube",
+   "light": 3
+  },
+  {
+   "name": "cristal_glace_bleue",
+   "kind": "cube",
+   "light": 2
+  },
+  {
+   "name": "cristal_glace_profonde",
+   "kind": "cube",
+   "light": 0
+  },
+  {
+   "name": "cristal_glace_lilas",
+   "kind": "cube",
+   "light": 4
+  },
+  {
+   "name": "cristal_sapin_givre",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "cristal_eclats",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "cristal_poudreuse",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "cristal_pointe_cristal",
+   "kind": "flower",
+   "light": 7
+  },
+  {
+   "name": "cristal_pointe_lilas",
+   "kind": "flower",
+   "light": 8
+  },
+  {
+   "name": "cristal_herbe_gel",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "cristal_cailloux",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "lucioles_mousse_azur",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "lucioles_mousse_lueur",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "lucioles_roche_azur",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "lucioles_roche_azur_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "lucioles_roche_azur"
+  },
+  {
+   "name": "lucioles_turquoise",
+   "kind": "leaves",
+   "light": 5
+  },
+  {
+   "name": "lucioles_menthe",
+   "kind": "leaves",
+   "light": 7
+  },
+  {
+   "name": "lucioles_abysse",
+   "kind": "leaves",
+   "light": 2
+  },
+  {
+   "name": "lucioles_tronc",
+   "kind": "log",
+   "light": 0
+  },
+  {
+   "name": "lucioles_petales_azur",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "lucioles_lueur_bleue",
+   "kind": "flower",
+   "light": 12
+  },
+  {
+   "name": "lucioles_campanule",
+   "kind": "flower",
+   "light": 9
+  },
+  {
+   "name": "lucioles_etoile_eau",
+   "kind": "flower",
+   "light": 7
+  },
+  {
+   "name": "lucioles_champi_lueur",
+   "kind": "flower",
+   "light": 10
+  },
+  {
+   "name": "lucioles_herbe_azur",
+   "kind": "tuft",
+   "light": 3
+  },
+  {
+   "name": "lucioles_fougere_bleue",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "lucioles_liane",
+   "kind": "vine",
+   "light": 9
+  },
+  {
+   "name": "lucioles_cailloux",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "arc_en_ciel_prairie",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "arc_en_ciel_prairie_fleurie",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "arc_en_ciel_roche",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "arc_en_ciel_roche_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "arc_en_ciel_roche"
+  },
+  {
+   "name": "arc_en_ciel_confettis",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "arc_en_ciel_rose",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "arc_en_ciel_jaune",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "arc_en_ciel_bleue",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "arc_en_ciel_violette",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "arc_en_ciel_orange",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "arc_en_ciel_blanche",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "arc_en_ciel_rouge",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "arc_en_ciel_herbe",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "arc_en_ciel_lupin_rose",
+   "kind": "tall",
+   "light": 0
+  },
+  {
+   "name": "arc_en_ciel_cailloux",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "aube_prairie",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "aube_prairie_seche",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "aube_sentier",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "aube_roche",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "aube_roche_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "aube_roche"
+  },
+  {
+   "name": "aube_roche_moussue",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "aube_roche_moussue_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "aube_roche_moussue"
+  },
+  {
+   "name": "aube_sombre",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "aube_tendre",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "aube_paquerette",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "aube_rosee",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "aube_bouton_or",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "aube_myosotis",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "aube_herbe",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "aube_trefle",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "aube_fougere",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "aube_feuilles",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "aube_cailloux",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "foudre_mousse",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "foudre_boue",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "foudre_roche",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "foudre_roche_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "foudre_roche"
+  },
+  {
+   "name": "foudre_falaise",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "foudre_falaise_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "foudre_falaise"
+  },
+  {
+   "name": "foudre_sombre",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "foudre_clair",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "foudre_litiere",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "foudre_herbe",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "foudre_fougere",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "foudre_buisson",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "foudre_grande_fougere",
+   "kind": "tall",
+   "light": 0
+  },
+  {
+   "name": "foudre_tronc",
+   "kind": "log",
+   "light": 0
+  },
+  {
+   "name": "foudre_eclair",
+   "kind": "flower",
+   "light": 10
+  },
+  {
+   "name": "foudre_orchidee",
+   "kind": "flower",
+   "light": 6
+  },
+  {
+   "name": "foudre_liane",
+   "kind": "vine",
+   "light": 0
+  },
+  {
+   "name": "foudre_cailloux",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "geants_mousse",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "geants_racines",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "geants_roche",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "geants_roche_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "geants_roche"
+  },
+  {
+   "name": "geants_falaise",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "geants_falaise_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "geants_falaise"
+  },
+  {
+   "name": "geants_sombre",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "geants_clair",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "geants_litiere",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "geants_herbe",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "geants_fougere",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "geants_buisson",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "geants_grande_fougere",
+   "kind": "tall",
+   "light": 0
+  },
+  {
+   "name": "geants_marguerite",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "geants_soleil",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "geants_liane",
+   "kind": "vine",
+   "light": 0
+  },
+  {
+   "name": "geants_cailloux",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "prehistoire_mousse",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "prehistoire_vase",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "prehistoire_roche",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "prehistoire_roche_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "prehistoire_roche"
+  },
+  {
+   "name": "prehistoire_falaise",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "prehistoire_falaise_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "prehistoire_falaise"
+  },
+  {
+   "name": "prehistoire_sombre",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "prehistoire_clair",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "prehistoire_litiere",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "prehistoire_herbe",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "prehistoire_fougere",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "prehistoire_buisson",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "prehistoire_grande_fougere",
+   "kind": "tall",
+   "light": 0
+  },
+  {
+   "name": "prehistoire_pourpre",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "prehistoire_trompette",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "prehistoire_prele",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "prehistoire_liane",
+   "kind": "vine",
+   "light": 0
+  },
+  {
+   "name": "prehistoire_cailloux",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "corail_mousse",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "corail_caillasse",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "corail_falaise",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "corail_falaise_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "corail_falaise"
+  },
+  {
+   "name": "corail_falaise_sombre",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "corail_falaise_sombre_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "corail_falaise_sombre"
+  },
+  {
+   "name": "corail_falaise_moussue",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "corail_falaise_moussue_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "corail_falaise_moussue"
+  },
+  {
+   "name": "corail_sombre",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "corail_clair",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "corail_tronc",
+   "kind": "log",
+   "light": 0
+  },
+  {
+   "name": "corail_litiere",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "corail_herbe",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "corail_fougere",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "corail_buisson",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "corail_blanche",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "corail_bleue",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "corail_liane",
+   "kind": "vine",
+   "light": 0
+  },
+  {
+   "name": "corail_cailloux",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "bambous_bambouseraie",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "bambous_feuillage_sec",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "bambous_roche",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "bambous_roche_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "bambous_roche"
+  },
+  {
+   "name": "bambous_canne_mure",
+   "kind": "log",
+   "light": 0
+  },
+  {
+   "name": "bambous_canne_tendre",
+   "kind": "log",
+   "light": 0
+  },
+  {
+   "name": "bambous_pousses",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "bambous_ombre",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "bambous_feuilles",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "bambous_herbe",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "bambous_fougere",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "bambous_pousse",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "bambous_lotus",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "bambous_pivoine",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "bambous_cailloux",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "lions_prairie",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "lions_prairie_sombre",
+   "kind": "soil",
+   "light": 0
+  },
+  {
+   "name": "lions_roche",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "lions_roche_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "lions_roche"
+  },
+  {
+   "name": "lions_roche_moussue",
+   "kind": "rock",
+   "light": 0
+  },
+  {
+   "name": "lions_roche_moussue_slab",
+   "kind": "slab",
+   "light": 0,
+   "base": "lions_roche_moussue"
+  },
+  {
+   "name": "lions_vert",
+   "kind": "leaves",
+   "light": 0
+  },
+  {
+   "name": "lions_lupin_violet",
+   "kind": "tall",
+   "light": 0
+  },
+  {
+   "name": "lions_lupin_bleu",
+   "kind": "tall",
+   "light": 0
+  },
+  {
+   "name": "lions_lupin_rouge",
+   "kind": "tall",
+   "light": 0
+  },
+  {
+   "name": "lions_lupin_jaune",
+   "kind": "tall",
+   "light": 0
+  },
+  {
+   "name": "lions_lupin_rose",
+   "kind": "tall",
+   "light": 0
+  },
+  {
+   "name": "lions_lupin_blanc",
+   "kind": "tall",
+   "light": 0
+  },
+  {
+   "name": "lions_jaune",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "lions_bleue",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "lions_violette",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "lions_blanche",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "lions_rouge",
+   "kind": "flower",
+   "light": 0
+  },
+  {
+   "name": "lions_herbe",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "lions_fougere",
+   "kind": "tuft",
+   "light": 0
+  },
+  {
+   "name": "lions_grande_herbe",
+   "kind": "tall",
+   "light": 0
+  },
+  {
+   "name": "lions_petales",
+   "kind": "carpet",
+   "light": 0
+  },
+  {
+   "name": "lions_cailloux",
+   "kind": "carpet",
+   "light": 0
+  }
+ ],
+ "islands": {
+  "desert": {
+   "soil": "desert_soil",
+   "soils": [
+    "desert_sable_clair",
+    "desert_sable_craquele"
+   ],
+   "rocks": [
+    "desert_gres",
+    "desert_gres_ocre",
+    "desert_roche"
+   ],
+   "slabs": [
+    "desert_gres_slab",
+    "desert_gres_ocre_slab",
+    "desert_roche_slab"
+   ],
+   "vine": "",
+   "cover": {
+    "open": [
+     [
+      "desert_herbe_seche",
+      3
+     ],
+     [
+      "desert_buisson_sec",
+      3
+     ],
+     [
+      "desert_broussaille",
+      2
+     ],
+     [
+      "desert_cailloux",
+      1
+     ],
+     [
+      "desert_sable_ride",
+      1
+     ]
+    ],
+    "under": [
+     [
+      "desert_herbe_seche",
+      1
+     ],
+     [
+      "desert_buisson_sec",
+      1
+     ],
+     [
+      "desert_broussaille",
+      1
+     ]
+    ],
+    "meadow": [
+     [
+      "desert_fleur_cactus",
+      1
+     ],
+     [
+      "desert_immortelle",
+      1
+     ]
+    ],
+    "open_density": 0.09,
+    "under_density": 0.25,
+    "meadow_density": 0.06,
+    "meadow_cut": 0.55
+   },
+   "trees": [
+    {
+     "shape": "epineux",
+     "log": "desert_bois_mort",
+     "leaves": [
+      "desert_epineux"
+     ],
+     "tries": 3,
+     "chance": 0.45,
+     "spacing": 7,
+     "min": 2,
+     "max": 5
+    },
+    {
+     "shape": "epineux",
+     "log": "desert_log",
+     "leaves": [
+      "desert_leaves",
+      "desert_epineux"
+     ],
+     "tries": 1,
+     "chance": 0.35,
+     "spacing": 12,
+     "min": 5,
+     "max": 8
+    },
+    {
+     "shape": "cactus",
+     "log": "desert_cactus",
+     "leaves": [
+      "desert_cactus"
+     ],
+     "tries": 2,
+     "chance": 0.4,
+     "spacing": 6,
+     "min": 3,
+     "max": 7
+    }
+   ],
+   "boulders": 0.55,
+   "fallen": 0.18,
+   "cliff": 2
+  },
+  "cerisiers": {
+   "soil": "cerisiers_soil",
+   "soils": [
+    "cerisiers_herbe_tendre",
+    "cerisiers_tapis_rose"
+   ],
+   "rocks": [
+    "cerisiers_roche",
+    "cerisiers_roche_moussue"
+   ],
+   "slabs": [
+    "cerisiers_roche_slab",
+    "cerisiers_roche_moussue_slab"
+   ],
+   "vine": "cerisiers_liane",
+   "cover": {
+    "open": [
+     [
+      "cerisiers_petales",
+      4
+     ],
+     [
+      "cerisiers_petales_magenta",
+      1
+     ],
+     [
+      "cerisiers_herbe",
+      5
+     ],
+     [
+      "cerisiers_buisson",
+      1
+     ],
+     [
+      "cerisiers_cailloux",
+      1
+     ]
+    ],
+    "under": [
+     [
+      "cerisiers_petales",
+      3
+     ],
+     [
+      "cerisiers_petales_magenta",
+      3
+     ],
+     [
+      "cerisiers_herbe",
+      1
+     ],
+     [
+      "cerisiers_buisson",
+      2
+     ]
+    ],
+    "meadow": [
+     [
+      "cerisiers_primevere",
+      2
+     ],
+     [
+      "cerisiers_blanche",
+      2
+     ],
+     [
+      "cerisiers_clochette",
+      2
+     ],
+     [
+      "cerisiers_tulipe",
+      2
+     ]
+    ],
+    "open_density": 0.34,
+    "under_density": 0.55,
+    "meadow_density": 0.6,
+    "meadow_cut": 0.05
+   },
+   "trees": [
+    {
+     "shape": "cerisier",
+     "log": "cerisiers_log",
+     "leaves": [
+      "cerisiers_leaves",
+      "cerisiers_fleurs_pales",
+      "cerisiers_fleurs_magenta"
+     ],
+     "tries": 4,
+     "chance": 0.6,
+     "spacing": 9,
+     "min": 5,
+     "max": 8
+    },
+    {
+     "shape": "cerisier",
+     "log": "cerisiers_log",
+     "leaves": [
+      "cerisiers_fleurs_magenta",
+      "cerisiers_leaves",
+      "cerisiers_fleurs_lilas"
+     ],
+     "tries": 2,
+     "chance": 0.4,
+     "spacing": 9,
+     "min": 6,
+     "max": 10
+    },
+    {
+     "shape": "cerisier",
+     "log": "cerisiers_log",
+     "leaves": [
+      "cerisiers_fleurs_lilas",
+      "cerisiers_leaves",
+      "cerisiers_fleurs_pales"
+     ],
+     "tries": 1,
+     "chance": 0.3,
+     "spacing": 9,
+     "min": 4,
+     "max": 7
+    },
+    {
+     "shape": "buisson",
+     "log": "cerisiers_log",
+     "leaves": [
+      "cerisiers_fleurs_pales",
+      "cerisiers_leaves"
+     ],
+     "tries": 3,
+     "chance": 0.35,
+     "spacing": 4,
+     "min": 1,
+     "max": 2
+    }
+   ],
+   "boulders": 0.2,
+   "fallen": 0.08,
+   "cliff": 3
+  },
+  "champignons": {
+   "soil": "champignons_soil",
+   "soils": [
+    "champignons_mycelium_rouge",
+    "champignons_mousse"
+   ],
+   "rocks": [
+    "champignons_roche",
+    "champignons_roche_grise"
+   ],
+   "slabs": [
+    "champignons_roche_slab",
+    "champignons_roche_grise_slab"
+   ],
+   "vine": "champignons_liane",
+   "cover": {
+    "open": [
+     [
+      "champignons_spores",
+      3
+     ],
+     [
+      "champignons_amanite",
+      2
+     ],
+     [
+      "champignons_herbe_rouge",
+      4
+     ],
+     [
+      "champignons_fougere_pourpre",
+      2
+     ],
+     [
+      "champignons_buisson_baies",
+      2
+     ],
+     [
+      "champignons_grande_herbe",
+      1
+     ],
+     [
+      "champignons_cailloux",
+      1
+     ]
+    ],
+    "under": [
+     [
+      "champignons_spores",
+      3
+     ],
+     [
+      "champignons_herbe_rouge",
+      1
+     ],
+     [
+      "champignons_fougere_pourpre",
+      2
+     ],
+     [
+      "champignons_buisson_baies",
+      2
+     ]
+    ],
+    "meadow": [
+     [
+      "champignons_amanite",
+      3
+     ],
+     [
+      "champignons_pourpre",
+      2
+     ],
+     [
+      "champignons_lys_sang",
+      2
+     ],
+     [
+      "champignons_epi_rouge",
+      2
+     ],
+     [
+      "champignons_grande_herbe",
+      1
+     ]
+    ],
+    "open_density": 0.48,
+    "under_density": 0.55,
+    "meadow_density": 0.55,
+    "meadow_cut": 0.2
+   },
+   "trees": [
+    {
+     "shape": "champignon",
+     "log": "champignons_pied",
+     "leaves": [
+      "champignons_chapeau_rouge",
+      "champignons_lamelles"
+     ],
+     "tries": 4,
+     "chance": 0.6,
+     "spacing": 10,
+     "min": 7,
+     "max": 12
+    },
+    {
+     "shape": "champignon",
+     "log": "champignons_pied",
+     "leaves": [
+      "champignons_chapeau_rouge",
+      "champignons_lamelles"
+     ],
+     "tries": 1,
+     "chance": 0.35,
+     "spacing": 12,
+     "min": 15,
+     "max": 23
+    },
+    {
+     "shape": "champignon",
+     "log": "champignons_pied",
+     "leaves": [
+      "champignons_chapeau_cramoisi",
+      "champignons_lamelles"
+     ],
+     "tries": 2,
+     "chance": 0.4,
+     "spacing": 8,
+     "min": 4,
+     "max": 8
+    },
+    {
+     "shape": "buisson",
+     "log": "champignons_log",
+     "leaves": [
+      "champignons_ronces_rouges"
+     ],
+     "tries": 4,
+     "chance": 0.45,
+     "spacing": 4,
+     "min": 1,
+     "max": 2
+    }
+   ],
+   "boulders": 0.35,
+   "fallen": 0.2,
+   "cliff": 3
+  },
+  "neige": {
+   "soil": "neige_soil",
+   "soils": [
+    "neige_neige_fraiche",
+    "neige_neige_herbe"
+   ],
+   "rocks": [
+    "neige_roche_enneigee",
+    "neige_roche",
+    "neige_glace_roche"
+   ],
+   "slabs": [
+    "neige_roche_enneigee_slab",
+    "neige_roche_slab",
+    "neige_glace_roche_slab"
+   ],
+   "vine": "",
+   "cover": {
+    "open": [
+     [
+      "neige_poudreuse",
+      3
+     ],
+     [
+      "neige_herbe_givree",
+      3
+     ],
+     [
+      "neige_brindilles",
+      1
+     ],
+     [
+      "neige_buisson_givre",
+      2
+     ],
+     [
+      "neige_cristal_glace",
+      1
+     ],
+     [
+      "neige_cailloux",
+      1
+     ]
+    ],
+    "under": [
+     [
+      "neige_poudreuse",
+      3
+     ],
+     [
+      "neige_herbe_givree",
+      1
+     ],
+     [
+      "neige_brindilles",
+      1
+     ],
+     [
+      "neige_buisson_givre",
+      2
+     ]
+    ],
+    "meadow": [
+     [
+      "neige_perce_neige",
+      2
+     ],
+     [
+      "neige_givre_bleu",
+      1
+     ],
+     [
+      "neige_cristal_glace",
+      1
+     ]
+    ],
+    "open_density": 0.16,
+    "under_density": 0.3,
+    "meadow_density": 0.14,
+    "meadow_cut": 0.4
+   },
+   "trees": [
+    {
+     "shape": "sapin",
+     "log": "neige_log",
+     "leaves": [
+      "neige_sapin_sombre",
+      "neige_sapin_enneige"
+     ],
+     "tries": 5,
+     "chance": 0.6,
+     "spacing": 7,
+     "min": 9,
+     "max": 16
+    },
+    {
+     "shape": "sapin",
+     "log": "neige_log",
+     "leaves": [
+      "neige_leaves",
+      "neige_sapin_enneige"
+     ],
+     "tries": 2,
+     "chance": 0.4,
+     "spacing": 9,
+     "min": 16,
+     "max": 24
+    },
+    {
+     "shape": "sapin",
+     "log": "neige_log",
+     "leaves": [
+      "neige_sapin_sombre",
+      "neige_sapin_enneige"
+     ],
+     "tries": 3,
+     "chance": 0.4,
+     "spacing": 4,
+     "min": 3,
+     "max": 6
+    }
+   ],
+   "boulders": 0.55,
+   "fallen": 0.15,
+   "cliff": 2
+  },
+  "automne": {
+   "soil": "automne_soil",
+   "soils": [
+    "automne_herbe_doree",
+    "automne_humus"
+   ],
+   "rocks": [
+    "automne_roche"
+   ],
+   "slabs": [
+    "automne_roche_slab"
+   ],
+   "vine": "automne_liane",
+   "cover": {
+    "open": [
+     [
+      "automne_feuilles_rousses",
+      3
+     ],
+     [
+      "automne_feuilles_dorees",
+      2
+     ],
+     [
+      "automne_herbe_seche",
+      5
+     ],
+     [
+      "automne_fougere_rousse",
+      2
+     ],
+     [
+      "automne_buisson_rouge",
+      2
+     ],
+     [
+      "automne_bolet",
+      1
+     ],
+     [
+      "automne_cailloux",
+      1
+     ]
+    ],
+    "under": [
+     [
+      "automne_feuilles_rousses",
+      3
+     ],
+     [
+      "automne_feuilles_dorees",
+      3
+     ],
+     [
+      "automne_herbe_seche",
+      1
+     ],
+     [
+      "automne_fougere_rousse",
+      2
+     ],
+     [
+      "automne_buisson_rouge",
+      2
+     ]
+    ],
+    "meadow": [
+     [
+      "automne_aster",
+      2
+     ],
+     [
+      "automne_dahlia",
+      2
+     ],
+     [
+      "automne_bolet",
+      1
+     ]
+    ],
+    "open_density": 0.42,
+    "under_density": 0.6,
+    "meadow_density": 0.3,
+    "meadow_cut": 0.3
+   },
+   "trees": [
+    {
+     "shape": "rond",
+     "log": "automne_log",
+     "leaves": [
+      "automne_leaves",
+      "automne_ambre",
+      "automne_rouge"
+     ],
+     "tries": 4,
+     "chance": 0.65,
+     "spacing": 6,
+     "min": 6,
+     "max": 11
+    },
+    {
+     "shape": "rond",
+     "log": "automne_log",
+     "leaves": [
+      "automne_jaune",
+      "automne_ambre",
+      "automne_olive"
+     ],
+     "tries": 3,
+     "chance": 0.55,
+     "spacing": 6,
+     "min": 5,
+     "max": 10
+    },
+    {
+     "shape": "rond",
+     "log": "automne_log",
+     "leaves": [
+      "automne_rouge",
+      "automne_leaves",
+      "automne_ambre"
+     ],
+     "tries": 2,
+     "chance": 0.45,
+     "spacing": 7,
+     "min": 9,
+     "max": 15
+    },
+    {
+     "shape": "buisson",
+     "log": "automne_log",
+     "leaves": [
+      "automne_olive",
+      "automne_jaune"
+     ],
+     "tries": 5,
+     "chance": 0.55,
+     "spacing": 3,
+     "min": 1,
+     "max": 2
+    }
+   ],
+   "boulders": 0.25,
+   "fallen": 0.3,
+   "cliff": 3
+  },
+  "volcan": {
+   "soil": "volcan_soil",
+   "soils": [
+    "volcan_cendre_rousse",
+    "volcan_gravier_noir"
+   ],
+   "rocks": [
+    "volcan_basalte",
+    "volcan_basalte_clair",
+    "volcan_obsidienne_braise"
+   ],
+   "slabs": [
+    "volcan_basalte_slab",
+    "volcan_basalte_clair_slab",
+    "volcan_obsidienne_braise_slab"
+   ],
+   "vine": "",
+   "cover": {
+    "open": [
+     [
+      "volcan_feuilles_brulees",
+      3
+     ],
+     [
+      "volcan_braises",
+      1
+     ],
+     [
+      "volcan_herbe_cuivre",
+      4
+     ],
+     [
+      "volcan_ronces",
+      2
+     ],
+     [
+      "volcan_buisson_braise",
+      2
+     ],
+     [
+      "volcan_cailloux",
+      1
+     ]
+    ],
+    "under": [
+     [
+      "volcan_feuilles_brulees",
+      3
+     ],
+     [
+      "volcan_herbe_cuivre",
+      1
+     ],
+     [
+      "volcan_ronces",
+      1
+     ],
+     [
+      "volcan_buisson_braise",
+      1
+     ]
+    ],
+    "meadow": [
+     [
+      "volcan_fleur_lave",
+      2
+     ]
+    ],
+    "open_density": 0.2,
+    "under_density": 0.5,
+    "meadow_density": 0.1,
+    "meadow_cut": 0.45
+   },
+   "trees": [
+    {
+     "shape": "noueux",
+     "log": "volcan_log",
+     "leaves": [
+      "volcan_orange",
+      "volcan_brun",
+      "volcan_leaves"
+     ],
+     "tries": 4,
+     "chance": 0.55,
+     "spacing": 8,
+     "min": 6,
+     "max": 11
+    },
+    {
+     "shape": "noueux",
+     "log": "volcan_log",
+     "leaves": [
+      "volcan_brun",
+      "volcan_orange",
+      "volcan_brun"
+     ],
+     "tries": 2,
+     "chance": 0.45,
+     "spacing": 8,
+     "min": 10,
+     "max": 16
+    },
+    {
+     "shape": "aiguille",
+     "log": "volcan_basalte",
+     "leaves": [
+      "volcan_basalte_clair"
+     ],
+     "tries": 2,
+     "chance": 0.3,
+     "spacing": 9,
+     "min": 5,
+     "max": 14
+    },
+    {
+     "shape": "buisson",
+     "log": "volcan_log",
+     "leaves": [
+      "volcan_orange",
+      "volcan_brun"
+     ],
+     "tries": 3,
+     "chance": 0.4,
+     "spacing": 4,
+     "min": 1,
+     "max": 2
+    }
+   ],
+   "boulders": 0.75,
+   "fallen": 0.2,
+   "cliff": 2
+  },
+  "cristal": {
+   "soil": "cristal_soil",
+   "soils": [
+    "cristal_neige_bleue",
+    "cristal_givre"
+   ],
+   "rocks": [
+    "cristal_roche_gelee"
+   ],
+   "slabs": [
+    "cristal_roche_gelee_slab"
+   ],
+   "vine": "",
+   "cover": {
+    "open": [
+     [
+      "cristal_eclats",
+      2
+     ],
+     [
+      "cristal_poudreuse",
+      3
+     ],
+     [
+      "cristal_pointe_cristal",
+      1
+     ],
+     [
+      "cristal_herbe_gel",
+      2
+     ],
+     [
+      "cristal_cailloux",
+      1
+     ]
+    ],
+    "under": [
+     [
+      "cristal_eclats",
+      3
+     ],
+     [
+      "cristal_poudreuse",
+      3
+     ],
+     [
+      "cristal_herbe_gel",
+      1
+     ]
+    ],
+    "meadow": [
+     [
+      "cristal_pointe_cristal",
+      3
+     ],
+     [
+      "cristal_pointe_lilas",
+      1
+     ]
+    ],
+    "open_density": 0.14,
+    "under_density": 0.3,
+    "meadow_density": 0.15,
+    "meadow_cut": 0.35
+   },
+   "trees": [
+    {
+     "shape": "glace",
+     "log": "cristal_glace_bleue",
+     "leaves": [
+      "cristal_glace_bleue",
+      "cristal_glace_claire"
+     ],
+     "tries": 3,
+     "chance": 0.55,
+     "spacing": 9,
+     "min": 14,
+     "max": 28
+    },
+    {
+     "shape": "glace",
+     "log": "cristal_glace_profonde",
+     "leaves": [
+      "cristal_glace_profonde",
+      "cristal_glace_bleue"
+     ],
+     "tries": 1,
+     "chance": 0.3,
+     "spacing": 14,
+     "min": 26,
+     "max": 40
+    },
+    {
+     "shape": "glace",
+     "log": "cristal_glace_claire",
+     "leaves": [
+      "cristal_glace_claire",
+      "cristal_glace_lilas"
+     ],
+     "tries": 4,
+     "chance": 0.5,
+     "spacing": 5,
+     "min": 4,
+     "max": 11
+    },
+    {
+     "shape": "sapin",
+     "log": "cristal_log",
+     "leaves": [
+      "cristal_sapin_givre",
+      "cristal_leaves"
+     ],
+     "tries": 1,
+     "chance": 0.35,
+     "spacing": 8,
+     "min": 8,
+     "max": 14
+    }
+   ],
+   "boulders": 0.45,
+   "fallen": 0.0,
+   "cliff": 3
+  },
+  "lucioles": {
+   "soil": "lucioles_soil",
+   "soils": [
+    "lucioles_mousse_azur",
+    "lucioles_mousse_lueur"
+   ],
+   "rocks": [
+    "lucioles_roche_azur"
+   ],
+   "slabs": [
+    "lucioles_roche_azur_slab"
+   ],
+   "vine": "lucioles_liane",
+   "cover": {
+    "open": [
+     [
+      "lucioles_petales_azur",
+      3
+     ],
+     [
+      "lucioles_lueur_bleue",
+      1
+     ],
+     [
+      "lucioles_champi_lueur",
+      1
+     ],
+     [
+      "lucioles_herbe_azur",
+      5
+     ],
+     [
+      "lucioles_fougere_bleue",
+      2
+     ],
+     [
+      "lucioles_cailloux",
+      1
+     ]
+    ],
+    "under": [
+     [
+      "lucioles_petales_azur",
+      3
+     ],
+     [
+      "lucioles_herbe_azur",
+      1
+     ],
+     [
+      "lucioles_fougere_bleue",
+      2
+     ]
+    ],
+    "meadow": [
+     [
+      "lucioles_lueur_bleue",
+      3
+     ],
+     [
+      "lucioles_campanule",
+      2
+     ],
+     [
+      "lucioles_etoile_eau",
+      2
+     ],
+     [
+      "lucioles_champi_lueur",
+      1
+     ]
+    ],
+    "open_density": 0.4,
+    "under_density": 0.55,
+    "meadow_density": 0.45,
+    "meadow_cut": 0.15
+   },
+   "trees": [
+    {
+     "shape": "etage",
+     "log": "lucioles_tronc",
+     "leaves": [
+      "lucioles_turquoise",
+      "lucioles_menthe",
+      "lucioles_abysse"
+     ],
+     "tries": 4,
+     "chance": 0.6,
+     "spacing": 7,
+     "min": 6,
+     "max": 11
+    },
+    {
+     "shape": "etage",
+     "log": "lucioles_tronc",
+     "leaves": [
+      "lucioles_menthe",
+      "lucioles_turquoise",
+      "lucioles_turquoise"
+     ],
+     "tries": 1,
+     "chance": 0.45,
+     "spacing": 11,
+     "min": 15,
+     "max": 23
+    },
+    {
+     "shape": "etage",
+     "log": "lucioles_log",
+     "leaves": [
+      "lucioles_leaves",
+      "lucioles_turquoise",
+      "lucioles_menthe"
+     ],
+     "tries": 2,
+     "chance": 0.35,
+     "spacing": 6,
+     "min": 3,
+     "max": 6
+    },
+    {
+     "shape": "buisson",
+     "log": "lucioles_tronc",
+     "leaves": [
+      "lucioles_abysse",
+      "lucioles_turquoise"
+     ],
+     "tries": 4,
+     "chance": 0.45,
+     "spacing": 4,
+     "min": 1,
+     "max": 2
+    }
+   ],
+   "boulders": 0.25,
+   "fallen": 0.2,
+   "cliff": 3
+  },
+  "arc_en_ciel": {
+   "soil": "arc_en_ciel_soil",
+   "soils": [
+    "arc_en_ciel_prairie",
+    "arc_en_ciel_prairie_fleurie"
+   ],
+   "rocks": [
+    "arc_en_ciel_roche"
+   ],
+   "slabs": [
+    "arc_en_ciel_roche_slab"
+   ],
+   "vine": "",
+   "cover": {
+    "open": [
+     [
+      "arc_en_ciel_confettis",
+      3
+     ],
+     [
+      "arc_en_ciel_rose",
+      1
+     ],
+     [
+      "arc_en_ciel_jaune",
+      1
+     ],
+     [
+      "arc_en_ciel_bleue",
+      1
+     ],
+     [
+      "arc_en_ciel_violette",
+      1
+     ],
+     [
+      "arc_en_ciel_orange",
+      1
+     ],
+     [
+      "arc_en_ciel_blanche",
+      1
+     ],
+     [
+      "arc_en_ciel_rouge",
+      1
+     ],
+     [
+      "arc_en_ciel_herbe",
+      4
+     ],
+     [
+      "arc_en_ciel_cailloux",
+      1
+     ]
+    ],
+    "under": [
+     [
+      "arc_en_ciel_confettis",
+      3
+     ],
+     [
+      "arc_en_ciel_herbe",
+      1
+     ]
+    ],
+    "meadow": [
+     [
+      "arc_en_ciel_rose",
+      2
+     ],
+     [
+      "arc_en_ciel_jaune",
+      2
+     ],
+     [
+      "arc_en_ciel_bleue",
+      2
+     ],
+     [
+      "arc_en_ciel_violette",
+      2
+     ],
+     [
+      "arc_en_ciel_orange",
+      2
+     ],
+     [
+      "arc_en_ciel_blanche",
+      2
+     ],
+     [
+      "arc_en_ciel_rouge",
+      2
+     ],
+     [
+      "arc_en_ciel_lupin_rose",
+      1
+     ]
+    ],
+    "open_density": 0.7,
+    "under_density": 0.6,
+    "meadow_density": 0.85,
+    "meadow_cut": -0.3
+   },
+   "trees": [
+    {
+     "shape": "pastel",
+     "log": "arc_en_ciel_log",
+     "leaves": [
+      "arc_en_ciel_leaves_rose",
+      "arc_en_ciel_leaves_turquoise"
+     ],
+     "tries": 1,
+     "chance": 0.75,
+     "spacing": 6,
+     "min": 3,
+     "max": 7
+    },
+    {
+     "shape": "pastel",
+     "log": "arc_en_ciel_log",
+     "leaves": [
+      "arc_en_ciel_leaves_turquoise",
+      "arc_en_ciel_leaves_bleu"
+     ],
+     "tries": 1,
+     "chance": 0.75,
+     "spacing": 6,
+     "min": 3,
+     "max": 7
+    },
+    {
+     "shape": "pastel",
+     "log": "arc_en_ciel_log",
+     "leaves": [
+      "arc_en_ciel_leaves_bleu",
+      "arc_en_ciel_leaves_orange"
+     ],
+     "tries": 1,
+     "chance": 0.75,
+     "spacing": 6,
+     "min": 3,
+     "max": 7
+    },
+    {
+     "shape": "pastel",
+     "log": "arc_en_ciel_log",
+     "leaves": [
+      "arc_en_ciel_leaves_orange",
+      "arc_en_ciel_leaves_violet"
+     ],
+     "tries": 1,
+     "chance": 0.75,
+     "spacing": 6,
+     "min": 3,
+     "max": 7
+    },
+    {
+     "shape": "pastel",
+     "log": "arc_en_ciel_log",
+     "leaves": [
+      "arc_en_ciel_leaves_violet",
+      "arc_en_ciel_leaves_rouge"
+     ],
+     "tries": 1,
+     "chance": 0.75,
+     "spacing": 6,
+     "min": 3,
+     "max": 7
+    },
+    {
+     "shape": "pastel",
+     "log": "arc_en_ciel_log",
+     "leaves": [
+      "arc_en_ciel_leaves_rouge",
+      "arc_en_ciel_leaves_rose"
+     ],
+     "tries": 1,
+     "chance": 0.75,
+     "spacing": 6,
+     "min": 3,
+     "max": 7
+    },
+    {
+     "shape": "pastel",
+     "log": "arc_en_ciel_log",
+     "leaves": [
+      "arc_en_ciel_leaves_rose",
+      "arc_en_ciel_leaves_violet"
+     ],
+     "tries": 1,
+     "chance": 0.45,
+     "spacing": 9,
+     "min": 10,
+     "max": 16
+    },
+    {
+     "shape": "buisson",
+     "log": "arc_en_ciel_log",
+     "leaves": [
+      "arc_en_ciel_leaves",
+      "arc_en_ciel_leaves_rose"
+     ],
+     "tries": 3,
+     "chance": 0.4,
+     "spacing": 4,
+     "min": 1,
+     "max": 2
+    }
+   ],
+   "boulders": 0.15,
+   "fallen": 0.04,
+   "cliff": 3
+  },
+  "aube": {
+   "soil": "aube_soil",
+   "soils": [
+    "aube_prairie",
+    "aube_prairie_seche",
+    "aube_sentier"
+   ],
+   "rocks": [
+    "aube_roche",
+    "aube_roche_moussue"
+   ],
+   "slabs": [
+    "aube_roche_slab",
+    "aube_roche_moussue_slab"
+   ],
+   "vine": "",
+   "cover": {
+    "open": [
+     [
+      "aube_paquerette",
+      1
+     ],
+     [
+      "aube_herbe",
+      8
+     ],
+     [
+      "aube_trefle",
+      2
+     ],
+     [
+      "aube_fougere",
+      1
+     ],
+     [
+      "aube_cailloux",
+      1
+     ]
+    ],
+    "under": [
+     [
+      "aube_herbe",
+      1
+     ],
+     [
+      "aube_trefle",
+      2
+     ],
+     [
+      "aube_fougere",
+      2
+     ],
+     [
+      "aube_feuilles",
+      3
+     ]
+    ],
+    "meadow": [
+     [
+      "aube_paquerette",
+      4
+     ],
+     [
+      "aube_rosee",
+      2
+     ],
+     [
+      "aube_bouton_or",
+      1
+     ],
+     [
+      "aube_myosotis",
+      1
+     ]
+    ],
+    "open_density": 0.45,
+    "under_density": 0.5,
+    "meadow_density": 0.5,
+    "meadow_cut": 0.2
+   },
+   "trees": [
+    {
+     "shape": "rond",
+     "log": "aube_log",
+     "leaves": [
+      "aube_leaves",
+      "aube_sombre",
+      "aube_tendre"
+     ],
+     "tries": 1,
+     "chance": 0.6,
+     "spacing": 11,
+     "min": 5,
+     "max": 9
+    },
+    {
+     "shape": "etage",
+     "log": "aube_log",
+     "leaves": [
+      "aube_sombre",
+      "aube_leaves",
+      "aube_leaves"
+     ],
+     "tries": 1,
+     "chance": 0.3,
+     "spacing": 14,
+     "min": 10,
+     "max": 16
+    },
+    {
+     "shape": "buisson",
+     "log": "aube_log",
+     "leaves": [
+      "aube_leaves",
+      "aube_sombre"
+     ],
+     "tries": 3,
+     "chance": 0.5,
+     "spacing": 6,
+     "min": 1,
+     "max": 3
+    },
+    {
+     "shape": "buisson",
+     "log": "aube_log",
+     "leaves": [
+      "aube_tendre",
+      "aube_leaves"
+     ],
+     "tries": 3,
+     "chance": 0.35,
+     "spacing": 4,
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "boulders": 0.3,
+   "fallen": 0.1,
+   "cliff": 3
+  },
+  "foudre": {
+   "soil": "foudre_soil",
+   "soils": [
+    "foudre_mousse",
+    "foudre_boue"
+   ],
+   "rocks": [
+    "foudre_roche",
+    "foudre_falaise"
+   ],
+   "slabs": [
+    "foudre_roche_slab",
+    "foudre_falaise_slab"
+   ],
+   "vine": "foudre_liane",
+   "cover": {
+    "open": [
+     [
+      "foudre_litiere",
+      1
+     ],
+     [
+      "foudre_herbe",
+      6
+     ],
+     [
+      "foudre_fougere",
+      4
+     ],
+     [
+      "foudre_buisson",
+      2
+     ],
+     [
+      "foudre_grande_fougere",
+      1
+     ],
+     [
+      "foudre_eclair",
+      1
+     ],
+     [
+      "foudre_cailloux",
+      1
+     ]
+    ],
+    "under": [
+     [
+      "foudre_litiere",
+      3
+     ],
+     [
+      "foudre_herbe",
+      3
+     ],
+     [
+      "foudre_fougere",
+      3
+     ],
+     [
+      "foudre_buisson",
+      2
+     ],
+     [
+      "foudre_grande_fougere",
+      1
+     ]
+    ],
+    "meadow": [
+     [
+      "foudre_grande_fougere",
+      1
+     ],
+     [
+      "foudre_eclair",
+      2
+     ],
+     [
+      "foudre_orchidee",
+      1
+     ]
+    ],
+    "open_density": 0.55,
+    "under_density": 0.55,
+    "meadow_density": 0.12,
+    "meadow_cut": 0.45
+   },
+   "trees": [
+    {
+     "shape": "jungle",
+     "log": "foudre_tronc",
+     "leaves": [
+      "foudre_sombre",
+      "foudre_clair"
+     ],
+     "tries": 1,
+     "chance": 0.5,
+     "spacing": 12,
+     "min": 16,
+     "max": 25
+    },
+    {
+     "shape": "etage",
+     "log": "foudre_tronc",
+     "leaves": [
+      "foudre_sombre",
+      "foudre_clair",
+      "foudre_sombre"
+     ],
+     "tries": 3,
+     "chance": 0.55,
+     "spacing": 7,
+     "min": 9,
+     "max": 15
+    },
+    {
+     "shape": "rond",
+     "log": "foudre_tronc",
+     "leaves": [
+      "foudre_clair",
+      "foudre_sombre",
+      "foudre_sombre"
+     ],
+     "tries": 3,
+     "chance": 0.6,
+     "spacing": 6,
+     "min": 4,
+     "max": 8
+    },
+    {
+     "shape": "buisson",
+     "log": "foudre_log",
+     "leaves": [
+      "foudre_leaves",
+      "foudre_sombre"
+     ],
+     "tries": 1,
+     "chance": 0.25,
+     "spacing": 8,
+     "min": 1,
+     "max": 2
+    },
+    {
+     "shape": "buisson",
+     "log": "foudre_tronc",
+     "leaves": [
+      "foudre_sombre",
+      "foudre_clair"
+     ],
+     "tries": 4,
+     "chance": 0.5,
+     "spacing": 3,
+     "min": 1,
+     "max": 2
+    }
+   ],
+   "boulders": 0.35,
+   "fallen": 0.3,
+   "cliff": 2
+  },
+  "geants": {
+   "soil": "geants_soil",
+   "soils": [
+    "geants_mousse",
+    "geants_racines"
+   ],
+   "rocks": [
+    "geants_roche",
+    "geants_falaise"
+   ],
+   "slabs": [
+    "geants_roche_slab",
+    "geants_falaise_slab"
+   ],
+   "vine": "geants_liane",
+   "cover": {
+    "open": [
+     [
+      "geants_litiere",
+      1
+     ],
+     [
+      "geants_herbe",
+      6
+     ],
+     [
+      "geants_fougere",
+      4
+     ],
+     [
+      "geants_buisson",
+      2
+     ],
+     [
+      "geants_grande_fougere",
+      1
+     ],
+     [
+      "geants_marguerite",
+      1
+     ],
+     [
+      "geants_cailloux",
+      1
+     ]
+    ],
+    "under": [
+     [
+      "geants_litiere",
+      3
+     ],
+     [
+      "geants_herbe",
+      3
+     ],
+     [
+      "geants_fougere",
+      3
+     ],
+     [
+      "geants_buisson",
+      2
+     ],
+     [
+      "geants_grande_fougere",
+      1
+     ]
+    ],
+    "meadow": [
+     [
+      "geants_grande_fougere",
+      1
+     ],
+     [
+      "geants_marguerite",
+      3
+     ],
+     [
+      "geants_soleil",
+      1
+     ]
+    ],
+    "open_density": 0.55,
+    "under_density": 0.55,
+    "meadow_density": 0.2,
+    "meadow_cut": 0.4
+   },
+   "trees": [
+    {
+     "shape": "jungle",
+     "log": "geants_log",
+     "leaves": [
+      "geants_leaves",
+      "geants_sombre"
+     ],
+     "tries": 2,
+     "chance": 0.6,
+     "spacing": 12,
+     "min": 22,
+     "max": 36
+    },
+    {
+     "shape": "jungle",
+     "log": "geants_log",
+     "leaves": [
+      "geants_sombre",
+      "geants_clair"
+     ],
+     "tries": 2,
+     "chance": 0.45,
+     "spacing": 10,
+     "min": 13,
+     "max": 20
+    },
+    {
+     "shape": "rond",
+     "log": "geants_log",
+     "leaves": [
+      "geants_sombre",
+      "geants_leaves",
+      "geants_clair"
+     ],
+     "tries": 4,
+     "chance": 0.55,
+     "spacing": 6,
+     "min": 4,
+     "max": 8
+    },
+    {
+     "shape": "buisson",
+     "log": "geants_log",
+     "leaves": [
+      "geants_clair",
+      "geants_sombre"
+     ],
+     "tries": 5,
+     "chance": 0.55,
+     "spacing": 3,
+     "min": 1,
+     "max": 3
+    }
+   ],
+   "boulders": 0.65,
+   "fallen": 0.25,
+   "cliff": 2
+  },
+  "prehistoire": {
+   "soil": "prehistoire_soil",
+   "soils": [
+    "prehistoire_mousse",
+    "prehistoire_vase"
+   ],
+   "rocks": [
+    "prehistoire_roche",
+    "prehistoire_falaise"
+   ],
+   "slabs": [
+    "prehistoire_roche_slab",
+    "prehistoire_falaise_slab"
+   ],
+   "vine": "prehistoire_liane",
+   "cover": {
+    "open": [
+     [
+      "prehistoire_litiere",
+      1
+     ],
+     [
+      "prehistoire_herbe",
+      6
+     ],
+     [
+      "prehistoire_fougere",
+      4
+     ],
+     [
+      "prehistoire_buisson",
+      2
+     ],
+     [
+      "prehistoire_grande_fougere",
+      1
+     ],
+     [
+      "prehistoire_prele",
+      2
+     ],
+     [
+      "prehistoire_cailloux",
+      1
+     ]
+    ],
+    "under": [
+     [
+      "prehistoire_litiere",
+      3
+     ],
+     [
+      "prehistoire_herbe",
+      3
+     ],
+     [
+      "prehistoire_fougere",
+      3
+     ],
+     [
+      "prehistoire_buisson",
+      2
+     ],
+     [
+      "prehistoire_grande_fougere",
+      1
+     ],
+     [
+      "prehistoire_prele",
+      1
+     ]
+    ],
+    "meadow": [
+     [
+      "prehistoire_grande_fougere",
+      1
+     ],
+     [
+      "prehistoire_pourpre",
+      2
+     ],
+     [
+      "prehistoire_trompette",
+      1
+     ]
+    ],
+    "open_density": 0.62,
+    "under_density": 0.62,
+    "meadow_density": 0.1,
+    "meadow_cut": 0.45
+   },
+   "trees": [
+    {
+     "shape": "jungle",
+     "log": "prehistoire_log",
+     "leaves": [
+      "prehistoire_sombre",
+      "prehistoire_leaves"
+     ],
+     "tries": 2,
+     "chance": 0.55,
+     "spacing": 11,
+     "min": 17,
+     "max": 28
+    },
+    {
+     "shape": "etage",
+     "log": "prehistoire_log",
+     "leaves": [
+      "prehistoire_leaves",
+      "prehistoire_sombre",
+      "prehistoire_clair"
+     ],
+     "tries": 3,
+     "chance": 0.5,
+     "spacing": 7,
+     "min": 8,
+     "max": 14
+    },
+    {
+     "shape": "rond",
+     "log": "prehistoire_log",
+     "leaves": [
+      "prehistoire_sombre",
+      "prehistoire_clair",
+      "prehistoire_leaves"
+     ],
+     "tries": 4,
+     "chance": 0.6,
+     "spacing": 5,
+     "min": 4,
+     "max": 8
+    },
+    {
+     "shape": "buisson",
+     "log": "prehistoire_log",
+     "leaves": [
+      "prehistoire_sombre",
+      "prehistoire_clair"
+     ],
+     "tries": 5,
+     "chance": 0.6,
+     "spacing": 3,
+     "min": 1,
+     "max": 3
+    }
+   ],
+   "boulders": 0.35,
+   "fallen": 0.35,
+   "cliff": 3
+  },
+  "corail": {
+   "soil": "corail_soil",
+   "soils": [
+    "corail_mousse",
+    "corail_caillasse"
+   ],
+   "rocks": [
+    "corail_falaise",
+    "corail_falaise_sombre",
+    "corail_falaise_moussue"
+   ],
+   "slabs": [
+    "corail_falaise_slab",
+    "corail_falaise_sombre_slab",
+    "corail_falaise_moussue_slab"
+   ],
+   "vine": "corail_liane",
+   "cover": {
+    "open": [
+     [
+      "corail_herbe",
+      6
+     ],
+     [
+      "corail_fougere",
+      3
+     ],
+     [
+      "corail_buisson",
+      2
+     ],
+     [
+      "corail_blanche",
+      1
+     ],
+     [
+      "corail_cailloux",
+      1
+     ]
+    ],
+    "under": [
+     [
+      "corail_litiere",
+      3
+     ],
+     [
+      "corail_herbe",
+      2
+     ],
+     [
+      "corail_fougere",
+      3
+     ],
+     [
+      "corail_buisson",
+      2
+     ]
+    ],
+    "meadow": [
+     [
+      "corail_blanche",
+      2
+     ],
+     [
+      "corail_bleue",
+      1
+     ]
+    ],
+    "open_density": 0.45,
+    "under_density": 0.5,
+    "meadow_density": 0.2,
+    "meadow_cut": 0.35
+   },
+   "trees": [
+    {
+     "shape": "etage",
+     "log": "corail_tronc",
+     "leaves": [
+      "corail_sombre",
+      "corail_clair",
+      "corail_sombre"
+     ],
+     "tries": 2,
+     "chance": 0.45,
+     "spacing": 9,
+     "min": 8,
+     "max": 14
+    },
+    {
+     "shape": "rond",
+     "log": "corail_tronc",
+     "leaves": [
+      "corail_sombre",
+      "corail_clair",
+      "corail_leaves"
+     ],
+     "tries": 4,
+     "chance": 0.65,
+     "spacing": 5,
+     "min": 4,
+     "max": 9
+    },
+    {
+     "shape": "rond",
+     "log": "corail_log",
+     "leaves": [
+      "corail_leaves",
+      "corail_clair",
+      "corail_sombre"
+     ],
+     "tries": 1,
+     "chance": 0.35,
+     "spacing": 8,
+     "min": 6,
+     "max": 10
+    },
+    {
+     "shape": "buisson",
+     "log": "corail_tronc",
+     "leaves": [
+      "corail_sombre",
+      "corail_clair"
+     ],
+     "tries": 6,
+     "chance": 0.6,
+     "spacing": 3,
+     "min": 1,
+     "max": 2
+    }
+   ],
+   "boulders": 0.35,
+   "fallen": 0.15,
+   "cliff": 2
+  },
+  "bambous": {
+   "soil": "bambous_soil",
+   "soils": [
+    "bambous_bambouseraie",
+    "bambous_feuillage_sec"
+   ],
+   "rocks": [
+    "bambous_roche"
+   ],
+   "slabs": [
+    "bambous_roche_slab"
+   ],
+   "vine": "",
+   "cover": {
+    "open": [
+     [
+      "bambous_feuilles",
+      3
+     ],
+     [
+      "bambous_herbe",
+      5
+     ],
+     [
+      "bambous_fougere",
+      3
+     ],
+     [
+      "bambous_pousse",
+      2
+     ],
+     [
+      "bambous_cailloux",
+      1
+     ]
+    ],
+    "under": [
+     [
+      "bambous_feuilles",
+      3
+     ],
+     [
+      "bambous_herbe",
+      2
+     ],
+     [
+      "bambous_fougere",
+      2
+     ],
+     [
+      "bambous_pousse",
+      1
+     ]
+    ],
+    "meadow": [
+     [
+      "bambous_lotus",
+      1
+     ],
+     [
+      "bambous_pivoine",
+      1
+     ]
+    ],
+    "open_density": 0.5,
+    "under_density": 0.5,
+    "meadow_density": 0.1,
+    "meadow_cut": 0.45
+   },
+   "trees": [
+    {
+     "shape": "bambou",
+     "log": "bambous_log",
+     "leaves": [
+      "bambous_leaves",
+      "bambous_pousses"
+     ],
+     "tries": 5,
+     "chance": 0.65,
+     "spacing": 4,
+     "min": 13,
+     "max": 24
+    },
+    {
+     "shape": "bambou",
+     "log": "bambous_canne_mure",
+     "leaves": [
+      "bambous_leaves",
+      "bambous_ombre"
+     ],
+     "tries": 3,
+     "chance": 0.55,
+     "spacing": 4,
+     "min": 10,
+     "max": 20
+    },
+    {
+     "shape": "bambou",
+     "log": "bambous_canne_tendre",
+     "leaves": [
+      "bambous_pousses",
+      "bambous_leaves"
+     ],
+     "tries": 3,
+     "chance": 0.45,
+     "spacing": 3,
+     "min": 5,
+     "max": 10
+    },
+    {
+     "shape": "buisson",
+     "log": "bambous_log",
+     "leaves": [
+      "bambous_ombre",
+      "bambous_leaves"
+     ],
+     "tries": 4,
+     "chance": 0.5,
+     "spacing": 4,
+     "min": 1,
+     "max": 2
+    }
+   ],
+   "boulders": 0.3,
+   "fallen": 0.15,
+   "cliff": 3
+  },
+  "lions": {
+   "soil": "lions_soil",
+   "soils": [
+    "lions_prairie",
+    "lions_prairie_sombre"
+   ],
+   "rocks": [
+    "lions_roche",
+    "lions_roche_moussue"
+   ],
+   "slabs": [
+    "lions_roche_slab",
+    "lions_roche_moussue_slab"
+   ],
+   "vine": "",
+   "cover": {
+    "open": [
+     [
+      "lions_jaune",
+      1
+     ],
+     [
+      "lions_bleue",
+      1
+     ],
+     [
+      "lions_violette",
+      1
+     ],
+     [
+      "lions_blanche",
+      1
+     ],
+     [
+      "lions_rouge",
+      1
+     ],
+     [
+      "lions_herbe",
+      7
+     ],
+     [
+      "lions_fougere",
+      2
+     ],
+     [
+      "lions_grande_herbe",
+      1
+     ],
+     [
+      "lions_petales",
+      1
+     ],
+     [
+      "lions_cailloux",
+      1
+     ]
+    ],
+    "under": [
+     [
+      "lions_herbe",
+      1
+     ],
+     [
+      "lions_fougere",
+      2
+     ],
+     [
+      "lions_petales",
+      3
+     ]
+    ],
+    "meadow": [
+     [
+      "lions_lupin_violet",
+      3
+     ],
+     [
+      "lions_lupin_bleu",
+      3
+     ],
+     [
+      "lions_lupin_rouge",
+      3
+     ],
+     [
+      "lions_lupin_jaune",
+      2
+     ],
+     [
+      "lions_lupin_rose",
+      1
+     ],
+     [
+      "lions_lupin_blanc",
+      1
+     ],
+     [
+      "lions_jaune",
+      1
+     ],
+     [
+      "lions_bleue",
+      1
+     ],
+     [
+      "lions_violette",
+      1
+     ],
+     [
+      "lions_blanche",
+      1
+     ],
+     [
+      "lions_rouge",
+      1
+     ],
+     [
+      "lions_grande_herbe",
+      1
+     ]
+    ],
+    "open_density": 0.65,
+    "under_density": 0.5,
+    "meadow_density": 0.62,
+    "meadow_cut": -0.05
+   },
+   "trees": [
+    {
+     "shape": "etage",
+     "log": "lions_log",
+     "leaves": [
+      "lions_vert",
+      "lions_leaves",
+      "lions_vert"
+     ],
+     "tries": 1,
+     "chance": 0.35,
+     "spacing": 12,
+     "min": 7,
+     "max": 13
+    },
+    {
+     "shape": "rond",
+     "log": "lions_log",
+     "leaves": [
+      "lions_vert",
+      "lions_leaves",
+      "lions_vert"
+     ],
+     "tries": 1,
+     "chance": 0.15,
+     "spacing": 12,
+     "min": 5,
+     "max": 8
+    },
+    {
+     "shape": "buisson",
+     "log": "lions_log",
+     "leaves": [
+      "lions_vert",
+      "lions_leaves"
+     ],
+     "tries": 2,
+     "chance": 0.3,
+     "spacing": 5,
+     "min": 1,
+     "max": 2
+    }
+   ],
+   "boulders": 0.45,
+   "fallen": 0.06,
+   "cliff": 3
+  }
+ }
+}

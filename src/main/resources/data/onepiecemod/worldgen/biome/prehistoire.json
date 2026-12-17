@@ -4,12 +4,12 @@
   "downfall": 0.8,
   "creature_spawn_probability": 0.2,
   "effects": {
-    "sky_color": 9484520,
-    "fog_color": 13686968,
-    "water_color": 4169700,
+    "sky_color": 8955100,
+    "fog_color": 12635352,
+    "water_color": 4222064,
     "water_fog_color": 667744,
-    "grass_color": 9480248,
-    "foliage_color": 6072368,
+    "grass_color": 5538856,
+    "foliage_color": 3960864,
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
       "tick_delay": 6000,
@@ -172,15 +172,11 @@
       "minecraft:spring_water"
     ],
     [
-      "onepiecemod:prehistoire_tree_0",
-      "onepiecemod:prehistoire_tree_1",
+      "onepiecemod:decor_prehistoire",
       "onepiecemod:prehistoire_flowers",
       "onepiecemod:melons",
       "onepiecemod:os",
-      "minecraft:patch_large_fern",
-      "minecraft:patch_tall_grass_2",
-      "minecraft:patch_grass_jungle",
-      "minecraft:patch_sugar_cane"
+      "minecraft:patch_waterlily"
     ],
     [
       "minecraft:freeze_top_layer"

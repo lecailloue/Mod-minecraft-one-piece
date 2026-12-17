@@ -4,12 +4,12 @@
   "downfall": 0.6,
   "creature_spawn_probability": 0.2,
   "effects": {
-    "sky_color": 7907327,
-    "fog_color": 12638463,
+    "sky_color": 9219308,
+    "fog_color": 13687024,
     "water_color": 4169700,
     "water_fog_color": 667744,
-    "grass_color": 5808196,
-    "foliage_color": 6072368,
+    "grass_color": 6328380,
+    "foliage_color": 4486180,
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
       "tick_delay": 6000,
@@ -178,13 +178,9 @@
       "minecraft:spring_water"
     ],
     [
-      "onepiecemod:geants_tree_0",
-      "onepiecemod:geants_tree_1",
+      "onepiecemod:decor_geants",
       "onepiecemod:geants_flowers",
-      "onepiecemod:baies",
-      "minecraft:patch_large_fern",
-      "minecraft:patch_grass_jungle",
-      "minecraft:brown_mushroom_normal"
+      "minecraft:patch_sugar_cane"
     ],
     [
       "minecraft:freeze_top_layer"

@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "onepiecemod:block/prehistoire_vase_top",
+  "side": "onepiecemod:block/prehistoire_vase_side",
+  "bottom": "onepiecemod:block/prehistoire_vase_side"
+ }
+}

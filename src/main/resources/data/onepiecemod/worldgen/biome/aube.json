@@ -4,12 +4,12 @@
   "downfall": 0.6,
   "creature_spawn_probability": 0.2,
   "effects": {
-    "sky_color": 7907327,
-    "fog_color": 12638463,
+    "sky_color": 8695028,
+    "fog_color": 13950196,
     "water_color": 4169700,
     "water_fog_color": 667744,
-    "grass_color": 8174927,
-    "foliage_color": 6072368,
+    "grass_color": 7383092,
+    "foliage_color": 5541928,
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
       "tick_delay": 6000,
@@ -178,13 +178,9 @@
       "minecraft:spring_water"
     ],
     [
-      "onepiecemod:aube_tree_0",
-      "onepiecemod:aube_tree_1",
+      "onepiecemod:decor_aube",
       "onepiecemod:aube_flowers",
       "onepiecemod:citrouilles",
-      "minecraft:patch_tall_grass_2",
-      "minecraft:patch_grass_plain",
-      "minecraft:flower_default",
       "minecraft:patch_sugar_cane"
     ],
     [

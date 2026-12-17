@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "onepiecemod:block/cerisiers_herbe_tendre_top",
+  "side": "onepiecemod:block/cerisiers_herbe_tendre_side",
+  "bottom": "onepiecemod:block/cerisiers_herbe_tendre_side"
+ }
+}

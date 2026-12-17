@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "onepiecemod:block/geants_racines_top",
+  "side": "onepiecemod:block/geants_racines_side",
+  "bottom": "onepiecemod:block/geants_racines_side"
+ }
+}

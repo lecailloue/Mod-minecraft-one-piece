@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "onepiecemod:block/arc_en_ciel_roche_slab"
+  },
+  "type=top": {
+   "model": "onepiecemod:block/arc_en_ciel_roche_slab_top"
+  },
+  "type=double": {
+   "model": "onepiecemod:block/arc_en_ciel_roche"
+  }
+ }
+}

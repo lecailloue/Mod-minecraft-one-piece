@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "end": "onepiecemod:block/bambous_canne_tendre_top",
+  "side": "onepiecemod:block/bambous_canne_tendre"
+ }
+}

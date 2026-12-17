@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "onepiecemod:block/volcan_obsidienne_braise_slab"
+  },
+  "type=top": {
+   "model": "onepiecemod:block/volcan_obsidienne_braise_slab_top"
+  },
+  "type=double": {
+   "model": "onepiecemod:block/volcan_obsidienne_braise"
+  }
+ }
+}

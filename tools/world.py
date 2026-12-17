@@ -2,10 +2,13 @@
 """Le monde de Grand Line : la table des 23 iles, et tout ce qui en decoule
 (blocs, textures, biomes, plantes, dimension). Appele par resources.py."""
 
+import details
 import forests
 import json
 import math
 import random
+import re
+import time
 from pathlib import Path
 
 from PIL import Image
@@ -200,8 +203,8 @@ ISLANDS = [
          soil=((120, 200, 150), (150, 190, 230)), log=((240, 236, 244), (212, 204, 228), (248, 240, 250)),
          leaves=((255, 140, 190), (255, 170, 210), (255, 206, 230)), flower=("fleur", (190, 100, 255), (255, 240, 90)),
          trees=[("rond", "rare:2"), ("sucette", "rare:3")], creatures=[("parrot", 16, 3), ("sheep", 14, 4), ("rabbit", 8, 3)],
-         colours=[("rouge", (232, 62, 74), "rond"), ("orange", (246, 146, 40), "sucette"), ("jaune", (250, 222, 60), "rond"),
-                 ("vert", (76, 200, 90), "large"), ("bleu", (62, 140, 244), "sucette"), ("violet", (164, 92, 232), "sakura")],
+         colours=[("rose", (238, 122, 190), "rond"), ("turquoise", (96, 208, 226), "rond"), ("bleu", (84, 132, 232), "rond"),
+                 ("orange", (246, 166, 76), "rond"), ("violet", (170, 112, 228), "rond"), ("rouge", (232, 88, 108), "rond")],
          sky=0x8CC0FF, fog=0xE8E0FF, water=0x50B8F8, grass=0x70D8A0, particle="composter",
          planks="birch_planks", leaf_light=5, plants=["patch_grass_plain", "flower_flower_forest", "flower_meadow"],
          names=("Herbe prisme", "Tronc nacré", "Feuillage arc-en-ciel", "Iris prisme")),
@@ -214,6 +217,29 @@ ISLANDS = [
          leaf_light=6, plants=["patch_grass_jungle", "flower_flower_forest", "melons", "patch_sugar_cane", "patch_large_fern", "citrouilles"],
          names=("Herbe de la joie", "Tronc doré", "Feuillage du rire", "Fleur de Roger")),
 ]
+
+LOOK = {
+    'aube': {'soil': ((92, 140, 44), (116, 164, 52)), 'log': ((110, 80, 48), (86, 62, 38), (186, 148, 96)), 'leaves': ((62, 118, 36), (86, 146, 44), (120, 172, 54)), 'sky': 8695028, 'fog': 13950196, 'grass': 7383092, 'foliage': 5541928, 'particle': None, 'plants': ['patch_sugar_cane', 'citrouilles']},
+    'cerisiers': {'soil': ((110, 154, 64), (208, 146, 188)), 'log': ((84, 52, 56), (60, 36, 40), (206, 150, 140)), 'leaves': ((200, 96, 168), (230, 130, 196), (246, 180, 222)), 'relief': 'colline_pic', 'sky': 9480436, 'fog': 14996720, 'grass': 8432712, 'foliage': 6854704, 'plants': ['patch_sugar_cane']},
+    'champignons': {'soil': ((118, 52, 62), (86, 88, 48)), 'log': ((182, 174, 162), (150, 142, 132), (226, 218, 204)), 'leaves': ((122, 26, 36), (164, 36, 44), (200, 56, 56)), 'sky': 9216232, 'fog': 13155552, 'grass': 7109688, 'foliage': 9056312, 'particle': 'crimson_spore', 'plants': []},
+    'desert': {'soil': ((232, 212, 162), (242, 226, 182)), 'leaves': ((74, 120, 40), (104, 146, 48), (148, 172, 66)), 'relief': 'mesas', 'sky': 8434932, 'fog': 15787208, 'grass': 11840600, 'foliage': 8686648, 'particle': None, 'plants': ['patch_sugar_cane_desert']},
+    'neige': {'soil': ((242, 248, 255), (222, 234, 250)), 'leaves': ((34, 68, 54), (50, 90, 70), (78, 118, 96)), 'relief': 'falaises', 'under': 'stone', 'sky': 9219812, 'fog': 14476536, 'plants': []},
+    'automne': {'soil': ((158, 116, 40), (178, 96, 32)), 'leaves': ((160, 70, 18), (200, 98, 24), (226, 136, 34)), 'sky': 9219304, 'fog': 15784124, 'grass': 11043888, 'plants': ['citrouilles', 'patch_sugar_cane']},
+    'volcan': {'soil': ((68, 58, 56), (96, 68, 48)), 'log': ((62, 46, 38), (44, 32, 28), (120, 70, 44)), 'leaves': ((128, 62, 16), (166, 86, 20), (198, 110, 30)), 'sky': 9215176, 'fog': 11838636, 'grass': 7101496, 'foliage': 9196568, 'particle': 'white_ash', 'leaf_light': 0, 'plants': []},
+    'cristal': {'soil': ((236, 244, 255), (212, 226, 250)), 'log': ((90, 82, 96), (68, 62, 76), (170, 150, 150)), 'leaves': ((90, 128, 150), (130, 170, 190), (214, 232, 244)), 'relief': 'plaine', 'sky': 9482480, 'fog': 13950204, 'temp': -0.4, 'rain': 0.6, 'particle': 'snowflake', 'leaf_light': 0, 'plants': []},
+    'lucioles': {'soil': ((38, 96, 80), (52, 124, 96)), 'log': ((108, 72, 50), (82, 54, 38), (170, 126, 84)), 'leaves': ((38, 134, 140), (52, 166, 170), (90, 202, 198)), 'sky': 7115992, 'fog': 10272992, 'water': 2928848, 'grass': 2920576, 'foliage': 3448992, 'leaf_light': 6, 'plants': ['patch_waterlily']},
+    'arc_en_ciel': {'soil': ((90, 148, 66), (112, 170, 80)), 'leaves': ((232, 110, 180), (246, 146, 206), (255, 190, 230)), 'relief': 'collines', 'sky': 8957176, 'fog': 14735612, 'grass': 7121992, 'particle': None, 'leaf_light': 0, 'plants': ['patch_sugar_cane']},
+    'foudre': {'soil': ((62, 100, 32), (78, 118, 38)), 'log': ((108, 72, 40), (84, 54, 30), (170, 126, 80)), 'leaves': ((34, 86, 20), (50, 110, 26), (76, 140, 36)), 'relief': 'riviere', 'under': 'stone', 'shore': 'gravel', 'temp': 0.8, 'sky': 8692960, 'fog': 12899560, 'water': 3959948, 'grass': 5277736, 'foliage': 3961888, 'particle': None, 'leaf_light': 0, 'flower_light': 8, 'plants': ['patch_waterlily']},
+    'geants': {'soil': ((76, 116, 42), (96, 134, 48)), 'leaves': ((44, 92, 24), (64, 118, 32), (96, 146, 42)), 'relief': 'buttes', 'sky': 9219308, 'fog': 13687024, 'grass': 6328380, 'foliage': 4486180, 'plants': ['patch_sugar_cane']},
+    'prehistoire': {'soil': ((66, 108, 32), (88, 120, 40)), 'leaves': ((38, 90, 22), (58, 118, 30), (90, 144, 40)), 'relief': 'riviere', 'sky': 8955100, 'fog': 12635352, 'water': 4222064, 'grass': 5538856, 'foliage': 3960864, 'plants': ['patch_waterlily', 'melons', 'os']},
+    'corail': {'soil': ((88, 132, 46), (106, 148, 52)), 'log': ((110, 82, 52), (86, 62, 40), (176, 136, 90)), 'leaves': ((44, 100, 28), (66, 126, 34), (100, 154, 46)), 'relief': 'gorge', 'under': 'stone', 'shore': 'sand', 'sound': 'grass', 'temp': 0.8, 'rain': 0.8, 'sky': 8956132, 'fog': 13161704, 'water': 3964036, 'water_fog': 1060920, 'grass': 6066224, 'foliage': 4750372, 'planks': 'jungle_planks', 'plants': ['patch_waterlily', 'patch_sugar_cane']},
+    'bambous': {'soil': ((112, 148, 50), (134, 160, 56)), 'log': ((124, 160, 52), (98, 132, 40), (196, 210, 120)), 'leaves': ((74, 136, 36), (104, 166, 44), (150, 196, 60)), 'relief': 'plaine', 'sky': 8958184, 'fog': 13690060, 'grass': 7645236, 'foliage': 5540904, 'plants': ['patch_sugar_cane', 'patch_waterlily']},
+    'lions': {'soil': ((90, 144, 46), (112, 162, 54)), 'log': ((104, 78, 48), (80, 60, 36), (180, 140, 90)), 'leaves': ((56, 110, 32), (78, 134, 40), (112, 160, 52)), 'relief': 'colline_pic', 'temp': 0.8, 'rain': 0.6, 'sky': 8957172, 'fog': 14212344, 'grass': 6855732, 'foliage': 5277736, 'plants': []}}
+
+# les iles refaites d'apres l'image : nouvel aspect, et leurs arbres viennent du decor (tools/details.py)
+for island in ISLANDS:
+    if island["key"] in LOOK:
+        island.update(LOOK[island["key"]], trees=[])
 
 # la route monte vers le nord : etape -> iles cote a cote
 SPACING = 6500
@@ -324,6 +350,23 @@ def leaf_textures(island, rng):
                 alpha = 0 if rng.random() < 0.12 else 255
             img.putpixel((x, y), grain(rng, colour, 10) + (alpha,))
     save(img, f"block/{key}_leaves")
+
+
+def rich_textures(island, rng):
+    """Sol et feuillage des iles refaites : des taches douces et des feuilles qui se chevauchent."""
+    key = island["key"]
+    first, second = island["soil"]
+    top = details.patches(rng, [mix(first, (0, 0, 0), 0.12), first, mix(first, second, 0.5), second])
+    save(top, f"block/{key}_soil_top")
+    under = {"stone": (128, 126, 120), "calcite": (224, 226, 220), "sandstone": (206, 176, 118)}.get(island["under"], DIRT)
+    side = details.patches(rng, [mix(under, (0, 0, 0), 0.2), under, under])
+    for x in range(16):
+        for y in range(rng.randrange(2, 6)):
+            side.putpixel((x, y), grain(rng, first if rng.random() < 0.6 else second, 10) + (255,))
+    save(side, f"block/{key}_soil_side")
+    style = {"cerisiers": "petale", "arc_en_ciel": "petale", "neige": "aiguille", "cristal": "aiguille", "desert": "palme",
+             "bambous": "palme"}.get(key, "feuille")
+    save(details.leaf_texture(rng, island["leaves"], style), f"block/{key}_leaves")
 
 
 def flower_texture(island, rng):
@@ -467,7 +510,10 @@ def tags():
 
     logs += forests.names("log")
     leaves += forests.names("leaves")
-    flowers += forests.names("flower")
+    flowers += forests.names("flower") + details.names("flower")
+    soils += details.names("soil")
+    logs += details.names("log")
+    leaves += details.names("leaves")
 
     def tag(kind, name, values):
         write(DATA / f"minecraft/tags/{kind}/{name}.json", {"values": values})
@@ -478,7 +524,10 @@ def tags():
         tag("block", name, soils)
     tag("block", "mooshrooms_spawnable_on", [f"{NS}:champignons_soil"])
     tag("block", "sand", [f"{NS}:desert_soil", f"{NS}:corail_soil"])
+    tag("block", "mineable/pickaxe", details.names("rock", "slab", "cube"))
     for kind in ("block", "item"):
+        tag(kind, "slabs", details.names("slab"))
+        tag(kind, "tall_flowers", details.names("tall"))
         tag(kind, "logs_that_burn", logs)
         tag(kind, "leaves", leaves)
         tag(kind, "small_flowers", flowers)
@@ -602,7 +651,7 @@ def island_biome(island):
                {"type": "minecraft:surface_water_depth_filter", "max_water_depth": 0},
                {"type": "minecraft:heightmap", "heightmap": "OCEAN_FLOOR"}, BIOME)
         trees.append(f"{NS}:{name}")
-    for colour, _, shape in island["colours"]:
+    for colour, _, shape in ([] if key in details.ISLANDS else island["colours"]):
         name = f"{key}_tree_{colour}"
         config = {"shape": shape, "log": tree_state(f"{NS}:{key}_log", axis="y"),
                   "leaves": tree_state(f"{NS}:{key}_leaves_{colour}", persistent="true", distance="1", waterlogged="false")}
@@ -614,6 +663,10 @@ def island_biome(island):
     patch(f"{key}_flowers", f"{NS}:{key}_flower", 1, tries=36, spread=7)
 
     vegetal = [f"{NS}:foret_{island['forest']}"] if island["forest"] else []
+    if key in details.ISLANDS:
+        configured(f"decor_{key}", {"type": f"{NS}:decor", "config": {"island": key}})
+        placed(f"decor_{key}", f"{NS}:decor_{key}")
+        vegetal += [f"{NS}:decor_{key}"]
     vegetal += trees + [f"{NS}:{key}_flowers"]
     vegetal += [f"{NS}:{name}" for name in OWN_PLANTS if name in island["plants"]]
     vegetal += [f"minecraft:{name}" for name in VANILLA_PLANTS if name in island["plants"]]
@@ -778,17 +831,34 @@ def lang():
         for name, _, _ in island["colours"]:
             words[f"block.onepiecemod.{key}_leaves_{name}"] = (f"Feuillage {name}", f"{island['en']} {name} leaves")
     words.update(forests.lang())
+    words.update(details.lang())
     return words
+
+
+def prune(start):
+    """Retire les fichiers d'iles qui n'ont pas ete regeneres : ils citeraient des blocs disparus."""
+    keys = "|".join(sorted((i["key"] for i in ISLANDS), key=len, reverse=True))
+    mine = re.compile(rf"^(decor_)?({keys}|sauvage|brumes|ombres)(_|\.)")
+    for folder in (ASSETS / "blockstates", ASSETS / "models", ASSETS / "textures/block", DATA / NS / "loot_table/blocks",
+                   DATA / NS / "recipe", DATA / NS / "worldgen/configured_feature", DATA / NS / "worldgen/placed_feature"):
+        for path in folder.rglob("*"):
+            if path.is_file() and mine.match(path.name) and path.stat().st_mtime < start:
+                path.unlink()
+                print("retire", path.name)
 
 
 def generate():
     assert len(ISLANDS) == 23
+    start = time.time() - 1
+    details.generate(ISLANDS)
     for number, island in enumerate(ISLANDS):
         rng = random.Random(1000 + number)
         soil_textures(island, rng)
         log_textures(island, rng)
         leaf_textures(island, rng)
         flower_texture(island, rng)
+        if island["key"] in details.ISLANDS:
+            rich_textures(island, rng)
         for kind, source in island["copies"].items():
             target = {"log": f"{island['key']}_log", "log_top": f"{island['key']}_log_top",
                       "leaves": f"{island['key']}_leaves", "flower": f"{island['key']}_flower"}[kind]
@@ -803,3 +873,4 @@ def generate():
     dimension()
     table()
     book_texture()
+    prune(start)

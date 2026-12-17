@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:block",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "onepiecemod:cerisiers_fleurs_lilas"
+    }
+   ],
+   "conditions": [
+    {
+     "condition": "minecraft:match_tool",
+     "predicate": {
+      "items": "minecraft:shears"
+     }
+    }
+   ]
+  }
+ ]
+}

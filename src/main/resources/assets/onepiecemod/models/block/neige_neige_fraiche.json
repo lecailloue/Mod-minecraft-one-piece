@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "onepiecemod:block/neige_neige_fraiche_top",
+  "side": "onepiecemod:block/neige_neige_fraiche_side",
+  "bottom": "onepiecemod:block/neige_neige_fraiche_side"
+ }
+}

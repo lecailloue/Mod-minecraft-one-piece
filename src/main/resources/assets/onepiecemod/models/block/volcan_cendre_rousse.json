@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "onepiecemod:block/volcan_cendre_rousse_top",
+  "side": "onepiecemod:block/volcan_cendre_rousse_side",
+  "bottom": "onepiecemod:block/volcan_cendre_rousse_side"
+ }
+}

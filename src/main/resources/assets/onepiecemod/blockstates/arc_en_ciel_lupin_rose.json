@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "half=lower": {
+   "model": "onepiecemod:block/arc_en_ciel_lupin_rose_bottom"
+  },
+  "half=upper": {
+   "model": "onepiecemod:block/arc_en_ciel_lupin_rose_top"
+  }
+ }
+}

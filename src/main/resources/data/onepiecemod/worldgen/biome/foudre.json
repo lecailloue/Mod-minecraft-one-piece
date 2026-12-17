@@ -1,26 +1,20 @@
 {
   "has_precipitation": true,
-  "temperature": 0.4,
+  "temperature": 0.8,
   "downfall": 0.9,
   "creature_spawn_probability": 0.2,
   "effects": {
-    "sky_color": 4477052,
-    "fog_color": 6318220,
-    "water_color": 3164312,
+    "sky_color": 8692960,
+    "fog_color": 12899560,
+    "water_color": 3959948,
     "water_fog_color": 667744,
-    "grass_color": 6844576,
-    "foliage_color": 6072368,
+    "grass_color": 5277736,
+    "foliage_color": 3961888,
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
       "tick_delay": 6000,
       "block_search_extent": 8,
       "offset": 2.0
-    },
-    "particle": {
-      "options": {
-        "type": "minecraft:electric_spark"
-      },
-      "probability": 0.0025
     }
   },
   "spawners": {
@@ -172,9 +166,9 @@
       "minecraft:spring_water"
     ],
     [
-      "onepiecemod:foudre_tree_0",
+      "onepiecemod:decor_foudre",
       "onepiecemod:foudre_flowers",
-      "minecraft:patch_dead_bush_2"
+      "minecraft:patch_waterlily"
     ],
     [
       "minecraft:freeze_top_layer"

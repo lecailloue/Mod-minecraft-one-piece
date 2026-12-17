@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "onepiecemod:block/bambous_bambouseraie_top",
+  "side": "onepiecemod:block/bambous_bambouseraie_side",
+  "bottom": "onepiecemod:block/bambous_bambouseraie_side"
+ }
+}

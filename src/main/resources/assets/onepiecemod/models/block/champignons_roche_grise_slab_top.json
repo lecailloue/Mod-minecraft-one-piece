@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/slab_top",
+ "textures": {
+  "bottom": "onepiecemod:block/champignons_roche_grise",
+  "top": "onepiecemod:block/champignons_roche_grise",
+  "side": "onepiecemod:block/champignons_roche_grise"
+ }
+}

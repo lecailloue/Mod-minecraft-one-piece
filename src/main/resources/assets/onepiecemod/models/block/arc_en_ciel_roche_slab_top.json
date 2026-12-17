@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/slab_top",
+ "textures": {
+  "bottom": "onepiecemod:block/arc_en_ciel_roche",
+  "top": "onepiecemod:block/arc_en_ciel_roche",
+  "side": "onepiecemod:block/arc_en_ciel_roche"
+ }
+}

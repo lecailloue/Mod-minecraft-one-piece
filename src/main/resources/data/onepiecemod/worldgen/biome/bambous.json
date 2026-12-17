@@ -4,12 +4,12 @@
   "downfall": 0.9,
   "creature_spawn_probability": 0.2,
   "effects": {
-    "sky_color": 8697072,
-    "fog_color": 13954256,
+    "sky_color": 8958184,
+    "fog_color": 13690060,
     "water_color": 4169700,
     "water_fog_color": 667744,
-    "grass_color": 9226320,
-    "foliage_color": 6072368,
+    "grass_color": 7645236,
+    "foliage_color": 5540904,
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
       "tick_delay": 6000,
@@ -166,12 +166,8 @@
       "minecraft:spring_water"
     ],
     [
-      "onepiecemod:bambous_tree_0",
-      "onepiecemod:bambous_tree_1",
+      "onepiecemod:decor_bambous",
       "onepiecemod:bambous_flowers",
-      "minecraft:bamboo_light",
-      "minecraft:patch_large_fern",
-      "minecraft:patch_grass_jungle",
       "minecraft:patch_sugar_cane",
       "minecraft:patch_waterlily"
     ],

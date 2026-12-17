@@ -1,15 +1,15 @@
 {
   "has_precipitation": true,
-  "temperature": 1.4,
-  "downfall": 0.4,
+  "temperature": 0.8,
+  "downfall": 0.8,
   "creature_spawn_probability": 0.2,
   "effects": {
-    "sky_color": 6735103,
-    "fog_color": 12381432,
-    "water_color": 2283744,
-    "water_fog_color": 555144,
-    "grass_color": 9228384,
-    "foliage_color": 6072368,
+    "sky_color": 8956132,
+    "fog_color": 13161704,
+    "water_color": 3964036,
+    "water_fog_color": 1060920,
+    "grass_color": 6066224,
+    "foliage_color": 4750372,
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
       "tick_delay": 6000,
@@ -166,12 +166,10 @@
       "minecraft:spring_water"
     ],
     [
-      "onepiecemod:corail_tree_0",
-      "onepiecemod:corail_tree_1",
+      "onepiecemod:decor_corail",
       "onepiecemod:corail_flowers",
-      "onepiecemod:melons",
-      "minecraft:patch_grass_jungle",
-      "minecraft:patch_sugar_cane"
+      "minecraft:patch_sugar_cane",
+      "minecraft:patch_waterlily"
     ],
     [
       "minecraft:freeze_top_layer"

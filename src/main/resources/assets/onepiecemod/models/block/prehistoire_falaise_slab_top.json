@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/slab_top",
+ "textures": {
+  "bottom": "onepiecemod:block/prehistoire_falaise",
+  "top": "onepiecemod:block/prehistoire_falaise",
+  "side": "onepiecemod:block/prehistoire_falaise"
+ }
+}

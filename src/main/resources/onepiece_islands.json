@@ -11,7 +11,7 @@
     "leafLight": 0,
     "extraLeaves": [],
     "forest": "",
-    "color": "70be48"
+    "color": "5c8c2c"
   },
   {
     "id": "1.1",
@@ -19,13 +19,13 @@
     "x": -6500,
     "z": -6500,
     "radius": 400,
-    "relief": "collines",
+    "relief": "colline_pic",
     "sound": "grass",
     "flowerLight": 0,
     "leafLight": 0,
     "extraLeaves": [],
     "forest": "",
-    "color": "84be64"
+    "color": "6e9a40"
   },
   {
     "id": "1.2",
@@ -53,7 +53,7 @@
     "leafLight": 0,
     "extraLeaves": [],
     "forest": "",
-    "color": "806096"
+    "color": "76343e"
   },
   {
     "id": "2.1",
@@ -61,13 +61,13 @@
     "x": -6500,
     "z": -13000,
     "radius": 400,
-    "relief": "dunes",
+    "relief": "mesas",
     "sound": "sand",
     "flowerLight": 0,
     "leafLight": 0,
     "extraLeaves": [],
     "forest": "",
-    "color": "e6cc8c"
+    "color": "e8d4a2"
   },
   {
     "id": "2.2",
@@ -75,13 +75,13 @@
     "x": 0,
     "z": -13000,
     "radius": 400,
-    "relief": "montagne",
+    "relief": "falaises",
     "sound": "snow",
     "flowerLight": 7,
     "leafLight": 0,
     "extraLeaves": [],
     "forest": "",
-    "color": "f0f8ff"
+    "color": "f2f8ff"
   },
   {
     "id": "2.3",
@@ -95,7 +95,7 @@
     "leafLight": 0,
     "extraLeaves": [],
     "forest": "",
-    "color": "b08638"
+    "color": "9e7428"
   },
   {
     "id": "3.1",
@@ -106,10 +106,10 @@
     "relief": "volcan",
     "sound": "grass",
     "flowerLight": 9,
-    "leafLight": 7,
+    "leafLight": 0,
     "extraLeaves": [],
     "forest": "",
-    "color": "40383a"
+    "color": "443a38"
   },
   {
     "id": "3.2",
@@ -117,13 +117,13 @@
     "x": 0,
     "z": -19500,
     "radius": 400,
-    "relief": "aiguilles",
+    "relief": "plaine",
     "sound": "grass",
     "flowerLight": 12,
-    "leafLight": 9,
+    "leafLight": 0,
     "extraLeaves": [],
     "forest": "",
-    "color": "96aadc"
+    "color": "ecf4ff"
   },
   {
     "id": "3.3",
@@ -178,13 +178,13 @@
     "x": 3250,
     "z": -32500,
     "radius": 400,
-    "relief": "plaine",
+    "relief": "colline_pic",
     "sound": "grass",
     "flowerLight": 0,
     "leafLight": 0,
     "extraLeaves": [],
     "forest": "",
-    "color": "d0b250"
+    "color": "5a902e"
   },
   {
     "id": "6.1",
@@ -206,13 +206,13 @@
     "x": 3250,
     "z": -39000,
     "radius": 400,
-    "relief": "plaine",
+    "relief": "buttes",
     "sound": "grass",
     "flowerLight": 0,
     "leafLight": 0,
     "extraLeaves": [],
     "forest": "",
-    "color": "5a9642"
+    "color": "4c742a"
   },
   {
     "id": "7.1",
@@ -220,13 +220,13 @@
     "x": -3250,
     "z": -45500,
     "radius": 400,
-    "relief": "atoll",
-    "sound": "sand",
+    "relief": "gorge",
+    "sound": "grass",
     "flowerLight": 0,
     "leafLight": 0,
     "extraLeaves": [],
     "forest": "",
-    "color": "f4e2be"
+    "color": "58842e"
   },
   {
     "id": "7.2",
@@ -234,13 +234,13 @@
     "x": 3250,
     "z": -45500,
     "radius": 400,
-    "relief": "terrasses",
+    "relief": "plaine",
     "sound": "grass",
     "flowerLight": 0,
     "leafLight": 0,
     "extraLeaves": [],
     "forest": "",
-    "color": "8aaa50"
+    "color": "709432"
   },
   {
     "id": "8",
@@ -262,13 +262,13 @@
     "x": -9750,
     "z": -58500,
     "radius": 400,
-    "relief": "canyons",
+    "relief": "riviere",
     "sound": "grass",
-    "flowerLight": 11,
-    "leafLight": 13,
+    "flowerLight": 8,
+    "leafLight": 0,
     "extraLeaves": [],
     "forest": "",
-    "color": "464c68"
+    "color": "3e6420"
   },
   {
     "id": "9.2",
@@ -279,10 +279,10 @@
     "relief": "collines",
     "sound": "grass",
     "flowerLight": 14,
-    "leafLight": 13,
+    "leafLight": 6,
     "extraLeaves": [],
     "forest": "",
-    "color": "1e5a68"
+    "color": "266050"
   },
   {
     "id": "9.3",
@@ -290,13 +290,13 @@
     "x": 3250,
     "z": -58500,
     "radius": 400,
-    "relief": "montagne",
+    "relief": "riviere",
     "sound": "grass",
     "flowerLight": 0,
     "leafLight": 0,
     "extraLeaves": [],
     "forest": "",
-    "color": "7c823c"
+    "color": "426c20"
   },
   {
     "id": "9.4",
@@ -304,20 +304,20 @@
     "x": 9750,
     "z": -58500,
     "radius": 400,
-    "relief": "terrasses",
+    "relief": "collines",
     "sound": "grass",
     "flowerLight": 0,
-    "leafLight": 5,
+    "leafLight": 0,
     "extraLeaves": [
-      "arc_en_ciel_leaves_rouge",
-      "arc_en_ciel_leaves_orange",
-      "arc_en_ciel_leaves_jaune",
-      "arc_en_ciel_leaves_vert",
+      "arc_en_ciel_leaves_rose",
+      "arc_en_ciel_leaves_turquoise",
       "arc_en_ciel_leaves_bleu",
-      "arc_en_ciel_leaves_violet"
+      "arc_en_ciel_leaves_orange",
+      "arc_en_ciel_leaves_violet",
+      "arc_en_ciel_leaves_rouge"
     ],
     "forest": "",
-    "color": "78c896"
+    "color": "5a9442"
   },
   {
     "id": "10",

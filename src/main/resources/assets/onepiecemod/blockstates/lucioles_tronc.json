@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "axis=y": {
+   "model": "onepiecemod:block/lucioles_tronc"
+  },
+  "axis=z": {
+   "model": "onepiecemod:block/lucioles_tronc",
+   "x": 90
+  },
+  "axis=x": {
+   "model": "onepiecemod:block/lucioles_tronc",
+   "x": 90,
+   "y": 90
+  }
+ }
+}

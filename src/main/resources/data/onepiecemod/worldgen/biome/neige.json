@@ -4,8 +4,8 @@
   "downfall": 0.8,
   "creature_spawn_probability": 0.2,
   "effects": {
-    "sky_color": 9416920,
-    "fog_color": 14477556,
+    "sky_color": 9219812,
+    "fog_color": 14476536,
     "water_color": 4026326,
     "water_fog_color": 667744,
     "grass_color": 8434839,
@@ -178,7 +178,7 @@
       "minecraft:spring_water"
     ],
     [
-      "onepiecemod:neige_tree_0",
+      "onepiecemod:decor_neige",
       "onepiecemod:neige_flowers"
     ],
     [

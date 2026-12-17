@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "onepiecemod:block/neige_roche_slab"
+  },
+  "type=top": {
+   "model": "onepiecemod:block/neige_roche_slab_top"
+  },
+  "type=double": {
+   "model": "onepiecemod:block/neige_roche"
+  }
+ }
+}

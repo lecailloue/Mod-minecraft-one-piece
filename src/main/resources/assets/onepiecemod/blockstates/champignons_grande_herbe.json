@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "half=lower": {
+   "model": "onepiecemod:block/champignons_grande_herbe_bottom"
+  },
+  "half=upper": {
+   "model": "onepiecemod:block/champignons_grande_herbe_top"
+  }
+ }
+}

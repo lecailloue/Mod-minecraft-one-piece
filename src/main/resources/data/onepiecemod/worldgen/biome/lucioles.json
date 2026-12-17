@@ -4,12 +4,12 @@
   "downfall": 0.6,
   "creature_spawn_probability": 0.2,
   "effects": {
-    "sky_color": 2501212,
-    "fog_color": 1981016,
-    "water_color": 1884368,
+    "sky_color": 7115992,
+    "fog_color": 10272992,
+    "water_color": 2928848,
     "water_fog_color": 405564,
-    "grass_color": 2923664,
-    "foliage_color": 2923664,
+    "grass_color": 2920576,
+    "foliage_color": 3448992,
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
       "tick_delay": 6000,
@@ -172,12 +172,8 @@
       "minecraft:spring_water"
     ],
     [
-      "onepiecemod:lucioles_tree_0",
-      "onepiecemod:lucioles_tree_1",
-      "onepiecemod:lucioles_tree_2",
+      "onepiecemod:decor_lucioles",
       "onepiecemod:lucioles_flowers",
-      "minecraft:patch_large_fern",
-      "minecraft:patch_grass_plain",
       "minecraft:patch_waterlily"
     ],
     [

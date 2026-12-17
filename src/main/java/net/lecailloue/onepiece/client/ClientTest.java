@@ -86,7 +86,7 @@ public final class ClientTest {
                         try {
                             ServerPlayer player = server.getPlayerList().getPlayers().get(0);
                             // les scenes des iles restent sur Grand Line
-                            if (!scene.name.startsWith("L_")) reset(player);
+                            if (!scene.name.startsWith("L_") && !scene.name.startsWith("V_")) reset(player);
                             scene.setup.accept(player);
                         } catch (Throwable t) {
                             OnePieceMod.LOGGER.error("[CLIENTTEST] ECHEC scene " + scene.name, t);
@@ -323,6 +323,24 @@ public final class ClientTest {
         }));
     }
 
+    private static String idOf(String key) {
+        for (var island : net.lecailloue.onepiece.world.Islands.ALL) if (island.key().equals(key)) return island.id();
+        throw new IllegalArgumentException(key);
+    }
+
+    /** Vue plongeante depuis le sud de l'ile, comme sur l'image de reference. */
+    private static void highView(net.lecailloue.onepiece.world.Islands.Island island) {
+        SCENES.add(new Scene("V_" + String.format("%02d", island.index()) + "_" + island.key(), 340, CameraType.FIRST_PERSON, 0, p -> {
+            net.lecailloue.onepiece.world.Travel.go(p, island);
+            p.setGameMode(GameType.SPECTATOR);
+            double x = island.x(), z = island.z() + island.radius() * 0.3;
+            double y = 0;
+            for (int back = 0; back <= 60; back += 10) y = Math.max(y, net.lecailloue.onepiece.world.Terrain.height(x, z - back));
+            p.teleportTo(p.serverLevel(), x + 0.5, y + 34, z + 0.5, 180, 22);
+            p.server.overworld().setDayTime(5000);
+        }));
+    }
+
     /** La meme ile, a hauteur d'homme. */
     private static void groundView(net.lecailloue.onepiece.world.Islands.Island island) {
         SCENES.add(new Scene("L_" + String.format("%02d", island.index()) + "_" + island.key() + "_sol", 260, CameraType.FIRST_PERSON, 0, p -> {
@@ -335,10 +353,12 @@ public final class ClientTest {
     private static void scenes() {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
         if (ONLY_ISLANDS) {
-            for (var island : net.lecailloue.onepiece.world.Islands.ALL) {
-                if (island.forest().isEmpty() && !island.key().equals("bonbons")) continue;
-                islandView(island);
-                groundView(island);
+            // les seize iles refaites d'apres l'image, dans son ordre
+            String[] keys = {"desert", "cerisiers", "champignons", "neige", "automne", "volcan", "cristal", "lucioles",
+                    "arc_en_ciel", "aube", "foudre", "geants", "prehistoire", "corail", "bambous", "lions"};
+            for (String key : keys) highView(net.lecailloue.onepiece.world.Islands.byId(idOf(key)));
+            for (String key : new String[] {"cerisiers", "champignons", "lucioles", "corail", "lions", "neige"}) {
+                groundView(net.lecailloue.onepiece.world.Islands.byId(idOf(key)));
             }
             return;
         }

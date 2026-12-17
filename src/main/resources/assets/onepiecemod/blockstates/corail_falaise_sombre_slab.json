@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "onepiecemod:block/corail_falaise_sombre_slab"
+  },
+  "type=top": {
+   "model": "onepiecemod:block/corail_falaise_sombre_slab_top"
+  },
+  "type=double": {
+   "model": "onepiecemod:block/corail_falaise_sombre"
+  }
+ }
+}

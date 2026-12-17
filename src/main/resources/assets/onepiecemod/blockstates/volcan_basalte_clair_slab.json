@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "onepiecemod:block/volcan_basalte_clair_slab"
+  },
+  "type=top": {
+   "model": "onepiecemod:block/volcan_basalte_clair_slab_top"
+  },
+  "type=double": {
+   "model": "onepiecemod:block/volcan_basalte_clair"
+  }
+ }
+}

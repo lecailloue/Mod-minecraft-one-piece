@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/slab",
+ "textures": {
+  "bottom": "onepiecemod:block/volcan_basalte",
+  "top": "onepiecemod:block/volcan_basalte",
+  "side": "onepiecemod:block/volcan_basalte"
+ }
+}

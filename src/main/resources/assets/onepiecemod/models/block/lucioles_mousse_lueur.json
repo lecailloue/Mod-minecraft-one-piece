@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "onepiecemod:block/lucioles_mousse_lueur_top",
+  "side": "onepiecemod:block/lucioles_mousse_lueur_side",
+  "bottom": "onepiecemod:block/lucioles_mousse_lueur_side"
+ }
+}

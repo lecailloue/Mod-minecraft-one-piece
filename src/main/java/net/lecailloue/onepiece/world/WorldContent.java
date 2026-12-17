@@ -19,6 +19,8 @@ import net.minecraft.world.level.block.TallGrassBlock;
 import net.minecraft.world.level.block.FlowerBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.TallFlowerBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.levelgen.DensityFunction;
@@ -34,8 +36,10 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Supplier;
 
 /** Tout ce que Grand Line ajoute au jeu : sols, arbres, fleurs, livre et generateur. */
@@ -79,6 +83,8 @@ public final class WorldContent {
             FEATURES.register("foret_" + kind.name().toLowerCase(Locale.ROOT), () -> new ForestDecor(kind));
         }
         registerForestBlocks();
+        FEATURES.register("decor", Decor::new);
+        registerDecorBlocks();
     }
 
     private static SoundType sound(String name) {
@@ -127,6 +133,41 @@ public final class WorldContent {
             }
         } catch (IOException e) {
             throw new IllegalStateException("onepiece_forests.json illisible", e);
+        }
+    }
+
+    /** Les centaines de blocs de decor, decrits dans onepiece_decor.json. */
+    private static void registerDecorBlocks() {
+        Map<String, DeferredBlock<Block>> done = new HashMap<>();
+        for (var element : Decor.file().getAsJsonArray("blocks")) {
+            var o = element.getAsJsonObject();
+            String name = o.get("name").getAsString();
+            int light = o.get("light").getAsInt();
+            DeferredBlock<Block> block = switch (o.get("kind").getAsString()) {
+                case "leaves" -> leaves(name, light);
+                case "soil" -> OnePieceMod.BLOCKS.register(name, () -> new Block(
+                        BlockBehaviour.Properties.of().strength(0.6F).sound(SoundType.GRASS)));
+                case "rock", "cube" -> OnePieceMod.BLOCKS.register(name, () -> new Block(
+                        BlockBehaviour.Properties.of().strength(1.5F, 6F).sound(SoundType.STONE).requiresCorrectToolForDrops()
+                                .lightLevel(state -> light)));
+                case "slab" -> OnePieceMod.BLOCKS.register(name, () -> new SlabBlock(
+                        BlockBehaviour.Properties.of().strength(1.5F, 6F).sound(SoundType.STONE).requiresCorrectToolForDrops()));
+                case "log" -> OnePieceMod.BLOCKS.register(name, () -> new RotatedPillarBlock(
+                        BlockBehaviour.Properties.of().strength(2F).sound(SoundType.WOOD).ignitedByLava()));
+                case "carpet" -> OnePieceMod.BLOCKS.register(name, () -> new CarpetBlock(
+                        BlockBehaviour.Properties.ofFullCopy(Blocks.MOSS_CARPET).noOcclusion()));
+                case "flower" -> OnePieceMod.BLOCKS.register(name, () -> new FlowerBlock(MobEffects.GLOWING, 5F,
+                        BlockBehaviour.Properties.ofFullCopy(Blocks.DANDELION).lightLevel(state -> light)));
+                case "tall" -> OnePieceMod.BLOCKS.register(name, () -> new TallFlowerBlock(
+                        BlockBehaviour.Properties.ofFullCopy(Blocks.ROSE_BUSH).lightLevel(state -> light)));
+                case "vine" -> OnePieceMod.BLOCKS.register(name, () -> new Block(
+                        BlockBehaviour.Properties.of().noCollission().instabreak().noOcclusion().replaceable()
+                                .sound(SoundType.GRASS).lightLevel(state -> light)));
+                default -> OnePieceMod.BLOCKS.register(name, () -> new TallGrassBlock(
+                        BlockBehaviour.Properties.ofFullCopy(Blocks.SHORT_GRASS).lightLevel(state -> light)));
+            };
+            done.put(name, block);
+            TAB_ITEMS.add(OnePieceMod.ITEMS.registerSimpleBlockItem(block));
         }
     }
 

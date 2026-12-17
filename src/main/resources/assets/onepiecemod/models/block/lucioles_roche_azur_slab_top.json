@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/slab_top",
+ "textures": {
+  "bottom": "onepiecemod:block/lucioles_roche_azur",
+  "top": "onepiecemod:block/lucioles_roche_azur",
+  "side": "onepiecemod:block/lucioles_roche_azur"
+ }
+}

@@ -3,6 +3,6 @@
   "textures": {
     "top": "onepiecemod:block/neige_soil_top",
     "side": "onepiecemod:block/neige_soil_side",
-    "bottom": "minecraft:block/dirt"
+    "bottom": "minecraft:block/stone"
   }
 }

@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "half=lower": {
+   "model": "onepiecemod:block/prehistoire_grande_fougere_bottom"
+  },
+  "half=upper": {
+   "model": "onepiecemod:block/prehistoire_grande_fougere_top"
+  }
+ }
+}

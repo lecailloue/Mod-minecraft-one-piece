@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "onepiecemod:block/cristal_givre_top",
+  "side": "onepiecemod:block/cristal_givre_side",
+  "bottom": "onepiecemod:block/cristal_givre_side"
+ }
+}

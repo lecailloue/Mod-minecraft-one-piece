@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "axis=y": {
+   "model": "onepiecemod:block/champignons_pied"
+  },
+  "axis=z": {
+   "model": "onepiecemod:block/champignons_pied",
+   "x": 90
+  },
+  "axis=x": {
+   "model": "onepiecemod:block/champignons_pied",
+   "x": 90,
+   "y": 90
+  }
+ }
+}

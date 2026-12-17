@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "onepiecemod:block/geants_falaise_slab"
+  },
+  "type=top": {
+   "model": "onepiecemod:block/geants_falaise_slab_top"
+  },
+  "type=double": {
+   "model": "onepiecemod:block/geants_falaise"
+  }
+ }
+}

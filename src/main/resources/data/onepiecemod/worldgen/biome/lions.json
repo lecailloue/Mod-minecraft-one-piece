@@ -1,15 +1,15 @@
 {
-  "has_precipitation": false,
-  "temperature": 2.0,
-  "downfall": 0.0,
+  "has_precipitation": true,
+  "temperature": 0.8,
+  "downfall": 0.6,
   "creature_spawn_probability": 0.2,
   "effects": {
-    "sky_color": 7909631,
-    "fog_color": 15259816,
+    "sky_color": 8957172,
+    "fog_color": 14212344,
     "water_color": 4169700,
     "water_fog_color": 667744,
-    "grass_color": 13152326,
-    "foliage_color": 11445290,
+    "grass_color": 6855732,
+    "foliage_color": 5277736,
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
       "tick_delay": 6000,
@@ -178,12 +178,8 @@
       "minecraft:spring_water"
     ],
     [
-      "onepiecemod:lions_tree_0",
-      "onepiecemod:lions_flowers",
-      "onepiecemod:citrouilles",
-      "minecraft:patch_tall_grass_2",
-      "minecraft:patch_grass_savanna",
-      "minecraft:patch_dead_bush_2"
+      "onepiecemod:decor_lions",
+      "onepiecemod:lions_flowers"
     ],
     [
       "minecraft:freeze_top_layer"

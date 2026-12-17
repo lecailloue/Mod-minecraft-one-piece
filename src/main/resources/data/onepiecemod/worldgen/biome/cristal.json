@@ -1,11 +1,11 @@
 {
   "has_precipitation": true,
-  "temperature": 0.8,
+  "temperature": -0.4,
   "downfall": 0.6,
   "creature_spawn_probability": 0.2,
   "effects": {
-    "sky_color": 10133759,
-    "fog_color": 14209279,
+    "sky_color": 9482480,
+    "fog_color": 13950204,
     "water_color": 6736112,
     "water_fog_color": 667744,
     "grass_color": 10471640,
@@ -18,9 +18,9 @@
     },
     "particle": {
       "options": {
-        "type": "minecraft:end_rod"
+        "type": "minecraft:snowflake"
       },
-      "probability": 0.0025
+      "probability": 0.006
     }
   },
   "spawners": {
@@ -166,10 +166,8 @@
       "minecraft:spring_water"
     ],
     [
-      "onepiecemod:cristal_tree_0",
-      "onepiecemod:cristal_tree_1",
-      "onepiecemod:cristal_flowers",
-      "onepiecemod:amethystes"
+      "onepiecemod:decor_cristal",
+      "onepiecemod:cristal_flowers"
     ],
     [
       "minecraft:freeze_top_layer"

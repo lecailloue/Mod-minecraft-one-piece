@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/slab",
+ "textures": {
+  "bottom": "onepiecemod:block/foudre_falaise",
+  "top": "onepiecemod:block/foudre_falaise",
+  "side": "onepiecemod:block/foudre_falaise"
+ }
+}

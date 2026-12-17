@@ -158,9 +158,51 @@ public final class Terrain {
                 double bay = Math.hypot(dx - r * 0.78, dz) / (r * 0.42);
                 yield mix(v, 55, smooth((1.08 - bay) / 0.14));
             }
+            // des mesas en gradins et un massif au nord
+            case "mesas" -> {
+                double v = in * (10 + 16 * fbm(x, z, 90, seed));
+                double step = 4, low = Math.floor(v / step);
+                double terraces = base + (low + smooth((v / step - low - 0.8) / 0.2)) * step;
+                yield terraces + massif(x, z, dx, dz + r * 0.25, r * 0.42, 62, seed);
+            }
+            case "falaises" -> {
+                double v = in * (20 + 30 * fbm(x, z, 80, seed));
+                double step = 7, low = Math.floor(v / step);
+                yield base + (low + smooth((v / step - low - 0.82) / 0.18)) * step + massif(x, z, dx, dz + r * 0.2, r * 0.4, 48, seed);
+            }
+            case "colline_pic" -> base + in * (10 + 15 * fbm(x, z, 105, seed) + 3 * fbm(x, z, 32, seed + 1))
+                    + massif(x, z, dx, dz + r * 0.12, r * 0.4, 44, seed);
+            // des collines traversees par des rivieres qui serpentent
+            case "riviere" -> {
+                double v = base + in * (13 + 17 * fbm(x, z, 100, seed) + 4 * fbm(x, z, 30, seed + 1));
+                double river = Math.abs(noise((x + 30 * noise(x / 60, z / 60, seed + 4)) / 150,
+                        (z + 30 * noise(x / 60, z / 60, seed + 5)) / 150, seed + 2));
+                yield mix(v, 58, in * smooth((0.14 - river) / 0.09));
+            }
+            // un haut plateau fendu par des gorges aux parois raides
+            case "gorge" -> {
+                double v = base + in * (24 + 12 * fbm(x, z, 75, seed) + 5 * fbm(x, z, 24, seed + 1));
+                double cut = Math.abs(noise((x + 24 * noise(x / 40, z / 40, seed + 4)) / 135,
+                        (z + 24 * noise(x / 40, z / 40, seed + 5)) / 135, seed + 2));
+                yield mix(v, 57, in * smooth((0.17 - cut) / 0.04));
+            }
+            // des buttes rocheuses aux flancs raides
+            case "buttes" -> {
+                double v = base + in * (8 + 10 * fbm(x, z, 90, seed));
+                double butte = smooth((fbm(x, z, 62, seed + 3) - 0.16) / 0.12);
+                yield v + in * butte * (17 + 5 * fbm(x, z, 22, seed + 4));
+            }
             default -> base;
         };
         return h;
+    }
+
+    /** Une montagne dechiquetee posee a un endroit de l'ile. */
+    private static double massif(double x, double z, double dx, double dz, double radius, double tall, int seed) {
+        double k = 1 - Math.hypot(dx, dz) / radius;
+        if (k <= 0) return 0;
+        double ridge = 1 - Math.abs(noise(x / 38, z / 38, seed + 8));
+        return tall * Math.pow(k, 1.3) * (0.7 + 0.45 * ridge + 0.12 * fbm(x, z, 16, seed + 9));
     }
 
     /** Des pics de roche plantes au hasard. */

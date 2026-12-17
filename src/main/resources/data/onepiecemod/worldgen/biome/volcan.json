@@ -4,12 +4,12 @@
   "downfall": 0.0,
   "creature_spawn_probability": 0.2,
   "effects": {
-    "sky_color": 10128016,
-    "fog_color": 9071200,
+    "sky_color": 9215176,
+    "fog_color": 11838636,
     "water_color": 4876938,
     "water_fog_color": 667744,
-    "grass_color": 6969920,
-    "foliage_color": 6072368,
+    "grass_color": 7101496,
+    "foliage_color": 9196568,
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
       "tick_delay": 6000,
@@ -18,9 +18,9 @@
     },
     "particle": {
       "options": {
-        "type": "minecraft:ash"
+        "type": "minecraft:white_ash"
       },
-      "probability": 0.04
+      "probability": 0.03
     }
   },
   "spawners": {
@@ -168,10 +168,8 @@
       "minecraft:spring_water"
     ],
     [
-      "onepiecemod:volcan_tree_0",
-      "onepiecemod:volcan_tree_1",
-      "onepiecemod:volcan_flowers",
-      "minecraft:patch_dead_bush_2"
+      "onepiecemod:decor_volcan",
+      "onepiecemod:volcan_flowers"
     ],
     [
       "minecraft:freeze_top_layer"

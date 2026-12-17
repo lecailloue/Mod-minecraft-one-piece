@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "onepiecemod:block/lions_prairie_sombre_top",
+  "side": "onepiecemod:block/lions_prairie_sombre_side",
+  "bottom": "onepiecemod:block/lions_prairie_sombre_side"
+ }
+}

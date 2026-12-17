@@ -4,12 +4,12 @@
   "downfall": 0.6,
   "creature_spawn_probability": 0.2,
   "effects": {
-    "sky_color": 9209560,
-    "fog_color": 13220070,
+    "sky_color": 9216232,
+    "fog_color": 13155552,
     "water_color": 4169700,
     "water_fog_color": 667744,
-    "grass_color": 10123440,
-    "foliage_color": 6072368,
+    "grass_color": 7109688,
+    "foliage_color": 9056312,
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
       "tick_delay": 6000,
@@ -18,9 +18,9 @@
     },
     "particle": {
       "options": {
-        "type": "minecraft:spore_blossom_air"
+        "type": "minecraft:crimson_spore"
       },
-      "probability": 0.012
+      "probability": 0.0025
     }
   },
   "spawners": {
@@ -166,11 +166,8 @@
       "minecraft:spring_water"
     ],
     [
-      "onepiecemod:champignons_tree_0",
-      "onepiecemod:champignons_flowers",
-      "minecraft:patch_grass_plain",
-      "minecraft:brown_mushroom_normal",
-      "minecraft:red_mushroom_normal"
+      "onepiecemod:decor_champignons",
+      "onepiecemod:champignons_flowers"
     ],
     [
       "minecraft:freeze_top_layer"

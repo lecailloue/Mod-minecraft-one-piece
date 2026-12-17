@@ -4,12 +4,12 @@
   "downfall": 0.6,
   "creature_spawn_probability": 0.2,
   "effects": {
-    "sky_color": 9419007,
-    "fog_color": 16176872,
+    "sky_color": 9480436,
+    "fog_color": 14996720,
     "water_color": 4169700,
     "water_fog_color": 667744,
-    "grass_color": 9423722,
-    "foliage_color": 6072368,
+    "grass_color": 8432712,
+    "foliage_color": 6854704,
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
       "tick_delay": 6000,
@@ -178,10 +178,8 @@
       "minecraft:spring_water"
     ],
     [
-      "onepiecemod:cerisiers_tree_0",
+      "onepiecemod:decor_cerisiers",
       "onepiecemod:cerisiers_flowers",
-      "minecraft:patch_grass_plain",
-      "minecraft:flower_meadow",
       "minecraft:patch_sugar_cane"
     ],
     [

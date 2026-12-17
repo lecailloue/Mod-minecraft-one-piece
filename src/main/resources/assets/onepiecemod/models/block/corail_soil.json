@@ -3,6 +3,6 @@
   "textures": {
     "top": "onepiecemod:block/corail_soil_top",
     "side": "onepiecemod:block/corail_soil_side",
-    "bottom": "minecraft:block/sandstone_bottom"
+    "bottom": "minecraft:block/stone"
   }
 }

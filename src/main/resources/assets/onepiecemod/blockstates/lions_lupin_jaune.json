@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "half=lower": {
+   "model": "onepiecemod:block/lions_lupin_jaune_bottom"
+  },
+  "half=upper": {
+   "model": "onepiecemod:block/lions_lupin_jaune_top"
+  }
+ }
+}

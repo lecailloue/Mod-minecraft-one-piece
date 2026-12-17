@@ -23,6 +23,14 @@
     "onepiecemod:prehistoire_log",
     "onepiecemod:arc_en_ciel_log",
     "onepiecemod:laugh_tale_log",
-    "onepiecemod:redwood_log"
+    "onepiecemod:redwood_log",
+    "onepiecemod:desert_cactus",
+    "onepiecemod:desert_bois_mort",
+    "onepiecemod:champignons_pied",
+    "onepiecemod:lucioles_tronc",
+    "onepiecemod:foudre_tronc",
+    "onepiecemod:corail_tronc",
+    "onepiecemod:bambous_canne_mure",
+    "onepiecemod:bambous_canne_tendre"
   ]
 }

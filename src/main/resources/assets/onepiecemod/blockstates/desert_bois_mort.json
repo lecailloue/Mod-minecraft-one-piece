@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "axis=y": {
+   "model": "onepiecemod:block/desert_bois_mort"
+  },
+  "axis=z": {
+   "model": "onepiecemod:block/desert_bois_mort",
+   "x": 90
+  },
+  "axis=x": {
+   "model": "onepiecemod:block/desert_bois_mort",
+   "x": 90,
+   "y": 90
+  }
+ }
+}

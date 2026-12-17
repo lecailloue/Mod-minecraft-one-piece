@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "onepiecemod:block/desert_gres_ocre_slab"
+  },
+  "type=top": {
+   "model": "onepiecemod:block/desert_gres_ocre_slab_top"
+  },
+  "type=double": {
+   "model": "onepiecemod:block/desert_gres_ocre"
+  }
+ }
+}

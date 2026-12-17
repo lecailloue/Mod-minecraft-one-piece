@@ -4,12 +4,12 @@
   "downfall": 0.0,
   "creature_spawn_probability": 0.2,
   "effects": {
-    "sky_color": 7320831,
-    "fog_color": 15785128,
+    "sky_color": 8434932,
+    "fog_color": 15787208,
     "water_color": 4169700,
     "water_fog_color": 667744,
-    "grass_color": 12564309,
-    "foliage_color": 6072368,
+    "grass_color": 11840600,
+    "foliage_color": 8686648,
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
       "tick_delay": 6000,
@@ -160,11 +160,9 @@
       "minecraft:spring_water"
     ],
     [
-      "onepiecemod:desert_tree_0",
+      "onepiecemod:decor_desert",
       "onepiecemod:desert_flowers",
-      "minecraft:patch_dead_bush_2",
-      "minecraft:patch_sugar_cane_desert",
-      "minecraft:patch_cactus_desert"
+      "minecraft:patch_sugar_cane_desert"
     ],
     [
       "minecraft:freeze_top_layer"

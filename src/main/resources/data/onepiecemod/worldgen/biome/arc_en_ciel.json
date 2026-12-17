@@ -4,23 +4,17 @@
   "downfall": 0.6,
   "creature_spawn_probability": 0.2,
   "effects": {
-    "sky_color": 9224447,
-    "fog_color": 15261951,
+    "sky_color": 8957176,
+    "fog_color": 14735612,
     "water_color": 5290232,
     "water_fog_color": 667744,
-    "grass_color": 7395488,
+    "grass_color": 7121992,
     "foliage_color": 6072368,
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
       "tick_delay": 6000,
       "block_search_extent": 8,
       "offset": 2.0
-    },
-    "particle": {
-      "options": {
-        "type": "minecraft:composter"
-      },
-      "probability": 0.0025
     }
   },
   "spawners": {
@@ -172,18 +166,9 @@
       "minecraft:spring_water"
     ],
     [
-      "onepiecemod:arc_en_ciel_tree_0",
-      "onepiecemod:arc_en_ciel_tree_1",
-      "onepiecemod:arc_en_ciel_tree_rouge",
-      "onepiecemod:arc_en_ciel_tree_orange",
-      "onepiecemod:arc_en_ciel_tree_jaune",
-      "onepiecemod:arc_en_ciel_tree_vert",
-      "onepiecemod:arc_en_ciel_tree_bleu",
-      "onepiecemod:arc_en_ciel_tree_violet",
+      "onepiecemod:decor_arc_en_ciel",
       "onepiecemod:arc_en_ciel_flowers",
-      "minecraft:patch_grass_plain",
-      "minecraft:flower_meadow",
-      "minecraft:flower_flower_forest"
+      "minecraft:patch_sugar_cane"
     ],
     [
       "minecraft:freeze_top_layer"

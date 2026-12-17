@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:block/leaves",
-  "render_type": "minecraft:cutout_mipped",
-  "textures": {
-    "all": "onepiecemod:block/arc_en_ciel_leaves_jaune"
-  }
-}

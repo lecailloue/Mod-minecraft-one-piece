@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "onepiecemod:block/lions_roche_moussue_slab"
+  },
+  "type=top": {
+   "model": "onepiecemod:block/lions_roche_moussue_slab_top"
+  },
+  "type=double": {
+   "model": "onepiecemod:block/lions_roche_moussue"
+  }
+ }
+}

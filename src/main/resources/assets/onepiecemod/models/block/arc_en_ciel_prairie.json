@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "onepiecemod:block/arc_en_ciel_prairie_top",
+  "side": "onepiecemod:block/arc_en_ciel_prairie_side",
+  "bottom": "onepiecemod:block/arc_en_ciel_prairie_side"
+ }
+}
