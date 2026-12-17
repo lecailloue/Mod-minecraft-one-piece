@@ -67,15 +67,19 @@ public class SkillScreen extends Screen {
             graphics.fill(left - 1, top - 1, left + BOX_W + 1, top + BOX_H + 1, border);
             graphics.fill(left, top, left + BOX_W, top + BOX_H, open ? 0xFF14301C : next ? (over ? 0xFF4A3E14 : 0xFF362E10) : 0xFF1B1B1B);
             int color = open ? 0xFFFFFFFF : next ? GOLD : 0xFF777777;
-            graphics.drawString(font, (i + 1) + ". " + Component.translatable(move.translationKey()).getString(), left + 5, top + 7, color, false);
+            Component price = Component.translatable("onepiecemod.skills.cost", Skills.cost(i));
+            int room = BOX_W - 10 - (open ? 0 : font.width(price) + 8);
+            String label = (i + 1) + ". " + Component.translatable(move.translationKey()).getString();
+            if (font.width(label) > room) label = font.plainSubstrByWidth(label, room - font.width("...")) + "...";
+            graphics.drawString(font, label, left + 5, top + 7, color, false);
             if (!open) {
-                Component price = Component.translatable("onepiecemod.skills.cost", Skills.cost(i));
                 graphics.drawString(font, price, left + BOX_W - 4 - font.width(price), top + 7, next ? (enough ? GOLD : RED) : 0xFF666666, false);
             }
         }
         graphics.drawCenteredString(font, Component.translatable("onepiecemod.skills.hint"), width / 2, height - 14, 0xFF999999);
         if (hover != null) {
-            graphics.renderTooltip(font, Component.translatable("onepiecemod.skills.cooldown", (hover.cooldown + 19) / 20), mouseX, mouseY);
+            graphics.renderComponentTooltip(font, List.of(Component.translatable(hover.translationKey()),
+                    Component.translatable("onepiecemod.skills.cooldown", (hover.cooldown + 19) / 20)), mouseX, mouseY);
         }
     }
 
