@@ -8,7 +8,7 @@ import org.joml.Vector3f;
 
 import static net.lecailloue.onepiece.client.Mesh.v;
 
-/** Le mochi : une pate epaisse et collante qui s'etire en fils. Contient aussi le poing des tenebres. */
+/** Le mochi : une pate epaisse, lente et collante. Contient aussi le poing des tenebres. */
 final class MochiModels {
     static final int CREAM = 0xFFF7F3E3;
     /** Le noir bleute et brillant du fluide. */
@@ -59,32 +59,6 @@ final class MochiModels {
         paint(Mesh.tube(path, radii, 10, false), pose, buffers, light, colour);
     }
 
-    /**
-     * Une coulee collante entre deux points : deux fils de pate, epais aux attaches, etires au milieu,
-     * qui pendent et se balancent lentement.
-     */
-    static void strand(PoseStack pose, MultiBufferSource buffers, int light, int colour, Vector3f from, Vector3f to,
-                       float radius, float sag, float age, int seed) {
-        float drop = sag * (1 + 0.18F * Mth.sin(age * 0.2F + seed * 1.7F));
-        thread(pose, buffers, light, colour, from, to, radius * 1.7F, drop);
-        // un second fil plus fin, plus lache, colle aux memes endroits
-        Vector3f along = new Vector3f(to).sub(from).mul(0.09F);
-        thread(pose, buffers, light, colour, new Vector3f(from).add(along), new Vector3f(to).sub(along),
-                radius * 0.95F, drop * 1.6F + radius * 1.5F);
-    }
-
-    private static void thread(PoseStack pose, MultiBufferSource buffers, int light, int colour, Vector3f from,
-                               Vector3f to, float radius, float drop) {
-        Vector3f bend = new Vector3f(from).add(to).mul(0.5F).sub(0, drop * 2, 0);
-        Vector3f[] path = Mesh.curve(from, bend, to, 14);
-        float[] radii = new float[path.length];
-        for (int i = 0; i < radii.length; i++) {
-            float side = 2F * i / (radii.length - 1) - 1;
-            radii[i] = radius * (0.48F + 1.1F * side * side * side * side);
-        }
-        paint(Mesh.tube(path, radii, 8, false), pose, buffers, light, colour);
-    }
-
     /** Un paquet de pate qui pend sans jamais se detacher. */
     static void glob(PoseStack pose, MultiBufferSource buffers, int light, int colour, float x, float y, float z,
                      float radius, float length, float age, int seed) {
@@ -96,32 +70,32 @@ final class MochiModels {
         paint(Mesh.tube(path, radii, 9, false), pose, buffers, light, colour);
     }
 
-    /** Un bourrelet de pate lourde tout autour de l'axe z. */
+    /** Un bourrelet de pate lourde tout autour de l'axe z, d'un seul tenant. */
     static void ring(PoseStack pose, MultiBufferSource buffers, int light, int colour, float radius, float thickness,
                      float age, int seed) {
-        int points = 33;
-        Vector3f[] path = new Vector3f[points];
-        float[] radii = new float[points];
+        int points = 48, sides = 16;
+        Vector3f[][] rings = new Vector3f[points][sides];
         for (int i = 0; i < points; i++) {
-            float a = i * Mth.TWO_PI / (points - 1);
+            // tous les reliefs font un nombre entier de vagues par tour : la boucle se referme exactement
+            float a = i * Mth.TWO_PI / points;
             float r = radius * (1 + 0.05F * Mth.sin(3 * a + seed + age * 0.12F));
-            path[i] = v(Mth.cos(a) * r, Mth.sin(a) * r, thickness * 0.2F * Mth.sin(3 * a + seed));
-            radii[i] = thickness * (1 + 0.17F * Mth.sin(2 * a + seed * 1.7F + age * 0.14F) + 0.07F * Mth.sin(5 * a - age * 0.2F));
+            float z = thickness * 0.2F * Mth.sin(3 * a + seed);
+            float thick = thickness * (1 + 0.17F * Mth.sin(2 * a + seed * 1.7F + age * 0.14F) + 0.07F * Mth.sin(5 * a - age * 0.2F));
+            for (int k = 0; k < sides; k++) {
+                float b = -k * Mth.TWO_PI / sides;
+                float t = thick * (1 + 0.025F * Mth.sin(2 * b + 4 * a + age * 0.15F));
+                float out = r + Mth.cos(b) * t;
+                rings[i][k] = v(Mth.cos(a) * out, Mth.sin(a) * out, z + Mth.sin(b) * t);
+            }
         }
-        paint(Mesh.goo(path, radii, 14, 0.025F, age * 0.15F), pose, buffers, light, colour);
+        paint(Mesh.loop(rings, 1, 4), pose, buffers, light, colour);
     }
 
-    /** Le col blanc d'ou sort le poing : il colle a l'avant-bras par des fils de pate. */
+    /** Le col blanc d'ou sort le poing. */
     private static void collar(PoseStack pose, MultiBufferSource buffers, int light, float age) {
         pose.pushPose();
         pose.translate(0, -0.01F, -0.6F);
         ring(pose, buffers, light, CREAM, 0.24F, 0.15F, age, 2);
-        for (int i = 0; i < 5; i++) {
-            float a = i * Mth.TWO_PI / 5 + 0.9F;
-            float c = Mth.cos(a), s = Mth.sin(a);
-            strand(pose, buffers, light, CREAM, v(c * 0.3F, s * 0.3F, 0.02F),
-                    v(c * 0.2F, s * 0.19F, 0.3F + (i % 3) * 0.13F), 0.045F, 0.05F, age, i);
-        }
         glob(pose, buffers, light, CREAM, 0.05F, -0.3F, 0, 0.08F, 0.24F, age, 1);
         pose.popPose();
     }
@@ -148,10 +122,6 @@ final class MochiModels {
                 pose.popPose();
             }
             Shapes.stroke(Shapes.glow(buffers), pose.last(), v(-0.13F, 0.16F, -0.45F), v(-0.19F, 0.2F, -0.02F), 0.045F, GLOSS);
-        } else {
-            // la main reste engluee : des fils entre les doigts et la paume
-            strand(pose, buffers, light, colour, v(-0.19F, -0.11F, 0.24F), v(-0.24F, -0.16F, -0.2F), 0.035F, 0.09F, age, 3);
-            strand(pose, buffers, light, colour, v(0.06F, -0.12F, 0.25F), v(0.02F, -0.22F, -0.3F), 0.03F, 0.11F, age, 8);
         }
         collar(pose, buffers, light, age);
     }
@@ -164,7 +134,7 @@ final class MochiModels {
         Shapes.solid(THUMB, pose, buffers, texture, light);
     }
 
-    /** La vague : une masse de pate qui se traine, ses pointes reliees par des fils. */
+    /** La vague : une masse de pate qui se traine, herissee de pointes. */
     static void wave(PoseStack pose, MultiBufferSource buffers, int light, int colour, float age) {
         // profil (z, y), du sommet vers l'avant, le dessous puis l'arriere
         float[][] profile = {{0.05F, 0.85F}, {0.48F, 0.78F}, {0.7F, 0.52F}, {0.62F, 0.26F}, {0.86F, 0.08F}, {0.75F, 0},
@@ -181,7 +151,6 @@ final class MochiModels {
             }
         }
         paint(Mesh.loft(rings, false, 1, 6), pose, buffers, light, colour);
-        Vector3f before = null;
         for (int i = 0; i < 6; i++) {
             float x = -2.25F + i * 0.9F;
             float end = Mth.sqrt(Math.max(0.05F, 1 - x * x / 9.3F));
@@ -189,21 +158,6 @@ final class MochiModels {
             float top = end * (1.22F + 0.14F * beat + (i % 3) * 0.12F);
             Vector3f tip = v(x + 0.12F * beat, top, 0.22F);
             peak(pose, buffers, light, colour, v(x, end * 0.6F, 0), v(x, top * 0.95F, 0), tip, 0.13F * end);
-            if (before != null) strand(pose, buffers, light, colour, before, tip, 0.06F, 0.3F, age, i);
-            // et des fils qui collent au sol devant la vague
-            strand(pose, buffers, light, colour, v(x + 0.3F, end * 0.55F, 0.45F), v(x + 0.45F, 0.03F, 1.25F), 0.05F, 0.08F, age, i + 9);
-            before = tip;
-        }
-    }
-
-    /** Des attaches de pate entre une masse (au centre, a la hauteur donnee) et le sol tout autour. */
-    static void stick(PoseStack pose, MultiBufferSource buffers, int light, int colour, float radius, float height, float age) {
-        for (int i = 0; i < 9; i++) {
-            float a = i * Mth.TWO_PI / 9 + 0.25F * Mth.sin(i * 5.3F);
-            float c = Mth.cos(a), s = Mth.sin(a);
-            float out = radius * (1.45F + 0.25F * Mth.sin(i * 3.1F));
-            strand(pose, buffers, light, colour, v(c * radius * 0.6F, height * (0.7F + 0.3F * (i % 3) / 2F), s * radius * 0.6F),
-                    v(c * out, 0.03F, s * out), 0.085F, 0.12F, age, i);
         }
     }
 

@@ -22,12 +22,22 @@ public final class Mesh {
      * @param facets true : facettes nettes (metal, lames) ; false : surface lisse
      */
     static Mesh loft(Vector3f[][] rings, boolean facets, float uRepeat, float vRepeat) {
+        return loft(rings, facets, uRepeat, vRepeat, false);
+    }
+
+    /** Des anneaux relies en boucle fermee : le dernier rejoint le premier, l'ombre y est continue. */
+    static Mesh loop(Vector3f[][] rings, float uRepeat, float vRepeat) {
+        return loft(rings, false, uRepeat, vRepeat, true);
+    }
+
+    private static Mesh loft(Vector3f[][] rings, boolean facets, float uRepeat, float vRepeat, boolean closed) {
         int count = rings.length, around = rings[0].length;
         Vector3f[][] smooth = new Vector3f[count][around];
         for (Vector3f[] ring : smooth) for (int k = 0; k < around; k++) ring[k] = new Vector3f();
-        int quads = (count - 1) * around;
+        int bands = closed ? count : count - 1;
+        int quads = bands * around;
         int[][][] triangles = new int[quads * 2][][];
-        for (int i = 0, t = 0; i < count - 1; i++) {
+        for (int i = 0, t = 0; i < bands; i++) {
             for (int k = 0; k < around; k++) {
                 // k + 1 peut valoir "around" : le point est le meme, mais la texture continue
                 int[] a = {i, k}, b = {i, k + 1}, c = {i + 1, k + 1}, d = {i + 1, k};
@@ -38,17 +48,17 @@ public final class Mesh {
         Vector3f[] face = new Vector3f[triangles.length];
         for (int t = 0; t < triangles.length; t++) {
             int[][] tri = triangles[t];
-            Vector3f a = rings[tri[0][0]][tri[0][1] % around];
-            face[t] = new Vector3f(rings[tri[1][0]][tri[1][1] % around]).sub(a)
-                    .cross(new Vector3f(rings[tri[2][0]][tri[2][1] % around]).sub(a));
-            for (int[] at : tri) smooth[at[0]][at[1] % around].add(face[t]);
+            Vector3f a = rings[tri[0][0] % count][tri[0][1] % around];
+            face[t] = new Vector3f(rings[tri[1][0] % count][tri[1][1] % around]).sub(a)
+                    .cross(new Vector3f(rings[tri[2][0] % count][tri[2][1] % around]).sub(a));
+            for (int[] at : tri) smooth[at[0] % count][at[1] % around].add(face[t]);
         }
         float[] data = new float[triangles.length * 3 * 8];
         int n = 0;
         for (int t = 0; t < triangles.length; t++) {
             for (int[] at : triangles[t]) {
-                Vector3f p = rings[at[0]][at[1] % around];
-                Vector3f normal = new Vector3f(facets ? face[t] : smooth[at[0]][at[1] % around]);
+                Vector3f p = rings[at[0] % count][at[1] % around];
+                Vector3f normal = new Vector3f(facets ? face[t] : smooth[at[0] % count][at[1] % around]);
                 if (normal.lengthSquared() < 1.0E-12F) normal.set(0, 1, 0);
                 normal.normalize();
                 data[n++] = p.x;
@@ -58,7 +68,7 @@ public final class Mesh {
                 data[n++] = normal.y;
                 data[n++] = normal.z;
                 data[n++] = at[1] * uRepeat / around;
-                data[n++] = at[0] * vRepeat / (count - 1);
+                data[n++] = at[0] * vRepeat / bands;
             }
         }
         return new Mesh(data);
