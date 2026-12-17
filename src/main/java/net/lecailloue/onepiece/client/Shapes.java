@@ -71,6 +71,23 @@ public final class Shapes {
         }
     }
 
+    /** De l'or : solide, mais dont les ombres sont adoucies (les normales sont relevees vers le ciel). */
+    static void gleam(Mesh mesh, PoseStack pose, MultiBufferSource buffers, ResourceLocation texture, int light, int argb) {
+        VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(texture));
+        float[] d = mesh.data;
+        Vector3f n = new Vector3f();
+        for (int i = 0; i < d.length; i += 24) {
+            for (int k = 0; k < 4; k++) {
+                int c = i + Math.min(k, 2) * 8;
+                pose.last().normal().transform(d[c + 3], d[c + 4], d[c + 5], n).normalize().add(0, 0.9F, 0).normalize();
+                consumer.addVertex(pose.last(), d[c], d[c + 1], d[c + 2])
+                        .setColor((argb >> 16) & 255, (argb >> 8) & 255, argb & 255, argb >>> 24)
+                        .setUv(d[c + 6], d[c + 7]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
+                        .setNormal(n.x, n.y, n.z);
+            }
+        }
+    }
+
     /** Surface lumineuse, qui garde sa couleur meme sur un ciel clair. */
     static VertexConsumer glow(MultiBufferSource buffers) {
         return buffers.getBuffer(RenderType.entityTranslucentEmissive(PLAIN));

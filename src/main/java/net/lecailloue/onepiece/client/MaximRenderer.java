@@ -22,7 +22,7 @@ import static net.lecailloue.onepiece.client.Mesh.v;
 public class MaximRenderer extends EntityRenderer<MaximEntity> {
     private static final ResourceLocation GOLD = OnePieceMod.id("textures/entity/gold_hull.png");
     private static final ResourceLocation PLANKS = OnePieceMod.id("textures/entity/gold_deck.png");
-    private static final int PALE = 0xFFFFE488, BRIGHT_GOLD = 0xFFFFC634, DEEP = 0xFFE89014, DARK = 0xFFA45E0C, CLOTH = 0xFFF4F0E0;
+    private static final int PALE = 0xFFFFF29C, BRIGHT_GOLD = 0xFFFFDC50, DEEP = 0xFFF2AC24, DARK = 0xFFBC7A14, CLOTH = 0xFFF4F0E0;
 
     private record Part(Mesh mesh, ResourceLocation texture, int color) {}
 
@@ -30,22 +30,25 @@ public class MaximRenderer extends EntityRenderer<MaximEntity> {
     private static final Mesh BLADE = Mesh.leaf(v(0.4F, 0, 0), v(3.5F, 0, 0.9F), v(7, 0, 0.2F), 0.9F, v(0, 1, 0), 0.15F);
     private static final Mesh HUB = Mesh.ball(0.9F, 0.7F, 0.9F, 8, 0, 0, false);
     private static final Mesh OAR = Mesh.leaf(v(0, 0, 0), v(4, -0.6F, 0), v(8, -2.4F, 0), 0.75F, v(0, 1, 0), 0.18F);
-    private static final Mesh SPAR = Mesh.tube(Mesh.curve(v(0, 0, 0), v(9, 4, 0), v(20, 3, -7), 14), Mesh.taper(15, 0.8F, 0.2F), 8, false);
+    // une aile dressee contre le flanc, qui part vers l'arriere
+    private static final Vector3f[] BONE = Mesh.curve(v(0, 0, 0), v(3, 15, -2), v(5, 15, -24), 12);
+    private static final Mesh SPAR = Mesh.tube(BONE, Mesh.taper(13, 1.1F, 0.25F), 8, false);
     private static final List<Mesh> FEATHERS = feathers();
     private static final Mesh RING = Mesh.torus(1, 0.07F, 56, 8);
     private static final Mesh BALL = Mesh.ball(1, 1, 1, 12, 0, 0, false);
 
     public MaximRenderer(EntityRendererProvider.Context context) { super(context); }
 
-    /** Les plumes d'une aile : rangees le long de l'armature, de plus en plus longues vers le bout. */
+    /** Les plumes d'une aile : larges, serrees, de plus en plus longues vers le bout. */
     private static List<Mesh> feathers() {
         List<Mesh> parts = new ArrayList<>();
-        Vector3f[] spar = Mesh.curve(v(0, 0, 0), v(9, 4, 0), v(20, 3, -7), 8);
-        for (int i = 1; i <= 8; i++) {
-            float length = 4 + i * 0.9F, out = i * 0.55F;
-            Vector3f root = spar[i];
-            parts.add(Mesh.leaf(root, v(root.x + out * 0.4F, root.y - 0.4F, root.z - length * 0.55F),
-                    v(root.x + out, root.y - 1.6F, root.z - length), 0.85F, v(0, 1, 0), 0.12F));
+        for (int i = 2; i <= 12; i++) {
+            float length = 5 + i * 0.75F;
+            Vector3f root = BONE[i];
+            // decalees d'un cheveu l'une de l'autre pour ne pas se confondre
+            float x = root.x + i * 0.06F;
+            parts.add(Mesh.leaf(v(x, root.y, root.z), v(x + 0.4F, root.y - length * 0.65F, root.z - length * 0.25F),
+                    v(x + 0.8F, root.y - length * 0.8F, root.z - length * 0.8F), 1.8F, v(1, 0, 0), 0.15F));
         }
         return parts;
     }
@@ -209,7 +212,7 @@ public class MaximRenderer extends EntityRenderer<MaximEntity> {
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-ark.getYRot()));
         pose.scale(appear, appear, appear);
-        for (Part part : SHIP) Shapes.tinted(part.mesh(), pose, buffers, part.texture(), light, part.color());
+        for (Part part : SHIP) Shapes.gleam(part.mesh(), pose, buffers, part.texture(), light, part.color());
         moving(pose, buffers, age, light);
         core(pose, buffers, age, energy, ark.getId());
         if (fired >= 0) beams(pose, buffers, age, fired, ark.getId());
@@ -222,11 +225,11 @@ public class MaximRenderer extends EntityRenderer<MaximEntity> {
         for (float[] at : new float[][]{{0, 32.5F, 26}, {0, 36.5F, -18}, {0, 22.5F, 38}, {-9, 7, -26}, {9, 7, -26}}) {
             pose.pushPose();
             pose.translate(at[0], at[1], at[2]);
-            if (at[0] != 0) Shapes.tinted(Mesh.cone(v(0, -7, 0), v(0, 0, 0), 0.4F, 0.4F, 7, false), pose, buffers, GOLD, light, DEEP);
+            if (at[0] != 0) Shapes.gleam(Mesh.cone(v(0, -7, 0), v(0, 0, 0), 0.4F, 0.4F, 7, false), pose, buffers, GOLD, light, DEEP);
             pose.mulPose(Axis.YP.rotationDegrees(age * 34 + at[2] * 3));
-            Shapes.tinted(HUB, pose, buffers, GOLD, light, PALE);
+            Shapes.gleam(HUB, pose, buffers, GOLD, light, PALE);
             for (int i = 0; i < 4; i++) {
-                Shapes.tinted(BLADE, pose, buffers, GOLD, light, BRIGHT_GOLD);
+                Shapes.gleam(BLADE, pose, buffers, GOLD, light, BRIGHT_GOLD);
                 pose.mulPose(Axis.YP.rotationDegrees(90));
             }
             pose.popPose();
@@ -239,17 +242,17 @@ public class MaximRenderer extends EntityRenderer<MaximEntity> {
                 if (side < 0) pose.mulPose(Axis.YP.rotationDegrees(180));
                 pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin(age * 0.18F - i * 0.5F) * 16));
                 pose.mulPose(Axis.YP.rotationDegrees(Mth.cos(age * 0.18F - i * 0.5F) * 18 * side));
-                Shapes.tinted(OAR, pose, buffers, GOLD, light, DEEP);
+                Shapes.gleam(OAR, pose, buffers, GOLD, light, DEEP);
                 pose.popPose();
             }
             // une grande aile de plumes de chaque cote
             pose.pushPose();
-            pose.translate(side * 11, -1, 6);
+            pose.translate(side * 11.8F, -1, 10);
             if (side < 0) pose.scale(-1, 1, 1);
-            pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin(age * 0.07F) * 9 - 4));
-            Shapes.tinted(SPAR, pose, buffers, GOLD, light, BRIGHT_GOLD);
+            pose.mulPose(Axis.ZP.rotationDegrees(-6 - Mth.sin(age * 0.07F) * 8));
+            Shapes.gleam(SPAR, pose, buffers, GOLD, light, PALE);
             for (int i = 0; i < FEATHERS.size(); i++) {
-                Shapes.tinted(FEATHERS.get(i), pose, buffers, Shapes.PLAIN, light, i % 2 == 0 ? 0xFFFFF0B8 : 0xFFF4C850);
+                Shapes.gleam(FEATHERS.get(i), pose, buffers, Shapes.PLAIN, light, i % 2 == 0 ? 0xFFFFF6D0 : 0xFFF8D870);
             }
             pose.popPose();
         }
@@ -270,7 +273,7 @@ public class MaximRenderer extends EntityRenderer<MaximEntity> {
             pose.mulPose(Axis.XP.rotationDegrees(25 + i * 60 + age * (2 + 4 * energy)));
             float s = 5 + i * 0.8F;
             pose.scale(s, s, s);
-            Shapes.tinted(RING, pose, buffers, GOLD, LightTexture.FULL_BRIGHT, i == 1 ? PALE : BRIGHT_GOLD);
+            Shapes.gleam(RING, pose, buffers, GOLD, LightTexture.FULL_BRIGHT, i == 1 ? PALE : BRIGHT_GOLD);
             pose.popPose();
         }
         int arcs = 2 + (int) (energy * 12);
@@ -294,9 +297,9 @@ public class MaximRenderer extends EntityRenderer<MaximEntity> {
                 pose.translate(x, -62, z);
                 float wide = (1.6F + 0.5F * Mth.sin(age * 1.7F + i + side)) * power;
                 pose.scale(wide, 58, wide);
-                Shapes.shine(COLUMN, pose, buffers, fade(0x60A8E8FF, power));
+                Shapes.bright(COLUMN, pose, buffers, fade(0x702070FF, power));
                 pose.scale(0.45F, 1, 0.45F);
-                Shapes.shine(COLUMN, pose, buffers, fade(0xE0FFFFFF, power));
+                Shapes.bright(COLUMN, pose, buffers, fade(0xE0E0F8FF, power));
                 pose.popPose();
                 if ((i + side + (seed & 3)) % 3 == 0) {
                     GoroRenderer.lightning(pose, buffers, v(x, -3, z), v(x + (hash(seed + i) - 0.5F) * 10, -40,
