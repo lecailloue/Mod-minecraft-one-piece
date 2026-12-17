@@ -327,6 +327,8 @@ def element_textures():
     round_fruit("mera_mera_fruit", (130, 24, 4), (232, 96, 12), (255, 190, 40), 5)
     round_fruit("hie_hie_fruit", (30, 80, 150), (116, 190, 238), (220, 244, 255), 4)
     round_fruit("magu_magu_fruit", (40, 10, 8), (96, 22, 14), (255, 120, 20), 7)
+    round_fruit("goro_goro_fruit", (20, 50, 110), (70, 140, 220), (240, 250, 255), 9)
+    round_fruit("pika_pika_fruit", (150, 100, 0), (250, 200, 30), (255, 250, 200), 6)
 
 
 def periodic_noise(size, cells, rng):
@@ -653,6 +655,26 @@ LANG = {
     "onepiecemod.move.meigo": ('Meigo', 'Dark Dog'),
     "onepiecemod.move.inugami": ('Inugami Guren (chien de magma)', 'Hellhound'),
     "onepiecemod.move.ryusei": ('Ryusei Kazan (pluie de magma)', 'Meteor Volcano'),
+    "item.onepiecemod.goro_goro_fruit": ('Goro Goro no Mi', 'Goro Goro no Mi'),
+    "entity.onepiecemod.goro": ('Goro', 'Goro'),
+    "onepiecemod.fruit.tooltip.goro": ("Fruit d'Ener (Logia de la foudre)", "Enel's fruit (lightning Logia)"),
+    "onepiecemod.fruit.eaten.goro": ('Vous avez mangé le Goro Goro no Mi ! Vous ne savez plus nager.', 'You ate the Goro Goro no Mi! You can no longer swim.'),
+    "onepiecemod.menu.title.goro": ('Techniques du Goro Goro no Mi', 'Goro Goro no Mi techniques'),
+    "onepiecemod.move.sango": ('Sango (éclair en chaîne)', 'Chain Lightning'),
+    "onepiecemod.move.raiden": ('Raiden (course éclair)', 'Lightning Dash'),
+    "onepiecemod.move.raiju": ('Raiju (loup de foudre)', 'Lightning Beast'),
+    "onepiecemod.move.el_thor": ('El Thor', 'El Thor'),
+    "onepiecemod.move.mamaragan": ('Mamaragan (orage)', 'Mamaragan'),
+    "item.onepiecemod.pika_pika_fruit": ('Pika Pika no Mi', 'Pika Pika no Mi'),
+    "entity.onepiecemod.pika": ('Pika', 'Pika'),
+    "onepiecemod.fruit.tooltip.pika": ('Fruit de Kizaru (Logia de la lumière)', "Kizaru's fruit (light Logia)"),
+    "onepiecemod.fruit.eaten.pika": ('Vous avez mangé le Pika Pika no Mi ! Vous ne savez plus nager.', 'You ate the Pika Pika no Mi! You can no longer swim.'),
+    "onepiecemod.menu.title.pika": ('Techniques du Pika Pika no Mi', 'Pika Pika no Mi techniques'),
+    "onepiecemod.move.laser": ('Laser', 'Laser'),
+    "onepiecemod.move.yata": ('Yata no Kagami (miroir)', 'Yata Mirror'),
+    "onepiecemod.move.light_kick": ('Coup de pied lumière', 'Light Kick'),
+    "onepiecemod.move.yasakani": ('Yasakani no Magatama', 'Yasakani Jewels'),
+    "onepiecemod.move.murakumo": ('Ama no Murakumo (épée)', 'Light Sword'),
     "onepiecemod.fruit.already": ("Vous avez déjà un fruit du démon.", "You already have a Devil Fruit."),
     "onepiecemod.fruit.given": ("Pouvoir donné.", "Power granted."),
     "onepiecemod.fruit.removed": ("Pouvoir retiré.", "Power removed."),
@@ -816,6 +838,20 @@ def main():
         "pattern": ["CSC", "SGS", "CSC"],
         "key": {"C": {"item": "minecraft:magma_cream"}, "S": {"item": "minecraft:magma_block"}, "G": {"item": "minecraft:golden_apple"}},
         "result": {"id": f"{NS}:magu_magu_fruit", "count": 1}})
+    write(ASSETS / "models/item/goro_goro_fruit.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/goro_goro_fruit"}})
+    write(DATA / NS / "recipe/goro_goro_fruit.json", {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "pattern": ["CSC", "SGS", "CSC"],
+        "key": {"C": {"item": "minecraft:copper_ingot"}, "S": {"item": "minecraft:lightning_rod"}, "G": {"item": "minecraft:golden_apple"}},
+        "result": {"id": f"{NS}:goro_goro_fruit", "count": 1}})
+    write(ASSETS / "models/item/pika_pika_fruit.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/pika_pika_fruit"}})
+    write(DATA / NS / "recipe/pika_pika_fruit.json", {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "pattern": ["CSC", "SGS", "CSC"],
+        "key": {"C": {"item": "minecraft:glowstone_dust"}, "S": {"item": "minecraft:amethyst_shard"}, "G": {"item": "minecraft:golden_apple"}},
+        "result": {"id": f"{NS}:pika_pika_fruit", "count": 1}})
     write(ASSETS / "models/block/kairoseki_block.json",
           {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/kairoseki_block"}})
     write(ASSETS / "models/item/kairoseki_block.json", {"parent": f"{NS}:block/kairoseki_block"})

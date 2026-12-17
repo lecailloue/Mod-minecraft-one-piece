@@ -99,6 +99,7 @@ public final class ClientTest {
                     if (wait == 3 && SCENES.get(index).name.endsWith("_cote")) sideCamera(mc, SCENES.get(index).name);
                     // tourne la camera apres le lancement pour voir la technique de cote
                     if (wait == 3 && SCENES.get(index).turn != 0) mc.player.setYRot(SCENES.get(index).turn);
+                    if (wait == 3 && SCENES.get(index).name.startsWith("I5b")) mc.options.setCameraType(CameraType.FIRST_PERSON);
                     // le soleil est haut : on leve les yeux
                     if (wait == 3 && SCENES.get(index).name.startsWith("E5")) mc.player.setXRot(-22);
                     if (SCENES.get(index).name.startsWith("D4")) mc.player.yBodyRot = mc.player.yBodyRotO = mc.player.getYRot();
@@ -578,6 +579,19 @@ public final class ClientTest {
         power("G2_meigo", Fruit.MAGU, 6, Move.MEIGO, 55, 0.5, 3.0);
         power("G3_inugami", Fruit.MAGU, 8, Move.INUGAMI, 55, 0.5, 24.5);
         power("G4_ryusei", Fruit.MAGU, 27, Move.RYUSEI, 20, 0.5, 14.5);
+        // la foudre et la lumiere
+        power("H1_sango", Fruit.GORO, 4, Move.SANGO, 35, 0.5, 9.5, 3.5, 12.5, -3.5, 13.5);
+        power("H2_raiden", Fruit.GORO, 4, Move.RAIDEN, 50);
+        power("H3_raiju", Fruit.GORO, 8, Move.RAIJU, 55, 0.5, 24.5);
+        power("H4_el_thor", Fruit.GORO, 18, Move.EL_THOR, 0, 0.5, 15.5);
+        power("H5_mamaragan", Fruit.GORO, 22, Move.MAMARAGAN, 20, 0.5, 9.5, -5.5, 7.5, 6.5, 8.5);
+        power("I1_laser", Fruit.PIKA, 4, Move.LASER, 40, 0.5, 14.5);
+        power("I2_yasakani", Fruit.PIKA, 12, Move.YASAKANI, 0, 0.5, 14.5);
+        power("I2b_yasakani_tir", Fruit.PIKA, 24, Move.YASAKANI, 40, 0.5, 14.5);
+        power("I3_yata", Fruit.PIKA, 4, Move.YATA, 35);
+        power("I4_coup_de_pied", Fruit.PIKA, 5, Move.LIGHT_KICK, 45, 0.5, 10.5);
+        power("I5_epee", Fruit.PIKA, 20, Move.MURAKUMO, 70);
+        power("I5b_epee_main", Fruit.PIKA, 20, Move.MURAKUMO, 0);
         // l'ame de pres, de face puis de trois quarts
         for (String[] view : new String[][]{{"B5d_ame_gros_plan_cote", "-90"}, {"B5e_ame_trois_quarts_cote", "-50"}}) {
             scene(view[0], 40, CameraType.FIRST_PERSON, p -> {

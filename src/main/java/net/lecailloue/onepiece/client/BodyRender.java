@@ -237,6 +237,13 @@ public final class BodyRender {
             event.setCanceled(true);
             return;
         }
+        // l'epee de lumiere
+        if (ClientState.has(mc.player.getId(), ClientState.LIGHT_SWORD) && !mc.player.isInvisible()
+                && BladeHand.bareHand(event, pose -> LightSword.draw(pose, event.getMultiBufferSource(),
+                mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT, mc.player.tickCount + event.getPartialTick()))) {
+            event.setCanceled(true);
+            return;
+        }
         // le gantelet de biscuit
         if (ClientState.has(mc.player.getId(), ClientState.BISCUIT) && !mc.player.isInvisible()
                 && BladeHand.bareHand(event, pose -> BisuModels.gauntlet(pose, event.getMultiBufferSource(), event.getPackedLight(),

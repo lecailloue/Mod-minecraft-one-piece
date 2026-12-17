@@ -95,6 +95,8 @@ public final class Powers {
         public final List<BiscuitSoldier> soldiers = new ArrayList<>();
         public int armorTicks;
         public float armorHealth;
+        /** Kizaru : temps restant de l'epee de lumiere. */
+        public int swordTicks;
         /** Les homies de Big Mom, deux au plus. */
         public final List<SoruEntity> homies = new ArrayList<>();
     }
@@ -137,6 +139,8 @@ public final class Powers {
         endSoul(player);
         stopArmor(player);
         dismissSoldiers(player);
+        stopSword(player);
+        remove(player.getAttribute(Attributes.MOVEMENT_SPEED), LIGHT_SPEED);
         SoruEntity.dismissAll(player);
         if (fruit != Fruit.YOMI) setSkeleton(player, false);
         player.setData(OnePieceMod.FRUIT, fruit.key);
@@ -273,6 +277,13 @@ public final class Powers {
                 if (fruit(player) == Fruit.MERA && source.getDirectEntity() instanceof MaguEntity) return amount * 1.5F;
                 if (attack && !explosion && roll < LOGIA_DODGE_CHANCE) return 0;
             }
+            case GORO -> {
+                if (source.is(DamageTypeTags.IS_LIGHTNING)) return 0;
+                if (attack && !explosion && roll < LOGIA_DODGE_CHANCE) return 0;
+            }
+            case PIKA -> {
+                if (attack && !explosion && roll < LOGIA_DODGE_CHANCE) return 0;
+            }
             case HIE -> {
                 if (source.is(DamageTypeTags.IS_FREEZING)) return 0;
                 if (attack && !explosion && roll < LOGIA_DODGE_CHANCE) return 0;
@@ -303,17 +314,13 @@ public final class Powers {
         float result = adjustDamage(player, event.getSource(), event.getAmount(), player.getRandom().nextFloat());
         if (result <= 0) {
             event.setCanceled(true);
-            // le feu et le froid qui ne font rien a un Logia : ni bruit ni fumee a chaque fois
+            // le feu, le froid ou la foudre qui ne font rien a un Logia : ni bruit ni fumee a chaque fois
             if (fruit(player).logia() && (event.getSource().is(DamageTypeTags.IS_FIRE)
-                    || event.getSource().is(DamageTypeTags.IS_FREEZING))) return;
+                    || event.getSource().is(DamageTypeTags.IS_FREEZING)
+                    || event.getSource().is(DamageTypeTags.IS_LIGHTNING))) return;
             ServerLevel level = player.serverLevel();
             if (fruit(player).logia()) {
-                // le coup traverse l'element
-                level.sendParticles(fruit(player) == Fruit.MERA ? ParticleTypes.FLAME
-                                : fruit(player) == Fruit.HIE ? ParticleTypes.SNOWFLAKE : ParticleTypes.LAVA,
-                        player.getX(), player.getY() + 1, player.getZ(), 20, 0.3, 0.5, 0.3, 0.03);
-                level.playSound(null, player.blockPosition(), fruit(player) == Fruit.HIE ? SoundEvents.GLASS_BREAK
-                        : SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.7F, 1.5F);
+                passThrough(player);
                 return;
             }
             if (fruit(player) == Fruit.BARA && isSlashing(event.getSource())) {
@@ -333,6 +340,25 @@ public final class Powers {
         } else {
             event.setAmount(result);
         }
+    }
+
+    /** Le coup traverse l'element. */
+    private static void passThrough(ServerPlayer player) {
+        var particle = switch (fruit(player)) {
+            case MERA -> ParticleTypes.FLAME;
+            case HIE -> ParticleTypes.SNOWFLAKE;
+            case MAGU -> ParticleTypes.LAVA;
+            case GORO -> ParticleTypes.ELECTRIC_SPARK;
+            default -> ParticleTypes.END_ROD;
+        };
+        var sound = switch (fruit(player)) {
+            case HIE -> SoundEvents.GLASS_BREAK;
+            case GORO -> SoundEvents.TRIDENT_HIT;
+            case PIKA -> SoundEvents.AMETHYST_BLOCK_BREAK;
+            default -> SoundEvents.FIRECHARGE_USE;
+        };
+        player.serverLevel().sendParticles(particle, player.getX(), player.getY() + 1, player.getZ(), 20, 0.3, 0.5, 0.3, 0.03);
+        player.level().playSound(null, player.blockPosition(), sound, SoundSource.PLAYERS, 0.7F, 1.5F);
     }
 
     /** Montre la decoupe au joueur et a ceux qui le voient. */
@@ -488,6 +514,37 @@ public final class Powers {
         }
     }
 
+    // ---------------------------------------------------------------- Pika Pika : l'epee de lumiere
+
+    public static final int SWORD_DURATION = 600;
+    private static final net.minecraft.resources.ResourceLocation LIGHT_SPEED = OnePieceMod.id("light_speed");
+    private static final net.minecraft.resources.ResourceLocation LIGHT_EDGE = OnePieceMod.id("light_edge");
+    private static final net.minecraft.resources.ResourceLocation LIGHT_REACH = OnePieceMod.id("light_reach");
+
+    /** Ama no Murakumo : une epee de lumiere dans la main. La relancer la fait disparaitre. */
+    public static void toggleSword(ServerPlayer player) {
+        Session s = session(player);
+        if (s.swordTicks > 0) {
+            stopSword(player);
+            return;
+        }
+        s.swordTicks = SWORD_DURATION;
+        modifier(player.getAttribute(Attributes.ATTACK_DAMAGE), new AttributeModifier(LIGHT_EDGE, 12, AttributeModifier.Operation.ADD_VALUE));
+        modifier(player.getAttribute(Attributes.ENTITY_INTERACTION_RANGE), new AttributeModifier(LIGHT_REACH, 2, AttributeModifier.Operation.ADD_VALUE));
+        player.level().playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.2F, 2F);
+        sync(player);
+    }
+
+    public static void stopSword(ServerPlayer player) {
+        Session s = session(player);
+        if (s.swordTicks <= 0) return;
+        s.swordTicks = 0;
+        remove(player.getAttribute(Attributes.ATTACK_DAMAGE), LIGHT_EDGE);
+        remove(player.getAttribute(Attributes.ENTITY_INTERACTION_RANGE), LIGHT_REACH);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1F, 2F);
+        sync(player);
+    }
+
     // ---------------------------------------------------------------- Bisu Bisu : soldats, armure, biscuits
 
     public static final int MAX_SOLDIERS = 6, ARMOR_DURATION = 600;
@@ -603,6 +660,8 @@ public final class Powers {
             stopSpider(server);
             stopRock(server);
             stopArmor(server);
+            stopSword(server);
+            remove(server.getAttribute(Attributes.MOVEMENT_SPEED), LIGHT_SPEED);
         }
         if (s.floating) {
             if (++s.floatTicks == 4) {
@@ -628,6 +687,15 @@ public final class Powers {
         if (!off && fruit(server) == Fruit.HIE) {
             server.setTicksFrozen(0);
             frostWalk(server);
+        }
+        if (!off && fruit(server) == Fruit.PIKA) {
+            // vif comme la lumiere
+            modifier(server.getAttribute(Attributes.MOVEMENT_SPEED),
+                    new AttributeModifier(LIGHT_SPEED, 0.3, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+        if (s.swordTicks > 0 && --s.swordTicks == 0) {
+            s.swordTicks = 1;
+            stopSword(server);
         }
         if (fruit(server) == Fruit.YOMI) {
             if (server.getData(OnePieceMod.SKELETON)) {
@@ -867,7 +935,7 @@ public final class Powers {
     private static int flags(ServerPlayer player) {
         Session s = session(player);
         boolean bones = fruit(player) == Fruit.YOMI && player.getData(OnePieceMod.SKELETON);
-        return (s.armorTicks > 0 ? ClientState.BISCUIT : 0) | (bones ? ClientState.SKELETON : 0) | fruit(player).ordinal() | (s.car ? ClientState.CAR : 0) | (s.floating ? ClientState.FLOAT : 0)
+        return (s.swordTicks > 0 ? ClientState.LIGHT_SWORD : 0) | (s.armorTicks > 0 ? ClientState.BISCUIT : 0) | (bones ? ClientState.SKELETON : 0) | fruit(player).ordinal() | (s.car ? ClientState.CAR : 0) | (s.floating ? ClientState.FLOAT : 0)
                 | (s.wingTicks > 0 ? ClientState.WING : 0) | (s.rottenTicks > 0 ? ClientState.ROTTEN : 0);
     }
 
@@ -892,6 +960,7 @@ public final class Powers {
             endSoul(player);
             stopArmor(player);
             dismissSoldiers(player);
+            stopSword(player);
             SESSIONS.remove(player.getUUID());
         }
     }

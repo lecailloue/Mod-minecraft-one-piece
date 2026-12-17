@@ -32,6 +32,19 @@ final class ElementModels {
     static final Mesh SHARD = Mesh.tube(new Vector3f[]{v(0, 0, 0), v(0, 0.14F, 0), v(0, 0.7F, 0), v(0, 1, 0)},
             new float[]{0.06F, 0.17F, 0.13F, 0}, 6, true);
     private static final List<Mesh> FIST = fist();
+    /** Un tube ouvert de rayon 1, de 0 a 1 vers le haut. */
+    static final Mesh COLUMN = column();
+
+    private static Mesh column() {
+        Vector3f[][] rings = new Vector3f[2][32];
+        for (int i = 0; i < 2; i++) {
+            for (int k = 0; k < 32; k++) {
+                float a = -k * Mth.TWO_PI / 32;
+                rings[i][k] = v(Mth.cos(a), i, Mth.sin(a));
+            }
+        }
+        return Mesh.loft(rings, false, 1, 1);
+    }
 
     /** Un poing ferme de face vers +z, large d'environ 1. */
     private static List<Mesh> fist() {

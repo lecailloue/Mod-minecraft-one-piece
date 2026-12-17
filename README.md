@@ -253,7 +253,7 @@ recommencez.
 
 **Faiblesse :** le biscuit ramollit sous la pluie et se dissout dans l'eau.
 
-## Les Logia (Ace, Aokiji, Akainu)
+## Les Logia (Ace, Aokiji, Akainu, Ener, Kizaru)
 
 Le corps devient un élément : **60 % des coups passent au travers** (pas les explosions). Ils restent sans force dans l'eau ou près du granit marin.
 
@@ -294,6 +294,30 @@ Insensible au feu et à la lave.
 | Ryusei Kazan | Une pluie de poings de magma, qui laisse des flaques brûlantes |
 
 Aucune de ces attaques ne casse le décor.
+
+### Goro Goro no Mi (Ener) : `/fruit donner goro` (lingots de cuivre / paratonnerres)
+
+Insensible à la foudre.
+
+| Technique | Effet |
+|---|---|
+| Sango | Un éclair qui rebondit d'ennemi en ennemi |
+| Raiden | Vous filez comme un éclair (18 blocs) en foudroyant ce que vous traversez |
+| Raiju | Un loup de foudre qui poursuit la cible |
+| El Thor | Une colonne de foudre tombe du ciel sur la cible |
+| Mamaragan | Un orage frappe tout autour de vous |
+
+### Pika Pika no Mi (Kizaru) : `/fruit donner pika` (poudre lumineuse / éclats d'améthyste)
+
+Vous courez plus vite.
+
+| Technique | Effet |
+|---|---|
+| Laser | Un rayon qui transperce et explose |
+| Yata no Kagami | Un miroir vous renvoie jusqu'à 36 blocs plus loin |
+| Coup de pied lumière | Vous apparaissez devant la cible et la projetez |
+| Yasakani no Magatama | Une pluie de balles de lumière |
+| Ama no Murakumo | Une épée de lumière dans la main pendant 30 secondes (relancez pour la ranger) |
 
 ## Granit marin
 

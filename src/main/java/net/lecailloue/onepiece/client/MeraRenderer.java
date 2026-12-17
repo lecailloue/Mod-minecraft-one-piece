@@ -18,20 +18,8 @@ import static net.lecailloue.onepiece.client.Mesh.v;
 /** Le feu d'Ace. */
 public class MeraRenderer extends EntityRenderer<MeraEntity> {
     private static final int OUTER = 0x70F03000, MIDDLE = 0x98FF8A10, CORE = 0xE8FFE070;
-    private static final Mesh COLUMN = column();
 
     public MeraRenderer(EntityRendererProvider.Context context) { super(context); }
-
-    private static Mesh column() {
-        Vector3f[][] rings = new Vector3f[2][32];
-        for (int i = 0; i < 2; i++) {
-            for (int k = 0; k < 32; k++) {
-                float a = -k * Mth.TWO_PI / 32;
-                rings[i][k] = v(Mth.cos(a), i, Mth.sin(a));
-            }
-        }
-        return Mesh.loft(rings, false, 1, 1);
-    }
 
     @Override
     public void render(MeraEntity fire, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {

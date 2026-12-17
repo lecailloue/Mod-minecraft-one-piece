@@ -11,11 +11,13 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /** Base des creations de Robin et de Kidd : un lanceur, une forme, quelques valeurs envoyees au client. */
@@ -115,6 +117,29 @@ public abstract class PowerEntity extends Entity {
     public static Vec3 aimPoint(Player owner, double range) {
         LivingEntity target = Moves.aimedTarget(owner, range);
         return target != null ? target.position() : owner.pick(range, 1, false).getLocation();
+    }
+
+    /** La ou s'arrete un rayon : au premier bloc, ou au bout de sa portee. */
+    public static Vec3 rayEnd(Player owner, Vec3 from, Vec3 way, double range) {
+        return owner.level().clip(new ClipContext(from, from.add(way.scale(range)), ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, owner)).getLocation();
+    }
+
+    /** Le plus loin ou le lanceur peut apparaitre dans cette direction sans entrer dans un mur. */
+    public static Vec3 reach(Player owner, Vec3 way, double range) {
+        Vec3 to = owner.position();
+        for (double step = 0.5; step <= range; step += 0.5) {
+            if (!owner.level().noCollision(owner, owner.getBoundingBox().move(way.scale(step)).deflate(0.05))) break;
+            to = owner.position().add(way.scale(step));
+        }
+        return to;
+    }
+
+    /** Les ennemis traverses par un trait de cette epaisseur. */
+    protected List<LivingEntity> crossed(Vec3 from, Vec3 to, double width) {
+        return level().getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(width + 1),
+                target -> Moves.canHit(owner, target) && (target.getBoundingBox().inflate(width).contains(from)
+                        || target.getBoundingBox().inflate(width).clip(from, to).isPresent()));
     }
 
     /** Une explosion qui ne touche que les ennemis et ne casse aucun bloc. */

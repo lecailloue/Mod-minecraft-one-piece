@@ -111,6 +111,7 @@ public final class SelfTest {
         Powers.stopSwing(player);
         session.cage = null;
         Powers.stopArmor(player);
+        Powers.stopSword(player);
         Powers.dismissSoldiers(player);
         Powers.endSoul(player);
         Powers.setSkeleton(player, false);
@@ -460,6 +461,38 @@ public final class SelfTest {
                 .allMatch(name -> level.getRecipeManager().byKey(OnePieceMod.id(name)).isPresent()));
     }
 
+    private static void light() {
+        with(Fruit.GORO, "Sango : l'eclair rebondit", 3, () -> {
+            a = mob(EntityType.HUSK, 0.5, 8.5);
+            b = mob(EntityType.HUSK, 4.5, 10.5);
+            cast(Move.SANGO);
+        }, () -> hurt(a) && hurt(b));
+        with(Fruit.GORO, "Raiden : il foudroie ce qu'il traverse", 3, () -> { a = mob(EntityType.HUSK, 0.5, 6.5); cast(Move.RAIDEN); },
+                () -> hurt(a));
+        with(Fruit.GORO, "Raiju : le loup de foudre", 30, () -> { a = mob(EntityType.HUSK, 0.5, 10.5); cast(Move.RAIJU); },
+                () -> !a.isAlive() || hurt(a));
+        with(Fruit.GORO, "El Thor : la colonne du ciel", 18, () -> { a = mob(EntityType.HUSK, 0.5, 12.5); cast(Move.EL_THOR); },
+                () -> !a.isAlive() || a.getHealth() <= 2);
+        with(Fruit.GORO, "Mamaragan : l'orage", 40, () -> { a = mob(EntityType.HUSK, -6.5, 3.5); cast(Move.MAMARAGAN); },
+                () -> !a.isAlive() || hurt(a));
+        with(Fruit.GORO, "Logia : la foudre ne fait rien", 2, () -> {},
+                () -> Powers.adjustDamage(player, level.damageSources().lightningBolt(), 5, 0.9F) == 0);
+        with(Fruit.PIKA, "Laser", 3, () -> { a = mob(EntityType.HUSK, 0.5, 12.5); cast(Move.LASER); }, () -> !a.isAlive() || a.getHealth() <= 8);
+        with(Fruit.PIKA, "Yata no Kagami : le miroir", 3, () -> cast(Move.YATA),
+                () -> !level.getEntitiesOfClass(PikaEntity.class, player.getBoundingBox().inflate(64)).isEmpty());
+        with(Fruit.PIKA, "Coup de pied lumiere", 3, () -> { a = mob(EntityType.HUSK, 0.5, 10.5); cast(Move.LIGHT_KICK); }, () -> hurt(a));
+        with(Fruit.PIKA, "Yasakani : la pluie de joyaux", 50, () -> { a = mob(EntityType.HUSK, 0.5, 10.5); cast(Move.YASAKANI); },
+                () -> !a.isAlive() || a.getHealth() <= 4);
+        with(Fruit.PIKA, "Epee de lumiere : apparait puis disparait", 2, () -> cast(Move.MURAKUMO), () -> {
+            var damage = net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE;
+            boolean drawn = Powers.session(player).swordTicks > 0 && player.getAttributeValue(damage) >= 13;
+            Powers.toggleSword(player);
+            return drawn && Powers.session(player).swordTicks == 0 && player.getAttributeValue(damage) < 13;
+        });
+        step("Recettes Goro et Pika", 2, () -> {}, () -> java.util.List.of("goro_goro_fruit", "pika_pika_fruit").stream()
+                .allMatch(name -> level.getRecipeManager().byKey(OnePieceMod.id(name)).isPresent()));
+    }
+
     private static void cracker() {
         with(Fruit.BISU, "Soldat biscuit : il va frapper le monstre", 100,
                 () -> { a = mob(EntityType.HUSK, 0.5, 9.5); cast(Move.SOLDIER); },
@@ -607,6 +640,7 @@ public final class SelfTest {
         brook();
         cracker();
         logia();
+        light();
         step("Corps en mochi", 2, () -> {
             Powers.setFruit(player, Fruit.MOCHI);
             a = mob(EntityType.HUSK, 0.5, 1.5);

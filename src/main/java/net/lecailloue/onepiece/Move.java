@@ -107,7 +107,19 @@ public enum Move {
     DAIFUNKA(Fruit.MAGU, "daifunka", 140),
     MEIGO(Fruit.MAGU, "meigo", 90),
     INUGAMI(Fruit.MAGU, "inugami", 200),
-    RYUSEI(Fruit.MAGU, "ryusei", 600);
+    RYUSEI(Fruit.MAGU, "ryusei", 600),
+
+    SANGO(Fruit.GORO, "sango", 50),
+    RAIDEN(Fruit.GORO, "raiden", 100),
+    RAIJU(Fruit.GORO, "raiju", 200),
+    EL_THOR(Fruit.GORO, "el_thor", 300),
+    MAMARAGAN(Fruit.GORO, "mamaragan", 700),
+
+    LASER(Fruit.PIKA, "laser", 40),
+    YATA(Fruit.PIKA, "yata", 100),
+    LIGHT_KICK(Fruit.PIKA, "light_kick", 140),
+    YASAKANI(Fruit.PIKA, "yasakani", 300),
+    MURAKUMO(Fruit.PIKA, "murakumo", 60);
 
     public final Fruit fruit;
     public final String key;

@@ -57,7 +57,7 @@ public final class Moves {
         // les bras de Robin ne poussent que sur une cible en vue
         LivingEntity target = null;
         if (move == Move.DOS || move == Move.CLUTCH || move == Move.SLAP || move == Move.GIGANTE || move == Move.KUROUZU
-                || move == Move.PARASITE || move == Move.ICE_TIME) {
+                || move == Move.PARASITE || move == Move.ICE_TIME || move == Move.LIGHT_KICK) {
             target = aimedTarget(player, 24);
             if (target == null) {
                 player.displayClientMessage(Component.translatable("onepiecemod.no_target"), true);
@@ -171,6 +171,16 @@ public final class Moves {
             case MEIGO -> MaguEntity.meigo(player);
             case INUGAMI -> MaguEntity.inugami(player);
             case RYUSEI -> MaguEntity.ryusei(player);
+            case SANGO -> GoroEntity.sango(player);
+            case RAIDEN -> GoroEntity.raiden(player);
+            case RAIJU -> GoroEntity.raiju(player);
+            case EL_THOR -> GoroEntity.elThor(player);
+            case MAMARAGAN -> GoroEntity.mamaragan(player);
+            case LASER -> PikaEntity.laser(player);
+            case YATA -> PikaEntity.yata(player);
+            case LIGHT_KICK -> PikaEntity.kick(player, target);
+            case YASAKANI -> PikaEntity.yasakani(player);
+            case MURAKUMO -> Powers.toggleSword(player);
             case TSUKI -> MochiEntity.tsuki(player);
             case YAKI -> MochiEntity.yaki(player);
             case KAKU -> MochiEntity.kaku(player);
