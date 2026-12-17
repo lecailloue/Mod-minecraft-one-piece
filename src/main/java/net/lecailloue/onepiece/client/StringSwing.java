@@ -13,6 +13,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class StringSwing {
     private static int current = -1;
     private static double rope;
+    private static boolean airborne;
 
     static void tick(PlayerTickEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
@@ -30,6 +31,8 @@ public final class StringSwing {
                 player.setDeltaMovement(v.x * 1.25, v.y + 0.3, v.z * 1.25);
             }
             current = -1;
+            if (airborne && !player.isCreative() && !player.isSpectator()) player.getAbilities().flying = false;
+            if (player.onGround()) airborne = false;
             return;
         }
         Vec3 to = string.anchor().subtract(player.position().add(0, 1, 0));
@@ -57,6 +60,7 @@ public final class StringSwing {
         // le jeu freine tout ce qui est en l'air : on compense en partie
         velocity = velocity.multiply(1.06, 1, 1.06);
         if (velocity.length() > 1.9) velocity = velocity.normalize().scale(1.9);
+        airborne = true;
         player.getAbilities().flying = false;
         player.setDeltaMovement(velocity);
         player.fallDistance = 0;

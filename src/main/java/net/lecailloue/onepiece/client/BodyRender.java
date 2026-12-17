@@ -253,7 +253,7 @@ public final class BodyRender {
         boolean right = mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT;
         float strength = right ? quake.right() : quake.left();
         if (strength > 0 && !mc.player.isInvisible() && BladeHand.bareHand(event, pose -> GuraBody.fist(pose,
-                event.getMultiBufferSource(), right, strength, mc.player.tickCount + event.getPartialTick()))) {
+                event.getMultiBufferSource(), right, strength * 0.65F, mc.player.tickCount + event.getPartialTick()))) {
             event.setCanceled(true);
         }
     }

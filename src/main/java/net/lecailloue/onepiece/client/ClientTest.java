@@ -96,7 +96,7 @@ public final class ClientTest {
                     state = 3;
                 }
                 case 3 -> {
-                    if (wait == 3 && SCENES.get(index).name.endsWith("_cote")) sideCamera(mc, SCENES.get(index).name.startsWith("97b"));
+                    if (wait == 3 && SCENES.get(index).name.endsWith("_cote")) sideCamera(mc, SCENES.get(index).name);
                     // tourne la camera apres le lancement pour voir la technique de cote
                     if (wait == 3 && SCENES.get(index).turn != 0) mc.player.setYRot(SCENES.get(index).turn);
                     if (--wait <= 0) {
@@ -159,10 +159,11 @@ public final class ClientTest {
     }
 
     /** Regarde de pres, par le cote, ce qui se passe devant le joueur. */
-    private static void sideCamera(Minecraft mc, boolean far) {
+    private static void sideCamera(Minecraft mc, String scene) {
         mc.options.setCameraType(CameraType.FIRST_PERSON);
-        double x = far ? 17 : 3.3, y = far ? 204 : 199.6, z = far ? 6 : 3;
-        float pitch = far ? 20 : 0;
+        boolean far = scene.startsWith("97b"), cage = scene.startsWith("A5b");
+        double x = cage ? 52 : far ? 17 : 3.3, y = cage ? 214 : far ? 204 : 199.6, z = cage ? 2 : far ? 6 : 3;
+        float pitch = cage ? 16 : far ? 20 : 0;
         var eye = new net.minecraft.world.entity.decoration.ArmorStand(mc.level, x, y, z);
         eye.moveTo(x, y, z, 90, pitch);
         eye.yHeadRot = eye.yHeadRotO = 90;
@@ -468,12 +469,17 @@ public final class ClientTest {
             clearSky(p);
             p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.ITO_FRUIT.get()));
         });
-        ito("A1_tamaito", 9, Move.TAMAITO, 40, 0.5, 12.5);
-        ito("A2_goshiki", 5, Move.GOSHIKI, 0, 0.5, 7.5, 2.5, 7.5);
+        ito("A1_tamaito", 6, Move.TAMAITO, 40, 0.5, 24.5);
+        ito("A2_goshiki", 5, Move.GOSHIKI, 35, 0.5, 7.5, 2.5, 7.5);
         ito("A3_overheat", 6, Move.OVERHEAT, 35, 0.5, 18.5);
         ito("A3b_overheat_eclate", 9, Move.OVERHEAT, 25, 0.5, 11.5);
         ito("A4_parasite", 30, Move.PARASITE, 30, 0.5, 7.5, 3.5, 8.5);
         ito("A5_cage", 45, Move.BIRDCAGE, 0, 0.5, 9.5, 4.5, 7.5);
+        scene("A5b_cage_dehors_cote", 45, CameraType.FIRST_PERSON, p -> {
+            clearSky(p);
+            Powers.setFruit(p, Fruit.ITO);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, Move.BIRDCAGE)));
+        });
         ito("A6_recoudre", 34, Move.SEW, 0);
         scene("A6b_recoudre_face", 34, CameraType.THIRD_PERSON_FRONT, p -> {
             clearSky(p);

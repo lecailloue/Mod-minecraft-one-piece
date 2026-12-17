@@ -267,7 +267,7 @@ public class ItoRenderer extends EntityRenderer<ItoEntity> {
                 path[i] = v(Mth.cos(theta) * Mth.cos(phi) * radius * shiver, Mth.sin(phi) * radius,
                         Mth.sin(theta) * Mth.cos(phi) * radius * shiver);
             }
-            silk(buffers, pose, path, m % 3 == 0 ? 0.11F : 0.07F, eye);
+            silk(buffers, pose, path, m % 3 == 0 ? 0.18F : 0.11F, eye);
         }
         if (grow < 1) return;
         for (float phi : new float[]{0.32F, 0.75F, 1.12F}) {
@@ -278,7 +278,7 @@ public class ItoRenderer extends EntityRenderer<ItoEntity> {
                 ring[m] = v(Mth.cos(theta) * Mth.cos(phi - sag) * radius, Mth.sin(phi - sag) * radius,
                         Mth.sin(theta) * Mth.cos(phi - sag) * radius);
             }
-            silk(buffers, pose, ring, 0.035F, eye);
+            silk(buffers, pose, ring, 0.06F, eye);
         }
     }
 
