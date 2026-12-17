@@ -26,6 +26,7 @@ import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import static net.lecailloue.onepiece.client.Mesh.v;
 
@@ -168,10 +169,18 @@ public final class BladeHand {
      * @return true si la main a ete dessinee ici
      */
     static boolean firstPerson(RenderHandEvent event) {
-        Minecraft mc = Minecraft.getInstance();
-        AbstractClientPlayer player = mc.player;
+        AbstractClientPlayer player = Minecraft.getInstance().player;
         int[] state = ACTIVE.get(player.getId());
         if (state == null || player.isInvisible()) return false;
+        boolean right = player.getMainArm() == HumanoidArm.RIGHT;
+        return bareHand(event, pose -> draw(pose, event.getMultiBufferSource(), event.getPackedLight(), right,
+                player.getSkin().model() == PlayerSkin.Model.SLIM, state, event.getPartialTick()));
+    }
+
+    /** Dessine la main nue puis ce qui vient dessus, dans le repere du bras. */
+    static boolean bareHand(RenderHandEvent event, Consumer<PoseStack> extra) {
+        Minecraft mc = Minecraft.getInstance();
+        AbstractClientPlayer player = mc.player;
         if (!(mc.getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer renderer)) return false;
         boolean right = player.getMainArm() == HumanoidArm.RIGHT;
         float side = right ? 1 : -1;
@@ -196,8 +205,7 @@ public final class BladeHand {
         else renderer.renderLeftHand(pose, buffers, event.getPackedLight(), player);
         var arm = right ? renderer.getModel().rightArm : renderer.getModel().leftArm;
         arm.translateAndRotate(pose);
-        draw(pose, buffers, event.getPackedLight(), right, player.getSkin().model() == PlayerSkin.Model.SLIM, state,
-                event.getPartialTick());
+        extra.accept(pose);
         pose.popPose();
         return true;
     }

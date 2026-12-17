@@ -23,7 +23,10 @@ import org.joml.Vector3f;
 
 /** Ce qu'on voit des seismes : l'air qui se fissure, les ondes de choc et le sol qui se souleve. */
 public class GuraRenderer extends EntityRenderer<GuraEntity> {
-    private static final int CORE = 0xFFFFFF, EDGE = 0x2F7FD6, PALE = 0xC8EEFF;
+    private static final int CORE = 0xFFFFFF, EDGE = 0x49C2FF, DEEP = 0x1E86FF, SPECK = 0x0B1220;
+    /** La boule de seisme, du coeur vers le halo : {taille, opacite}. */
+    private static final float[][] GLOW = {{0.45F, 0.95F}, {0.66F, 0.5F}, {0.86F, 0.32F}, {1.04F, 0.22F}, {1.35F, 0.11F}, {1.75F, 0.05F}};
+    private static final int[] GLOW_COLOURS = {0xFFFFFF, 0xE8F9FF, 0xB4E8FF, 0x7FD6FF, 0x49C2FF, 0x2A8CFF};
     private static final Mesh SPHERE = Mesh.ball(1, 1, 1, 14, 0, 0, false);
 
     public GuraRenderer(EntityRendererProvider.Context context) { super(context); }
@@ -37,14 +40,15 @@ public class GuraRenderer extends EntityRenderer<GuraEntity> {
     private static final Vector3f FRONT = new Vector3f(0, 0, 1), UP = new Vector3f(0, 1, 0);
 
     /**
-     * Une felure continue qui s'affine vers le bout : un bord bleu puis un coeur blanc.
+     * Une felure continue qui s'affine vers le bout : un coeur blanc dans un halo bleu electrique.
      *
      * @param normal la direction perpendiculaire a la surface fendue
      */
     private static void crack(MultiBufferSource buffers, PoseStack pose, Vector3f[] path, float from, float to,
                               Vector3f normal, float alpha) {
         VertexConsumer glow = Shapes.glow(buffers);
-        ribbon(glow, pose.last(), path, from * 2.6F, to * 2.6F, normal, colour(EDGE, alpha * 0.55F));
+        ribbon(glow, pose.last(), path, from * 5, to * 5, normal, colour(DEEP, alpha * 0.22F));
+        ribbon(glow, pose.last(), path, from * 2.3F, to * 2.3F, normal, colour(EDGE, alpha * 0.85F));
         ribbon(glow, pose.last(), path, from, to, normal, colour(CORE, alpha));
     }
 
@@ -67,54 +71,76 @@ public class GuraRenderer extends EntityRenderer<GuraEntity> {
         }
     }
 
-    /**
-     * L'air qui se brise comme une vitre, dans le plan XY : des felures en zigzag qui partent du centre,
-     * reliees entre elles.
-     */
     private static void cracks(MultiBufferSource buffers, PoseStack pose, float radius, float growth, float alpha, int seed) {
-        int rays = 10, steps = 5;
-        Vector3f[] ring = new Vector3f[rays];
-        Vector3f[] first = new Vector3f[rays];
-        for (int i = 0; i < rays; i++) {
-            float angle = (i + chance(seed + i) * 0.6F) * Mth.TWO_PI / rays;
-            float length = radius * (0.65F + 0.55F * chance(seed + i * 7)) * growth;
-            Vector3f[] ray = new Vector3f[steps + 1];
-            ray[0] = v(0, 0, 0);
-            for (int s = 1; s <= steps; s++) {
-                float bend = angle + (chance(seed + i * 13 + s) - 0.5F) * 0.55F;
-                float r = length * s / steps;
-                ray[s] = v(Mth.cos(bend) * r, Mth.sin(bend) * r, (chance(seed + i + s * 3) - 0.5F) * 0.1F);
-            }
-            crack(buffers, pose, ray, radius * 0.028F, radius * 0.002F, FRONT, alpha);
-            first[i] = ray[1];
-            ring[i] = ray[2];
-            // une branche secondaire
-            float side = angle + (i % 2 == 0 ? 0.7F : -0.7F);
-            Vector3f root = ray[3];
-            Vector3f tip = v(root.x + Mth.cos(side) * length * 0.28F, root.y + Mth.sin(side) * length * 0.28F, root.z);
-            crack(buffers, pose, new Vector3f[]{root, tip}, radius * 0.01F, radius * 0.002F, FRONT, alpha);
-        }
-        for (int i = 0; i < rays; i++) {
-            crack(buffers, pose, new Vector3f[]{ring[i], ring[(i + 1) % rays]}, radius * 0.008F, radius * 0.008F, FRONT, alpha * 0.8F);
-            if (i % 2 == 0) {
-                crack(buffers, pose, new Vector3f[]{first[i], first[(i + 1) % rays]}, radius * 0.008F, radius * 0.008F, FRONT, alpha * 0.8F);
-            }
-        }
+        cracks(buffers, pose, radius, growth, alpha, seed, 0, Mth.TWO_PI);
     }
 
-    /** La bulle de seisme : une sphere translucide cerclee de blanc. */
-    private static void bubble(MultiBufferSource buffers, PoseStack pose, float radius, float alpha, float age) {
-        pose.pushPose();
-        pose.scale(radius, radius, radius);
-        Shapes.shine(SPHERE, pose, buffers, colour(PALE, alpha * 0.38F));
-        pose.scale(0.62F, 0.62F, 0.62F);
-        Shapes.shine(SPHERE, pose, buffers, colour(CORE, alpha * 0.35F));
-        pose.popPose();
-        for (int i = 0; i < 3; i++) {
+    /** Un trait brise comme un eclair, qui part de "start" dans la direction "angle". */
+    private static Vector3f[] bolt(Vector3f start, float angle, float length, int steps, int seed) {
+        Vector3f[] path = new Vector3f[steps + 1];
+        path[0] = new Vector3f(start);
+        float dx = Mth.cos(angle), dy = Mth.sin(angle), drift = 0;
+        for (int s = 1; s <= steps; s++) {
+            float r = length * s / steps;
+            drift += (chance(seed + s * 3) - 0.5F) * length * 0.09F;
+            // les angles sont vifs : un coup d'un cote, un coup de l'autre
+            float off = drift + (s % 2 == 0 ? 1 : -1) * length * 0.045F * chance(seed + s * 7);
+            path[s] = v(start.x + dx * r - dy * off, start.y + dy * r + dx * off,
+                    start.z + (chance(seed + s * 11) - 0.5F) * 0.08F);
+        }
+        return path;
+    }
+
+    /**
+     * L'air qui se brise, dans le plan XY : de longs eclairs ramifies qui partent du point d'impact, relies pres
+     * du centre comme une vitre etoilee, avec des eclats noirs.
+     *
+     * @param middle direction centrale des eclairs et "spread" leur ouverture, en radians
+     */
+    private static void cracks(MultiBufferSource buffers, PoseStack pose, float radius, float growth, float alpha, int seed,
+                               float middle, float spread) {
+        int rays = Math.max(5, Math.round(9 * spread / Mth.TWO_PI) + 1), steps = 11;
+        Vector3f[][] bolts = new Vector3f[rays][];
+        for (int i = 0; i < rays; i++) {
+            float angle = middle - spread / 2 + (i + 0.2F + chance(seed + i) * 0.6F) * spread / rays;
+            float length = radius * (0.7F + 0.75F * chance(seed + i * 7)) * growth;
+            bolts[i] = bolt(v(0, 0, 0), angle, length, steps, seed + i * 31);
+            crack(buffers, pose, bolts[i], radius * 0.02F, radius * 0.0015F, FRONT, alpha);
+            for (int s = 3; s <= 8; s += 2) {
+                float turn = angle + ((s + i) % 4 < 2 ? 1 : -1) * (0.45F + 0.6F * chance(seed + i * 5 + s));
+                Vector3f[] fork = bolt(bolts[i][s], turn, length * (0.5F - s * 0.035F), 5, seed + i * 17 + s);
+                crack(buffers, pose, fork, radius * 0.0075F, radius * 0.001F, FRONT, alpha * 0.9F);
+            }
+            // des eclats noirs arraches le long de la fissure
+            VertexConsumer glow = Shapes.glow(buffers);
+            for (int s = 3; s <= steps; s += 2) {
+                Vector3f at = bolts[i][s];
+                float x = at.x + (chance(seed + i + s * 13) - 0.5F) * radius * 0.22F;
+                float y = at.y + (chance(seed + i * 3 + s * 17) - 0.5F) * radius * 0.22F;
+                float size = radius * (0.006F + 0.01F * chance(seed + s + i * 9));
+                ribbon(glow, pose.last(), new Vector3f[]{v(x, y - size, at.z), v(x, y, at.z), v(x, y + size, at.z)},
+                        size * 0.4F, size * 0.4F, FRONT, colour(SPECK, alpha * 0.85F));
+            }
+        }
+        boolean closed = spread > 6;
+        for (int i = 0; i < (closed ? rays : rays - 1); i++) {
+            for (int s = 2; s <= 4; s += 2) {
+                if ((i + s / 2) % 2 == 0 && s == 4) continue;
+                Vector3f from = bolts[i][s], to = bolts[(i + 1) % rays][s];
+                Vector3f bend = new Vector3f(from).add(to).mul(0.5F).mul(0.86F);
+                crack(buffers, pose, new Vector3f[]{from, bend, to}, radius * 0.006F, radius * 0.006F, FRONT, alpha * 0.8F);
+            }
+        }
+        orb(buffers, pose, radius * 0.085F, alpha);
+    }
+
+    /** La boule de seisme : une lumiere ronde qui se fond dans un halo bleu. */
+    static void orb(MultiBufferSource buffers, PoseStack pose, float radius, float alpha) {
+        for (int i = 0; i < GLOW.length; i++) {
             pose.pushPose();
-            pose.mulPose(Axis.YP.rotationDegrees(i * 60 + age * 17));
-            pose.mulPose(Axis.XP.rotationDegrees(60 + i * 25 + age * 11));
-            Shapes.ring(Shapes.glow(buffers), pose.last(), radius * 1.04F, radius * 0.07F, 0, 0, colour(CORE, alpha * 0.8F));
+            float size = radius * GLOW[i][0];
+            pose.scale(size, size, size);
+            Shapes.shine(SPHERE, pose, buffers, colour(GLOW_COLOURS[i], alpha * GLOW[i][1]));
             pose.popPose();
         }
     }
@@ -156,15 +182,15 @@ public class GuraRenderer extends EntityRenderer<GuraEntity> {
                 pose.mulPose(Axis.YP.rotationDegrees(-quake.getYRot()));
                 pose.mulPose(Axis.XP.rotationDegrees(quake.getXRot()));
                 float fade = 1 - age / 10F;
-                cracks(buffers, pose, 1.1F, Math.min(1, age / 2F), fade, seed);
-                bubble(buffers, pose, 0.3F, fade, age);
+                cracks(buffers, pose, 1.3F, Math.min(1, age / 2F), fade, seed);
+                orb(buffers, pose, 0.28F, fade);
             }
             case SHOCK -> {
                 pose.mulPose(Axis.YP.rotationDegrees(-quake.getYRot()));
                 pose.mulPose(Axis.XP.rotationDegrees(quake.getXRot()));
                 float fade = 1 - (age - 10) / 10F;
-                if (fade > 0) cracks(buffers, pose, 3.4F, Math.min(1, age / 3F), Math.min(1, fade), seed);
-                if (age < 9) bubble(buffers, pose, 0.55F + 0.05F * age, 1 - age / 9F, age);
+                if (fade > 0) cracks(buffers, pose, 4.2F, Math.min(1, age / 3F), Math.min(1, fade), seed);
+                if (age < 10) orb(buffers, pose, 0.7F + 0.05F * age, 1 - age / 10F);
                 float distance = (age - GuraEntity.SHOCK_START) * GuraEntity.SHOCK_SPEED;
                 for (int i = 0; i < 4; i++) {
                     float d = distance - i * 2.2F;
@@ -182,18 +208,17 @@ public class GuraRenderer extends EntityRenderer<GuraEntity> {
             case BUBBLE -> {
                 float burst = quake.burstAge(partialTick);
                 if (burst < 0) {
-                    bubble(buffers, pose, 0.95F + 0.08F * Mth.sin(age * 1.9F), 1, age);
+                    orb(buffers, pose, 0.95F + 0.08F * Mth.sin(age * 1.9F), 1);
                     pose.mulPose(Axis.YP.rotationDegrees(-quake.getYRot()));
-                    pose.mulPose(Axis.ZP.rotationDegrees(age * 23));
-                    cracks(buffers, pose, 1.3F, 1, 0.9F, seed + Mth.floor(age / 2));
+                    cracks(buffers, pose, 1.6F, 1, 0.9F, seed + Mth.floor(age / 2));
                 } else {
                     float fade = 1 - burst / GuraEntity.BURST_TIME;
                     float radius = Math.min(GuraEntity.BURST_RADIUS, 1 + burst * 1.1F);
-                    bubble(buffers, pose, radius, fade, age);
+                    orb(buffers, pose, radius * 0.8F, fade * 0.8F);
                     for (int i = 0; i < 3; i++) {
                         pose.pushPose();
                         pose.mulPose(Axis.YP.rotationDegrees(i * 60 - quake.getYRot()));
-                        cracks(buffers, pose, GuraEntity.BURST_RADIUS * 1.35F, Math.min(1, burst / 3F), fade, seed + i * 19);
+                        cracks(buffers, pose, GuraEntity.BURST_RADIUS * 1.2F, Math.min(1, burst / 3F), fade, seed + i * 19);
                         pose.popPose();
                     }
                 }
@@ -207,20 +232,20 @@ public class GuraRenderer extends EntityRenderer<GuraEntity> {
         float fade = Mth.clamp((40 - age) / 14F, 0, 1);
         float front = Math.min(GuraEntity.FISSURE_LENGTH, GuraEntity.FISSURE_START + age * GuraEntity.FISSURE_SPEED);
         for (int b = 0; b < 3; b++) {
-            int steps = Math.max(1, Mth.floor(front));
+            int steps = Math.max(2, Mth.floor(front * 2));
             Vector3f[] path = new Vector3f[steps + 1];
             path[0] = v(0, 0.15, 0);
             for (int s = 1; s <= steps; s++) {
-                Vec3 p = GuraEntity.branch(quake.getId(), b, here, quake.getYRot(), s).subtract(here);
-                path[s] = v(p.x, 0.15, p.z);
+                Vec3 p = GuraEntity.branch(quake.getId(), b, here, quake.getYRot(), s / 2F).subtract(here);
+                path[s] = v(p.x + (chance(s * 7 + b) - 0.5F) * 0.5F, 0.15, p.z + (chance(s * 11 + b) - 0.5F) * 0.5F);
             }
-            crack(buffers, pose, path, 0.3F, 0.04F, UP, fade);
-            // des eclats de lumiere jaillissent de la crevasse
-            for (int s = 1; s <= steps && age < 20; s++) {
-                if (s % 3 != b) continue;
-                float up = 1.2F + 2 * chance(s * 5 + b);
-                Vector3f tip = v(path[s].x + chance(s + b) - 0.5F, up, path[s].z);
-                crack(buffers, pose, new Vector3f[]{path[s], tip}, 0.1F, 0.01F, FRONT, fade * (1 - age / 20));
+            crack(buffers, pose, path, 0.16F, 0.02F, UP, fade);
+            // des eclairs jaillissent de la crevasse
+            for (int s = 2; s <= steps && age < 22; s += 2) {
+                if (s / 2 % 3 != b) continue;
+                float up = 1.5F + 2.5F * chance(s * 5 + b);
+                Vector3f[] spark = bolt(path[s], Mth.HALF_PI + chance(s + b) - 0.5F, up, 7, s * 13 + b);
+                crack(buffers, pose, spark, 0.06F, 0.008F, FRONT, fade * (1 - age / 22));
             }
         }
         if (age < 14) {
@@ -309,13 +334,14 @@ public class GuraRenderer extends EntityRenderer<GuraEntity> {
             }
         }
         if (age < 30) {
-            // les deux mains agrippent l'air de chaque cote
-            float fade = 1 - (age - 16) / 14F;
+            // les deux poings agrippent l'air : il se brise autour de chacun
+            float fade = 1 - (age - 18) / 12F;
             for (int side = -1; side <= 1; side += 2) {
                 pose.pushPose();
-                pose.translate(sx * side * 3, 2, sz * side * 3);
                 pose.mulPose(Axis.YP.rotationDegrees(-quake.getYRot()));
-                cracks(buffers, pose, 2.8F, Math.min(1, age / 4F), Math.min(1, fade), quake.getId() + side);
+                pose.translate(side * 1.05F, 1.3F, 0.05F);
+                cracks(buffers, pose, 3.4F, Math.min(1, age / 4F), Math.min(1, fade), quake.getId() + side * 5,
+                        side > 0 ? 0 : Mth.PI, 4.3F);
                 pose.popPose();
             }
         }

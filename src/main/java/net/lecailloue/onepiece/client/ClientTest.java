@@ -438,6 +438,18 @@ public final class ClientTest {
         gura("97_tremblement", 25, Move.QUAKE, 0, 0.5, 8.5, 6.5, 6.5);
         gura("97b_tremblement_cote", 27, Move.QUAKE, 0, 0.5, 8.5);
         gura("98_ile_bascule", 20, Move.TILT, 0, 4.5, 9.5, -4.5, 12.5);
+        scene("98b_ile_bascule_face", 8, CameraType.THIRD_PERSON_FRONT, p -> {
+            clearSky(p);
+            Powers.setFruit(p, Fruit.GURA);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 0);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, Move.TILT)));
+        });
+        scene("95c_poing_premiere", 5, CameraType.FIRST_PERSON, p -> {
+            clearSky(p);
+            Powers.setFruit(p, Fruit.GURA);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 0);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, Move.FISSURE)));
+        });
         gura("99_bulle", 6, Move.BUBBLE, 30, 0.5, 18.5);
         gura("99b_bulle_eclate", 16, Move.BUBBLE, 0, 0.5, 14.5);
     }

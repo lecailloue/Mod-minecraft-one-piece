@@ -65,6 +65,11 @@ public final class BodyRender {
         }
         // PlayerRenderer remet toutes les parties visibles a chaque image
         EnumSet<PartEntity.Limb> away = away(player);
+        // les bras ecartes de Barbe Blanche sont dessines a part
+        if (GuraBody.of(player, event.getPartialTick()).spread()) {
+            model.rightArm.visible = model.rightSleeve.visible = false;
+            model.leftArm.visible = model.leftSleeve.visible = false;
+        }
         if (away.contains(PartEntity.Limb.RIGHT_ARM)) model.rightArm.visible = model.rightSleeve.visible = false;
         if (away.contains(PartEntity.Limb.LEFT_ARM)) model.leftArm.visible = model.leftSleeve.visible = false;
         if (away.contains(PartEntity.Limb.TORSO)) model.body.visible = model.jacket.visible = false;
@@ -237,7 +242,18 @@ public final class BodyRender {
     private static void hand(RenderHandEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || !event.getItemStack().isEmpty() || event.getHand() != InteractionHand.MAIN_HAND) return;
-        if (away(mc.player).contains(PartEntity.Limb.RIGHT_ARM) || BladeHand.firstPerson(event)) event.setCanceled(true);
+        if (away(mc.player).contains(PartEntity.Limb.RIGHT_ARM) || BladeHand.firstPerson(event)) {
+            event.setCanceled(true);
+            return;
+        }
+        // la boule de seisme autour du poing
+        GuraBody.State quake = GuraBody.of(mc.player, event.getPartialTick());
+        boolean right = mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT;
+        float strength = right ? quake.right() : quake.left();
+        if (strength > 0 && !mc.player.isInvisible() && BladeHand.bareHand(event, pose -> GuraBody.fist(pose,
+                event.getMultiBufferSource(), right, strength, mc.player.tickCount + event.getPartialTick()))) {
+            event.setCanceled(true);
+        }
     }
 
     private BodyRender() {}

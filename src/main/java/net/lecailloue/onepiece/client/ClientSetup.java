@@ -46,7 +46,10 @@ public final class ClientSetup {
         });
         modBus.addListener((EntityRenderersEvent.AddLayers e) -> {
             for (PlayerSkin.Model skin : e.getSkins()) {
-                if (e.getSkin(skin) instanceof PlayerRenderer renderer) renderer.addLayer(new BladeHand.Layer(renderer));
+                if (e.getSkin(skin) instanceof PlayerRenderer renderer) {
+                    renderer.addLayer(new BladeHand.Layer(renderer));
+                    renderer.addLayer(new GuraBody.Layer(renderer));
+                }
             }
         });
         NeoForge.EVENT_BUS.addListener(BladeHand::tick);
