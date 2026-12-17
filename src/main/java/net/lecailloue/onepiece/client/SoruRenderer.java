@@ -24,14 +24,117 @@ public class SoruRenderer extends EntityRenderer<SoruEntity> {
         Boxes.draw(pose, buffers, light, block.defaultBlockState(), x, y, z, width, height, depth);
     }
 
-    private static void face(PoseStack pose, MultiBufferSource buffers, int light) {
+    /** Un morceau de visage, plat sur la face du bloc, eventuellement penche (degres, sens inverse des aiguilles). */
+    private static void part(PoseStack pose, MultiBufferSource buffers, int light, Block block,
+                             float x, float y, float width, float height, float angle, int layer) {
+        pose.pushPose();
+        pose.translate(x, y, 0.462F + layer * 0.014F);
+        pose.mulPose(Axis.ZP.rotationDegrees(angle));
+        box(pose, buffers, light, block, 0, 0, 0, width, height, 0.028F);
+        pose.popPose();
+    }
+
+    /** Promethee : arrogant et furieux, la gueule pleine de crocs et de braises. */
+    private static void prometheusFace(PoseStack pose, MultiBufferSource buffers, int light, boolean blink, boolean attacking) {
+        int glow = LightTexture.FULL_BRIGHT;
         for (int side = -1; side <= 1; side += 2) {
-            box(pose, buffers, LightTexture.FULL_BRIGHT, Blocks.WHITE_CONCRETE, side * 0.19F, 0.57F, 0.47F, 0.22F, 0.2F, 0.04F);
-            box(pose, buffers, light, Blocks.BLACK_CONCRETE, side * 0.16F, 0.55F, 0.495F, 0.09F, 0.11F, 0.02F);
+            if (!blink) {
+                part(pose, buffers, glow, Blocks.YELLOW_CONCRETE, side * 0.2F, 0.565F, 0.24F, 0.1F, side * 15, 0);
+                part(pose, buffers, light, Blocks.BLACK_CONCRETE, side * 0.17F, 0.56F, 0.045F, 0.095F, side * 15, 1);
+            }
+            part(pose, buffers, light, Blocks.BLACK_CONCRETE, side * 0.21F, 0.665F, 0.36F, 0.095F, side * 24, 2);
         }
-        box(pose, buffers, light, Blocks.BLACK_CONCRETE, 0, 0.24F, 0.47F, 0.46F, 0.14F, 0.04F);
-        box(pose, buffers, light, Blocks.WHITE_CONCRETE, -0.12F, 0.29F, 0.495F, 0.09F, 0.05F, 0.02F);
-        box(pose, buffers, light, Blocks.WHITE_CONCRETE, 0.12F, 0.29F, 0.495F, 0.09F, 0.05F, 0.02F);
+        float open = attacking ? 0.33F : 0.23F;
+        float middle = 0.25F;
+        part(pose, buffers, light, Blocks.BLACK_CONCRETE, 0, middle, 0.58F, open, 0, 0);
+        part(pose, buffers, glow, Blocks.MAGMA_BLOCK, 0, middle - open * 0.18F, 0.46F, open * 0.42F, 0, 1);
+        for (int i = 0; i < 4; i++) {
+            float x = -0.195F + i * 0.13F;
+            float fang = i == 0 || i == 3 ? 0.11F : 0.065F;
+            part(pose, buffers, light, Blocks.WHITE_CONCRETE, x, middle + open / 2 - fang / 2, 0.06F, fang, 0, 2);
+            if (i < 3) part(pose, buffers, light, Blocks.WHITE_CONCRETE, x + 0.065F, middle - open / 2 + 0.03F, 0.055F, 0.06F, 0, 2);
+        }
+        // les coins de la bouche tombent
+        for (int side = -1; side <= 1; side += 2) {
+            part(pose, buffers, light, Blocks.BLACK_CONCRETE, side * 0.32F, middle - 0.07F, 0.13F, 0.07F, -side * 40, 0);
+        }
+    }
+
+    /** Zeus : vieux grincheux, gros sourcils de nuage, moustache et moue. */
+    private static void zeusFace(PoseStack pose, MultiBufferSource buffers, int light, boolean blink, boolean attacking) {
+        int glow = LightTexture.FULL_BRIGHT;
+        for (int side = -1; side <= 1; side += 2) {
+            if (!blink) {
+                part(pose, buffers, glow, Blocks.YELLOW_CONCRETE, side * 0.19F, 0.555F, 0.15F, 0.075F, 0, 0);
+                part(pose, buffers, light, Blocks.BLACK_CONCRETE, side * 0.17F, 0.55F, 0.05F, 0.07F, 0, 1);
+            }
+            // paupiere lourde, puis sourcil broussailleux
+            part(pose, buffers, light, Blocks.GRAY_CONCRETE, side * 0.19F, 0.605F, 0.2F, 0.05F, side * 10, 2);
+            part(pose, buffers, light, Blocks.WHITE_WOOL, side * 0.21F, 0.68F, 0.38F, 0.12F, side * 19, 3);
+            part(pose, buffers, light, Blocks.WHITE_WOOL, side * 0.39F, 0.745F, 0.13F, 0.08F, side * 40, 4);
+            // moustache tombante
+            part(pose, buffers, light, Blocks.WHITE_WOOL, side * 0.15F, 0.37F, 0.3F, 0.1F, -side * 24, 3);
+            part(pose, buffers, light, Blocks.WHITE_WOOL, side * 0.31F, 0.26F, 0.08F, 0.17F, side * 12, 4);
+        }
+        // un nez rond au-dessus de la moustache
+        part(pose, buffers, light, Blocks.LIGHT_GRAY_CONCRETE, 0, 0.455F, 0.13F, 0.13F, 0, 4);
+        part(pose, buffers, light, Blocks.BLACK_CONCRETE, 0, 0.21F, 0.26F, attacking ? 0.17F : 0.055F, 0, 0);
+        if (attacking) part(pose, buffers, glow, Blocks.YELLOW_CONCRETE, 0.05F, 0.23F, 0.05F, 0.13F, -25, 1);
+        for (int side = -1; side <= 1; side += 2) {
+            part(pose, buffers, light, Blocks.BLACK_CONCRETE, side * 0.15F, 0.18F, 0.09F, 0.05F, -side * 40, 0);
+        }
+    }
+
+    /** Napoleon : un general severe, balafre, moustache noire, machoire serree. */
+    private static void napoleonFace(PoseStack pose, MultiBufferSource buffers, int light, boolean blink) {
+        for (int side = -1; side <= 1; side += 2) {
+            if (!blink) {
+                part(pose, buffers, LightTexture.FULL_BRIGHT, Blocks.WHITE_CONCRETE, side * 0.19F, 0.56F, 0.19F, 0.09F, side * 8, 0);
+                part(pose, buffers, light, Blocks.BLACK_CONCRETE, side * 0.17F, 0.557F, 0.06F, 0.08F, 0, 1);
+            }
+            part(pose, buffers, light, Blocks.BLACK_CONCRETE, side * 0.2F, 0.655F, 0.34F, 0.08F, side * 19, 2);
+            // moustache en guidon
+            part(pose, buffers, light, Blocks.BLACK_WOOL, side * 0.13F, 0.335F, 0.27F, 0.09F, -side * 9, 3);
+            part(pose, buffers, light, Blocks.BLACK_WOOL, side * 0.3F, 0.365F, 0.11F, 0.06F, side * 42, 3);
+            // plis aux joues
+            part(pose, buffers, light, Blocks.BLACK_CONCRETE, side * 0.34F, 0.45F, 0.025F, 0.14F, side * 22, 0);
+        }
+        // la balafre en travers de l'oeil
+        part(pose, buffers, light, Blocks.RED_CONCRETE, -0.22F, 0.57F, 0.04F, 0.4F, -24, 3);
+        part(pose, buffers, light, Blocks.BLACK_CONCRETE, 0, 0.21F, 0.34F, 0.045F, 0, 0);
+        part(pose, buffers, light, Blocks.BLACK_CONCRETE, 0, 0.13F, 0.14F, 0.03F, 0, 0);
+    }
+
+    /** Le gardien : un ancien, impassible, yeux mi-clos lumineux et longue barbe. */
+    private static void guardianFace(PoseStack pose, MultiBufferSource buffers, int light, boolean blink) {
+        int glow = LightTexture.FULL_BRIGHT;
+        for (int side = -1; side <= 1; side += 2) {
+            if (!blink) part(pose, buffers, glow, Blocks.SEA_LANTERN, side * 0.19F, 0.555F, 0.2F, 0.055F, side * 7, 0);
+            part(pose, buffers, light, Blocks.BLACK_CONCRETE, side * 0.19F, 0.6F, 0.25F, 0.045F, side * 7, 1);
+            // longs sourcils qui retombent
+            part(pose, buffers, light, Blocks.LIGHT_GRAY_WOOL, side * 0.2F, 0.665F, 0.32F, 0.075F, -side * 6, 2);
+            part(pose, buffers, light, Blocks.LIGHT_GRAY_WOOL, side * 0.4F, 0.56F, 0.07F, 0.2F, side * 10, 3);
+            part(pose, buffers, light, Blocks.WHITE_WOOL, side * 0.14F, 0.33F, 0.27F, 0.09F, -side * 28, 4);
+        }
+        // nez droit, bouche close, barbe sous le bloc et marque au front
+        part(pose, buffers, light, Blocks.LIGHT_GRAY_CONCRETE, 0, 0.46F, 0.09F, 0.19F, 0, 3);
+        part(pose, buffers, light, Blocks.BLACK_CONCRETE, 0, 0.275F, 0.22F, 0.04F, 0, 0);
+        part(pose, buffers, light, Blocks.WHITE_WOOL, 0, 0.15F, 0.48F, 0.18F, 0, 2);
+        part(pose, buffers, light, Blocks.WHITE_WOOL, 0, 0.0F, 0.32F, 0.16F, 0, 2);
+        part(pose, buffers, light, Blocks.WHITE_WOOL, 0, -0.14F, 0.17F, 0.15F, 0, 2);
+        part(pose, buffers, glow, Blocks.GOLD_BLOCK, 0, 0.785F, 0.1F, 0.1F, 45, 1);
+    }
+
+    private static void face(SoruEntity homie, float age, PoseStack pose, MultiBufferSource buffers, int light) {
+        // chacun cligne des yeux a son rythme
+        boolean blink = (age + homie.getId() * 17) % 90 < 4;
+        boolean attacking = homie.aux() != 0;
+        switch (homie.soul()) {
+            case PROMETHEUS -> prometheusFace(pose, buffers, light, blink, attacking);
+            case ZEUS -> zeusFace(pose, buffers, light, blink, attacking);
+            case NAPOLEON -> napoleonFace(pose, buffers, light, blink);
+            case GUARDIAN -> guardianFace(pose, buffers, light, blink);
+        }
     }
 
     private static void soul(SoruEntity.Soul soul, float age, PoseStack pose, MultiBufferSource buffers, int light) {
@@ -107,7 +210,7 @@ public class SoruRenderer extends EntityRenderer<SoruEntity> {
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-homie.getYRot()));
         Boxes.draw(pose, buffers, light, homie.block(), 0, 0.45F, 0, 0.9F, 0.9F, 0.9F);
-        face(pose, buffers, light);
+        face(homie, age, pose, buffers, light);
         soul(homie.soul(), age, pose, buffers, light);
         pose.popPose();
 
