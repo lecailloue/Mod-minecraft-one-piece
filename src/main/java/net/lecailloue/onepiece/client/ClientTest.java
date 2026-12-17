@@ -341,6 +341,17 @@ public final class ClientTest {
         }));
     }
 
+    /** La riviere vue d'en haut, dans l'axe. */
+    private static void riverView(net.lecailloue.onepiece.world.Islands.Island island) {
+        SCENES.add(new Scene("V_" + String.format("%02d", island.index()) + "_" + island.key() + "_riviere", 340,
+                CameraType.FIRST_PERSON, 0, p -> {
+            net.lecailloue.onepiece.world.Travel.go(p, island);
+            p.setGameMode(GameType.SPECTATOR);
+            int[] point = net.lecailloue.onepiece.world.Terrain.riverPoint(island);
+            p.teleportTo(p.serverLevel(), point[0] + 0.5, 112, point[1] + 30.5, 180, 55);
+        }));
+    }
+
     /** La meme ile, a hauteur d'homme. */
     private static void groundView(net.lecailloue.onepiece.world.Islands.Island island) {
         SCENES.add(new Scene("L_" + String.format("%02d", island.index()) + "_" + island.key() + "_sol", 260, CameraType.FIRST_PERSON, 0, p -> {
@@ -357,7 +368,10 @@ public final class ClientTest {
             String[] keys = {"desert", "cerisiers", "champignons", "neige", "automne", "volcan", "cristal", "lucioles",
                     "arc_en_ciel", "aube", "foudre", "geants", "prehistoire", "corail", "bambous", "lions"};
             for (String key : keys) highView(net.lecailloue.onepiece.world.Islands.byId(idOf(key)));
-            for (String key : new String[] {"desert", "champignons", "corail", "foudre"}) {
+            for (String key : new String[] {"foudre", "prehistoire", "corail"}) {
+                riverView(net.lecailloue.onepiece.world.Islands.byId(idOf(key)));
+            }
+            for (String key : new String[] {"desert", "champignons"}) {
                 groundView(net.lecailloue.onepiece.world.Islands.byId(idOf(key)));
             }
             return;

@@ -240,6 +240,9 @@ LOOK = {
 for island in ISLANDS:
     if island["key"] in LOOK:
         island.update(LOOK[island["key"]], trees=[])
+    # des berges vertes jusqu'a l'eau
+    if island["key"] in ("foudre", "prehistoire", "corail"):
+        island["beach"] = 63
 
 # la route monte vers le nord : etape -> iles cote a cote
 SPACING = 6500

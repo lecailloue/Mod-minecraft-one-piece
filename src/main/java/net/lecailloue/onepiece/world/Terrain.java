@@ -177,7 +177,9 @@ public final class Terrain {
                 double v = base + in * (13 + 17 * fbm(x, z, 100, seed) + 4 * fbm(x, z, 30, seed + 1));
                 double river = Math.abs(noise((x + 30 * noise(x / 60, z / 60, seed + 4)) / 150,
                         (z + 30 * noise(x / 60, z / 60, seed + 5)) / 150, seed + 2));
-                yield mix(v, 58, in * smooth((0.14 - river) / 0.09));
+                // une large vallee, puis le lit de la riviere au fond
+                double valley = mix(v, 66, in * smooth((0.34 - river) / 0.24));
+                yield mix(valley, 57, in * smooth((0.13 - river) / 0.05));
             }
             // un haut plateau fendu par des gorges aux parois raides
             case "gorge" -> {
@@ -203,6 +205,18 @@ public final class Terrain {
         if (k <= 0) return 0;
         double ridge = 1 - Math.abs(noise(x / 38, z / 38, seed + 8));
         return tall * Math.pow(k, 1.3) * (0.7 + 0.45 * ridge + 0.12 * fbm(x, z, 16, seed + 9));
+    }
+
+    /** Un point au fond d'une riviere ou d'une gorge, pres du centre de l'ile, ou null. */
+    public static int[] riverPoint(Island island) {
+        for (int radius = 0; radius < island.radius() / 2; radius += 4) {
+            for (int step = 0; step < 72; step++) {
+                double a = step * Math.PI / 36;
+                int x = island.x() + (int) (Math.cos(a) * radius), z = island.z() + (int) (Math.sin(a) * radius);
+                if (height(x, z) < 59) return new int[] {x, z};
+            }
+        }
+        return null;
     }
 
     /** Des pics de roche plantes au hasard. */

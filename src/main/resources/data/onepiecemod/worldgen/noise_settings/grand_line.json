@@ -1772,7 +1772,7 @@
                           "if_true": {
                             "type": "minecraft:y_above",
                             "anchor": {
-                              "absolute": 64
+                              "absolute": 63
                             },
                             "surface_depth_multiplier": 0,
                             "add_stone_depth": false
@@ -1830,7 +1830,7 @@
                           "if_true": {
                             "type": "minecraft:y_above",
                             "anchor": {
-                              "absolute": 62
+                              "absolute": 61
                             },
                             "surface_depth_multiplier": 0,
                             "add_stone_depth": false
@@ -2133,7 +2133,7 @@
                           "if_true": {
                             "type": "minecraft:y_above",
                             "anchor": {
-                              "absolute": 66
+                              "absolute": 63
                             },
                             "surface_depth_multiplier": 0,
                             "add_stone_depth": false
@@ -2191,7 +2191,7 @@
                           "if_true": {
                             "type": "minecraft:y_above",
                             "anchor": {
-                              "absolute": 64
+                              "absolute": 61
                             },
                             "surface_depth_multiplier": 0,
                             "add_stone_depth": false
@@ -2353,7 +2353,7 @@
                           "if_true": {
                             "type": "minecraft:y_above",
                             "anchor": {
-                              "absolute": 66
+                              "absolute": 63
                             },
                             "surface_depth_multiplier": 0,
                             "add_stone_depth": false
@@ -2411,7 +2411,7 @@
                           "if_true": {
                             "type": "minecraft:y_above",
                             "anchor": {
-                              "absolute": 64
+                              "absolute": 61
                             },
                             "surface_depth_multiplier": 0,
                             "add_stone_depth": false

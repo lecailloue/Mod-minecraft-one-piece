@@ -26,6 +26,9 @@ public final class WorldTest {
         for (Island island : Islands.ALL) {
             step.accept("Monde : ile " + island.id() + " (" + island.key() + ")", () -> island(island));
         }
+        for (String id : new String[] {"9.1", "9.3", "7.1"}) {
+            step.accept("Monde : de l'eau dans la riviere de l'ile " + id, () -> river(Islands.byId(id)));
+        }
         step.accept("Monde : de l'eau entre les iles", () -> {
             LevelChunk chunk = level().getChunk(0, -3250 >> 4);
             return chunk.getBlockState(new BlockPos(0, 62, -3250)).is(Blocks.WATER);
@@ -99,6 +102,18 @@ public final class WorldTest {
         // le sous-bois repris du mod Terre du Milieu doit etre la, pas seulement les fleurs
         boolean decor = island.forest().isEmpty() || forest.keySet().stream().filter(name -> !name.startsWith(island.key() + "_")).count() >= 1;
         return biome.equals(island.key()) && arrival.getY() > Terrain.SEA && soils > 200 && logs + leaves > 0 && flowers > 0 && decor;
+    }
+
+    /** Les rivieres ont de l'eau : on le verifie au fond du lit. */
+    private static boolean river(Island island) {
+        ServerLevel level = level();
+        int[] point = Terrain.riverPoint(island);
+        if (point == null) return false;
+        level.getChunk(point[0] >> 4, point[1] >> 4);
+        var block = level.getBlockState(new BlockPos(point[0], Terrain.SEA - 1, point[1]));
+        OnePieceMod.LOGGER.info("[SELFTEST] riviere {} en {} {} : hauteur {}, surface {}", island.key(), point[0], point[1],
+                Terrain.height(point[0], point[1]), block);
+        return !block.getFluidState().isEmpty() || block.is(net.minecraft.world.level.block.Blocks.LILY_PAD);
     }
 
     /** Une vue du dessus du relief de chaque ile, pour controler les formes. */
