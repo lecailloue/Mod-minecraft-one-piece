@@ -960,6 +960,7 @@ public final class Powers {
     public static void sync(ServerPlayer player) {
         if (player instanceof FakePlayer) return;
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new Net.State(player.getId(), flags(player)));
+        Skills.send(player);
     }
 
     private static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {

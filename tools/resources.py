@@ -771,6 +771,19 @@ LANG = {
     "key.categories.onepiecemod": ("Mod One Piece", "One Piece Mod"),
     "key.onepiecemod.use": ("Lancer la technique", "Use technique"),
     "key.onepiecemod.menu": ("Choisir la technique", "Choose technique"),
+    "key.onepiecemod.skills": ("Arbre de compétences", "Skill tree"),
+    "onepiecemod.skills.title": ("Arbre de compétences", "Skill tree"),
+    "onepiecemod.skills.levels": ("Niveaux d'expérience : %s", "Experience levels: %s"),
+    "onepiecemod.skills.free": ("Gratuit en mode créatif", "Free in creative mode"),
+    "onepiecemod.skills.cost": ("%s niv.", "%s lvl."),
+    "onepiecemod.skills.cooldown": ("Recharge : %s s", "Cooldown: %s s"),
+    "onepiecemod.skills.hint": ("Clique sur la prochaine technique pour la débloquer : de la plus faible à la plus forte.", "Click the next technique to unlock it: from the weakest to the strongest."),
+    "onepiecemod.skill.locked": ("Technique verrouillée : débloque-la dans l'arbre de compétences.", "Locked technique: unlock it in the skill tree."),
+    "onepiecemod.skill.locked_tag": ("verrouillée", "locked"),
+    "onepiecemod.skill.unlocked": ("Technique débloquée : %s", "Technique unlocked: %s"),
+    "onepiecemod.skill.no_xp": ("Il te faut %s niveaux d'expérience pour la débloquer.", "You need %s experience levels to unlock it."),
+    "onepiecemod.skill.done": ("Toutes les techniques de ce fruit sont débloquées.", "Every technique of this fruit is unlocked."),
+    "onepiecemod.skill.nofruit": ("Tu n'as pas de fruit du démon.", "You have no Devil Fruit."),
 }
 
 

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.lecailloue.onepiece.ClientState;
 import net.lecailloue.onepiece.Fruit;
 import net.lecailloue.onepiece.Move;
+import net.lecailloue.onepiece.Skills;
 import net.lecailloue.onepiece.Net;
 import net.lecailloue.onepiece.OnePieceMod;
 import net.minecraft.client.DeltaTracker;
@@ -25,6 +26,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class ClientSetup {
     public static final KeyMapping USE_KEY = new KeyMapping("key.onepiecemod.use", InputConstants.KEY_V, "key.categories.onepiecemod");
     public static final KeyMapping MENU_KEY = new KeyMapping("key.onepiecemod.menu", InputConstants.KEY_B, "key.categories.onepiecemod");
+    public static final KeyMapping SKILLS_KEY = new KeyMapping("key.onepiecemod.skills", InputConstants.KEY_K, "key.categories.onepiecemod");
     public static final KeyMapping SWING_KEY = new KeyMapping("key.onepiecemod.swing", InputConstants.KEY_G, "key.categories.onepiecemod");
     /** Technique choisie dans le menu. */
     public static Move selected = Move.HO;
@@ -33,6 +35,7 @@ public final class ClientSetup {
         modBus.addListener((RegisterKeyMappingsEvent e) -> {
             e.register(USE_KEY);
             e.register(MENU_KEY);
+            e.register(SKILLS_KEY);
             e.register(SWING_KEY);
         });
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
@@ -91,7 +94,7 @@ public final class ClientSetup {
         Fruit current = mc.player == null ? Fruit.NONE : ClientState.fruit(mc.player.getId());
         boolean fruit = current != Fruit.NONE;
         // la technique choisie doit appartenir au fruit du joueur
-        if (fruit && selected.fruit != current) selected = Move.of(current).get(0);
+        if (fruit && selected.fruit != current) selected = Skills.order(current).get(0);
         while (USE_KEY.consumeClick()) {
             if (fruit && mc.screen == null) {
                 PacketDistributor.sendToServer(new Net.UseMove(selected.ordinal()));
@@ -109,6 +112,9 @@ public final class ClientSetup {
             swinging = wants;
             PacketDistributor.sendToServer(wants ? new Net.UseMove(Move.SWING.ordinal()) : new Net.Release());
         }
+        while (SKILLS_KEY.consumeClick()) {
+            if (fruit && mc.screen == null) mc.setScreen(new SkillScreen());
+        }
         while (MENU_KEY.consumeClick()) {
             if (fruit && mc.screen == null) mc.setScreen(new MoveScreen());
         }
@@ -119,6 +125,7 @@ public final class ClientSetup {
         if (mc.player == null || mc.options.hideGui || ClientState.fruit(mc.player.getId()) != selected.fruit) return;
         int cooldown = ClientState.COOLDOWNS[selected.ordinal()];
         Component name = Component.translatable(selected.translationKey());
+        if (!ClientState.unlocked(selected)) name = Component.literal(name.getString() + " (" + Component.translatable("onepiecemod.skill.locked_tag").getString() + ")");
         Component line = cooldown > 0 ? Component.literal(name.getString() + "  " + (cooldown + 19) / 20 + " s") : name;
         Component help = Component.translatable("onepiecemod.hud.help", USE_KEY.getTranslatedKeyMessage(), MENU_KEY.getTranslatedKeyMessage());
         int y = graphics.guiHeight() - 30;

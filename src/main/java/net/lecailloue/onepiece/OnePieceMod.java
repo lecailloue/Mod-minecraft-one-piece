@@ -116,6 +116,10 @@ public class OnePieceMod {
     /** Revenu d'entre les morts : le joueur est un squelette jusqu'a sa vraie mort. */
     public static final Supplier<AttachmentType<Boolean>> SKELETON = ATTACHMENTS.register("skeleton",
             () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).build());
+    /** L'arbre de competences : le nombre de techniques debloquees, fruit par fruit. */
+    public static final Supplier<AttachmentType<java.util.Map<String, Integer>>> SKILLS = ATTACHMENTS.register("skills",
+            () -> AttachmentType.<java.util.Map<String, Integer>>builder(() -> new java.util.HashMap<>())
+                    .serialize(Codec.unboundedMap(Codec.STRING, Codec.INT)).copyOnDeath().build());
     /** Moment (temps du monde) a partir duquel on peut de nouveau revenir d'entre les morts. */
     public static final Supplier<AttachmentType<Long>> REVIVE_AT = ATTACHMENTS.register("revive_at",
             () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG).copyOnDeath().build());

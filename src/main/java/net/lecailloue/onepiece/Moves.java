@@ -43,6 +43,11 @@ public final class Moves {
             player.displayClientMessage(Component.translatable(Powers.session(player).sealedTicks > 0 ? "onepiecemod.sealed" : "onepiecemod.disabled"), true);
             return false;
         }
+        // les techniques se debloquent dans l'arbre de competences
+        if (!Skills.has(player, move)) {
+            player.displayClientMessage(Component.translatable("onepiecemod.skill.locked"), true);
+            return false;
+        }
         Powers.Session session = Powers.session(player);
         long now = player.serverLevel().getGameTime();
         // relancer la cage la fait disparaitre

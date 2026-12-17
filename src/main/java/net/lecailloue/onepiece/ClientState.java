@@ -10,6 +10,13 @@ public final class ClientState {
     private static final Map<Integer, Integer> FLAGS = new HashMap<>();
     /** Ticks de recharge restants des techniques du joueur local. */
     public static final int[] COOLDOWNS = new int[Move.values().length];
+    /** Techniques debloquees par fruit (dans l'ordre des fruits). */
+    public static final int[] SKILLS = new int[Fruit.values().length];
+
+    static { java.util.Arrays.fill(SKILLS, 1); }
+
+    /** Le joueur local peut-il lancer cette technique ? */
+    public static boolean unlocked(Move move) { return Skills.order(move.fruit).indexOf(move) < SKILLS[move.fruit.ordinal()]; }
 
     /** Decoupe a l'epee : forme de la coupe et duree de l'animation. */
     public static final int CUT_WAIST = 0, CUT_NECK = 1, CUT_ARM = 2, SPLIT_TICKS = 30;
@@ -38,6 +45,7 @@ public final class ClientState {
         FLAGS.clear();
         SPLITS.clear();
         java.util.Arrays.fill(COOLDOWNS, 0);
+        java.util.Arrays.fill(SKILLS, 1);
     }
 
     private ClientState() {}

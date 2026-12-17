@@ -110,6 +110,7 @@ public final class SelfTest {
         Powers.stopRock(player);
         Powers.stopSwing(player);
         session.cage = null;
+        Skills.unlockAll(player);
         if (session.ark != null) session.ark.discard();
         session.ark = null;
         Powers.stopArmor(player);
@@ -549,6 +550,48 @@ public final class SelfTest {
         player.setXRot((float) Math.toDegrees(Math.atan2(-to.y, to.horizontalDistance())));
     }
 
+    private static void skills() {
+        step("Arbre : chaque fruit a toutes ses techniques, sans doublon", 1, () -> {}, () -> {
+            for (Fruit fruit : Fruit.values()) {
+                if (fruit == Fruit.NONE) continue;
+                var order = Skills.order(fruit);
+                if (order.size() != Move.of(fruit).size() || !new java.util.HashSet<>(order).containsAll(Move.of(fruit))) return false;
+            }
+            return true;
+        });
+        with(Fruit.GORO, "Arbre : au debut, seulement la premiere technique", 2, () -> {
+            Skills.set(player, Fruit.GORO, 1);
+            player.setExperienceLevels(0);
+        }, () -> Skills.has(player, Move.KARI) && !Skills.has(player, Move.RAIKYU) && !Moves.use(player, Move.RAIKYU));
+        with(Fruit.GORO, "Arbre : sans niveaux, rien ne se debloque", 2, () -> {
+            Skills.set(player, Fruit.GORO, 1);
+            player.setExperienceLevels(Skills.cost(1) - 1);
+        }, () -> Skills.unlockNext(player) == Skills.Result.NO_XP && Skills.count(player, Fruit.GORO) == 1);
+        with(Fruit.GORO, "Arbre : on debloque la suivante, ca coute des niveaux", 2, () -> {
+            Skills.set(player, Fruit.GORO, 1);
+            player.setExperienceLevels(50);
+        }, () -> Skills.unlockNext(player) == Skills.Result.UNLOCKED && Skills.count(player, Fruit.GORO) == 2
+                && player.experienceLevel == 50 - Skills.cost(1) && Skills.has(player, Move.RAIKYU) && !Skills.has(player, Move.HODEN));
+        with(Fruit.GORO, "Arbre : la technique debloquee se lance, pas celle d'apres", 40, () -> {
+            Skills.set(player, Fruit.GORO, 2);
+            a = mob(EntityType.HUSK, 0.5, 9.5);
+            cast(Move.RAIKYU);
+        }, () -> !Moves.use(player, Move.MAMARAGAN) && (hurt(a) || !a.isAlive()));
+        with(Fruit.GORO, "Arbre : jusqu'au bout, puis plus rien a debloquer", 2, () -> {
+            Skills.set(player, Fruit.GORO, 1);
+            player.setExperienceLevels(500);
+        }, () -> {
+            int size = Skills.order(Fruit.GORO).size();
+            for (int i = 1; i < size; i++) if (Skills.unlockNext(player) != Skills.Result.UNLOCKED) return false;
+            return Skills.count(player, Fruit.GORO) == size && Skills.unlockNext(player) == Skills.Result.DONE
+                    && Skills.has(player, Move.MAXIM);
+        });
+        with(Fruit.PIKA, "Arbre : chaque fruit garde sa progression", 2, () -> {
+            Skills.set(player, Fruit.GORO, 3);
+            Skills.set(player, Fruit.PIKA, 1);
+        }, () -> Skills.count(player, Fruit.GORO) == 3 && Skills.count(player, Fruit.PIKA) == 1);
+    }
+
     private static void cracker() {
         with(Fruit.BISU, "Soldat biscuit : il va frapper le monstre", 100,
                 () -> { a = mob(EntityType.HUSK, 0.5, 9.5); cast(Move.SOLDIER); },
@@ -743,6 +786,7 @@ public final class SelfTest {
         logia();
         light();
         surgery();
+        skills();
         net.lecailloue.onepiece.world.WorldTest.steps((name, check) -> step(name, 1, () -> {}, check));
         step("Corps en mochi", 2, () -> {
             Powers.setFruit(player, Fruit.MOCHI);

@@ -39,6 +39,21 @@ public final class Net {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Client vers serveur : debloquer la technique suivante de l'arbre de competences. */
+    public record Unlock() implements CustomPacketPayload {
+        public static final Type<Unlock> TYPE = new Type<>(OnePieceMod.id("unlock"));
+        public static final StreamCodec<ByteBuf, Unlock> CODEC = StreamCodec.unit(new Unlock());
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Serveur vers client : combien de techniques sont debloquees pour chaque fruit. */
+    public record SkillSync(java.util.List<Integer> counts) implements CustomPacketPayload {
+        public static final Type<SkillSync> TYPE = new Type<>(OnePieceMod.id("skills"));
+        public static final StreamCodec<ByteBuf, SkillSync> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), SkillSync::counts, SkillSync::new);
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Serveur vers client : ce joueur vient d'etre tranche. */
     public record Split(int entity, int cut) implements CustomPacketPayload {
         public static final Type<Split> TYPE = new Type<>(OnePieceMod.id("split"));
@@ -54,6 +69,12 @@ public final class Net {
         }));
         registrar.playToServer(Release.TYPE, Release.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer player) Moves.release(player);
+        }));
+        registrar.playToServer(Unlock.TYPE, Unlock.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer player) Skills.unlockNext(player);
+        }));
+        registrar.playToClient(SkillSync.TYPE, SkillSync.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
+            for (int i = 0; i < payload.counts().size() && i < ClientState.SKILLS.length; i++) ClientState.SKILLS[i] = payload.counts().get(i);
         }));
         registrar.playToClient(State.TYPE, State.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> ClientState.set(payload.entity(), payload.flags())));
         registrar.playToClient(Split.TYPE, Split.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> ClientState.split(payload.entity(), payload.cut())));
