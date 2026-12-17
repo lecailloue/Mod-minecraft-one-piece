@@ -99,6 +99,7 @@ public final class ClientTest {
                     if (wait == 3 && SCENES.get(index).name.endsWith("_cote")) sideCamera(mc, SCENES.get(index).name);
                     // tourne la camera apres le lancement pour voir la technique de cote
                     if (wait == 3 && SCENES.get(index).turn != 0) mc.player.setYRot(SCENES.get(index).turn);
+                    if (SCENES.get(index).name.startsWith("D4")) mc.player.yBodyRot = mc.player.yBodyRotO = mc.player.getYRot();
                     if (--wait <= 0) {
                         log("joueur : x=" + mc.player.getX() + " y=" + mc.player.getY() + " z=" + mc.player.getZ() + " vole=" + mc.player.getAbilities().flying);
                         Screenshot.grab(mc.gameDirectory, SCENES.get(index).name + ".png", mc.getMainRenderTarget(), c -> { });
@@ -164,7 +165,15 @@ public final class ClientTest {
         boolean far = scene.startsWith("97b"), cage = scene.startsWith("A5b"), soul = scene.startsWith("B5_"), close = scene.startsWith("B5d") || scene.startsWith("B5e"), big = scene.startsWith("D3");
         double x = big ? 4.6 : close ? 3.0 : soul ? 7 : cage ? 52 : far ? 17 : 3.3, y = cage ? 214 : far ? 204 : big ? 199.9 : close ? 200.0 : soul ? 200.2 : 199.6, z = cage ? 2 : far ? 6 : 3;
         float pitch = cage ? 16 : far ? 20 : 0;
+        if (scene.startsWith("C")) {
+            // le joueur file : la camera se place la ou il sera a la photo
+            var speed = mc.player.getDeltaMovement();
+            x = mc.player.getX() + 4.5;
+            y = mc.player.getY() + speed.y * 3 - 1.3;
+            z = mc.player.getZ() + speed.z * 3;
+        }
         var eye = new net.minecraft.world.entity.decoration.ArmorStand(mc.level, x, y, z);
+        eye.setNoGravity(true);
         eye.moveTo(x, y, z, 90, pitch);
         eye.yHeadRot = eye.yHeadRotO = 90;
         mc.options.hideGui = true;
@@ -525,8 +534,8 @@ public final class ClientTest {
             }));
         });
         // les ailes de Robin : en vol, vues de derriere puis de cote
-        for (String[] view : new String[][]{{"C1_ailes_vol", "0"}, {"C2_ailes_vol_de_cote", "65"}}) {
-            SCENES.add(new Scene(view[0], 34, CameraType.THIRD_PERSON_BACK, Float.parseFloat(view[1]), p -> {
+        for (String[] view : new String[][]{{"C1_ailes_vol", "34"}, {"C2_ailes_vol_de_cote", "34"}, {"C3_ailes_battement_cote", "45"}}) {
+            SCENES.add(new Scene(view[0], Integer.parseInt(view[1]), CameraType.THIRD_PERSON_BACK, 0, p -> {
                 clearSky(p);
                 Powers.endSoul(p);
                 Powers.setFruit(p, Fruit.HANA);
