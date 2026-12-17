@@ -28,6 +28,8 @@ public final class Moves {
         Powers.Session session = Powers.session(player);
         if (session.meteor != null) session.meteor.launch();
         session.meteor = null;
+        if (session.swing != null) session.swing.discard();
+        session.swing = null;
     }
 
     public static boolean use(ServerPlayer player, Move move) {
@@ -38,12 +40,19 @@ public final class Moves {
         }
         Powers.Session session = Powers.session(player);
         long now = player.serverLevel().getGameTime();
+        // relancer la cage la fait disparaitre
+        if (move == Move.BIRDCAGE && session.cage != null && !session.cage.isRemoved()) {
+            session.cage.discard();
+            session.cage = null;
+            return true;
+        }
         if (now < session.readyAt[move.ordinal()]) return false;
 
         ServerLevel level = player.serverLevel();
         // les bras de Robin ne poussent que sur une cible en vue
         LivingEntity target = null;
-        if (move == Move.DOS || move == Move.CLUTCH || move == Move.SLAP || move == Move.GIGANTE || move == Move.KUROUZU) {
+        if (move == Move.DOS || move == Move.CLUTCH || move == Move.SLAP || move == Move.GIGANTE || move == Move.KUROUZU
+                || move == Move.PARASITE) {
             target = aimedTarget(player, 24);
             if (target == null) {
                 player.displayClientMessage(Component.translatable("onepiecemod.no_target"), true);
@@ -126,6 +135,13 @@ public final class Moves {
             case QUAKE -> GuraEntity.use(player, GuraEntity.Kind.QUAKE);
             case TILT -> GuraEntity.use(player, GuraEntity.Kind.TILT);
             case BUBBLE -> GuraEntity.use(player, GuraEntity.Kind.BUBBLE);
+            case TAMAITO -> ItoEntity.bullets(player);
+            case GOSHIKI -> ItoEntity.claw(player);
+            case OVERHEAT -> ItoEntity.whip(player);
+            case PARASITE -> ItoEntity.parasite(player, target);
+            case BIRDCAGE -> session.cage = ItoEntity.cage(player);
+            case SEW -> ItoEntity.sew(player);
+            case SWING -> Powers.startSwing(player);
             case TSUKI -> MochiEntity.tsuki(player);
             case YAKI -> MochiEntity.yaki(player);
             case KAKU -> MochiEntity.kaku(player);
@@ -141,7 +157,7 @@ public final class Moves {
                 level.sendParticles(ParticleTypes.ITEM_SNOWBALL, player.getX(), player.getY() + 1, player.getZ(), 40, 0.5, 0.8, 0.5, 0.05);
             }
         }
-        if (move.fruit != Fruit.GURA) {
+        if (move.fruit != Fruit.GURA && move.fruit != Fruit.ITO) {
             level.playSound(null, player.blockPosition(), SoundEvents.SLIME_BLOCK_PLACE, SoundSource.PLAYERS, 0.8F, 1.3F);
         }
         session.readyAt[move.ordinal()] = now + move.cooldown;

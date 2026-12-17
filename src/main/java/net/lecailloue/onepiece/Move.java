@@ -70,7 +70,15 @@ public enum Move {
     FISSURE(Fruit.GURA, "fissure", 200),
     QUAKE(Fruit.GURA, "quake", 400),
     TILT(Fruit.GURA, "tilt", 500),
-    BUBBLE(Fruit.GURA, "bubble", 240);
+    BUBBLE(Fruit.GURA, "bubble", 240),
+
+    TAMAITO(Fruit.ITO, "tamaito", 40),
+    GOSHIKI(Fruit.ITO, "goshiki", 80),
+    OVERHEAT(Fruit.ITO, "overheat", 160),
+    PARASITE(Fruit.ITO, "parasite", 300),
+    BIRDCAGE(Fruit.ITO, "birdcage", 900),
+    SEW(Fruit.ITO, "sew", 500),
+    SWING(Fruit.ITO, "swing", 4);
 
     public final Fruit fruit;
     public final String key;
@@ -86,7 +94,7 @@ public enum Move {
     public String translationKey() { return "onepiecemod.move." + key; }
 
     /** Technique qu'on charge en maintenant la touche. */
-    public boolean held() { return this == GIANT; }
+    public boolean held() { return this == GIANT || this == SWING; }
 
     public static List<Move> of(Fruit fruit) { return Arrays.stream(values()).filter(m -> m.fruit == fruit).toList(); }
 

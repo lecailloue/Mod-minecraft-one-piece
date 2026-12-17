@@ -135,6 +135,18 @@ public final class ClientTest {
         }));
     }
 
+    private static void ito(String name, int ticks, Move move, float turn, double... targets) {
+        SCENES.add(new Scene(name, ticks, CameraType.THIRD_PERSON_BACK, turn, p -> {
+            clearSky(p);
+            Powers.setFruit(p, Fruit.ITO);
+            for (int i = 0; i < targets.length; i += 2) mob(p, targets[i], targets[i + 1]);
+            // on vise droit devant ; le fil volant, lui, vise le ciel
+            float pitch = move == Move.SWING ? -35 : 3;
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, move == Move.BIRDCAGE ? -5 : pitch);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, move)));
+        }));
+    }
+
     /** Les gravats des seismes precedents sont balayes. */
     private static void clearSky(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
@@ -452,6 +464,24 @@ public final class ClientTest {
         });
         gura("99_bulle", 6, Move.BUBBLE, 30, 0.5, 18.5);
         gura("99b_bulle_eclate", 16, Move.BUBBLE, 0, 0.5, 14.5);
+        scene("A0_fruit_doflamingo", 30, CameraType.FIRST_PERSON, p -> {
+            clearSky(p);
+            p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.ITO_FRUIT.get()));
+        });
+        ito("A1_tamaito", 9, Move.TAMAITO, 40, 0.5, 12.5);
+        ito("A2_goshiki", 5, Move.GOSHIKI, 0, 0.5, 7.5, 2.5, 7.5);
+        ito("A3_overheat", 6, Move.OVERHEAT, 35, 0.5, 18.5);
+        ito("A3b_overheat_eclate", 9, Move.OVERHEAT, 25, 0.5, 11.5);
+        ito("A4_parasite", 30, Move.PARASITE, 30, 0.5, 7.5, 3.5, 8.5);
+        ito("A5_cage", 45, Move.BIRDCAGE, 0, 0.5, 9.5, 4.5, 7.5);
+        ito("A6_recoudre", 34, Move.SEW, 0);
+        scene("A6b_recoudre_face", 34, CameraType.THIRD_PERSON_FRONT, p -> {
+            clearSky(p);
+            Powers.setFruit(p, Fruit.ITO);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, Move.SEW)));
+        });
+        ito("A7_fil_volant", 16, Move.SWING, 0);
+        ito("A7b_fil_volant_loin", 28, Move.SWING, 35);
     }
 
     private ClientTest() {}

@@ -25,6 +25,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class ClientSetup {
     public static final KeyMapping USE_KEY = new KeyMapping("key.onepiecemod.use", InputConstants.KEY_V, "key.categories.onepiecemod");
     public static final KeyMapping MENU_KEY = new KeyMapping("key.onepiecemod.menu", InputConstants.KEY_B, "key.categories.onepiecemod");
+    public static final KeyMapping SWING_KEY = new KeyMapping("key.onepiecemod.swing", InputConstants.KEY_G, "key.categories.onepiecemod");
     /** Technique choisie dans le menu. */
     public static Move selected = Move.HO;
 
@@ -32,6 +33,7 @@ public final class ClientSetup {
         modBus.addListener((RegisterKeyMappingsEvent e) -> {
             e.register(USE_KEY);
             e.register(MENU_KEY);
+            e.register(SWING_KEY);
         });
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
             e.registerEntityRenderer(OnePieceMod.PART.get(), PartRenderer::new);
@@ -43,12 +45,14 @@ public final class ClientSetup {
             e.registerEntityRenderer(OnePieceMod.ZUSHI.get(), ZushiRenderer::new);
             e.registerEntityRenderer(OnePieceMod.SORU.get(), SoruRenderer::new);
             e.registerEntityRenderer(OnePieceMod.GURA.get(), GuraRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.ITO.get(), ItoRenderer::new);
         });
         modBus.addListener((EntityRenderersEvent.AddLayers e) -> {
             for (PlayerSkin.Model skin : e.getSkins()) {
                 if (e.getSkin(skin) instanceof PlayerRenderer renderer) {
                     renderer.addLayer(new BladeHand.Layer(renderer));
                     renderer.addLayer(new GuraBody.Layer(renderer));
+                    renderer.addLayer(new ItoBody.Layer(renderer));
                 }
             }
         });
@@ -59,10 +63,11 @@ public final class ClientSetup {
         BodyRender.init();
         NeoForge.EVENT_BUS.addListener(SoulTarget::render);
         NeoForge.EVENT_BUS.addListener(QuakeShake::camera);
+        NeoForge.EVENT_BUS.addListener(StringSwing::tick);
         if (System.getProperty("onepiece.clienttest") != null) ClientTest.init();
     }
 
-    private static boolean holding;
+    private static boolean holding, swinging;
 
     private static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
@@ -81,6 +86,12 @@ public final class ClientSetup {
         if (holding && (!USE_KEY.isDown() || mc.screen != null)) {
             holding = false;
             if (mc.player != null) PacketDistributor.sendToServer(new Net.Release());
+        }
+        // la touche du fil volant, sans avoir a changer de technique
+        boolean wants = current == Fruit.ITO && mc.screen == null && SWING_KEY.isDown();
+        if (wants != swinging && mc.player != null) {
+            swinging = wants;
+            PacketDistributor.sendToServer(wants ? new Net.UseMove(Move.SWING.ordinal()) : new Net.Release());
         }
         while (MENU_KEY.consumeClick()) {
             if (fruit && mc.screen == null) mc.setScreen(new MoveScreen());

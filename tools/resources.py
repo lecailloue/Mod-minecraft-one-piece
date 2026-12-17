@@ -188,6 +188,12 @@ def gura_textures():
                 [(1, 5, (236, 250, 255)), (2, 6, (190, 232, 255)), (14, 12, (236, 250, 255)), (13, 13, (190, 232, 255))])
 
 
+def ito_textures():
+    round_fruit("ito_ito_fruit", (112, 30, 70), (232, 92, 156), (255, 236, 246), 6,
+                [(1, 4, (244, 248, 255)), (2, 5, (244, 248, 255)), (3, 6, (244, 248, 255)),
+                 (14, 13, (244, 248, 255)), (13, 12, (244, 248, 255))])
+
+
 def periodic_noise(size, cells, rng):
     """Bruit lisse qui se repete sans couture : liste de lignes de valeurs entre 0 et 1."""
     grid = [[rng.random() for _ in range(cells[0])] for _ in range(cells[1])]
@@ -447,6 +453,19 @@ LANG = {
     "onepiecemod.move.quake": ("Jishin (grand tremblement)", "Jishin (great earthquake)"),
     "onepiecemod.move.tilt": ("Shima Yurashi (l'île bascule)", "Shima Yurashi (island tilt)"),
     "onepiecemod.move.bubble": ("Kabutsuchi (bulle sismique)", "Kabutsuchi (quake bubble)"),
+    "item.onepiecemod.ito_ito_fruit": ("Ito Ito no Mi", "Ito Ito no Mi"),
+    "entity.onepiecemod.ito": ("Fil", "String"),
+    "onepiecemod.fruit.tooltip.ito": ("Fruit de Doflamingo (Paramecia)", "Doflamingo's fruit (Paramecia)"),
+    "onepiecemod.fruit.eaten.ito": ("Vous avez mangé le Ito Ito no Mi ! Vous ne savez plus nager.", "You ate the Ito Ito no Mi! You can no longer swim."),
+    "onepiecemod.menu.title.ito": ("Techniques du Ito Ito no Mi", "Ito Ito no Mi techniques"),
+    "onepiecemod.move.tamaito": ("Tama Ito (balles de fil)", "Tama Ito (string bullets)"),
+    "onepiecemod.move.goshiki": ("Goshiki Ito (cinq fils tranchants)", "Goshiki Ito (five-colour strings)"),
+    "onepiecemod.move.overheat": ("Overheat (lance brûlante)", "Overheat (burning spear)"),
+    "onepiecemod.move.parasite": ("Parasite (marionnette)", "Parasite (puppet)"),
+    "onepiecemod.move.birdcage": ("Torikago (cage géante)", "Torikago (birdcage)"),
+    "onepiecemod.move.sew": ("Recoudre (soin)", "Stitch yourself (heal)"),
+    "onepiecemod.move.swing": ("Fil volant (maintenir, ou touche G)", "String swing (hold, or G key)"),
+    "key.onepiecemod.swing": ("Se balancer aux fils (Doflamingo)", "Swing on strings (Doflamingo)"),
     "onepiecemod.fruit.already": ("Vous avez déjà un fruit du démon.", "You already have a Devil Fruit."),
     "onepiecemod.fruit.given": ("Pouvoir donné.", "Power granted."),
     "onepiecemod.fruit.removed": ("Pouvoir retiré.", "Power removed."),
@@ -487,6 +506,7 @@ def main():
     zushi_textures()
     soru_textures()
     gura_textures()
+    ito_textures()
     meteor_textures()
     plain_texture()
     blade_arm_textures()
@@ -563,6 +583,13 @@ def main():
         "pattern": ["CTC", "TGT", "CTC"],
         "key": {"C": {"item": "minecraft:stone"}, "T": {"item": "minecraft:tnt"}, "G": {"item": "minecraft:golden_apple"}},
         "result": {"id": f"{NS}:gura_gura_fruit", "count": 1}})
+    write(ASSETS / "models/item/ito_ito_fruit.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/ito_ito_fruit"}})
+    write(DATA / NS / "recipe/ito_ito_fruit.json", {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "pattern": ["PSP", "SGS", "PSP"],
+        "key": {"P": {"item": "minecraft:pink_dye"}, "S": {"item": "minecraft:string"}, "G": {"item": "minecraft:golden_apple"}},
+        "result": {"id": f"{NS}:ito_ito_fruit", "count": 1}})
     write(ASSETS / "models/block/kairoseki_block.json",
           {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/kairoseki_block"}})
     write(ASSETS / "models/item/kairoseki_block.json", {"parent": f"{NS}:block/kairoseki_block"})

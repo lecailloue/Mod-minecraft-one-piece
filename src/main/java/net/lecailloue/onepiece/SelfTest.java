@@ -108,6 +108,8 @@ public final class SelfTest {
         session.meteor = null;
         player.setHealth(player.getMaxHealth());
         Powers.stopRock(player);
+        Powers.stopSwing(player);
+        session.cage = null;
         player.removeAllEffects();
         Powers.stopWing(player);
         Powers.stopRotten(player);
@@ -344,6 +346,40 @@ public final class SelfTest {
         step("Recette Gura", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("gura_gura_fruit")).isPresent());
     }
 
+    private static net.minecraft.world.entity.Entity strings() {
+        var list = level.getEntitiesOfClass(ItoEntity.class, player.getBoundingBox().inflate(64));
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    private static void doflamingo() {
+        with(Fruit.ITO, "Tama Ito", 25, () -> { a = mob(EntityType.HUSK, 0.5, 7.5); cast(Move.TAMAITO); }, () -> hurt(a));
+        with(Fruit.ITO, "Goshiki Ito", 15, () -> { a = mob(EntityType.HUSK, 0.5, 5.5); cast(Move.GOSHIKI); },
+                () -> a.getHealth() <= a.getMaxHealth() - 12);
+        with(Fruit.ITO, "Overheat", 20, () -> { a = mob(EntityType.HUSK, 0.5, 10.5); cast(Move.OVERHEAT); },
+                () -> !a.isAlive() || a.getHealth() <= 2);
+        with(Fruit.ITO, "Parasite : la marionnette frappe son voisin", 40, () -> {
+            a = mob(EntityType.HUSK, 0.5, 6.5);
+            b = mob(EntityType.HUSK, 2.0, 6.5);
+            cast(Move.PARASITE);
+        }, () -> hurt(b));
+        with(Fruit.ITO, "Cage : la cible est prise", 10, () -> {
+            a = mob(EntityType.HUSK, 0.5, 8.5);
+            cast(Move.BIRDCAGE);
+        }, () -> strings() != null);
+        step("Suite : on ne sort pas de la cage", 10, () -> a.teleportTo(0.5, 200, 26.5),
+                () -> a.position().distanceTo(new net.minecraft.world.phys.Vec3(0.5, 200, 0.5)) < ItoEntity.CAGE_START && hurt(a));
+        step("Suite : relancer la cage la retire", 5, () -> cast(Move.BIRDCAGE), () -> strings() == null);
+        with(Fruit.ITO, "Recoudre : la vie revient, le poison part", 75, () -> {
+            player.setHealth(4);
+            player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, 200, 0));
+            cast(Move.SEW);
+        }, () -> player.getHealth() >= 18 && !player.hasEffect(net.minecraft.world.effect.MobEffects.POISON));
+        with(Fruit.ITO, "Fil volant : accroche", 5, () -> cast(Move.SWING), () -> strings() != null
+                && player.getAttributeValue(net.neoforged.neoforge.common.NeoForgeMod.CREATIVE_FLIGHT) > 0);
+        step("Suite : fil lache", 5, () -> Moves.release(player), () -> strings() == null);
+        step("Recette Ito", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("ito_ito_fruit")).isPresent());
+    }
+
     private static void mochi(String name, int delay, Move move, Runnable targets, BooleanSupplier check) {
         step(name, delay, () -> {
             Powers.setFruit(player, Fruit.MOCHI);
@@ -433,6 +469,7 @@ public final class SelfTest {
         fujitora();
         bigMom();
         whitebeard();
+        doflamingo();
         step("Corps en mochi", 2, () -> {
             Powers.setFruit(player, Fruit.MOCHI);
             a = mob(EntityType.HUSK, 0.5, 1.5);

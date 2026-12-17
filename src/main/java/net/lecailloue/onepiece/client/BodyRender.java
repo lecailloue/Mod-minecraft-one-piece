@@ -65,6 +65,8 @@ public final class BodyRender {
         }
         // PlayerRenderer remet toutes les parties visibles a chaque image
         EnumSet<PartEntity.Limb> away = away(player);
+        // le bras tendu de Doflamingo est dessine a part
+        if (ItoBody.aim(player, event.getPartialTick()) != null) model.rightArm.visible = model.rightSleeve.visible = false;
         // les bras ecartes de Barbe Blanche sont dessines a part
         if (GuraBody.of(player, event.getPartialTick()).spread()) {
             model.rightArm.visible = model.rightSleeve.visible = false;

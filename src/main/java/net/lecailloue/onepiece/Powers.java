@@ -72,6 +72,9 @@ public final class Powers {
         public int rockTicks;
         /** Meteorite en cours de charge. */
         public ZushiEntity meteor;
+        /** Fils de Doflamingo : la cage, le fil tenu, et le temps pendant lequel on peut rester en l'air. */
+        public ItoEntity cage, swing;
+        public int airTicks;
         /** Les homies de Big Mom, deux au plus. */
         public final List<SoruEntity> homies = new ArrayList<>();
     }
@@ -110,6 +113,7 @@ public final class Powers {
         session(player).charge = 0;
         stopSpider(player);
         stopRock(player);
+        stopSwing(player);
         SoruEntity.dismissAll(player);
         player.setData(OnePieceMod.FRUIT, fruit.key);
         player.setData(OnePieceMod.BARA, false);
@@ -167,6 +171,7 @@ public final class Powers {
         Entity direct = source.getDirectEntity();
         // les lames de Mr. 1 tranchent aussi (et ne font donc rien a Baggy)
         if (direct instanceof SupaEntity) return true;
+        if (direct instanceof ItoEntity string && string.cuts()) return true;
         if (direct instanceof SoruEntity homie && homie.soul() == SoruEntity.Soul.NAPOLEON) return true;
         if (direct == null || direct != source.getEntity() || !(direct instanceof LivingEntity attacker)) return false;
         if (attacker instanceof Player player && bladeBonus(player) > 0) return true;
@@ -284,7 +289,9 @@ public final class Powers {
     private static void onFall(LivingFallEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && hasFruit(player) && fruit(player) != Fruit.YAMI && !disabled(player)) {
             // Fujitora ne tombe jamais trop vite
-            event.setDamageMultiplier(fruit(player) == Fruit.ZUSHI ? 0 : event.getDamageMultiplier() * 0.2F);
+            // et les fils rattrapent Doflamingo
+            boolean caught = fruit(player) == Fruit.ZUSHI || fruit(player) == Fruit.ITO;
+            event.setDamageMultiplier(caught ? 0 : event.getDamageMultiplier() * 0.2F);
         }
     }
 
@@ -345,6 +352,9 @@ public final class Powers {
                 server.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 100, 0, false, false, true));
             }
         }
+        if (s.swing != null && s.swing.isRemoved()) s.swing = null;
+        // apres avoir lache le fil, on garde le droit d'etre en l'air jusqu'a l'atterrissage
+        if (s.swing == null && s.airTicks > 0 && (--s.airTicks == 0 || server.onGround())) stopSwing(server);
         if (s.wingTicks > 0) {
             if (s.wingTicks == WING_DURATION - 3) {
                 server.getAbilities().flying = true;
@@ -451,6 +461,31 @@ public final class Powers {
     private static final net.minecraft.resources.ResourceLocation ROTTEN_ARMOR = OnePieceMod.id("rotten_armor");
     private static final net.minecraft.resources.ResourceLocation ROTTEN_WEIGHT = OnePieceMod.id("rotten_weight");
 
+    private static final net.minecraft.resources.ResourceLocation SWING_FLIGHT = OnePieceMod.id("swing_flight");
+
+    /** Le mouvement est calcule par le jeu du joueur ; le serveur l'autorise a rester en l'air. */
+    public static void startSwing(ServerPlayer player) {
+        Session s = session(player);
+        if (s.swing != null) s.swing.discard();
+        s.swing = ItoEntity.swing(player);
+        s.airTicks = 100;
+        modifier(player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT), new AttributeModifier(SWING_FLIGHT, 1, AttributeModifier.Operation.ADD_VALUE));
+    }
+
+    public static void stopSwing(ServerPlayer player) {
+        Session s = session(player);
+        if (s.swing != null) s.swing.discard();
+        s.swing = null;
+        s.airTicks = 0;
+        AttributeInstance flight = player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT);
+        if (flight == null || !flight.hasModifier(SWING_FLIGHT)) return;
+        flight.removeModifier(SWING_FLIGHT);
+        if (!player.isCreative() && !player.isSpectator() && player.getAbilities().flying) {
+            player.getAbilities().flying = false;
+            player.onUpdateAbilities();
+        }
+    }
+
     public static void toggleRock(ServerPlayer player) {
         if (session(player).rockTicks > 0) {
             stopRock(player);
@@ -545,6 +580,7 @@ public final class Powers {
             stopFloat(player);
             stopWing(player);
             stopRotten(player);
+            stopSwing(player);
             SESSIONS.remove(player.getUUID());
         }
     }

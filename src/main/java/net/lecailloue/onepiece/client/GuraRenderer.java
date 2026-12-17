@@ -134,6 +134,16 @@ public class GuraRenderer extends EntityRenderer<GuraEntity> {
         orb(buffers, pose, radius * 0.085F, alpha);
     }
 
+    /** Une lueur simple : un coeur et un halo. */
+    static void glowBall(MultiBufferSource buffers, PoseStack pose, float radius, int core, int halo) {
+        pose.pushPose();
+        pose.scale(radius, radius, radius);
+        Shapes.shine(SPHERE, pose, buffers, core);
+        pose.scale(1.8F, 1.8F, 1.8F);
+        Shapes.shine(SPHERE, pose, buffers, halo);
+        pose.popPose();
+    }
+
     /** La boule de seisme : une lumiere ronde qui se fond dans un halo bleu. */
     static void orb(MultiBufferSource buffers, PoseStack pose, float radius, float alpha) {
         for (int i = 0; i < GLOW.length; i++) {
