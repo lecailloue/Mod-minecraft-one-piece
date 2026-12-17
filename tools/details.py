@@ -9,6 +9,8 @@ from pathlib import Path
 
 from PIL import Image
 
+import sweets
+
 ROOT = Path(__file__).resolve().parent.parent / "src/main/resources"
 ASSETS = ROOT / "assets/onepiecemod"
 DATA = ROOT / "data"
@@ -991,7 +993,10 @@ def block_files(block):
                                         "textures": {"side": ref, "end": f"{ref}_top", "particle": ref},
                                         "elements": [box([4, 0, 4], [12, 16, 12]), box([3.25, 0, 3.25], [12.75, 1.5, 12.75]),
                                                      box([3.5, 8, 3.5], [12.5, 9, 12.5])]})
-    elif kind in ("rock", "cube"):
+    elif kind == "gelee":
+        write(models / f"{name}.json", {"parent": "minecraft:block/cube_all", "render_type": "minecraft:translucent",
+                                        "textures": {"all": ref}})
+    elif kind in ("rock", "cube", "candy"):
         write(models / f"{name}.json", {"parent": "minecraft:block/cube_all", "textures": {"all": ref}})
     elif kind == "log":
         write(models / f"{name}.json", {"parent": "minecraft:block/cube_column", "textures": {"end": f"{ref}_top", "side": ref}})
@@ -1052,8 +1057,11 @@ def generate(islands):
         PALETTES[key] = palette
         for block in palette.blocks:
             block_files(block)
+    for block in sweets.entries():
+        block_files(block)
     write(ROOT / "onepiece_decor.json", {
-        "blocks": [{k: b[k] for k in ("name", "kind", "light", "base") if k in b} for p in PALETTES.values() for b in p.blocks],
+        "blocks": [{k: b[k] for k in ("name", "kind", "light", "base") if k in b} for p in PALETTES.values() for b in p.blocks]
+        + [{k: b[k] for k in ("name", "kind", "light")} for b in sweets.entries()],
         "islands": {key: {"soil": p.base("soil"), "soils": p.soils, "rocks": p.rocks, "slabs": p.slabs, "vine": p.vine or "",
                           "cover": p.cover, "trees": p.trees, "boulders": p.boulders, "fallen": p.fallen, "cliff": p.cliff}
                     for key, p in PALETTES.items()}})
@@ -1065,5 +1073,5 @@ def names(*kinds):
 
 
 def lang():
-    return {f"block.{NS}.{b['name']}": (b["fr"], b["name"].replace("_", " ").capitalize())
-            for p in PALETTES.values() for b in p.blocks}
+    blocks = [b for p in PALETTES.values() for b in p.blocks] + sweets.entries()
+    return {f"block.{NS}.{b['name']}": (b["fr"], b["name"].replace("_", " ").capitalize()) for b in blocks}

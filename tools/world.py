@@ -8,6 +8,7 @@ import json
 import math
 import random
 import re
+import sweets
 import time
 from pathlib import Path
 
@@ -630,6 +631,8 @@ def features():
     for forest in ("elfique", "cypres", "sombre"):
         configured(f"foret_{forest}", {"type": f"{NS}:foret_{forest}", "config": {}})
         placed(f"foret_{forest}", f"{NS}:foret_{forest}")
+    configured("sucreries", {"type": f"{NS}:sucreries", "config": {}})
+    placed("sucreries", f"{NS}:sucreries")
     configured("lac_de_lave", {"type": f"{NS}:crater", "config": {}})
     placed("lac_de_lave", f"{NS}:lac_de_lave", BIOME)
 
@@ -662,6 +665,9 @@ def island_biome(island):
         configured(f"decor_{key}", {"type": f"{NS}:decor", "config": {"island": key}})
         placed(f"decor_{key}", f"{NS}:decor_{key}")
         vegetal += [f"{NS}:decor_{key}"]
+    # les sucreries geantes passent avant les arbres, qui ne poussent pas dessus
+    if key == "bonbons":
+        vegetal += [f"{NS}:sucreries"]
     vegetal += trees + [f"{NS}:{key}_flowers"]
     vegetal += [f"{NS}:{name}" for name in OWN_PLANTS if name in island["plants"]]
     vegetal += [f"minecraft:{name}" for name in VANILLA_PLANTS if name in island["plants"]]
@@ -851,6 +857,7 @@ def generate():
     assert len(ISLANDS) == 23
     start = time.time() - 1
     details.generate(ISLANDS)
+    sweets.textures(save)
     for number, island in enumerate(ISLANDS):
         rng = random.Random(1000 + number)
         soil_textures(island, rng)

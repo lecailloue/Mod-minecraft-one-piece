@@ -26,6 +26,7 @@ public final class WorldTest {
         for (Island island : Islands.ALL) {
             step.accept("Monde : ile " + island.id() + " (" + island.key() + ")", () -> island(island));
         }
+        step.accept("Monde : des sucreries geantes de toutes sortes sur l'ile Bonbon", WorldTest::sweets);
         for (String id : new String[] {"9.1", "9.3", "7.1"}) {
             step.accept("Monde : de l'eau dans la riviere de l'ile " + id, () -> river(Islands.byId(id)));
         }
@@ -107,6 +108,37 @@ public final class WorldTest {
         // le sous-bois repris du mod Terre du Milieu doit etre la, pas seulement les fleurs
         boolean decor = island.forest().isEmpty() || forest.keySet().stream().filter(name -> !name.startsWith(island.key() + "_")).count() >= 1;
         return biome.equals(island.key()) && arrival.getY() > Terrain.SEA && soils > 200 && logs + leaves > 0 && flowers > 0 && decor;
+    }
+
+    /** Chaque sorte de sucrerie existe, et la premiere de chacune est bien construite. */
+    private static boolean sweets() {
+        ServerLevel level = level();
+        Island island = Sweets.island();
+        int r = island.radius();
+        var all = Sweets.between(level.getSeed(), island.x() - r, island.z() - r, island.x() + r, island.z() + r);
+        boolean fine = true;
+        for (Sweets.Kind kind : Sweets.Kind.values()) {
+            var sweet = all.stream().filter(s -> s.kind() == kind).findFirst().orElse(null);
+            int count = 0;
+            if (sweet != null) {
+                BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+                for (int x = sweet.x() - 14; x <= sweet.x() + 14; x++) {
+                    for (int z = sweet.z() - 14; z <= sweet.z() + 14; z++) {
+                        var chunk = level.getChunk(x >> 4, z >> 4);
+                        for (int y = sweet.y() - 2; y < sweet.y() + 40; y++) {
+                            String name = net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                                    .getKey(chunk.getBlockState(pos.set(x, y, z)).getBlock()).getPath();
+                            if (name.startsWith("sucrerie_") || name.startsWith("gelee_")) count++;
+                        }
+                    }
+                }
+            }
+            OnePieceMod.LOGGER.info("[SELFTEST] sucrerie {} : {} blocs autour de {}", kind, count,
+                    sweet == null ? "?" : sweet.x() + " " + sweet.y() + " " + sweet.z());
+            fine &= count > 100;
+        }
+        OnePieceMod.LOGGER.info("[SELFTEST] sucreries sur l'ile : {}", all.size());
+        return fine && all.size() > 150;
     }
 
     /** Au large de la plage il n'y a que de l'eau : aucun muret de pierre ne depasse. */

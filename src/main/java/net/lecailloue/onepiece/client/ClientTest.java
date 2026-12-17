@@ -311,9 +311,9 @@ public final class ClientTest {
     }
 
     /** Pour l'instant on ne photographie que les iles : les pouvoirs n'ont pas change. */
-    private static final boolean ONLY_ISLANDS = false;
+    private static final boolean ONLY_ISLANDS = true;
     /** Pour l'instant on ne photographie qu'Ener : le reste n'a pas change. */
-    private static final boolean ONLY_ENER = true;
+    private static final boolean ONLY_ENER = false;
 
     private static void enerScenes() {
         skyScene("H1_kari", 7, -8, Move.KARI, 4.5, 11.5);
@@ -448,6 +448,25 @@ public final class ClientTest {
         }));
     }
 
+    /** La sucrerie de cette sorte la plus proche du milieu de l'ile, vue de face. */
+    private static void sweetView(net.lecailloue.onepiece.world.Islands.Island island, net.lecailloue.onepiece.world.Sweets.Kind kind) {
+        SCENES.add(new Scene("V_" + String.format("%02d", island.index()) + "_" + island.key() + "_" + kind.ordinal(), 200,
+                CameraType.FIRST_PERSON, 0, p -> {
+            net.lecailloue.onepiece.world.Travel.go(p, island);
+            p.setGameMode(GameType.SPECTATOR);
+            var level = p.serverLevel();
+            var sweet = net.lecailloue.onepiece.world.Sweets
+                    .between(level.getSeed(), island.x() - 200, island.z() - 200, island.x() + 200, island.z() + 200).stream()
+                    .filter(s -> s.kind() == kind)
+                    .min(java.util.Comparator.comparingDouble(s -> Math.hypot(s.x() - island.x(), s.z() - island.z())))
+                    .orElseThrow();
+            // vue de trois quarts, d'un peu au-dessus
+            p.teleportTo(level, sweet.x() + 17.5, sweet.y() + 20, sweet.z() + 26.5, 147, 16);
+            p.server.overworld().setDayTime(5000);
+            log("sucrerie " + kind + " : " + sweet);
+        }));
+    }
+
     private static void scenes() {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
         if (ONLY_ENER) {
@@ -455,10 +474,10 @@ public final class ClientTest {
             return;
         }
         if (ONLY_ISLANDS) {
-            var bambous = net.lecailloue.onepiece.world.Islands.byId(idOf("bambous"));
-            highView(bambous);
-            groundView(bambous);
-            middleView(bambous);
+            var bonbons = net.lecailloue.onepiece.world.Islands.byId(idOf("bonbons"));
+            highView(bonbons);
+            groundView(bonbons);
+            for (var kind : net.lecailloue.onepiece.world.Sweets.Kind.values()) sweetView(bonbons, kind);
             return;
         }
         slash("20_epee", net.minecraft.world.item.Items.IRON_SWORD, -1);

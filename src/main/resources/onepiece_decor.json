@@ -1480,6 +1480,81 @@
    "name": "lions_cailloux",
    "kind": "carpet",
    "light": 0
+  },
+  {
+   "name": "sucrerie_blanc",
+   "kind": "candy",
+   "light": 0
+  },
+  {
+   "name": "sucrerie_rouge",
+   "kind": "candy",
+   "light": 0
+  },
+  {
+   "name": "sucrerie_rose",
+   "kind": "candy",
+   "light": 0
+  },
+  {
+   "name": "sucrerie_orange",
+   "kind": "candy",
+   "light": 0
+  },
+  {
+   "name": "sucrerie_jaune",
+   "kind": "candy",
+   "light": 0
+  },
+  {
+   "name": "sucrerie_vert",
+   "kind": "candy",
+   "light": 0
+  },
+  {
+   "name": "sucrerie_bleu",
+   "kind": "candy",
+   "light": 0
+  },
+  {
+   "name": "sucrerie_violet",
+   "kind": "candy",
+   "light": 0
+  },
+  {
+   "name": "sucrerie_chocolat",
+   "kind": "candy",
+   "light": 0
+  },
+  {
+   "name": "sucrerie_lait",
+   "kind": "candy",
+   "light": 0
+  },
+  {
+   "name": "sucrerie_biscuit",
+   "kind": "candy",
+   "light": 0
+  },
+  {
+   "name": "gelee_rouge",
+   "kind": "gelee",
+   "light": 0
+  },
+  {
+   "name": "gelee_verte",
+   "kind": "gelee",
+   "light": 0
+  },
+  {
+   "name": "gelee_jaune",
+   "kind": "gelee",
+   "light": 0
+  },
+  {
+   "name": "gelee_orange",
+   "kind": "gelee",
+   "light": 0
   }
  ],
  "islands": {

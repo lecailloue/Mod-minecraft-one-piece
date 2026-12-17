@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.FlowerBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.TallFlowerBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -89,6 +90,7 @@ public final class WorldContent {
         }
         registerForestBlocks();
         FEATURES.register("decor", Decor::new);
+        FEATURES.register("sucreries", Sweets::new);
         registerDecorBlocks();
     }
 
@@ -155,6 +157,12 @@ public final class WorldContent {
                 case "rock", "cube" -> OnePieceMod.BLOCKS.register(name, () -> new Block(
                         BlockBehaviour.Properties.of().strength(1.5F, 6F).sound(SoundType.STONE).requiresCorrectToolForDrops()
                                 .lightLevel(state -> light)));
+                // les sucreries geantes : du sucre dur qui se ramasse a la main, et de la gelatine translucide
+                case "candy" -> OnePieceMod.BLOCKS.register(name, () -> new Block(
+                        BlockBehaviour.Properties.of().strength(0.8F, 3F).sound(SoundType.WART_BLOCK)));
+                case "gelee" -> OnePieceMod.BLOCKS.register(name, () -> new TransparentBlock(
+                        BlockBehaviour.Properties.of().strength(0.4F).sound(SoundType.SLIME_BLOCK).noOcclusion()
+                                .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false)));
                 case "slab" -> OnePieceMod.BLOCKS.register(name, () -> new SlabBlock(
                         BlockBehaviour.Properties.of().strength(1.5F, 6F).sound(SoundType.STONE).requiresCorrectToolForDrops()));
                 case "log" -> OnePieceMod.BLOCKS.register(name, () -> new RotatedPillarBlock(

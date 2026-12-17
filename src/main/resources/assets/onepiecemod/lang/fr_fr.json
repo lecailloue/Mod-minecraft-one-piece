@@ -706,5 +706,20 @@
   "block.onepiecemod.lions_fougere": "Fougère des rochers (Île des Lions)",
   "block.onepiecemod.lions_grande_herbe": "Grande herbe (Île des Lions)",
   "block.onepiecemod.lions_petales": "Pétales des champs (Île des Lions)",
-  "block.onepiecemod.lions_cailloux": "Petits cailloux (Île des Lions)"
+  "block.onepiecemod.lions_cailloux": "Petits cailloux (Île des Lions)",
+  "block.onepiecemod.sucrerie_blanc": "Sucre blanc",
+  "block.onepiecemod.sucrerie_rouge": "Sucre candi rouge",
+  "block.onepiecemod.sucrerie_rose": "Glaçage rose",
+  "block.onepiecemod.sucrerie_orange": "Sucre candi orange",
+  "block.onepiecemod.sucrerie_jaune": "Sucre candi citron",
+  "block.onepiecemod.sucrerie_vert": "Sucre candi menthe",
+  "block.onepiecemod.sucrerie_bleu": "Sucre candi bleu",
+  "block.onepiecemod.sucrerie_violet": "Sucre candi violet",
+  "block.onepiecemod.sucrerie_chocolat": "Chocolat noir",
+  "block.onepiecemod.sucrerie_lait": "Chocolat au lait",
+  "block.onepiecemod.sucrerie_biscuit": "Gaufrette",
+  "block.onepiecemod.gelee_rouge": "Gélatine à la fraise",
+  "block.onepiecemod.gelee_verte": "Gélatine à la pomme",
+  "block.onepiecemod.gelee_jaune": "Gélatine au citron",
+  "block.onepiecemod.gelee_orange": "Gélatine à l'orange"
 }
