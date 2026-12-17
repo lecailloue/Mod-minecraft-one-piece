@@ -96,11 +96,16 @@ public final class ClientTest {
                     state = 3;
                 }
                 case 3 -> {
+                    if (wait == 3 && SCENES.get(index).name.endsWith("_cote")) sideCamera(mc);
                     // tourne la camera apres le lancement pour voir la technique de cote
                     if (wait == 3 && SCENES.get(index).turn != 0) mc.player.setYRot(SCENES.get(index).turn);
                     if (--wait <= 0) {
                         log("joueur : y=" + mc.player.getY() + " vole=" + mc.player.getAbilities().flying);
                         Screenshot.grab(mc.gameDirectory, SCENES.get(index).name + ".png", mc.getMainRenderTarget(), c -> { });
+                        if (SCENES.get(index).name.endsWith("_cote")) {
+                            mc.options.hideGui = false;
+                            mc.setCameraEntity(mc.player);
+                        }
                         index++;
                         state = 2;
                         wait = 100;
@@ -117,6 +122,15 @@ public final class ClientTest {
             OnePieceMod.LOGGER.error("[CLIENTTEST] EXCEPTION", t);
             mc.stop();
         }
+    }
+
+    /** Regarde de pres, par le cote, ce qui se passe devant le joueur. */
+    private static void sideCamera(Minecraft mc) {
+        var eye = new net.minecraft.world.entity.decoration.ArmorStand(mc.level, 3.3, 199.6, 3);
+        eye.moveTo(3.3, 199.6, 3, 90, 0);
+        eye.yHeadRot = eye.yHeadRotO = 90;
+        mc.options.hideGui = true;
+        mc.setCameraEntity(eye);
     }
 
     /** Une plateforme dans le ciel, a midi. */
@@ -253,7 +267,7 @@ public final class ClientTest {
         scene("10_mochi_fruit", 30, CameraType.FIRST_PERSON, p -> p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.MOCHI_FRUIT.get())));
         mochi("11_tsuki", 8, Move.TSUKI, 0.5, 14.5);
         mochi("12_yaki", 8, Move.YAKI, 0.5, 14.5);
-        scene("93_poing_face", 4, CameraType.THIRD_PERSON_FRONT, p -> {
+        scene("93_poing_cote", 4, CameraType.FIRST_PERSON, p -> {
             Powers.setFruit(p, Fruit.MOCHI);
             p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 0);
             Moves.use(p, Move.YAKI);

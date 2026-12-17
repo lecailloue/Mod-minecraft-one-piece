@@ -60,17 +60,27 @@ final class MochiModels {
     }
 
     /**
-     * Un fil collant entre deux points : epais aux attaches, etire au milieu, qui pend et se balance lentement.
+     * Une coulee collante entre deux points : deux fils de pate, epais aux attaches, etires au milieu,
+     * qui pendent et se balancent lentement.
      */
     static void strand(PoseStack pose, MultiBufferSource buffers, int light, int colour, Vector3f from, Vector3f to,
                        float radius, float sag, float age, int seed) {
         float drop = sag * (1 + 0.18F * Mth.sin(age * 0.2F + seed * 1.7F));
+        thread(pose, buffers, light, colour, from, to, radius * 1.7F, drop);
+        // un second fil plus fin, plus lache, colle aux memes endroits
+        Vector3f along = new Vector3f(to).sub(from).mul(0.09F);
+        thread(pose, buffers, light, colour, new Vector3f(from).add(along), new Vector3f(to).sub(along),
+                radius * 0.95F, drop * 1.6F + radius * 1.5F);
+    }
+
+    private static void thread(PoseStack pose, MultiBufferSource buffers, int light, int colour, Vector3f from,
+                               Vector3f to, float radius, float drop) {
         Vector3f bend = new Vector3f(from).add(to).mul(0.5F).sub(0, drop * 2, 0);
         Vector3f[] path = Mesh.curve(from, bend, to, 14);
         float[] radii = new float[path.length];
         for (int i = 0; i < radii.length; i++) {
             float side = 2F * i / (radii.length - 1) - 1;
-            radii[i] = radius * (0.28F + 1.25F * side * side * side * side);
+            radii[i] = radius * (0.48F + 1.1F * side * side * side * side);
         }
         paint(Mesh.tube(path, radii, 8, false), pose, buffers, light, colour);
     }
