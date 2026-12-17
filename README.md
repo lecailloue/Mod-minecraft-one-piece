@@ -200,6 +200,25 @@ blocs incassables, l'obsidienne, les zones protégées et le sol sous vos pieds 
 
 L'écran qui tremble suit le réglage « Effets de distorsion » (Options, Accessibilité).
 
+## Ito Ito no Mi (le fruit de Doflamingo)
+
+`/fruit donner ito`, ou à l'établi : pomme dorée au centre, 4 teintures roses dans les coins, 4 ficelles sur les côtés.
+
+| Technique | Effet |
+|---|---|
+| Tama Ito | Cinq balles de fil tirées du bout des doigts |
+| Goshiki Ito | Cinq fils qui balayent devant vous et tranchent |
+| Overheat | Une lance de fils brûlants qui explose au contact |
+| Parasite | La cible visée devient une marionnette et frappe ses voisins (un joueur est entravé) |
+| Torikago (la cage) | Un dôme de 20 blocs dont personne ne sort, qui se resserre pendant 25 secondes. Relancez la technique pour l'enlever |
+| Recoudre | Vous vous recousez : la vie revient et les effets nocifs disparaissent |
+| Fil volant | **Maintenez la touche G** (ou la technique) : un fil s'accroche là où vous regardez (ou aux nuages) et vous vous balancez. Relâchez pour être projeté |
+
+**Passif :** aucun dégât de chute.
+
+Pour bien se balancer : visez haut devant vous, maintenez G, avancez, puis relâchez en haut du mouvement et
+recommencez.
+
 ## Granit marin
 
 **Recette** : 4 éclats de prismarine dans les coins, 4 lingots de fer sur les côtés, de la pierre au centre.
