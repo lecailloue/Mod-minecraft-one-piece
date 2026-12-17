@@ -3,6 +3,7 @@ package net.lecailloue.onepiece.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.lecailloue.onepiece.OpeEntity;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -18,14 +19,30 @@ public class OpeRenderer extends EntityRenderer<OpeEntity> {
     private static final Mesh HOOP = Mesh.torus(1, 0.0035F, 96, 4);
     private static final Mesh RING = Mesh.torus(1, 0.06F, 32, 6);
     private static final Mesh CUBE_EDGE = Mesh.cone(v(-1, -1, -1), v(1, -1, -1), 0.06F, 0.06F, 4, true);
-    private static final Mesh LOBE = Mesh.ball(0.55F, 0.55F, 0.45F, 8, 0, 0, false);
-    private static final Mesh TIP = Mesh.cone(v(0, -0.05F, 0), v(0, -0.95F, 0), 0.82F, 0.03F, 12, false);
-    private static final Mesh VESSEL = Mesh.tube(Mesh.curve(v(0.1F, 0.35F, 0), v(0.05F, 1.05F, 0), v(0.55F, 0.95F, 0), 8),
+    /** Un vrai coeur bombe, de face vers z. */
+    private static final Mesh HEART = heartShape();
+    private static final Mesh VESSEL = Mesh.tube(Mesh.curve(v(0.12F, 0.32F, 0), v(0.08F, 0.95F, 0), v(0.5F, 0.9F, 0), 8),
             Mesh.taper(9, 0.17F, 0.13F), 8, false);
     private static final Mesh KNIFE = Mesh.blade(new org.joml.Vector3f[]{v(0, 0, 0), v(0, 0, 0.4F), v(0, 0, 1.9F), v(0, 0, 2.5F)},
             new float[]{0.08F, 0.14F, 0.1F, 0}, v(0, 1, 0), 0.06F);
 
     public OpeRenderer(EntityRendererProvider.Context context) { super(context); }
+
+    private static Mesh heartShape() {
+        float[] depth = {-1, -0.85F, -0.55F, 0, 0.55F, 0.85F, 1};
+        int points = 28;
+        org.joml.Vector3f[][] rings = new org.joml.Vector3f[depth.length][points];
+        for (int i = 0; i < depth.length; i++) {
+            float wide = Math.max(0.05F, Mth.sqrt(Math.max(0, 1 - depth[i] * depth[i])));
+            for (int j = 0; j < points; j++) {
+                float t = j * Mth.TWO_PI / points, sin = Mth.sin(t);
+                float x = 16 * sin * sin * sin / 15;
+                float y = (13 * Mth.cos(t) - 5 * Mth.cos(2 * t) - 2 * Mth.cos(3 * t) - Mth.cos(4 * t)) / 15;
+                rings[i][j] = v(x * wide, y * wide, depth[i] * 0.45F);
+            }
+        }
+        return Mesh.loft(rings, false, 4, 1);
+    }
 
     @Override
     public void render(OpeEntity ope, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
@@ -107,18 +124,16 @@ public class OpeRenderer extends EntityRenderer<OpeEntity> {
         float beat = 1 + 0.18F * Math.max(0, Mth.sin(age * 0.45F));
         // serre juste avant la fin
         float squeeze = 1 - 0.45F * Mth.clamp((age - OpeEntity.HEART_TIME + 14) / 6, 0, 1);
-        pose.mulPose(Axis.YP.rotationDegrees(age * 3));
         pose.pushPose();
-        pose.scale(0.17F * beat * squeeze, 0.17F * beat * squeeze, 0.17F * beat * squeeze);
-        for (int side = -1; side <= 1; side += 2) {
-            pose.pushPose();
-            pose.translate(side * 0.38F, 0.18F, 0);
-            Shapes.shine(LOBE, pose, buffers, 0xFFD8182C);
-            pose.popPose();
-        }
-        Shapes.shine(TIP, pose, buffers, 0xFFB80C24);
+        // le coeur reste face au joueur, pour garder sa forme
+        pose.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
+        float size = 0.19F * beat * squeeze;
+        pose.scale(size, size, size);
+        Shapes.shine(HEART, pose, buffers, 0xFFD8182C);
         Shapes.shine(VESSEL, pose, buffers, 0xFF8A0820);
         pose.popPose();
+        // seul le cube tourne
+        pose.mulPose(Axis.YP.rotationDegrees(age * 3));
         pose.scale(0.28F, 0.28F, 0.28F);
         // les douze aretes du cube
         for (int axis = 0; axis < 3; axis++) {
