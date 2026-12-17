@@ -19,10 +19,10 @@ import org.joml.Vector3f;
 
 import static net.lecailloue.onepiece.client.Mesh.v;
 
-/** Les fils de Doflamingo : de fins rubans blancs a l'ombre rosee, toujours tournes vers la camera. */
+/** Les fils de Doflamingo : de fins rubans roses et blancs, toujours tournes vers la camera. */
 public class ItoRenderer extends EntityRenderer<ItoEntity> {
-    private static final int SILK = 0xFFFFFFFF, SHADE = 0xFFB98FB4, THREAD = 0xFFFF9CCB;
-    private static final int[] FIVE = {0xFFFF5FAF, 0xFFFFC93C, 0xFF38D6F5, 0xFF7CE04A, 0xFFB470FF};
+    /** Tous les fils sont roses et blancs : coeur blanc borde de rose, ou coeur rose borde de rose fonce. */
+    private static final int SILK = 0xFFFFFFFF, SHADE = 0xFFFF6FB5, PINK = 0xFFFF6FB5, DEEP = 0xFFC92F7C;
     private static final Mesh BEAD = Mesh.ball(0.09F, 0.09F, 0.09F, 6, 0, 0, false);
     private static final Mesh NEEDLE = Mesh.cone(v(0, 0, -0.28F), v(0, 0, 0.28F), 0.028F, 0.003F, 8, false);
     private static final Mesh EYE = Mesh.torus(0.045F, 0.016F, 10, 6);
@@ -66,6 +66,12 @@ public class ItoRenderer extends EntityRenderer<ItoEntity> {
 
     private static void silk(MultiBufferSource buffers, PoseStack pose, Vector3f[] path, float width, Vector3f eye) {
         silk(buffers, pose, path, width, SILK, SHADE, eye);
+    }
+
+    /** Un fil sur deux blanc, l'autre rose. */
+    private static void silk(MultiBufferSource buffers, PoseStack pose, Vector3f[] path, float width, Vector3f eye, int index) {
+        boolean white = index % 2 == 0;
+        silk(buffers, pose, path, width, white ? SILK : PINK, white ? SHADE : DEEP, eye);
     }
 
     private static Vector3f[] line(Vector3f a, Vector3f b, int steps) {
@@ -123,7 +129,7 @@ public class ItoRenderer extends EntityRenderer<ItoEntity> {
                 if (shot >= 1) {
                     for (int i = 0; i < 7; i++) {
                         Vector3f ray = v(chance(i) - 0.5F, chance(i + 9) - 0.5F, chance(i + 17) - 0.5F).normalize(0.9F);
-                        silk(buffers, pose, line(anchor, ray.add(anchor), 2), 0.03F, eye);
+                        silk(buffers, pose, line(anchor, ray.add(anchor), 2), 0.03F, eye, i);
                     }
                 }
             }
@@ -149,11 +155,11 @@ public class ItoRenderer extends EntityRenderer<ItoEntity> {
                 path[i] = new Vector3f(forward).mul(Mth.cos(angle) * r).add(new Vector3f(side).mul(Mth.sin(angle) * r))
                         .add(new Vector3f(up).mul((k - 2) * 0.55F * s));
             }
-            silk(buffers, pose, path, 0.07F, SILK, FIVE[k], eye);
+            silk(buffers, pose, path, 0.07F, eye, k);
         }
     }
 
-    /** La lance : trois gros fils tresses qui chauffent jusqu'a l'orange. */
+    /** La lance : trois gros fils tresses, blanc, rose pale et rose vif. */
     private void whip(ItoEntity string, PoseStack pose, MultiBufferSource buffers, Vector3f forward, float age, Vector3f eye,
                       float partialTick) {
         boolean burst = string.aux() == 1;
@@ -175,19 +181,19 @@ public class ItoRenderer extends EntityRenderer<ItoEntity> {
                     radius[i] = 0.1F * (1 - 0.85F * (float) Math.pow(i / (float) steps, 6));
                 }
                 Shapes.tinted(Mesh.tube(path, radius, 8, false), pose, buffers, Shapes.PLAIN, LightTexture.FULL_BRIGHT,
-                        k == 0 ? 0xFFFFF1E0 : k == 1 ? 0xFFFFB050 : 0xFFFF5A2A);
+                        k == 0 ? SILK : k == 1 ? 0xFFFFB3D9 : PINK);
             }
             pose.pushPose();
             pose.translate(forward.x * length, forward.y * length, forward.z * length);
-            GuraRenderer.glowBall(buffers, pose, 0.45F, 0xFFFFD080, 0x88FF6A20);
+            GuraRenderer.glowBall(buffers, pose, 0.45F, 0xFFFFE6F2, 0x88FF4FA0);
             pose.popPose();
         } else {
             pose.translate(forward.x * length, forward.y * length, forward.z * length);
-            // l'eclatement : des fils brulants dans toutes les directions
+            // l'eclatement : des fils roses et blancs dans toutes les directions
             for (int i = 0; i < 26; i++) {
                 Vector3f ray = v(chance(i) - 0.5F, chance(i + 31) - 0.5F, chance(i + 57) - 0.5F).normalize(2 + 2.5F * chance(i + 3));
-                silk(buffers, pose, line(new Vector3f(ray).mul(0.25F), ray, 3), 0.06F, 0xFFFFF1C8, 0xFFFF6A20,
-                        new Vector3f(eye).sub(new Vector3f(forward).mul(length)));
+                silk(buffers, pose, line(new Vector3f(ray).mul(0.25F), ray, 3), 0.06F,
+                        new Vector3f(eye).sub(new Vector3f(forward).mul(length)), i);
             }
         }
     }
@@ -207,8 +213,8 @@ public class ItoRenderer extends EntityRenderer<ItoEntity> {
             Vector3f from = new Vector3f(start).add((i - 2) * 0.05F, (i % 2) * 0.05F, 0);
             Vector3f end = to(ends[i], here);
             Vector3f bend = new Vector3f(from).add(end).mul(0.5F).add(0, 0.25F + 0.1F * Mth.sin(age * 0.5F + i * 2), 0);
-            silk(buffers, pose, Mesh.curve(from, bend, end, 14), 0.022F, eye);
-            silk(buffers, pose, line(to(ends[i], here), to(ends[i].add((i - 2) * 0.35, 3.5, 0), here), 6), 0.018F, eye);
+            silk(buffers, pose, Mesh.curve(from, bend, end, 14), 0.022F, eye, i);
+            silk(buffers, pose, line(to(ends[i], here), to(ends[i].add((i - 2) * 0.35, 3.5, 0), here), 6), 0.018F, eye, i);
         }
     }
 
@@ -222,7 +228,7 @@ public class ItoRenderer extends EntityRenderer<ItoEntity> {
             float r = 0.55F + 0.1F * Mth.sin(t * 0.9F);
             path[i] = v(Mth.cos(a) * r, 1.05F + 0.5F * Mth.sin(t * 0.17F) + 0.12F * Mth.sin(t * 1.3F), Mth.sin(a) * r);
         }
-        silk(buffers, pose, path, 0.028F, SILK, THREAD, eye);
+        silk(buffers, pose, path, 0.028F, SILK, PINK, eye);
         Vector3f tip = path[tail - 1];
         Vector3f aim = new Vector3f(tip).sub(path[tail - 2]).normalize();
         pose.pushPose();
@@ -244,7 +250,7 @@ public class ItoRenderer extends EntityRenderer<ItoEntity> {
                 for (int d = -1; d <= 1; d += 2) {
                     Vector3f a = new Vector3f(middle).add(new Vector3f(side).mul(-0.07F)).add(0, -0.06F * d, 0);
                     Vector3f b = new Vector3f(middle).add(new Vector3f(side).mul(0.07F)).add(0, 0.06F * d, 0);
-                    silk(buffers, pose, line(a, b, 1), 0.022F, THREAD, 0xFF6A1844, eye);
+                    silk(buffers, pose, line(a, b, 1), 0.022F, PINK, DEEP, eye);
                 }
                 if (previous != null) silk(buffers, pose, line(previous, middle, 1), 0.012F, eye);
                 previous = middle;
@@ -267,9 +273,10 @@ public class ItoRenderer extends EntityRenderer<ItoEntity> {
                 path[i] = v(Mth.cos(theta) * Mth.cos(phi) * radius * shiver, Mth.sin(phi) * radius,
                         Mth.sin(theta) * Mth.cos(phi) * radius * shiver);
             }
-            silk(buffers, pose, path, m % 3 == 0 ? 0.18F : 0.11F, eye);
+            silk(buffers, pose, path, m % 3 == 0 ? 0.18F : 0.11F, eye, m);
         }
         if (grow < 1) return;
+        int level = 0;
         for (float phi : new float[]{0.32F, 0.75F, 1.12F}) {
             Vector3f[] ring = new Vector3f[meridians + 1];
             for (int m = 0; m <= meridians; m++) {
@@ -278,7 +285,7 @@ public class ItoRenderer extends EntityRenderer<ItoEntity> {
                 ring[m] = v(Mth.cos(theta) * Mth.cos(phi - sag) * radius, Mth.sin(phi - sag) * radius,
                         Mth.sin(theta) * Mth.cos(phi - sag) * radius);
             }
-            silk(buffers, pose, ring, 0.06F, eye);
+            silk(buffers, pose, ring, 0.06F, eye, ++level);
         }
     }
 

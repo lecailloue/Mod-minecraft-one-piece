@@ -1,6 +1,7 @@
 package net.lecailloue.onepiece;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -246,7 +247,8 @@ public class ItoEntity extends PowerEntity {
         }
         if (level() instanceof ServerLevel server) {
             server.sendParticles(ParticleTypes.EXPLOSION, centre.x, centre.y, centre.z, 4, 1, 0.6, 1, 0);
-            server.sendParticles(ParticleTypes.FLAME, centre.x, centre.y, centre.z, 50, 0.6, 0.6, 0.6, 0.15);
+            server.sendParticles(new DustParticleOptions(new Vector3f(1F, 0.44F, 0.71F), 1.8F), centre.x, centre.y, centre.z, 45, 1, 0.8, 1, 0);
+            server.sendParticles(new DustParticleOptions(new Vector3f(1F, 1F, 1F), 1.4F), centre.x, centre.y, centre.z, 25, 1, 0.8, 1, 0);
         }
         sound(SoundEvents.GENERIC_EXPLODE.value(), 2F, 1.1F);
     }

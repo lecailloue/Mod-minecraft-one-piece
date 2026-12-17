@@ -459,7 +459,7 @@ LANG = {
     "onepiecemod.fruit.eaten.ito": ("Vous avez mangé le Ito Ito no Mi ! Vous ne savez plus nager.", "You ate the Ito Ito no Mi! You can no longer swim."),
     "onepiecemod.menu.title.ito": ("Techniques du Ito Ito no Mi", "Ito Ito no Mi techniques"),
     "onepiecemod.move.tamaito": ("Tama Ito (balles de fil)", "Tama Ito (string bullets)"),
-    "onepiecemod.move.goshiki": ("Goshiki Ito (cinq fils tranchants)", "Goshiki Ito (five-colour strings)"),
+    "onepiecemod.move.goshiki": ("Goshiki Ito (cinq fils tranchants)", "Goshiki Ito (five cutting strings)"),
     "onepiecemod.move.overheat": ("Overheat (lance brûlante)", "Overheat (burning spear)"),
     "onepiecemod.move.parasite": ("Parasite (marionnette)", "Parasite (puppet)"),
     "onepiecemod.move.birdcage": ("Torikago (cage géante)", "Torikago (birdcage)"),
