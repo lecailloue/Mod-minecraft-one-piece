@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/champignons_mousse"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/champignons_mousse"
+   },
+   {
+    "model": "onepiecemod:block/champignons_mousse",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/champignons_mousse",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/champignons_mousse",
+    "y": 270
+   }
+  ]
  }
 }

@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/cristal_poudreuse"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/cristal_poudreuse"
+   },
+   {
+    "model": "onepiecemod:block/cristal_poudreuse",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/cristal_poudreuse",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/cristal_poudreuse",
+    "y": 270
+   }
+  ]
  }
 }

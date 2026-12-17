@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/cerisiers_herbe_tendre"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/cerisiers_herbe_tendre"
+   },
+   {
+    "model": "onepiecemod:block/cerisiers_herbe_tendre",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/cerisiers_herbe_tendre",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/cerisiers_herbe_tendre",
+    "y": 270
+   }
+  ]
  }
 }

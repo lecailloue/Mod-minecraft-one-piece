@@ -17,12 +17,14 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.BambooStalkBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BambooLeaves;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -144,7 +146,8 @@ public final class Decor extends Feature<Decor.Config> {
         if (palette == null) return false;
         int x0 = context.origin().getX() & ~15, z0 = context.origin().getZ() & ~15;
         ResourceKey<Biome> biome = ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, key));
-        new Chunk(context.level(), context.random(), palette, biome, x0, z0).run();
+        Islands.Island island = Islands.ALL.stream().filter(i -> i.key().equals(key)).findFirst().orElseThrow();
+        new Chunk(context.level(), context.random(), palette, island, biome, x0, z0).run();
         return true;
     }
 
@@ -154,13 +157,16 @@ public final class Decor extends Feature<Decor.Config> {
         private final WorldGenLevel level;
         private final RandomSource random;
         private final Palette palette;
+        private final Islands.Island island;
         private final ResourceKey<Biome> biome;
         private final int x0, z0;
         private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         /** x, z, rayon du houppier des arbres poses par ce chunk */
         private final List<int[]> trees = new ArrayList<>();
 
-        Chunk(WorldGenLevel level, RandomSource random, Palette palette, ResourceKey<Biome> biome, int x0, int z0) {
+        Chunk(WorldGenLevel level, RandomSource random, Palette palette, Islands.Island island, ResourceKey<Biome> biome,
+              int x0, int z0) {
+            this.island = island;
             this.level = level;
             this.random = random;
             this.palette = palette;
@@ -202,7 +208,7 @@ public final class Decor extends Feature<Decor.Config> {
             int y = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1;
             for (int i = 0; i < 48; i++) {
                 BlockState state = get(x, y, z);
-                if (!(state.isAir() || state.getBlock() instanceof LeavesBlock || palette.foliage()
+                if (!(state.isAir() || state.is(Blocks.BAMBOO) || state.getBlock() instanceof LeavesBlock || palette.foliage()
                         .contains(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath()))) break;
                 y--;
             }
@@ -214,6 +220,10 @@ public final class Decor extends Feature<Decor.Config> {
         }
 
         private boolean soil(BlockState state) { return state.is(BlockTags.DIRT) || state.is(BlockTags.SAND); }
+
+        private static boolean beach(BlockState state) {
+            return state.is(Blocks.SAND) || state.is(Blocks.BLACK_CONCRETE_POWDER);
+        }
 
         private boolean dry(int x, int y, int z) { return get(x, y + 1, z).getFluidState().isEmpty(); }
 
@@ -249,11 +259,9 @@ public final class Decor extends Feature<Decor.Config> {
                     int x = x0 + dx, z = z0 + dz;
                     if (!mine(x, z)) continue;
                     int y = groundY(x, z);
-                    for (int water = y + 1; water < Terrain.SEA; water++) {
-                        if (get(x, water, z).isAir()) set(x, water, z, Blocks.WATER.defaultBlockState());
-                    }
                     BlockState top = get(x, y, z);
-                    boolean isle = soil(top) || top.is(block(palette.soil()));
+                    // ni la plage ni le fond de la mer
+                    boolean isle = (top.is(BlockTags.DIRT) || top.is(block(palette.soil()))) && y >= Terrain.SEA;
                     int slope = slope(x, z, y);
                     if (!palette.rocks().isEmpty() && slope >= palette.cliff() && y > Terrain.SEA - 3) {
                         for (int d = 0; d <= Math.min(slope, 14); d++) {
@@ -267,13 +275,14 @@ public final class Decor extends Feature<Decor.Config> {
                     }
                     if (!isle) continue;
                     // des taches de sols differents
-                    double n = noise(x / 14.0, z / 14.0, 7) + 0.45 * noise(x / 5.0, z / 5.0, 8);
+                    // le bord des taches est mouchete plutot que net
+                    double n = noise(x / 14.0, z / 14.0, 7) + 0.45 * noise(x / 5.0, z / 5.0, 8) + 0.34 * (rnd(x, z, 10) - 0.5);
                     List<String> soils = palette.soils();
                     if (soils.size() > 0 && n > 0.22) set(x, y, z, state(soils.get(0)));
                     else if (soils.size() > 1 && n < -0.34) set(x, y, z, state(soils.get(1)));
                     else if (soils.size() > 2 && noise(x / 9.0, z / 9.0, 9) > 0.55) set(x, y, z, state(soils.get(2)));
                     // des demi-blocs au pied des marches pour adoucir le relief
-                    if (!palette.slabs().isEmpty() && slope <= 0 && rnd(x, z, 43) < 0.16 && dry(x, y, z)
+                    if (!palette.slabs().isEmpty() && slope <= 0 && rnd(x, z, 43) < 0.07 && dry(x, y, z)
                             && (groundY(x + 1, z) > y || groundY(x - 1, z) > y || groundY(x, z + 1) > y || groundY(x, z - 1) > y)
                             && get(x, y + 1, z).isAir()) {
                         set(x, y + 1, z, state(palette.slabs().get((int) (rnd(x, z, 44) * palette.slabs().size()))));
@@ -300,12 +309,13 @@ public final class Decor extends Feature<Decor.Config> {
                 if (!mine(x, z) || !far(x, z, tree.spacing())) continue;
                 int y = groundY(x, z);
                 BlockState ground = get(x, y, z);
+                if (beach(ground)) continue;
                 boolean rocky = tree.shape().equals("aiguille") || tree.shape().equals("glace");
                 if (!(soil(ground) || rocky && ground.isSolid()) || !dry(x, y, z) || !soft(get(x, y + 1, z))) continue;
                 if (slope(x, z, y) > 3) continue;
                 int height = tree.min() + random.nextInt(tree.max() - tree.min() + 1);
                 int radius = new Brush(tree, x, y + 1, z).draw(height);
-                trees.add(new int[] {x, z, radius});
+                if (radius > 0) trees.add(new int[] {x, z, radius});
             }
         }
 
@@ -665,18 +675,22 @@ public final class Decor extends Feature<Decor.Config> {
                 put((int) Math.round(cx), y + h, (int) Math.round(cz), leaf(1));
             }
 
+            /** Une touffe de vrais bambous, fins et serres. */
             private int bamboo(int h) {
-                for (int i = -1; i < h; i++) log(x, y + i, z);
-                for (int i = 3; i < h; i += 3 + random.nextInt(2)) {
-                    Direction side = Direction.Plane.HORIZONTAL.getRandomDirection(random);
-                    int bx = x + side.getStepX(), bz = z + side.getStepZ();
-                    put(bx, y + i, bz, main);
-                    put(bx + side.getStepX(), y + i - 1, bz + side.getStepZ(), main);
-                    if (random.nextBoolean()) put(bx, y + i + 1, bz, leaf(1));
+                int stalks = 3 + random.nextInt(4);
+                for (int i = 0; i < stalks; i++) {
+                    int bx = i == 0 ? x : x + random.nextInt(5) - 2, bz = i == 0 ? z : z + random.nextInt(5) - 2;
+                    if (!mine(bx, bz)) continue;
+                    int by = groundY(bx, bz) + 1;
+                    if (!get(bx, by - 1, bz).is(BlockTags.BAMBOO_PLANTABLE_ON) || !dry(bx, by - 1, bz)) continue;
+                    int tall = Math.max(5, h - random.nextInt(7));
+                    for (int j = 0; j < tall && soft(get(bx, by + j, bz)); j++) {
+                        BambooLeaves leaves = j >= tall - 2 ? BambooLeaves.LARGE : j >= tall - 4 ? BambooLeaves.SMALL : BambooLeaves.NONE;
+                        set(bx, by + j, bz, Blocks.BAMBOO.defaultBlockState().setValue(BambooStalkBlock.AGE, 1)
+                                .setValue(BambooStalkBlock.LEAVES, leaves).setValue(BambooStalkBlock.STAGE, 1));
+                    }
                 }
-                blob(x, y + h, z, 1.7, 1.2, main);
-                put(x, y + h + 2, z, leaf(1));
-                return 2;
+                return 0;
             }
 
             private int needle(int h) {
@@ -703,7 +717,7 @@ public final class Decor extends Feature<Decor.Config> {
             int x = x0 + 3 + random.nextInt(10), z = z0 + 3 + random.nextInt(10);
             if (!mine(x, z) || palette.rocks().isEmpty()) return;
             int y = groundY(x, z);
-            if (!soil(get(x, y, z)) || !dry(x, y, z)) return;
+            if (!soil(get(x, y, z)) || beach(get(x, y, z)) || !dry(x, y, z)) return;
             double r = 1.1 + random.nextDouble() * random.nextDouble() * 2.6;
             int reachR = (int) Math.ceil(r);
             for (int dx = -reachR; dx <= reachR; dx++) {
@@ -745,17 +759,19 @@ public final class Decor extends Feature<Decor.Config> {
         // ---------------------------------------------------- tapis, herbes et fleurs
 
         private void cover() {
+            // des nenuphars sur les rivieres, jamais sur la mer
+            boolean lilies = island.key().matches("foudre|prehistoire|corail|bambous|lucioles");
             for (int dx = 0; dx < 16; dx++) {
                 for (int dz = 0; dz < 16; dz++) {
                     int x = x0 + dx, z = z0 + dz;
                     if (!mine(x, z)) continue;
                     int y = groundY(x, z);
                     if (y < Terrain.SEA - 1 && y > Terrain.SEA - 8 && get(x, Terrain.SEA, z).isAir() && rnd(x, z, 70) < 0.035
-                            && get(x, Terrain.SEA - 1, z).is(Blocks.WATER) && palette.soils().get(0).matches("(foudre|prehistoire|corail|bambous|lucioles)_.*")) {
+                            && get(x, Terrain.SEA - 1, z).is(Blocks.WATER) && lilies && Terrain.distance(island, x, z) < 0.85) {
                         set(x, Terrain.SEA, z, Blocks.LILY_PAD.defaultBlockState());
                         continue;
                     }
-                    if (!soil(get(x, y, z)) || !dry(x, y, z) || !get(x, y + 1, z).isAir()) continue;
+                    if (!soil(get(x, y, z)) || beach(get(x, y, z)) || !dry(x, y, z) || !get(x, y + 1, z).isAir()) continue;
                     boolean under = false;
                     for (int[] t : trees) under |= Math.hypot(t[0] - x, t[1] - z) <= t[2];
                     double meadow = noise(x / 17.0, z / 17.0, 71) + 0.35 * noise(x / 5.0, z / 5.0, 72);

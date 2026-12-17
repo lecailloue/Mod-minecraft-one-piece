@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/cristal_givre"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/cristal_givre"
+   },
+   {
+    "model": "onepiecemod:block/cristal_givre",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/cristal_givre",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/cristal_givre",
+    "y": 270
+   }
+  ]
  }
 }

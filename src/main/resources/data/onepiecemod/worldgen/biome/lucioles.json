@@ -124,13 +124,7 @@
     "misc": []
   },
   "spawn_costs": {},
-  "carvers": {
-    "air": [
-      "minecraft:cave",
-      "minecraft:cave_extra_underground",
-      "minecraft:canyon"
-    ]
-  },
+  "carvers": {},
   "features": [
     [],
     [],
@@ -173,8 +167,7 @@
     ],
     [
       "onepiecemod:decor_lucioles",
-      "onepiecemod:lucioles_flowers",
-      "minecraft:patch_waterlily"
+      "onepiecemod:lucioles_flowers"
     ],
     [
       "minecraft:freeze_top_layer"

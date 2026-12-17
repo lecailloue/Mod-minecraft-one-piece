@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/prehistoire_cailloux"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/prehistoire_cailloux"
+   },
+   {
+    "model": "onepiecemod:block/prehistoire_cailloux",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/prehistoire_cailloux",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/prehistoire_cailloux",
+    "y": 270
+   }
+  ]
  }
 }

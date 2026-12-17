@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/lions_petales"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/lions_petales"
+   },
+   {
+    "model": "onepiecemod:block/lions_petales",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/lions_petales",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/lions_petales",
+    "y": 270
+   }
+  ]
  }
 }

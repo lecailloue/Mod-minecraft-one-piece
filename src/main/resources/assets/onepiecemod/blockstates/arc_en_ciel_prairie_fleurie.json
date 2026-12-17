@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/arc_en_ciel_prairie_fleurie"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/arc_en_ciel_prairie_fleurie"
+   },
+   {
+    "model": "onepiecemod:block/arc_en_ciel_prairie_fleurie",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/arc_en_ciel_prairie_fleurie",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/arc_en_ciel_prairie_fleurie",
+    "y": 270
+   }
+  ]
  }
 }

@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/volcan_cendre_rousse"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/volcan_cendre_rousse"
+   },
+   {
+    "model": "onepiecemod:block/volcan_cendre_rousse",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/volcan_cendre_rousse",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/volcan_cendre_rousse",
+    "y": 270
+   }
+  ]
  }
 }

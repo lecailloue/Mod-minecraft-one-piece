@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/neige_neige_fraiche"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/neige_neige_fraiche"
+   },
+   {
+    "model": "onepiecemod:block/neige_neige_fraiche",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/neige_neige_fraiche",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/neige_neige_fraiche",
+    "y": 270
+   }
+  ]
  }
 }

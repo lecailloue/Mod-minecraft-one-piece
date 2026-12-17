@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/lions_cailloux"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/lions_cailloux"
+   },
+   {
+    "model": "onepiecemod:block/lions_cailloux",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/lions_cailloux",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/lions_cailloux",
+    "y": 270
+   }
+  ]
  }
 }

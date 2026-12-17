@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/lucioles_mousse_azur"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/lucioles_mousse_azur"
+   },
+   {
+    "model": "onepiecemod:block/lucioles_mousse_azur",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/lucioles_mousse_azur",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/lucioles_mousse_azur",
+    "y": 270
+   }
+  ]
  }
 }

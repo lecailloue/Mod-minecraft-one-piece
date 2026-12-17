@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/geants_litiere"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/geants_litiere"
+   },
+   {
+    "model": "onepiecemod:block/geants_litiere",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/geants_litiere",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/geants_litiere",
+    "y": 270
+   }
+  ]
  }
 }

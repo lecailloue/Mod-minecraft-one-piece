@@ -240,9 +240,19 @@ LOOK = {
 for island in ISLANDS:
     if island["key"] in LOOK:
         island.update(LOOK[island["key"]], trees=[])
-    # des berges vertes jusqu'a l'eau
-    if island["key"] in ("foudre", "prehistoire", "corail"):
-        island["beach"] = 63
+
+# l'herbe des cerisiers reste verte : le rose vient des tapis de petales
+for island in ISLANDS:
+    if island["key"] == "cerisiers":
+        island["soil"] = ((110, 154, 64), (124, 168, 72))
+
+# des plages de sable partout (noir au volcan), et le bloc qu'on trouve sous l'herbe
+for island in ISLANDS:
+    island["shore"] = "black" if island["shore"] == "black" else "sand"
+    island["beach"] = 64 if island["key"] in ("foudre", "prehistoire", "corail") else 65
+    if island["key"] == "volcan":
+        island["under"] = "tuff"
+    island["plants"] = [name for name in island["plants"] if name != "patch_waterlily"]
 
 # la route monte vers le nord : etape -> iles cote a cote
 SPACING = 6500
@@ -278,27 +288,19 @@ def noisy(rng, first, second, amount=12, size=16):
 def soil_textures(island, rng):
     key = island["key"]
     first, second = island["soil"]
-    top = noisy(rng, first, second)
+    top = details.ground(rng, [first, second])
     if key == "marineford" or key == "marie_joie":
-        # des dalles avec leurs joints
-        line = mix(first, (110, 112, 124), 0.55)
+        # des dalles avec des joints discrets
+        line = mix(first, (110, 112, 124), 0.22)
         for i in range(16):
             for p in ((i, 0), (i, 8), (0 if i < 8 else 8, i)):
-                top.putpixel(p, grain(rng, line, 6) + (255,))
+                top.putpixel(p, grain(rng, line, 4) + (255,))
     elif key in ("cristal", "foudre", "lucioles", "arc_en_ciel", "laugh_tale"):
-        for _ in range(9):
+        for _ in range(3):
             bright = {"foudre": (255, 240, 120), "lucioles": (150, 255, 230), "laugh_tale": (255, 224, 90)}.get(key, (250, 250, 255))
             top.putpixel((rng.randrange(16), rng.randrange(16)), bright + (255,))
     save(top, f"block/{key}_soil_top")
-    if island["under"] == "sandstone":
-        side = noisy(rng, first, mix(second, (190, 150, 100), 0.4), 8)
-    else:
-        under = {"stone": (126, 126, 126), "calcite": (224, 226, 220)}.get(island["under"], DIRT)
-        side = noisy(rng, under, mix(under, (0, 0, 0), 0.22), 9)
-        for x in range(16):
-            for y in range(rng.randrange(2, 6)):
-                side.putpixel((x, y), grain(rng, first if rng.random() < 0.6 else second, 10) + (255,))
-    save(side, f"block/{key}_soil_side")
+    save(details.fringe(rng, top), f"block/{key}_soil_overlay")
 
 
 def log_textures(island, rng):
@@ -356,17 +358,8 @@ def leaf_textures(island, rng):
 
 
 def rich_textures(island, rng):
-    """Sol et feuillage des iles refaites : des taches douces et des feuilles qui se chevauchent."""
+    """Le feuillage des iles refaites : des feuilles qui se chevauchent."""
     key = island["key"]
-    first, second = island["soil"]
-    top = details.patches(rng, [mix(first, (0, 0, 0), 0.12), first, mix(first, second, 0.5), second])
-    save(top, f"block/{key}_soil_top")
-    under = {"stone": (128, 126, 120), "calcite": (224, 226, 220), "sandstone": (206, 176, 118)}.get(island["under"], DIRT)
-    side = details.patches(rng, [mix(under, (0, 0, 0), 0.2), under, under])
-    for x in range(16):
-        for y in range(rng.randrange(2, 6)):
-            side.putpixel((x, y), grain(rng, first if rng.random() < 0.6 else second, 10) + (255,))
-    save(side, f"block/{key}_soil_side")
     style = {"cerisiers": "petale", "arc_en_ciel": "petale", "neige": "aiguille", "cristal": "aiguille", "desert": "palme",
              "bambous": "palme"}.get(key, "feuille")
     save(details.leaf_texture(rng, island["leaves"], style), f"block/{key}_leaves")
@@ -446,16 +439,14 @@ def block_files(island):
     key = island["key"]
     soil, log, leaves, flower = (f"{key}_{kind}" for kind in ("soil", "log", "leaves", "flower"))
     models, items = ASSETS / "models/block", ASSETS / "models/item"
-    write(models / f"{soil}.json", {"parent": "minecraft:block/cube_bottom_top", "textures": {
-        "top": f"{NS}:block/{soil}_top", "side": f"{NS}:block/{soil}_side",
-        "bottom": {"sandstone": "minecraft:block/sandstone_bottom", "stone": "minecraft:block/stone", "calcite": "minecraft:block/calcite"}.get(island["under"], "minecraft:block/dirt")}})
+    details.soil_model(soil, island["under"])
     write(models / f"{log}.json", {"parent": "minecraft:block/cube_column",
                                    "textures": {"end": f"{NS}:block/{log}_top", "side": f"{NS}:block/{log}"}})
     write(models / f"{leaves}.json", {"parent": "minecraft:block/leaves", "render_type": "minecraft:cutout_mipped",
                                       "textures": {"all": f"{NS}:block/{leaves}"}})
     write(models / f"{flower}.json", {"parent": "minecraft:block/cross", "render_type": "minecraft:cutout",
                                       "textures": {"cross": f"{NS}:block/{flower}"}})
-    for name in (soil, leaves, flower):
+    for name in (leaves, flower):
         write(ASSETS / f"blockstates/{name}.json", {"variants": {"": {"model": f"{NS}:block/{name}"}}})
     write(ASSETS / f"blockstates/{log}.json", {"variants": {
         "axis=y": {"model": f"{NS}:block/{log}"},
@@ -582,7 +573,8 @@ VANILLA_PLANTS = ["bamboo_light", "vines", "patch_large_fern", "patch_tall_grass
                   "flower_flower_forest", "patch_dead_bush_2", "brown_mushroom_normal", "red_mushroom_normal",
                   "patch_sugar_cane", "patch_sugar_cane_desert", "patch_cactus_desert", "patch_waterlily"]
 OWN_PLANTS = ["citrouilles", "melons", "baies", "amethystes", "os", "champignons_geants"]
-CARVERS = {"air": ["minecraft:cave", "minecraft:cave_extra_underground", "minecraft:canyon"]}
+# pas de grottes dans les iles
+CARVERS = {}
 
 MONSTERS = [("spider", 100, 4), ("zombie", 95, 4), ("skeleton", 100, 4), ("creeper", 100, 4), ("enderman", 10, 2), ("witch", 5, 1)]
 
@@ -717,14 +709,19 @@ def surface_rule():
         return {"type": "minecraft:y_above", "anchor": {"absolute": y}, "surface_depth_multiplier": 0, "add_stone_depth": False}
 
     shores = {"sand": "minecraft:sand", "black": "minecraft:black_concrete_powder", "gravel": "minecraft:gravel"}
-    unders = {"dirt": "minecraft:dirt", "sandstone": "minecraft:sandstone", "stone": "minecraft:stone", "calcite": "minecraft:calcite"}
+    unders = {"dirt": "minecraft:dirt", "sandstone": "minecraft:smooth_sandstone", "stone": "minecraft:stone", "calcite": "minecraft:calcite",
+              "tuff": "minecraft:tuff"}
     rules = []
     for island in ISLANDS:
         key = island["key"]
         is_here = {"type": "minecraft:biome", "biome_is": [f"{NS}:{key}"]}
         shore = block(shores[island["shore"]])
+        land = sequence(when(dry, block(f"{NS}:{key}_soil")), block(unders[island["under"]]))
+        # le haut de la plage a un bord irregulier
+        ragged = {"type": "minecraft:noise_threshold", "noise": "minecraft:surface", "min_threshold": 0.0, "max_threshold": 10.0}
         parts = [when(floor, sequence(
-            when(above(island["beach"]), sequence(when(dry, block(f"{NS}:{key}_soil")), block(unders[island["under"]]))),
+            when(above(island["beach"]), land),
+            when(above(island["beach"] - 1), when(ragged, land)),
             shore)),
             when(under, sequence(when(above(island["beach"] - 2), block(unders[island["under"]])), shore))]
         if key == "marie_joie":
@@ -732,7 +729,7 @@ def surface_rule():
             parts.append(when(above(72), when(no(above(135)), block("minecraft:red_terracotta"))))
         rules.append(when(is_here, sequence(*parts)))
     rules.append(when(floor, sequence(
-        when({"type": "minecraft:noise_threshold", "noise": "minecraft:gravel", "min_threshold": 0.15, "max_threshold": 10.0},
+        when({"type": "minecraft:noise_threshold", "noise": "minecraft:gravel", "min_threshold": 0.5, "max_threshold": 10.0},
              block("minecraft:gravel")),
         block("minecraft:sand"))))
     rules.append(when(under, block("minecraft:sand")))
@@ -750,7 +747,7 @@ def dimension():
 
     height = {"type": f"{NS}:islands"}
     write(DATA / NS / "worldgen/noise_settings/grand_line.json", {
-        "sea_level": 63, "disable_mob_generation": False, "aquifers_enabled": True, "ore_veins_enabled": False,
+        "sea_level": 63, "disable_mob_generation": False, "aquifers_enabled": False, "ore_veins_enabled": False,
         "legacy_random_source": False,
         "default_block": {"Name": "minecraft:stone"}, "default_fluid": {"Name": "minecraft:water", "Properties": {"level": "0"}},
         "noise": {"min_y": -64, "height": 384, "size_horizontal": 1, "size_vertical": 2},

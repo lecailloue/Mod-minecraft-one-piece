@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/aube_feuilles"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/aube_feuilles"
+   },
+   {
+    "model": "onepiecemod:block/aube_feuilles",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/aube_feuilles",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/aube_feuilles",
+    "y": 270
+   }
+  ]
  }
 }

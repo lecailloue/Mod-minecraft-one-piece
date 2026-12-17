@@ -29,6 +29,10 @@ public final class WorldTest {
         for (String id : new String[] {"9.1", "9.3", "7.1"}) {
             step.accept("Monde : de l'eau dans la riviere de l'ile " + id, () -> river(Islands.byId(id)));
         }
+        for (String id : new String[] {"0", "1.1", "2.1", "7.1", "9.1"}) {
+            step.accept("Monde : plage propre autour de l'ile " + id, () -> shore(Islands.byId(id)));
+            step.accept("Monde : pas de grottes sous l'ile " + id, () -> solid(Islands.byId(id)));
+        }
         step.accept("Monde : de l'eau entre les iles", () -> {
             LevelChunk chunk = level().getChunk(0, -3250 >> 4);
             return chunk.getBlockState(new BlockPos(0, 62, -3250)).is(Blocks.WATER);
@@ -81,6 +85,7 @@ public final class WorldTest {
                                     forest.merge(name.getPath(), 1, Integer::sum);
                                 }
                             }
+                            if (block == net.minecraft.world.level.block.Blocks.BAMBOO) logs++;
                             if (block == blocks.soil().get()) soils++;
                             else if (block == blocks.log().get()) logs++;
                             else if (block == blocks.leaves().get()) leaves++;
@@ -102,6 +107,43 @@ public final class WorldTest {
         // le sous-bois repris du mod Terre du Milieu doit etre la, pas seulement les fleurs
         boolean decor = island.forest().isEmpty() || forest.keySet().stream().filter(name -> !name.startsWith(island.key() + "_")).count() >= 1;
         return biome.equals(island.key()) && arrival.getY() > Terrain.SEA && soils > 200 && logs + leaves > 0 && flowers > 0 && decor;
+    }
+
+    /** Au large de la plage il n'y a que de l'eau : aucun muret de pierre ne depasse. */
+    private static boolean shore(Island island) {
+        ServerLevel level = level();
+        int blocked = 0, total = 0;
+        for (int step = 0; step < 24; step++) {
+            double a = step * Math.PI / 12;
+            for (int radius = island.radius() / 2; radius < island.radius() * 2; radius += 3) {
+                int x = island.x() + (int) (Math.cos(a) * radius), z = island.z() + (int) (Math.sin(a) * radius);
+                double d = Terrain.distance(island, x, z);
+                if (d < 1.06) continue;
+                if (d > 1.16) break;
+                level.getChunk(x >> 4, z >> 4);
+                total++;
+                BlockPos pos = new BlockPos(x, Terrain.SEA - 1, z);
+                if (level.getBlockState(pos).getFluidState().isEmpty() || !level.getBlockState(pos.above()).isAir()) blocked++;
+            }
+        }
+        OnePieceMod.LOGGER.info("[SELFTEST] plage {} : {} points au large, {} bouches", island.key(), total, blocked);
+        return total > 50 && blocked * 50 < total;
+    }
+
+    /** Sous la surface, de la roche partout : pas de grottes. */
+    private static boolean solid(Island island) {
+        ServerLevel level = level();
+        int holes = 0;
+        for (int step = 0; step < 60; step++) {
+            double a = step * 0.7, radius = island.radius() * (0.1 + 0.7 * step / 60.0);
+            int x = island.x() + (int) (Math.cos(a) * radius), z = island.z() + (int) (Math.sin(a) * radius);
+            level.getChunk(x >> 4, z >> 4);
+            for (int y = 36; y < Terrain.height(x, z) - 6; y++) {
+                if (level.getBlockState(new BlockPos(x, y, z)).isAir()) holes++;
+            }
+        }
+        OnePieceMod.LOGGER.info("[SELFTEST] sous-sol {} : {} blocs vides", island.key(), holes);
+        return holes == 0;
     }
 
     /** Les rivieres ont de l'eau : on le verifie au fond du lit. */

@@ -1,7 +1,27 @@
 {
- "parent": "minecraft:block/carpet",
+ "ambientocclusion": false,
  "render_type": "minecraft:cutout",
  "textures": {
-  "wool": "onepiecemod:block/champignons_spores"
- }
+  "all": "onepiecemod:block/champignons_spores",
+  "particle": "onepiecemod:block/champignons_spores"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0.25,
+    0
+   ],
+   "to": [
+    16,
+    0.25,
+    16
+   ],
+   "faces": {
+    "up": {
+     "texture": "#all"
+    }
+   }
+  }
+ ]
 }

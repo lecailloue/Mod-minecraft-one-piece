@@ -1,7 +1,21 @@
 {
-  "variants": {
-    "": {
-      "model": "onepiecemod:block/bambous_soil"
-    }
-  }
+ "variants": {
+  "": [
+   {
+    "model": "onepiecemod:block/bambous_soil"
+   },
+   {
+    "model": "onepiecemod:block/bambous_soil",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/bambous_soil",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/bambous_soil",
+    "y": 270
+   }
+  ]
+ }
 }

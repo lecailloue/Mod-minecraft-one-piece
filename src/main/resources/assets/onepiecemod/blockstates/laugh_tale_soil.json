@@ -1,7 +1,21 @@
 {
-  "variants": {
-    "": {
-      "model": "onepiecemod:block/laugh_tale_soil"
-    }
-  }
+ "variants": {
+  "": [
+   {
+    "model": "onepiecemod:block/laugh_tale_soil"
+   },
+   {
+    "model": "onepiecemod:block/laugh_tale_soil",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/laugh_tale_soil",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/laugh_tale_soil",
+    "y": 270
+   }
+  ]
+ }
 }

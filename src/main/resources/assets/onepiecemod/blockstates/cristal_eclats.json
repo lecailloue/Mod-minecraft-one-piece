@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/cristal_eclats"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/cristal_eclats"
+   },
+   {
+    "model": "onepiecemod:block/cristal_eclats",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/cristal_eclats",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/cristal_eclats",
+    "y": 270
+   }
+  ]
  }
 }

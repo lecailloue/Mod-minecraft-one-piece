@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/lucioles_mousse_lueur"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/lucioles_mousse_lueur"
+   },
+   {
+    "model": "onepiecemod:block/lucioles_mousse_lueur",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/lucioles_mousse_lueur",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/lucioles_mousse_lueur",
+    "y": 270
+   }
+  ]
  }
 }

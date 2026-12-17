@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/foudre_boue"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/foudre_boue"
+   },
+   {
+    "model": "onepiecemod:block/foudre_boue",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/foudre_boue",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/foudre_boue",
+    "y": 270
+   }
+  ]
  }
 }

@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/cerisiers_tapis_rose"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/cerisiers_tapis_rose"
+   },
+   {
+    "model": "onepiecemod:block/cerisiers_tapis_rose",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/cerisiers_tapis_rose",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/cerisiers_tapis_rose",
+    "y": 270
+   }
+  ]
  }
 }

@@ -1,7 +1,21 @@
 {
-  "variants": {
-    "": {
-      "model": "onepiecemod:block/bonbons_soil"
-    }
-  }
+ "variants": {
+  "": [
+   {
+    "model": "onepiecemod:block/bonbons_soil"
+   },
+   {
+    "model": "onepiecemod:block/bonbons_soil",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/bonbons_soil",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/bonbons_soil",
+    "y": 270
+   }
+  ]
+ }
 }

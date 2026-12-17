@@ -1,7 +1,21 @@
 {
-  "variants": {
-    "": {
-      "model": "onepiecemod:block/champignons_soil"
-    }
-  }
+ "variants": {
+  "": [
+   {
+    "model": "onepiecemod:block/champignons_soil"
+   },
+   {
+    "model": "onepiecemod:block/champignons_soil",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/champignons_soil",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/champignons_soil",
+    "y": 270
+   }
+  ]
+ }
 }

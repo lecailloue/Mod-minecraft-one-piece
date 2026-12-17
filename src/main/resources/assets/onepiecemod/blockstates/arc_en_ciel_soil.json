@@ -1,7 +1,21 @@
 {
-  "variants": {
-    "": {
-      "model": "onepiecemod:block/arc_en_ciel_soil"
-    }
-  }
+ "variants": {
+  "": [
+   {
+    "model": "onepiecemod:block/arc_en_ciel_soil"
+   },
+   {
+    "model": "onepiecemod:block/arc_en_ciel_soil",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/arc_en_ciel_soil",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/arc_en_ciel_soil",
+    "y": 270
+   }
+  ]
+ }
 }

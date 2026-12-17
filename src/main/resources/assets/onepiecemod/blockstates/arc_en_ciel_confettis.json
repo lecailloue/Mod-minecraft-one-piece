@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/arc_en_ciel_confettis"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/arc_en_ciel_confettis"
+   },
+   {
+    "model": "onepiecemod:block/arc_en_ciel_confettis",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/arc_en_ciel_confettis",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/arc_en_ciel_confettis",
+    "y": 270
+   }
+  ]
  }
 }

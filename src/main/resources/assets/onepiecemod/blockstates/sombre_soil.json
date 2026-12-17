@@ -1,7 +1,21 @@
 {
-  "variants": {
-    "": {
-      "model": "onepiecemod:block/sombre_soil"
-    }
-  }
+ "variants": {
+  "": [
+   {
+    "model": "onepiecemod:block/sombre_soil"
+   },
+   {
+    "model": "onepiecemod:block/sombre_soil",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/sombre_soil",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/sombre_soil",
+    "y": 270
+   }
+  ]
+ }
 }

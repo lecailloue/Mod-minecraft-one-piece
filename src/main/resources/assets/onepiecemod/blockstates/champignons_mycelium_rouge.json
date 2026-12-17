@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/champignons_mycelium_rouge"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/champignons_mycelium_rouge"
+   },
+   {
+    "model": "onepiecemod:block/champignons_mycelium_rouge",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/champignons_mycelium_rouge",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/champignons_mycelium_rouge",
+    "y": 270
+   }
+  ]
  }
 }

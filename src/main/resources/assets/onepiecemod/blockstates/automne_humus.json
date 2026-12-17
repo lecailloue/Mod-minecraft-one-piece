@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/automne_humus"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/automne_humus"
+   },
+   {
+    "model": "onepiecemod:block/automne_humus",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/automne_humus",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/automne_humus",
+    "y": 270
+   }
+  ]
  }
 }

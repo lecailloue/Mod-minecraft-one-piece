@@ -80,17 +80,20 @@ public final class Terrain {
         Island island = near(x, z);
         if (island == null) return seabed(x, z);
         double d = distance(island, x, z);
-        if (d >= 1) return mix(62.2, seabed(x, z), smooth((d - 1) / 0.45));
+        // la mer descend en pente reguliere juste apres la plage
+        if (d >= 1) return mix(63.4, seabed(x, z), Math.pow(clamp((d - 1) / 0.36), 1.15));
 
         int seed = island.index() * 101 + 50;
         double r = island.radius(), dx = x - island.x(), dz = z - island.z();
         double t = 1 - d;
         // la plage monte en pente douce, puis le relief commence
-        double base = 62.4 + 5.6 * smooth(t / 0.14);
+        double base = 63.4 + 4.6 * smooth(t / 0.12);
+        // l'interieur ne redescend jamais sous la mer, sauf la ou l'on veut de l'eau
+        double floor = Math.min(base, 65);
         double in = smooth(t / 0.3);
         double h = switch (island.relief()) {
-            case "plaine" -> base + in * (3 + 6 * fbm(x, z, 110, seed));
-            case "collines" -> base + in * (11 + 17 * fbm(x, z, 115, seed) + 4 * fbm(x, z, 34, seed + 1));
+            case "plaine" -> Math.max(floor, base + in * (3 + 6 * fbm(x, z, 110, seed)));
+            case "collines" -> Math.max(floor, base + in * (11 + 17 * fbm(x, z, 115, seed) + 4 * fbm(x, z, 34, seed + 1)));
             case "montagne" -> {
                 double peak = Math.pow(smooth((0.85 - d) / 0.85), 1.4);
                 double ridge = 1 - Math.abs(noise(x / 72, z / 72, seed + 2));
@@ -103,7 +106,7 @@ public final class Terrain {
             }
             case "dunes" -> {
                 double dune = 1 - Math.abs(noise((x + z * 0.45) / 52, (z - x * 0.45) / 110, seed));
-                double v = base + in * (2 + 11 * dune * dune + 4 * fbm(x, z, 200, seed + 1));
+                double v = Math.max(floor, base + in * (2 + 11 * dune * dune + 4 * fbm(x, z, 200, seed + 1)));
                 // l'oasis au milieu
                 yield mix(v, 59, smooth((0.14 - d) / 0.07));
             }
@@ -113,16 +116,16 @@ public final class Terrain {
                 yield mix(v, 60, in * smooth(pond / 0.18));
             }
             case "canyons" -> {
-                double v = base + in * (15 + 20 * fbm(x, z, 100, seed) + 5 * fbm(x, z, 30, seed + 1));
+                double v = Math.max(floor, base + in * (15 + 20 * fbm(x, z, 100, seed) + 5 * fbm(x, z, 30, seed + 1)));
                 double gorge = Math.abs(noise(x / 95, z / 95, seed + 2));
                 yield mix(v, 60, in * smooth((0.11 - gorge) / 0.07));
             }
             case "terrasses" -> {
                 double v = in * (16 + 20 * fbm(x, z, 105, seed));
                 double step = 6, low = Math.floor(v / step);
-                yield base + (low + smooth((v / step - low - 0.75) / 0.25)) * step;
+                yield Math.max(floor, base + (low + smooth((v / step - low - 0.75) / 0.25)) * step);
             }
-            case "aiguilles" -> base + in * (7 + 9 * fbm(x, z, 90, seed)) + spikes(x, z, seed) * in;
+            case "aiguilles" -> Math.max(floor, base + in * (7 + 9 * fbm(x, z, 90, seed))) + spikes(x, z, seed) * in;
             case "atoll" -> {
                 double v = base + in * (5 + 6 * fbm(x, z, 60, seed));
                 double lagoon = smooth((0.56 - d) / 0.1);
@@ -154,7 +157,7 @@ public final class Terrain {
             case "laugh_tale" -> {
                 double v = base + in * (12 + 13 * fbm(x, z, 100, seed) + 4 * fbm(x, z, 32, seed + 1));
                 double mount = smooth((0.5 - d) / 0.36);
-                v = Math.min(v + 92 * mount, 146 + 2 * fbm(x, z, 20, seed + 2));
+                v = Math.max(floor, Math.min(v + 92 * mount, 146 + 2 * fbm(x, z, 20, seed + 2)));
                 double bay = Math.hypot(dx - r * 0.78, dz) / (r * 0.42);
                 yield mix(v, 55, smooth((1.08 - bay) / 0.14));
             }
@@ -163,18 +166,18 @@ public final class Terrain {
                 double v = in * (10 + 16 * fbm(x, z, 90, seed));
                 double step = 6, low = Math.floor(v / step);
                 double terraces = base + (low + smooth((v / step - low - 0.9) / 0.1)) * step;
-                yield terraces + massif(x, z, dx, dz + r * 0.25, r * 0.42, 62, seed);
+                yield Math.max(floor, terraces) + massif(x, z, dx, dz + r * 0.25, r * 0.42, 62, seed);
             }
             case "falaises" -> {
                 double v = in * (20 + 30 * fbm(x, z, 80, seed));
                 double step = 7, low = Math.floor(v / step);
-                yield base + (low + smooth((v / step - low - 0.82) / 0.18)) * step + massif(x, z, dx, dz + r * 0.2, r * 0.4, 48, seed);
+                yield Math.max(floor, base + (low + smooth((v / step - low - 0.82) / 0.18)) * step) + massif(x, z, dx, dz + r * 0.2, r * 0.4, 48, seed);
             }
-            case "colline_pic" -> base + in * (10 + 15 * fbm(x, z, 105, seed) + 3 * fbm(x, z, 32, seed + 1))
+            case "colline_pic" -> Math.max(floor, base + in * (10 + 15 * fbm(x, z, 105, seed) + 3 * fbm(x, z, 32, seed + 1)))
                     + massif(x, z, dx, dz + r * 0.12, r * 0.4, 44, seed);
             // des collines traversees par des rivieres qui serpentent
             case "riviere" -> {
-                double v = base + in * (13 + 17 * fbm(x, z, 100, seed) + 4 * fbm(x, z, 30, seed + 1));
+                double v = Math.max(floor, base + in * (13 + 17 * fbm(x, z, 100, seed) + 4 * fbm(x, z, 30, seed + 1)));
                 double river = Math.abs(noise((x + 30 * noise(x / 60, z / 60, seed + 4)) / 150,
                         (z + 30 * noise(x / 60, z / 60, seed + 5)) / 150, seed + 2));
                 // une large vallee, puis le lit de la riviere au fond
@@ -192,7 +195,7 @@ public final class Terrain {
             case "buttes" -> {
                 double v = base + in * (8 + 10 * fbm(x, z, 90, seed));
                 double butte = smooth((fbm(x, z, 62, seed + 3) - 0.16) / 0.12);
-                yield v + in * butte * (17 + 5 * fbm(x, z, 22, seed + 4));
+                yield Math.max(floor, v) + in * butte * (17 + 5 * fbm(x, z, 22, seed + 4));
             }
             default -> base;
         };

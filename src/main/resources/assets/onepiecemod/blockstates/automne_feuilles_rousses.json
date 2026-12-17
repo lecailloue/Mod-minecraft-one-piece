@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/automne_feuilles_rousses"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/automne_feuilles_rousses"
+   },
+   {
+    "model": "onepiecemod:block/automne_feuilles_rousses",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/automne_feuilles_rousses",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/automne_feuilles_rousses",
+    "y": 270
+   }
+  ]
  }
 }

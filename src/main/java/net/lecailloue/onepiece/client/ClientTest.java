@@ -352,12 +352,24 @@ public final class ClientTest {
         }));
     }
 
+    /** La plage sud, vue un peu de haut. */
+    private static void beachView(net.lecailloue.onepiece.world.Islands.Island island) {
+        SCENES.add(new Scene("P_" + String.format("%02d", island.index()) + "_" + island.key() + "_plage", 340,
+                CameraType.FIRST_PERSON, 0, p -> {
+            net.lecailloue.onepiece.world.Travel.go(p, island);
+            p.setGameMode(GameType.SPECTATOR);
+            int reach = 0;
+            while (net.lecailloue.onepiece.world.Terrain.distance(island, island.x(), island.z() + reach) < 1) reach += 2;
+            p.teleportTo(p.serverLevel(), island.x() + 0.5, 82, island.z() + reach - 26 + 0.5, 40, 28);
+        }));
+    }
+
     /** La meme ile, a hauteur d'homme. */
     private static void groundView(net.lecailloue.onepiece.world.Islands.Island island) {
         SCENES.add(new Scene("L_" + String.format("%02d", island.index()) + "_" + island.key() + "_sol", 260, CameraType.FIRST_PERSON, 0, p -> {
             var pos = net.lecailloue.onepiece.world.Travel.go(p, island);
             p.setGameMode(GameType.SPECTATOR);
-            p.teleportTo(p.serverLevel(), pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 135, 2);
+            p.teleportTo(p.serverLevel(), pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 135, 18);
         }));
     }
 
@@ -368,10 +380,10 @@ public final class ClientTest {
             String[] keys = {"desert", "cerisiers", "champignons", "neige", "automne", "volcan", "cristal", "lucioles",
                     "arc_en_ciel", "aube", "foudre", "geants", "prehistoire", "corail", "bambous", "lions"};
             for (String key : keys) highView(net.lecailloue.onepiece.world.Islands.byId(idOf(key)));
-            for (String key : new String[] {"foudre", "prehistoire", "corail"}) {
-                riverView(net.lecailloue.onepiece.world.Islands.byId(idOf(key)));
+            for (String key : new String[] {"desert", "cerisiers", "neige", "foudre", "geants"}) {
+                beachView(net.lecailloue.onepiece.world.Islands.byId(idOf(key)));
             }
-            for (String key : new String[] {"desert", "champignons"}) {
+            for (String key : new String[] {"cerisiers", "aube", "bambous"}) {
                 groundView(net.lecailloue.onepiece.world.Islands.byId(idOf(key)));
             }
             return;

@@ -1,7 +1,21 @@
 {
-  "variants": {
-    "": {
-      "model": "onepiecemod:block/volcan_soil"
-    }
-  }
+ "variants": {
+  "": [
+   {
+    "model": "onepiecemod:block/volcan_soil"
+   },
+   {
+    "model": "onepiecemod:block/volcan_soil",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/volcan_soil",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/volcan_soil",
+    "y": 270
+   }
+  ]
+ }
 }

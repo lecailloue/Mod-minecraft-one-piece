@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/bambous_cailloux"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/bambous_cailloux"
+   },
+   {
+    "model": "onepiecemod:block/bambous_cailloux",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/bambous_cailloux",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/bambous_cailloux",
+    "y": 270
+   }
+  ]
  }
 }

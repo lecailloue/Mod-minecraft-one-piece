@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/foudre_litiere"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/foudre_litiere"
+   },
+   {
+    "model": "onepiecemod:block/foudre_litiere",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/foudre_litiere",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/foudre_litiere",
+    "y": 270
+   }
+  ]
  }
 }

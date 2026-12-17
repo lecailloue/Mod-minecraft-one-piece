@@ -124,13 +124,7 @@
     "misc": []
   },
   "spawn_costs": {},
-  "carvers": {
-    "air": [
-      "minecraft:cave",
-      "minecraft:cave_extra_underground",
-      "minecraft:canyon"
-    ]
-  },
+  "carvers": {},
   "features": [
     [],
     [],
@@ -175,8 +169,7 @@
       "onepiecemod:decor_prehistoire",
       "onepiecemod:prehistoire_flowers",
       "onepiecemod:melons",
-      "onepiecemod:os",
-      "minecraft:patch_waterlily"
+      "onepiecemod:os"
     ],
     [
       "minecraft:freeze_top_layer"

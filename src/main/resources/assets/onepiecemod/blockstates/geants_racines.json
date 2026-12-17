@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/geants_racines"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/geants_racines"
+   },
+   {
+    "model": "onepiecemod:block/geants_racines",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/geants_racines",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/geants_racines",
+    "y": 270
+   }
+  ]
  }
 }

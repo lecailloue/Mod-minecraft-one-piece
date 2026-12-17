@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/champignons_spores"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/champignons_spores"
+   },
+   {
+    "model": "onepiecemod:block/champignons_spores",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/champignons_spores",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/champignons_spores",
+    "y": 270
+   }
+  ]
  }
 }

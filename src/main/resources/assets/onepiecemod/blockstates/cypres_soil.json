@@ -1,7 +1,21 @@
 {
-  "variants": {
-    "": {
-      "model": "onepiecemod:block/cypres_soil"
-    }
-  }
+ "variants": {
+  "": [
+   {
+    "model": "onepiecemod:block/cypres_soil"
+   },
+   {
+    "model": "onepiecemod:block/cypres_soil",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/cypres_soil",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/cypres_soil",
+    "y": 270
+   }
+  ]
+ }
 }

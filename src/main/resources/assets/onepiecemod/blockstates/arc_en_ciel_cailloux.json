@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/arc_en_ciel_cailloux"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/arc_en_ciel_cailloux"
+   },
+   {
+    "model": "onepiecemod:block/arc_en_ciel_cailloux",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/arc_en_ciel_cailloux",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/arc_en_ciel_cailloux",
+    "y": 270
+   }
+  ]
  }
 }

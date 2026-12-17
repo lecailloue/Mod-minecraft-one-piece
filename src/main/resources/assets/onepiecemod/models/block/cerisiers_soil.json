@@ -1,8 +1,81 @@
 {
-  "parent": "minecraft:block/cube_bottom_top",
-  "textures": {
-    "top": "onepiecemod:block/cerisiers_soil_top",
-    "side": "onepiecemod:block/cerisiers_soil_side",
-    "bottom": "minecraft:block/dirt"
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:cutout_mipped",
+ "textures": {
+  "particle": "minecraft:block/dirt",
+  "side": "minecraft:block/dirt",
+  "bottom": "minecraft:block/dirt",
+  "top": "onepiecemod:block/cerisiers_soil_top",
+  "overlay": "onepiecemod:block/cerisiers_soil_overlay"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#side",
+     "cullface": "north"
+    },
+    "south": {
+     "texture": "#side",
+     "cullface": "south"
+    },
+    "west": {
+     "texture": "#side",
+     "cullface": "west"
+    },
+    "east": {
+     "texture": "#side",
+     "cullface": "east"
+    },
+    "up": {
+     "texture": "#top",
+     "cullface": "up"
+    },
+    "down": {
+     "texture": "#bottom",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#overlay",
+     "cullface": "north"
+    },
+    "south": {
+     "texture": "#overlay",
+     "cullface": "south"
+    },
+    "west": {
+     "texture": "#overlay",
+     "cullface": "west"
+    },
+    "east": {
+     "texture": "#overlay",
+     "cullface": "east"
+    }
+   }
   }
+ ]
 }

@@ -1,7 +1,27 @@
 {
- "parent": "minecraft:block/carpet",
+ "ambientocclusion": false,
  "render_type": "minecraft:cutout",
  "textures": {
-  "wool": "onepiecemod:block/bambous_cailloux"
- }
+  "all": "onepiecemod:block/bambous_cailloux",
+  "particle": "onepiecemod:block/bambous_cailloux"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0.25,
+    0
+   ],
+   "to": [
+    16,
+    0.25,
+    16
+   ],
+   "faces": {
+    "up": {
+     "texture": "#all"
+    }
+   }
+  }
+ ]
 }

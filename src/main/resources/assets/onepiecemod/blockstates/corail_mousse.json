@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/corail_mousse"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/corail_mousse"
+   },
+   {
+    "model": "onepiecemod:block/corail_mousse",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/corail_mousse",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/corail_mousse",
+    "y": 270
+   }
+  ]
  }
 }

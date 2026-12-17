@@ -1,7 +1,27 @@
 {
- "parent": "minecraft:block/carpet",
+ "ambientocclusion": false,
  "render_type": "minecraft:cutout",
  "textures": {
-  "wool": "onepiecemod:block/automne_feuilles_dorees"
- }
+  "all": "onepiecemod:block/automne_feuilles_dorees",
+  "particle": "onepiecemod:block/automne_feuilles_dorees"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0.25,
+    0
+   ],
+   "to": [
+    16,
+    0.25,
+    16
+   ],
+   "faces": {
+    "up": {
+     "texture": "#all"
+    }
+   }
+  }
+ ]
 }

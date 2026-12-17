@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/bambous_feuillage_sec"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/bambous_feuillage_sec"
+   },
+   {
+    "model": "onepiecemod:block/bambous_feuillage_sec",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/bambous_feuillage_sec",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/bambous_feuillage_sec",
+    "y": 270
+   }
+  ]
  }
 }

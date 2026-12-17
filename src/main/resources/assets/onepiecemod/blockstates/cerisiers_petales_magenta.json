@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/cerisiers_petales_magenta"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/cerisiers_petales_magenta"
+   },
+   {
+    "model": "onepiecemod:block/cerisiers_petales_magenta",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/cerisiers_petales_magenta",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/cerisiers_petales_magenta",
+    "y": 270
+   }
+  ]
  }
 }

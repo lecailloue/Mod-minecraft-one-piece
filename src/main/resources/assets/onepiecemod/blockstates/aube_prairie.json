@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/aube_prairie"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/aube_prairie"
+   },
+   {
+    "model": "onepiecemod:block/aube_prairie",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/aube_prairie",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/aube_prairie",
+    "y": 270
+   }
+  ]
  }
 }

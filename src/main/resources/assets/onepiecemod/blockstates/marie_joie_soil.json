@@ -1,7 +1,21 @@
 {
-  "variants": {
-    "": {
-      "model": "onepiecemod:block/marie_joie_soil"
-    }
-  }
+ "variants": {
+  "": [
+   {
+    "model": "onepiecemod:block/marie_joie_soil"
+   },
+   {
+    "model": "onepiecemod:block/marie_joie_soil",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/marie_joie_soil",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/marie_joie_soil",
+    "y": 270
+   }
+  ]
+ }
 }

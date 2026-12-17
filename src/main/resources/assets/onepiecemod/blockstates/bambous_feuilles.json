@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/bambous_feuilles"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/bambous_feuilles"
+   },
+   {
+    "model": "onepiecemod:block/bambous_feuilles",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/bambous_feuilles",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/bambous_feuilles",
+    "y": 270
+   }
+  ]
  }
 }

@@ -1,8 +1,81 @@
 {
- "parent": "minecraft:block/cube_bottom_top",
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:cutout_mipped",
  "textures": {
+  "particle": "minecraft:block/dirt",
+  "side": "minecraft:block/dirt",
+  "bottom": "minecraft:block/dirt",
   "top": "onepiecemod:block/aube_sentier_top",
-  "side": "onepiecemod:block/aube_sentier_side",
-  "bottom": "onepiecemod:block/aube_sentier_side"
- }
+  "overlay": "onepiecemod:block/aube_sentier_overlay"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#side",
+     "cullface": "north"
+    },
+    "south": {
+     "texture": "#side",
+     "cullface": "south"
+    },
+    "west": {
+     "texture": "#side",
+     "cullface": "west"
+    },
+    "east": {
+     "texture": "#side",
+     "cullface": "east"
+    },
+    "up": {
+     "texture": "#top",
+     "cullface": "up"
+    },
+    "down": {
+     "texture": "#bottom",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#overlay",
+     "cullface": "north"
+    },
+    "south": {
+     "texture": "#overlay",
+     "cullface": "south"
+    },
+    "west": {
+     "texture": "#overlay",
+     "cullface": "west"
+    },
+    "east": {
+     "texture": "#overlay",
+     "cullface": "east"
+    }
+   }
+  }
+ ]
 }

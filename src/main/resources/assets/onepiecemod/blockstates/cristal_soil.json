@@ -1,7 +1,21 @@
 {
-  "variants": {
-    "": {
-      "model": "onepiecemod:block/cristal_soil"
-    }
-  }
+ "variants": {
+  "": [
+   {
+    "model": "onepiecemod:block/cristal_soil"
+   },
+   {
+    "model": "onepiecemod:block/cristal_soil",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/cristal_soil",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/cristal_soil",
+    "y": 270
+   }
+  ]
+ }
 }

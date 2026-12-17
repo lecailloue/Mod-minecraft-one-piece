@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/volcan_braises"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/volcan_braises"
+   },
+   {
+    "model": "onepiecemod:block/volcan_braises",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/volcan_braises",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/volcan_braises",
+    "y": 270
+   }
+  ]
  }
 }

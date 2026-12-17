@@ -1,7 +1,21 @@
 {
-  "variants": {
-    "": {
-      "model": "onepiecemod:block/desert_soil"
-    }
-  }
+ "variants": {
+  "": [
+   {
+    "model": "onepiecemod:block/desert_soil"
+   },
+   {
+    "model": "onepiecemod:block/desert_soil",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/desert_soil",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/desert_soil",
+    "y": 270
+   }
+  ]
+ }
 }

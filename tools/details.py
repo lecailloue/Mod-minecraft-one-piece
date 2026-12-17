@@ -61,6 +61,62 @@ def patches(rng, colours, scale=4):
     return img
 
 
+def ground(rng, colours):
+    """Le dessus d'un sol : un grain fin et peu contraste, pour qu'on ne voie pas le bord des blocs."""
+    mean = tuple(sum(c[i] for c in colours) // len(colours) for i in range(3))
+    img = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            if rng.random() < 0.72:
+                k = rng.choice((0.93, 0.96, 1.0, 1.0, 1.03, 1.07))
+                colour = tuple(min(255, int(c * k)) for c in mean)
+            else:
+                colour = mix(mean, rng.choice(colours), 0.45)
+            img.putpixel((x, y), grain(rng, colour, 4) + (255,))
+    return img
+
+
+def fringe(rng, top):
+    """L'herbe qui retombe sur le cote : le reste est transparent et laisse voir la terre du dessous."""
+    img = blank()
+    for x in range(16):
+        depth = rng.choice((2, 3, 3, 3, 4, 4, 5))
+        for y in range(depth):
+            colour = top.getpixel((x, rng.randrange(16)))[:3]
+            if y == depth - 1:
+                colour = mix(colour, (0, 0, 0), 0.14)
+            img.putpixel((x, y), colour + (255,))
+    return img
+
+
+# le bloc qui se trouve sous le sol : (cotes, dessous)
+UNDER = {"dirt": ("dirt", "dirt"), "stone": ("stone", "stone"), "calcite": ("calcite", "calcite"),
+         "sandstone": ("sandstone_top", "sandstone_top"), "tuff": ("tuff", "tuff")}
+
+
+def turned(model):
+    """Quatre rotations tirees au hasard : le motif ne se repete plus d'un bloc a l'autre."""
+    return {"variants": {"": [{"model": model}] + [{"model": model, "y": angle} for angle in (90, 180, 270)]}}
+
+
+def soil_model(name, under):
+    """Comme le bloc d'herbe de Minecraft : les cotes reprennent exactement la terre, avec l'herbe par-dessus."""
+    side, bottom = (f"minecraft:block/{texture}" for texture in UNDER[under])
+    ref = f"{NS}:block/{name}"
+    sides = ("north", "south", "west", "east")
+    faces = {face: {"texture": "#side", "cullface": face} for face in sides}
+    faces["up"] = {"texture": "#top", "cullface": "up"}
+    faces["down"] = {"texture": "#bottom", "cullface": "down"}
+    write(ASSETS / f"models/block/{name}.json", {
+        "parent": "minecraft:block/block", "render_type": "minecraft:cutout_mipped",
+        "textures": {"particle": side, "side": side, "bottom": bottom, "top": f"{ref}_top", "overlay": f"{ref}_overlay"},
+        "elements": [
+            {"from": [0, 0, 0], "to": [16, 16, 16], "faces": faces},
+            {"from": [0, 0, 0], "to": [16, 16, 16],
+             "faces": {face: {"texture": "#overlay", "cullface": face} for face in sides}}]})
+    write(ASSETS / f"blockstates/{name}.json", turned(ref))
+
+
 def rock_texture(rng, base, style, accent=None):
     dark, light = mix(base, (0, 0, 0), 0.28), mix(base, (255, 255, 255), 0.18)
     img = patches(rng, [dark, mix(dark, base, 0.6), base, base, mix(base, light, 0.7)])
@@ -171,13 +227,18 @@ def carpet_texture(rng, colours, style):
             for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1), (2, 1))[: rng.randrange(3, 6)]:
                 dot(img, rng, x + dx, y + dy, mix(c, (255, 255, 255), 0.2) if dy == 0 else c)
         return img
-    count = {"petales": 24, "feuilles": 30, "neige": 60}[style]
-    for _ in range(count):
+    count = {"petales": 16, "feuilles": 20, "neige": 40}[style]
+    cx, cy = rng.uniform(5, 11), rng.uniform(5, 11)
+    placed = 0
+    while placed < count:
         x, y, c = rng.randrange(16), rng.randrange(16), rng.choice(colours)
+        if rng.random() > max(0.04, 1 - math.hypot(x - cx, y - cy) / 8):
+            continue
+        placed += 1
         dot(img, rng, x, y, c)
-        dot(img, rng, (x + 1) % 16, y, mix(c, (255, 255, 255), 0.18))
+        dot(img, rng, x + 1, y, mix(c, (255, 255, 255), 0.18))
         if style != "neige":
-            dot(img, rng, x, (y + 1) % 16, mix(c, (0, 0, 0), 0.18))
+            dot(img, rng, x, y + 1, mix(c, (0, 0, 0), 0.18))
     return img
 
 
@@ -349,8 +410,9 @@ def vine_texture(rng, colour, bud):
 class Palette:
     """Les blocs d'une ile et la facon de les disposer."""
 
-    def __init__(self, key, fr):
-        self.key, self.fr = key, fr
+    def __init__(self, key, fr, under="dirt", soil=((110, 160, 70),)):
+        self.key, self.fr, self.under = key, fr, under
+        self.main = tuple(sum(c[i] for c in soil) // len(soil) for i in range(3))
         self.blocks = []
         self.rng = random.Random("decor-" + key)
         self.soils, self.rocks, self.slabs, self.vine = [], [], [], None
@@ -364,6 +426,8 @@ class Palette:
         entry = {"name": full, "kind": kind, "fr": f"{name} ({self.fr})", "light": light}
         if base:
             entry["base"] = base
+        if kind == "soil":
+            entry["under"] = self.under
         self.blocks.append(entry)
         return full
 
@@ -383,16 +447,14 @@ class Palette:
             self.slabs.append(piece)
         return full
 
-    def soil(self, suffix, name, colours, under=0x86603F, fringe=True):
+    def soil(self, suffix, name, colours, under=0x86603F, fringe_=True, **ignored):
         full = self.add(suffix, "soil", name)
         cols = [rgb(c) for c in colours]
-        self.texture(full + "_top", patches(self.rng, cols))
-        side = patches(self.rng, [mix(rgb(under), (0, 0, 0), 0.22), rgb(under), rgb(under)])
-        if fringe:
-            for x in range(16):
-                for y in range(self.rng.randrange(2, 6)):
-                    dot(side, self.rng, x, y, self.rng.choice(cols), 10)
-        self.texture(full + "_side", side)
+        # assez proche du sol principal de l'ile pour que les taches se fondent
+        cols = [mix(c, self.main, 0.45) for c in cols]
+        top = ground(self.rng, cols)
+        self.texture(full + "_top", top)
+        self.texture(full + "_overlay", fringe(self.rng, top))
         self.soils.append(full)
         return full
 
@@ -478,8 +540,8 @@ class Palette:
 # --------------------------------------------------------------------------- les 16 iles de l'image
 
 def desert(p):
-    p.soil("sable_clair", "Sable clair", (0xEBD9A8, 0xF3E4B8, 0xE4CE98), under=0xCBAA72, fringe=False)
-    p.soil("sable_craquele", "Terre craquelée", (0xD2B47C, 0xDCC08A, 0xC4A26C), under=0xB89460, fringe=False)
+    p.soil("sable_clair", "Sable clair", (0xEBD9A8, 0xF3E4B8, 0xE4CE98), under=0xCBAA72)
+    p.soil("sable_craquele", "Terre craquelée", (0xD2B47C, 0xDCC08A, 0xC4A26C), under=0xB89460)
     p.rock("gres", "Grès stratifié", 0xD9BC84, "strates")
     p.rock("gres_ocre", "Grès ocre", 0xC69A62, "strates")
     p.rock("roche", "Roche des dunes", 0xAE9678, "fissures")
@@ -503,7 +565,7 @@ def desert(p):
 
 def cerisiers(p):
     p.soil("herbe_tendre", "Herbe tendre", (0x6E9A40, 0x80AC48, 0x92B850))
-    p.soil("tapis_rose", "Herbe aux pétales", (0x7C9A48, 0xD292BC, 0x8CA850, 0xE4ACD0))
+    p.soil("tapis_rose", "Herbe aux pétales", (0x8C9C58, 0x98A460, 0x849450))
     p.rock("roche", "Roche claire", 0x9A8E90, "fissures")
     p.rock("roche_moussue", "Roche moussue", 0x8C8488, "mousse", 0x6E9C3C)
     pink = p.base("leaves")
@@ -612,7 +674,7 @@ def automne(p):
 
 def volcan(p):
     p.soil("cendre_rousse", "Cendre rousse", (0x6E4A34, 0x8A5424, 0x4E403C), under=0x4C4448)
-    p.soil("gravier_noir", "Gravier volcanique", (0x3C383C, 0x4C484C, 0x2C282C), under=0x383438, fringe=False)
+    p.soil("gravier_noir", "Gravier volcanique", (0x3C383C, 0x4C484C, 0x2C282C), under=0x383438)
     p.rock("basalte", "Basalte déchiqueté", 0x4C4A52, "fissures")
     p.rock("basalte_clair", "Basalte clair", 0x6A666C, "strates")
     p.rock("obsidienne_braise", "Roche à braises", 0x383034, "mousse", 0xC4581C)
@@ -837,10 +899,8 @@ def bambous(p):
     leaf = p.base("leaves")
     light = p.leaves("pousses", "Jeunes feuilles", (0x6C9C24, 0x8CBC30, 0xB4D848), "palme")
     deep = p.leaves("ombre", "Feuilles d'ombre", (0x2C5C16, 0x3C741C, 0x549024), "palme")
-    p.tree("bambou", cane, [leaf, light], tries=5, chance=0.65, spacing=4, low=13, high=24)
-    p.tree("bambou", ripe, [leaf, deep], tries=3, chance=0.55, spacing=4, low=10, high=20)
-    p.tree("bambou", young, [light, leaf], tries=3, chance=0.45, spacing=3, low=5, high=10)
-    p.tree("buisson", cane, [deep, leaf], tries=4, chance=0.5, spacing=4, low=1, high=2)
+    p.tree("buisson", cane, [deep, leaf], tries=2, chance=0.4, spacing=5, low=1, high=2)
+    p.tree("bambou", ripe, [leaf, light, young], tries=16, chance=0.9, spacing=0, low=9, high=18)
     p.carpet("feuilles", "Feuilles de bambou tombées", (0xA8A438, 0x84942C, 0xC4BC54), "feuilles", under=True, open_=3)
     p.tuft("herbe", "Herbe haute", "herbe", 0x5C8C24, 0xA8C844, open_=5, under=2)
     p.tuft("fougere", "Fougère de jade", "fougere", 0x54A02C, 0x2C6014, open_=3, under=2)
@@ -849,7 +909,7 @@ def bambous(p):
     p.flower("pivoine", "Pivoine", "boule", 0xF098B0, 0xFFE0E8, weight=1)
     p.common((0x949C8C, 0x6C7464))
     p.cover.update(open_density=0.5, under_density=0.5, meadow_density=0.1, meadow_cut=0.45)
-    p.boulders, p.fallen = 0.3, 0.15
+    p.boulders, p.fallen = 0.3, 0.05
 
 
 def lions(p):
@@ -905,8 +965,7 @@ def block_files(block):
     conditions = [{"condition": "minecraft:survives_explosion"}]
 
     if kind == "soil":
-        write(models / f"{name}.json", {"parent": "minecraft:block/cube_bottom_top", "textures": {
-            "top": f"{ref}_top", "side": f"{ref}_side", "bottom": f"{ref}_side"}})
+        soil_model(name, block["under"])
     elif kind in ("rock", "cube"):
         write(models / f"{name}.json", {"parent": "minecraft:block/cube_all", "textures": {"all": ref}})
     elif kind == "log":
@@ -916,8 +975,11 @@ def block_files(block):
                                         "textures": {"all": ref}})
         conditions = [{"condition": "minecraft:match_tool", "predicate": {"items": "minecraft:shears"}}]
     elif kind == "carpet":
-        write(models / f"{name}.json", {"parent": "minecraft:block/carpet", "render_type": "minecraft:cutout",
-                                        "textures": {"wool": ref}})
+        # a plat, sans tranche : pas de trait sombre autour de chaque bloc
+        write(models / f"{name}.json", {"ambientocclusion": False, "render_type": "minecraft:cutout",
+                                        "textures": {"all": ref, "particle": ref},
+                                        "elements": [{"from": [0, 0.25, 0], "to": [16, 0.25, 16],
+                                                      "faces": {"up": {"texture": "#all"}}}]})
     elif kind in ("flower", "tuft", "vine"):
         write(models / f"{name}.json", {"parent": "minecraft:block/cross", "render_type": "minecraft:cutout",
                                         "textures": {"cross": ref}})
@@ -941,7 +1003,9 @@ def block_files(block):
         write(states, {"variants": {"half=lower": {"model": f"{ref}_bottom"}, "half=upper": {"model": f"{ref}_top"}}})
         item = {"parent": "minecraft:item/generated", "textures": {"layer0": f"{ref}_top"}}
         conditions.append({"condition": "minecraft:block_state_property", "block": f"{NS}:{name}", "properties": {"half": "lower"}})
-    else:
+    elif kind == "carpet":
+        write(states, turned(ref))
+    elif kind != "soil":
         write(states, {"variants": {"": {"model": ref}}})
 
     write(ASSETS / f"models/item/{name}.json", item)
@@ -954,10 +1018,11 @@ PALETTES = {}
 
 def generate(islands):
     """Cree les blocs et le fichier lu par le jeu. Renvoie les palettes."""
-    names = {i["key"]: i["fr"] for i in islands}
+    by_key = {i["key"]: i for i in islands}
     PALETTES.clear()
     for key, build in ISLANDS.items():
-        palette = Palette(key, names[key])
+        island = by_key[key]
+        palette = Palette(key, island["fr"], island["under"], island["soil"])
         build(palette)
         PALETTES[key] = palette
         for block in palette.blocks:

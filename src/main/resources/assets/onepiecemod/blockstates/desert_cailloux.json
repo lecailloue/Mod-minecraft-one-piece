@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/desert_cailloux"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/desert_cailloux"
+   },
+   {
+    "model": "onepiecemod:block/desert_cailloux",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/desert_cailloux",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/desert_cailloux",
+    "y": 270
+   }
+  ]
  }
 }

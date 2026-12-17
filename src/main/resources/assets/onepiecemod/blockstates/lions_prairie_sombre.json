@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "onepiecemod:block/lions_prairie_sombre"
-  }
+  "": [
+   {
+    "model": "onepiecemod:block/lions_prairie_sombre"
+   },
+   {
+    "model": "onepiecemod:block/lions_prairie_sombre",
+    "y": 90
+   },
+   {
+    "model": "onepiecemod:block/lions_prairie_sombre",
+    "y": 180
+   },
+   {
+    "model": "onepiecemod:block/lions_prairie_sombre",
+    "y": 270
+   }
+  ]
  }
 }
