@@ -171,7 +171,10 @@ public final class WorldTest {
             int x = island.x() + (int) (Math.cos(a) * radius), z = island.z() + (int) (Math.sin(a) * radius);
             level.getChunk(x >> 4, z >> 4);
             for (int y = 36; y < Terrain.height(x, z) - 6; y++) {
-                if (level.getBlockState(new BlockPos(x, y, z)).isAir()) holes++;
+                if (level.getBlockState(new BlockPos(x, y, z)).isAir()) {
+                    holes++;
+                    OnePieceMod.LOGGER.info("[SELFTEST] trou {} en {} {} {} (relief {})", island.key(), x, y, z, Terrain.height(x, z));
+                }
             }
         }
         OnePieceMod.LOGGER.info("[SELFTEST] sous-sol {} : {} blocs vides", island.key(), holes);
