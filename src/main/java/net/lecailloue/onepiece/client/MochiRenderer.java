@@ -15,7 +15,7 @@ import org.joml.Vector3f;
 
 import static net.lecailloue.onepiece.client.Mesh.v;
 
-/** Les formes de mochi : de la pate molle, irreguliere et coulante. */
+/** Les formes de mochi : de la pate epaisse, lente et collante. */
 public class MochiRenderer extends EntityRenderer<MochiEntity> {
     public MochiRenderer(EntityRendererProvider.Context context) { super(context); }
 
@@ -25,6 +25,8 @@ public class MochiRenderer extends EntityRenderer<MochiEntity> {
         float yRot = Mth.rotLerp(partialTick, mochi.yRotO, mochi.getYRot());
         float xRot = Mth.rotLerp(partialTick, mochi.xRotO, mochi.getXRot());
         float age = mochi.tickCount + partialTick;
+        // la pate est lourde : elle bouge au ralenti
+        float slow = age * 0.5F;
         boolean haki = mochi.haki();
         int dough = haki ? MochiModels.INK : MochiModels.CREAM;
         float scale = mochi.scale();
@@ -41,14 +43,15 @@ public class MochiRenderer extends EntityRenderer<MochiEntity> {
                 for (int i = 0; i < points; i++) {
                     float t = i / (float) (points - 1);
                     float bend = Mth.sin(t * Mth.PI);
-                    path[i] = back.scale(t).toVector3f().add(0, bend * (Mth.sin(age * 0.8F + t * 7) * 0.11F - 0.12F), 0);
-                    radius[i] = scale * (0.15F - 0.055F * bend + 0.04F * Mth.sin(t * 17 - age * 0.9F) * bend);
+                    path[i] = back.scale(t).toVector3f().add(0, bend * (Mth.sin(age * 0.25F + t * 4) * 0.06F - 0.14F), 0);
+                    radius[i] = scale * (0.17F - 0.07F * bend + 0.02F * Mth.sin(t * 9 - age * 0.25F) * bend);
                 }
-                MochiModels.paint(Mesh.goo(path, radius, 10, 0.22F, age * 0.5F), pose, buffers, light, MochiModels.CREAM);
-                for (int i = 1; i <= 3; i++) {
-                    Vector3f under = path[i * 5];
-                    MochiModels.drip(pose, buffers, light, MochiModels.CREAM, under.x, under.y - radius[i * 5] * 0.6F, under.z,
-                            0.055F * scale, 0.22F * scale, age, i);
+                MochiModels.paint(Mesh.goo(path, radius, 12, 0.07F, age * 0.15F), pose, buffers, light, MochiModels.CREAM);
+                // des fils collants pendent sous le bras
+                for (int i = 0; i < 3; i++) {
+                    int a = 1 + i * 6, b = a + 7;
+                    MochiModels.strand(pose, buffers, light, MochiModels.CREAM, new Vector3f(path[a]).sub(0, radius[a] * 0.6F, 0),
+                            new Vector3f(path[b]).sub(0, radius[b] * 0.6F, 0), 0.042F * scale, (0.2F + 0.07F * i) * scale, age, i);
                 }
             }
         }
@@ -59,17 +62,18 @@ public class MochiRenderer extends EntityRenderer<MochiEntity> {
             case FIST -> {
                 pose.mulPose(Axis.XP.rotationDegrees(xRot));
                 pose.scale(scale, scale, scale);
-                MochiModels.mochiFist(pose, buffers, light, haki, age);
+                MochiModels.mochiFist(pose, buffers, light, haki, slow);
             }
             case TSUKI -> {
                 // le trident de mochi, qui vrille
                 pose.mulPose(Axis.XP.rotationDegrees(xRot));
                 pose.mulPose(Axis.ZP.rotationDegrees(age * 60));
-                MochiModels.paint(Mesh.lump(0.25F, 0.25F, 0.38F, 0.22F, age * 0.6F), pose, buffers, light, MochiModels.CREAM);
+                MochiModels.paint(Mesh.lump(0.26F, 0.26F, 0.38F, 0.09F, age * 0.2F), pose, buffers, light, MochiModels.CREAM);
+                // la pate reste collee au manche du trident
                 for (int i = 0; i < 4; i++) {
                     float a = i * Mth.HALF_PI;
-                    MochiModels.tongue(pose, buffers, light, MochiModels.CREAM, v(0, 0, -0.1F),
-                            v(Mth.cos(a) * 0.42F, Mth.sin(a) * 0.42F, -0.3F), v(Mth.cos(a) * 0.3F, Mth.sin(a) * 0.3F, -0.85F), 0.085F);
+                    MochiModels.strand(pose, buffers, light, MochiModels.CREAM, v(Mth.cos(a) * 0.2F, Mth.sin(a) * 0.2F, 0),
+                            v(Mth.cos(a) * 0.06F, Mth.sin(a) * 0.06F, 0.65F + 0.1F * (i % 2)), 0.06F, 0.03F, age, i);
                 }
                 for (Mesh part : new Mesh[]{MochiModels.SHAFT, MochiModels.GUARD, MochiModels.PRONG}) {
                     MochiModels.paint(part, pose, buffers, light, MochiModels.INK);
@@ -83,46 +87,48 @@ public class MochiRenderer extends EntityRenderer<MochiEntity> {
             }
             case STOMP -> {
                 // une jambe geante et molle qui s'ecrase en eclaboussant
-                float sway = Mth.sin(age * 0.6F) * 0.14F;
+                float sway = Mth.sin(age * 0.25F) * 0.1F;
                 Vector3f[] leg = Mesh.curve(v(0, 0.45F, 0), v(sway * 4, 2.4F, -0.2F), v(sway, 4.6F, 0), 22);
-                MochiModels.paint(Mesh.goo(leg, Mesh.taper(23, 0.45F, 0.15F), 14, 0.2F, age * 0.45F), pose, buffers, light, dough);
+                MochiModels.paint(Mesh.goo(leg, Mesh.taper(23, 0.48F, 0.17F), 14, 0.07F, age * 0.15F), pose, buffers, light, dough);
                 pose.pushPose();
                 pose.translate(0, 0.4F, 0.2F);
-                MochiModels.paint(Mesh.lump(0.58F, 0.42F, 0.82F, haki ? 0.04F : 0.16F, age * 0.4F), pose, buffers, light, dough);
+                MochiModels.paint(Mesh.lump(0.62F, 0.42F, 0.86F, haki ? 0.03F : 0.08F, age * 0.15F), pose, buffers, light, dough);
                 pose.popPose();
-                MochiModels.splash(pose, buffers, light, MochiModels.CREAM, 0.95F, 0.6F, age);
-                for (int i = 1; i <= 2; i++) {
-                    Vector3f at = leg[i * 8];
-                    MochiModels.drip(pose, buffers, light, dough, at.x + 0.2F, at.y, at.z + 0.15F, 0.1F, 0.45F, age, i + 3);
-                }
+                MochiModels.stick(pose, buffers, light, MochiModels.CREAM, 0.9F, 0.55F, slow);
+                // la pate s'etire entre la jambe et le pied
+                MochiModels.strand(pose, buffers, light, MochiModels.CREAM, v(leg[9].x, leg[9].y, leg[9].z + 0.2F),
+                        v(0, 0.7F, 0.75F), 0.11F, 0.15F, slow, 4);
+                MochiModels.strand(pose, buffers, light, MochiModels.CREAM, v(leg[7].x - 0.25F, leg[7].y, leg[7].z),
+                        v(-0.5F, 0.6F, 0.15F), 0.09F, 0.1F, slow, 6);
             }
-            case WAVE -> MochiModels.wave(pose, buffers, light, dough, age);
+            case WAVE -> MochiModels.wave(pose, buffers, light, dough, slow);
             case DONUT -> {
                 pose.mulPose(Axis.XP.rotationDegrees(xRot));
                 float grow = Math.min(1, age / 8F);
                 pose.scale(grow, grow, grow);
                 pose.pushPose();
                 pose.mulPose(Axis.ZP.rotationDegrees(age * 12));
-                MochiModels.ring(pose, buffers, light, dough, 0.75F, 0.25F, age, mochi.getId());
+                MochiModels.ring(pose, buffers, light, dough, 0.75F, 0.25F, slow, mochi.getId());
                 pose.popPose();
-                // les coulures pendent toujours vers le bas
-                for (int i = -1; i <= 1; i++) {
-                    MochiModels.drip(pose, buffers, light, dough, i * 0.42F, -0.86F + Math.abs(i) * 0.14F, 0, 0.1F,
-                            0.42F - Math.abs(i) * 0.12F, age, i + mochi.getId());
+                // des fils pendent en travers du trou, la pate pese vers le bas
+                MochiModels.strand(pose, buffers, light, dough, v(-0.66F, 0.12F, 0), v(0.66F, -0.05F, 0), 0.065F, 0.3F, slow, 1);
+                MochiModels.strand(pose, buffers, light, dough, v(-0.45F, 0.54F, 0), v(0.6F, 0.4F, 0), 0.04F, 0.2F, slow, 2);
+                for (int i = -1; i <= 1; i += 2) {
+                    MochiModels.glob(pose, buffers, light, dough, i * 0.36F, -0.82F, 0, 0.11F, 0.3F, slow, i + mochi.getId());
                 }
             }
             case ZANGIRI -> {
                 pose.translate(0, 0, 1.3);
                 pose.mulPose(Axis.ZP.rotationDegrees(age * 75));
                 MochiModels.paint(MochiModels.DRILL, pose, buffers, light, MochiModels.INK);
-                MochiModels.ring(pose, buffers, light, MochiModels.CREAM, 0.92F, 0.19F, age * 2, 5);
+                MochiModels.ring(pose, buffers, light, MochiModels.CREAM, 0.92F, 0.19F, slow, 5);
                 for (int i = 0; i < 6; i++) {
                     pose.pushPose();
                     pose.mulPose(Axis.ZP.rotationDegrees(i * 60));
                     MochiModels.paint(MochiModels.SPIKE, pose, buffers, light, MochiModels.INK);
-                    // la pate projetee par la rotation
-                    MochiModels.tongue(pose, buffers, light, MochiModels.CREAM, v(0.45F, 0.78F, 0), v(0.3F, 1.3F, 0),
-                            v(-0.25F, 1.36F, 0), 0.08F);
+                    // la pate s'etire d'une pointe a l'autre
+                    MochiModels.strand(pose, buffers, light, MochiModels.CREAM, v(0, 1.45F, 0), v(1.256F, 0.725F, 0),
+                            0.05F, 0.12F, slow, i);
                     pose.popPose();
                 }
             }
