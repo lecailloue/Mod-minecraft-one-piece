@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "onepiecemod:block/marie_joie_log_top",
+    "side": "onepiecemod:block/marie_joie_log"
+  }
+}

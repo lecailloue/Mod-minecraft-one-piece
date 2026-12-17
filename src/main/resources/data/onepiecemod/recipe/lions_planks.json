@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "onepiecemod:lions_log"
+    }
+  ],
+  "result": {
+    "id": "minecraft:acacia_planks",
+    "count": 4
+  }
+}

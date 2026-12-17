@@ -1,0 +1,36 @@
+{
+  "type": "onepiecemod:grand_line",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "onepiecemod:grand_line",
+    "biome_source": {
+      "type": "onepiecemod:grand_line",
+      "ocean": "onepiecemod:ocean",
+      "islands": [
+        "onepiecemod:aube",
+        "onepiecemod:cerisiers",
+        "onepiecemod:sauvage",
+        "onepiecemod:champignons",
+        "onepiecemod:desert",
+        "onepiecemod:neige",
+        "onepiecemod:automne",
+        "onepiecemod:volcan",
+        "onepiecemod:cristal",
+        "onepiecemod:brumes",
+        "onepiecemod:marineford",
+        "onepiecemod:bonbons",
+        "onepiecemod:lions",
+        "onepiecemod:ombres",
+        "onepiecemod:geants",
+        "onepiecemod:corail",
+        "onepiecemod:bambous",
+        "onepiecemod:marie_joie",
+        "onepiecemod:foudre",
+        "onepiecemod:lucioles",
+        "onepiecemod:prehistoire",
+        "onepiecemod:arc_en_ciel",
+        "onepiecemod:laugh_tale"
+      ]
+    }
+  }
+}

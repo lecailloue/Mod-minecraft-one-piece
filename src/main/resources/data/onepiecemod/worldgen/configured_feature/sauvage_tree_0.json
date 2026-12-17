@@ -1,0 +1,20 @@
+{
+  "type": "onepiecemod:island_tree",
+  "config": {
+    "shape": "large",
+    "log": {
+      "Name": "onepiecemod:sauvage_log",
+      "Properties": {
+        "axis": "y"
+      }
+    },
+    "leaves": {
+      "Name": "onepiecemod:sauvage_leaves",
+      "Properties": {
+        "persistent": "true",
+        "distance": "1",
+        "waterlogged": "false"
+      }
+    }
+  }
+}

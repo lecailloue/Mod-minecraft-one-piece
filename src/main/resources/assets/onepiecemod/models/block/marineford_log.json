@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "onepiecemod:block/marineford_log_top",
+    "side": "onepiecemod:block/marineford_log"
+  }
+}

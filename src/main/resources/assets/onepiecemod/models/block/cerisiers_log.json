@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "onepiecemod:block/cerisiers_log_top",
+    "side": "onepiecemod:block/cerisiers_log"
+  }
+}

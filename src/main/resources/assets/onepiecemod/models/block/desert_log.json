@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "onepiecemod:block/desert_log_top",
+    "side": "onepiecemod:block/desert_log"
+  }
+}

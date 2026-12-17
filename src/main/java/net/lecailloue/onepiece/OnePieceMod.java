@@ -252,6 +252,7 @@ public class OnePieceMod {
             .build());
 
     public OnePieceMod(IEventBus modBus) {
+        net.lecailloue.onepiece.world.WorldContent.init(modBus);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         ENTITIES.register(modBus);

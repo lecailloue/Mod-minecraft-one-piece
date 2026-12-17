@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "onepiecemod:block/arc_en_ciel_log_top",
+    "side": "onepiecemod:block/arc_en_ciel_log"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "onepiecemod:island_tree",
+  "config": {
+    "shape": "geant",
+    "log": {
+      "Name": "onepiecemod:prehistoire_log",
+      "Properties": {
+        "axis": "y"
+      }
+    },
+    "leaves": {
+      "Name": "onepiecemod:prehistoire_leaves",
+      "Properties": {
+        "persistent": "true",
+        "distance": "1",
+        "waterlogged": "false"
+      }
+    }
+  }
+}

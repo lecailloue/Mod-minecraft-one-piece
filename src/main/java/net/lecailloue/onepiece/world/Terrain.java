@@ -1,0 +1,179 @@
+package net.lecailloue.onepiece.world;
+
+import net.lecailloue.onepiece.world.Islands.Island;
+
+/**
+ * Le relief de Grand Line. Il ne depend pas de la graine du monde : les iles sont les memes et au meme endroit
+ * dans toutes les parties.
+ */
+public final class Terrain {
+    public static final int SEA = 63;
+    /** Niveau de la lave dans le cratere. */
+    public static final int LAVA_LEVEL = 146;
+    /** Au-dela de cette distance (en rayons) on est dans l'ocean. */
+    private static final double COAST_BIOME = 1.09;
+
+    // ------------------------------------------------------------------ bruit
+
+    private static double hash(int x, int z, int seed) {
+        int h = x * 374761393 + z * 668265263 + seed * 1274126177;
+        h = (h ^ (h >>> 13)) * 1103515245;
+        return ((h ^ (h >>> 16)) & 0x7fffffff) / (double) 0x7fffffff;
+    }
+
+    private static double fade(double k) { return k * k * (3 - 2 * k); }
+
+    /** Bruit lisse entre -1 et 1. */
+    private static double noise(double x, double z, int seed) {
+        int x0 = (int) Math.floor(x), z0 = (int) Math.floor(z);
+        double fx = fade(x - x0), fz = fade(z - z0);
+        double top = hash(x0, z0, seed) + (hash(x0 + 1, z0, seed) - hash(x0, z0, seed)) * fx;
+        double bottom = hash(x0, z0 + 1, seed) + (hash(x0 + 1, z0 + 1, seed) - hash(x0, z0 + 1, seed)) * fx;
+        return (top + (bottom - top) * fz) * 2 - 1;
+    }
+
+    private static double fbm(double x, double z, double scale, int seed) {
+        return noise(x / scale, z / scale, seed) * 0.62 + noise(x / scale * 2.1, z / scale * 2.1, seed + 7) * 0.27
+                + noise(x / scale * 4.3, z / scale * 4.3, seed + 13) * 0.11;
+    }
+
+    private static double clamp(double v) { return Math.max(0, Math.min(1, v)); }
+    private static double smooth(double v) { return fade(clamp(v)); }
+    private static double mix(double a, double b, double k) { return a + (b - a) * k; }
+
+    // ------------------------------------------------------------------ forme des iles
+
+    /** L'ile dont l'influence s'etend jusqu'ici, ou null en pleine mer. */
+    private static Island near(double x, double z) {
+        for (Island island : Islands.ALL) {
+            double dx = x - island.x(), dz = z - island.z(), reach = island.radius() * 1.8;
+            if (Math.abs(dx) < reach && Math.abs(dz) < reach && dx * dx + dz * dz < reach * reach) return island;
+        }
+        return null;
+    }
+
+    /** Distance au centre en rayons de l'ile, avec une cote decoupee : 1 sur le rivage. */
+    public static double distance(Island island, double x, double z) {
+        int seed = island.index() * 101;
+        double dx = x - island.x(), dz = z - island.z(), r = island.radius();
+        double wx = dx + r * 0.10 * noise(x / 170, z / 170, seed + 1) + 14 * noise(x / 47, z / 47, seed + 2);
+        double wz = dz + r * 0.10 * noise(x / 170, z / 170, seed + 3) + 14 * noise(x / 47, z / 47, seed + 4);
+        return Math.sqrt(wx * wx + wz * wz) / r * (1 + 0.11 * noise(x / 260, z / 260, seed + 5));
+    }
+
+    /** L'indice de l'ile ou l'on se trouve, ou -1 en mer. */
+    public static int islandAt(double x, double z) {
+        Island island = near(x, z);
+        return island != null && distance(island, x, z) < COAST_BIOME ? island.index() : -1;
+    }
+
+    private static double seabed(double x, double z) {
+        return 36 + 8 * fbm(x, z, 190, 9001) + 3 * noise(x / 37, z / 37, 9002);
+    }
+
+    /** La hauteur du sol (la mer est a 63). */
+    public static double height(double x, double z) {
+        Island island = near(x, z);
+        if (island == null) return seabed(x, z);
+        double d = distance(island, x, z);
+        if (d >= 1) return mix(62.2, seabed(x, z), smooth((d - 1) / 0.45));
+
+        int seed = island.index() * 101 + 50;
+        double r = island.radius(), dx = x - island.x(), dz = z - island.z();
+        double t = 1 - d;
+        // la plage monte en pente douce, puis le relief commence
+        double base = 62.4 + 5.6 * smooth(t / 0.14);
+        double in = smooth(t / 0.3);
+        double h = switch (island.relief()) {
+            case "plaine" -> base + in * (3 + 6 * fbm(x, z, 110, seed));
+            case "collines" -> base + in * (11 + 17 * fbm(x, z, 115, seed) + 4 * fbm(x, z, 34, seed + 1));
+            case "montagne" -> {
+                double peak = Math.pow(smooth((0.85 - d) / 0.85), 1.4);
+                double ridge = 1 - Math.abs(noise(x / 72, z / 72, seed + 2));
+                yield base + in * (7 + 8 * fbm(x, z, 60, seed)) + peak * (62 + 34 * ridge + 7 * fbm(x, z, 26, seed + 1));
+            }
+            case "volcan" -> {
+                double cone = 105 * Math.pow(clamp((0.8 - d) / 0.66), 1.5);
+                if (d < 0.15) cone -= 46 * smooth((0.15 - d) / 0.06);
+                yield base + in * 4 * fbm(x, z, 40, seed) + cone + 3 * noise(x / 13, z / 13, seed + 1) * clamp(cone / 30);
+            }
+            case "dunes" -> {
+                double dune = 1 - Math.abs(noise((x + z * 0.45) / 52, (z - x * 0.45) / 110, seed));
+                double v = base + in * (2 + 11 * dune * dune + 4 * fbm(x, z, 200, seed + 1));
+                // l'oasis au milieu
+                yield mix(v, 59, smooth((0.14 - d) / 0.07));
+            }
+            case "marais" -> {
+                double v = Math.min(base, 64.2) + in * (1.6 * fbm(x, z, 45, seed));
+                double pond = -noise(x / 31, z / 31, seed + 1) - 0.18;
+                yield mix(v, 60, in * smooth(pond / 0.18));
+            }
+            case "canyons" -> {
+                double v = base + in * (15 + 20 * fbm(x, z, 100, seed) + 5 * fbm(x, z, 30, seed + 1));
+                double gorge = Math.abs(noise(x / 95, z / 95, seed + 2));
+                yield mix(v, 60, in * smooth((0.11 - gorge) / 0.07));
+            }
+            case "terrasses" -> {
+                double v = in * (16 + 20 * fbm(x, z, 105, seed));
+                double step = 6, low = Math.floor(v / step);
+                yield base + (low + smooth((v / step - low - 0.75) / 0.25)) * step;
+            }
+            case "aiguilles" -> base + in * (7 + 9 * fbm(x, z, 90, seed)) + spikes(x, z, seed) * in;
+            case "atoll" -> {
+                double v = base + in * (5 + 6 * fbm(x, z, 60, seed));
+                double lagoon = smooth((0.56 - d) / 0.1);
+                v = mix(v, 56 + 2 * fbm(x, z, 30, seed + 1), lagoon);
+                double islet = noise(x / 58, z / 58, seed + 2) - 0.42;
+                yield islet > 0 && lagoon > 0.5 ? Math.max(v, 62 + islet * 22) : v;
+            }
+            case "marineford" -> {
+                double v = base + in * (4 + 2 * fbm(x, z, 90, seed));
+                // le rempart naturel sur le pourtour
+                double rim = (d - 0.8) / 0.045;
+                v += 17 * Math.exp(-rim * rim);
+                // la grande place surelevee au nord
+                double plaza = Math.hypot(dx, dz + r * 0.32) / (r * 0.24);
+                v = mix(v, 84, smooth((1.12 - plaza) / 0.14));
+                // la baie ouverte au sud
+                double bay = Math.hypot(dx, dz - r * 0.62) / (r * 0.46);
+                yield mix(v, 52, smooth((1.06 - bay) / 0.1));
+            }
+            case "plateau" -> {
+                double low = base + in * (3 + 2 * fbm(x, z, 70, seed));
+                double top = 150 + 4 * fbm(x, z, 70, seed + 1);
+                double v = mix(low, top, smooth((0.68 - d) / 0.025));
+                // la montee, au sud
+                double off = Math.abs(dx + 34 * noise(dz / 90, 0.5, seed + 2));
+                double climb = mix(base, top, clamp((1.0 - d) / 0.36));
+                yield mix(v, Math.max(v, climb), smooth((30 - off) / 8));
+            }
+            case "laugh_tale" -> {
+                double v = base + in * (12 + 13 * fbm(x, z, 100, seed) + 4 * fbm(x, z, 32, seed + 1));
+                double mount = smooth((0.5 - d) / 0.36);
+                v = Math.min(v + 92 * mount, 146 + 2 * fbm(x, z, 20, seed + 2));
+                double bay = Math.hypot(dx - r * 0.78, dz) / (r * 0.42);
+                yield mix(v, 55, smooth((1.08 - bay) / 0.14));
+            }
+            default -> base;
+        };
+        return h;
+    }
+
+    /** Des pics de roche plantes au hasard. */
+    private static double spikes(double x, double z, int seed) {
+        int cell = 44, cx = (int) Math.floor(x / cell), cz = (int) Math.floor(z / cell);
+        double best = 0;
+        for (int i = cx - 1; i <= cx + 1; i++) {
+            for (int k = cz - 1; k <= cz + 1; k++) {
+                if (hash(i, k, seed + 3) > 0.55) continue;
+                double px = (i + hash(i, k, seed + 4)) * cell, pz = (k + hash(i, k, seed + 5)) * cell;
+                double radius = 8 + 8 * hash(i, k, seed + 6), tall = 20 + 42 * hash(i, k, seed + 7);
+                double k2 = 1 - Math.hypot(x - px, z - pz) / radius;
+                if (k2 > 0) best = Math.max(best, tall * Math.pow(k2, 0.8));
+            }
+        }
+        return best;
+    }
+
+    private Terrain() {}
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "onepiecemod:block/foudre_soil_top",
+    "side": "onepiecemod:block/foudre_soil_side",
+    "bottom": "minecraft:block/stone"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "feature": "onepiecemod:lac_de_lave",
+  "placement": [
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

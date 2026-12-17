@@ -1,0 +1,20 @@
+{
+  "type": "onepiecemod:island_tree",
+  "config": {
+    "shape": "sakura",
+    "log": {
+      "Name": "onepiecemod:cerisiers_log",
+      "Properties": {
+        "axis": "y"
+      }
+    },
+    "leaves": {
+      "Name": "onepiecemod:cerisiers_leaves",
+      "Properties": {
+        "persistent": "true",
+        "distance": "1",
+        "waterlogged": "false"
+      }
+    }
+  }
+}

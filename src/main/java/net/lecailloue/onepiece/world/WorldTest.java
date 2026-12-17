@@ -1,0 +1,127 @@
+package net.lecailloue.onepiece.world;
+
+import net.lecailloue.onepiece.OnePieceMod;
+import net.lecailloue.onepiece.world.Islands.Island;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
+
+/** Verifie sur le serveur que Grand Line se genere comme prevu. */
+public final class WorldTest {
+    private static ServerLevel level() { return ServerLifecycleHooks.getCurrentServer().getLevel(Travel.GRAND_LINE); }
+
+    public static void steps(BiConsumer<String, BooleanSupplier> step) {
+        step.accept("Monde : la dimension existe", () -> level() != null);
+        step.accept("Monde : 23 iles a au moins 5000 blocs les unes des autres", WorldTest::spacing);
+        step.accept("Monde : la carte du relief", WorldTest::map);
+        for (Island island : Islands.ALL) {
+            step.accept("Monde : ile " + island.id() + " (" + island.key() + ")", () -> island(island));
+        }
+        step.accept("Monde : de l'eau entre les iles", () -> {
+            LevelChunk chunk = level().getChunk(0, -3250 >> 4);
+            return chunk.getBlockState(new BlockPos(0, 62, -3250)).is(Blocks.WATER);
+        });
+        step.accept("Monde : la lave dans le volcan", () -> {
+            Island volcano = Islands.ALL.stream().filter(i -> i.relief().equals("volcan")).findFirst().orElseThrow();
+            for (int dx = -48; dx <= 48; dx += 16) {
+                BlockPos pos = new BlockPos(volcano.x() + dx, Terrain.LAVA_LEVEL, volcano.z());
+                level().getChunk(pos.getX() >> 4, pos.getZ() >> 4);
+                if (level().getBlockState(pos).is(Blocks.LAVA)) return true;
+            }
+            return false;
+        });
+        step.accept("Monde : recettes des planches", () -> Islands.ALL.stream().allMatch(island ->
+                level().getRecipeManager().byKey(OnePieceMod.id(island.key() + "_planks")).isPresent()));
+    }
+
+    private static boolean spacing() {
+        double least = Double.MAX_VALUE;
+        for (Island a : Islands.ALL) {
+            for (Island b : Islands.ALL) {
+                if (a == b) continue;
+                least = Math.min(least, Math.hypot(a.x() - b.x(), a.z() - b.z()) - a.radius() - b.radius());
+            }
+        }
+        OnePieceMod.LOGGER.info("[SELFTEST] plus petit bras de mer : {} blocs", (int) least);
+        return Islands.ALL.size() == 23 && least >= 5000;
+    }
+
+    /** Genere un carre de 5 sur 5 morceaux autour de l'arrivee et compte ce qui y pousse. */
+    private static boolean island(Island island) {
+        ServerLevel level = level();
+        long start = System.currentTimeMillis();
+        BlockPos arrival = Travel.arrival(level, island);
+        WorldContent.IslandBlocks blocks = WorldContent.BLOCKS.get(island.index());
+        int soils = 0, logs = 0, leaves = 0, flowers = 0;
+        for (int cx = -2; cx <= 2; cx++) {
+            for (int cz = -2; cz <= 2; cz++) {
+                LevelChunk chunk = level.getChunk((arrival.getX() >> 4) + cx, (arrival.getZ() >> 4) + cz);
+                BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+                for (int x = 0; x < 16; x++) {
+                    for (int z = 0; z < 16; z++) {
+                        for (int y = 58; y < 200; y++) {
+                            Block block = chunk.getBlockState(pos.set(chunk.getPos().getMinBlockX() + x, y,
+                                    chunk.getPos().getMinBlockZ() + z)).getBlock();
+                            if (block == blocks.soil().get()) soils++;
+                            else if (block == blocks.log().get()) logs++;
+                            else if (block == blocks.leaves().get()) leaves++;
+                            else if (block == blocks.flower().get()) flowers++;
+                        }
+                    }
+                }
+            }
+        }
+        String biome = level.getBiome(arrival).unwrapKey().map(key -> key.location().getPath()).orElse("?");
+        OnePieceMod.LOGGER.info("[SELFTEST] ile {} : arrivee {}, biome {}, sol {}, troncs {}, feuilles {}, fleurs {}, {} ms",
+                island.id(), arrival.toShortString(), biome, soils, logs, leaves, flowers, System.currentTimeMillis() - start);
+        return biome.equals(island.key()) && arrival.getY() > Terrain.SEA && soils > 200 && logs + leaves > 0 && flowers > 0;
+    }
+
+    /** Une vue du dessus du relief de chaque ile, pour controler les formes. */
+    private static boolean map() {
+        int size = 240, columns = 6;
+        BufferedImage image = new BufferedImage(size * columns, size * 4, BufferedImage.TYPE_INT_RGB);
+        for (Island island : Islands.ALL) {
+            int left = island.index() % columns * size, top = island.index() / columns * size;
+            double step = island.radius() * 2.6 / size;
+            for (int i = 0; i < size; i++) {
+                for (int k = 0; k < size; k++) {
+                    double x = island.x() + (i - size / 2) * step, z = island.z() + (k - size / 2) * step;
+                    double h = Terrain.height(x, z);
+                    int colour;
+                    if (h < Terrain.SEA) {
+                        double depth = Math.min(1, (Terrain.SEA - h) / 30);
+                        colour = rgb(70 - 50 * depth, 160 - 100 * depth, 220 - 90 * depth);
+                    } else {
+                        double slope = Terrain.height(x - 4, z - 4) - h;
+                        double light = Math.max(0.55, Math.min(1.35, 1 - slope * 0.09 + (h - 70) * 0.0025));
+                        int base = h < 66 ? 0xD8C890 : island.color();
+                        colour = rgb((base >> 16 & 255) * light, (base >> 8 & 255) * light, (base & 255) * light);
+                    }
+                    image.setRGB(left + i, top + k, colour);
+                }
+            }
+        }
+        try {
+            ImageIO.write(image, "png", new File("carte.png"));
+        } catch (Exception e) {
+            OnePieceMod.LOGGER.warn("[SELFTEST] pas de carte", e);
+        }
+        return true;
+    }
+
+    private static int rgb(double r, double g, double b) {
+        return (int) Math.max(0, Math.min(255, r)) << 16 | (int) Math.max(0, Math.min(255, g)) << 8 | (int) Math.max(0, Math.min(255, b));
+    }
+
+    private WorldTest() {}
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "onepiecemod:block/corail_log_top",
+    "side": "onepiecemod:block/corail_log"
+  }
+}

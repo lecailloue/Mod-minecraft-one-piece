@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "onepiecemod:block/volcan_log"
+    },
+    "axis=z": {
+      "model": "onepiecemod:block/volcan_log",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "onepiecemod:block/volcan_log",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "onepiecemod:island_tree",
+  "config": {
+    "shape": "mort",
+    "log": {
+      "Name": "onepiecemod:volcan_log",
+      "Properties": {
+        "axis": "y"
+      }
+    },
+    "leaves": {
+      "Name": "onepiecemod:volcan_leaves",
+      "Properties": {
+        "persistent": "true",
+        "distance": "1",
+        "waterlogged": "false"
+      }
+    }
+  }
+}

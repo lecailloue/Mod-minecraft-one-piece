@@ -3,6 +3,8 @@
 import json
 import math
 import random
+
+import world
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -740,6 +742,8 @@ LANG = {
 
 
 def main():
+    world.generate()
+    LANG.update(world.lang())
     fruit_texture()
     kairoseki_texture()
     mochi_textures()

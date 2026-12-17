@@ -1,0 +1,20 @@
+{
+  "type": "onepiecemod:island_tree",
+  "config": {
+    "shape": "foudre",
+    "log": {
+      "Name": "onepiecemod:foudre_log",
+      "Properties": {
+        "axis": "y"
+      }
+    },
+    "leaves": {
+      "Name": "onepiecemod:foudre_leaves",
+      "Properties": {
+        "persistent": "true",
+        "distance": "1",
+        "waterlogged": "false"
+      }
+    }
+  }
+}

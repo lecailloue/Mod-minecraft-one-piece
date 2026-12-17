@@ -43,7 +43,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb imagemagick libgl1-mesa-dri > /dev/null
           rm -rf run/saves run/screenshots
           mkdir -p run
-          printf "onboardAccessibility:false\ntutorialStep:none\nrenderDistance:6\nsimulationDistance:5\nnarrator:0\nsoundCategory_master:0.0\njoinedFirstServer:true\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nmaxFps:60\ngraphicsMode:0\nenableVsync:false\nguiScale:2\nfullscreen:false\noverrideWidth:1280\noverrideHeight:720\n" > run/options.txt
+          printf "onboardAccessibility:false\ntutorialStep:none\nrenderDistance:12\nsimulationDistance:5\nnarrator:0\nsoundCategory_master:0.0\njoinedFirstServer:true\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nmaxFps:60\ngraphicsMode:0\nenableVsync:false\nguiScale:2\nfullscreen:false\noverrideWidth:1280\noverrideHeight:720\n" > run/options.txt
           export LIBGL_ALWAYS_SOFTWARE=1
           set -o pipefail
           timeout 20m xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient -Pclienttest 2>&1 | tail -n 400 | tee clienttest.log || true
@@ -60,6 +60,7 @@ jobs:
           tail -c 300000 selftest.log > /tmp/out/selftest.log 2>/dev/null || true
           cp build/libs/*.jar /tmp/out/ 2>/dev/null || true
           cp -r shots /tmp/out/shots 2>/dev/null || true
+          cp run/carte.png /tmp/out/ 2>/dev/null || true
           grep -E "CLIENTTEST|ERROR|Exception" run/logs/latest.log 2>/dev/null | head -c 200000 > /tmp/out/client.log || true
           cp clienttest.log /tmp/out/ 2>/dev/null || true
           echo "${{ github.sha }}" > /tmp/out/COMMIT

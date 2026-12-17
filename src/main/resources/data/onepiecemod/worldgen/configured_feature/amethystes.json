@@ -1,0 +1,12 @@
+{
+  "type": "onepiecemod:island_tree",
+  "config": {
+    "shape": "amethyste",
+    "log": {
+      "Name": "minecraft:amethyst_block"
+    },
+    "leaves": {
+      "Name": "minecraft:budding_amethyst"
+    }
+  }
+}

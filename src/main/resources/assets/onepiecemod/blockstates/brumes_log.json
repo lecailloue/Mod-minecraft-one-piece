@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "onepiecemod:block/brumes_log"
+    },
+    "axis=z": {
+      "model": "onepiecemod:block/brumes_log",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "onepiecemod:block/brumes_log",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

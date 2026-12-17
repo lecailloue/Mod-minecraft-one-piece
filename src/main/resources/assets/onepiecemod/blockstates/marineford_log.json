@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "onepiecemod:block/marineford_log"
+    },
+    "axis=z": {
+      "model": "onepiecemod:block/marineford_log",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "onepiecemod:block/marineford_log",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

@@ -1,0 +1,109 @@
+package net.lecailloue.onepiece.world;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import net.lecailloue.onepiece.OnePieceMod;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FlowerBlock;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+
+/** Tout ce que Grand Line ajoute au jeu : sols, arbres, fleurs, livre et generateur. */
+public final class WorldContent {
+    private static final DeferredRegister<MapCodec<? extends DensityFunction>> DENSITIES =
+            DeferredRegister.create(Registries.DENSITY_FUNCTION_TYPE, OnePieceMod.MODID);
+    private static final DeferredRegister<MapCodec<? extends BiomeSource>> BIOME_SOURCES =
+            DeferredRegister.create(Registries.BIOME_SOURCE, OnePieceMod.MODID);
+    private static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, OnePieceMod.MODID);
+
+    /** Les quatre blocs d'une ile. */
+    public record IslandBlocks(DeferredBlock<Block> soil, DeferredBlock<Block> log, DeferredBlock<Block> leaves,
+                               DeferredBlock<Block> flower) {}
+
+    public static final List<IslandBlocks> BLOCKS = new ArrayList<>();
+    private static final List<DeferredItem<?>> TAB_ITEMS = new ArrayList<>();
+
+    public static final Supplier<AttachmentType<Boolean>> GOT_BOOK = OnePieceMod.ATTACHMENTS.register("got_book",
+            () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL).copyOnDeath().build());
+
+    public static final DeferredItem<Item> BOOK = OnePieceMod.ITEMS.register("adventure_book",
+            () -> new AdventureBook(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()));
+
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = OnePieceMod.TABS.register("islands",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.onepiecemod.islands"))
+                    .icon(() -> new ItemStack(BOOK.get()))
+                    .displayItems((params, out) -> {
+                        out.accept(BOOK.get());
+                        for (DeferredItem<?> item : TAB_ITEMS) out.accept(item.get());
+                    })
+                    .build());
+
+    static {
+        DENSITIES.register("islands", () -> IslandDensity.CODEC);
+        BIOME_SOURCES.register("grand_line", () -> IslandBiomeSource.CODEC);
+        FEATURES.register("island_tree", IslandTree::new);
+        FEATURES.register("crater", CraterLava::new);
+        for (Islands.Island island : Islands.ALL) register(island);
+    }
+
+    private static SoundType sound(String name) {
+        return switch (name) {
+            case "sand" -> SoundType.SAND;
+            case "snow" -> SoundType.SNOW;
+            case "stone" -> SoundType.STONE;
+            default -> SoundType.GRASS;
+        };
+    }
+
+    private static void register(Islands.Island island) {
+        String key = island.key();
+        DeferredBlock<Block> soil = OnePieceMod.BLOCKS.register(key + "_soil", () -> new Block(BlockBehaviour.Properties.of()
+                .strength(island.sound().equals("stone") ? 1.5F : 0.6F).sound(sound(island.sound()))));
+        DeferredBlock<Block> log = OnePieceMod.BLOCKS.register(key + "_log", () -> new RotatedPillarBlock(
+                BlockBehaviour.Properties.of().strength(2F).sound(SoundType.WOOD).ignitedByLava()));
+        DeferredBlock<Block> leaves = OnePieceMod.BLOCKS.register(key + "_leaves", () -> new LeavesBlock(
+                BlockBehaviour.Properties.of().strength(0.2F).randomTicks().sound(SoundType.GRASS).noOcclusion()
+                        .isValidSpawn((state, level, pos, type) -> false).isSuffocating((state, level, pos) -> false)
+                        .isViewBlocking((state, level, pos) -> false).lightLevel(state -> island.leafLight())));
+        DeferredBlock<Block> flower = OnePieceMod.BLOCKS.register(key + "_flower", () -> new FlowerBlock(MobEffects.GLOWING, 5F,
+                BlockBehaviour.Properties.ofFullCopy(Blocks.POPPY).lightLevel(state -> island.flowerLight())));
+        BLOCKS.add(new IslandBlocks(soil, log, leaves, flower));
+        for (DeferredBlock<Block> block : List.of(soil, log, leaves, flower)) {
+            TAB_ITEMS.add(OnePieceMod.ITEMS.registerSimpleBlockItem(block));
+        }
+    }
+
+    /** A appeler pendant la construction du mod. */
+    public static void init(IEventBus modBus) {
+        DENSITIES.register(modBus);
+        BIOME_SOURCES.register(modBus);
+        FEATURES.register(modBus);
+        Travel.init();
+    }
+
+    private WorldContent() {}
+}

@@ -1,0 +1,18 @@
+{
+  "type": "onepiecemod:island_tree",
+  "config": {
+    "shape": "squelette",
+    "log": {
+      "Name": "minecraft:bone_block",
+      "Properties": {
+        "axis": "y"
+      }
+    },
+    "leaves": {
+      "Name": "minecraft:bone_block",
+      "Properties": {
+        "axis": "y"
+      }
+    }
+  }
+}

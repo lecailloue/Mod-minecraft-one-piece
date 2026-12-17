@@ -85,7 +85,8 @@ public final class ClientTest {
                     server.execute(() -> {
                         try {
                             ServerPlayer player = server.getPlayerList().getPlayers().get(0);
-                            reset(player);
+                            // les scenes des iles restent sur Grand Line
+                            if (!scene.name.startsWith("L_")) reset(player);
                             scene.setup.accept(player);
                         } catch (Throwable t) {
                             OnePieceMod.LOGGER.error("[CLIENTTEST] ECHEC scene " + scene.name, t);
@@ -307,8 +308,27 @@ public final class ClientTest {
         }));
     }
 
+    /** Pour l'instant on ne photographie que les iles : les pouvoirs n'ont pas change. */
+    private static final boolean ONLY_ISLANDS = true;
+
+    /** Vue d'une ile depuis sa cote, un peu en hauteur. */
+    private static void islandView(net.lecailloue.onepiece.world.Islands.Island island) {
+        SCENES.add(new Scene("L_" + String.format("%02d", island.index()) + "_" + island.key(), 320, CameraType.FIRST_PERSON, 0, p -> {
+            var server = p.server;
+            var pos = net.lecailloue.onepiece.world.Travel.go(p, island);
+            p.setGameMode(GameType.SPECTATOR);
+            p.teleportTo(p.serverLevel(), pos.getX() + 0.5, pos.getY() + 34, pos.getZ() + 34.5, 180, 24);
+            server.overworld().setDayTime(5000);
+            log("ile " + island.id() + " : arrivee " + pos);
+        }));
+    }
+
     private static void scenes() {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
+        if (ONLY_ISLANDS) {
+            for (var island : net.lecailloue.onepiece.world.Islands.ALL) islandView(island);
+            return;
+        }
         slash("20_epee", net.minecraft.world.item.Items.IRON_SWORD, -1);
         slash("21_taille", net.minecraft.world.item.Items.IRON_SWORD, ClientState.CUT_WAIST);
         slash("22_tete", net.minecraft.world.item.Items.IRON_SWORD, ClientState.CUT_NECK);

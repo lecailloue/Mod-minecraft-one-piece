@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "onepiecemod:block/cristal_soil_top",
+    "side": "onepiecemod:block/cristal_soil_side",
+    "bottom": "minecraft:block/stone"
+  }
+}
