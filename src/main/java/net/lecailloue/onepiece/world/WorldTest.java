@@ -82,6 +82,11 @@ public final class WorldTest {
                             else if (block == blocks.log().get()) logs++;
                             else if (block == blocks.leaves().get()) leaves++;
                             else if (block == blocks.flower().get()) flowers++;
+                            // les arbres du decor ont leurs propres troncs et feuillages
+                            else if (net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(OnePieceMod.MODID)) {
+                                if (block instanceof net.minecraft.world.level.block.RotatedPillarBlock) logs++;
+                                else if (block instanceof net.minecraft.world.level.block.LeavesBlock) leaves++;
+                            }
                         }
                     }
                 }
