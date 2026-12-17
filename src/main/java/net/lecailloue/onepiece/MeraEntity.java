@@ -133,7 +133,7 @@ public class MeraEntity extends PowerEntity {
     private void fist() {
         Vec3 next = position().add(direction.scale(1.0));
         setPos(next.x, next.y, next.z);
-        spray(ParticleTypes.FLAME, next, 8, 0.5, 0.03);
+        spray(ParticleTypes.FLAME, next, 2, 0.5, 0.03);
         for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, new AABB(next, next).inflate(1.7))) {
             if (!Moves.canHit(owner, target) || !hit.add(target.getId())) continue;
             strike(target, 16, 1.2);

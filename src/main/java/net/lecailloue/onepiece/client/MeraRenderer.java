@@ -17,7 +17,7 @@ import static net.lecailloue.onepiece.client.Mesh.v;
 
 /** Le feu d'Ace. */
 public class MeraRenderer extends EntityRenderer<MeraEntity> {
-    private static final int OUTER = 0x90F03000, MIDDLE = 0xB8FF8A10, CORE = 0xE8FFE070;
+    private static final int OUTER = 0x70F03000, MIDDLE = 0x98FF8A10, CORE = 0xE8FFE070;
     private static final Mesh COLUMN = column();
 
     public MeraRenderer(EntityRendererProvider.Context context) { super(context); }
@@ -51,10 +51,10 @@ public class MeraRenderer extends EntityRenderer<MeraEntity> {
                     if (age >= fire.aux()) {
                         orient(fire, pose);
                         pose.pushPose();
-                        pose.scale(0.1F, 0.1F, 0.24F);
+                        pose.scale(0.15F, 0.15F, 0.34F);
                         Shapes.shine(ORB, pose, buffers, 0xFFFFF0A0);
                         pose.popPose();
-                        orb(pose, buffers, 0, 0, 0, 0.19F, 0x80FF7010);
+                        orb(pose, buffers, 0, 0, 0, 0.29F, 0x80FF7010);
                         trail(pose, buffers, 0.13F, 1.1F, 6, age, OUTER, MIDDLE, CORE);
                     }
                 }
@@ -64,8 +64,8 @@ public class MeraRenderer extends EntityRenderer<MeraEntity> {
                     pose.scale(grow, grow, grow);
                     fistModel(pose, buffers, FIRE);
                     fistGlow(pose, buffers, 0x60FF6A00);
-                    pose.translate(0, 0, -0.25F);
-                    trail(pose, buffers, 0.52F, 1.9F, 30, age, OUTER, MIDDLE, 0xC0FFC840);
+                    pose.translate(0, 0, -0.72F);
+                    trail(pose, buffers, 0.3F, 1.7F, 20, age, OUTER, MIDDLE, 0xC0FFC840);
                 }
                 case FIREFLIES -> fireflies(fire, age, pose, buffers);
                 case PILLAR -> pillar(age, pose, buffers);
@@ -94,15 +94,15 @@ public class MeraRenderer extends EntityRenderer<MeraEntity> {
             float z = Mth.lerp(t, (float) from.z, spot.z) + 0.18F * Mth.cos(age * 0.27F + i);
             // elles gonflent juste avant d'eclater
             float swell = 1 + 1.6F * Mth.clamp((age - MeraEntity.FIREFLY_FUSE + 8) / 8, 0, 1);
-            orb(pose, buffers, x, y, z, 0.085F * swell, 0xFFF4FF90);
-            orb(pose, buffers, x, y, z, 0.2F * swell, 0x6090F020);
+            orb(pose, buffers, x, y, z, 0.13F * swell, 0xFFF4FF60);
+            orb(pose, buffers, x, y, z, 0.3F * swell, 0x8070E010);
         }
     }
 
     private static void pillar(float age, PoseStack pose, MultiBufferSource buffers) {
         float rise = Mth.clamp(age / 7, 0, 1), left = Mth.clamp((MeraEntity.PILLAR_TIME - age) / 8, 0, 1);
-        float[][] shells = {{3.9F, 7}, {2.8F, 8.5F}, {1.6F, 9.5F}};
-        int[] colors = {0x38F03000, 0x40FF8A10, 0x50FFD050};
+        float[][] shells = {{3.1F, 6}, {2.2F, 8}, {1.3F, 9.5F}};
+        int[] colors = {0x20F03000, 0x2CFF8A10, 0x40FFD050};
         for (int i = 0; i < shells.length; i++) {
             pose.pushPose();
             float breathe = 1 + 0.06F * Mth.sin(age * 0.8F + i * 2);
@@ -110,12 +110,12 @@ public class MeraRenderer extends EntityRenderer<MeraEntity> {
             Shapes.shine(COLUMN, pose, buffers, fade(colors[i], left));
             pose.popPose();
         }
-        for (int i = 0; i < 60; i++) {
+        for (int i = 0; i < 84; i++) {
             float a = i * 2.39996F + age * 0.22F, r = 0.9F + 2.9F * hash(i);
             float up = (hash(i + 7) + age * 0.07F) % 1;
             Vector3f at = v(Mth.cos(a) * r, up * 7 * rise, Mth.sin(a) * r);
             Vector3f way = v(-Mth.sin(a) * 0.5F, 1, Mth.cos(a) * 0.5F);
-            flame(pose, buffers, at, way, (1.4F + 1.4F * hash(i + 3)) * rise, 1.6F * (1 - up * 0.5F),
+            flame(pose, buffers, at, way, (1.9F + 1.9F * hash(i + 3)) * rise, 0.8F * (1 - up * 0.4F),
                     fade(i % 4 == 0 ? CORE : i % 2 == 0 ? MIDDLE : OUTER, left * (1 - up * 0.6F)), age, i);
         }
         Shapes.ring(Shapes.glow(buffers), pose.last(), 4.1F * rise, 0.5F, 0.6F, 0.05F, fade(MIDDLE, left));

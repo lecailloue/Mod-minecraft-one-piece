@@ -23,8 +23,9 @@ final class ElementModels {
     static final int BRIGHT = LightTexture.FULL_BRIGHT;
 
     /** Une langue de flamme courbe, de la base (0) vers le haut (1). */
-    static final Mesh TONGUE = Mesh.tube(Mesh.curve(v(0, 0, 0), v(0.24F, 0.45F, 0), v(-0.08F, 1, 0), 8),
-            new float[]{0.1F, 0.19F, 0.21F, 0.18F, 0.14F, 0.1F, 0.065F, 0.03F, 0}, 8, false);
+    static final Mesh TONGUE = Mesh.tube(new Vector3f[]{v(0, 0, 0), v(0.05F, 0.1F, 0), v(0.12F, 0.22F, 0.02F), v(0.13F, 0.36F, 0),
+                    v(0.05F, 0.5F, -0.03F), v(-0.06F, 0.63F, 0), v(-0.09F, 0.76F, 0.03F), v(-0.03F, 0.89F, 0), v(0.07F, 1, 0)},
+            new float[]{0.08F, 0.17F, 0.19F, 0.15F, 0.11F, 0.08F, 0.055F, 0.03F, 0}, 8, false);
     /** Une boule de rayon 1. */
     static final Mesh ORB = Mesh.ball(1, 1, 1, 10, 0, 0, false);
     /** Un cristal a six pans, de 0 a 1 vers le haut. */

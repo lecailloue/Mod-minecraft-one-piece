@@ -139,7 +139,7 @@ public class HieEntity extends PowerEntity {
     private void pheasant() {
         Vec3 next = position().add(direction.scale(0.85));
         setPos(next.x, next.y, next.z);
-        spray(ParticleTypes.SNOWFLAKE, next, 12, 1.0, 0.03);
+        spray(ParticleTypes.SNOWFLAKE, next, 4, 1.2, 0.03);
         for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, new AABB(next, next).inflate(2, 1.8, 2))) {
             if (!Moves.canHit(owner, target) || !hit.add(target.getId())) continue;
             strike(target, 14, 0);

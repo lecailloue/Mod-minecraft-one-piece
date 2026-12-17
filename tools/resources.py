@@ -315,8 +315,8 @@ def element_textures():
             vein = abs(crack[y][x] + 0.25 * (fine[y][x] - 0.5) - 0.5)
             magma.putpixel((x, y), ramp([(0, (255, 236, 120)), (0.035, (255, 130, 12)), (0.075, (190, 32, 6)),
                                          (0.13, (70, 16, 10)), (1, (34, 14, 14))], vein) + (255,))
-            ice.putpixel((x, y), ramp([(0, (112, 186, 240)), (0.5, (178, 228, 252)), (1, (246, 254, 255))],
-                                      (k - 0.25) * 1.9) + (196,))
+            ice.putpixel((x, y), ramp([(0, (78, 150, 232)), (0.5, (150, 212, 250)), (1, (244, 253, 255))],
+                                      (k - 0.25) * 1.9) + (226,))
     draw = ImageDraw.Draw(ice)
     for _ in range(14):
         x, y = rng.randrange(64), rng.randrange(64)

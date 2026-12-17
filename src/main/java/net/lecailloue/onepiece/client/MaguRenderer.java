@@ -17,7 +17,7 @@ import static net.lecailloue.onepiece.client.Mesh.v;
 
 /** Le magma d'Akainu. */
 public class MaguRenderer extends EntityRenderer<MaguEntity> {
-    private static final int OUTER = 0x80501008, MIDDLE = 0xC0E03400, CORE = 0xF0FFB030;
+    private static final int OUTER = 0x60501008, MIDDLE = 0x98E03400, CORE = 0xF0FFB030;
     // la gueule du chien, face vers +z
     private static final List<Mesh> SKULL = List.of(
             Mesh.ball(0.44F, 0.4F, 0.46F, 10, 0.07F, 9, false),
@@ -111,8 +111,8 @@ public class MaguRenderer extends EntityRenderer<MaguEntity> {
         fistModel(pose, buffers, MAGMA);
         fistGlow(pose, buffers, 0x38FF5000);
         pose.pushPose();
-        pose.translate(0, 0, -0.3F);
-        trail(pose, buffers, 0.5F, 1.8F, 28, age, OUTER, MIDDLE, CORE);
+        pose.translate(0, 0, -0.75F);
+        trail(pose, buffers, 0.28F, 1.5F, 18, age, OUTER, MIDDLE, CORE);
         pose.popPose();
     }
 

@@ -107,8 +107,10 @@ public class MaguEntity extends PowerEntity {
     private void fist() {
         Vec3 next = position().add(direction.scale(0.85));
         setPos(next.x, next.y, next.z);
-        spray(ParticleTypes.LAVA, next, 3, 0.6, 0);
-        spray(ParticleTypes.LARGE_SMOKE, next.subtract(direction.scale(1.5)), 4, 0.5, 0.01);
+        if (life % 3 == 0) {
+            spray(ParticleTypes.LAVA, next, 1, 0.6, 0);
+            spray(ParticleTypes.SMOKE, next.subtract(direction.scale(2.5)), 3, 0.4, 0.01);
+        }
         if (touches(next, 1.6) || inWall() || life >= 28) explode(next, 4.5, 24, 1.4);
     }
 
@@ -120,7 +122,7 @@ public class MaguEntity extends PowerEntity {
         }
         Vec3 next = position().add(direction.scale(0.9));
         setPos(next.x, next.y, next.z);
-        spray(ParticleTypes.FLAME, next.subtract(direction), 6, 0.4, 0.02);
+        if (life % 3 == 0) spray(ParticleTypes.FLAME, next.subtract(direction.scale(3)), 2, 0.4, 0.02);
         if (touches(next, 1.0) || inWall() || life >= 50) {
             play(SoundEvents.WOLF_GROWL, 2F, 0.8F);
             explode(next, 2.8, 20, 1.0);
@@ -147,7 +149,7 @@ public class MaguEntity extends PowerEntity {
         if (life <= aux()) return;
         Vec3 next = position().add(direction.scale(1.2));
         setPos(next.x, next.y, next.z);
-        spray(ParticleTypes.LARGE_SMOKE, next.subtract(direction.scale(1.2)), 2, 0.3, 0.01);
+        if (life % 3 == 0) spray(ParticleTypes.SMOKE, next.subtract(direction.scale(2)), 2, 0.3, 0.01);
         if (inWall() || touches(next, 0.8) || life - aux() > 30) {
             // la flaque reste au niveau du sol
             Vec3 ground = inWall() ? new Vec3(next.x, blockPosition().getY() + 1.02, next.z) : next;

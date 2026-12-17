@@ -99,6 +99,8 @@ public final class ClientTest {
                     if (wait == 3 && SCENES.get(index).name.endsWith("_cote")) sideCamera(mc, SCENES.get(index).name);
                     // tourne la camera apres le lancement pour voir la technique de cote
                     if (wait == 3 && SCENES.get(index).turn != 0) mc.player.setYRot(SCENES.get(index).turn);
+                    // le soleil est haut : on leve les yeux
+                    if (wait == 3 && SCENES.get(index).name.startsWith("E5")) mc.player.setXRot(-22);
                     if (SCENES.get(index).name.startsWith("D4")) mc.player.yBodyRot = mc.player.yBodyRotO = mc.player.getYRot();
                     if (--wait <= 0) {
                         log("joueur : x=" + mc.player.getX() + " y=" + mc.player.getY() + " z=" + mc.player.getZ() + " vole=" + mc.player.getAbilities().flying);
@@ -574,7 +576,7 @@ public final class ClientTest {
         power("F4_ice_age", Fruit.HIE, 30, Move.ICE_AGE, 25, 0.5, 8.5, -5.5, 6.5);
         power("G1_daifunka", Fruit.MAGU, 10, Move.DAIFUNKA, 40, 0.5, 24.5);
         power("G2_meigo", Fruit.MAGU, 6, Move.MEIGO, 55, 0.5, 3.0);
-        power("G3_inugami", Fruit.MAGU, 9, Move.INUGAMI, 45, 0.5, 24.5);
+        power("G3_inugami", Fruit.MAGU, 8, Move.INUGAMI, 55, 0.5, 24.5);
         power("G4_ryusei", Fruit.MAGU, 27, Move.RYUSEI, 20, 0.5, 14.5);
         // l'ame de pres, de face puis de trois quarts
         for (String[] view : new String[][]{{"B5d_ame_gros_plan_cote", "-90"}, {"B5e_ame_trois_quarts_cote", "-50"}}) {

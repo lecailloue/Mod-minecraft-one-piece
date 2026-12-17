@@ -73,17 +73,17 @@ public class HieRenderer extends EntityRenderer<HieEntity> {
             case SPEAR -> {
                 orient(ice, pose);
                 pose.mulPose(Axis.ZP.rotationDegrees(age * 30));
-                shard(pose, buffers, v(0, 0, -0.6F), v(0, 0, 1), 2.1F, 0.9F);
-                shard(pose, buffers, v(0, 0, -0.55F), v(0, 0, -1), 0.45F, 0.8F);
+                shard(pose, buffers, v(0, 0, -0.8F), v(0, 0, 1), 2.8F, 1.6F);
+                shard(pose, buffers, v(0, 0, -0.75F), v(0, 0, -1), 0.6F, 1.4F);
                 for (int i = 0; i < 4; i++) {
                     float a = i * Mth.HALF_PI;
-                    shard(pose, buffers, v(0, 0, -0.35F), v(Mth.cos(a) * 0.5F, Mth.sin(a) * 0.5F, -1), 0.55F, 0.45F);
+                    shard(pose, buffers, v(0, 0, -0.45F), v(Mth.cos(a) * 0.6F, Mth.sin(a) * 0.6F, -1), 0.85F, 0.75F);
                 }
                 sparkle(pose, buffers, age, 0.2F, 1.8F);
             }
             case PHEASANT -> {
                 orient(ice, pose);
-                float grow = Mth.clamp(age / 5, 0.3F, 1) * 1.25F;
+                float grow = Mth.clamp(age / 5, 0.3F, 1) * 1.8F;
                 pose.scale(grow, grow, grow);
                 pheasant(pose, buffers, age);
                 sparkle(pose, buffers, age, 0.7F, 4);
