@@ -240,7 +240,7 @@ public final class BodyRender {
         // l'epee de lumiere
         if (ClientState.has(mc.player.getId(), ClientState.LIGHT_SWORD) && !mc.player.isInvisible()
                 && BladeHand.bareHand(event, pose -> LightSword.draw(pose, event.getMultiBufferSource(),
-                mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT, mc.player.tickCount + event.getPartialTick()))) {
+                mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT, mc.player.tickCount + event.getPartialTick(), true))) {
             event.setCanceled(true);
             return;
         }

@@ -24,10 +24,17 @@ final class LightSword extends RenderLayer<AbstractClientPlayer, PlayerModel<Abs
     LightSword(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) { super(parent); }
 
     /** Dans le repere d'un bras (y vers le bas), la lame pointe vers l'avant. */
-    static void draw(PoseStack pose, MultiBufferSource buffers, boolean right, float age) {
+    static void draw(PoseStack pose, MultiBufferSource buffers, boolean right, float age, boolean firstPerson) {
         pose.pushPose();
         pose.translate(right ? -0.06F : 0.06F, 0.56F, 0);
-        pose.mulPose(Axis.XP.rotationDegrees(-112));
+        if (firstPerson) {
+            // dressee vers le milieu de l'ecran, et plus petite pour ne pas boucher la vue
+            pose.mulPose(Axis.XP.rotationDegrees(-60));
+            pose.mulPose(Axis.ZP.rotationDegrees(right ? 12 : -12));
+            pose.scale(0.55F, 0.55F, 0.55F);
+        } else {
+            pose.mulPose(Axis.XP.rotationDegrees(-112));
+        }
         for (Mesh part : new Mesh[]{BLADE, GUARD, GRIP}) Shapes.shine(part, pose, buffers, 0xFFFFFFF0);
         float breathe = 1 + 0.15F * Mth.sin(age * 0.9F);
         pose.pushPose();
@@ -46,7 +53,7 @@ final class LightSword extends RenderLayer<AbstractClientPlayer, PlayerModel<Abs
         boolean right = player.getMainArm() == HumanoidArm.RIGHT;
         pose.pushPose();
         (right ? getParentModel().rightArm : getParentModel().leftArm).translateAndRotate(pose);
-        draw(pose, buffers, right, age);
+        draw(pose, buffers, right, age, false);
         pose.popPose();
     }
 }

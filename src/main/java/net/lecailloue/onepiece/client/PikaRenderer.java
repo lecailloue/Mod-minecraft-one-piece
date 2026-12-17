@@ -50,15 +50,22 @@ public class PikaRenderer extends EntityRenderer<PikaEntity> {
             case BULLET -> {
                 if (age < light_.aux()) {
                     // le joyau se forme avant de partir
+                    // une petite etoile qui scintille
                     float grow = Mth.clamp(age / 4, 0.2F, 1);
-                    orb(pose, buffers, 0, 0, 0, 0.13F * grow, 0xFFFFFFE0);
-                    orb(pose, buffers, 0, 0, 0, 0.3F * grow, 0x70FFD820);
+                    float twinkle = 0.8F + 0.2F * Mth.sin(age * 1.7F + light_.getId());
+                    orb(pose, buffers, 0, 0, 0, 0.08F * grow, 0xFFFFFFF0);
+                    orb(pose, buffers, 0, 0, 0, 0.17F * grow, 0x48FFE850);
+                    var glow = Shapes.glow(buffers);
+                    for (int i = 0; i < 4; i++) {
+                        float a = i * Mth.HALF_PI + age * 0.15F, far = 0.5F * grow * twinkle;
+                        Shapes.stroke(glow, pose.last(), v(0, 0, 0), v(Mth.cos(a) * far, Mth.sin(a) * far, 0), 0.07F * grow, 0xF0FFFFD0);
+                    }
                 } else {
                     pose.pushPose();
                     pose.scale(0.13F, 0.13F, 0.45F);
                     Shapes.shine(ORB, pose, buffers, 0xFFFFFFD0);
                     pose.popPose();
-                    orb(pose, buffers, 0, 0, 0, 0.27F, 0x80FFD820);
+                    orb(pose, buffers, 0, 0, 0, 0.19F, 0x60FFD820);
                     var glow = Shapes.glow(buffers);
                     Shapes.stroke(glow, pose.last(), v(0, 0, -2.4F), v(0, 0, 0), 0.16F, 0x90FFE860);
                 }

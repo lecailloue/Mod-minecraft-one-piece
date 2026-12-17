@@ -18,7 +18,7 @@ import static net.lecailloue.onepiece.client.Mesh.v;
 
 /** La foudre d'Ener. */
 public class GoroRenderer extends EntityRenderer<GoroEntity> {
-    private static final int CORE = 0xFFFFFFFF, INNER = 0xC090E8FF, OUTER = 0x582870FF;
+    private static final int CORE = 0xFFFFFFFF, INNER = 0xB0B0F0FF, OUTER = 0x682058F0;
     // le loup de foudre, face vers +z
     private static final List<Mesh> BEAST = beast();
     private static final Mesh FRONT_LEG = leg(0.5F), BACK_LEG = leg(-0.6F);
@@ -55,17 +55,24 @@ public class GoroRenderer extends EntityRenderer<GoroEntity> {
                           float jag, float strength) {
         float length = from.distance(to);
         if (length < 0.05F || strength <= 0) return;
-        int pieces = Math.max(3, Math.min(40, (int) (length * 1.3F)));
+        int pieces = Math.max(4, Math.min(32, (int) (length / 1.1F)));
+        // les deux directions en travers de l'eclair
+        Vector3f axis = new Vector3f(to).sub(from).normalize();
+        Vector3f side = axis.cross(Math.abs(axis.y) < 0.9F ? v(0, 1, 0) : v(1, 0, 0), new Vector3f()).normalize();
+        Vector3f up = axis.cross(side, new Vector3f());
+        float swing = Math.min(jag * 1.7F, length * 0.16F);
         Vector3f[] path = new Vector3f[pieces + 1];
         for (int i = 0; i <= pieces; i++) {
             path[i] = new Vector3f(from).lerp(to, i / (float) pieces);
             if (i > 0 && i < pieces) {
-                path[i].add((hash(seed + i * 3) - 0.5F) * jag, (hash(seed + i * 3 + 1) - 0.5F) * jag, (hash(seed + i * 3 + 2) - 0.5F) * jag);
+                // en zigzag : un coup d'un cote, un coup de l'autre
+                float zig = (i % 2 == 0 ? -1 : 1) * swing * (0.25F + 0.75F * hash(seed + i * 3));
+                path[i].add(new Vector3f(side).mul(zig)).add(new Vector3f(up).mul((hash(seed + i * 3 + 1) - 0.5F) * swing * 1.6F));
             }
         }
-        Shapes.shine(Mesh.tube(path, Mesh.taper(pieces + 1, width * 0.34F, width * 0.2F), 5, false), pose, buffers, fade(CORE, strength));
-        Shapes.shine(Mesh.tube(path, Mesh.taper(pieces + 1, width, width * 0.6F), 5, false), pose, buffers, fade(INNER, strength * 0.7F));
-        Shapes.shine(Mesh.tube(path, Mesh.taper(pieces + 1, width * 2.2F, width), 5, false), pose, buffers, fade(OUTER, strength));
+        Shapes.shine(Mesh.tube(path, Mesh.taper(pieces + 1, width * 0.55F, width * 0.3F), 4, false), pose, buffers, fade(CORE, strength));
+        Shapes.shine(Mesh.tube(path, Mesh.taper(pieces + 1, width, width * 0.55F), 4, false), pose, buffers, fade(INNER, strength * 0.7F));
+        Shapes.shine(Mesh.tube(path, Mesh.taper(pieces + 1, width * 1.8F, width * 0.8F), 4, false), pose, buffers, fade(OUTER, strength));
         // des petites branches
         for (int i = 2; i < pieces; i += 3) {
             Vector3f end = new Vector3f(path[i]).add((hash(seed + i * 7) - 0.5F) * jag * 4, (hash(seed + i * 7 + 1) - 0.5F) * jag * 4,
@@ -91,7 +98,8 @@ public class GoroRenderer extends EntityRenderer<GoroEntity> {
                     lightning(pose, buffers, v(0, 0, 0), v(0, 0, goro.value()), big ? 0.24F : 0.15F, seed + i * 977,
                             big ? 1.3F : 0.6F, left);
                 }
-                orb(pose, buffers, 0, 0, goro.value(), 0.45F * left, 0xB0C8F4FF);
+                // pas de boule quand c'est lui qui arrive au bout
+                if (!big) orb(pose, buffers, 0, 0, goro.value(), 0.35F * left, 0xB0C8F4FF);
             }
             case RAIJU -> {
                 orient(goro, pose);
@@ -151,7 +159,7 @@ public class GoroRenderer extends EntityRenderer<GoroEntity> {
         }
         float left = Mth.clamp((GoroEntity.THOR_TIME - age) / 10, 0, 1);
         float wide = Mth.clamp(since / 2, 0.15F, 1) * (0.35F + 0.65F * left);
-        float[][] shells = {{1.4F, 0xF0}, {2.4F, 0x70}, {3.6F, 0x38}};
+        float[][] shells = {{1.3F, 0xF8}, {2.1F, 0x60}, {3.2F, 0x28}};
         int[] colors = {0xFFFFFF, 0x90E8FF, 0x3888FF};
         for (int i = 0; i < 3; i++) {
             pose.pushPose();
@@ -159,6 +167,11 @@ public class GoroRenderer extends EntityRenderer<GoroEntity> {
             pose.scale(shells[i][0] * wide * breathe, 36, shells[i][0] * wide * breathe);
             Shapes.shine(COLUMN, pose, buffers, fade((int) shells[i][1] << 24 | colors[i], left * 1.5F));
             pose.popPose();
+        }
+        for (int i = 0; i < 4; i++) {
+            float a = i * Mth.TWO_PI / 4 + age * 0.9F, far = 2.6F * wide;
+            lightning(pose, buffers, v(Mth.cos(a) * far, 26, Mth.sin(a) * far), v(Mth.cos(a + 0.8F) * far, 0, Mth.sin(a + 0.8F) * far),
+                    0.2F, seed + i * 331, 1.5F, left);
         }
         for (int i = 0; i < 6; i++) {
             float a = i * Mth.TWO_PI / 6 + age * 0.5F;
