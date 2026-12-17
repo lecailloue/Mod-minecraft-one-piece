@@ -1,6 +1,7 @@
 package net.lecailloue.onepiece.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.lecailloue.onepiece.SoruEntity;
 import net.minecraft.client.renderer.LightTexture;
@@ -14,6 +15,11 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+
+import java.util.Random;
+
+import static net.lecailloue.onepiece.client.Mesh.v;
 
 /** Un bloc avec un visage, et les attributs de son ame. Dans le repere dessine, +z est la face. */
 public class SoruRenderer extends EntityRenderer<SoruEntity> {
@@ -137,66 +143,137 @@ public class SoruRenderer extends EntityRenderer<SoruEntity> {
         }
     }
 
+    private static final Mesh ORB = Mesh.ball(1, 1, 1, 10, 0, 1, false);
+    private static final Mesh PUFF = Mesh.ball(1, 0.72F, 1, 9, 0.12F, 95, false);
+    private static final Mesh FLAME = Mesh.horn(v(0, 0, 0), v(0.3F, 0.02F, 0), v(0.46F, 0.24F, 0), 0.13F, 8);
+    private static final Mesh FLAME_HEART = Mesh.horn(v(0, 0, 0), v(0.2F, 0.01F, 0), v(0.3F, 0.15F, 0), 0.075F, 8);
+    private static final Mesh HAT = hat(0);
+    private static final Mesh HAT_TRIM = hat(1);
+    private static final Mesh BADGE = Mesh.ball(0.11F, 0.11F, 0.05F, 8, 0, 1, false);
+    private static final Mesh SWORD = Mesh.blade(new Vector3f[]{v(0, 0.18F, 0), v(0, 0.5F, 0), v(0, 1.15F, 0), v(0, 1.45F, 0)},
+            new float[]{0.075F, 0.085F, 0.065F, 0}, v(0, 0, 1), 0.04F);
+    private static final Mesh GRIP = Mesh.cone(v(0, -0.14F, 0), v(0, 0.18F, 0), 0.045F, 0.045F, 8, false);
+    private static final Mesh CROSSGUARD = Mesh.tube(Mesh.curve(v(-0.24F, 0.26F, 0), v(0, 0.1F, 0), v(0.24F, 0.26F, 0), 8),
+            Mesh.taper(9, 0.04F, 0.04F), 8, false);
+    private static final Mesh HALO = Mesh.torus(0.43F, 0.045F, 36, 8);
+    private static final Mesh FEATHER = Mesh.leaf(v(0, 0, 0), v(0.38F, 0.12F, 0), v(0.78F, -0.02F, 0), 0.1F, v(0, 0, 1), 0.04F);
+
+    /** Le bicorne : une coiffe haute au milieu qui retombe en deux pointes ; version 1 : le galon dore. */
+    private static Mesh hat(int trim) {
+        int slices = 17;
+        Vector3f[][] rings = new Vector3f[slices][8];
+        for (int i = 0; i < slices; i++) {
+            float s = i / 8F - 1;
+            float body = Math.max(0, 1 - s * s);
+            float high = trim == 0 ? 0.04F + 0.42F * (float) Math.pow(body, 0.8) : 0.05F;
+            float deep = (trim == 0 ? 0.03F + 0.27F * Mth.sqrt(body) : 0.04F + 0.29F * Mth.sqrt(body));
+            float base = 0.04F * s * s;
+            for (int k = 0; k < 8; k++) {
+                float a = k * Mth.TWO_PI / 8;
+                rings[i][k] = v(s * 0.74F, base + high * 0.5F + Mth.sin(a) * high * 0.5F, -Mth.cos(a) * deep);
+            }
+        }
+        return Mesh.loft(rings, false, 1, 3);
+    }
+
     private static void soul(SoruEntity.Soul soul, float age, PoseStack pose, MultiBufferSource buffers, int light) {
-        int bright = LightTexture.FULL_BRIGHT;
         switch (soul) {
             case PROMETHEUS -> {
-                // un petit soleil : des rayons et des flammes qui dansent
+                // une couronne de flammes qui ondulent
                 for (int i = 0; i < 9; i++) {
-                    float angle = age * 0.08F + i * Mth.TWO_PI / 9;
                     pose.pushPose();
-                    pose.translate(0, 0.45, -0.1);
-                    pose.mulPose(Axis.ZP.rotation(angle));
-                    float length = 0.28F + 0.1F * Mth.sin(age * 0.4F + i * 2);
-                    box(pose, buffers, bright, i % 2 == 0 ? Blocks.SHROOMLIGHT : Blocks.ORANGE_CONCRETE,
-                            0.62F + length / 2, 0, 0, length, 0.14F, 0.14F);
+                    pose.translate(0, 0.45, -0.08);
+                    pose.mulPose(Axis.ZP.rotationDegrees(i * 40 + age * 4));
+                    pose.translate(0.56, 0, 0);
+                    float flicker = 0.85F + 0.3F * Mth.sin(age * 0.45F + i * 2);
+                    pose.scale(flicker, 1 + 0.3F * Mth.sin(age * 0.7F + i), 1);
+                    Shapes.shine(FLAME, pose, buffers, 0xF0FF7A14);
+                    Shapes.shine(FLAME_HEART, pose, buffers, 0xFFFFE060);
                     pose.popPose();
                 }
             }
             case ZEUS -> {
-                // un nuage d'orage sous le bloc, avec des etincelles
-                for (int i = 0; i < 7; i++) {
-                    float angle = i * Mth.TWO_PI / 7 + age * 0.03F;
-                    float size = 0.36F + (i % 3) * 0.08F;
-                    box(pose, buffers, light, i % 2 == 0 ? Blocks.LIGHT_GRAY_WOOL : Blocks.GRAY_WOOL,
-                            Mth.cos(angle) * 0.55F, -0.08F + Mth.sin(age * 0.15F + i) * 0.05F, Mth.sin(angle) * 0.45F, size, size * 0.7F, size);
+                // un nuage d'orage sous le bloc, avec de petits eclairs
+                for (int i = 0; i < 8; i++) {
+                    float angle = i * Mth.TWO_PI / 8 + age * 0.03F;
+                    float size = 0.24F + (i % 3) * 0.06F;
+                    pose.pushPose();
+                    pose.translate(Mth.cos(angle) * 0.52F, -0.1F + Mth.sin(age * 0.15F + i) * 0.05F, Mth.sin(angle) * 0.42F);
+                    pose.scale(size, size, size);
+                    Shapes.tinted(PUFF, pose, buffers, Shapes.PLAIN, light, i % 2 == 0 ? 0xFFB9BEC9 : 0xFF70758A);
+                    pose.popPose();
                 }
                 for (int i = 0; i < 3; i++) {
-                    float x = Mth.sin((int) (age / 3) * 5.1F + i * 2) * 0.7F;
-                    box(pose, buffers, bright, Blocks.YELLOW_CONCRETE, x, -0.35F, 0.1F * i, 0.06F, 0.28F, 0.06F);
-                    box(pose, buffers, bright, Blocks.YELLOW_CONCRETE, x + 0.08F, -0.55F, 0.1F * i, 0.06F, 0.2F, 0.06F);
+                    float x = Mth.sin((int) (age / 3) * 5.1F + i * 2) * 0.6F;
+                    lightning(pose, buffers, v(x, -0.2F, 0.18F * i), v(x + 0.12F, -0.72F, 0.18F * i), 4, 0.09F, 0.028F, i + (int) (age / 3));
                 }
             }
             case NAPOLEON -> {
-                // le bicorne et sa lame
-                box(pose, buffers, light, Blocks.BLACK_WOOL, 0, 1.02F, 0, 1.3F, 0.16F, 0.55F);
-                box(pose, buffers, light, Blocks.BLACK_WOOL, 0, 1.2F, 0, 0.75F, 0.24F, 0.5F);
-                box(pose, buffers, light, Blocks.GOLD_BLOCK, 0, 1.14F, 0.27F, 0.18F, 0.18F, 0.04F);
+                // le bicorne et son sabre
+                pose.pushPose();
+                pose.translate(0, 0.9F, 0);
+                Shapes.tinted(HAT, pose, buffers, Shapes.PLAIN, light, 0xFF17171C);
+                Shapes.tinted(HAT_TRIM, pose, buffers, Shapes.PLAIN, light, 0xFFD9AE2C);
+                pose.translate(0, 0.22F, 0.31F);
+                Shapes.tinted(BADGE, pose, buffers, Shapes.PLAIN, light, 0xFFF3CC40);
+                pose.popPose();
                 pose.pushPose();
                 pose.translate(0.75, 0.45, 0.1);
                 pose.mulPose(Axis.XP.rotationDegrees(55 + Mth.sin(age * 0.25F) * 25));
-                box(pose, buffers, light, Blocks.GOLD_BLOCK, 0, 0.12F, 0, 0.3F, 0.08F, 0.12F);
-                box(pose, buffers, light, Blocks.IRON_BLOCK, 0, 0.75F, 0, 0.14F, 1.2F, 0.05F);
+                Shapes.solid(SWORD, pose, buffers, Shapes.EDGE, light);
+                Shapes.tinted(GRIP, pose, buffers, Shapes.PLAIN, light, 0xFF5A3018);
+                pose.translate(0, -0.06F, 0);
+                Shapes.tinted(CROSSGUARD, pose, buffers, Shapes.PLAIN, light, 0xFFD9AE2C);
                 pose.popPose();
             }
             case GUARDIAN -> {
-                // une aureole et deux petites ailes
-                for (int i = 0; i < 12; i++) {
-                    pose.pushPose();
-                    pose.translate(0, 1.18, 0);
-                    pose.mulPose(Axis.YP.rotationDegrees(i * 30 + age * 3));
-                    box(pose, buffers, bright, Blocks.PEARLESCENT_FROGLIGHT, 0.42F, 0, 0, 0.1F, 0.08F, 0.2F);
-                    pose.popPose();
-                }
+                // une aureole et deux ailes de plumes
+                pose.pushPose();
+                pose.translate(0, 1.18, 0);
+                pose.mulPose(Axis.XP.rotationDegrees(90));
+                Shapes.shine(HALO, pose, buffers, 0xF0FFE7A0);
+                pose.popPose();
                 float flap = Mth.sin(age * 0.3F) * 20;
                 for (int side = -1; side <= 1; side += 2) {
                     pose.pushPose();
-                    pose.translate(side * 0.45, 0.55, -0.2);
-                    pose.mulPose(Axis.ZP.rotationDegrees(side * (20 + flap)));
-                    box(pose, buffers, light, Blocks.WHITE_WOOL, side * 0.3F, 0.1F, 0, 0.6F, 0.14F, 0.08F);
-                    box(pose, buffers, light, Blocks.WHITE_WOOL, side * 0.24F, -0.06F, 0, 0.45F, 0.14F, 0.08F);
+                    pose.translate(side * 0.44, 0.58, -0.2);
+                    pose.scale(side, 1, 1);
+                    pose.mulPose(Axis.ZP.rotationDegrees(14 + flap));
+                    for (int i = 0; i < 5; i++) {
+                        pose.pushPose();
+                        pose.translate(0, -i * 0.045F, -i * 0.012F);
+                        pose.mulPose(Axis.ZP.rotationDegrees(24 - i * 17));
+                        float length = 1 - i * 0.11F;
+                        pose.scale(length, length, 1);
+                        Shapes.tinted(FEATHER, pose, buffers, Shapes.PLAIN, light, i % 2 == 0 ? 0xFFF7F7FB : 0xFFE0E3EE);
+                        pose.popPose();
+                    }
                     pose.popPose();
                 }
+            }
+        }
+    }
+
+    /** Un eclair en zigzag : coeur blanc et halo jaune, avec des branches. */
+    private static void lightning(PoseStack pose, MultiBufferSource buffers, Vector3f from, Vector3f to, int pieces,
+                                  float spread, float width, int seed) {
+        Random random = new Random(seed);
+        Vector3f[] path = new Vector3f[pieces + 1];
+        for (int i = 0; i <= pieces; i++) {
+            path[i] = new Vector3f(from).lerp(to, i / (float) pieces);
+            if (i > 0 && i < pieces) {
+                path[i].add((random.nextFloat() - 0.5F) * spread * 2, (random.nextFloat() - 0.5F) * spread * 2,
+                        (random.nextFloat() - 0.5F) * spread * 2);
+            }
+        }
+        VertexConsumer glow = Shapes.glow(buffers);
+        for (int i = 0; i < pieces; i++) {
+            Shapes.stroke(glow, pose.last(), path[i], path[i + 1], width * 3.2F, 0x90FFD818);
+            Shapes.stroke(glow, pose.last(), path[i], path[i + 1], width, 0xFFFFFDE0);
+            if (pieces > 6 && i % 4 == 2) {
+                Vector3f branch = new Vector3f(path[i]).add((random.nextFloat() - 0.5F) * spread * 5,
+                        -random.nextFloat() * spread * 3, (random.nextFloat() - 0.5F) * spread * 5);
+                Shapes.stroke(glow, pose.last(), path[i], branch, width * 1.4F, 0xE0FFE850);
             }
         }
     }
@@ -221,21 +298,23 @@ public class SoruRenderer extends EntityRenderer<SoruEntity> {
                     .subtract(homie.getPosition(partialTick)).subtract(0, 0.45, 0);
             pose.translate(0, 0.45, 0);
             if (homie.soul() == SoruEntity.Soul.PROMETHEUS) {
-                Vec3 ball = to.scale(Math.min(1, (homie.value() + partialTick) / 8));
+                Vector3f ball = to.scale(Math.min(1, (homie.value() + partialTick) / 8)).toVector3f();
+                Vector3f back = new Vector3f(ball).normalize().negate();
                 pose.translate(ball.x, ball.y, ball.z);
+                // la trainee de feu
+                Shapes.shine(Mesh.horn(v(0, 0, 0), new Vector3f(back).mul(0.8F).add(0, 0.2F, 0), new Vector3f(back).mul(1.9F),
+                        0.34F, 10), pose, buffers, 0x90FF5A08);
                 pose.mulPose(Axis.YP.rotationDegrees(age * 25));
                 pose.mulPose(Axis.XP.rotationDegrees(age * 31));
-                box(pose, buffers, LightTexture.FULL_BRIGHT, Blocks.SHROOMLIGHT, 0, 0, 0, 0.5F, 0.5F, 0.5F);
-                box(pose, buffers, LightTexture.FULL_BRIGHT, Blocks.MAGMA_BLOCK, 0, 0, 0, 0.66F, 0.3F, 0.3F);
-                box(pose, buffers, LightTexture.FULL_BRIGHT, Blocks.MAGMA_BLOCK, 0, 0, 0, 0.3F, 0.66F, 0.3F);
+                pose.scale(0.2F, 0.2F, 0.2F);
+                Shapes.shine(ORB, pose, buffers, 0xFFFFF4B0);
+                pose.scale(1.55F, 1.55F, 1.55F);
+                Shapes.shine(PUFF, pose, buffers, 0xC0FF9A18);
+                pose.scale(1.3F, 1.3F, 1.3F);
+                Shapes.shine(PUFF, pose, buffers, 0x70FF3A08);
             } else {
-                // un eclair en zigzag du nuage a la cible
-                for (int i = 1; i <= 24; i++) {
-                    Vec3 p = to.scale(i / 24.0);
-                    float zig = Mth.sin(i * 2.6F + (int) age * 4) * 0.25F;
-                    box(pose, buffers, LightTexture.FULL_BRIGHT, Blocks.YELLOW_CONCRETE,
-                            (float) p.x + zig, (float) p.y - zig * 0.5F, (float) p.z + zig, 0.11F, 0.11F, 0.11F);
-                }
+                // un eclair du nuage a la cible
+                lightning(pose, buffers, v(0, -0.4F, 0), to.toVector3f(), 14, 0.34F, 0.06F, (int) (age / 2));
             }
         }
         pose.popPose();

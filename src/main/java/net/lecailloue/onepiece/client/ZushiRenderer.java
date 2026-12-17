@@ -71,9 +71,9 @@ public class ZushiRenderer extends EntityRenderer<ZushiEntity> {
     private static void marker(PoseStack pose, MultiBufferSource buffers, float age) {
         VertexConsumer glow = Shapes.glow(buffers);
         float beat = 0.5F + 0.5F * Mth.sin(age * 0.45F);
-        Shapes.disc(glow, pose.last(), 0.6F + 0.08F * beat, 0.08F, 0xFFC060F0, 0xFF8A2BC0);
-        Shapes.disc(glow, pose.last(), 1.5F + 0.2F * beat, 0.07F, 0xB09B3FD0, 0x009B3FD0);
-        Shapes.ring(glow, pose.last(), 1.25F - 0.35F * Mth.frac(age * 0.05F), 0.1F, 0, 0.09F, VIOLET);
+        Shapes.disc(glow, pose.last(), 0.9F + 0.12F * beat, 0.08F, 0xFFC060F0, 0xFF8A2BC0);
+        Shapes.disc(glow, pose.last(), 2.2F + 0.3F * beat, 0.07F, 0xC09B3FD0, 0x009B3FD0);
+        Shapes.ring(glow, pose.last(), 1.9F - 0.6F * Mth.frac(age * 0.05F), 0.16F, 0, 0.09F, VIOLET);
     }
 
     @Override

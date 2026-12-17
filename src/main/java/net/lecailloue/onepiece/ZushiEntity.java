@@ -201,9 +201,6 @@ public class ZushiEntity extends PowerEntity {
         Vec3 next = position().add(direction.scale(1.1));
         setPos(next.x, next.y, next.z);
         strikeBox(new AABB(next, next).inflate(2.4, 1.6, 2.4), 14, 3);
-        if (level() instanceof ServerLevel server) {
-            server.sendParticles(ParticleTypes.SWEEP_ATTACK, next.x, next.y, next.z, 2, 1.2, 0.3, 1.2, 0);
-        }
         if (age > 14) discard();
     }
 

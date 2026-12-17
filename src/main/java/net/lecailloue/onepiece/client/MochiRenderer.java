@@ -3,53 +3,21 @@ package net.lecailloue.onepiece.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.lecailloue.onepiece.MochiEntity;
-import net.lecailloue.onepiece.OnePieceMod;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
-/** Les formes de mochi sont construites avec des paves. */
+import static net.lecailloue.onepiece.client.Mesh.v;
+
+/** Les formes de mochi, en vrais modeles 3D lisses. */
 public class MochiRenderer extends EntityRenderer<MochiEntity> {
     public MochiRenderer(EntityRendererProvider.Context context) { super(context); }
-
-    private static BlockState white() { return OnePieceMod.MOCHI_BLOCK.get().defaultBlockState(); }
-
-    private static BlockState black() { return OnePieceMod.MOCHI_HAKI_BLOCK.get().defaultBlockState(); }
-
-    /** Pave centre en (x, y, z). */
-    private static void box(PoseStack pose, MultiBufferSource buffers, int light, BlockState state,
-                            float x, float y, float z, float width, float height, float depth) {
-        pose.pushPose();
-        pose.translate(x - width / 2, y - height / 2, z - depth / 2);
-        pose.scale(width, height, depth);
-        Minecraft.getInstance().getBlockRenderer().renderSingleBlock(state, pose, buffers, light, OverlayTexture.NO_OVERLAY);
-        pose.popPose();
-    }
-
-    /** Poing ferme tourne vers +z. */
-    private static void fist(PoseStack pose, MultiBufferSource buffers, int light, BlockState state) {
-        box(pose, buffers, light, state, 0, 0, 0, 0.55F, 0.5F, 0.4F);
-        for (int i = 0; i < 4; i++) box(pose, buffers, light, state, -0.2F + i * 0.133F, 0.06F, 0.27F, 0.12F, 0.34F, 0.18F);
-        box(pose, buffers, light, state, 0.3F, -0.12F, 0.1F, 0.14F, 0.18F, 0.36F);
-    }
-
-    /** Anneau dans le plan vertical face a +z. */
-    private static void ring(PoseStack pose, MultiBufferSource buffers, int light, BlockState state, float radius, float thickness) {
-        for (int i = 0; i < 12; i++) {
-            pose.pushPose();
-            pose.mulPose(Axis.ZP.rotationDegrees(i * 30));
-            box(pose, buffers, light, state, 0, radius, 0, radius * 0.6F, thickness, thickness);
-            pose.popPose();
-        }
-    }
 
     @Override
     public void render(MochiEntity mochi, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
@@ -57,20 +25,25 @@ public class MochiRenderer extends EntityRenderer<MochiEntity> {
         float yRot = Mth.rotLerp(partialTick, mochi.yRotO, mochi.getYRot());
         float xRot = Mth.rotLerp(partialTick, mochi.xRotO, mochi.getXRot());
         float age = mochi.tickCount + partialTick;
-        BlockState state = mochi.haki() ? black() : white();
+        ResourceLocation dough = mochi.haki() ? Shapes.HAKI : Shapes.MOCHI;
         float scale = mochi.scale();
 
-        // le bras elastique relie le poing au corps
+        // le bras elastique relie le poing au corps, en ondulant un peu
         Entity owner = mochi.level().getEntity(mochi.ownerId());
         if (owner != null && (mochi.kind() == MochiEntity.Kind.TSUKI || mochi.kind() == MochiEntity.Kind.FIST && scale < 1.9F)) {
             Vec3 back = owner.getPosition(partialTick).add(0, 1.2, 0).subtract(mochi.getPosition(partialTick));
             float length = (float) back.length();
             if (length > 0.4F) {
-                pose.pushPose();
-                pose.mulPose(Axis.YP.rotation((float) Mth.atan2(back.x, back.z)));
-                pose.mulPose(Axis.XP.rotation((float) -Math.asin(back.y / length)));
-                box(pose, buffers, light, white(), 0, 0, length / 2, 0.22F * scale, 0.22F * scale, length);
-                pose.popPose();
+                int points = 16;
+                Vector3f[] path = new Vector3f[points];
+                float[] radius = new float[points];
+                for (int i = 0; i < points; i++) {
+                    float t = i / (float) (points - 1);
+                    float bend = Mth.sin(t * Mth.PI);
+                    path[i] = back.scale(t).toVector3f().add(0, bend * (Mth.sin(age * 0.8F + t * 7) * 0.09F - 0.12F), 0);
+                    radius[i] = scale * (0.13F - 0.045F * bend + 0.012F * Mth.sin(t * 19 - age));
+                }
+                Shapes.solid(Mesh.tube(path, radius, 10, false), pose, buffers, Shapes.MOCHI, light);
             }
         }
 
@@ -80,47 +53,54 @@ public class MochiRenderer extends EntityRenderer<MochiEntity> {
             case FIST -> {
                 pose.mulPose(Axis.XP.rotationDegrees(xRot));
                 pose.scale(scale, scale, scale);
-                fist(pose, buffers, light, state);
+                MochiModels.fist(pose, buffers, dough, light);
             }
             case TSUKI -> {
+                // le trident de mochi, qui vrille
                 pose.mulPose(Axis.XP.rotationDegrees(xRot));
                 pose.mulPose(Axis.ZP.rotationDegrees(age * 60));
-                box(pose, buffers, light, white(), 0, 0, -0.1F, 0.4F, 0.4F, 0.6F);
-                box(pose, buffers, light, black(), 0, 0, 0.55F, 0.12F, 0.12F, 1.0F);
-                box(pose, buffers, light, black(), 0, 0, 0.55F, 0.8F, 0.1F, 0.1F);
-                box(pose, buffers, light, black(), -0.35F, 0, 0.85F, 0.1F, 0.1F, 0.6F);
-                box(pose, buffers, light, black(), 0.35F, 0, 0.85F, 0.1F, 0.1F, 0.6F);
+                Shapes.solid(MochiModels.BODY, pose, buffers, Shapes.MOCHI, light);
+                Shapes.solid(MochiModels.SMALL_RING, pose, buffers, Shapes.MOCHI, light);
+                Shapes.solid(MochiModels.SHAFT, pose, buffers, Shapes.HAKI, light);
+                Shapes.solid(MochiModels.GUARD, pose, buffers, Shapes.HAKI, light);
+                Shapes.solid(MochiModels.PRONG, pose, buffers, Shapes.HAKI, light);
+                for (int side = -1; side <= 1; side += 2) {
+                    pose.pushPose();
+                    pose.translate(side * 0.39F, 0, 0);
+                    Shapes.solid(MochiModels.SIDE_PRONG, pose, buffers, Shapes.HAKI, light);
+                    pose.popPose();
+                }
             }
             case STOMP -> {
-                float sway = Mth.sin(age * 0.6F) * 0.12F;
-                for (int i = 0; i < 5; i++) {
-                    box(pose, buffers, light, white(), sway * i, 1.1F + i * 0.8F, 0, 0.6F - i * 0.07F, 0.85F, 0.6F - i * 0.07F);
-                }
-                box(pose, buffers, light, white(), 0, 0.4F, 0.15F, 1.1F, 0.8F, 1.4F);
+                // une jambe geante qui descend et s'ecrase avec le pied
+                float sway = Mth.sin(age * 0.6F) * 0.14F;
+                Vector3f[] leg = Mesh.curve(v(0, 0.45F, 0), v(sway * 4, 2.4F, -0.2F), v(sway, 4.6F, 0), 16);
+                Shapes.solid(Mesh.tube(leg, Mesh.taper(17, 0.42F, 0.14F), 14, false), pose, buffers, dough, light);
+                Shapes.solid(Mesh.ball(0.55F, 0.42F, 0.8F, 12, 0.03F, 8, false).moved(0, 0.4F, 0.2F), pose, buffers, dough, light);
+                pose.pushPose();
+                pose.translate(0, 0.14F, 0.2F);
+                pose.mulPose(Axis.XP.rotationDegrees(90));
+                pose.scale(0.85F, 1.15F, 1);
+                Shapes.solid(MochiModels.DONUT, pose, buffers, dough, light);
+                pose.popPose();
             }
-            case WAVE -> {
-                for (int i = -5; i <= 5; i++) {
-                    float height = 0.55F + 0.3F * Mth.sin(age * 0.7F + i * 1.3F);
-                    box(pose, buffers, light, white(), i * 0.5F, height / 2, 0, 0.55F, height, 0.9F);
-                    box(pose, buffers, light, white(), i * 0.5F, 0.06F, -0.9F, 0.52F, 0.12F, 1.1F);
-                }
-            }
+            case WAVE -> Shapes.solid(MochiModels.wave(age), pose, buffers, dough, light);
             case DONUT -> {
                 pose.mulPose(Axis.XP.rotationDegrees(xRot));
                 pose.mulPose(Axis.ZP.rotationDegrees(age * 12));
                 float grow = Math.min(1, age / 8F);
                 pose.scale(grow, grow, grow);
-                ring(pose, buffers, light, white(), 0.75F, 0.4F);
+                Shapes.solid(MochiModels.DONUT, pose, buffers, dough, light);
             }
             case ZANGIRI -> {
                 pose.translate(0, 0, 1.3);
                 pose.mulPose(Axis.ZP.rotationDegrees(age * 75));
-                box(pose, buffers, light, black(), 0, 0, 0, 0.5F, 0.5F, 0.9F);
-                ring(pose, buffers, light, white(), 0.9F, 0.3F);
+                Shapes.solid(MochiModels.DRILL, pose, buffers, Shapes.HAKI, light);
+                Shapes.solid(MochiModels.BIG_RING, pose, buffers, Shapes.MOCHI, light);
                 for (int i = 0; i < 6; i++) {
                     pose.pushPose();
                     pose.mulPose(Axis.ZP.rotationDegrees(i * 60));
-                    box(pose, buffers, light, black(), 0, 1.3F, 0, 0.16F, 0.6F, 0.16F);
+                    Shapes.solid(MochiModels.SPIKE, pose, buffers, Shapes.HAKI, light);
                     pose.popPose();
                 }
             }

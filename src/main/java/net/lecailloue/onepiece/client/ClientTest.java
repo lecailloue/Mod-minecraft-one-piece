@@ -311,9 +311,9 @@ public final class ClientTest {
             }));
         });
         giant("88_meteorite_3d_chute", 9);
-        scene("89_point_violet", 30, CameraType.THIRD_PERSON_BACK, p -> {
+        scene("89_point_violet", 30, CameraType.FIRST_PERSON, p -> {
             Powers.setFruit(p, Fruit.ZUSHI);
-            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 10);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 14);
             Moves.use(p, Move.GIANT);
         });
         scene("80_fruit_big_mom", 30, CameraType.FIRST_PERSON, p -> p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.SORU_FRUIT.get())));

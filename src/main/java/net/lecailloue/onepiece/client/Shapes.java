@@ -16,6 +16,41 @@ public final class Shapes {
     /** Texture unie : la couleur vient des sommets. */
     public static final ResourceLocation PLAIN = OnePieceMod.id("textures/entity/plain.png");
 
+    static final ResourceLocation MOCHI = block("mochi_block");
+    static final ResourceLocation HAKI = block("mochi_haki_block");
+    static final ResourceLocation STEEL = block("blade_block");
+    static final ResourceLocation EDGE = block("blade_edge_block");
+    static final ResourceLocation SCRAP = block("scrap_block");
+    static final ResourceLocation IRON = block("scrap_dark_block");
+    static final ResourceLocation DARK = block("dark_block");
+
+    private static ResourceLocation block(String name) { return OnePieceMod.id("textures/block/" + name + ".png"); }
+
+    private static void emit(Mesh mesh, PoseStack.Pose pose, VertexConsumer consumer, int light, int argb) {
+        float[] d = mesh.data;
+        for (int i = 0; i < d.length; i += 24) {
+            // les buffers attendent des quadrilateres : le dernier sommet est repete
+            for (int k = 0; k < 4; k++) {
+                int c = i + Math.min(k, 2) * 8;
+                vertex(consumer, pose, d[c], d[c + 1], d[c + 2], argb, d[c + 6], d[c + 7], light, d[c + 3], d[c + 4], d[c + 5]);
+            }
+        }
+    }
+
+    /** Un objet solide, eclaire comme le reste du monde. */
+    static void solid(Mesh mesh, PoseStack pose, MultiBufferSource buffers, ResourceLocation texture, int light) {
+        tinted(mesh, pose, buffers, texture, light, 0xFFFFFFFF);
+    }
+
+    static void tinted(Mesh mesh, PoseStack pose, MultiBufferSource buffers, ResourceLocation texture, int light, int argb) {
+        emit(mesh, pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(texture)), light, argb);
+    }
+
+    /** Lumiere, flammes, tenebres : la couleur ne depend pas de l'eclairage, l'alpha rend transparent. */
+    static void shine(Mesh mesh, PoseStack pose, MultiBufferSource buffers, int argb) {
+        emit(mesh, pose.last(), glow(buffers), LightTexture.FULL_BRIGHT, argb);
+    }
+
     /** Surface lumineuse, qui garde sa couleur meme sur un ciel clair. */
     static VertexConsumer glow(MultiBufferSource buffers) {
         return buffers.getBuffer(RenderType.entityTranslucentEmissive(PLAIN));
