@@ -253,6 +253,11 @@ public final class ClientTest {
         scene("10_mochi_fruit", 30, CameraType.FIRST_PERSON, p -> p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.MOCHI_FRUIT.get())));
         mochi("11_tsuki", 8, Move.TSUKI, 0.5, 14.5);
         mochi("12_yaki", 8, Move.YAKI, 0.5, 14.5);
+        scene("93_poing_face", 4, CameraType.THIRD_PERSON_FRONT, p -> {
+            Powers.setFruit(p, Fruit.MOCHI);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 0);
+            Moves.use(p, Move.YAKI);
+        });
         mochi("18_tsuki_debut", 4, Move.TSUKI, 0.5, 14.5);
         mochi("19_yaki_debut", 4, Move.YAKI, 0.5, 14.5);
         mochi("13_kaku", 14, Move.KAKU, 0.5, 11.5);
@@ -339,6 +344,14 @@ public final class ClientTest {
             Powers.setFruit(p, Fruit.ZUSHI);
             p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 14);
             Moves.use(p, Move.GIANT);
+        });
+        scene("92_bloc_vise", 30, CameraType.FIRST_PERSON, p -> {
+            Powers.setFruit(p, Fruit.SORU);
+            p.serverLevel().setBlockAndUpdate(new BlockPos(0, 200, 3), Blocks.TNT.defaultBlockState());
+            p.serverLevel().setBlockAndUpdate(new BlockPos(1, 200, 3), Blocks.OAK_LOG.defaultBlockState());
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 21);
+            // le temps que le client connaisse le fruit
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 8, () -> ClientSetup.selected = Move.PROMETHEUS));
         });
         scene("80_fruit_big_mom", 30, CameraType.FIRST_PERSON, p -> p.getInventory().setItem(p.getInventory().selected, new ItemStack(OnePieceMod.SORU_FRUIT.get())));
         homie("81_promethee_pierre", 35, CameraType.THIRD_PERSON_BACK, Blocks.STONE, Move.PROMETHEUS, 9.5);

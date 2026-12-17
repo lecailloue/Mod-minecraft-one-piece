@@ -88,16 +88,16 @@ final class MochiModels {
             float a = i * Mth.TWO_PI / (points - 1);
             float r = radius * (1 + 0.09F * Mth.sin(3 * a + seed + age * 0.2F) + 0.05F * Mth.sin(7 * a - age * 0.33F));
             path[i] = v(Mth.cos(a) * r, Mth.sin(a) * r, thickness * 0.35F * Mth.sin(5 * a + seed));
-            radii[i] = thickness * (1 + 0.34F * Mth.sin(4 * a + seed * 1.7F + age * 0.25F) + 0.2F * Mth.sin(9 * a - age * 0.4F));
+            radii[i] = thickness * (1 + 0.24F * Mth.sin(3 * a + seed * 1.7F + age * 0.25F) + 0.12F * Mth.sin(7 * a - age * 0.4F));
         }
-        paint(Mesh.goo(path, radii, 12, 0.08F, age * 0.35F), pose, buffers, light, colour);
+        paint(Mesh.goo(path, radii, 14, 0.05F, age * 0.35F), pose, buffers, light, colour);
     }
 
     /** Le col blanc d'ou sort le poing, avec ses langues qui trainent en arriere et ses coulures. */
     private static void collar(PoseStack pose, MultiBufferSource buffers, int light, float age) {
         pose.pushPose();
-        pose.translate(0, -0.01F, -0.52F);
-        ring(pose, buffers, light, CREAM, 0.27F, 0.17F, age, 2);
+        pose.translate(0, -0.01F, -0.6F);
+        ring(pose, buffers, light, CREAM, 0.24F, 0.14F, age, 2);
         for (int i = 0; i < 5; i++) {
             float a = i * Mth.TWO_PI / 5 + 0.4F;
             float c = Mth.cos(a), s = Mth.sin(a);
@@ -115,7 +115,7 @@ final class MochiModels {
         int colour = haki ? INK : CREAM;
         float soft = haki ? 0.025F : 0.13F;
         paint(Mesh.lump(0.31F, 0.27F, 0.25F, soft, age * 0.35F), pose, buffers, light, colour);
-        Vector3f[] forearm = Mesh.curve(v(0, -0.04F, -0.7F), v(0, -0.02F, -0.35F), v(0, 0, -0.05F), 8);
+        Vector3f[] forearm = Mesh.curve(v(0, -0.04F, -0.8F), v(0, -0.02F, -0.4F), v(0, 0, -0.05F), 8);
         paint(Mesh.goo(forearm, Mesh.taper(9, 0.17F, 0.24F), 12, soft * 0.8F, age * 0.3F), pose, buffers, light, colour);
         for (int i = 0; i < 4; i++) {
             paint(Mesh.goo(finger(i), Mesh.taper(11, 0.088F, 0.068F), 9, soft, age * 0.3F + i), pose, buffers, light, colour);

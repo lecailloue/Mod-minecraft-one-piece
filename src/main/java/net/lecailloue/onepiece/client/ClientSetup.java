@@ -53,6 +53,7 @@ public final class ClientSetup {
         NeoForge.EVENT_BUS.addListener(ClientSetup::tick);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> ClientState.clear());
         BodyRender.init();
+        NeoForge.EVENT_BUS.addListener(SoulTarget::render);
         if (System.getProperty("onepiece.clienttest") != null) ClientTest.init();
     }
 

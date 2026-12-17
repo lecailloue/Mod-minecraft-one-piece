@@ -149,6 +149,9 @@ blocs incassables, ni les zones protégées. Les blocs détruits ne lâchent pas
 
 `/fruit donner soru`, ou à l'établi : pomme dorée au centre, 4 sables des âmes dans les coins, 4 baies sucrées sur les côtés.
 
+Tant qu'une âme est choisie, le bloc visé s'allume à sa couleur : orange (Prométhée), jaune (Zeus), bleu
+(Napoléon), vert (Gardien).
+
 Visez un bloc (16 blocs au plus) et donnez-lui une âme : il devient un **homie** qui vous suit. **Deux âmes au maximum**, la
 troisième reprend la plus ancienne. Un bloc ordinaire quitte sa place et la retrouve quand l'âme revient ; pour un coffre,
 une porte ou un bloc incassable, c'est un double qui prend vie.
