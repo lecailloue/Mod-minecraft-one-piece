@@ -22,6 +22,12 @@
     "onepiecemod:lucioles_leaves",
     "onepiecemod:prehistoire_leaves",
     "onepiecemod:arc_en_ciel_leaves",
-    "onepiecemod:laugh_tale_leaves"
+    "onepiecemod:laugh_tale_leaves",
+    "onepiecemod:arc_en_ciel_leaves_rouge",
+    "onepiecemod:arc_en_ciel_leaves_orange",
+    "onepiecemod:arc_en_ciel_leaves_jaune",
+    "onepiecemod:arc_en_ciel_leaves_vert",
+    "onepiecemod:arc_en_ciel_leaves_bleu",
+    "onepiecemod:arc_en_ciel_leaves_violet"
   ]
 }

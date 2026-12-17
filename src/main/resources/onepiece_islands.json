@@ -9,6 +9,7 @@
     "sound": "grass",
     "flowerLight": 0,
     "leafLight": 0,
+    "extraLeaves": [],
     "color": "70be48"
   },
   {
@@ -21,6 +22,7 @@
     "sound": "grass",
     "flowerLight": 0,
     "leafLight": 0,
+    "extraLeaves": [],
     "color": "84be64"
   },
   {
@@ -33,6 +35,7 @@
     "sound": "grass",
     "flowerLight": 0,
     "leafLight": 0,
+    "extraLeaves": [],
     "color": "2e802c"
   },
   {
@@ -45,6 +48,7 @@
     "sound": "grass",
     "flowerLight": 10,
     "leafLight": 0,
+    "extraLeaves": [],
     "color": "806096"
   },
   {
@@ -57,6 +61,7 @@
     "sound": "sand",
     "flowerLight": 0,
     "leafLight": 0,
+    "extraLeaves": [],
     "color": "e6cc8c"
   },
   {
@@ -69,6 +74,7 @@
     "sound": "snow",
     "flowerLight": 7,
     "leafLight": 0,
+    "extraLeaves": [],
     "color": "f0f8ff"
   },
   {
@@ -81,6 +87,7 @@
     "sound": "grass",
     "flowerLight": 0,
     "leafLight": 0,
+    "extraLeaves": [],
     "color": "b08638"
   },
   {
@@ -93,6 +100,7 @@
     "sound": "grass",
     "flowerLight": 9,
     "leafLight": 7,
+    "extraLeaves": [],
     "color": "40383a"
   },
   {
@@ -105,6 +113,7 @@
     "sound": "grass",
     "flowerLight": 12,
     "leafLight": 9,
+    "extraLeaves": [],
     "color": "96aadc"
   },
   {
@@ -117,6 +126,7 @@
     "sound": "grass",
     "flowerLight": 8,
     "leafLight": 0,
+    "extraLeaves": [],
     "color": "586c3e"
   },
   {
@@ -129,6 +139,7 @@
     "sound": "stone",
     "flowerLight": 0,
     "leafLight": 0,
+    "extraLeaves": [],
     "color": "c4c8d0"
   },
   {
@@ -141,6 +152,7 @@
     "sound": "grass",
     "flowerLight": 0,
     "leafLight": 0,
+    "extraLeaves": [],
     "color": "faa0c4"
   },
   {
@@ -153,6 +165,7 @@
     "sound": "grass",
     "flowerLight": 0,
     "leafLight": 0,
+    "extraLeaves": [],
     "color": "d0b250"
   },
   {
@@ -165,6 +178,7 @@
     "sound": "grass",
     "flowerLight": 10,
     "leafLight": 14,
+    "extraLeaves": [],
     "color": "4a4658"
   },
   {
@@ -177,6 +191,7 @@
     "sound": "grass",
     "flowerLight": 0,
     "leafLight": 0,
+    "extraLeaves": [],
     "color": "5a9642"
   },
   {
@@ -189,6 +204,7 @@
     "sound": "sand",
     "flowerLight": 0,
     "leafLight": 0,
+    "extraLeaves": [],
     "color": "f4e2be"
   },
   {
@@ -201,6 +217,7 @@
     "sound": "grass",
     "flowerLight": 0,
     "leafLight": 0,
+    "extraLeaves": [],
     "color": "8aaa50"
   },
   {
@@ -213,6 +230,7 @@
     "sound": "stone",
     "flowerLight": 0,
     "leafLight": 6,
+    "extraLeaves": [],
     "color": "ece8de"
   },
   {
@@ -225,6 +243,7 @@
     "sound": "grass",
     "flowerLight": 11,
     "leafLight": 13,
+    "extraLeaves": [],
     "color": "464c68"
   },
   {
@@ -237,6 +256,7 @@
     "sound": "grass",
     "flowerLight": 14,
     "leafLight": 13,
+    "extraLeaves": [],
     "color": "1e5a68"
   },
   {
@@ -249,6 +269,7 @@
     "sound": "grass",
     "flowerLight": 0,
     "leafLight": 0,
+    "extraLeaves": [],
     "color": "7c823c"
   },
   {
@@ -261,6 +282,14 @@
     "sound": "grass",
     "flowerLight": 0,
     "leafLight": 5,
+    "extraLeaves": [
+      "arc_en_ciel_leaves_rouge",
+      "arc_en_ciel_leaves_orange",
+      "arc_en_ciel_leaves_jaune",
+      "arc_en_ciel_leaves_vert",
+      "arc_en_ciel_leaves_bleu",
+      "arc_en_ciel_leaves_violet"
+    ],
     "color": "78c896"
   },
   {
@@ -273,6 +302,7 @@
     "sound": "grass",
     "flowerLight": 0,
     "leafLight": 6,
+    "extraLeaves": [],
     "color": "40be82"
   }
 ]

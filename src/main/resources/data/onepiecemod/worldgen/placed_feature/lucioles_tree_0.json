@@ -2,8 +2,8 @@
   "feature": "onepiecemod:lucioles_tree_0",
   "placement": [
     {
-      "type": "minecraft:count",
-      "count": 2
+      "type": "minecraft:rarity_filter",
+      "chance": 2
     },
     {
       "type": "minecraft:in_square"

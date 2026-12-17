@@ -174,7 +174,12 @@
     [
       "onepiecemod:arc_en_ciel_tree_0",
       "onepiecemod:arc_en_ciel_tree_1",
-      "onepiecemod:arc_en_ciel_tree_2",
+      "onepiecemod:arc_en_ciel_tree_rouge",
+      "onepiecemod:arc_en_ciel_tree_orange",
+      "onepiecemod:arc_en_ciel_tree_jaune",
+      "onepiecemod:arc_en_ciel_tree_vert",
+      "onepiecemod:arc_en_ciel_tree_bleu",
+      "onepiecemod:arc_en_ciel_tree_violet",
       "onepiecemod:arc_en_ciel_flowers",
       "minecraft:patch_grass_plain",
       "minecraft:flower_meadow",

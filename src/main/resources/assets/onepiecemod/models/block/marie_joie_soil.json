@@ -3,6 +3,6 @@
   "textures": {
     "top": "onepiecemod:block/marie_joie_soil_top",
     "side": "onepiecemod:block/marie_joie_soil_side",
-    "bottom": "minecraft:block/stone"
+    "bottom": "minecraft:block/calcite"
   }
 }

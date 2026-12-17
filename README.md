@@ -344,6 +344,40 @@ Ouvrez d'abord la **Room** : toutes les autres techniques ne marchent que dedans
 | Mes | Retire le cœur de la cible puis le serre |
 | Gamma Knife | Une lame de rayons à bout portant, très puissante |
 
+## Grand Line : la dimension des îles
+
+En arrivant dans un monde, vous recevez le **Livre de l'Aventure** : clic droit pour partir sur Grand Line, **sans retour**. Vous réapparaissez ensuite sur l'île 0.
+
+La dimension est un océan avec 23 îles, séparées d'au moins 5000 blocs, qui montent vers le nord. Elles sont au même endroit dans tous les mondes. Chaque île a son biome, son sol, son arbre, sa fleur et ses animaux. Les troncs se changent en planches, pour fabriquer des bateaux.
+
+Avec les commandes activées, `/ile 2.1` téléporte sur une île.
+
+| Île | Nom | X / Z |
+|---|---|---|
+| 0 | Île de l'Aube | 0 / 0 |
+| 1.1 | Île des Cerisiers | -6500 / -6500 |
+| 1.2 | Île Sauvage | 0 / -6500 |
+| 1.3 | Île aux Champignons | 6500 / -6500 |
+| 2.1 | Île des Sables | -6500 / -13000 |
+| 2.2 | Île des Neiges | 0 / -13000 |
+| 2.3 | Île d'Automne | 6500 / -13000 |
+| 3.1 | Île du Volcan | -6500 / -19500 |
+| 3.2 | Île de Cristal | 0 / -19500 |
+| 3.3 | Île des Brumes | 6500 / -19500 |
+| 4 | Marineford | 0 / -26000 |
+| 5.1 | Île Bonbon | -3250 / -32500 |
+| 5.2 | Île des Lions | 3250 / -32500 |
+| 6.1 | Île des Ombres | -3250 / -39000 |
+| 6.2 | Île des Géants | 3250 / -39000 |
+| 7.1 | Île Corail | -3250 / -45500 |
+| 7.2 | Île Bambou | 3250 / -45500 |
+| 8 | Marie Joie | 0 / -52000 |
+| 9.1 | Île de la Foudre | -9750 / -58500 |
+| 9.2 | Île Luminescente | -3250 / -58500 |
+| 9.3 | Île Préhistorique | 3250 / -58500 |
+| 9.4 | Île Arc-en-ciel | 9750 / -58500 |
+| 10 | Laugh Tale | 0 / -65000 |
+
 ## Granit marin
 
 **Recette** : 4 éclats de prismarine dans les coins, 4 lingots de fer sur les côtés, de la pierre au centre.

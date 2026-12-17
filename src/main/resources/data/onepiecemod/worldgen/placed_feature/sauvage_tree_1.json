@@ -2,8 +2,8 @@
   "feature": "onepiecemod:sauvage_tree_1",
   "placement": [
     {
-      "type": "minecraft:count",
-      "count": 1
+      "type": "minecraft:rarity_filter",
+      "chance": 3
     },
     {
       "type": "minecraft:in_square"

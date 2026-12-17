@@ -85,16 +85,21 @@ public final class WorldContent {
                 .strength(island.sound().equals("stone") ? 1.5F : 0.6F).sound(sound(island.sound()))));
         DeferredBlock<Block> log = OnePieceMod.BLOCKS.register(key + "_log", () -> new RotatedPillarBlock(
                 BlockBehaviour.Properties.of().strength(2F).sound(SoundType.WOOD).ignitedByLava()));
-        DeferredBlock<Block> leaves = OnePieceMod.BLOCKS.register(key + "_leaves", () -> new LeavesBlock(
-                BlockBehaviour.Properties.of().strength(0.2F).randomTicks().sound(SoundType.GRASS).noOcclusion()
-                        .isValidSpawn((state, level, pos, type) -> false).isSuffocating((state, level, pos) -> false)
-                        .isViewBlocking((state, level, pos) -> false).lightLevel(state -> island.leafLight())));
+        DeferredBlock<Block> leaves = leaves(key + "_leaves", island.leafLight());
+        for (String extra : island.extraLeaves()) TAB_ITEMS.add(OnePieceMod.ITEMS.registerSimpleBlockItem(leaves(extra, island.leafLight())));
         DeferredBlock<Block> flower = OnePieceMod.BLOCKS.register(key + "_flower", () -> new FlowerBlock(MobEffects.GLOWING, 5F,
                 BlockBehaviour.Properties.ofFullCopy(Blocks.POPPY).lightLevel(state -> island.flowerLight())));
         BLOCKS.add(new IslandBlocks(soil, log, leaves, flower));
         for (DeferredBlock<Block> block : List.of(soil, log, leaves, flower)) {
             TAB_ITEMS.add(OnePieceMod.ITEMS.registerSimpleBlockItem(block));
         }
+    }
+
+    private static DeferredBlock<Block> leaves(String name, int light) {
+        return OnePieceMod.BLOCKS.register(name, () -> new LeavesBlock(
+                BlockBehaviour.Properties.of().strength(0.2F).randomTicks().sound(SoundType.GRASS).noOcclusion()
+                        .isValidSpawn((state, level, pos, type) -> false).isSuffocating((state, level, pos) -> false)
+                        .isViewBlocking((state, level, pos) -> false).lightLevel(state -> light)));
     }
 
     /** A appeler pendant la construction du mod. */

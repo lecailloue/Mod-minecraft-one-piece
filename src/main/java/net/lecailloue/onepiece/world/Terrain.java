@@ -58,6 +58,10 @@ public final class Terrain {
         double dx = x - island.x(), dz = z - island.z(), r = island.radius();
         double wx = dx + r * 0.10 * noise(x / 170, z / 170, seed + 1) + 14 * noise(x / 47, z / 47, seed + 2);
         double wz = dz + r * 0.10 * noise(x / 170, z / 170, seed + 3) + 14 * noise(x / 47, z / 47, seed + 4);
+        // de grandes avancees et des criques, seulement pres de la cote
+        double edge = smooth((Math.hypot(dx, dz) / r - 0.35) / 0.4) * r * 0.2;
+        wx += edge * noise(x / (r * 0.5), z / (r * 0.5), seed + 6);
+        wz += edge * noise(x / (r * 0.5), z / (r * 0.5), seed + 8);
         return Math.sqrt(wx * wx + wz * wz) / r * (1 + 0.11 * noise(x / 260, z / 260, seed + 5));
     }
 

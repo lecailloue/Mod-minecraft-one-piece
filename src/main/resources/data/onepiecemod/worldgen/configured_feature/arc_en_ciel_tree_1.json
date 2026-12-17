@@ -1,7 +1,7 @@
 {
   "type": "onepiecemod:island_tree",
   "config": {
-    "shape": "rond",
+    "shape": "sucette",
     "log": {
       "Name": "onepiecemod:arc_en_ciel_log",
       "Properties": {

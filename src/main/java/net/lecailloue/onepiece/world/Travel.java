@@ -61,7 +61,7 @@ public final class Travel {
             default -> 0.66;
         };
         int x = island.x(), z = island.z() + (int) (island.radius() * south);
-        for (int ring = 0; ring <= 12; ring++) {
+        for (int ring = 0; ring <= 30; ring++) {
             for (int i = -ring; i <= ring; i++) {
                 for (int k = -ring; k <= ring; k++) {
                     if (Math.max(Math.abs(i), Math.abs(k)) != ring) continue;
