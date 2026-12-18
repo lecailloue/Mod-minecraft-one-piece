@@ -583,14 +583,14 @@ CARVERS = {}
 MONSTERS = [("spider", 100, 4), ("zombie", 95, 4), ("skeleton", 100, 4), ("creeper", 100, 4), ("enderman", 10, 2), ("witch", 5, 1)]
 
 
-def spawners(creatures=(), monsters=(), water=(), fish=()):
+def spawners(creatures=(), monsters=(), water=(), fish=(), bare=False):
     def entries(items):
         return [{"type": name if ":" in name else f"minecraft:{name}", "weight": weight, "minCount": 1 if group < 3 else 2, "maxCount": group}
                 for name, weight, group in items]
 
-    return {"creature": entries(creatures), "monster": entries(monsters), "ambient": entries([("bat", 10, 8)]),
+    return {"creature": entries(creatures), "monster": entries(monsters), "ambient": [] if bare else entries([("bat", 10, 8)]),
             "water_creature": entries(water), "water_ambient": entries(fish),
-            "underground_water_creature": entries([("glow_squid", 10, 4)]), "axolotls": [], "misc": []}
+            "underground_water_creature": [] if bare else entries([("glow_squid", 10, 4)]), "axolotls": [], "misc": []}
 
 
 def particle(spec):
@@ -749,8 +749,7 @@ def sea_biomes():
         effects = {"sky_color": 0x78A7FF, "fog_color": 0xC0D8FF, "water_color": water, "water_fog_color": fog,
                    "mood_sound": {"sound": "minecraft:ambient.cave", "tick_delay": 6000, "block_search_extent": 8, "offset": 2.0}}
         biome(key, effects, 0.8, 0.5, spawners(
-            monsters=MONSTERS + [("drowned", 30, 1)], water=[("squid", 10, 4), ("dolphin", 2, 3)] + ZONE_WATER.get(key, []),
-            fish=list(fish) + ZONE_FISH.get(key, [("onepiecemod:fish_common", 14, 6)])), steps, 0.0)
+            water=ZONE_WATER.get(key, []), fish=ZONE_FISH.get(key, [("onepiecemod:fish_common", 14, 6)]), bare=True), steps, 0.0)
 
 
 def surface_rule():

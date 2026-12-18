@@ -15,7 +15,7 @@ import java.util.List;
 /** Les monstres marins apparaissent dans l'eau profonde de Grand Line, loin des joueurs. */
 public final class SeaMonsters {
     /** Au plus trois monstres autour d'un joueur. */
-    private static final int MAX = 4;
+    private static final int MAX = 2;
     /** Il faut au moins ce nombre de blocs d'eau sous la surface pour qu'un monstre apparaisse. */
     public static final int DEEP = 30;
 
@@ -24,21 +24,21 @@ public final class SeaMonsters {
     }
 
     private static void onTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer || player.tickCount % 40 != 7) return;
+        if (!(event.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer || player.tickCount % 200 != 7) return;
         if (!(player.level() instanceof ServerLevel level) || level.dimension() != Travel.GRAND_LINE || player.isSpectator()) return;
         List<SeaMonster> near = level.getEntitiesOfClass(SeaMonster.class, player.getBoundingBox().inflate(250, 400, 250));
         // trop loin de tout joueur : le monstre s'en va
         for (SeaMonster far : near) {
             if (level.getNearestPlayer(far, 330) == null) far.discard();
         }
-        if (near.size() >= MAX) return;
+        if (near.size() >= MAX || level.random.nextInt(3) != 0) return;
         for (int tries = 0; tries < 12; tries++) {
             double angle = level.random.nextDouble() * Math.PI * 2, distance = 55 + level.random.nextDouble() * 60;
             double x = player.getX() + Math.cos(angle) * distance, z = player.getZ() + Math.sin(angle) * distance;
             double y = spot(level, x, z);
             if (Double.isNaN(y)) continue;
             boolean crowded = false;
-            for (SeaMonster other : near) if (other.distanceToSqr(x, y, z) < 70 * 70) crowded = true;
+            for (SeaMonster other : near) if (other.distanceToSqr(x, y, z) < 110 * 110) crowded = true;
             if (crowded) continue;
             SeaMonster.Kind kind = SeaMonster.Kind.values()[level.random.nextInt(SeaMonster.Kind.values().length)];
             spawn(level, kind, x, y, z, level.random.nextFloat() * 360);
