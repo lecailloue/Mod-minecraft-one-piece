@@ -5,6 +5,7 @@ import math
 import random
 
 import world
+import skillgui
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -772,6 +773,22 @@ LANG = {
     "key.onepiecemod.use": ("Lancer la technique", "Use technique"),
     "key.onepiecemod.menu": ("Choisir la technique", "Choose technique"),
     "key.onepiecemod.skills": ("Arbre de compétences", "Skill tree"),
+    "onepiecemod.skills.banner": ("Arbre de Compétences", "Skill Tree"),
+    "onepiecemod.skills.tab.0": ("Combat", "Combat"),
+    "onepiecemod.skills.tab.1": ("Fruit du Démon", "Devil Fruit"),
+    "onepiecemod.skills.tab.2": ("Haki", "Haki"),
+    "onepiecemod.skills.tab.3": ("Aventure", "Adventure"),
+    "onepiecemod.skills.tab.4": ("Divers", "Misc"),
+    "onepiecemod.skills.soon": ("Bientôt disponible", "Coming soon"),
+    "onepiecemod.skills.points": ("Niveaux : %s", "Levels: %s"),
+    "onepiecemod.skills.count": ("Techniques : %s / %s", "Techniques: %s / %s"),
+    "onepiecemod.skills.price": ("Coût : %s niveaux", "Cost: %s levels"),
+    "onepiecemod.skills.price_free": ("Coût : gratuit", "Cost: free"),
+    "onepiecemod.skills.button.unlock": ("Débloquer", "Unlock"),
+    "onepiecemod.skills.button.no_xp": ("Pas assez de niveaux", "Not enough levels"),
+    "onepiecemod.skills.button.done": ("Débloquée", "Unlocked"),
+    "onepiecemod.skills.button.locked": ("Verrouillée", "Locked"),
+    "onepiecemod.skills.nofruit": ("Mange un fruit du démon pour voir son arbre.", "Eat a Devil Fruit to see its tree."),
     "onepiecemod.skills.title": ("Arbre de compétences", "Skill tree"),
     "onepiecemod.skills.levels": ("Niveaux d'expérience : %s", "Experience levels: %s"),
     "onepiecemod.skills.free": ("Gratuit en mode créatif", "Free in creative mode"),
@@ -808,6 +825,7 @@ def main():
     plain_texture()
     gold_textures()
     blade_arm_textures()
+    skillgui.generate(save)
     for index, name in enumerate(("fr_fr", "en_us")):
         write(ASSETS / f"lang/{name}.json", {key: value[index] for key, value in LANG.items()})
     write(ASSETS / "models/item/bara_bara_fruit.json",
