@@ -319,7 +319,8 @@ public final class ClientTest {
     /** Pour l'instant on ne photographie que les monstres marins et les oceans profonds. */
     private static final boolean ONLY_SEA = false;
     private static final boolean ONLY_WRECKS = false;
-    private static final boolean ONLY_FISH = true;
+    private static final boolean ONLY_FISH = false;
+    private static final boolean ONLY_TSUNAMI = true;
     /** Pour l'instant on ne photographie qu'Ener : le reste n'a pas change. */
     private static final boolean ONLY_ENER = false;
     /** Pour l'instant on ne photographie que l'arbre de competences. */
@@ -680,6 +681,10 @@ public final class ClientTest {
 
     private static void scenes() {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
+        if (ONLY_TSUNAMI) {
+            for (int t : new int[]{30, 55, 100, 140, 150}) gura("98_tsunami_" + t, t, Move.TILT, 0, 4.5, 9.5, -4.5, 12.5);
+            return;
+        }
         if (ONLY_FISH) {
             var kinds = net.lecailloue.onepiece.SeaFish.Kind.values();
             fishView("V_poissons_1", java.util.Arrays.copyOfRange(kinds, 0, 4));

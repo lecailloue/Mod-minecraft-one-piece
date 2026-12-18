@@ -168,6 +168,11 @@ public class GuraRenderer extends EntityRenderer<GuraEntity> {
 
     /** Dessine le bloc de surface d'une colonne, souleve de "height" blocs : la terre fait une vague. */
     private static void heave(PoseStack pose, MultiBufferSource buffers, Level level, Vec3 here, int x, int z, float height) {
+        heave(pose, buffers, level, here, x, z, height, false);
+    }
+
+    /** Comme heave, avec en plus l'ecume du tsunami : du verre bleu puis blanc sur les crêtes hautes. */
+    private static void heave(PoseStack pose, MultiBufferSource buffers, Level level, Vec3 here, int x, int z, float height, boolean foam) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, Mth.floor(here.y) + 3, z);
         for (int i = 0; i < 12; i++, pos.move(0, -1, 0)) {
             BlockState state = level.getBlockState(pos);
@@ -176,6 +181,15 @@ public class GuraRenderer extends EntityRenderer<GuraEntity> {
             pose.translate(x - here.x, pos.getY() + height - here.y, z - here.z);
             Minecraft.getInstance().getBlockRenderer().renderSingleBlock(state, pose, buffers,
                     LevelRenderer.getLightColor(level, pos.above()), OverlayTexture.NO_OVERLAY);
+            if (foam && height > 2.5F) {
+                int light = LevelRenderer.getLightColor(level, pos.above());
+                int layers = Math.min(4, (int) (height / 2));
+                for (int i = 1; i <= layers; i++) {
+                    pose.translate(0, 1, 0);
+                    Minecraft.getInstance().getBlockRenderer().renderSingleBlock(i == layers && height > 6 ? net.minecraft.world.level.block.Blocks.WHITE_STAINED_GLASS.defaultBlockState()
+                            : net.minecraft.world.level.block.Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState(), pose, buffers, light, OverlayTexture.NO_OVERLAY);
+                }
+            }
             pose.popPose();
             return;
         }
@@ -320,27 +334,25 @@ public class GuraRenderer extends EntityRenderer<GuraEntity> {
         float sx = -Mth.cos(yRot), sz = -Mth.sin(yRot);
         int cx = Mth.floor(here.x), cz = Mth.floor(here.z);
         int reach = Mth.ceil((GuraEntity.TILT_RADIUS * quake.zone()));
-        boolean first = age >= GuraEntity.TILT_FIRST && age < GuraEntity.TILT_SECOND;
-        boolean second = age >= GuraEntity.TILT_SECOND && age < GuraEntity.TILT_SLAM;
-        float slam = (age - GuraEntity.TILT_SLAM) * 1.8F;
+        float radius = GuraEntity.TILT_RADIUS * quake.zone();
+        float crest = GuraEntity.tsunamiPosition(age, radius), way = age < GuraEntity.TILT_SECOND ? 1 : -1;
+        float slam = (age - GuraEntity.TILT_SLAM) * GuraEntity.SLAM_SPEED;
+        // la vague monte au debut et s'efface a la fin
+        float grow = Math.min(1, (age - GuraEntity.TILT_FIRST) / 12F);
         for (int x = cx - reach; x <= cx + reach; x++) {
             for (int z = cz - reach; z <= cz + reach; z++) {
                 double dx = x + 0.5 - here.x, dz = z + 0.5 - here.z;
                 float distance = (float) Math.hypot(dx, dz);
-                if (distance < 2.5F || distance > (GuraEntity.TILT_RADIUS * quake.zone())) continue;
+                if (distance < 2.5F || distance > radius) continue;
                 float across = (float) (dx * sx + dz * sz);
                 float height = 0;
-                if (first || second) {
-                    float t = first ? (age - GuraEntity.TILT_FIRST) / (GuraEntity.TILT_SECOND - GuraEntity.TILT_FIRST)
-                            : 1 - (age - GuraEntity.TILT_SECOND) / (GuraEntity.TILT_SLAM - GuraEntity.TILT_SECOND);
-                    // une immense vague de terre traverse toute la zone
-                    float off = Math.abs(across - Mth.lerp(t, -16, 16));
-                    if (off < 3.5F) height = 2.8F * (1 - off / 3.5F);
+                if (!Float.isNaN(crest)) {
+                    height = GuraEntity.tsunamiHeight(across - crest, way) * grow;
                 } else if (slam > 0) {
                     float off = Math.abs(distance - slam);
-                    if (off < 2) height = 1.6F * (1 - off / 2);
+                    if (off < 3.5F) height = 4.5F * (1 - off / 3.5F);
                 }
-                if (height > 0.08F) heave(pose, buffers, level, here, x, z, height);
+                if (height > 0.08F) heave(pose, buffers, level, here, x, z, height, true);
             }
         }
         if (age < 30) {
@@ -366,9 +378,9 @@ public class GuraRenderer extends EntityRenderer<GuraEntity> {
                 pose.popPose();
             }
         }
-        if (slam > 0 && slam <= (GuraEntity.TILT_RADIUS * quake.zone())) {
+        if (slam > 0 && slam <= radius) {
             VertexConsumer glow = Shapes.glow(buffers);
-            Shapes.ring(glow, pose.last(), slam, 0.7F, 1.6F, 0.2F, colour(CORE, 1 - slam / ((GuraEntity.TILT_RADIUS * quake.zone()) * 1.2F)));
+            Shapes.ring(glow, pose.last(), slam, 0.7F, 1.6F, 0.2F, colour(CORE, 1 - slam / (radius * 1.2F)));
         }
     }
 

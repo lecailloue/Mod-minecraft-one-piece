@@ -666,7 +666,7 @@ LANG = {
     "onepiecemod.move.kaishin": ("Kaishin (coup de séisme)", "Kaishin (sea quake punch)"),
     "onepiecemod.move.fissure": ("Gekishin (crevasses)", "Gekishin (crevasses)"),
     "onepiecemod.move.quake": ("Jishin (grand tremblement)", "Jishin (great earthquake)"),
-    "onepiecemod.move.tilt": ("Shima Yurashi (l'île bascule)", "Shima Yurashi (island tilt)"),
+    "onepiecemod.move.tilt": ("Shima Yurashi (tsunami de terre)", "Shima Yurashi (earth tsunami)"),
     "onepiecemod.move.bubble": ("Kabutsuchi (bulle sismique)", "Kabutsuchi (quake bubble)"),
     "item.onepiecemod.ito_ito_fruit": ("Ito Ito no Mi", "Ito Ito no Mi"),
     "entity.onepiecemod.ito": ("Fil", "String"),

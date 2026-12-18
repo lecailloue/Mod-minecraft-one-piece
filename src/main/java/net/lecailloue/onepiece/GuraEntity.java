@@ -34,15 +34,30 @@ public class GuraEntity extends PowerEntity {
     /** Grand tremblement : des vagues de terrain toutes les 14 ticks. */
     public static final int QUAKE_WAVES = 5, QUAKE_EVERY = 14, QUAKE_END = 80;
     public static final float QUAKE_SPEED = 1.1F, QUAKE_RADIUS = 20;
-    /** L'ile bascule d'un cote, puis de l'autre, puis tout retombe. */
-    public static final int TILT_FIRST = 10, TILT_SECOND = 32, TILT_SLAM = 54, TILT_END = 70;
-    public static final float TILT_RADIUS = 24;
+    /** Shima Yurashi : un tsunami de terre traverse la zone dans un sens, puis dans l'autre, lentement ; la derniere vague retombe en cercle. */
+    public static final int TILT_FIRST = 10, TILT_SECOND = 70, TILT_SLAM = 130, TILT_END = 166;
+    public static final float TILT_RADIUS = 24, TILT_HEIGHT = 9, SLAM_SPEED = 0.9F;
+
+    /** Position de la crete du tsunami le long de l'axe de bascule (en blocs depuis le centre), ou NaN s'il n'y a pas de vague. */
+    public static float tsunamiPosition(float age, float radius) {
+        if (age >= TILT_FIRST && age < TILT_SECOND) return Mth.lerp((age - TILT_FIRST) / (TILT_SECOND - TILT_FIRST), -radius, radius);
+        if (age >= TILT_SECOND && age < TILT_SLAM) return Mth.lerp((age - TILT_SECOND) / (TILT_SLAM - TILT_SECOND), radius, -radius);
+        return Float.NaN;
+    }
+
+    /** Hauteur de la vague a la distance signee off de la crete (sens : +1 ou -1) : front raide, longue pente derriere. */
+    public static float tsunamiHeight(float off, float way) {
+        float width = off * way > 0 ? 4F : 13F;
+        if (Math.abs(off) >= width) return 0;
+        return TILT_HEIGHT * (float) Math.pow(1 - Math.abs(off) / width, 1.4);
+    }
     /** Bulle sismique. */
     public static final float BUBBLE_SPEED = 1.3F, BUBBLE_RANGE = 26, BURST_RADIUS = 6.5F;
     public static final int BURST_TIME = 16;
 
     /** Nombre de blocs projetes en l'air pendant ce tick (au-dela ils sont pulverises). */
     private int thrown;
+    private final java.util.Set<java.util.UUID> slammed = new java.util.HashSet<>();
     private float travelled;
     private int burst = -1;
     /** Vu du client : tick auquel la bulle a eclate. */
@@ -282,21 +297,40 @@ public class GuraEntity extends PowerEntity {
     private void tilt() {
         if (!(level() instanceof ServerLevel server)) return;
         Vec3 side = new Vec3(-direction.z, 0, direction.x);
-        if (age == TILT_FIRST || age == TILT_SECOND || age == TILT_SLAM) {
-            double way = age == TILT_FIRST ? 1 : -1;
-            for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class,
-                    new AABB(origin, origin).inflate((TILT_RADIUS * zone()), 12, (TILT_RADIUS * zone())),
-                    e -> Moves.canHit(owner, e) && e.position().subtract(origin).horizontalDistance() <= (TILT_RADIUS * zone()))) {
-                if (age == TILT_SLAM) {
-                    strike(target, 20, 0);
-                    fling(target, new Vec3(0, -1.6, 0));
-                } else {
-                    strike(target, 6, 0);
-                    fling(target, side.scale(1.5 * way).add(0, 0.8, 0));
-                }
-            }
+        float radius = TILT_RADIUS * zone();
+        float crest = tsunamiPosition(age, radius);
+        if (age == TILT_FIRST || age == TILT_SECOND) {
             sound(SoundEvents.GENERIC_EXPLODE.value(), 3F, 0.4F);
             sound(SoundEvents.GLASS_BREAK, 2F, 0.4F);
+        }
+        // la crete pousse tout ce qu'elle croise, de plus en plus fort au centre de la vague
+        if (!Float.isNaN(crest) && age % 4 == 0) {
+            float way = age < TILT_SECOND ? 1 : -1;
+            for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, new AABB(origin, origin).inflate(radius, 14, radius),
+                    e -> Moves.canHit(owner, e) && e.position().subtract(origin).horizontalDistance() <= radius)) {
+                Vec3 rel = target.position().subtract(origin);
+                float off = (float) (rel.x * side.x + rel.z * side.z) - crest;
+                float h = tsunamiHeight(off, way);
+                if (h < 1.5F) continue;
+                strike(target, 3 + h * 0.6F, 0);
+                fling(target, side.scale(0.9 * way).add(0, 0.5 + h * 0.07, 0));
+            }
+        }
+        // le dernier choc : une vague circulaire qui retombe vers l'exterieur, lentement
+        if (age >= TILT_SLAM && age < TILT_END) {
+            float ring = (age - TILT_SLAM) * SLAM_SPEED;
+            if (age == TILT_SLAM) {
+                sound(SoundEvents.GENERIC_EXPLODE.value(), 3F, 0.3F);
+                sound(SoundEvents.GLASS_BREAK, 2F, 0.4F);
+            }
+            for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, new AABB(origin, origin).inflate(radius, 14, radius),
+                    e -> Moves.canHit(owner, e) && e.position().subtract(origin).horizontalDistance() <= radius)) {
+                if (slammed.contains(target.getUUID())) continue;
+                if (Math.abs(target.position().subtract(origin).horizontalDistance() - ring) > 2.5) continue;
+                slammed.add(target.getUUID());
+                strike(target, 20, 0);
+                fling(target, new Vec3(0, -1.6, 0));
+            }
         }
         // pendant que le sol penche, des rochers sont arraches partout
         if (age >= TILT_FIRST && age <= TILT_SLAM) {
