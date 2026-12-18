@@ -541,13 +541,13 @@ public final class ClientTest {
     /** Un monstre marin de profil, immobile (sans IA) mais qui nage de ses cubes ; bite : on declenche une morsure juste avant la photo. */
     private static void seaMonView(String name, net.lecailloue.onepiece.SeaMonster.Kind kind, int ticks, boolean bite) {
         SCENES.add(new Scene(name, ticks, CameraType.FIRST_PERSON, 0, p -> {
+            // dans le ciel, sans le brouillard de l'eau : on voit bien le mouvement
             var level = p.server.getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
-            int[] spot = net.lecailloue.onepiece.world.Terrain.findZone(net.lecailloue.onepiece.world.Terrain.Sea.DEEP, 0, -3250);
-            double floor = net.lecailloue.onepiece.world.Terrain.height(spot[0], spot[1]);
-            double y = floor + (net.lecailloue.onepiece.world.Terrain.SEA - floor) * 0.5;
+            int ox = 30000, oz = -30000, oy = 150;
+            for (int cx = (ox - 70) >> 4; cx <= (ox + 70) >> 4; cx++) for (int cz = (oz - 20) >> 4; cz <= (oz + 100) >> 4; cz++) level.getChunk(cx, cz);
             p.setGameMode(GameType.SPECTATOR);
-            p.teleportTo(level, spot[0] + 0.5, y, spot[1] + 0.5, 0, 0);
-            var monster = seaMonster(p, kind, level, spot[0] + 0.5, y, spot[1] + 75.5);
+            p.teleportTo(level, ox + 0.5, oy, oz + 0.5, 0, 0);
+            var monster = seaMonster(p, kind, level, ox + 0.5, oy - 5, oz + 75.5);
             if (bite) {
                 p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + ticks - 9, () -> level.broadcastEntityEvent(monster, (byte) 4)));
             }
