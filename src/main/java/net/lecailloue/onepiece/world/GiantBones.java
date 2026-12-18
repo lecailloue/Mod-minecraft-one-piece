@@ -273,7 +273,9 @@ public final class GiantBones extends Feature<NoneFeatureConfiguration> {
     }
 
     public static void paste(LevelAccessor level, Skeleton s, int baseY, boolean land, boolean clip, int x0, int z0) {
-        plan(s.kind(), s.seed()).paste(level, RandomSource.create(s.seed()), s.x(), land ? baseY + 0 : baseY, s.z(), s.rot(), 0, 0, clip, x0, z0, land);
+        Blueprint plan = plan(s.kind(), s.seed());
+        if (land) plan.clear(level, s.x(), baseY, s.z(), s.rot(), 3, x0, z0);
+        plan.paste(level, RandomSource.create(s.seed()), s.x(), baseY, s.z(), s.rot(), 0, 0, clip, x0, z0, land);
     }
 
     @Override

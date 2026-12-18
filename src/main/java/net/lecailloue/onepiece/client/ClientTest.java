@@ -545,7 +545,7 @@ public final class ClientTest {
 
     /** Un plan pose dans le ciel de Grand Line a un endroit a lui, vu de cote, pour les photographier un par un. */
     private static void blueprintView(String name, int slot, net.lecailloue.onepiece.world.Blueprint plan, int length, double roll, double pitch) {
-        SCENES.add(new Scene(name, 100, CameraType.FIRST_PERSON, 0, p -> {
+        SCENES.add(new Scene(name, 150, CameraType.FIRST_PERSON, 0, p -> {
             var level = p.server.getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
             int ox = 30000 + slot * 160, oz = -30000, oy = 140;
             for (int cx = (ox - 70) >> 4; cx <= (ox + 70) >> 4; cx++) for (int cz = (oz - 70) >> 4; cz <= (oz + 70) >> 4; cz++) level.getChunk(cx, cz);
@@ -618,10 +618,10 @@ public final class ClientTest {
             }
             log("vrai : epave=" + realWreck + " cargaison=" + realCargo + " os terre=" + realBones + " os mer=" + seaBones);
         }));
-        SCENES.add(new Scene("V_vraie_epave", 260, CameraType.FIRST_PERSON, 0, p -> real(p, realWreck == null ? null : new int[]{realWreck.x(), realWreck.z(), net.lecailloue.onepiece.world.Shipwrecks.baseY(realWreck)}, 12, 40, 6)));
+        SCENES.add(new Scene("V_vraie_epave", 260, CameraType.FIRST_PERSON, 0, p -> real(p, realWreck == null ? null : new int[]{realWreck.x(), realWreck.z(), net.lecailloue.onepiece.world.Shipwrecks.baseY(realWreck)}, 12, 40, 6, realWreck == null ? 0 : realWreck.rot())));
         SCENES.add(new Scene("V_vrais_tonneaux", 260, CameraType.FIRST_PERSON, 0, p -> real(p, realCargo == null ? null : new int[]{realCargo.x(), realCargo.z(), 63}, 7, 14, 22)));
-        SCENES.add(new Scene("V_vrai_squelette_terre", 300, CameraType.FIRST_PERSON, 0, p -> real(p, realBones == null ? null : new int[]{realBones.x(), realBones.z(), net.lecailloue.onepiece.world.GiantBones.baseY(realBones, true)}, 16, 60, 8)));
-        SCENES.add(new Scene("V_vrai_squelette_mer", 300, CameraType.FIRST_PERSON, 0, p -> real(p, seaBones == null ? null : new int[]{seaBones.x(), seaBones.z(), net.lecailloue.onepiece.world.GiantBones.baseY(seaBones, false)}, 16, 60, 10)));
+        SCENES.add(new Scene("V_vrai_squelette_terre", 300, CameraType.FIRST_PERSON, 0, p -> real(p, realBones == null ? null : new int[]{realBones.x(), realBones.z(), net.lecailloue.onepiece.world.GiantBones.baseY(realBones, true)}, 58, 46, 38, realBones == null ? 0 : realBones.rot())));
+        SCENES.add(new Scene("V_vrai_squelette_mer", 300, CameraType.FIRST_PERSON, 0, p -> real(p, seaBones == null ? null : new int[]{seaBones.x(), seaBones.z(), net.lecailloue.onepiece.world.GiantBones.baseY(seaBones, false)}, 16, 60, 10, seaBones == null ? 0 : seaBones.rot())));
     }
 
     private static net.lecailloue.onepiece.world.Shipwrecks.Wreck realWreck;
@@ -629,6 +629,10 @@ public final class ClientTest {
     private static net.lecailloue.onepiece.world.GiantBones.Skeleton realBones, seaBones;
 
     private static void real(ServerPlayer p, int[] at, double above, double back, float pitch) {
+        real(p, at, above, back, pitch, 0);
+    }
+
+    private static void real(ServerPlayer p, int[] at, double above, double back, float pitch, int rot) {
         var level = p.server.getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
         p.setGameMode(GameType.SPECTATOR);
         if (at == null) {
@@ -636,7 +640,8 @@ public final class ClientTest {
             return;
         }
         log("vue reelle en " + at[0] + " " + at[1] + " base " + at[2]);
-        p.teleportTo(level, at[0] + 0.5, at[2] + above, at[1] - back, 0, pitch);
+        boolean along = (rot & 1) == 1;
+        p.teleportTo(level, along ? at[0] - back : at[0] + 0.5, at[2] + above, along ? at[1] + 0.5 : at[1] - back, along ? -90 : 0, pitch);
     }
 
     private static void seaView(String name, net.lecailloue.onepiece.world.Terrain.Sea sea, int above, float pitch) {

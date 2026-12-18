@@ -677,11 +677,12 @@ def island_biome(island):
     # les sucreries geantes passent avant les arbres, qui ne poussent pas dessus
     if key == "bonbons":
         vegetal += [f"{NS}:sucreries"]
-    if key == "prehistoire":
-        vegetal += [f"{NS}:squelettes_terre"]
     vegetal += trees + [f"{NS}:{key}_flowers"]
     vegetal += [f"{NS}:{name}" for name in OWN_PLANTS if name in island["plants"]]
     vegetal += [f"minecraft:{name}" for name in VANILLA_PLANTS if name in island["plants"]]
+    # les squelettes passent apres tout : ils font une clairiere dans la foret
+    if key == "prehistoire":
+        vegetal += [f"{NS}:squelettes_terre"]
     steps = [[], [f"{NS}:lac_de_lave"] if island["relief"] == "volcan" else [], ["minecraft:amethyst_geode"], [], [], [],
              [f"minecraft:{ore}" for ore in ORES], [], ["minecraft:spring_water"], vegetal,
              ["minecraft:freeze_top_layer"]]

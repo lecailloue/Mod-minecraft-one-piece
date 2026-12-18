@@ -25,7 +25,7 @@ public final class Ships {
             new Design("junk", "Jonque", 28, 5, 5, 3, 5.0, "jungle_planks", "bamboo_planks", "jungle_log", "red_wool", 3, 15, true, true, true, 0, 0, 0, Damage.NONE),
             new Design("barge", "Chaland", 32, 6, 4, 0, 5.5, "stripped_spruce_log", "spruce_planks", "spruce_log", "white_wool", 0, 0, true, false, true, 0, 0, 0, Damage.NONE),
             new Design("longship", "Drakkar", 22, 3, 3, 4, 2.0, "spruce_planks", "birch_planks", "stripped_spruce_log", "red_wool", 1, 10, false, false, false, 0, 0, 0, Damage.NONE),
-            new Design("raft", "Radeau", 12, 3, 1, 0, 4.0, "oak_log", "oak_planks", "oak_log", "white_wool", 1, 7, false, false, false, 0, 0.2, 0, Damage.HOLES),
+            new Design("raft", "Radeau", 12, 3, 1, 0, 4.0, "oak_log", "oak_planks", "oak_log", "white_wool", 1, 7, false, false, false, 0, 0.2, 0, Damage.NONE),
             new Design("ghost", "Vaisseau fantôme", 36, 6, 7, 3, 2.3, "dark_oak_planks", "stripped_dark_oak_log", "dark_oak_log", "gray_wool", 3, 19, true, true, true, 4, 0.25, 0.05, Damage.HOLES),
             new Design("steamer", "Vapeur", 34, 6, 6, 1, 2.6, "light_gray_concrete", "spruce_planks", "stripped_dark_oak_log", "white_wool", 0, 0, true, false, true, 0, 0, 0.1, Damage.SPLIT),
             new Design("warship", "Navire de guerre", 38, 6, 7, 3, 2.2, "spruce_planks", "oak_planks", "dark_oak_log", "white_wool", 3, 19, true, true, true, 8, 0, 0, Damage.NONE),
@@ -52,6 +52,11 @@ public final class Ships {
             double u = x / (double) L;
             double plan = profile(u, d.p);
             int top = H + (int) Math.round(d.sheer * Math.pow(2 * u - 1, 2));
+            if (raft) {
+                double wide = Math.max(1.0, W * plan);
+                for (int z = -W; z <= W; z++) if (Math.abs(z) <= wide) b.set(x, 0, z, d.hull + "|" + (x % 2 == 0 ? "x" : "z"));
+                continue;
+            }
             for (int y = 0; y <= top; y++) {
                 double hw = Math.max(0.8, W * plan * (0.4 + 0.6 * Math.pow(Math.min(1.0, (y + 1) / (double) H), 0.6)));
                 for (int z = -W; z <= W; z++) {
@@ -182,7 +187,7 @@ public final class Ships {
         decay(b, d, r, deckY);
         // les degats
         switch (d.damage) {
-            case HOLES -> holes(b, d, r, 3, 0.1);
+            case HOLES -> holes(b, d, r, d.length < 20 ? 1 : 3, d.length < 20 ? 0.04 : 0.08);
             case BURNED -> {
                 holes(b, d, r, 5, 0.22);
                 burn(b, r);
@@ -218,7 +223,7 @@ public final class Ships {
         for (int i = 0; i < big; i++) {
             long k = keys.get(r.nextInt(keys.size()));
             int cx = (int) ((k >> 26) & 8191) - 4096, cy = (int) ((k >> 13) & 8191) - 4096, cz = (int) (k & 8191) - 4096;
-            int rad = 2 + r.nextInt(2);
+            int rad = Math.max(1, Math.min(3, W / 3 + r.nextInt(2)));
             for (int x = cx - rad; x <= cx + rad; x++) for (int y = cy - rad; y <= cy + rad; y++) for (int z = cz - rad; z <= cz + rad; z++) {
                 String name = b.get(x, y, z);
                 if (name != null && !name.startsWith("@") && (x - cx) * (x - cx) + (y - cy) * (y - cy) + (z - cz) * (z - cz) <= rad * rad) b.remove(x, y, z);

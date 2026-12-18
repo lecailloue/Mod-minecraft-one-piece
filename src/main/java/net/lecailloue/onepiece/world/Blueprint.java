@@ -150,6 +150,37 @@ public final class Blueprint {
         }
     }
 
+    /** Fait une clairiere autour du plan : arbres, feuilles et plantes du chunk sont retires sur son emprise (marge comprise). */
+    public void clear(LevelAccessor level, int ox, int oy, int oz, int rot, int margin, int clipX, int clipZ) {
+        java.util.Set<Long> columns = new java.util.HashSet<>();
+        for (long k : blocks.keySet()) {
+            int lx = (int) ((k >> 26) & 8191) - 4096, lz = (int) (k & 8191) - 4096;
+            int wx, wz;
+            switch (rot & 3) {
+                case 1 -> { wx = -lz; wz = lx; }
+                case 2 -> { wx = -lx; wz = -lz; }
+                case 3 -> { wx = lz; wz = -lx; }
+                default -> { wx = lx; wz = lz; }
+            }
+            for (int a = -margin; a <= margin; a++) for (int b = -margin; b <= margin; b++) {
+                int x = ox + wx + a, z = oz + wz + b;
+                if (x >= clipX && x <= clipX + 15 && z >= clipZ && z <= clipZ + 15) columns.add(((long) x << 32) ^ (z & 0xffffffffL));
+            }
+        }
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (long c : columns) {
+            int x = (int) (c >> 32), z = (int) c;
+            for (int y = oy; y < oy + 46; y++) {
+                BlockState old = level.getBlockState(pos.set(x, y, z));
+                if (old.isAir() || !old.getFluidState().isEmpty()) continue;
+                if (old.is(net.minecraft.tags.BlockTags.LEAVES) || old.is(net.minecraft.tags.BlockTags.LOGS) || old.canBeReplaced() || old.is(net.minecraft.tags.BlockTags.FLOWERS)
+                        || old.getBlock() instanceof net.minecraft.world.level.block.VineBlock) {
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
+        }
+    }
+
     private static void put(LevelAccessor level, RandomSource random, BlockPos pos, String name) {
         BlockState old = level.getBlockState(pos);
         if (old.is(Blocks.BEDROCK)) return;
