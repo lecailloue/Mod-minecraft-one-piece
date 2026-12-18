@@ -318,7 +318,8 @@ public final class ClientTest {
     private static final boolean ONLY_ISLANDS = false;
     /** Pour l'instant on ne photographie que les monstres marins et les oceans profonds. */
     private static final boolean ONLY_SEA = false;
-    private static final boolean ONLY_WRECKS = true;
+    private static final boolean ONLY_WRECKS = false;
+    private static final boolean ONLY_FISH = true;
     /** Pour l'instant on ne photographie qu'Ener : le reste n'a pas change. */
     private static final boolean ONLY_ENER = false;
     /** Pour l'instant on ne photographie que l'arbre de competences. */
@@ -567,6 +568,25 @@ public final class ClientTest {
         }));
     }
 
+    /** Quelques animaux de mer en rang, vus de cote, sans cerveau pour qu'ils restent en place. */
+    private static void fishView(String name, net.lecailloue.onepiece.SeaFish.Kind[] kinds) {
+        SCENES.add(new Scene(name, 120, CameraType.FIRST_PERSON, 0, p -> {
+            var level = p.server.getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
+            int[] spot = net.lecailloue.onepiece.world.Terrain.findZone(net.lecailloue.onepiece.world.Terrain.Sea.DEEP, 0, -3250);
+            double y = net.lecailloue.onepiece.world.Terrain.SEA - 16;
+            for (var old : level.getEntitiesOfClass(net.lecailloue.onepiece.SeaFish.class, p.getBoundingBox().inflate(200))) old.discard();
+            for (int i = 0; i < kinds.length; i++) {
+                var fish = OnePieceMod.FISH.get(kinds[i]).get().create(level);
+                fish.moveTo(spot[0] + (i - (kinds.length - 1) / 2.0) * 6.5 + 0.5, y, spot[1] + 14.5, -90, 0);
+                fish.setNoAi(true);
+                fish.setPersistenceRequired();
+                level.addFreshEntity(fish);
+            }
+            p.setGameMode(GameType.SPECTATOR);
+            p.teleportTo(level, spot[0] + 0.5, y + 0.5, spot[1] + 0.5, 0, 0);
+        }));
+    }
+
     private static void wreckScenes() {
         int slot = 0;
         for (var design : net.lecailloue.onepiece.world.Ships.ALL) {
@@ -660,6 +680,13 @@ public final class ClientTest {
 
     private static void scenes() {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
+        if (ONLY_FISH) {
+            var kinds = net.lecailloue.onepiece.SeaFish.Kind.values();
+            fishView("V_poissons_1", java.util.Arrays.copyOfRange(kinds, 0, 4));
+            fishView("V_poissons_2", java.util.Arrays.copyOfRange(kinds, 4, 8));
+            fishView("V_poissons_3", java.util.Arrays.copyOfRange(kinds, 8, 11));
+            return;
+        }
         if (ONLY_WRECKS) {
             wreckScenes();
             return;

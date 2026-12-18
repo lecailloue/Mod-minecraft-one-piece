@@ -187,6 +187,37 @@ public final class SelfTest {
         });
     }
 
+    private static final java.util.List<SeaFish> FISH = new java.util.ArrayList<>();
+
+    /** Les onze animaux de mer nagent en vie dans l'eau, et leurs butins et leurs oeufs existent. */
+    private static void seaFish() {
+        step("Poissons : onze especes nagent dans l'eau", 100, () -> {
+            var grand = level.getServer().getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
+            double y = net.lecailloue.onepiece.world.Terrain.SEA - 14;
+            int i = 0;
+            for (SeaFish.Kind kind : SeaFish.Kind.values()) {
+                SeaFish fish = OnePieceMod.FISH.get(kind).get().create(grand);
+                fish.moveTo(SEA_SPOT[0] + (i - 5) * 3 + 0.5, y, SEA_SPOT[1] + 20.5, i * 30, 0);
+                fish.setPersistenceRequired();
+                grand.addFreshEntity(fish);
+                FISH.add(fish);
+                i++;
+            }
+        }, () -> {
+            boolean ok = FISH.size() == SeaFish.Kind.values().length;
+            for (SeaFish fish : FISH) {
+                boolean egg = OnePieceMod.FISH_EGGS.get(fish.kind()).get() != null;
+                var loot = level.getServer().reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(
+                        net.minecraft.core.registries.Registries.LOOT_TABLE, OnePieceMod.id("entities/" + fish.kind().id)));
+                OnePieceMod.LOGGER.info("[SELFTEST] poisson {} : vivant={} eau={} oeuf={} butin={}", fish.kind().id, fish.isAlive(), fish.isInWaterOrBubble(), egg,
+                        loot != net.minecraft.world.level.storage.loot.LootTable.EMPTY);
+                ok &= fish.isAlive() && fish.isInWaterOrBubble() && egg && loot != net.minecraft.world.level.storage.loot.LootTable.EMPTY;
+            }
+            for (SeaFish fish : FISH) fish.discard();
+            return ok;
+        });
+    }
+
     private static void robinAndKidd() {
         with(Fruit.HANA, "Sans cible : refuse", 2, () -> {}, () -> !Moves.use(player, Move.DOS));
         with(Fruit.HANA, "Dos Fleur", 20, () -> { a = mob(EntityType.HUSK, 0.5, 6.5); cast(Move.DOS); },
@@ -891,6 +922,7 @@ public final class SelfTest {
         skills();
         net.lecailloue.onepiece.world.WorldTest.steps((name, check) -> step(name, 1, () -> {}, check));
         seaMonsters();
+        seaFish();
         step("Corps en mochi", 2, () -> {
             Powers.setFruit(player, Fruit.MOCHI);
             a = mob(EntityType.HUSK, 0.5, 1.5);

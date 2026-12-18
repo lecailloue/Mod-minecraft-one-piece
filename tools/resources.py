@@ -532,6 +532,28 @@ LANG = {
     "entity.onepiecemod.sea_moray": ("Murène géante", "Giant Moray"),
     "entity.onepiecemod.sea_hammer_shark": ("Requin-marteau fantôme", "Phantom Hammerhead"),
     "entity.onepiecemod.sea_ice_serpent": ("Serpent de glace", "Ice Serpent"),
+    "entity.onepiecemod.fish_tuna": ("Thon", "Tuna"),
+    "item.onepiecemod.fish_tuna_spawn_egg": ("Œuf : thon", "Tuna Spawn Egg"),
+    "entity.onepiecemod.fish_octopus": ("Pieuvre", "Octopus"),
+    "item.onepiecemod.fish_octopus_spawn_egg": ("Œuf : pieuvre", "Octopus Spawn Egg"),
+    "entity.onepiecemod.fish_dolphin": ("Dauphin", "Dolphin"),
+    "item.onepiecemod.fish_dolphin_spawn_egg": ("Œuf : dauphin", "Dolphin Spawn Egg"),
+    "entity.onepiecemod.fish_eel": ("Anguille", "Eel"),
+    "item.onepiecemod.fish_eel_spawn_egg": ("Œuf : anguille", "Eel Spawn Egg"),
+    "entity.onepiecemod.fish_ray": ("Raie", "Stingray"),
+    "item.onepiecemod.fish_ray_spawn_egg": ("Œuf : raie", "Stingray Spawn Egg"),
+    "entity.onepiecemod.fish_common": ("Poisson commun", "Common Fish"),
+    "item.onepiecemod.fish_common_spawn_egg": ("Œuf : poisson commun", "Common Fish Spawn Egg"),
+    "entity.onepiecemod.fish_lobster": ("Homard", "Lobster"),
+    "item.onepiecemod.fish_lobster_spawn_egg": ("Œuf : homard", "Lobster Spawn Egg"),
+    "entity.onepiecemod.fish_clown": ("Poisson clown", "Clownfish"),
+    "item.onepiecemod.fish_clown_spawn_egg": ("Œuf : poisson clown", "Clownfish Spawn Egg"),
+    "entity.onepiecemod.fish_shark": ("Requin", "Shark"),
+    "item.onepiecemod.fish_shark_spawn_egg": ("Œuf : requin", "Shark Spawn Egg"),
+    "entity.onepiecemod.fish_moray": ("Murène", "Moray Eel"),
+    "item.onepiecemod.fish_moray_spawn_egg": ("Œuf : murène", "Moray Eel Spawn Egg"),
+    "entity.onepiecemod.fish_pelican": ("Poisson pélican", "Pelican Eel"),
+    "item.onepiecemod.fish_pelican_spawn_egg": ("Œuf : poisson pélican", "Pelican Eel Spawn Egg"),
     "item.onepiecemod.sea_bone_eel_spawn_egg": ("Œuf : anguille squelette des abysses", "Abyssal Bone Eel Spawn Egg"),
     "item.onepiecemod.sea_swordfish_spawn_egg": ("Œuf : espadon géant", "Giant Swordfish Spawn Egg"),
     "item.onepiecemod.sea_ribbonfish_spawn_egg": ("Œuf : poisson ruban", "Giant Oarfish Spawn Egg"),
@@ -892,6 +914,8 @@ def main():
     for block in ("mochi_block", "mochi_haki_block"):
         write(ASSETS / f"models/block/{block}.json", {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/{block}"}})
         write(ASSETS / f"blockstates/{block}.json", {"variants": {"": {"model": f"{NS}:block/{block}"}}})
+    for fish in ['tuna', 'octopus', 'dolphin', 'eel', 'ray', 'common', 'lobster', 'clown', 'shark', 'moray', 'pelican']:
+        write(ASSETS / f"models/item/fish_{fish}_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})
     for monster in ("bone_eel", "swordfish", "ribbonfish", "cloud_dragon", "moray", "hammer_shark", "ice_serpent"):
         write(ASSETS / f"models/item/sea_{monster}_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})
     write(DATA / NS / "recipe/mochi_mochi_fruit.json", {

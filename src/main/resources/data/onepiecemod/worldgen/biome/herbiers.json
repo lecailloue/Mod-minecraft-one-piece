@@ -78,9 +78,33 @@
       },
       {
         "type": "minecraft:dolphin",
-        "weight": 4,
+        "weight": 2,
         "minCount": 2,
         "maxCount": 3
+      },
+      {
+        "type": "onepiecemod:fish_ray",
+        "weight": 8,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "onepiecemod:fish_dolphin",
+        "weight": 5,
+        "minCount": 2,
+        "maxCount": 3
+      },
+      {
+        "type": "onepiecemod:fish_tuna",
+        "weight": 8,
+        "minCount": 2,
+        "maxCount": 4
+      },
+      {
+        "type": "onepiecemod:fish_lobster",
+        "weight": 4,
+        "minCount": 1,
+        "maxCount": 2
       }
     ],
     "water_ambient": [
@@ -101,6 +125,12 @@
         "weight": 8,
         "minCount": 2,
         "maxCount": 5
+      },
+      {
+        "type": "onepiecemod:fish_common",
+        "weight": 14,
+        "minCount": 2,
+        "maxCount": 6
       }
     ],
     "underground_water_creature": [

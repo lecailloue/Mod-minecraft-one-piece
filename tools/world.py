@@ -585,7 +585,7 @@ MONSTERS = [("spider", 100, 4), ("zombie", 95, 4), ("skeleton", 100, 4), ("creep
 
 def spawners(creatures=(), monsters=(), water=(), fish=()):
     def entries(items):
-        return [{"type": f"minecraft:{name}", "weight": weight, "minCount": 1 if group < 3 else 2, "maxCount": group}
+        return [{"type": name if ":" in name else f"minecraft:{name}", "weight": weight, "minCount": 1 if group < 3 else 2, "maxCount": group}
                 for name, weight, group in items]
 
     return {"creature": entries(creatures), "monster": entries(monsters), "ambient": entries([("bat", 10, 8)]),
@@ -721,6 +721,27 @@ SEAS = [
 SEA_STRUCTURES = [f"{NS}:epaves", f"{NS}:tonneaux", f"{NS}:squelettes_mer"]
 
 
+ZONE_WATER = {
+    "ocean": [("onepiecemod:fish_shark", 5, 2), ("onepiecemod:fish_dolphin", 10, 4), ("onepiecemod:fish_tuna", 14, 5), ("onepiecemod:fish_ray", 6, 2),
+              ("onepiecemod:fish_pelican", 6, 1), ("onepiecemod:fish_octopus", 3, 1)],
+    "kelp_dore": [("onepiecemod:fish_tuna", 10, 5), ("onepiecemod:fish_dolphin", 4, 3), ("onepiecemod:fish_eel", 8, 2),
+                  ("onepiecemod:fish_octopus", 5, 1), ("onepiecemod:fish_ray", 4, 1)],
+    "kelp_sombre": [("onepiecemod:fish_eel", 12, 2), ("onepiecemod:fish_moray", 6, 1), ("onepiecemod:fish_octopus", 8, 1),
+                    ("onepiecemod:fish_pelican", 5, 1), ("onepiecemod:fish_shark", 3, 1)],
+    "recif": [("onepiecemod:fish_moray", 8, 1), ("onepiecemod:fish_octopus", 5, 1), ("onepiecemod:fish_ray", 5, 1),
+              ("onepiecemod:fish_shark", 2, 2), ("onepiecemod:fish_lobster", 10, 2)],
+    "haut_fond": [("onepiecemod:fish_lobster", 12, 3), ("onepiecemod:fish_octopus", 4, 1), ("onepiecemod:fish_moray", 5, 1), ("onepiecemod:fish_ray", 4, 1)],
+    "herbiers": [("onepiecemod:fish_ray", 8, 2), ("onepiecemod:fish_dolphin", 5, 3), ("onepiecemod:fish_tuna", 8, 4), ("onepiecemod:fish_lobster", 4, 2)],
+    "sable": [("onepiecemod:fish_ray", 10, 2), ("onepiecemod:fish_lobster", 8, 2), ("onepiecemod:fish_shark", 3, 1), ("onepiecemod:fish_octopus", 3, 1)],
+    "ilot": [("onepiecemod:fish_dolphin", 5, 3), ("onepiecemod:fish_lobster", 6, 2), ("onepiecemod:fish_ray", 4, 1)],
+}
+ZONE_FISH = {
+    "recif": [("onepiecemod:fish_clown", 30, 8), ("onepiecemod:fish_common", 12, 6)],
+    "haut_fond": [("onepiecemod:fish_clown", 12, 5), ("onepiecemod:fish_common", 16, 6)],
+    "ilot": [("onepiecemod:fish_clown", 12, 5), ("onepiecemod:fish_common", 14, 6)],
+}
+
+
 def sea_biomes():
     for key, _, _, water, fog, _, _, plants, fish in SEAS:
         steps = [[], [], [], [], [], [], [f"minecraft:{ore}" for ore in ORES], [], [],
@@ -728,7 +749,8 @@ def sea_biomes():
         effects = {"sky_color": 0x78A7FF, "fog_color": 0xC0D8FF, "water_color": water, "water_fog_color": fog,
                    "mood_sound": {"sound": "minecraft:ambient.cave", "tick_delay": 6000, "block_search_extent": 8, "offset": 2.0}}
         biome(key, effects, 0.8, 0.5, spawners(
-            monsters=MONSTERS + [("drowned", 30, 1)], water=[("squid", 10, 4), ("dolphin", 4, 3)], fish=fish), steps, 0.0)
+            monsters=MONSTERS + [("drowned", 30, 1)], water=[("squid", 10, 4), ("dolphin", 2, 3)] + ZONE_WATER.get(key, []),
+            fish=list(fish) + ZONE_FISH.get(key, [("onepiecemod:fish_common", 14, 6)])), steps, 0.0)
 
 
 def surface_rule():
@@ -922,6 +944,20 @@ def loot_tables():
                          item("map", 6), item("compass", 5), item("spyglass", 4), item("heart_of_the_sea", 2), item("nautilus_shell", 4, 1, 2),
                          item("cooked_salmon", 10, 3, 8), item("melon_slice", 8, 4, 10), item("experience_bottle", 4, 2, 5)]),
     }
+
+    drops = {"tuna": ("cod", 1, 3), "dolphin": ("cod", 1, 2), "eel": ("salmon", 1, 2), "ray": ("cod", 1, 3), "common": ("cod", 1, 1),
+             "lobster": ("cod", 1, 2), "clown": ("tropical_fish", 1, 1), "shark": ("cod", 2, 4), "moray": ("salmon", 1, 2),
+             "pelican": ("ink_sac", 1, 2), "octopus": ("ink_sac", 1, 3)}
+    for name, (item, low, high) in drops.items():
+        pools = [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"minecraft:{item}", "functions": [
+            {"function": "minecraft:set_count", "count": {"min": low, "max": high}}]}]}]
+        if name == "shark":
+            pools.append({"rolls": 1, "conditions": [{"condition": "minecraft:random_chance", "chance": 0.25}],
+                          "entries": [{"type": "minecraft:item", "name": "minecraft:iron_nugget"}]})
+        if name in ("moray", "eel"):
+            pools.append({"rolls": 1, "conditions": [{"condition": "minecraft:random_chance", "chance": 0.15}],
+                          "entries": [{"type": "minecraft:item", "name": "minecraft:gold_nugget"}]})
+        write(DATA / NS / f"loot_table/entities/fish_{name}.json", {"type": "minecraft:entity", "pools": pools})
     for name, (low, high, entries) in tables.items():
         write(DATA / NS / f"loot_table/chests/{name}.json", {"type": "minecraft:chest", "pools": [
             {"rolls": {"min": low, "max": high}, "entries": entries}]})

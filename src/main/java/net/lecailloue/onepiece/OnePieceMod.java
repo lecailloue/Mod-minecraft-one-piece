@@ -168,6 +168,21 @@ public class OnePieceMod {
         }
     }
 
+    /** Les onze animaux de mer de taille normale. */
+    public static final java.util.Map<SeaFish.Kind, DeferredHolder<EntityType<?>, EntityType<SeaFish>>> FISH = new java.util.EnumMap<>(SeaFish.Kind.class);
+    public static final java.util.Map<SeaFish.Kind, DeferredItem<Item>> FISH_EGGS = new java.util.EnumMap<>(SeaFish.Kind.class);
+    private static final int[][] FISH_COLOURS = {{0x20407A, 0xDDE4EA}, {0xCE5646, 0xF4B2A0}, {0x6C8CB0, 0xE4EAF0}, {0x42603A, 0xC4BC76}, {0x92744E, 0xEEE8DC},
+            {0x8CA070, 0xE2DCBA}, {0xAC3224, 0xE88E5A}, {0xF47016, 0xF6F6F0}, {0x606C78, 0xEEF0EE}, {0xB09240, 0x5C4A28}, {0x221C2E, 0xC45470}};
+
+    static {
+        for (SeaFish.Kind kind : SeaFish.Kind.values()) {
+            FISH.put(kind, ENTITIES.register(kind.id, () -> EntityType.Builder.<SeaFish>of((type, level) -> new SeaFish(type, level, kind),
+                    kind.small ? MobCategory.WATER_AMBIENT : MobCategory.WATER_CREATURE).sized(kind.width, kind.height).clientTrackingRange(8).build(kind.id)));
+            int[] colours = FISH_COLOURS[kind.ordinal()];
+            FISH_EGGS.put(kind, ITEMS.register(kind.id + "_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(FISH.get(kind), colours[0], colours[1], new Item.Properties())));
+        }
+    }
+
     private static final int[][] EGG_COLOURS = {{0xE8E2CF, 0x2A2F3A}, {0x7FA6C8, 0xE0E8F0}, {0xD9B3C4, 0xB02A4A}, {0x88C6B8, 0xF1E6A8}, {0x5E7F3A, 0xD6B84A}, {0x5B6F8A, 0x2B3340}, {0xBFE6F5, 0x4A90C2}};
     /** Un oeuf d'apparition par monstre marin. */
     public static final java.util.Map<SeaMonster.Kind, DeferredItem<Item>> SEA_EGGS = new java.util.EnumMap<>(SeaMonster.Kind.class);
@@ -288,6 +303,7 @@ public class OnePieceMod {
                 out.accept(SUNA_FRUIT.get());
                 out.accept(KAIROSEKI_ITEM.get());
                 for (SeaMonster.Kind kind : SeaMonster.Kind.values()) out.accept(SEA_EGGS.get(kind).get());
+                for (SeaFish.Kind kind : SeaFish.Kind.values()) out.accept(FISH_EGGS.get(kind).get());
             })
             .build());
 
@@ -299,9 +315,17 @@ public class OnePieceMod {
         TABS.register(modBus);
         ATTACHMENTS.register(modBus);
         modBus.addListener(Net::register);
+        modBus.addListener((net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent e) -> {
+            for (SeaFish.Kind kind : SeaFish.Kind.values()) {
+                e.register(FISH.get(kind).get(), net.minecraft.world.entity.SpawnPlacementTypes.IN_WATER, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR,
+                        (type, level, reason, pos, random) -> pos.getY() < level.getSeaLevel() && level.getFluidState(pos).is(net.minecraft.tags.FluidTags.WATER),
+                        net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.OR);
+            }
+        });
         modBus.addListener((EntityAttributeCreationEvent e) -> {
             e.put(SOLDIER.get(), BiscuitSoldier.createAttributes().build());
             for (SeaMonster.Kind kind : SeaMonster.Kind.values()) e.put(SEA.get(kind).get(), SeaMonster.createAttributes(kind).build());
+            for (SeaFish.Kind kind : SeaFish.Kind.values()) e.put(FISH.get(kind).get(), SeaFish.createAttributes(kind).build());
         });
         Powers.init();
         if (System.getProperty("onepiece.selftest") != null) SelfTest.init();
