@@ -532,6 +532,13 @@ LANG = {
     "entity.onepiecemod.sea_moray": ("Murène géante", "Giant Moray"),
     "entity.onepiecemod.sea_hammer_shark": ("Requin-marteau fantôme", "Phantom Hammerhead"),
     "entity.onepiecemod.sea_ice_serpent": ("Serpent de glace", "Ice Serpent"),
+    "item.onepiecemod.sea_bone_eel_spawn_egg": ("Œuf : anguille squelette des abysses", "Abyssal Bone Eel Spawn Egg"),
+    "item.onepiecemod.sea_swordfish_spawn_egg": ("Œuf : espadon géant", "Giant Swordfish Spawn Egg"),
+    "item.onepiecemod.sea_ribbonfish_spawn_egg": ("Œuf : poisson ruban", "Giant Oarfish Spawn Egg"),
+    "item.onepiecemod.sea_cloud_dragon_spawn_egg": ("Œuf : dragon serpent des nuages", "Cloud Serpent Dragon Spawn Egg"),
+    "item.onepiecemod.sea_moray_spawn_egg": ("Œuf : murène géante", "Giant Moray Spawn Egg"),
+    "item.onepiecemod.sea_hammer_shark_spawn_egg": ("Œuf : requin-marteau fantôme", "Phantom Hammerhead Spawn Egg"),
+    "item.onepiecemod.sea_ice_serpent_spawn_egg": ("Œuf : serpent de glace", "Ice Serpent Spawn Egg"),
     "itemGroup.onepiecemod": ("Mod One Piece", "One Piece Mod"),
     "item.onepiecemod.mochi_mochi_fruit": ("Mochi Mochi no Mi", "Mochi Mochi no Mi"),
     "block.onepiecemod.mochi_block": ("Mochi", "Mochi"),
@@ -885,6 +892,8 @@ def main():
     for block in ("mochi_block", "mochi_haki_block"):
         write(ASSETS / f"models/block/{block}.json", {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/{block}"}})
         write(ASSETS / f"blockstates/{block}.json", {"variants": {"": {"model": f"{NS}:block/{block}"}}})
+    for monster in ("bone_eel", "swordfish", "ribbonfish", "cloud_dragon", "moray", "hammer_shark", "ice_serpent"):
+        write(ASSETS / f"models/item/sea_{monster}_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})
     write(DATA / NS / "recipe/mochi_mochi_fruit.json", {
         "type": "minecraft:crafting_shaped",
         "category": "misc",

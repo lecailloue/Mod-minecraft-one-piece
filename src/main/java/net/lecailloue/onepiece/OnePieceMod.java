@@ -168,6 +168,17 @@ public class OnePieceMod {
         }
     }
 
+    private static final int[][] EGG_COLOURS = {{0xE8E2CF, 0x2A2F3A}, {0x7FA6C8, 0xE0E8F0}, {0xD9B3C4, 0xB02A4A}, {0x88C6B8, 0xF1E6A8}, {0x5E7F3A, 0xD6B84A}, {0x5B6F8A, 0x2B3340}, {0xBFE6F5, 0x4A90C2}};
+    /** Un oeuf d'apparition par monstre marin. */
+    public static final java.util.Map<SeaMonster.Kind, DeferredItem<Item>> SEA_EGGS = new java.util.EnumMap<>(SeaMonster.Kind.class);
+
+    static {
+        for (SeaMonster.Kind kind : SeaMonster.Kind.values()) {
+            int[] colours = EGG_COLOURS[kind.ordinal()];
+            SEA_EGGS.put(kind, ITEMS.register(kind.id + "_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(SEA.get(kind), colours[0], colours[1], new Item.Properties())));
+        }
+    }
+
     public static final DeferredHolder<EntityType<?>, EntityType<PartEntity>> PART = ENTITIES.register("part",
             () -> EntityType.Builder.<PartEntity>of(PartEntity::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("part"));
@@ -276,6 +287,7 @@ public class OnePieceMod {
                 out.accept(OPE_FRUIT.get());
                 out.accept(SUNA_FRUIT.get());
                 out.accept(KAIROSEKI_ITEM.get());
+                for (SeaMonster.Kind kind : SeaMonster.Kind.values()) out.accept(SEA_EGGS.get(kind).get());
             })
             .build());
 

@@ -167,10 +167,10 @@
     ],
     [
       "onepiecemod:decor_prehistoire",
-      "onepiecemod:squelettes_terre",
       "onepiecemod:prehistoire_flowers",
       "onepiecemod:melons",
-      "onepiecemod:os"
+      "onepiecemod:os",
+      "onepiecemod:squelettes_terre"
     ],
     [
       "minecraft:freeze_top_layer"
