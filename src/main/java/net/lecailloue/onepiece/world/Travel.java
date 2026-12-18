@@ -104,6 +104,94 @@ public final class Travel {
                         .suggests((context, builder) -> SharedSuggestionProvider.suggest(Islands.ALL.stream().map(Island::id), builder))
                         .executes(context -> command(context.getSource().getPlayerOrException(),
                                 StringArgumentType.getString(context, "numero")))));
+        event.getDispatcher().register(Commands.literal("mer").requires(source -> source.hasPermission(2))
+                .then(Commands.argument("endroit", StringArgumentType.word())
+                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(PLACES, builder))
+                        .executes(context -> sea(context.getSource().getPlayerOrException(), StringArgumentType.getString(context, "endroit")))));
+        event.getDispatcher().register(Commands.literal("monstre").requires(source -> source.hasPermission(2))
+                .then(Commands.argument("nom", StringArgumentType.word())
+                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(java.util.Arrays.stream(net.lecailloue.onepiece.SeaMonster.Kind.values())
+                                .map(k -> k.name().toLowerCase(java.util.Locale.ROOT)), builder))
+                        .executes(context -> monster(context.getSource().getPlayerOrException(), StringArgumentType.getString(context, "nom")))));
+    }
+
+    private static final String[] PLACES = {"ocean", "kelp_dore", "kelp_sombre", "recif", "haut_fond", "herbiers", "sable", "ilot", "epave", "squelette"};
+
+    /** /mer <endroit> : va au plus proche des zones de mer, micro-ile, epave ou squelette geant. */
+    private static int sea(ServerPlayer player, String place) {
+        ServerLevel level = player.server.getLevel(GRAND_LINE);
+        if (level == null) return 0;
+        int x = (int) player.getX(), z = (int) player.getZ();
+        if (player.level().dimension() != GRAND_LINE) {
+            x = 0;
+            z = -3250;
+        }
+        int[] spot = null;
+        double ground = 0;
+        int up = 3;
+        for (int i = 0; i < Terrain.Sea.values().length; i++) {
+            if (PLACES[i].equals(place)) {
+                spot = Terrain.findZone(Terrain.Sea.values()[i], x, z);
+                up = place.equals("ocean") ? 10 : 12;
+            }
+        }
+        switch (place) {
+            case "ilot" -> {
+                Terrain.Micro best = null;
+                for (Terrain.Micro m : Terrain.MICRO) if (best == null || Math.hypot(m.x() - x, m.z() - z) < Math.hypot(best.x() - x, best.z() - z)) best = m;
+                spot = new int[]{best.x(), best.z() - 18};
+                up = 6;
+            }
+            case "epave" -> {
+                double bestD = 1e18;
+                long seed = level.getSeed();
+                for (int i = Math.floorDiv(x, 600) - 6; i <= Math.floorDiv(x, 600) + 6; i++) for (int k = Math.floorDiv(z, 600) - 6; k <= Math.floorDiv(z, 600) + 6; k++) {
+                    Shipwrecks.Wreck w = Shipwrecks.cell(seed, i, k);
+                    if (w != null && Math.hypot(w.x() - x, w.z() - z) < bestD) {
+                        bestD = Math.hypot(w.x() - x, w.z() - z);
+                        spot = new int[]{w.x(), w.z() - 40};
+                    }
+                }
+                up = 14;
+            }
+            case "squelette" -> {
+                double bestD = 1e18;
+                long seed = level.getSeed();
+                for (int i = Math.floorDiv(x, GiantBones.SEA_CELL) - 4; i <= Math.floorDiv(x, GiantBones.SEA_CELL) + 4; i++) for (int k = Math.floorDiv(z, GiantBones.SEA_CELL) - 4; k <= Math.floorDiv(z, GiantBones.SEA_CELL) + 4; k++) {
+                    GiantBones.Skeleton s = GiantBones.cell(seed, false, i, k);
+                    if (s != null && Math.hypot(s.x() - x, s.z() - z) < bestD) {
+                        bestD = Math.hypot(s.x() - x, s.z() - z);
+                        spot = new int[]{s.x(), s.z() - 50};
+                    }
+                }
+                up = 16;
+            }
+            default -> { }
+        }
+        if (spot == null) {
+            player.sendSystemMessage(Component.literal("Rien de trouve par ici."));
+            return 0;
+        }
+        for (int cx = (spot[0] >> 4) - 1; cx <= (spot[0] >> 4) + 1; cx++) for (int cz = (spot[1] >> 4) - 1; cz <= (spot[1] >> 4) + 1; cz++) level.getChunk(cx, cz);
+        ground = Terrain.height(spot[0], spot[1]);
+        player.stopRiding();
+        player.teleportTo(level, spot[0] + 0.5, Math.max(ground + up, Terrain.SEA - 2), spot[1] + 0.5, 0, 10);
+        player.fallDistance = 0;
+        return 1;
+    }
+
+    /** /monstre <nom> : fait apparaitre un monstre marin dans l'eau, devant soi. */
+    private static int monster(ServerPlayer player, String name) {
+        for (net.lecailloue.onepiece.SeaMonster.Kind kind : net.lecailloue.onepiece.SeaMonster.Kind.values()) {
+            if (!kind.name().toLowerCase(java.util.Locale.ROOT).equals(name)) continue;
+            ServerLevel level = player.serverLevel();
+            var look = player.getLookAngle();
+            double x = player.getX() + look.x * 45, z = player.getZ() + look.z * 45, y = player.getY() + 4;
+            SeaMonsters.spawn(level, kind, x, y, z, player.getYRot() + 180);
+            return 1;
+        }
+        player.sendSystemMessage(Component.literal("Monstre inconnu."));
+        return 0;
     }
 
     private static int command(ServerPlayer player, String id) throws CommandSyntaxException {
