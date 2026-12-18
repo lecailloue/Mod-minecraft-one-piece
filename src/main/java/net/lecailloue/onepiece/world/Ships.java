@@ -223,7 +223,7 @@ public final class Ships {
         for (int i = 0; i < big; i++) {
             long k = keys.get(r.nextInt(keys.size()));
             int cx = (int) ((k >> 26) & 8191) - 4096, cy = (int) ((k >> 13) & 8191) - 4096, cz = (int) (k & 8191) - 4096;
-            int rad = Math.max(1, Math.min(3, W / 3 + r.nextInt(2)));
+            int rad = Math.max(1, Math.min(3, d.half / 3 + r.nextInt(2)));
             for (int x = cx - rad; x <= cx + rad; x++) for (int y = cy - rad; y <= cy + rad; y++) for (int z = cz - rad; z <= cz + rad; z++) {
                 String name = b.get(x, y, z);
                 if (name != null && !name.startsWith("@") && (x - cx) * (x - cx) + (y - cy) * (y - cy) + (z - cz) * (z - cz) <= rad * rad) b.remove(x, y, z);
