@@ -63,6 +63,8 @@ public class SeaFish extends AbstractFish {
         super(type, level);
         this.kind = kind;
         xpReward = kind.bite > 0 ? 5 : 1;
+        // les buts sont poses ici : le constructeur de la classe mere appelle registerGoals avant que l'espece soit connue
+        addGoals();
     }
 
     public Kind kind() { return kind; }
@@ -76,7 +78,9 @@ public class SeaFish extends AbstractFish {
     }
 
     @Override
-    protected void registerGoals() {
+    protected void registerGoals() { }
+
+    private void addGoals() {
         if (kind.bite > 0) {
             goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.5, true));
             targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
