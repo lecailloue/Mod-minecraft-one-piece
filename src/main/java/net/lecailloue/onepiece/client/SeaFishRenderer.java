@@ -18,6 +18,8 @@ import org.joml.Vector3f;
 /** Dessine les animaux de mer en petits cubes ; le corps ondule (ou bat des ailes pour la raie). */
 public class SeaFishRenderer extends EntityRenderer<SeaFish> {
     private static final Vector3f camera = new Vector3f();
+    /** Reglages du kraken pour l'image en cours : morsure, virage, vitesse (0 pour tous les autres animaux). */
+    static float lunge, bend, pace;
 
     public SeaFishRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -81,6 +83,23 @@ public class SeaFishRenderer extends EntityRenderer<SeaFish> {
                         x *= k2;
                         z = middle + (z - middle) * k2;
                         if (y < 0) y += 0.8F * Mth.sin(phase - 1F) * (-y / 14F);
+                    }
+                    case KRAKEN -> {
+                        // le manteau respire ; chaque tentacule ondule a son rythme, de plus en plus vers le bout
+                        float dz = z - 3F, rad = (float) Math.sqrt(x * x + dz * dz);
+                        if (y > -5F) {
+                            float breathe = 1 + 0.035F * Mth.sin(age * 0.11F) + 0.10F * lunge * Mth.sin(lunge * Mth.PI);
+                            y = 6F + (y - 6F) * breathe;
+                            x *= 1 + 0.5F * (breathe - 1);
+                            x += 0.6F * Mth.sin(age * 0.07F);
+                        } else {
+                            float reach = Mth.clamp((rad - 6F) / 80F, 0, 1), side = x / Math.max(rad, 6F);
+                            float vigour = (0.8F + 0.4F * Math.min(pace, 1.8F)) * (1 + 1.4F * lunge);
+                            float beat = age * 0.16F;
+                            x += 15F * vigour * (float) Math.pow(reach, 1.25) * Mth.sin(beat - rad * 0.11F + side * 4F) + bend * 22F * reach * reach;
+                            y += 7F * vigour * (float) Math.pow(reach, 1.1) * Mth.sin(beat * 0.8F - rad * 0.09F + side * 3F + 1.3F);
+                            z += 6F * vigour * reach * Mth.sin(beat * 0.9F - rad * 0.1F + side * 2F) + lunge * 30F * reach;
+                        }
                     }
                     default -> { }
                 }

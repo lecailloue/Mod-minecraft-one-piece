@@ -28,8 +28,16 @@ final class SeaModel {
     final int faces;
     /** Etendue du corps le long de l'axe Z, en demi-blocs. */
     final int zMin, zMax;
+    /**
+     * Le squelette, une valeur par demi-bloc le long du corps (en blocs) : la ligne du centre (x et y) et le rayon
+     * du coeur du corps. Ce qui depasse du coeur (nageoires, cotes, pointes, moustaches) bouge a part.
+     */
+    final float[] centerX, centerY, core;
 
-    private SeaModel(float[] corners, byte[] side, int[] argb, boolean[] glow, int faces, int zMin, int zMax) {
+    private SeaModel(float[] corners, byte[] side, int[] argb, boolean[] glow, int faces, int zMin, int zMax, float[][] bones) {
+        this.centerX = bones[0];
+        this.centerY = bones[1];
+        this.core = bones[2];
         this.corners = corners;
         this.side = side;
         this.argb = argb;
@@ -41,6 +49,82 @@ final class SeaModel {
 
     static synchronized SeaModel of(SeaMonster.Kind kind) {
         return CACHE.computeIfAbsent(kind, SeaModel::load);
+    }
+
+    /** Mediane ponderee : entries = {valeur, poids}. */
+    private static float quantile(java.util.List<float[]> entries, float q) {
+        entries.sort((a, b) -> Float.compare(a[0], b[0]));
+        float total = 0;
+        for (float[] e : entries) total += e[1];
+        float acc = 0;
+        for (float[] e : entries) {
+            acc += e[1];
+            if (acc >= total * q) return e[0];
+        }
+        return entries.get(entries.size() - 1)[0];
+    }
+
+    /** Remplit les trous puis lisse sur +-radius cases. */
+    private static float[] smooth(float[] a, boolean[] known, int radius) {
+        int n = a.length;
+        float[] f = a.clone();
+        int last = -1;
+        for (int i = 0; i < n; i++) {
+            if (!known[i]) continue;
+            if (last < 0) for (int j = 0; j < i; j++) f[j] = a[i];
+            else for (int j = last + 1; j < i; j++) f[j] = a[last] + (a[i] - a[last]) * (j - last) / (float) (i - last);
+            last = i;
+        }
+        if (last < 0) return f;
+        for (int j = last + 1; j < n; j++) f[j] = a[last];
+        float[] out = new float[n];
+        for (int i = 0; i < n; i++) {
+            float sum = 0;
+            int count = 0;
+            for (int j = Math.max(0, i - radius); j <= Math.min(n - 1, i + radius); j++) {
+                sum += f[j];
+                count++;
+            }
+            out[i] = sum / count;
+        }
+        return out;
+    }
+
+    private static float[][] skeleton(int[][] cubes, int zLo, int zHi) {
+        int n = zHi - zLo + 1;
+        java.util.List<java.util.List<float[]>> xs = new java.util.ArrayList<>(), ys = new java.util.ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            xs.add(new java.util.ArrayList<>());
+            ys.add(new java.util.ArrayList<>());
+        }
+        for (int[] cube : cubes) {
+            int s = cube[3];
+            for (int d = 0; d < s; d++) {
+                int i = cube[2] + d - zLo;
+                xs.get(i).add(new float[]{(cube[0] + s / 2F) / 2F, s * s});
+                ys.get(i).add(new float[]{(cube[1] + s / 2F) / 2F, s * s});
+            }
+        }
+        float[] cx = new float[n], cy = new float[n], radius = new float[n];
+        boolean[] known = new boolean[n];
+        for (int i = 0; i < n; i++) {
+            if (xs.get(i).isEmpty()) continue;
+            known[i] = true;
+            cx[i] = quantile(new java.util.ArrayList<>(xs.get(i)), 0.5F);
+            cy[i] = quantile(new java.util.ArrayList<>(ys.get(i)), 0.5F);
+        }
+        cx = smooth(cx, known, 6);
+        cy = smooth(cy, known, 6);
+        for (int i = 0; i < n; i++) {
+            if (!known[i]) continue;
+            java.util.List<float[]> far = new java.util.ArrayList<>();
+            for (int e = 0; e < xs.get(i).size(); e++) {
+                far.add(new float[]{Math.max(Math.abs(xs.get(i).get(e)[0] - cx[i]), Math.abs(ys.get(i).get(e)[0] - cy[i])), xs.get(i).get(e)[1]});
+            }
+            radius[i] = Math.max(0.9F, quantile(far, 0.62F));
+        }
+        radius = smooth(radius, known, 3);
+        return new float[][]{cx, cy, radius};
     }
 
     private static long key(int x, int y, int z) { return ((long) (x + 1024) << 24) | ((long) (y + 1024) << 12) | (z + 1024); }
@@ -104,7 +188,7 @@ final class SeaModel {
             }
             OnePieceMod.LOGGER.info("[SEA] {} : {} cubes, {} faces visibles, longueur {} blocs", kind.id, n, count, (zHi - zLo) / 2);
             return new SeaModel(java.util.Arrays.copyOf(corners, count * 12), java.util.Arrays.copyOf(side, count),
-                    java.util.Arrays.copyOf(argb, count), java.util.Arrays.copyOf(glow, count), count, zLo, zHi);
+                    java.util.Arrays.copyOf(argb, count), java.util.Arrays.copyOf(glow, count), count, zLo, zHi, skeleton(cubes, zLo, zHi));
         } catch (Exception e) {
             throw new IllegalStateException("modele marin introuvable : " + kind.id, e);
         }

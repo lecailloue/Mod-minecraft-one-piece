@@ -54,6 +54,10 @@ public class SeaMonster extends Mob {
     private final Kind kind;
     private float wantYaw, wantPitch;
     private int wander, biteCooldown, outOfWater;
+    /** Cote client, pour l'animation : duree restante de la morsure, virage en cours (-1 a 1) et vitesse de nage lissee. */
+    public static final int LUNGE_TIME = 16;
+    public int lunge;
+    public float bend, pace;
 
     public SeaMonster(EntityType<? extends SeaMonster> type, Level level, Kind kind) {
         super(type, level);
@@ -64,6 +68,12 @@ public class SeaMonster extends Mob {
     }
 
     public Kind kind() { return kind; }
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id == 4) lunge = LUNGE_TIME;
+        else super.handleEntityEvent(id);
+    }
 
     public static AttributeSupplier.Builder createAttributes(Kind kind) {
         return Mob.createMobAttributes()
@@ -127,6 +137,12 @@ public class SeaMonster extends Mob {
     public void aiStep() {
         super.aiStep();
         setAirSupply(getMaxAirSupply());
+        if (level().isClientSide) {
+            if (lunge > 0) lunge--;
+            float turn = Mth.wrapDegrees(getYRot() - yRotO);
+            bend += (Mth.clamp(turn / 1.4F, -1, 1) - bend) * 0.06F;
+            pace += ((float) Math.sqrt(distanceToSqr(xo, yo, zo)) - pace) * 0.1F;
+        }
         if (level().isClientSide || !isAlive() || isNoAi()) return;
         if (!isInWaterOrBubble()) {
             // hors de l'eau (apparition ratee, bloc retire) : il disparait au bout de quelques secondes
@@ -178,6 +194,7 @@ public class SeaMonster extends Mob {
             wantPitch = Mth.clamp(wantPitch, -35, 35);
             if (to.length() < 7 && biteCooldown == 0) {
                 biteCooldown = 30;
+                level().broadcastEntityEvent(this, (byte) 4);
                 if (prey.hurt(damageSources().mobAttack(this), kind.bite)) {
                     prey.setDeltaMovement(prey.getDeltaMovement().add(look(1).scale(0.8)));
                     playSound(SoundEvents.GUARDIAN_ATTACK, 3, 0.6F);

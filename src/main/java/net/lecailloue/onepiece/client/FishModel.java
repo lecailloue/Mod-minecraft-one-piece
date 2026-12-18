@@ -15,7 +15,7 @@ import java.util.Set;
  * cellules : la cellule x occupe de x a x+1 ; une forme symetrique se miroite avec x -> -x-1.
  */
 final class FishModel {
-    enum Wave { LATERAL, VERTICAL, FLAP, PULSE, NONE }
+    enum Wave { LATERAL, VERTICAL, FLAP, PULSE, KRAKEN, NONE }
 
     private static final Map<SeaFish.Kind, FishModel> CACHE = new EnumMap<>(SeaFish.Kind.class);
     static final int[][] NORMAL = SeaModel.NORMAL;
@@ -353,7 +353,7 @@ final class FishModel {
             Vox v = new Vox();
             octopus(v, 3, 9, 3.3, 10);
             v.grain(0.14);
-            kraken = new FishModel(v, 0.5F, Wave.LATERAL, 0.16F, 0.14F);
+            kraken = new FishModel(v, 0.5F, Wave.KRAKEN, 0.16F, 0.14F);
         }
         return kraken;
     }

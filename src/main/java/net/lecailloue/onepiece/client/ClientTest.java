@@ -320,7 +320,8 @@ public final class ClientTest {
     private static final boolean ONLY_SEA = false;
     private static final boolean ONLY_WRECKS = false;
     private static final boolean ONLY_FISH = false;
-    private static final boolean ONLY_YUKI = true;
+    private static final boolean ONLY_YUKI = false;
+    private static final boolean ONLY_SEAMON = true;
     private static final boolean ONLY_TSUNAMI = false;
     /** Pour l'instant on ne photographie qu'Ener : le reste n'a pas change. */
     private static final boolean ONLY_ENER = false;
@@ -537,6 +538,22 @@ public final class ClientTest {
         return monster;
     }
 
+    /** Un monstre marin de profil, immobile (sans IA) mais qui nage de ses cubes ; bite : on declenche une morsure juste avant la photo. */
+    private static void seaMonView(String name, net.lecailloue.onepiece.SeaMonster.Kind kind, int ticks, boolean bite) {
+        SCENES.add(new Scene(name, ticks, CameraType.FIRST_PERSON, 0, p -> {
+            var level = p.server.getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
+            int[] spot = net.lecailloue.onepiece.world.Terrain.findZone(net.lecailloue.onepiece.world.Terrain.Sea.DEEP, 0, -3250);
+            double floor = net.lecailloue.onepiece.world.Terrain.height(spot[0], spot[1]);
+            double y = floor + (net.lecailloue.onepiece.world.Terrain.SEA - floor) * 0.5;
+            p.setGameMode(GameType.SPECTATOR);
+            p.teleportTo(level, spot[0] + 0.5, y, spot[1] + 0.5, 0, 0);
+            var monster = seaMonster(p, kind, level, spot[0] + 0.5, y, spot[1] + 75.5);
+            if (bite) {
+                p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + ticks - 9, () -> level.broadcastEntityEvent(monster, (byte) 4)));
+            }
+        }));
+    }
+
     private static void seaScenes() {
         // sous l'eau : chaque zone de mer, vue de pres, et le recif de plus haut
         for (var sea : net.lecailloue.onepiece.world.Terrain.Sea.values()) {
@@ -684,6 +701,16 @@ public final class ClientTest {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
         if (ONLY_YUKI) {
             yukiScenes();
+            return;
+        }
+        if (ONLY_SEAMON) {
+            for (var kind : net.lecailloue.onepiece.SeaMonster.Kind.values()) {
+                for (int ticks : new int[]{80, 105}) seaMonView("M_" + kind.id + "_" + ticks, kind, ticks, false);
+            }
+            for (var kind : new net.lecailloue.onepiece.SeaMonster.Kind[]{net.lecailloue.onepiece.SeaMonster.Kind.HAMMER_SHARK,
+                    net.lecailloue.onepiece.SeaMonster.Kind.MORAY, net.lecailloue.onepiece.SeaMonster.Kind.KRAKEN}) {
+                seaMonView("M_" + kind.id + "_morsure", kind, 80, true);
+            }
             return;
         }
         if (ONLY_TSUNAMI) {
