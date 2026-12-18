@@ -71,8 +71,10 @@ public final class Terrain {
         return island != null && distance(island, x, z) < COAST_BIOME ? island.index() : -1;
     }
 
+    /** Le fond de l'ocean : profond (autour de y = -4, soit 67 blocs d'eau), avec de grandes fosses et des crêtes. */
     private static double seabed(double x, double z) {
-        return 36 + 8 * fbm(x, z, 190, 9001) + 3 * noise(x / 37, z / 37, 9002);
+        double trench = Math.pow(Math.max(0, 1 - 4 * Math.abs(noise(x / 520, z / 520, 9003))), 2);
+        return -4 + 16 * fbm(x, z, 190, 9001) + 4 * noise(x / 37, z / 37, 9002) - 18 * trench;
     }
 
     /** La hauteur du sol (la mer est a 63). */
@@ -81,7 +83,7 @@ public final class Terrain {
         if (island == null) return seabed(x, z);
         double d = distance(island, x, z);
         // la mer descend en pente reguliere juste apres la plage
-        if (d >= 1) return mix(63.4, seabed(x, z), Math.pow(clamp((d - 1) / 0.36), 1.15));
+        if (d >= 1) return mix(63.4, seabed(x, z), Math.pow(clamp((d - 1) / 0.45), 1.15));
 
         int seed = island.index() * 101 + 50;
         double r = island.radius(), dx = x - island.x(), dz = z - island.z();

@@ -158,6 +158,16 @@ public class OnePieceMod {
             BlockBehaviour.Properties.of().strength(4.0F, 8.0F).requiresCorrectToolForDrops().sound(SoundType.STONE));
     public static final DeferredItem<?> KAIROSEKI_ITEM = ITEMS.registerSimpleBlockItem(KAIROSEKI);
 
+    /** Les sept monstres marins geants, un type d'entite chacun. */
+    public static final java.util.Map<SeaMonster.Kind, DeferredHolder<EntityType<?>, EntityType<SeaMonster>>> SEA = new java.util.EnumMap<>(SeaMonster.Kind.class);
+
+    static {
+        for (SeaMonster.Kind kind : SeaMonster.Kind.values()) {
+            SEA.put(kind, ENTITIES.register(kind.id, () -> EntityType.Builder.<SeaMonster>of((type, level) -> new SeaMonster(type, level, kind), MobCategory.MISC)
+                    .sized(SeaMonster.WIDTH, SeaMonster.HEIGHT).clientTrackingRange(16).updateInterval(2).fireImmune().noSave().build(kind.id)));
+        }
+    }
+
     public static final DeferredHolder<EntityType<?>, EntityType<PartEntity>> PART = ENTITIES.register("part",
             () -> EntityType.Builder.<PartEntity>of(PartEntity::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("part"));
@@ -277,7 +287,10 @@ public class OnePieceMod {
         TABS.register(modBus);
         ATTACHMENTS.register(modBus);
         modBus.addListener(Net::register);
-        modBus.addListener((EntityAttributeCreationEvent e) -> e.put(SOLDIER.get(), BiscuitSoldier.createAttributes().build()));
+        modBus.addListener((EntityAttributeCreationEvent e) -> {
+            e.put(SOLDIER.get(), BiscuitSoldier.createAttributes().build());
+            for (SeaMonster.Kind kind : SeaMonster.Kind.values()) e.put(SEA.get(kind).get(), SeaMonster.createAttributes(kind).build());
+        });
         Powers.init();
         if (System.getProperty("onepiece.selftest") != null) SelfTest.init();
         if (FMLEnvironment.dist == Dist.CLIENT) net.lecailloue.onepiece.client.ClientSetup.init(modBus);

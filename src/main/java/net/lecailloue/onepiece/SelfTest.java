@@ -145,6 +145,44 @@ public final class SelfTest {
         }, check);
     }
 
+    private static final java.util.List<SeaMonster> SEA_MONSTERS = new java.util.ArrayList<>();
+    private static final java.util.List<net.minecraft.world.phys.Vec3> SEA_START = new java.util.ArrayList<>();
+
+    /** Les sept monstres marins nagent dans l'eau profonde, sans en sortir. */
+    private static void seaMonsters() {
+        step("Monstres marins : ils nagent dans l'eau profonde", 160, () -> {
+            var grand = level.getServer().getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
+            for (int cx = -3; cx <= 3; cx++) {
+                for (int cz = -3; cz <= 3; cz++) {
+                    grand.getChunk(cx, (-3250 >> 4) + cz);
+                    grand.setChunkForced(cx, (-3250 >> 4) + cz, true);
+                }
+            }
+            double y = net.lecailloue.onepiece.world.Terrain.height(0, -3250) + 28;
+            int i = 0;
+            for (SeaMonster.Kind kind : SeaMonster.Kind.values()) {
+                var monster = net.lecailloue.onepiece.world.SeaMonsters.spawn(grand, kind, i * 4 - 12 + 0.5, y, -3250.5, i * 50);
+                SEA_MONSTERS.add(monster);
+                SEA_START.add(monster.position());
+                i++;
+            }
+        }, () -> {
+            boolean ok = SEA_MONSTERS.size() == SeaMonster.Kind.values().length;
+            for (int i = 0; i < SEA_MONSTERS.size(); i++) {
+                var monster = SEA_MONSTERS.get(i);
+                double moved = monster.position().distanceTo(SEA_START.get(i));
+                OnePieceMod.LOGGER.info("[SELFTEST] monstre {} : vivant={} eau={} deplacement={} y={}", monster.kind().id, monster.isAlive(),
+                        monster.isInWaterOrBubble(), moved, monster.getY());
+                ok &= monster.isAlive() && monster.isInWaterOrBubble() && moved > 4;
+            }
+            var grand = level.getServer().getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
+            double spot = net.lecailloue.onepiece.world.SeaMonsters.spot(grand, 0, -3250);
+            OnePieceMod.LOGGER.info("[SELFTEST] apparition naturelle possible : {}", spot);
+            for (var monster : SEA_MONSTERS) monster.discard();
+            return ok && !Double.isNaN(spot);
+        });
+    }
+
     private static void robinAndKidd() {
         with(Fruit.HANA, "Sans cible : refuse", 2, () -> {}, () -> !Moves.use(player, Move.DOS));
         with(Fruit.HANA, "Dos Fleur", 20, () -> { a = mob(EntityType.HUSK, 0.5, 6.5); cast(Move.DOS); },
@@ -848,6 +886,7 @@ public final class SelfTest {
         surgery();
         skills();
         net.lecailloue.onepiece.world.WorldTest.steps((name, check) -> step(name, 1, () -> {}, check));
+        seaMonsters();
         step("Corps en mochi", 2, () -> {
             Powers.setFruit(player, Fruit.MOCHI);
             a = mob(EntityType.HUSK, 0.5, 1.5);

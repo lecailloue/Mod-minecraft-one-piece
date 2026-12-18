@@ -60,6 +60,8 @@ public final class ClientSetup {
             e.registerEntityRenderer(OnePieceMod.OPE.get(), OpeRenderer::new);
             e.registerEntityRenderer(OnePieceMod.SUNA.get(), SunaRenderer::new);
             e.registerEntityRenderer(OnePieceMod.SOLDIER.get(), BiscuitRenderer::new);
+            for (var kind : net.lecailloue.onepiece.SeaMonster.Kind.values())
+                e.registerEntityRenderer(OnePieceMod.SEA.get(kind).get(), SeaMonsterRenderer::new);
         });
         modBus.addListener((EntityRenderersEvent.AddLayers e) -> {
             for (PlayerSkin.Model skin : e.getSkins()) {

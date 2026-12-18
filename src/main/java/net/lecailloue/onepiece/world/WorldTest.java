@@ -38,6 +38,20 @@ public final class WorldTest {
             LevelChunk chunk = level().getChunk(0, -3250 >> 4);
             return chunk.getBlockState(new BlockPos(0, 62, -3250)).is(Blocks.WATER);
         });
+        step.accept("Monde : un ocean profond (plus de 45 blocs d'eau)", () -> {
+            int deep = 0;
+            for (int i = 0; i < 12; i++) {
+                int x = 1200 + i * 777, z = -3250 + i * 311;
+                double h = Terrain.height(x, z);
+                if (Terrain.SEA - h >= 45) deep++;
+                OnePieceMod.LOGGER.info("[SELFTEST] fond de l'ocean en {} {} : {}", x, z, h);
+            }
+            double h = Terrain.height(0, -3250);
+            BlockPos floor = new BlockPos(0, (int) h - 2, -3250);
+            level().getChunk(0, -3250 >> 4);
+            return deep >= 8 && level().getBlockState(floor).canOcclude()
+                    && level().getBlockState(floor.above(5)).is(Blocks.WATER);
+        });
         step.accept("Monde : la lave dans le volcan", () -> {
             Island volcano = Islands.ALL.stream().filter(i -> i.relief().equals("volcan")).findFirst().orElseThrow();
             for (int dx = -48; dx <= 48; dx += 16) {
@@ -206,7 +220,7 @@ public final class WorldTest {
                     double h = Terrain.height(x, z);
                     int colour;
                     if (h < Terrain.SEA) {
-                        double depth = Math.min(1, (Terrain.SEA - h) / 30);
+                        double depth = Math.min(1, (Terrain.SEA - h) / 75);
                         colour = rgb(70 - 50 * depth, 160 - 100 * depth, 220 - 90 * depth);
                     } else {
                         double slope = Terrain.height(x - 4, z - 4) - h;

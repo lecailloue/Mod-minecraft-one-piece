@@ -315,11 +315,13 @@ public final class ClientTest {
     }
 
     /** Pour l'instant on ne photographie que les iles : les pouvoirs n'ont pas change. */
-    private static final boolean ONLY_ISLANDS = true;
+    private static final boolean ONLY_ISLANDS = false;
+    /** Pour l'instant on ne photographie que les monstres marins et les oceans profonds. */
+    private static final boolean ONLY_SEA = true;
     /** Pour l'instant on ne photographie qu'Ener : le reste n'a pas change. */
     private static final boolean ONLY_ENER = false;
     /** Pour l'instant on ne photographie que l'arbre de competences. */
-    private static final boolean ONLY_SKILLS = true;
+    private static final boolean ONLY_SKILLS = false;
 
     private static void skillScene(String name, Fruit fruit, int count, int levels) {
         skillScene(name, fruit, count, levels, p -> {});
@@ -522,8 +524,41 @@ public final class ClientTest {
         }));
     }
 
+    /** Un monstre marin immobile, de profil, a 75 blocs : on le voit en entier. */
+    private static net.lecailloue.onepiece.SeaMonster seaMonster(ServerPlayer p, net.lecailloue.onepiece.SeaMonster.Kind kind,
+                                                                 net.minecraft.server.level.ServerLevel level, double x, double y, double z) {
+        for (var old : level.getEntitiesOfClass(net.lecailloue.onepiece.SeaMonster.class, p.getBoundingBox().inflate(400))) old.discard();
+        var monster = net.lecailloue.onepiece.world.SeaMonsters.spawn(level, kind, x, y, z, 90);
+        monster.setNoAi(true);
+        return monster;
+    }
+
+    private static void seaScenes() {
+        for (var kind : net.lecailloue.onepiece.SeaMonster.Kind.values()) {
+            scene("S10_" + kind.id, 60, CameraType.FIRST_PERSON, p -> {
+                clearSky(p);
+                p.setGameMode(GameType.SPECTATOR);
+                p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, -12);
+                seaMonster(p, kind, p.serverLevel(), 0.5, 214, 80.5);
+            });
+        }
+        // sous l'eau, tres loin des iles : le fond de l'ocean et un monstre qui passe
+        SCENES.add(new Scene("V_mer_profonde", 400, CameraType.FIRST_PERSON, 0, p -> {
+            var level = p.server.getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
+            double floor = net.lecailloue.onepiece.world.Terrain.height(0, -3250);
+            log("fond de l'ocean en 0 -3250 : " + floor);
+            p.setGameMode(GameType.SPECTATOR);
+            p.teleportTo(level, 0.5, floor + 28, -3249.5, 0, 0);
+            seaMonster(p, net.lecailloue.onepiece.SeaMonster.Kind.MORAY, level, 0.5, floor + 22, -3215.5);
+        }));
+    }
+
     private static void scenes() {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
+        if (ONLY_SEA) {
+            seaScenes();
+            return;
+        }
         if (ONLY_SKILLS) {
             skillScenes();
             return;

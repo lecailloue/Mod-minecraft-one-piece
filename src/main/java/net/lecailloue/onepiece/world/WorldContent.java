@@ -205,6 +205,7 @@ public final class WorldContent {
         BIOME_SOURCES.register(modBus);
         FEATURES.register(modBus);
         Travel.init();
+        SeaMonsters.init();
     }
 
     private WorldContent() {}
