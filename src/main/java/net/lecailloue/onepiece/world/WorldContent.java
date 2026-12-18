@@ -95,6 +95,11 @@ public final class WorldContent {
             String[] keys = {"ocean", "kelp_dore", "kelp_sombre", "recif", "haut_fond", "herbiers", "sable"};
             FEATURES.register("mer_" + keys[sea.ordinal()], () -> new SeaFlora(sea));
         }
+        FEATURES.register("mer_ilot", MicroIsle::new);
+        FEATURES.register("epaves", Shipwrecks::new);
+        FEATURES.register("tonneaux", Cargo::new);
+        FEATURES.register("squelettes_mer", () -> new GiantBones(false));
+        FEATURES.register("squelettes_terre", () -> new GiantBones(true));
         registerDecorBlocks();
     }
 

@@ -153,7 +153,10 @@
     [],
     [],
     [
-      "onepiecemod:mer_haut_fond"
+      "onepiecemod:mer_haut_fond",
+      "onepiecemod:epaves",
+      "onepiecemod:tonneaux",
+      "onepiecemod:squelettes_mer"
     ],
     []
   ]

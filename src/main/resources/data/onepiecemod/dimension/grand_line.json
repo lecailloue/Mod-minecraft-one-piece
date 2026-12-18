@@ -12,7 +12,8 @@
         "onepiecemod:recif",
         "onepiecemod:haut_fond",
         "onepiecemod:herbiers",
-        "onepiecemod:sable"
+        "onepiecemod:sable",
+        "onepiecemod:ilot"
       ],
       "islands": [
         "onepiecemod:aube",

@@ -317,7 +317,8 @@ public final class ClientTest {
     /** Pour l'instant on ne photographie que les iles : les pouvoirs n'ont pas change. */
     private static final boolean ONLY_ISLANDS = false;
     /** Pour l'instant on ne photographie que les monstres marins et les oceans profonds. */
-    private static final boolean ONLY_SEA = true;
+    private static final boolean ONLY_SEA = false;
+    private static final boolean ONLY_WRECKS = true;
     /** Pour l'instant on ne photographie qu'Ener : le reste n'a pas change. */
     private static final boolean ONLY_ENER = false;
     /** Pour l'instant on ne photographie que l'arbre de competences. */
@@ -542,6 +543,102 @@ public final class ClientTest {
         seaView("V_mer_kelp_dore_haut", net.lecailloue.onepiece.world.Terrain.Sea.KELP_GOLD, 30, 18);
     }
 
+    /** Un plan pose dans le ciel de Grand Line a un endroit a lui, vu de cote, pour les photographier un par un. */
+    private static void blueprintView(String name, int slot, net.lecailloue.onepiece.world.Blueprint plan, int length, double roll, double pitch) {
+        SCENES.add(new Scene(name, 100, CameraType.FIRST_PERSON, 0, p -> {
+            var level = p.server.getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
+            int ox = 30000 + slot * 160, oz = -30000, oy = 140;
+            for (int cx = (ox - 70) >> 4; cx <= (ox + 70) >> 4; cx++) for (int cz = (oz - 70) >> 4; cz <= (oz + 70) >> 4; cz++) level.getChunk(cx, cz);
+            plan.paste(level, net.minecraft.util.RandomSource.create(5), ox, oy, oz, 0, roll, pitch, false, 0, 0, false);
+            log("plan " + name + " : " + plan.size() + " blocs");
+            p.setGameMode(GameType.SPECTATOR);
+            double back = length * 1.05 + 14;
+            p.teleportTo(level, ox + 0.5, oy + plan.height() / 2.0 + 3, oz - back, 0, 4);
+        }));
+    }
+
+    private static void placeView(String name, int x, int z, double above, double back, float pitch) {
+        SCENES.add(new Scene(name, 240, CameraType.FIRST_PERSON, 0, p -> {
+            var level = p.server.getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
+            p.setGameMode(GameType.SPECTATOR);
+            double floor = net.lecailloue.onepiece.world.Terrain.height(x, z);
+            log(name + " en " + x + " " + z + " : fond " + floor);
+            p.teleportTo(level, x + 0.5, Math.max(floor, 62) + above, z - back, 0, pitch);
+        }));
+    }
+
+    private static void wreckScenes() {
+        int slot = 0;
+        for (var design : net.lecailloue.onepiece.world.Ships.ALL) {
+            blueprintView("V_epave_" + design.id(), slot++, net.lecailloue.onepiece.world.Shipwrecks.plan(design, 4242), design.length() + 4, design.tilt(), design.pitch());
+        }
+        for (var kind : net.lecailloue.onepiece.world.GiantBones.Kind.values()) {
+            blueprintView("V_squelette_" + kind.name().toLowerCase(java.util.Locale.ROOT), slot++, net.lecailloue.onepiece.world.GiantBones.plan(kind, 99), 70, 0, 0);
+        }
+        var micro = net.lecailloue.onepiece.world.Terrain.MICRO.get(3);
+        placeView("V_microile", micro.x(), micro.z(), 14, 34, 18);
+        long seed = 0;
+        // une vraie epave, de vrais tonneaux et de vrais squelettes tels que le monde les genere (la graine du test de client est lue sur le monde)
+        SCENES.add(new Scene("V_vraies_choses", 20, CameraType.FIRST_PERSON, 0, p -> {
+            var level = p.server.getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
+            long worldSeed = level.getSeed();
+            outer:
+            for (int i = -17; i <= 17; i++) for (int k = -105; k <= 3; k++) {
+                var w = net.lecailloue.onepiece.world.Shipwrecks.cell(worldSeed, i, k);
+                if (w != null) {
+                    realWreck = w;
+                    break outer;
+                }
+            }
+            outer2:
+            for (int i = -30; i <= 30; i++) for (int k = -192; k <= 6; k++) {
+                var c = net.lecailloue.onepiece.world.Cargo.cell(worldSeed, i, k);
+                if (c != null) {
+                    realCargo = c;
+                    break outer2;
+                }
+            }
+            outer3:
+            for (int i = -150; i <= 150; i++) for (int k = -1000; k <= 10; k++) {
+                var island = net.lecailloue.onepiece.world.Islands.byId("9.3");
+                if (Math.abs(i * 70 - island.x()) > island.radius() || Math.abs(k * 70 - island.z()) > island.radius()) continue;
+                var b = net.lecailloue.onepiece.world.GiantBones.cell(worldSeed, true, i, k);
+                if (b != null) {
+                    realBones = b;
+                    break outer3;
+                }
+            }
+            outer4:
+            for (int i = -17; i <= 17; i++) for (int k = -14; k <= 1; k++) {
+                var b = net.lecailloue.onepiece.world.GiantBones.cell(worldSeed, false, i, k);
+                if (b != null) {
+                    seaBones = b;
+                    break outer4;
+                }
+            }
+            log("vrai : epave=" + realWreck + " cargaison=" + realCargo + " os terre=" + realBones + " os mer=" + seaBones);
+        }));
+        SCENES.add(new Scene("V_vraie_epave", 260, CameraType.FIRST_PERSON, 0, p -> real(p, realWreck == null ? null : new int[]{realWreck.x(), realWreck.z(), net.lecailloue.onepiece.world.Shipwrecks.baseY(realWreck)}, 12, 40, 6)));
+        SCENES.add(new Scene("V_vrais_tonneaux", 260, CameraType.FIRST_PERSON, 0, p -> real(p, realCargo == null ? null : new int[]{realCargo.x(), realCargo.z(), 63}, 7, 14, 22)));
+        SCENES.add(new Scene("V_vrai_squelette_terre", 300, CameraType.FIRST_PERSON, 0, p -> real(p, realBones == null ? null : new int[]{realBones.x(), realBones.z(), net.lecailloue.onepiece.world.GiantBones.baseY(realBones, true)}, 16, 60, 8)));
+        SCENES.add(new Scene("V_vrai_squelette_mer", 300, CameraType.FIRST_PERSON, 0, p -> real(p, seaBones == null ? null : new int[]{seaBones.x(), seaBones.z(), net.lecailloue.onepiece.world.GiantBones.baseY(seaBones, false)}, 16, 60, 10)));
+    }
+
+    private static net.lecailloue.onepiece.world.Shipwrecks.Wreck realWreck;
+    private static net.lecailloue.onepiece.world.Cargo.Spot realCargo;
+    private static net.lecailloue.onepiece.world.GiantBones.Skeleton realBones, seaBones;
+
+    private static void real(ServerPlayer p, int[] at, double above, double back, float pitch) {
+        var level = p.server.getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
+        p.setGameMode(GameType.SPECTATOR);
+        if (at == null) {
+            log("rien de trouve pour cette scene");
+            return;
+        }
+        log("vue reelle en " + at[0] + " " + at[1] + " base " + at[2]);
+        p.teleportTo(level, at[0] + 0.5, at[2] + above, at[1] - back, 0, pitch);
+    }
+
     private static void seaView(String name, net.lecailloue.onepiece.world.Terrain.Sea sea, int above, float pitch) {
         SCENES.add(new Scene(name, 320, CameraType.FIRST_PERSON, 0, p -> {
             var level = p.server.getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
@@ -558,6 +655,10 @@ public final class ClientTest {
 
     private static void scenes() {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
+        if (ONLY_WRECKS) {
+            wreckScenes();
+            return;
+        }
         if (ONLY_SEA) {
             seaScenes();
             return;

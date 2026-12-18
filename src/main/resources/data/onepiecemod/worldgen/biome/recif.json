@@ -154,7 +154,10 @@
     [],
     [
       "minecraft:sea_pickle",
-      "onepiecemod:mer_recif"
+      "onepiecemod:mer_recif",
+      "onepiecemod:epaves",
+      "onepiecemod:tonneaux",
+      "onepiecemod:squelettes_mer"
     ],
     []
   ]

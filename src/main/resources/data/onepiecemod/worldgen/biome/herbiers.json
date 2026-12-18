@@ -155,7 +155,10 @@
     [
       "minecraft:seagrass_warm",
       "minecraft:sea_pickle",
-      "onepiecemod:mer_herbiers"
+      "onepiecemod:mer_herbiers",
+      "onepiecemod:epaves",
+      "onepiecemod:tonneaux",
+      "onepiecemod:squelettes_mer"
     ],
     []
   ]

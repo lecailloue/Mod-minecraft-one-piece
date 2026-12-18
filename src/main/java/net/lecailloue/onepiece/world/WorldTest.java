@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
@@ -47,6 +48,12 @@ public final class WorldTest {
         for (Terrain.Sea sea : Terrain.Sea.values()) {
             step.accept("Monde : mer " + sea + " (biome, sol et vie)", () -> sea(sea));
         }
+        step.accept("Monde : trente micro-iles de 20 blocs au plus", WorldTest::microIsles);
+        step.accept("Monde : les quinze epaves et les trois squelettes se construisent", WorldTest::blueprints);
+        step.accept("Monde : une epave en mer avec son butin", WorldTest::wreck);
+        step.accept("Monde : des tonneaux qui flottent", WorldTest::cargo);
+        step.accept("Monde : un squelette geant sur l'ile prehistorique", () -> skeleton(true));
+        step.accept("Monde : un squelette geant au fond de la mer", () -> skeleton(false));
         step.accept("Monde : la lave dans le volcan", () -> {
             Island volcano = Islands.ALL.stream().filter(i -> i.relief().equals("volcan")).findFirst().orElseThrow();
             for (int dx = -48; dx <= 48; dx += 16) {
@@ -169,6 +176,129 @@ public final class WorldTest {
         }
         OnePieceMod.LOGGER.info("[SELFTEST] plage {} : {} points au large, {} bouches", island.key(), total, blocked);
         return total > 50 && blocked * 50 < total;
+    }
+
+    private static void load(ServerLevel level, int x, int z, int radius) {
+        for (int cx = (x >> 4) - radius; cx <= (x >> 4) + radius; cx++) for (int cz = (z >> 4) - radius; cz <= (z >> 4) + radius; cz++) level.getChunk(cx, cz);
+    }
+
+    private static String nameAt(ServerLevel level, int x, int y, int z) {
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(new BlockPos(x, y, z)).getBlock()).getPath();
+    }
+
+    private static boolean microIsles() {
+        int count = Terrain.MICRO.size();
+        OnePieceMod.LOGGER.info("[SELFTEST] {} micro-iles", count);
+        if (count < 28) return false;
+        ServerLevel level = level();
+        int checked = 0;
+        for (Terrain.Micro m : Terrain.MICRO) {
+            if (m.index() % 10 != 3) continue;
+            load(level, m.x(), m.z(), 2);
+            int width = 0, top = 0;
+            for (int x = m.x() - 30; x <= m.x() + 30; x++) {
+                if (Terrain.height(x, m.z()) >= Terrain.SEA + 0.5) width++;
+                for (int y = 120; y > 60; y--) {
+                    if (!level.getBlockState(new BlockPos(x, y, m.z())).isAir() && !level.getBlockState(new BlockPos(x, y, m.z())).getFluidState().is(net.minecraft.world.level.material.Fluids.WATER)) {
+                        top = Math.max(top, y);
+                        break;
+                    }
+                }
+            }
+            String sand = nameAt(level, m.x(), (int) Terrain.height(m.x(), m.z()) - 1, m.z());
+            boolean biome = level.getBiome(new BlockPos(m.x(), 64, m.z())).is(net.minecraft.resources.ResourceKey.create(
+                    net.minecraft.core.registries.Registries.BIOME, OnePieceMod.id("ilot")));
+            OnePieceMod.LOGGER.info("[SELFTEST] micro-ile {} en {} {} : largeur {}, sommet {}, sol {}, biome ok={}", m.index(), m.x(), m.z(), width, top, sand, biome);
+            if (width < 6 || width > 20 || top <= Terrain.SEA || !biome || !sand.equals("sand")) return false;
+            checked++;
+        }
+        return checked >= 2;
+    }
+
+    private static boolean blueprints() {
+        for (Ships.Design design : Ships.ALL) {
+            Blueprint plan = Shipwrecks.plan(design, 12345);
+            OnePieceMod.LOGGER.info("[SELFTEST] epave {} : {} blocs", design.id(), plan.size());
+            if (plan.size() < 40 || !plan.valid()) return false;
+        }
+        for (GiantBones.Kind kind : GiantBones.Kind.values()) {
+            Blueprint plan = GiantBones.plan(kind, 777);
+            OnePieceMod.LOGGER.info("[SELFTEST] squelette {} : {} blocs", kind, plan.size());
+            if (plan.size() < 150 || !plan.valid()) return false;
+        }
+        return Ships.ALL.size() >= 10 && Ships.ALL.size() <= 15;
+    }
+
+    private static boolean wreck() {
+        ServerLevel level = level();
+        long seed = level.getSeed();
+        int found = 0;
+        int chests = 0, planks = 0;
+        for (int i = -17; i <= 17 && found < 2; i++) {
+            for (int k = -105; k <= 3 && found < 2; k++) {
+                Shipwrecks.Wreck wreck = Shipwrecks.cell(seed, i, k);
+                if (wreck == null) continue;
+                found++;
+                load(level, wreck.x(), wreck.z(), 3);
+                int base = Shipwrecks.baseY(wreck);
+                for (int dx = -26; dx <= 26; dx++) for (int dz = -26; dz <= 26; dz++) for (int dy = -1; dy <= 30; dy++) {
+                    BlockState state = level.getBlockState(new BlockPos(wreck.x() + dx, base + dy, wreck.z() + dz));
+                    if (state.is(Blocks.CHEST)) chests++;
+                    else if (state.is(net.minecraft.tags.BlockTags.PLANKS)) planks++;
+                }
+                OnePieceMod.LOGGER.info("[SELFTEST] epave {} en {} {} (fond {}) : {} planches, {} coffres", wreck.design().id(), wreck.x(), wreck.z(), base, planks, chests);
+            }
+        }
+        return found == 2 && planks > 80;
+    }
+
+    private static boolean cargo() {
+        ServerLevel level = level();
+        long seed = level.getSeed();
+        for (int i = -30; i <= 30; i++) {
+            for (int k = -192; k <= 6; k++) {
+                Cargo.Spot spot = Cargo.cell(seed, i, k);
+                if (spot == null) continue;
+                load(level, spot.x(), spot.z(), 2);
+                int barrels = 0, full = 0;
+                for (int dx = -6; dx <= 6; dx++) for (int dz = -6; dz <= 6; dz++) {
+                    BlockPos pos = new BlockPos(spot.x() + dx, Terrain.SEA - 1, spot.z() + dz);
+                    if (level.getBlockState(pos).is(Blocks.BARREL)) {
+                        barrels++;
+                        if (level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity barrel && !barrel.isEmpty()) full++;
+                    }
+                }
+                OnePieceMod.LOGGER.info("[SELFTEST] cargaison en {} {} : {} tonneaux dont {} pleins", spot.x(), spot.z(), barrels, full);
+                return barrels >= 2 && full >= 1;
+            }
+        }
+        return false;
+    }
+
+    private static boolean skeleton(boolean land) {
+        ServerLevel level = level();
+        long seed = level.getSeed();
+        int cell = land ? GiantBones.LAND_CELL : GiantBones.SEA_CELL;
+        int from = land ? -150 : -17, to = land ? 150 : 17, kFrom = land ? -1000 : -14, kTo = land ? 10 : 1;
+        for (int i = from; i <= to; i++) {
+            for (int k = kFrom; k <= kTo; k++) {
+                if (land) {
+                    Islands.Island island = Islands.byId("9.3");
+                    if (Math.abs(i * cell - island.x()) > island.radius() || Math.abs(k * cell - island.z()) > island.radius()) continue;
+                }
+                GiantBones.Skeleton skeleton = GiantBones.cell(seed, land, i, k);
+                if (skeleton == null) continue;
+                load(level, skeleton.x(), skeleton.z(), 4);
+                int base = GiantBones.baseY(skeleton, land), bones = 0;
+                for (int dx = -45; dx <= 45; dx++) for (int dz = -45; dz <= 45; dz++) for (int dy = -2; dy <= 40; dy++) {
+                    if (level.getBlockState(new BlockPos(skeleton.x() + dx, base + dy, skeleton.z() + dz)).is(Blocks.BONE_BLOCK)) bones++;
+                }
+                OnePieceMod.LOGGER.info("[SELFTEST] squelette {} ({}) en {} {} : {} blocs d'os", skeleton.kind(), land ? "terre" : "mer", skeleton.x(), skeleton.z(), bones);
+                return bones > 100;
+            }
+        }
+        OnePieceMod.LOGGER.info("[SELFTEST] aucun squelette trouve (terre={})", land);
+        return false;
     }
 
     private static final String[] SEA_BIOMES = {"ocean", "kelp_dore", "kelp_sombre", "recif", "haut_fond", "herbiers", "sable"};

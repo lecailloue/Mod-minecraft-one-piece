@@ -639,6 +639,9 @@ def features():
     for key, *_ in SEAS:
         configured(f"mer_{key}", {"type": f"{NS}:mer_{key}", "config": {}})
         placed(f"mer_{key}", f"{NS}:mer_{key}")
+    for name in ("epaves", "tonneaux", "squelettes_mer", "squelettes_terre"):
+        configured(name, {"type": f"{NS}:{name}", "config": {}})
+        placed(name, f"{NS}:{name}")
     configured("lac_de_lave", {"type": f"{NS}:crater", "config": {}})
     placed("lac_de_lave", f"{NS}:lac_de_lave", BIOME)
 
@@ -674,6 +677,8 @@ def island_biome(island):
     # les sucreries geantes passent avant les arbres, qui ne poussent pas dessus
     if key == "bonbons":
         vegetal += [f"{NS}:sucreries"]
+    if key == "prehistoire":
+        vegetal += [f"{NS}:squelettes_terre"]
     vegetal += trees + [f"{NS}:{key}_flowers"]
     vegetal += [f"{NS}:{name}" for name in OWN_PLANTS if name in island["plants"]]
     vegetal += [f"minecraft:{name}" for name in VANILLA_PLANTS if name in island["plants"]]
@@ -707,13 +712,18 @@ SEAS = [
      [("cod", 15, 6), ("salmon", 8, 4), ("tropical_fish", 8, 5)]),
     ("sable", "Plaine sableuse", "Sandy Plain", 0x45C6EE, 0x1A78A8, None, None, [],
      [("cod", 15, 6), ("salmon", 10, 5), ("pufferfish", 4, 3)]),
+    ("ilot", "Micro-île", "Tiny Isle", 0x45C6EE, 0x1A78A8, "minecraft:sand", "minecraft:sandstone", [],
+     [("cod", 15, 6), ("tropical_fish", 10, 5)]),
 ]
+
+
+SEA_STRUCTURES = [f"{NS}:epaves", f"{NS}:tonneaux", f"{NS}:squelettes_mer"]
 
 
 def sea_biomes():
     for key, _, _, water, fog, _, _, plants, fish in SEAS:
         steps = [[], [], [], [], [], [], [f"minecraft:{ore}" for ore in ORES], [], [],
-                 [f"minecraft:{p}" for p in plants] + [f"{NS}:mer_{key}"], []]
+                 [f"minecraft:{p}" for p in plants] + [f"{NS}:mer_{key}"] + SEA_STRUCTURES, []]
         effects = {"sky_color": 0x78A7FF, "fog_color": 0xC0D8FF, "water_color": water, "water_fog_color": fog,
                    "mood_sound": {"sound": "minecraft:ambient.cave", "tick_delay": 6000, "block_search_extent": 8, "offset": 2.0}}
         biome(key, effects, 0.8, 0.5, spawners(
@@ -763,7 +773,8 @@ def surface_rule():
     for key, _, _, _, _, ground, under_block, _, _ in SEAS:
         if ground:
             here = {"type": "minecraft:biome", "biome_is": [f"{NS}:{key}"]}
-            rules.append(when(here, sequence(when(floor, block(f"{NS}:{ground}")), when(under, block(f"{NS}:{under_block}")))))
+            rules.append(when(here, sequence(when(floor, block(ground if ":" in ground else f"{NS}:{ground}")),
+                                                  when(under, block(under_block if ":" in under_block else f"{NS}:{under_block}")))))
     rules.append(when(floor, sequence(
         when({"type": "minecraft:noise_threshold", "noise": "minecraft:gravel", "min_threshold": 0.5, "max_threshold": 10.0},
              block("minecraft:gravel")),
@@ -884,6 +895,37 @@ def prune(start):
                 print("retire", path.name)
 
 
+def loot_tables():
+    """Le butin des coffres d'epaves, des tonneaux de cargaison et des coffres des micro-iles."""
+    def item(name, weight, low=1, high=1):
+        entry = {"type": "minecraft:item", "name": f"minecraft:{name}", "weight": weight}
+        if high > 1:
+            entry["functions"] = [{"function": "minecraft:set_count", "count": {"min": low, "max": high}}]
+        return entry
+
+    tables = {
+        "wreck": (5, 9, [item("bread", 12, 2, 6), item("cooked_cod", 10, 2, 5), item("apple", 8, 2, 5), item("gold_nugget", 14, 3, 12),
+                         item("iron_nugget", 12, 4, 14), item("iron_ingot", 8, 1, 4), item("gold_ingot", 6, 1, 3), item("string", 10, 2, 6),
+                         item("lead", 4), item("arrow", 8, 4, 16), item("coal", 9, 3, 9), item("paper", 8, 2, 6),
+                         item("book", 5, 1, 3), item("compass", 5), item("clock", 3), item("map", 5), item("emerald", 5, 1, 4),
+                         item("golden_apple", 2), item("diamond", 2, 1, 2), item("ender_pearl", 2, 1, 2), item("name_tag", 3),
+                         item("lantern", 4), item("spyglass", 3), item("tnt", 3, 1, 3), item("gunpowder", 8, 2, 8),
+                         item("experience_bottle", 2, 1, 3), item("nautilus_shell", 2), item("heart_of_the_sea", 1)]),
+        "cargo": (1, 4, [item("bread", 12, 2, 8), item("cooked_beef", 8, 2, 6), item("potato", 8, 3, 9), item("carrot", 8, 3, 9),
+                         item("wheat", 8, 4, 12), item("sugar", 6, 3, 8), item("cocoa_beans", 6, 3, 8), item("gunpowder", 7, 3, 9),
+                         item("gold_nugget", 8, 3, 10), item("iron_nugget", 8, 3, 12), item("iron_ingot", 4, 1, 3), item("emerald", 3, 1, 2),
+                         item("string", 8, 3, 8), item("white_wool", 6, 3, 8), item("oak_planks", 6, 4, 12),
+                         item("arrow", 6, 4, 14), item("glass_bottle", 5, 2, 5), item("gold_ingot", 2), item("diamond", 1), item("golden_apple", 1)]),
+        "islet": (4, 7, [item("gold_ingot", 14, 2, 6), item("gold_block", 3), item("emerald", 10, 2, 6), item("diamond", 6, 1, 3),
+                         item("iron_ingot", 10, 2, 6), item("golden_apple", 4), item("enchanted_golden_apple", 1), item("ender_pearl", 5, 1, 3),
+                         item("map", 6), item("compass", 5), item("spyglass", 4), item("heart_of_the_sea", 2), item("nautilus_shell", 4, 1, 2),
+                         item("cooked_salmon", 10, 3, 8), item("melon_slice", 8, 4, 10), item("experience_bottle", 4, 2, 5)]),
+    }
+    for name, (low, high, entries) in tables.items():
+        write(DATA / NS / f"loot_table/chests/{name}.json", {"type": "minecraft:chest", "pools": [
+            {"rolls": {"min": low, "max": high}, "entries": entries}]})
+
+
 def generate():
     assert len(ISLANDS) == 23
     start = time.time() - 1
@@ -907,6 +949,7 @@ def generate():
         island_biome(island)
     forests.generate()
     sea_biomes()
+    loot_tables()
     features()
     tags()
     dimension()

@@ -1,5 +1,8 @@
 package net.lecailloue.onepiece.world;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import net.lecailloue.onepiece.world.Islands.Island;
 
 /**
@@ -123,8 +126,69 @@ public final class Terrain {
         return null;
     }
 
+    // ------------------------------------------------------------------ les micro-iles
+
+    /** Une micro-ile : 20 blocs de diametre au plus a la plage, un sommet de quelques blocs, des pentes qui plongent au fond. */
+    public record Micro(int index, int x, int z, double radius, double peak) {
+        double reach() { return radius * 3.3; }
+    }
+
+    /** Les trente micro-iles, un peu partout entre les grandes iles ; toujours aux memes endroits. */
+    public static final List<Micro> MICRO = makeMicro();
+
+    private static List<Micro> makeMicro() {
+        java.util.Random random = new java.util.Random(0x15EA1L);
+        List<Micro> found = new ArrayList<>();
+        for (int column = 0; column < 5; column++) {
+            for (int row = 0; row < 6; row++) {
+                for (int tries = 0; tries < 60; tries++) {
+                    int x = -12000 + column * 4800 + random.nextInt(4800), z = -68000 + row * 11700 + random.nextInt(11700);
+                    boolean ok = true;
+                    for (Island island : Islands.ALL) {
+                        if (Math.hypot(x - island.x(), z - island.z()) < island.radius() * 1.8 + 500) ok = false;
+                    }
+                    for (Micro other : found) if (Math.hypot(x - other.x, z - other.z) < 900) ok = false;
+                    if (!ok) continue;
+                    found.add(new Micro(found.size(), x, z, 6 + random.nextDouble() * 2, 65.4 + random.nextDouble() * 5));
+                    break;
+                }
+            }
+        }
+        return List.copyOf(found);
+    }
+
+    /** Distance au centre d'une micro-ile en rayons, avec une cote un peu irreguliere. */
+    private static double microDistance(Micro m, double x, double z) {
+        double dx = x - m.x, dz = z - m.z;
+        double wobble = 1 + 0.12 * noise(x / 9, z / 9, 9200 + m.index) + 0.06 * noise(x / 4.5, z / 4.5, 9300 + m.index);
+        return Math.hypot(dx, dz) / m.radius / wobble;
+    }
+
+    /** L'indice de la micro-ile dont la plage et le haut-fond sont ici, ou -1. */
+    public static int microAt(double x, double z) {
+        for (Micro m : MICRO) {
+            if (Math.abs(x - m.x) > m.reach() || Math.abs(z - m.z) > m.reach()) continue;
+            if (microDistance(m, x, z) < 2.0) return m.index;
+        }
+        return -1;
+    }
+
     /** La hauteur du sol (la mer est a 63). */
     public static double height(double x, double z) {
+        double h = baseHeight(x, z);
+        for (Micro m : MICRO) {
+            if (Math.abs(x - m.x) > m.reach() || Math.abs(z - m.z) > m.reach()) continue;
+            double d = microDistance(m, x, z);
+            if (d >= 3.2) continue;
+            double there;
+            if (d < 1) there = 63.4 + (m.peak - 63.4) * smooth((1 - d) / 0.75);
+            else there = mix(63.4, h, smooth((d - 1) / 2.2));
+            h = Math.max(h, there);
+        }
+        return h;
+    }
+
+    private static double baseHeight(double x, double z) {
         Island island = near(x, z);
         if (island == null) return seabed(x, z);
         double d = distance(island, x, z);
