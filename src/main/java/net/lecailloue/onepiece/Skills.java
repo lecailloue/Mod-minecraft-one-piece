@@ -129,6 +129,55 @@ public final class Skills {
     private static final int FORCE_WINDOW = 200;
     public static final int FORCE = 0, COOLDOWN = 1;
 
+    /** Ce que la branche "force" d'une technique ameliore : les degats par defaut, ou autre chose. */
+    public enum Boost { DAMAGE, BALLS, DRAGONS, ENERGY, CAGE, THREAD, HEAL, ZONE, LIFT, METEOR }
+
+    private static final Map<Move, Boost> BOOSTS = new EnumMap<>(Move.class);
+
+    static {
+        BOOSTS.put(Move.RAIKYU, Boost.BALLS);
+        BOOSTS.put(Move.RAIRYU, Boost.DRAGONS);
+        BOOSTS.put(Move.MAXIM, Boost.ENERGY);
+        BOOSTS.put(Move.BIRDCAGE, Boost.CAGE);
+        BOOSTS.put(Move.SWING, Boost.THREAD);
+        BOOSTS.put(Move.SEW, Boost.HEAL);
+        BOOSTS.put(Move.JIGOKU, Boost.ZONE);
+        BOOSTS.put(Move.MOKO, Boost.ZONE);
+        BOOSTS.put(Move.METEOR, Boost.ZONE);
+        BOOSTS.put(Move.LIFT, Boost.LIFT);
+        BOOSTS.put(Move.GIANT, Boost.METEOR);
+        for (Move move : new Move[]{Move.KAISHIN, Move.FISSURE, Move.QUAKE, Move.TILT, Move.BUBBLE}) BOOSTS.put(move, Boost.ZONE);
+    }
+
+    public static Boost boost(Move move) { return BOOSTS.getOrDefault(move, Boost.DAMAGE); }
+
+    /** Seule l'arche n'a pas de branche de recharge : son amelioration, c'est l'energie. */
+    public static boolean hasCooldownBranch(Move move) { return move != Move.MAXIM; }
+
+    /** Ce que chaque niveau ajoute : une part (0,15 = 15 %), ou un nombre pour les boules et les dragons. */
+    public static float step(Boost boost) {
+        return switch (boost) {
+            case DAMAGE -> FORCE_STEP;
+            case BALLS -> 3F;
+            case DRAGONS -> 1F;
+            case ENERGY -> 0.10F;
+            case CAGE, THREAD, ZONE -> 0.15F;
+            case HEAL, LIFT -> 0.25F;
+            case METEOR -> 0.20F;
+        };
+    }
+
+    public static boolean isCount(Boost boost) { return boost == Boost.BALLS || boost == Boost.DRAGONS; }
+
+    /** Le gain total a ce niveau, ecrit pour l'ecran : un nombre ou un pourcentage. */
+    public static String amount(Boost boost, int level) {
+        float total = step(boost) * level;
+        return isCount(boost) ? String.valueOf(Math.round(total)) : String.valueOf(Math.round(total * 100));
+    }
+
+    /** Le facteur d'agrandissement d'une technique (1 sans amelioration). */
+    public static float scale(Player player, Move move) { return 1F + step(boost(move)) * level(player, move, FORCE); }
+
     private static String upKey(Move move, int kind) { return move.name() + (kind == FORCE ? ":f" : ":c"); }
 
     public static int level(Player player, Move move, int kind) {
@@ -161,6 +210,8 @@ public final class Skills {
     public static float force(ServerPlayer player) {
         Powers.Session session = Powers.session(player);
         if (session.lastMove == null || player.serverLevel().getGameTime() - session.lastMoveAt > FORCE_WINDOW) return 1F;
+        // seules les techniques dont la force veut dire "plus de degats" les multiplient
+        if (boost(session.lastMove) != Boost.DAMAGE) return 1F;
         return 1F + FORCE_STEP * level(player, session.lastMove, FORCE);
     }
 
@@ -169,6 +220,7 @@ public final class Skills {
     /** Ameliore la force (kind 0) ou la recharge (kind 1) d'une technique du fruit du joueur. */
     public static Up upgrade(ServerPlayer player, Move move, int kind) {
         if (Powers.fruit(player) != move.fruit || move.fruit == Fruit.NONE) return Up.NO_FRUIT;
+        if (kind == COOLDOWN && !hasCooldownBranch(move)) return Up.MAX;
         if (!has(player, move)) {
             player.displayClientMessage(Component.translatable("onepiecemod.skill.up_locked"), true);
             return Up.LOCKED;

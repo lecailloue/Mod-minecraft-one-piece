@@ -121,7 +121,7 @@ public class ItoEntity extends PowerEntity {
 
     public static ItoEntity cage(Player owner) {
         ItoEntity cage = create(owner, Kind.CAGE, owner.position(), new Vec3(0, 0, 1));
-        cage.setValue(CAGE_START);
+        cage.setValue(CAGE_START * Skills.scale(owner, Move.BIRDCAGE));
         owner.level().addFreshEntity(cage);
         cage.sound(SoundEvents.BEACON_ACTIVATE, 3F, 1.4F);
         cage.sound(SoundEvents.TRIDENT_RIPTIDE_3.value(), 2F, 0.6F);
@@ -132,11 +132,12 @@ public class ItoEntity extends PowerEntity {
     public static ItoEntity swing(Player owner) {
         Vec3 eye = owner.getEyePosition();
         Vec3 look = owner.getLookAngle();
-        HitResult hit = owner.level().clip(new ClipContext(eye, eye.add(look.scale(SWING_RANGE)),
+        double reach = Skills.scale(owner, Move.SWING);
+        HitResult hit = owner.level().clip(new ClipContext(eye, eye.add(look.scale(SWING_RANGE * reach)),
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
         Vec3 anchor = hit.getLocation();
         if (hit.getType() == HitResult.Type.MISS) {
-            anchor = eye.add(look.scale(26));
+            anchor = eye.add(look.scale(26 * reach));
             anchor = new Vec3(anchor.x, Math.max(anchor.y, eye.y + 15), anchor.z);
         }
         ItoEntity string = create(owner, Kind.SWING, owner.position(), look);
@@ -299,7 +300,7 @@ public class ItoEntity extends PowerEntity {
     private void sew() {
         setPos(owner.getX(), owner.getY(), owner.getZ());
         if (life % 4 == 0) {
-            owner.heal(1);
+            owner.heal(Skills.scale(owner, Move.SEW));
             if (level() instanceof ServerLevel server) {
                 server.sendParticles(ParticleTypes.HAPPY_VILLAGER, owner.getX(), owner.getY() + 1, owner.getZ(), 3, 0.35, 0.5, 0.35, 0);
             }
@@ -321,14 +322,15 @@ public class ItoEntity extends PowerEntity {
 
     /** Torikago : on y entre pas, on n'en sort pas, et elle se resserre. */
     private void cage() {
-        float radius = Mth.lerp(Mth.clamp((life - 100F) / (CAGE_TIME - 140), 0, 1), CAGE_START, CAGE_END);
+        float zoom = Skills.scale(owner, Move.BIRDCAGE);
+        float radius = Mth.lerp(Mth.clamp((life - 100F) / (CAGE_TIME - 140), 0, 1), CAGE_START * zoom, CAGE_END * zoom);
         setValue(radius);
         if (tickCount > 150) tickCount = 0;
         // ceux qui sont dedans au depart, et ceux qu'elle rattrape, sont pris
         for (LivingEntity e : foes(new AABB(origin, origin).inflate(radius, radius, radius))) {
             if (fromCentre(e) < radius - 0.6 && !trapped.contains(e)) trapped.add(e);
         }
-        trapped.removeIf(e -> !e.isAlive() || e.level() != level() || e.position().distanceTo(origin) > CAGE_START * 3);
+        trapped.removeIf(e -> !e.isAlive() || e.level() != level() || e.position().distanceTo(origin) > CAGE_START * zoom * 3);
         for (LivingEntity e : trapped) {
             double distance = fromCentre(e);
             if (distance < radius - 0.6) continue;

@@ -221,9 +221,10 @@ public class ZushiRenderer extends EntityRenderer<ZushiEntity> {
         Vec3 here = gravity.getPosition(partialTick);
         pose.pushPose();
         switch (gravity.kind()) {
-            case CRUSH -> field(pose, buffers, (float) ZushiEntity.CRUSH_RADIUS, age, 0.4F, true);
+            case CRUSH -> field(pose, buffers, (float) ZushiEntity.CRUSH_RADIUS * gravity.zone(), age, 0.4F, true);
             case TIGER -> {
                 pose.mulPose(Axis.YP.rotationDegrees(-gravity.getYRot()));
+                pose.scale(gravity.zone(), gravity.zone(), gravity.zone());
                 VertexConsumer glow = Shapes.glow(buffers);
                 // un large croissant au coeur noir, suivi de traits de vitesse
                 Shapes.crescent(glow, pose.last(), 2.8F, 1.7F, 0.5F, 1.1F, VIOLET);
@@ -239,7 +240,7 @@ public class ZushiRenderer extends EntityRenderer<ZushiEntity> {
                 float radius = (float) ZushiEntity.LIFT_RADIUS;
                 boolean falling = age > 25;
                 field(pose, buffers, radius, age, falling ? 0.9F : -0.2F, true);
-                float height = falling ? Math.max(0, 25 - (age - 25) * 4) / 25F * 3F : age / 25F * 3F;
+                float height = (falling ? Math.max(0, 25 - (age - 25) * 4) / 25F * 3F : age / 25F * 3F) * gravity.liftScale();
                 for (int i = 0; i < 14; i++) {
                     float angle = i * 2.39996F;
                     float r = 2F + (i * 5 % 14) / 14F * (radius - 2.5F);

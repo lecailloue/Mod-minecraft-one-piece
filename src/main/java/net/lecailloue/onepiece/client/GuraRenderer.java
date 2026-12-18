@@ -205,11 +205,11 @@ public class GuraRenderer extends EntityRenderer<GuraEntity> {
                 for (int i = 0; i < 4; i++) {
                     float d = distance - i * 2.2F;
                     if (d <= 0 || d > GuraEntity.SHOCK_RANGE) continue;
-                    shockRing(buffers, pose, d, GuraEntity.shockRadius(d), (1 - d / (GuraEntity.SHOCK_RANGE * 1.3F)) * (1 - i * 0.22F));
+                    shockRing(buffers, pose, d, GuraEntity.shockRadius(d) * quake.zone(), (1 - d / (GuraEntity.SHOCK_RANGE * 1.3F)) * (1 - i * 0.22F));
                 }
                 if (distance > 3 && distance <= GuraEntity.SHOCK_RANGE) {
                     pose.translate(0, 0, distance);
-                    cracks(buffers, pose, GuraEntity.shockRadius(distance) * 0.7F, 1, 0.75F, seed + 40);
+                    cracks(buffers, pose, GuraEntity.shockRadius(distance) * quake.zone() * 0.7F, 1, 0.75F, seed + 40);
                 }
             }
             case FISSURE -> fissure(quake, pose, buffers, here, age);
@@ -223,12 +223,12 @@ public class GuraRenderer extends EntityRenderer<GuraEntity> {
                     cracks(buffers, pose, 1.6F, 1, 0.9F, seed + Mth.floor(age / 2));
                 } else {
                     float fade = 1 - burst / GuraEntity.BURST_TIME;
-                    float radius = Math.min(GuraEntity.BURST_RADIUS, 1 + burst * 1.1F);
+                    float radius = Math.min((GuraEntity.BURST_RADIUS * quake.zone()), 1 + burst * 1.1F);
                     orb(buffers, pose, radius * 0.8F, fade * 0.8F);
                     for (int i = 0; i < 3; i++) {
                         pose.pushPose();
                         pose.mulPose(Axis.YP.rotationDegrees(i * 60 - quake.getYRot()));
-                        cracks(buffers, pose, GuraEntity.BURST_RADIUS * 1.2F, Math.min(1, burst / 3F), fade, seed + i * 19);
+                        cracks(buffers, pose, (GuraEntity.BURST_RADIUS * quake.zone()) * 1.2F, Math.min(1, burst / 3F), fade, seed + i * 19);
                         pose.popPose();
                     }
                 }
@@ -270,12 +270,12 @@ public class GuraRenderer extends EntityRenderer<GuraEntity> {
     private static void earthquake(GuraEntity quake, PoseStack pose, MultiBufferSource buffers, Vec3 here, float age) {
         Level level = quake.level();
         int cx = Mth.floor(here.x), cz = Mth.floor(here.z);
-        int reach = Mth.ceil(GuraEntity.QUAKE_RADIUS);
+        int reach = Mth.ceil((GuraEntity.QUAKE_RADIUS * quake.zone()));
         // le terrain d'abord : la terre se souleve au passage de chaque vague
         for (int x = cx - reach; x <= cx + reach; x++) {
             for (int z = cz - reach; z <= cz + reach; z++) {
                 float distance = (float) Math.hypot(x + 0.5 - here.x, z + 0.5 - here.z);
-                if (distance < 2.5F || distance > GuraEntity.QUAKE_RADIUS) continue;
+                if (distance < 2.5F || distance > (GuraEntity.QUAKE_RADIUS * quake.zone())) continue;
                 float height = 0;
                 for (int wave = 0; wave < GuraEntity.QUAKE_WAVES; wave++) {
                     float off = Math.abs(distance - GuraEntity.waveRadius(wave, age));
@@ -286,8 +286,8 @@ public class GuraRenderer extends EntityRenderer<GuraEntity> {
         }
         for (int wave = 0; wave < GuraEntity.QUAKE_WAVES; wave++) {
             float radius = GuraEntity.waveRadius(wave, age);
-            if (radius <= 0 || radius > GuraEntity.QUAKE_RADIUS) continue;
-            float alpha = 1 - radius / (GuraEntity.QUAKE_RADIUS * 1.15F);
+            if (radius <= 0 || radius > (GuraEntity.QUAKE_RADIUS * quake.zone())) continue;
+            float alpha = 1 - radius / ((GuraEntity.QUAKE_RADIUS * quake.zone()) * 1.15F);
             VertexConsumer glow = Shapes.glow(buffers);
             Shapes.ring(glow, pose.last(), radius, 0.5F, 1.1F, 0.2F, colour(EDGE, alpha * 0.6F));
             Shapes.ring(glow, pose.last(), radius, 0.16F, 0, 0.22F, colour(CORE, alpha));
@@ -319,7 +319,7 @@ public class GuraRenderer extends EntityRenderer<GuraEntity> {
         // l'axe de bascule : perpendiculaire au regard
         float sx = -Mth.cos(yRot), sz = -Mth.sin(yRot);
         int cx = Mth.floor(here.x), cz = Mth.floor(here.z);
-        int reach = Mth.ceil(GuraEntity.TILT_RADIUS);
+        int reach = Mth.ceil((GuraEntity.TILT_RADIUS * quake.zone()));
         boolean first = age >= GuraEntity.TILT_FIRST && age < GuraEntity.TILT_SECOND;
         boolean second = age >= GuraEntity.TILT_SECOND && age < GuraEntity.TILT_SLAM;
         float slam = (age - GuraEntity.TILT_SLAM) * 1.8F;
@@ -327,7 +327,7 @@ public class GuraRenderer extends EntityRenderer<GuraEntity> {
             for (int z = cz - reach; z <= cz + reach; z++) {
                 double dx = x + 0.5 - here.x, dz = z + 0.5 - here.z;
                 float distance = (float) Math.hypot(dx, dz);
-                if (distance < 2.5F || distance > GuraEntity.TILT_RADIUS) continue;
+                if (distance < 2.5F || distance > (GuraEntity.TILT_RADIUS * quake.zone())) continue;
                 float across = (float) (dx * sx + dz * sz);
                 float height = 0;
                 if (first || second) {
@@ -366,9 +366,9 @@ public class GuraRenderer extends EntityRenderer<GuraEntity> {
                 pose.popPose();
             }
         }
-        if (slam > 0 && slam <= GuraEntity.TILT_RADIUS) {
+        if (slam > 0 && slam <= (GuraEntity.TILT_RADIUS * quake.zone())) {
             VertexConsumer glow = Shapes.glow(buffers);
-            Shapes.ring(glow, pose.last(), slam, 0.7F, 1.6F, 0.2F, colour(CORE, 1 - slam / (GuraEntity.TILT_RADIUS * 1.2F)));
+            Shapes.ring(glow, pose.last(), slam, 0.7F, 1.6F, 0.2F, colour(CORE, 1 - slam / ((GuraEntity.TILT_RADIUS * quake.zone()) * 1.2F)));
         }
     }
 

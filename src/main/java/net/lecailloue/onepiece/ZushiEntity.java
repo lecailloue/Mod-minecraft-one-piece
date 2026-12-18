@@ -64,6 +64,18 @@ public class ZushiEntity extends PowerEntity {
 
     public ZushiEntity(EntityType<? extends ZushiEntity> type, Level level) { super(type, level); }
 
+    /** Agrandissement de la zone (gravite, vague, meteore) : "value" porte le niveau de force. */
+    public float zone() {
+        Kind kind = kind();
+        return kind == Kind.CRUSH || kind == Kind.TIGER || kind == Kind.METEOR ? 1 + Skills.step(Skills.Boost.ZONE) * value() : 1;
+    }
+
+    /** Le soulevement va plus haut : le meme facteur pour la montee, la descente et le dessin. */
+    public float liftScale() { return kind() == Kind.LIFT ? 1 + Skills.step(Skills.Boost.LIFT) * value() : 1; }
+
+    /** La meteorite chargee avale plus de blocs avec ses niveaux de force. */
+    public int maxBlocks() { return Math.round(MAX_BLOCKS * Skills.scale(owner, Move.GIANT)); }
+
     public Kind kind() { return Kind.values()[kindId()]; }
 
     @Override
@@ -152,6 +164,14 @@ public class ZushiEntity extends PowerEntity {
             default -> owner.position();
         };
         gravity.init(owner, kind.ordinal(), pos, flat);
+        Move upgraded = switch (kind) {
+            case CRUSH -> Move.JIGOKU;
+            case TIGER -> Move.MOKO;
+            case LIFT -> Move.LIFT;
+            case METEOR -> Move.METEOR;
+            default -> null;
+        };
+        if (upgraded != null) gravity.setValue(Skills.level(owner, upgraded, Skills.FORCE));
         if (kind == Kind.GIANT) gravity.path(pos, aimPoint(owner));
         owner.level().addFreshEntity(gravity);
         if (kind == Kind.GIANT) Powers.session(owner).meteor = gravity;
@@ -204,7 +224,7 @@ public class ZushiEntity extends PowerEntity {
 
     /** Jigoku Tabi : tout ce qui est dans la zone est plaque au sol. */
     private void crush() {
-        for (LivingEntity enemy : enemies(position(), CRUSH_RADIUS, 8)) {
+        for (LivingEntity enemy : enemies(position(), CRUSH_RADIUS * zone(), 8)) {
             enemy.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, 6, false, false), owner);
             enemy.setDeltaMovement(0, -1.2, 0);
             enemy.hurtMarked = true;
@@ -217,7 +237,7 @@ public class ZushiEntity extends PowerEntity {
     private void tiger() {
         Vec3 next = position().add(direction.scale(1.1));
         setPos(next.x, next.y, next.z);
-        strikeBox(new AABB(next, next).inflate(2.4, 1.6, 2.4), 14, 3);
+        strikeBox(new AABB(next, next).inflate(2.4 * zone(), 1.6 * zone(), 2.4 * zone()), 14, 3);
         if (age > 14) discard();
     }
 
@@ -225,11 +245,12 @@ public class ZushiEntity extends PowerEntity {
     private void lift() {
         if (age == 1) lifted.addAll(enemies(position(), LIFT_RADIUS, 4));
         lifted.removeIf(e -> !e.isAlive() || e.level() != level());
+        float height = liftScale();
         for (LivingEntity enemy : lifted) {
             if (age <= 25) {
-                move(enemy, 0.2);
+                move(enemy, 0.2 * height);
             } else if (age <= 32) {
-                for (int i = 0; i < 3; i++) if (!move(enemy, -0.5)) break;
+                for (int i = 0; i < 3; i++) if (!move(enemy, -0.5 * height)) break;
             }
         }
         if (age == 33) {
@@ -255,16 +276,16 @@ public class ZushiEntity extends PowerEntity {
             }
         }
         if (age == METEOR_FALL) {
-            for (LivingEntity enemy : enemies(goal, 6, 5)) {
+            for (LivingEntity enemy : enemies(goal, 6 * zone(), 5)) {
                 double distance = enemy.position().distanceTo(goal);
-                strike(enemy, distance < 3 ? 30 : 18, 1.6);
+                strike(enemy, distance < 3 * zone() ? 30 : 18, 1.6);
             }
             if (level() instanceof ServerLevel server) {
                 server.sendParticles(ParticleTypes.EXPLOSION_EMITTER, goal.x, goal.y + 1, goal.z, 1, 0, 0, 0, 0);
                 server.sendParticles(ParticleTypes.LAVA, goal.x, goal.y + 0.5, goal.z, 40, 2.5, 0.2, 2.5, 0);
             }
             sound(SoundEvents.GENERIC_EXPLODE.value(), 2F, 0.5F);
-            crater(goal, 3);
+            crater(goal, 3 * zone());
         }
         if (age > METEOR_FALL + 8) discard();
     }
@@ -285,7 +306,7 @@ public class ZushiEntity extends PowerEntity {
             Vec3 hold = holdPosition(owner);
             setPos(hold.x, hold.y, hold.z);
             path(hold, aimPoint(owner));
-            if (age % ABSORB_EVERY == 0 && value() < MAX_BLOCKS && absorb()) setValue(value() + 1);
+            if (age % ABSORB_EVERY == 0 && value() < maxBlocks() && absorb()) setValue(value() + 1);
             if (age % 10 == 0) sound(SoundEvents.STONE_PLACE, 1.5F, 0.5F);
             if (age >= MAX_HOLD) launch();
             // la charge peut durer plus longtemps que la limite commune

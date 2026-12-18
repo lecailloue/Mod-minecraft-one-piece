@@ -121,6 +121,13 @@ public class SkillScreen extends Screen {
 
     private static String pct(float value) { return String.valueOf(Math.round(value * 100)); }
 
+    private static String boostKey(Move move) { return "onepiecemod.skills.boost." + Skills.boost(move).name().toLowerCase(java.util.Locale.ROOT); }
+
+    /** Ce que donne la branche de force a ce niveau : "+40 % de degats", "+6 boules"... */
+    private static String effect(Move move, int level) {
+        return Component.translatable(boostKey(move) + ".effect", Skills.amount(Skills.boost(move), level)).getString();
+    }
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
@@ -184,7 +191,7 @@ public class SkillScreen extends Screen {
         g.drawString(font, legend1, 101, 40, 0xFF3C220C, false);
         int legendX = 101 + font.width(legend1) + 12;
         g.fill(legendX, 41, legendX + 6, 47, FORCE);
-        g.drawString(font, Component.translatable("onepiecemod.skills.up.force"), legendX + 9, 40, 0xFF3C220C, false);
+        g.drawString(font, Component.translatable("onepiecemod.skills.legend.force"), legendX + 9, 40, 0xFF3C220C, false);
 
         // le tronc : du fruit vers chaque technique
         for (int i = 0; i < size; i++) {
@@ -196,6 +203,7 @@ public class SkillScreen extends Screen {
         for (int i = 0; i < size; i++) {
             boolean open = i < have;
             for (int kind = 0; kind < 2; kind++) {
+                if (kind == Skills.COOLDOWN && !Skills.hasCooldownBranch(moves.get(i))) continue;
                 int lvl = open ? ClientState.upgrade(moves.get(i), kind) : 0;
                 int color = kind == Skills.COOLDOWN ? COOL : FORCE;
                 float px = nodeX(i, size), py = NODE_Y - NODE / 2f;
@@ -216,6 +224,7 @@ public class SkillScreen extends Screen {
             int x = Math.round(cx) - NODE / 2, y = NODE_Y - NODE / 2;
             boolean over = mx >= x && mx < x + NODE && my >= y && my < y + NODE;
             for (int kind = 0; kind < 2; kind++) {
+                if (kind == Skills.COOLDOWN && !Skills.hasCooldownBranch(move)) continue;
                 int lvl = open ? ClientState.upgrade(move, kind) : 0;
                 int color = kind == Skills.COOLDOWN ? COOL : FORCE;
                 for (int l = 1; l <= Skills.MAX_UP; l++) {
@@ -286,7 +295,8 @@ public class SkillScreen extends Screen {
             g.drawString(font, font.plainSubstrByWidth(name, 118), 94, 159, 0xFF3C220C, false);
             int y = paragraph(g, detail, 94, 169, 118, 0xFF3C220C, 0.75f, 3);
             String info = Component.translatable("onepiecemod.skills.cooldown", (Skills.cooldownWith(move, cool) + 19) / 20).getString();
-            if (force > 0) info += "  " + Component.translatable("onepiecemod.skills.up.force.effect", pct(Skills.FORCE_STEP * force)).getString();
+            if (force > 0) info += "  " + effect(move, force);
+            if (!Skills.hasCooldownBranch(move)) info = effect(move, force);
             paragraph(g, info, 94, Math.min(y + 1, 197), 118, 0xFF6A4A24, 0.75f, 2);
             enough = free() || levels() >= Skills.cost(selIndex);
             if (open) {
@@ -313,16 +323,18 @@ public class SkillScreen extends Screen {
         } else {
             int kind = selKind - 1;
             int lvl = kind == Skills.FORCE ? force : cool;
-            float step = kind == Skills.FORCE ? Skills.FORCE_STEP : Skills.COOLDOWN_STEP;
-            String title = Component.translatable(kind == Skills.FORCE ? "onepiecemod.skills.up.force" : "onepiecemod.skills.up.cooldown").getString();
+            float step = kind == Skills.FORCE ? Skills.step(Skills.boost(move)) : Skills.COOLDOWN_STEP;
+            String title = Component.translatable(kind == Skills.FORCE ? boostKey(move) : "onepiecemod.skills.up.cooldown").getString();
             g.fill(94, 159, 100, 165, kind == Skills.FORCE ? FORCE : COOL);
             g.drawString(font, font.plainSubstrByWidth(title, 108), 103, 158, 0xFF3C220C, false);
             g.drawString(font, font.plainSubstrByWidth(name, 118), 94, 170, 0xFF6A4A24, false);
-            String effect = Component.translatable(kind == Skills.FORCE ? "onepiecemod.skills.up.force.effect" : "onepiecemod.skills.up.cooldown.effect",
-                    pct(step * lvl)).getString();
-            int y = paragraph(g, Component.translatable("onepiecemod.skills.up.level", lvl, Skills.MAX_UP).getString() + " : " + effect,
+            String now = kind == Skills.FORCE ? effect(move, lvl)
+                    : Component.translatable("onepiecemod.skills.up.cooldown.effect", pct(step * lvl)).getString();
+            String each = kind == Skills.FORCE ? effect(move, 1)
+                    : Component.translatable("onepiecemod.skills.up.cooldown.effect", pct(step)).getString();
+            int y = paragraph(g, Component.translatable("onepiecemod.skills.up.level", lvl, Skills.MAX_UP).getString() + " : " + now,
                     94, 182, 118, 0xFF3C220C, 0.75f, 2);
-            paragraph(g, Component.translatable("onepiecemod.skills.up.step", pct(step)).getString(), 94, Math.min(y + 1, 198), 118, 0xFF6A4A24, 0.75f, 1);
+            paragraph(g, Component.translatable("onepiecemod.skills.up.step", each).getString(), 94, Math.min(y + 1, 198), 118, 0xFF6A4A24, 0.75f, 1);
             int cost = Skills.upCost(selIndex, lvl);
             enough = free() || levels() >= cost;
             if (!open) {
@@ -392,6 +404,7 @@ public class SkillScreen extends Screen {
                 return true;
             }
             for (int kind = 0; kind < 2; kind++) {
+                if (kind == Skills.COOLDOWN && !Skills.hasCooldownBranch(moves.get(i))) continue;
                 for (int l = 1; l <= Skills.MAX_UP; l++) {
                     float[] p = pip(i, size, kind, l);
                     if (Math.abs(mx - p[0]) <= PIP / 2.0 + 1.5 && Math.abs(my - p[1]) <= PIP / 2.0 + 1.5) {

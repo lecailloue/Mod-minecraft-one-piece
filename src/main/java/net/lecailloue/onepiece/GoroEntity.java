@@ -128,10 +128,18 @@ public class GoroEntity extends PowerEntity {
     /** Une tete de dragon de foudre qui fond sur sa proie et la mord. */
     public static void rairyu(Player owner, LivingEntity victim) {
         Vec3 look = owner.getLookAngle();
-        GoroEntity dragon = spawn(owner, Kind.DRAGON, owner.getEyePosition().add(look.scale(2.5)).add(0, 0.6, 0), look);
-        dragon.target = victim;
-        dragon.play(SoundEvents.ENDER_DRAGON_GROWL, 2F, 1.5F);
-        dragon.play(SoundEvents.LIGHTNING_BOLT_IMPACT, 1.2F, 1.2F);
+        Vec3 side = Vec3.directionFromRotation(0, owner.getYRot() + 90);
+        // chaque niveau de force envoie un dragon de plus
+        int count = 1 + Skills.level(owner, Move.RAIRYU, Skills.FORCE);
+        for (int i = 0; i < count; i++) {
+            Vec3 from = owner.getEyePosition().add(look.scale(2.5)).add(0, 0.6 + (i % 2) * 0.5, 0).add(side.scale((i - (count - 1) / 2.0) * 1.6));
+            GoroEntity dragon = spawn(owner, Kind.DRAGON, from, look);
+            dragon.target = victim;
+            if (i == 0) {
+                dragon.play(SoundEvents.ENDER_DRAGON_GROWL, 2F, 1.5F);
+                dragon.play(SoundEvents.LIGHTNING_BOLT_IMPACT, 1.2F, 1.2F);
+            }
+        }
     }
 
     /** La ou il vise, ramene au sol : viser le ciel ne fait pas tomber la foudre en l'air. */
@@ -192,7 +200,7 @@ public class GoroEntity extends PowerEntity {
             level().playSound(null, ball.blockPosition(), SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.5F, 2F);
             shots++;
         }
-        if (shots >= BALLS) discard();
+        if (shots >= BALLS + Math.round(Skills.step(Skills.Boost.BALLS) * Skills.level(owner, Move.RAIKYU, Skills.FORCE))) discard();
     }
 
     private void ball() {

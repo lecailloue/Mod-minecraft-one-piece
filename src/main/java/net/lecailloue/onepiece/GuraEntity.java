@@ -52,6 +52,9 @@ public class GuraEntity extends PowerEntity {
 
     public Kind kind() { return Kind.values()[kindId()]; }
 
+    /** Agrandissement de la zone d'effet ("value" porte le niveau de force). */
+    public float zone() { return 1 + Skills.step(Skills.Boost.ZONE) * value(); }
+
     public static void use(Player owner, Kind kind) {
         GuraEntity quake = new GuraEntity(OnePieceMod.GURA.get(), owner.level());
         Vec3 flat = Vec3.directionFromRotation(0, owner.getYRot());
@@ -62,6 +65,15 @@ public class GuraEntity extends PowerEntity {
             default -> owner.position();
         };
         quake.init(owner, kind.ordinal(), pos, kind == Kind.SHOCK || kind == Kind.BUBBLE ? look : flat);
+        Move upgraded = switch (kind) {
+            case SHOCK -> Move.KAISHIN;
+            case FISSURE -> Move.FISSURE;
+            case QUAKE -> Move.QUAKE;
+            case TILT -> Move.TILT;
+            case BUBBLE -> Move.BUBBLE;
+            default -> null;
+        };
+        if (upgraded != null) quake.setValue(Skills.level(owner, upgraded, Skills.FORCE));
         owner.level().addFreshEntity(quake);
         switch (kind) {
             case SHOCK -> {
@@ -132,7 +144,7 @@ public class GuraEntity extends PowerEntity {
         float distance = (age - SHOCK_START) * SHOCK_SPEED;
         if (distance > 0 && distance <= SHOCK_RANGE) {
             Vec3 centre = origin.add(direction.scale(distance));
-            float radius = shockRadius(distance);
+            float radius = shockRadius(distance) * zone();
             for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, new AABB(centre, centre).inflate(radius + 1.5))) {
                 if (Moves.canHit(owner, target) && hit.add(target.getId())) {
                     strike(target, 24, 3);
@@ -189,7 +201,7 @@ public class GuraEntity extends PowerEntity {
                 for (float s = from; s < from + FISSURE_SPEED; s += 0.5F) {
                     Vec3 point = branch(getId(), b, origin, getYRot(), s);
                     for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class,
-                            new AABB(point, point).inflate(1.8, 3, 1.8))) {
+                            new AABB(point, point).inflate(1.8 * zone(), 3, 1.8 * zone()))) {
                         if (Moves.canHit(owner, target) && hit.add(target.getId())) {
                             strike(target, 22, 0.5);
                             fling(target, new Vec3(0, 0.7, 0));
@@ -207,11 +219,12 @@ public class GuraEntity extends PowerEntity {
 
     /** Ouvre le sol en un point : large et profond au milieu de la course, plus fin au bout. */
     private void split(ServerLevel server, Vec3 point, float s) {
-        double width = s > FISSURE_LENGTH - 7 ? 0.7 : 1.25;
+        double width = (s > FISSURE_LENGTH - 7 ? 0.7 : 1.25) * zone();
+        int span = Mth.ceil(width);
         int depth = s < 5 ? 3 : s > FISSURE_LENGTH - 5 ? 3 : 6;
         BlockPos middle = BlockPos.containing(point);
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
+        for (int dx = -span; dx <= span; dx++) {
+            for (int dz = -span; dz <= span; dz++) {
                 BlockPos column = middle.offset(dx, 0, dz);
                 double dist = Math.hypot(column.getX() + 0.5 - point.x, column.getZ() + 0.5 - point.z);
                 if (dist > width || underOwner(column)) continue;
@@ -238,7 +251,7 @@ public class GuraEntity extends PowerEntity {
         if (!(level() instanceof ServerLevel server)) return;
         for (int wave = 0; wave < QUAKE_WAVES; wave++) {
             float radius = waveRadius(wave, age);
-            if (radius < 0 || radius > QUAKE_RADIUS) continue;
+            if (radius < 0 || radius > (QUAKE_RADIUS * zone())) continue;
             for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class,
                     new AABB(origin, origin).inflate(radius, 6, radius))) {
                 double distance = target.position().subtract(origin).horizontalDistance();
@@ -272,8 +285,8 @@ public class GuraEntity extends PowerEntity {
         if (age == TILT_FIRST || age == TILT_SECOND || age == TILT_SLAM) {
             double way = age == TILT_FIRST ? 1 : -1;
             for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class,
-                    new AABB(origin, origin).inflate(TILT_RADIUS, 12, TILT_RADIUS),
-                    e -> Moves.canHit(owner, e) && e.position().subtract(origin).horizontalDistance() <= TILT_RADIUS)) {
+                    new AABB(origin, origin).inflate((TILT_RADIUS * zone()), 12, (TILT_RADIUS * zone())),
+                    e -> Moves.canHit(owner, e) && e.position().subtract(origin).horizontalDistance() <= (TILT_RADIUS * zone()))) {
                 if (age == TILT_SLAM) {
                     strike(target, 20, 0);
                     fling(target, new Vec3(0, -1.6, 0));
@@ -289,7 +302,7 @@ public class GuraEntity extends PowerEntity {
         if (age >= TILT_FIRST && age <= TILT_SLAM) {
             for (int i = 0; i < 12 && thrown < 3; i++) {
                 double angle = random.nextDouble() * Mth.TWO_PI;
-                double distance = 5 + random.nextDouble() * (TILT_RADIUS - 5);
+                double distance = 5 + random.nextDouble() * ((TILT_RADIUS * zone()) - 5);
                 BlockPos ground = ground(server, origin.x + Math.cos(angle) * distance, origin.z + Math.sin(angle) * distance);
                 if (ground == null) continue;
                 double way = age < TILT_SECOND ? 1 : -1;
@@ -328,17 +341,17 @@ public class GuraEntity extends PowerEntity {
         burst = age;
         setAux(1);
         Vec3 centre = position();
-        for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, new AABB(centre, centre).inflate(BURST_RADIUS + 2))) {
+        for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, new AABB(centre, centre).inflate((BURST_RADIUS * zone()) + 2))) {
             double distance = target.getBoundingBox().getCenter().distanceTo(centre);
-            if (distance > BURST_RADIUS + 2 || !Moves.canHit(owner, target)) continue;
+            if (distance > (BURST_RADIUS * zone()) + 2 || !Moves.canHit(owner, target)) continue;
             strike(target, distance < 3 ? 45 : 24, 3);
             fling(target, target.getBoundingBox().getCenter().subtract(centre).normalize().scale(1.2).add(0, 0.8, 0));
         }
-        int reach = Mth.ceil(BURST_RADIUS);
+        int reach = Mth.ceil((BURST_RADIUS * zone()));
         BlockPos middle = BlockPos.containing(centre);
         for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-reach, -reach, -reach), middle.offset(reach, reach, reach))) {
             Vec3 to = Vec3.atCenterOf(pos).subtract(centre);
-            if (to.length() > BURST_RADIUS - random.nextDouble() * 0.9 || underOwner(pos)) continue;
+            if (to.length() > (BURST_RADIUS * zone()) - random.nextDouble() * 0.9 || underOwner(pos)) continue;
             if (random.nextInt(8) == 0 && thrown < 45) {
                 toss(server, pos.immutable(), to.normalize().scale(0.6).add(0, 0.5, 0));
             } else {

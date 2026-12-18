@@ -623,9 +623,29 @@ public final class SelfTest {
         with(Fruit.GORO, "Amelioration : la force double les degats de la technique lancee", 40, () -> {
             Skills.unlockAll(player);
             Skills.clearUpgrades(player);
+            for (int i = 0; i < Skills.MAX_UP; i++) Skills.setUpgrade(player, Move.HODEN, Skills.FORCE, i + 1);
+            cast(Move.HODEN);
+        }, () -> Math.abs(Skills.force(player) - 2F) < 0.001F);
+        with(Fruit.GORO, "Amelioration : les boules en plus ne multiplient pas les degats", 40, () -> {
+            Skills.unlockAll(player);
+            Skills.clearUpgrades(player);
             for (int i = 0; i < Skills.MAX_UP; i++) Skills.setUpgrade(player, Move.RAIKYU, Skills.FORCE, i + 1);
             cast(Move.RAIKYU);
-        }, () -> Math.abs(Skills.force(player) - 2F) < 0.001F);
+        }, () -> Skills.force(player) == 1F && Skills.boost(Move.RAIKYU) == Skills.Boost.BALLS && Skills.amount(Skills.Boost.BALLS, 5).equals("15"));
+        with(Fruit.GORO, "Amelioration : un dragon de plus par niveau", 4, () -> {
+            Skills.unlockAll(player);
+            Skills.clearUpgrades(player);
+            Skills.setUpgrade(player, Move.RAIRYU, Skills.FORCE, 2);
+            a = mob(EntityType.HUSK, 0.5, 12.5);
+            cast(Move.RAIRYU);
+        }, () -> player.level().getEntitiesOfClass(GoroEntity.class, player.getBoundingBox().inflate(40),
+                e -> e.kind() == GoroEntity.Kind.DRAGON).size() == 3);
+        with(Fruit.GORO, "Amelioration : l'arche n'a pas de branche de recharge", 2, () -> {
+            Skills.unlockAll(player);
+            Skills.clearUpgrades(player);
+            player.setExperienceLevels(900);
+        }, () -> Skills.upgrade(player, Move.MAXIM, Skills.COOLDOWN) == Skills.Up.MAX && Skills.level(player, Move.MAXIM, Skills.COOLDOWN) == 0
+                && Skills.upgrade(player, Move.MAXIM, Skills.FORCE) == Skills.Up.UPGRADED);
         with(Fruit.PIKA, "Arbre : chaque fruit garde sa progression", 2, () -> {
             Skills.set(player, Fruit.GORO, 3);
             Skills.set(player, Fruit.PIKA, 1);

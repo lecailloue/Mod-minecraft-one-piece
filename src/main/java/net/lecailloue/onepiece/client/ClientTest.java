@@ -353,6 +353,16 @@ public final class ClientTest {
             net.lecailloue.onepiece.Skills.setUpgrade(p, Move.KARI, 0, 2);
             net.lecailloue.onepiece.Skills.setUpgrade(p, Move.KARI, 1, 1);
         });
+        skillScene("S8_arbre_ito", Fruit.ITO, 7, 10, p -> {
+            net.lecailloue.onepiece.Skills.setUpgrade(p, Move.BIRDCAGE, 0, 3);
+            net.lecailloue.onepiece.Skills.setUpgrade(p, Move.SEW, 0, 1);
+            net.lecailloue.onepiece.Skills.setUpgrade(p, Move.GOSHIKI, 1, 2);
+        });
+        skillScene("S9_arbre_zushi", Fruit.ZUSHI, 6, 10, p -> {
+            net.lecailloue.onepiece.Skills.setUpgrade(p, Move.GIANT, 0, 4);
+            net.lecailloue.onepiece.Skills.setUpgrade(p, Move.LIFT, 0, 2);
+        });
+        skillScene("S9b_arbre_gura", Fruit.GURA, 5, 10, p -> net.lecailloue.onepiece.Skills.setUpgrade(p, Move.QUAKE, 0, 5));
         skillScene("S7_arbre_bara_amelio", Fruit.BARA, 9, 4, p -> {
             net.lecailloue.onepiece.Skills.setUpgrade(p, Move.HO, 0, 3);
             net.lecailloue.onepiece.Skills.setUpgrade(p, Move.CAR, 1, 4);
