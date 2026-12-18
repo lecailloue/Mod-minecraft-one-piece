@@ -37,7 +37,7 @@ public final class Shipwrecks extends Feature<NoneFeatureConfiguration> {
 
     /** L'epave de la case (i, k), ou null. */
     public static Wreck cell(long worldSeed, int i, int k) {
-        if (rnd(worldSeed, i, k, 101) > 0.4) return null;
+        if (rnd(worldSeed, i, k, 101) > 0.2) return null;
         int x = i * CELL + 40 + (int) (rnd(worldSeed, i, k, 102) * (CELL - 80)), z = k * CELL + 40 + (int) (rnd(worldSeed, i, k, 103) * (CELL - 80));
         if (Terrain.islandAt(x, z) >= 0 || Terrain.microAt(x, z) >= 0) return null;
         for (int[] d : new int[][]{{0, 0}, {30, 0}, {-30, 0}, {0, 30}, {0, -30}}) {

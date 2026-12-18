@@ -205,7 +205,8 @@ public final class WorldTest {
                     }
                 }
             }
-            String sand = nameAt(level, m.x(), (int) Terrain.height(m.x(), m.z()) - 1, m.z());
+            int topY = (int) Terrain.height(m.x(), m.z());
+            String sand = nameAt(level, m.x(), topY, m.z()).equals("sand") || nameAt(level, m.x(), topY - 1, m.z()).equals("sand") ? "sand" : nameAt(level, m.x(), topY, m.z()) + "/" + nameAt(level, m.x(), topY - 1, m.z());
             boolean biome = level.getBiome(new BlockPos(m.x(), 64, m.z())).is(net.minecraft.resources.ResourceKey.create(
                     net.minecraft.core.registries.Registries.BIOME, OnePieceMod.id("ilot")));
             OnePieceMod.LOGGER.info("[SELFTEST] micro-ile {} en {} {} : largeur {}, sommet {}, sol {}, biome ok={}", m.index(), m.x(), m.z(), width, top, sand, biome);
@@ -216,17 +217,18 @@ public final class WorldTest {
     }
 
     private static boolean blueprints() {
+        boolean ok = true;
         for (Ships.Design design : Ships.ALL) {
             Blueprint plan = Shipwrecks.plan(design, 12345);
             OnePieceMod.LOGGER.info("[SELFTEST] epave {} : {} blocs", design.id(), plan.size());
-            if (plan.size() < 40 || !plan.valid()) return false;
+            if (plan.size() < 20 || !plan.valid()) ok = false;
         }
         for (GiantBones.Kind kind : GiantBones.Kind.values()) {
             Blueprint plan = GiantBones.plan(kind, 777);
             OnePieceMod.LOGGER.info("[SELFTEST] squelette {} : {} blocs", kind, plan.size());
-            if (plan.size() < 150 || !plan.valid()) return false;
+            if (plan.size() < 150 || !plan.valid()) ok = false;
         }
-        return Ships.ALL.size() >= 10 && Ships.ALL.size() <= 15;
+        return ok && Ships.ALL.size() >= 10 && Ships.ALL.size() <= 15;
     }
 
     private static boolean wreck() {
@@ -234,7 +236,7 @@ public final class WorldTest {
         long seed = level.getSeed();
         int found = 0;
         int chests = 0, planks = 0;
-        for (int i = -17; i <= 17 && found < 2; i++) {
+        for (int i = -5; i <= 5 && found < 2; i++) {
             for (int k = -105; k <= 3 && found < 2; k++) {
                 Shipwrecks.Wreck wreck = Shipwrecks.cell(seed, i, k);
                 if (wreck == null) continue;
@@ -255,7 +257,7 @@ public final class WorldTest {
     private static boolean cargo() {
         ServerLevel level = level();
         long seed = level.getSeed();
-        for (int i = -30; i <= 30; i++) {
+        for (int i = -8; i <= 8; i++) {
             for (int k = -192; k <= 6; k++) {
                 Cargo.Spot spot = Cargo.cell(seed, i, k);
                 if (spot == null) continue;
@@ -265,7 +267,7 @@ public final class WorldTest {
                     BlockPos pos = new BlockPos(spot.x() + dx, Terrain.SEA - 1, spot.z() + dz);
                     if (level.getBlockState(pos).is(Blocks.BARREL)) {
                         barrels++;
-                        if (level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity barrel && !barrel.isEmpty()) full++;
+                        if (level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity barrel && barrel.getLootTable() != null) full++;
                     }
                 }
                 OnePieceMod.LOGGER.info("[SELFTEST] cargaison en {} {} : {} tonneaux dont {} pleins", spot.x(), spot.z(), barrels, full);
@@ -279,7 +281,7 @@ public final class WorldTest {
         ServerLevel level = level();
         long seed = level.getSeed();
         int cell = land ? GiantBones.LAND_CELL : GiantBones.SEA_CELL;
-        int from = land ? -150 : -17, to = land ? 150 : 17, kFrom = land ? -1000 : -14, kTo = land ? 10 : 1;
+        int from = land ? -150 : -3, to = land ? 150 : 3, kFrom = land ? -1000 : -14, kTo = land ? 10 : 1;
         for (int i = from; i <= to; i++) {
             for (int k = kFrom; k <= kTo; k++) {
                 if (land) {

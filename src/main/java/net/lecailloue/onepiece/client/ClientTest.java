@@ -583,7 +583,7 @@ public final class ClientTest {
             var level = p.server.getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
             long worldSeed = level.getSeed();
             outer:
-            for (int i = -17; i <= 17; i++) for (int k = -105; k <= 3; k++) {
+            for (int i = -5; i <= 5; i++) for (int k = -105; k <= 3; k++) {
                 var w = net.lecailloue.onepiece.world.Shipwrecks.cell(worldSeed, i, k);
                 if (w != null) {
                     realWreck = w;
@@ -591,7 +591,7 @@ public final class ClientTest {
                 }
             }
             outer2:
-            for (int i = -30; i <= 30; i++) for (int k = -192; k <= 6; k++) {
+            for (int i = -8; i <= 8; i++) for (int k = -192; k <= 6; k++) {
                 var c = net.lecailloue.onepiece.world.Cargo.cell(worldSeed, i, k);
                 if (c != null) {
                     realCargo = c;
@@ -609,7 +609,7 @@ public final class ClientTest {
                 }
             }
             outer4:
-            for (int i = -17; i <= 17; i++) for (int k = -14; k <= 1; k++) {
+            for (int i = -3; i <= 3; i++) for (int k = -14; k <= 1; k++) {
                 var b = net.lecailloue.onepiece.world.GiantBones.cell(worldSeed, false, i, k);
                 if (b != null) {
                     seaBones = b;
