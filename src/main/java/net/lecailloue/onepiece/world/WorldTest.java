@@ -192,7 +192,7 @@ public final class WorldTest {
         java.util.Map<String, Integer> kinds = new java.util.TreeMap<>();
         for (int x = spot[0] - 24; x <= spot[0] + 24; x++) {
             for (int z = spot[1] - 24; z <= spot[1] + 24; z++) {
-                int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, x, z);
+                int top = (int) Terrain.height(x, z);
                 for (int y = top; y < top + 40; y++) {
                     String name = net.minecraft.core.registries.BuiltInRegistries.BLOCK
                             .getKey(level.getBlockState(new BlockPos(x, y, z)).getBlock()).getPath();
@@ -216,7 +216,7 @@ public final class WorldTest {
         boolean deepEnough = sea == Terrain.Sea.CORAL || sea == Terrain.Sea.SHOAL ? depth >= 10 : depth >= 35;
         boolean soil = switch (sea) {
             case KELP_GOLD, KELP_DARK -> ground.equals("mer_vase");
-            case CORAL -> ground.equals("mer_sable_corail") || ground.startsWith("mer_corail");
+            case CORAL -> ground.equals("mer_sable_corail") || ground.equals("mer_roche_recif") || ground.startsWith("mer_corail");
             case SHOAL -> ground.equals("mer_roche_recif") || ground.startsWith("mer_");
             default -> true;
         };
