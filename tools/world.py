@@ -8,6 +8,7 @@ import json
 import math
 import random
 import re
+import sea
 import sweets
 import time
 from pathlib import Path
@@ -519,7 +520,9 @@ def tags():
         tag("block", name, soils)
     tag("block", "mooshrooms_spawnable_on", [f"{NS}:champignons_soil"])
     tag("block", "sand", [f"{NS}:desert_soil", f"{NS}:corail_soil"])
-    tag("block", "mineable/pickaxe", details.names("rock", "slab", "cube"))
+    tag("block", "mineable/pickaxe", details.names("rock", "slab", "cube")
+        + [f"{NS}:{b['name']}" for b in sea.entries() if b["kind"] in ("coral", "reefrock")])
+    tag("block", "mineable/shovel", soils + [f"{NS}:{b['name']}" for b in sea.entries() if b["kind"] == "seasoil"])
     for kind in ("block", "item"):
         tag(kind, "slabs", details.names("slab"))
         tag(kind, "tall_flowers", details.names("tall"))
@@ -633,6 +636,9 @@ def features():
         placed(f"foret_{forest}", f"{NS}:foret_{forest}")
     configured("sucreries", {"type": f"{NS}:sucreries", "config": {}})
     placed("sucreries", f"{NS}:sucreries")
+    for key, *_ in SEAS:
+        configured(f"mer_{key}", {"type": f"{NS}:mer_{key}", "config": {}})
+        placed(f"mer_{key}", f"{NS}:mer_{key}")
     configured("lac_de_lave", {"type": f"{NS}:crater", "config": {}})
     placed("lac_de_lave", f"{NS}:lac_de_lave", BIOME)
 
@@ -684,14 +690,34 @@ def island_biome(island):
         island["creatures"], monsters, water=[("squid", 4, 4)], fish=[("cod", 10, 6), ("salmon", 6, 4)]), steps)
 
 
-def ocean_biome():
-    patch_names = ["minecraft:warm_ocean_vegetation", "minecraft:seagrass_warm", "minecraft:sea_pickle", "minecraft:kelp_warm"]
-    steps = [[], [], [], [], [], [], [f"minecraft:{ore}" for ore in ORES], [], [], patch_names, []]
-    effects = {"sky_color": 0x78A7FF, "fog_color": 0xC0D8FF, "water_color": 0x2B7FD8, "water_fog_color": 0x08285A,
-               "mood_sound": {"sound": "minecraft:ambient.cave", "tick_delay": 6000, "block_search_extent": 8, "offset": 2.0}}
-    biome("ocean", effects, 0.8, 0.5, spawners(
-        monsters=MONSTERS + [("drowned", 30, 1)], water=[("squid", 10, 4), ("dolphin", 4, 3)],
-        fish=[("cod", 15, 6), ("salmon", 10, 5), ("tropical_fish", 20, 8), ("pufferfish", 5, 3)]), steps, 0.0)
+# les mers : meme ordre que l'enum Terrain.Sea. (cle, francais, anglais, eau, brouillard sous l'eau, sol, dessous, plantes
+# vanilla, poissons)
+SEAS = [
+    ("ocean", "Océan de Grand Line", "Grand Line Ocean", 0x2B7FD8, 0x08285A, None, None, [],
+     [("cod", 15, 6), ("salmon", 10, 5)]),
+    ("kelp_dore", "Forêt de kelp doré", "Golden Kelp Forest", 0x2FB5A0, 0x0B5551, "mer_vase", "mer_vase", [],
+     [("cod", 20, 6), ("salmon", 12, 5)]),
+    ("kelp_sombre", "Forêt de kelp sombre", "Dark Kelp Forest", 0x1F8A5A, 0x0A3B2A, "mer_vase", "mer_vase", [],
+     [("cod", 20, 6), ("salmon", 8, 4)]),
+    ("recif", "Récif de corail", "Coral Reef", 0x3FD9E8, 0x0E7C8C, "mer_sable_corail", "mer_roche_recif", ["sea_pickle"],
+     [("tropical_fish", 40, 8), ("pufferfish", 10, 3), ("cod", 6, 4)]),
+    ("haut_fond", "Haut-fond rocheux", "Rocky Shoal", 0x3AA8D8, 0x0F5F86, "mer_roche_recif", "mer_roche_recif", [],
+     [("cod", 15, 6), ("tropical_fish", 10, 6), ("salmon", 6, 4)]),
+    ("herbiers", "Prairie d'herbiers", "Seagrass Meadow", 0x38B88A, 0x0D5E50, None, None, ["seagrass_warm", "sea_pickle"],
+     [("cod", 15, 6), ("salmon", 8, 4), ("tropical_fish", 8, 5)]),
+    ("sable", "Plaine sableuse", "Sandy Plain", 0x45C6EE, 0x1A78A8, None, None, [],
+     [("cod", 15, 6), ("salmon", 10, 5), ("pufferfish", 4, 3)]),
+]
+
+
+def sea_biomes():
+    for key, _, _, water, fog, _, _, plants, fish in SEAS:
+        steps = [[], [], [], [], [], [], [f"minecraft:{ore}" for ore in ORES], [], [],
+                 [f"minecraft:{p}" for p in plants] + [f"{NS}:mer_{key}"], []]
+        effects = {"sky_color": 0x78A7FF, "fog_color": 0xC0D8FF, "water_color": water, "water_fog_color": fog,
+                   "mood_sound": {"sound": "minecraft:ambient.cave", "tick_delay": 6000, "block_search_extent": 8, "offset": 2.0}}
+        biome(key, effects, 0.8, 0.5, spawners(
+            monsters=MONSTERS + [("drowned", 30, 1)], water=[("squid", 10, 4), ("dolphin", 4, 3)], fish=fish), steps, 0.0)
 
 
 def surface_rule():
@@ -734,6 +760,10 @@ def surface_rule():
             # la roche rouge de Red Line
             parts.append(when(above(72), when(no(above(135)), block("minecraft:red_terracotta"))))
         rules.append(when(is_here, sequence(*parts)))
+    for key, _, _, _, _, ground, under_block, _, _ in SEAS:
+        if ground:
+            here = {"type": "minecraft:biome", "biome_is": [f"{NS}:{key}"]}
+            rules.append(when(here, sequence(when(floor, block(f"{NS}:{ground}")), when(under, block(f"{NS}:{under_block}")))))
     rules.append(when(floor, sequence(
         when({"type": "minecraft:noise_threshold", "noise": "minecraft:gravel", "min_threshold": 0.5, "max_threshold": 10.0},
              block("minecraft:gravel")),
@@ -778,7 +808,7 @@ def dimension():
     write(DATA / NS / "dimension/grand_line.json", {
         "type": f"{NS}:grand_line",
         "generator": {"type": "minecraft:noise", "settings": f"{NS}:grand_line",
-                      "biome_source": {"type": f"{NS}:grand_line", "ocean": f"{NS}:ocean",
+                      "biome_source": {"type": f"{NS}:grand_line", "seas": [f"{NS}:{sea[0]}" for sea in SEAS],
                                        "islands": [f"{NS}:{i['key']}" for i in ISLANDS]}}})
 
 
@@ -826,8 +856,9 @@ def lang():
         "onepiecemod.book.depart": ("Bienvenue sur Grand Line !", "Welcome to the Grand Line!"),
         "onepiecemod.island.subtitle": ("Île %s", "Island %s"),
         "onepiecemod.island.unknown": ("Cette île n'existe pas.", "No such island."),
-        "biome.onepiecemod.ocean": ("Océan de Grand Line", "Grand Line Ocean"),
     }
+    for key, fr, en, *_ in SEAS:
+        words[f"biome.onepiecemod.{key}"] = (fr, en)
     for island in ISLANDS:
         key = island["key"]
         words[f"biome.onepiecemod.{key}"] = (island["fr"], island["en"])
@@ -858,6 +889,7 @@ def generate():
     start = time.time() - 1
     details.generate(ISLANDS)
     sweets.textures(save)
+    sea.textures(save)
     for number, island in enumerate(ISLANDS):
         rng = random.Random(1000 + number)
         soil_textures(island, rng)
@@ -874,7 +906,7 @@ def generate():
         colour_files(island, rng)
         island_biome(island)
     forests.generate()
-    ocean_biome()
+    sea_biomes()
     features()
     tags()
     dimension()

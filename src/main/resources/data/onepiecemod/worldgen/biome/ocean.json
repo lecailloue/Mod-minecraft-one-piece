@@ -95,18 +95,6 @@
         "weight": 10,
         "minCount": 2,
         "maxCount": 5
-      },
-      {
-        "type": "minecraft:tropical_fish",
-        "weight": 20,
-        "minCount": 2,
-        "maxCount": 8
-      },
-      {
-        "type": "minecraft:pufferfish",
-        "weight": 5,
-        "minCount": 2,
-        "maxCount": 3
       }
     ],
     "underground_water_creature": [
@@ -159,10 +147,7 @@
     [],
     [],
     [
-      "minecraft:warm_ocean_vegetation",
-      "minecraft:seagrass_warm",
-      "minecraft:sea_pickle",
-      "minecraft:kelp_warm"
+      "onepiecemod:mer_ocean"
     ],
     []
   ]

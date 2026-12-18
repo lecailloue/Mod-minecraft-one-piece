@@ -9,6 +9,7 @@ from pathlib import Path
 
 from PIL import Image
 
+import sea
 import sweets
 
 ROOT = Path(__file__).resolve().parent.parent / "src/main/resources"
@@ -996,7 +997,7 @@ def block_files(block):
     elif kind == "gelee":
         write(models / f"{name}.json", {"parent": "minecraft:block/cube_all", "render_type": "minecraft:translucent",
                                         "textures": {"all": ref}})
-    elif kind in ("rock", "cube", "candy"):
+    elif kind in ("rock", "cube", "candy", "coral", "seasoil", "reefrock"):
         write(models / f"{name}.json", {"parent": "minecraft:block/cube_all", "textures": {"all": ref}})
     elif kind == "log":
         write(models / f"{name}.json", {"parent": "minecraft:block/cube_column", "textures": {"end": f"{ref}_top", "side": ref}})
@@ -1010,10 +1011,10 @@ def block_files(block):
                                         "textures": {"all": ref, "particle": ref},
                                         "elements": [{"from": [0, 0.25, 0], "to": [16, 0.25, 16],
                                                       "faces": {"up": {"texture": "#all"}}}]})
-    elif kind in ("flower", "tuft", "vine"):
+    elif kind in ("flower", "tuft", "vine", "seaplant"):
         write(models / f"{name}.json", {"parent": "minecraft:block/cross", "render_type": "minecraft:cutout",
                                         "textures": {"cross": ref}})
-    if kind in ("carpet", "flower", "tuft", "vine"):
+    if kind in ("carpet", "flower", "tuft", "vine", "seaplant"):
         item = {"parent": "minecraft:item/generated", "textures": {"layer0": ref}}
 
     if kind == "slab":
@@ -1057,11 +1058,11 @@ def generate(islands):
         PALETTES[key] = palette
         for block in palette.blocks:
             block_files(block)
-    for block in sweets.entries():
+    for block in sweets.entries() + sea.entries():
         block_files(block)
     write(ROOT / "onepiece_decor.json", {
         "blocks": [{k: b[k] for k in ("name", "kind", "light", "base") if k in b} for p in PALETTES.values() for b in p.blocks]
-        + [{k: b[k] for k in ("name", "kind", "light")} for b in sweets.entries()],
+        + [{k: b[k] for k in ("name", "kind", "light")} for b in sweets.entries() + sea.entries()],
         "islands": {key: {"soil": p.base("soil"), "soils": p.soils, "rocks": p.rocks, "slabs": p.slabs, "vine": p.vine or "",
                           "cover": p.cover, "trees": p.trees, "boulders": p.boulders, "fallen": p.fallen, "cliff": p.cliff}
                     for key, p in PALETTES.items()}})
@@ -1073,5 +1074,5 @@ def names(*kinds):
 
 
 def lang():
-    blocks = [b for p in PALETTES.values() for b in p.blocks] + sweets.entries()
-    return {f"block.{NS}.{b['name']}": (b["fr"], b["name"].replace("_", " ").capitalize()) for b in blocks}
+    blocks = [b for p in PALETTES.values() for b in p.blocks] + sweets.entries() + sea.entries()
+    return {f"block.{NS}.{b['name']}": (b["fr"], b.get("en") or b["name"].replace("_", " ").capitalize()) for b in blocks}

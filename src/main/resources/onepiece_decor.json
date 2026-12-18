@@ -1555,6 +1555,131 @@
    "name": "gelee_orange",
    "kind": "gelee",
    "light": 0
+  },
+  {
+   "name": "mer_corail_rose",
+   "kind": "coral",
+   "light": 0
+  },
+  {
+   "name": "mer_corail_orange",
+   "kind": "coral",
+   "light": 0
+  },
+  {
+   "name": "mer_corail_violet",
+   "kind": "coral",
+   "light": 0
+  },
+  {
+   "name": "mer_corail_cyan",
+   "kind": "coral",
+   "light": 0
+  },
+  {
+   "name": "mer_corail_jaune",
+   "kind": "coral",
+   "light": 0
+  },
+  {
+   "name": "mer_corail_rouge",
+   "kind": "coral",
+   "light": 0
+  },
+  {
+   "name": "mer_branche_rose",
+   "kind": "seaplant",
+   "light": 0
+  },
+  {
+   "name": "mer_branche_orange",
+   "kind": "seaplant",
+   "light": 0
+  },
+  {
+   "name": "mer_branche_violet",
+   "kind": "seaplant",
+   "light": 0
+  },
+  {
+   "name": "mer_branche_cyan",
+   "kind": "seaplant",
+   "light": 0
+  },
+  {
+   "name": "mer_branche_jaune",
+   "kind": "seaplant",
+   "light": 0
+  },
+  {
+   "name": "mer_branche_rouge",
+   "kind": "seaplant",
+   "light": 0
+  },
+  {
+   "name": "mer_sable_corail",
+   "kind": "seasoil",
+   "light": 0
+  },
+  {
+   "name": "mer_vase",
+   "kind": "seasoil",
+   "light": 0
+  },
+  {
+   "name": "mer_roche_recif",
+   "kind": "reefrock",
+   "light": 0
+  },
+  {
+   "name": "mer_kelp_dore",
+   "kind": "seaplant",
+   "light": 0
+  },
+  {
+   "name": "mer_kelp_dore_cime",
+   "kind": "seaplant",
+   "light": 0
+  },
+  {
+   "name": "mer_kelp_dore_baies",
+   "kind": "seaplant",
+   "light": 0
+  },
+  {
+   "name": "mer_kelp_sombre",
+   "kind": "seaplant",
+   "light": 0
+  },
+  {
+   "name": "mer_kelp_sombre_cime",
+   "kind": "seaplant",
+   "light": 0
+  },
+  {
+   "name": "mer_bulbe",
+   "kind": "seaplant",
+   "light": 12
+  },
+  {
+   "name": "mer_herbe",
+   "kind": "seaplant",
+   "light": 0
+  },
+  {
+   "name": "mer_fougere",
+   "kind": "seaplant",
+   "light": 0
+  },
+  {
+   "name": "mer_anemone",
+   "kind": "seaplant",
+   "light": 8
+  },
+  {
+   "name": "mer_eponge_tube",
+   "kind": "seaplant",
+   "light": 0
   }
  ],
  "islands": {

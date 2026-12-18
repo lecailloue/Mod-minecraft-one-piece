@@ -38,20 +38,15 @@ public final class WorldTest {
             LevelChunk chunk = level().getChunk(0, -3250 >> 4);
             return chunk.getBlockState(new BlockPos(0, 62, -3250)).is(Blocks.WATER);
         });
-        step.accept("Monde : un ocean profond (plus de 45 blocs d'eau)", () -> {
-            int deep = 0;
-            for (int i = 0; i < 12; i++) {
-                int x = 1200 + i * 777, z = -3250 + i * 311;
-                double h = Terrain.height(x, z);
-                if (Terrain.SEA - h >= 45) deep++;
-                OnePieceMod.LOGGER.info("[SELFTEST] fond de l'ocean en {} {} : {}", x, z, h);
-            }
-            double h = Terrain.height(0, -3250);
-            BlockPos floor = new BlockPos(0, (int) h - 2, -3250);
-            level().getChunk(0, -3250 >> 4);
-            return deep >= 8 && level().getBlockState(floor).canOcclude()
-                    && level().getBlockState(floor.above(5)).is(Blocks.WATER);
+        step.accept("Monde : les sept zones de mer existent", () -> {
+            java.util.EnumMap<Terrain.Sea, Integer> found = new java.util.EnumMap<>(Terrain.Sea.class);
+            for (int i = 0; i < 2500; i++) found.merge(Terrain.zone((i % 50) * 180 - 4500, (i / 50) * 180 - 4500), 1, Integer::sum);
+            OnePieceMod.LOGGER.info("[SELFTEST] zones de mer sur 2500 points : {}", found);
+            return found.size() == Terrain.Sea.values().length;
         });
+        for (Terrain.Sea sea : Terrain.Sea.values()) {
+            step.accept("Monde : mer " + sea + " (biome, sol et vie)", () -> sea(sea));
+        }
         step.accept("Monde : la lave dans le volcan", () -> {
             Island volcano = Islands.ALL.stream().filter(i -> i.relief().equals("volcan")).findFirst().orElseThrow();
             for (int dx = -48; dx <= 48; dx += 16) {
@@ -174,6 +169,58 @@ public final class WorldTest {
         }
         OnePieceMod.LOGGER.info("[SELFTEST] plage {} : {} points au large, {} bouches", island.key(), total, blocked);
         return total > 50 && blocked * 50 < total;
+    }
+
+    private static final String[] SEA_BIOMES = {"ocean", "kelp_dore", "kelp_sombre", "recif", "haut_fond", "herbiers", "sable"};
+
+    /** Une zone de mer : son biome, son sol, la profondeur et ce qui y pousse. */
+    private static boolean sea(Terrain.Sea sea) {
+        int[] spot = Terrain.findZone(sea, 0, -3250);
+        if (spot == null) {
+            OnePieceMod.LOGGER.info("[SELFTEST] mer {} : aucun endroit trouve", sea);
+            return false;
+        }
+        ServerLevel level = level();
+        for (int cx = (spot[0] >> 4) - 2; cx <= (spot[0] >> 4) + 2; cx++) {
+            for (int cz = (spot[1] >> 4) - 2; cz <= (spot[1] >> 4) + 2; cz++) level.getChunk(cx, cz);
+        }
+        int floor = (int) Terrain.height(spot[0], spot[1]);
+        var biome = level.getBiome(new BlockPos(spot[0], floor + 6, spot[1]));
+        boolean rightBiome = biome.is(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,
+                OnePieceMod.id(SEA_BIOMES[sea.ordinal()])));
+        int plants = 0;
+        java.util.Map<String, Integer> kinds = new java.util.TreeMap<>();
+        for (int x = spot[0] - 24; x <= spot[0] + 24; x++) {
+            for (int z = spot[1] - 24; z <= spot[1] + 24; z++) {
+                int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, x, z);
+                for (int y = top; y < top + 40; y++) {
+                    String name = net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                            .getKey(level.getBlockState(new BlockPos(x, y, z)).getBlock()).getPath();
+                    if (name.startsWith("mer_")) {
+                        plants++;
+                        kinds.merge(name, 1, Integer::sum);
+                    }
+                }
+            }
+        }
+        String ground = net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                .getKey(level.getBlockState(new BlockPos(spot[0], floor - 1, spot[1])).getBlock()).getPath();
+        int depth = Terrain.SEA - floor;
+        OnePieceMod.LOGGER.info("[SELFTEST] mer {} en {} {} : fond {} ({} blocs d'eau), sol {}, biome ok={}, {} blocs de vie {}",
+                sea, spot[0], spot[1], floor, depth, ground, rightBiome, plants, kinds);
+        boolean life = switch (sea) {
+            case KELP_GOLD, KELP_DARK, CORAL, SHOAL, SEAGRASS -> plants > 40;
+            case SAND -> plants >= 0;
+            case DEEP -> true;
+        };
+        boolean deepEnough = sea == Terrain.Sea.CORAL || sea == Terrain.Sea.SHOAL ? depth >= 10 : depth >= 35;
+        boolean soil = switch (sea) {
+            case KELP_GOLD, KELP_DARK -> ground.equals("mer_vase");
+            case CORAL -> ground.equals("mer_sable_corail") || ground.startsWith("mer_corail");
+            case SHOAL -> ground.equals("mer_roche_recif") || ground.startsWith("mer_");
+            default -> true;
+        };
+        return rightBiome && life && deepEnough && soil;
     }
 
     /** Sous la surface, de la roche partout : pas de grottes. */

@@ -11,18 +11,18 @@ import net.minecraft.world.level.biome.Climate;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** Un biome par ile, et l'ocean partout ailleurs. */
+/** Un biome par ile, et en mer un biome par zone (kelp, recifs, herbiers, sable, fosses). */
 public final class IslandBiomeSource extends BiomeSource {
     public static final MapCodec<IslandBiomeSource> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            Biome.CODEC.fieldOf("ocean").forGetter(source -> source.ocean),
+            Biome.CODEC.listOf().fieldOf("seas").forGetter(source -> source.seas),
             Biome.CODEC.listOf().fieldOf("islands").forGetter(source -> source.islands)
     ).apply(instance, IslandBiomeSource::new));
 
-    private final Holder<Biome> ocean;
+    private final List<Holder<Biome>> seas;
     private final List<Holder<Biome>> islands;
 
-    private IslandBiomeSource(Holder<Biome> ocean, List<Holder<Biome>> islands) {
-        this.ocean = ocean;
+    private IslandBiomeSource(List<Holder<Biome>> seas, List<Holder<Biome>> islands) {
+        this.seas = seas;
         this.islands = islands;
     }
 
@@ -31,12 +31,13 @@ public final class IslandBiomeSource extends BiomeSource {
 
     @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes() {
-        return Stream.concat(Stream.of(ocean), islands.stream());
+        return Stream.concat(seas.stream(), islands.stream());
     }
 
     @Override
     public Holder<Biome> getNoiseBiome(int x, int y, int z, Climate.Sampler sampler) {
-        int index = Terrain.islandAt(QuartPos.toBlock(x) + 2, QuartPos.toBlock(z) + 2);
-        return index >= 0 && index < islands.size() ? islands.get(index) : ocean;
+        int bx = QuartPos.toBlock(x) + 2, bz = QuartPos.toBlock(z) + 2;
+        int index = Terrain.islandAt(bx, bz);
+        return index >= 0 && index < islands.size() ? islands.get(index) : seas.get(Terrain.zone(bx, bz).ordinal());
     }
 }

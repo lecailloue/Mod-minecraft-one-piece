@@ -145,6 +145,7 @@ public final class SelfTest {
         }, check);
     }
 
+    private static final int[] SEA_SPOT = new int[2];
     private static final java.util.List<SeaMonster> SEA_MONSTERS = new java.util.ArrayList<>();
     private static final java.util.List<net.minecraft.world.phys.Vec3> SEA_START = new java.util.ArrayList<>();
 
@@ -152,16 +153,19 @@ public final class SelfTest {
     private static void seaMonsters() {
         step("Monstres marins : ils nagent dans l'eau profonde", 160, () -> {
             var grand = level.getServer().getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
+            int[] deep = net.lecailloue.onepiece.world.Terrain.findZone(net.lecailloue.onepiece.world.Terrain.Sea.DEEP, 0, -3250);
+            SEA_SPOT[0] = deep[0];
+            SEA_SPOT[1] = deep[1];
             for (int cx = -3; cx <= 3; cx++) {
                 for (int cz = -3; cz <= 3; cz++) {
-                    grand.getChunk(cx, (-3250 >> 4) + cz);
-                    grand.setChunkForced(cx, (-3250 >> 4) + cz, true);
+                    grand.getChunk((deep[0] >> 4) + cx, (deep[1] >> 4) + cz);
+                    grand.setChunkForced((deep[0] >> 4) + cx, (deep[1] >> 4) + cz, true);
                 }
             }
-            double y = net.lecailloue.onepiece.world.Terrain.height(0, -3250) + 28;
+            double y = net.lecailloue.onepiece.world.Terrain.height(deep[0], deep[1]) + 28;
             int i = 0;
             for (SeaMonster.Kind kind : SeaMonster.Kind.values()) {
-                var monster = net.lecailloue.onepiece.world.SeaMonsters.spawn(grand, kind, i * 4 - 12 + 0.5, y, -3250.5, i * 50);
+                var monster = net.lecailloue.onepiece.world.SeaMonsters.spawn(grand, kind, deep[0] + i * 4 - 12 + 0.5, y, deep[1] + 0.5, i * 50);
                 SEA_MONSTERS.add(monster);
                 SEA_START.add(monster.position());
                 i++;
@@ -176,7 +180,7 @@ public final class SelfTest {
                 ok &= monster.isAlive() && monster.isInWaterOrBubble() && moved > 4;
             }
             var grand = level.getServer().getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
-            double spot = net.lecailloue.onepiece.world.SeaMonsters.spot(grand, 0, -3250);
+            double spot = net.lecailloue.onepiece.world.SeaMonsters.spot(grand, SEA_SPOT[0], SEA_SPOT[1]);
             OnePieceMod.LOGGER.info("[SELFTEST] apparition naturelle possible : {}", spot);
             for (var monster : SEA_MONSTERS) monster.discard();
             return ok && !Double.isNaN(spot);

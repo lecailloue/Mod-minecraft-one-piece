@@ -71,10 +71,56 @@ public final class Terrain {
         return island != null && distance(island, x, z) < COAST_BIOME ? island.index() : -1;
     }
 
-    /** Le fond de l'ocean : profond (autour de y = -4, soit 67 blocs d'eau), avec de grandes fosses et des crêtes. */
+    /** Les zones de la mer, dans l'ordre des biomes de tools/world.py. */
+    public enum Sea { DEEP, KELP_GOLD, KELP_DARK, CORAL, SHOAL, SEAGRASS, SAND }
+
+    private static double reefNoise(double x, double z) { return fbm(x, z, 900, 9101); }
+
+    private static double trench(double x, double z) {
+        return Math.pow(Math.max(0, 1 - 4 * Math.abs(noise(x / 520, z / 520, 9003))), 2);
+    }
+
+    /** La zone de mer ici : foret de kelp, recif, herbiers... Elle ne depend que de la place, pas de la graine. */
+    public static Sea zone(double x, double z) {
+        double v = reefNoise(x, z);
+        if (v > 0.22) return Sea.CORAL;
+        if (v > 0.10) return Sea.SHOAL;
+        if (trench(x, z) > 0.45) return Sea.DEEP;
+        if (v < -0.28) return Sea.KELP_DARK;
+        if (v < -0.10) return Sea.KELP_GOLD;
+        return noise(x / 600, z / 600, 9102) > 0 ? Sea.SEAGRASS : Sea.SAND;
+    }
+
+    /** Le fond de l'ocean : profond (autour de y = -4, soit 67 blocs d'eau), avec des fosses ; plus haut sous les
+     *  forets de kelp, et en plateaux de recifs de corail a une vingtaine de blocs sous la surface. */
     private static double seabed(double x, double z) {
-        double trench = Math.pow(Math.max(0, 1 - 4 * Math.abs(noise(x / 520, z / 520, 9003))), 2);
-        return -4 + 16 * fbm(x, z, 190, 9001) + 4 * noise(x / 37, z / 37, 9002) - 18 * trench;
+        double base = -4 + 16 * fbm(x, z, 190, 9001) + 4 * noise(x / 37, z / 37, 9002) - 18 * trench(x, z);
+        double v = reefNoise(x, z);
+        double kelp = smooth((-0.08 - v) / 0.15);
+        double reef = smooth((v - 0.02) / 0.20);
+        double top = 40 + 4 * noise(x / 29, z / 29, 9104) + 3 * fbm(x, z, 70, 9105);
+        return mix(base + 18 * kelp, top, reef);
+    }
+
+    /** Un point de cette zone, loin des iles, avec cinq points autour dans la meme zone ; null si rien en vue. */
+    public static int[] findZone(Sea zone, int fromX, int fromZ) {
+        for (int ring = 0; ring < 60; ring++) {
+            int radius = ring * 150;
+            int steps = Math.max(1, ring * 8);
+            for (int step = 0; step < steps; step++) {
+                double angle = step * Math.PI * 2 / steps;
+                int x = fromX + (int) (Math.cos(angle) * radius), z = fromZ + (int) (Math.sin(angle) * radius);
+                boolean ok = true;
+                for (int[] d : new int[][]{{0, 0}, {40, 0}, {-40, 0}, {0, 40}, {0, -40}, {60, 60}, {-60, -60}}) {
+                    if (zone(x + d[0], z + d[1]) != zone || islandAt(x + d[0], z + d[1]) >= 0 || near(x + d[0], z + d[1]) != null) {
+                        ok = false;
+                        break;
+                    }
+                }
+                if (ok) return new int[]{x, z};
+            }
+        }
+        return null;
     }
 
     /** La hauteur du sol (la mer est a 63). */

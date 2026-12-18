@@ -534,22 +534,25 @@ public final class ClientTest {
     }
 
     private static void seaScenes() {
-        for (var kind : net.lecailloue.onepiece.SeaMonster.Kind.values()) {
-            scene("S10_" + kind.id, 60, CameraType.FIRST_PERSON, p -> {
-                clearSky(p);
-                p.setGameMode(GameType.SPECTATOR);
-                p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, -12);
-                seaMonster(p, kind, p.serverLevel(), 0.5, 214, 80.5);
-            });
+        // sous l'eau : chaque zone de mer, vue de pres, et le recif de plus haut
+        for (var sea : net.lecailloue.onepiece.world.Terrain.Sea.values()) {
+            seaView("V_mer_" + sea.name().toLowerCase(java.util.Locale.ROOT), sea, sea == net.lecailloue.onepiece.world.Terrain.Sea.DEEP ? 24 : 9, 6);
         }
-        // sous l'eau, tres loin des iles : le fond de l'ocean et un monstre qui passe
-        SCENES.add(new Scene("V_mer_profonde", 400, CameraType.FIRST_PERSON, 0, p -> {
+        seaView("V_mer_corail_haut", net.lecailloue.onepiece.world.Terrain.Sea.CORAL, 20, 32);
+        seaView("V_mer_kelp_dore_haut", net.lecailloue.onepiece.world.Terrain.Sea.KELP_GOLD, 30, 18);
+    }
+
+    private static void seaView(String name, net.lecailloue.onepiece.world.Terrain.Sea sea, int above, float pitch) {
+        SCENES.add(new Scene(name, 320, CameraType.FIRST_PERSON, 0, p -> {
             var level = p.server.getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
-            double floor = net.lecailloue.onepiece.world.Terrain.height(0, -3250);
-            log("fond de l'ocean en 0 -3250 : " + floor);
+            int[] spot = net.lecailloue.onepiece.world.Terrain.findZone(sea, 0, -3250);
+            double floor = net.lecailloue.onepiece.world.Terrain.height(spot[0], spot[1]);
+            log("mer " + sea + " en " + spot[0] + " " + spot[1] + " : fond " + floor);
             p.setGameMode(GameType.SPECTATOR);
-            p.teleportTo(level, 0.5, floor + 28, -3249.5, 0, 0);
-            seaMonster(p, net.lecailloue.onepiece.SeaMonster.Kind.MORAY, level, 0.5, floor + 22, -3215.5);
+            p.teleportTo(level, spot[0] + 0.5, floor + above, spot[1] + 0.5, 20, pitch);
+            if (sea == net.lecailloue.onepiece.world.Terrain.Sea.DEEP) {
+                seaMonster(p, net.lecailloue.onepiece.SeaMonster.Kind.MORAY, level, spot[0] + 0.5, floor + 22, spot[1] + 36.5);
+            }
         }));
     }
 

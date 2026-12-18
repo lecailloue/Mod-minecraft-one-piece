@@ -91,6 +91,10 @@ public final class WorldContent {
         registerForestBlocks();
         FEATURES.register("decor", Decor::new);
         FEATURES.register("sucreries", Sweets::new);
+        for (Terrain.Sea sea : Terrain.Sea.values()) {
+            String[] keys = {"ocean", "kelp_dore", "kelp_sombre", "recif", "haut_fond", "herbiers", "sable"};
+            FEATURES.register("mer_" + keys[sea.ordinal()], () -> new SeaFlora(sea));
+        }
         registerDecorBlocks();
     }
 
@@ -154,6 +158,15 @@ public final class WorldContent {
                 case "leaves" -> leaves(name, light);
                 case "soil" -> OnePieceMod.BLOCKS.register(name, () -> new Block(
                         BlockBehaviour.Properties.of().strength(0.6F).sound(SoundType.GRASS)));
+                case "seaplant" -> OnePieceMod.BLOCKS.register(name, () -> new SeaPlantBlock(
+                        BlockBehaviour.Properties.of().noCollission().instabreak().noOcclusion().sound(SoundType.WET_GRASS)
+                                .lightLevel(state -> light)));
+                case "coral" -> OnePieceMod.BLOCKS.register(name, () -> new Block(
+                        BlockBehaviour.Properties.of().strength(1F, 3F).sound(SoundType.CORAL_BLOCK)));
+                case "seasoil" -> OnePieceMod.BLOCKS.register(name, () -> new Block(
+                        BlockBehaviour.Properties.of().strength(0.5F).sound(SoundType.SAND)));
+                case "reefrock" -> OnePieceMod.BLOCKS.register(name, () -> new Block(
+                        BlockBehaviour.Properties.of().strength(1.5F, 6F).sound(SoundType.STONE)));
                 case "rock", "cube" -> OnePieceMod.BLOCKS.register(name, () -> new Block(
                         BlockBehaviour.Properties.of().strength(1.5F, 6F).sound(SoundType.STONE).requiresCorrectToolForDrops()
                                 .lightLevel(state -> light)));
