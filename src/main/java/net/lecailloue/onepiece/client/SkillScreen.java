@@ -31,7 +31,7 @@ public class SkillScreen extends Screen {
     private static final ResourceLocation BG = OnePieceMod.id("textures/gui/skills.png");
     private static final int W = 400, H = 226;
     private static final int TAB_X = 8, TAB_Y = 44, TAB_W = 70, TAB_H = 20, TAB_STEP = 24;
-    private static final int NODE = 24, NODE_Y = 134, PIP = 7;
+    private static final int NODE = 24, NODE_Y = 134, PIP = 6;
     private static final int FRUIT_X = 238, FRUIT_TOP = 166;
     private static final int[] BUTTON = {276, 186, 106, 16};
     private static final int COOL = 0xFF3CB4F0, FORCE = 0xFFF0643C;
@@ -179,10 +179,12 @@ public class SkillScreen extends Screen {
         selIndex = Math.max(0, Math.min(selIndex, size - 1));
 
         // la legende des deux branches
-        g.fill(92, 46, 98, 52, COOL);
-        g.drawString(font, Component.translatable("onepiecemod.skills.up.cooldown"), 101, 45, 0xFF3C220C, false);
-        g.fill(92, 58, 98, 64, FORCE);
-        g.drawString(font, Component.translatable("onepiecemod.skills.up.force"), 101, 57, 0xFF3C220C, false);
+        g.fill(92, 41, 98, 47, COOL);
+        String legend1 = Component.translatable("onepiecemod.skills.up.cooldown").getString();
+        g.drawString(font, legend1, 101, 40, 0xFF3C220C, false);
+        int legendX = 101 + font.width(legend1) + 12;
+        g.fill(legendX, 41, legendX + 6, 47, FORCE);
+        g.drawString(font, Component.translatable("onepiecemod.skills.up.force"), legendX + 9, 40, 0xFF3C220C, false);
 
         // le tronc : du fruit vers chaque technique
         for (int i = 0; i < size; i++) {
@@ -199,8 +201,8 @@ public class SkillScreen extends Screen {
                 float px = nodeX(i, size), py = NODE_Y - NODE / 2f;
                 for (int l = 1; l <= Skills.MAX_UP; l++) {
                     float[] p = pip(i, size, kind, l);
-                    line(g, px, py, p[0], p[1], 0xFF3A200C, 3);
-                    line(g, px, py, p[0], p[1], l <= lvl ? color : 0xFF8A6030, 1);
+                    line(g, px, py, p[0], p[1], 0xFF3A200C, 2);
+                    if (l <= lvl) line(g, px, py, p[0], p[1], color, 1);
                     px = p[0];
                     py = p[1];
                 }
@@ -221,9 +223,9 @@ public class SkillScreen extends Screen {
                     int px = Math.round(p[0]) - PIP / 2, py = Math.round(p[1]) - PIP / 2;
                     boolean chosen = selIndex == i && selKind == kind + 1;
                     boolean nextPip = open && l == lvl + 1;
-                    int rim = l <= lvl ? 0xFF22120A : nextPip ? ((time / 8) % 2 == 0 ? 0xFFFFD54A : 0xFFE0A020) : 0xFF3A200C;
+                    int rim = l <= lvl ? 0xFF22120A : nextPip ? ((time / 8) % 2 == 0 ? 0xFFFFD54A : 0xFFE0A020) : 0xFF6A4624;
                     g.fill(px - 1, py - 1, px + PIP + 1, py + PIP + 1, chosen ? 0xFFFFFFFF : rim);
-                    g.fill(px, py, px + PIP, py + PIP, !open ? 0xFF6E5A42 : l <= lvl ? color : nextPip ? 0xFFDDB878 : 0xFF7A6446);
+                    g.fill(px, py, px + PIP, py + PIP, !open ? 0xFFB8A27E : l <= lvl ? color : nextPip ? 0xFFF0D08A : 0xFFA68C64);
                     if (l <= lvl) g.fill(px + 1, py + 1, px + 3, py + 2, 0x90FFFFFF);
                 }
             }
