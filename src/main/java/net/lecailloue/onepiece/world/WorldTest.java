@@ -223,6 +223,19 @@ public final class WorldTest {
         return rightBiome && life && deepEnough && soil;
     }
 
+    /** Une geode d'amethyste est une cavite voulue : de l'amethyste entoure le vide. */
+    private static boolean geode(ServerLevel level, int x, int y, int z) {
+        for (int dx = -8; dx <= 8; dx += 2) {
+            for (int dy = -8; dy <= 8; dy += 2) {
+                for (int dz = -8; dz <= 8; dz += 2) {
+                    var block = level.getBlockState(new BlockPos(x + dx, y + dy, z + dz)).getBlock();
+                    if (block == Blocks.AMETHYST_BLOCK || block == Blocks.BUDDING_AMETHYST) return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /** Sous la surface, de la roche partout : pas de grottes. */
     private static boolean solid(Island island) {
         ServerLevel level = level();
@@ -232,7 +245,7 @@ public final class WorldTest {
             int x = island.x() + (int) (Math.cos(a) * radius), z = island.z() + (int) (Math.sin(a) * radius);
             level.getChunk(x >> 4, z >> 4);
             for (int y = 36; y < Terrain.height(x, z) - 6; y++) {
-                if (level.getBlockState(new BlockPos(x, y, z)).isAir()) {
+                if (level.getBlockState(new BlockPos(x, y, z)).isAir() && !geode(level, x, y, z)) {
                     holes++;
                     OnePieceMod.LOGGER.info("[SELFTEST] trou {} en {} {} {} (relief {})", island.key(), x, y, z, Terrain.height(x, z));
                 }
