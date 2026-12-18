@@ -1059,6 +1059,8 @@ public final class ClientTest {
             clearSky(p);
             clearSoldiers(p);
             Powers.setFruit(p, Fruit.YUKI);
+            Skills.unlockAll(p);
+            java.util.Arrays.fill(Powers.session(p).readyAt, 0);
             for (BlockPos pos : BlockPos.betweenClosed(-7, 199, -7, 7, 199, length)) p.serverLevel().setBlockAndUpdate(pos, Blocks.SNOW_BLOCK.defaultBlockState());
             p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 8);
             for (int i = 0; i < targets.length; i += 2) mob(p, targets[i], targets[i + 1]);
@@ -1067,8 +1069,8 @@ public final class ClientTest {
     }
 
     private static void yukiScenes() {
-        yuki("Y1_boules", 14, CameraType.THIRD_PERSON_BACK, 0, 9, p -> Moves.use(p, Move.SNOWBALLS), 0.5, 9.5, 2.5, 11.5);
-        yuki("Y2_seisme", 16, CameraType.THIRD_PERSON_BACK, 25, 9, p -> Moves.use(p, Move.SNOWQUAKE), 0.5, 6.5, -2.5, 10.5);
+        yuki("Y1_boules", 9, CameraType.THIRD_PERSON_BACK, 0, 9, p -> Moves.use(p, Move.SNOWBALLS), 0.5, 9.5, 2.5, 11.5);
+        yuki("Y2_seisme", 13, CameraType.THIRD_PERSON_BACK, 25, 9, p -> Moves.use(p, Move.SNOWQUAKE), 0.5, 6.5, -2.5, 10.5);
         yuki("Y3_terre_de_neige", 40, CameraType.THIRD_PERSON_BACK, 0, 9, p -> Moves.use(p, Move.SNOWFIELD));
         yuki("Y4_soldats", 40, CameraType.THIRD_PERSON_FRONT, 0, 9, p -> {
             p.setShiftKeyDown(true);
