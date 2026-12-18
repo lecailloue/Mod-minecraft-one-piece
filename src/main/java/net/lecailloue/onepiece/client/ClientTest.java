@@ -1093,6 +1093,9 @@ public final class ClientTest {
             Moves.use(p, Move.SNOWSTEP);
             var from = p.position();
             p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 14, () -> {
+                p.setXRot(8);
+                var aim = p.pick(160, 1, false);
+                log("visee : " + aim.getType() + " " + aim.getLocation() + " tangage=" + p.getXRot() + " lacet=" + p.getYRot());
                 boolean ok = Moves.use(p, Move.SNOWSTEP);
                 log("reapparition : " + ok + " de " + from + " a " + p.position() + " fondue=" + Powers.session(p).snowMeld);
             }));

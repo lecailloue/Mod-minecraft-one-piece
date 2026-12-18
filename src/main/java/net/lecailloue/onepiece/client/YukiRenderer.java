@@ -23,8 +23,8 @@ public class YukiRenderer extends EntityRenderer<YukiEntity> {
     private static final BlockState SNOW = Blocks.SNOW_BLOCK.defaultBlockState();
     private static final BlockState ICE = Blocks.PACKED_ICE.defaultBlockState();
     /** Un ruban qui s'enroule trois fois autour d'un cylindre de rayon 1 et de hauteur 1. */
-    private static final Mesh WALL = wall(3, 0.012F);
-    private static final Mesh WALL_THIN = wall(2, 0.02F);
+    private static final Mesh WALL = wall(3, 0.022F);
+    private static final Mesh WALL_THIN = wall(2, 0.035F);
 
     public YukiRenderer(EntityRendererProvider.Context context) { super(context); }
 
@@ -49,7 +49,7 @@ public class YukiRenderer extends EntityRenderer<YukiEntity> {
             case QUAKE -> quake(snow, pose, buffers, light, age);
             case FIELD -> field(snow, pose, buffers, age);
             case MINI -> storm(pose, buffers, age, snow.radius(YukiEntity.MINI_RADIUS), 4.4F, 4, 80, YukiEntity.MINI_TIME, 0.5F);
-            case BIG -> storm(pose, buffers, age, snow.radius(YukiEntity.BIG_RADIUS), 16, 8, 170, YukiEntity.BIG_TIME, 2F);
+            case BIG -> storm(pose, buffers, age, snow.radius(YukiEntity.BIG_RADIUS), 16, 8, 260, YukiEntity.BIG_TIME, 2F);
         }
         pose.popPose();
         super.render(snow, yaw, partialTick, pose, buffers, light);
