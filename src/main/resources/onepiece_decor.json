@@ -1639,12 +1639,12 @@
   {
    "name": "mer_kelp_dore_cime",
    "kind": "seaplant",
-   "light": 0
+   "light": 7
   },
   {
    "name": "mer_kelp_dore_baies",
    "kind": "seaplant",
-   "light": 0
+   "light": 6
   },
   {
    "name": "mer_kelp_sombre",
@@ -1654,7 +1654,7 @@
   {
    "name": "mer_kelp_sombre_cime",
    "kind": "seaplant",
-   "light": 0
+   "light": 6
   },
   {
    "name": "mer_bulbe",

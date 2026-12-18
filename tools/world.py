@@ -801,7 +801,7 @@ def dimension():
     write(DATA / NS / "dimension_type/grand_line.json", {
         "ultrawarm": False, "natural": True, "piglin_safe": False, "has_raids": True,
         "monster_spawn_light_level": {"type": "minecraft:uniform", "min_inclusive": 0, "max_inclusive": 7},
-        "monster_spawn_block_light_limit": 0, "ambient_light": 0.0, "logical_height": 384,
+        "monster_spawn_block_light_limit": 0, "ambient_light": 0.22, "logical_height": 384,
         "infiniburn": "#minecraft:infiniburn_overworld", "effects": "minecraft:overworld", "coordinate_scale": 1.0,
         "bed_works": True, "respawn_anchor_works": False, "min_y": -64, "height": 384,
         "has_skylight": True, "has_ceiling": False})
