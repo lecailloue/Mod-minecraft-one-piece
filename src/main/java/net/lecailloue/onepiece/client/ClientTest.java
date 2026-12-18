@@ -1059,7 +1059,7 @@ public final class ClientTest {
             clearSky(p);
             clearSoldiers(p);
             Powers.setFruit(p, Fruit.YUKI);
-            Skills.unlockAll(p);
+            net.lecailloue.onepiece.Skills.unlockAll(p);
             java.util.Arrays.fill(Powers.session(p).readyAt, 0);
             for (BlockPos pos : BlockPos.betweenClosed(-7, 199, -7, 7, 199, length)) p.serverLevel().setBlockAndUpdate(pos, Blocks.SNOW_BLOCK.defaultBlockState());
             p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 8);
