@@ -49,6 +49,24 @@
         "weight": 3,
         "minCount": 1,
         "maxCount": 1
+      },
+      {
+        "type": "onepiecemod:fish_jelly_bell",
+        "weight": 10,
+        "minCount": 2,
+        "maxCount": 4
+      },
+      {
+        "type": "onepiecemod:fish_jelly_lantern",
+        "weight": 8,
+        "minCount": 2,
+        "maxCount": 4
+      },
+      {
+        "type": "onepiecemod:fish_angler",
+        "weight": 5,
+        "minCount": 1,
+        "maxCount": 1
       }
     ],
     "water_ambient": [

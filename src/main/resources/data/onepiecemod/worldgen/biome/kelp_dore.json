@@ -49,6 +49,18 @@
         "weight": 4,
         "minCount": 1,
         "maxCount": 1
+      },
+      {
+        "type": "onepiecemod:fish_arapaima",
+        "weight": 6,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "onepiecemod:fish_jelly_moon",
+        "weight": 4,
+        "minCount": 2,
+        "maxCount": 3
       }
     ],
     "water_ambient": [
@@ -57,6 +69,12 @@
         "weight": 14,
         "minCount": 2,
         "maxCount": 6
+      },
+      {
+        "type": "onepiecemod:fish_seahorse",
+        "weight": 8,
+        "minCount": 2,
+        "maxCount": 3
       }
     ],
     "underground_water_creature": [],

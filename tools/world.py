@@ -721,6 +721,26 @@ SEAS = [
 SEA_STRUCTURES = [f"{NS}:epaves", f"{NS}:tonneaux", f"{NS}:squelettes_mer"]
 
 
+EXTRA_WATER = {
+    "ocean": [("manta", 6, 1), ("sunfish", 4, 1), ("angler", 3, 1), ("jelly_moon", 8, 4), ("jelly_lantern", 6, 3)],
+    "kelp_dore": [("arapaima", 6, 1), ("jelly_moon", 4, 3)],
+    "kelp_sombre": [("jelly_bell", 10, 4), ("jelly_lantern", 8, 4), ("angler", 5, 1)],
+    "recif": [("crab_red", 10, 3), ("crab_spider", 5, 2), ("jelly_moon", 4, 3)],
+    "haut_fond": [("crab_red", 10, 3), ("crab_spider", 6, 2)],
+    "herbiers": [("manta", 5, 1), ("arapaima", 5, 1)],
+    "sable": [("crab_red", 8, 3), ("crab_spider", 6, 2)],
+    "ilot": [("crab_red", 8, 3), ("jelly_moon", 4, 3)],
+}
+EXTRA_FISH = {
+    "ocean": [],
+    "kelp_dore": [("seahorse", 8, 3)],
+    "kelp_sombre": [],
+    "recif": [("puffer", 12, 3), ("angel", 14, 4), ("tang", 16, 5), ("starfish", 10, 2)],
+    "haut_fond": [("puffer", 8, 2), ("tang", 10, 4), ("starfish", 8, 2), ("seahorse", 6, 2)],
+    "herbiers": [("seahorse", 12, 4)],
+    "sable": [("starfish", 10, 2)],
+    "ilot": [("puffer", 8, 2), ("angel", 8, 3), ("starfish", 6, 2)],
+}
 ZONE_WATER = {
     "ocean": [("onepiecemod:fish_shark", 5, 2), ("onepiecemod:fish_dolphin", 10, 4), ("onepiecemod:fish_tuna", 14, 5), ("onepiecemod:fish_ray", 6, 2),
               ("onepiecemod:fish_pelican", 6, 1), ("onepiecemod:fish_octopus", 3, 1)],
@@ -749,7 +769,8 @@ def sea_biomes():
         effects = {"sky_color": 0x78A7FF, "fog_color": 0xC0D8FF, "water_color": water, "water_fog_color": fog,
                    "mood_sound": {"sound": "minecraft:ambient.cave", "tick_delay": 6000, "block_search_extent": 8, "offset": 2.0}}
         biome(key, effects, 0.8, 0.5, spawners(
-            water=ZONE_WATER.get(key, []), fish=ZONE_FISH.get(key, [("onepiecemod:fish_common", 14, 6)]), bare=True), steps, 0.0)
+            water=ZONE_WATER.get(key, []) + [(f"onepiecemod:fish_{n}", w, g) for n, w, g in EXTRA_WATER.get(key, [])],
+            fish=ZONE_FISH.get(key, [("onepiecemod:fish_common", 14, 6)]) + [(f"onepiecemod:fish_{n}", w, g) for n, w, g in EXTRA_FISH.get(key, [])], bare=True), steps, 0.0)
 
 
 def surface_rule():
@@ -946,7 +967,11 @@ def loot_tables():
 
     drops = {"tuna": ("cod", 1, 3), "dolphin": ("cod", 1, 2), "eel": ("salmon", 1, 2), "ray": ("cod", 1, 3), "common": ("cod", 1, 1),
              "lobster": ("cod", 1, 2), "clown": ("tropical_fish", 1, 1), "shark": ("cod", 2, 4), "moray": ("salmon", 1, 2),
-             "pelican": ("ink_sac", 1, 2), "octopus": ("ink_sac", 1, 3)}
+             "pelican": ("ink_sac", 1, 2), "octopus": ("ink_sac", 1, 3),
+             "jelly_moon": ("glow_ink_sac", 1, 1), "jelly_bell": ("slime_ball", 1, 2), "jelly_lantern": ("glow_ink_sac", 1, 2),
+             "crab_red": ("prismarine_shard", 1, 2), "crab_spider": ("prismarine_shard", 1, 3), "puffer": ("pufferfish", 1, 1),
+             "manta": ("cod", 3, 6), "arapaima": ("salmon", 2, 4), "seahorse": ("prismarine_crystals", 1, 1), "starfish": ("prismarine_shard", 1, 1),
+             "sunfish": ("cod", 3, 5), "angler": ("glowstone_dust", 1, 3), "angel": ("tropical_fish", 1, 1), "tang": ("tropical_fish", 1, 1)}
     for name, (item, low, high) in drops.items():
         pools = [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"minecraft:{item}", "functions": [
             {"function": "minecraft:set_count", "count": {"min": low, "max": high}}]}]}]
@@ -957,6 +982,11 @@ def loot_tables():
             pools.append({"rolls": 1, "conditions": [{"condition": "minecraft:random_chance", "chance": 0.15}],
                           "entries": [{"type": "minecraft:item", "name": "minecraft:gold_nugget"}]})
         write(DATA / NS / f"loot_table/entities/fish_{name}.json", {"type": "minecraft:entity", "pools": pools})
+    write(DATA / NS / "loot_table/entities/sea_kraken.json", {"type": "minecraft:entity", "pools": [
+        {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:ink_sac", "functions": [
+            {"function": "minecraft:set_count", "count": {"min": 8, "max": 16}}]}]},
+        {"rolls": 1, "conditions": [{"condition": "minecraft:random_chance", "chance": 0.3}],
+         "entries": [{"type": "minecraft:item", "name": "minecraft:heart_of_the_sea"}]}]})
     for name, (low, high, entries) in tables.items():
         write(DATA / NS / f"loot_table/chests/{name}.json", {"type": "minecraft:chest", "pools": [
             {"rolls": {"min": low, "max": high}, "entries": entries}]})

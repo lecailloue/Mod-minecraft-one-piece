@@ -49,6 +49,24 @@
         "weight": 10,
         "minCount": 1,
         "maxCount": 2
+      },
+      {
+        "type": "onepiecemod:fish_crab_red",
+        "weight": 10,
+        "minCount": 2,
+        "maxCount": 3
+      },
+      {
+        "type": "onepiecemod:fish_crab_spider",
+        "weight": 5,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "onepiecemod:fish_jelly_moon",
+        "weight": 4,
+        "minCount": 2,
+        "maxCount": 3
       }
     ],
     "water_ambient": [
@@ -63,6 +81,30 @@
         "weight": 12,
         "minCount": 2,
         "maxCount": 6
+      },
+      {
+        "type": "onepiecemod:fish_puffer",
+        "weight": 12,
+        "minCount": 2,
+        "maxCount": 3
+      },
+      {
+        "type": "onepiecemod:fish_angel",
+        "weight": 14,
+        "minCount": 2,
+        "maxCount": 4
+      },
+      {
+        "type": "onepiecemod:fish_tang",
+        "weight": 16,
+        "minCount": 2,
+        "maxCount": 5
+      },
+      {
+        "type": "onepiecemod:fish_starfish",
+        "weight": 10,
+        "minCount": 1,
+        "maxCount": 2
       }
     ],
     "underground_water_creature": [],

@@ -552,6 +552,36 @@ LANG = {
     "item.onepiecemod.fish_shark_spawn_egg": ("Œuf : requin", "Shark Spawn Egg"),
     "entity.onepiecemod.fish_moray": ("Murène", "Moray Eel"),
     "item.onepiecemod.fish_moray_spawn_egg": ("Œuf : murène", "Moray Eel Spawn Egg"),
+    "entity.onepiecemod.fish_jelly_moon": ("Méduse lune", "Moon Jellyfish"),
+    "item.onepiecemod.fish_jelly_moon_spawn_egg": ("Œuf : méduse lune", "Moon Jellyfish Spawn Egg"),
+    "entity.onepiecemod.fish_jelly_bell": ("Méduse à cloche verte", "Green Bell Jellyfish"),
+    "item.onepiecemod.fish_jelly_bell_spawn_egg": ("Œuf : méduse à cloche verte", "Green Bell Jellyfish Spawn Egg"),
+    "entity.onepiecemod.fish_jelly_lantern": ("Méduse lanterne", "Lantern Jellyfish"),
+    "item.onepiecemod.fish_jelly_lantern_spawn_egg": ("Œuf : méduse lanterne", "Lantern Jellyfish Spawn Egg"),
+    "entity.onepiecemod.fish_crab_red": ("Crabe rouge", "Red Crab"),
+    "item.onepiecemod.fish_crab_red_spawn_egg": ("Œuf : crabe rouge", "Red Crab Spawn Egg"),
+    "entity.onepiecemod.fish_crab_spider": ("Crabe araignée", "Spider Crab"),
+    "item.onepiecemod.fish_crab_spider_spawn_egg": ("Œuf : crabe araignée", "Spider Crab Spawn Egg"),
+    "entity.onepiecemod.fish_puffer": ("Poisson-globe", "Pufferfish"),
+    "item.onepiecemod.fish_puffer_spawn_egg": ("Œuf : poisson-globe", "Pufferfish Spawn Egg"),
+    "entity.onepiecemod.fish_manta": ("Raie manta", "Manta Ray"),
+    "item.onepiecemod.fish_manta_spawn_egg": ("Œuf : raie manta", "Manta Ray Spawn Egg"),
+    "entity.onepiecemod.fish_arapaima": ("Arapaïma", "Arapaima"),
+    "item.onepiecemod.fish_arapaima_spawn_egg": ("Œuf : arapaïma", "Arapaima Spawn Egg"),
+    "entity.onepiecemod.fish_seahorse": ("Hippocampe", "Seahorse"),
+    "item.onepiecemod.fish_seahorse_spawn_egg": ("Œuf : hippocampe", "Seahorse Spawn Egg"),
+    "entity.onepiecemod.fish_starfish": ("Étoile de mer", "Starfish"),
+    "item.onepiecemod.fish_starfish_spawn_egg": ("Œuf : étoile de mer", "Starfish Spawn Egg"),
+    "entity.onepiecemod.fish_sunfish": ("Poisson-lune", "Sunfish"),
+    "item.onepiecemod.fish_sunfish_spawn_egg": ("Œuf : poisson-lune", "Sunfish Spawn Egg"),
+    "entity.onepiecemod.fish_angler": ("Baudroie abyssale", "Anglerfish"),
+    "item.onepiecemod.fish_angler_spawn_egg": ("Œuf : baudroie abyssale", "Anglerfish Spawn Egg"),
+    "entity.onepiecemod.fish_angel": ("Poisson-ange", "Angelfish"),
+    "item.onepiecemod.fish_angel_spawn_egg": ("Œuf : poisson-ange", "Angelfish Spawn Egg"),
+    "entity.onepiecemod.fish_tang": ("Poisson-chirurgien bleu", "Blue Tang"),
+    "item.onepiecemod.fish_tang_spawn_egg": ("Œuf : poisson-chirurgien bleu", "Blue Tang Spawn Egg"),
+    "entity.onepiecemod.sea_kraken": ("Kraken géant", "Giant Kraken"),
+    "item.onepiecemod.sea_kraken_spawn_egg": ("Œuf : kraken géant", "Giant Kraken Spawn Egg"),
     "entity.onepiecemod.fish_pelican": ("Poisson pélican", "Pelican Eel"),
     "item.onepiecemod.fish_pelican_spawn_egg": ("Œuf : poisson pélican", "Pelican Eel Spawn Egg"),
     "item.onepiecemod.sea_bone_eel_spawn_egg": ("Œuf : anguille squelette des abysses", "Abyssal Bone Eel Spawn Egg"),
@@ -914,9 +944,9 @@ def main():
     for block in ("mochi_block", "mochi_haki_block"):
         write(ASSETS / f"models/block/{block}.json", {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/{block}"}})
         write(ASSETS / f"blockstates/{block}.json", {"variants": {"": {"model": f"{NS}:block/{block}"}}})
-    for fish in ['tuna', 'octopus', 'dolphin', 'eel', 'ray', 'common', 'lobster', 'clown', 'shark', 'moray', 'pelican']:
+    for fish in ["jelly_moon","jelly_bell","jelly_lantern","crab_red","crab_spider","puffer","manta","arapaima","seahorse","starfish","sunfish","angler","angel","tang", 'tuna', 'octopus', 'dolphin', 'eel', 'ray', 'common', 'lobster', 'clown', 'shark', 'moray', 'pelican']:
         write(ASSETS / f"models/item/fish_{fish}_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})
-    for monster in ("bone_eel", "swordfish", "ribbonfish", "cloud_dragon", "moray", "hammer_shark", "ice_serpent"):
+    for monster in ("bone_eel", "swordfish", "ribbonfish", "cloud_dragon", "moray", "hammer_shark", "ice_serpent", "kraken"):
         write(ASSETS / f"models/item/sea_{monster}_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})
     write(DATA / NS / "recipe/mochi_mochi_fruit.json", {
         "type": "minecraft:crafting_shaped",

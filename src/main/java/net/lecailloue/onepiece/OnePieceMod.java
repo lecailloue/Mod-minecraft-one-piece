@@ -172,7 +172,8 @@ public class OnePieceMod {
     public static final java.util.Map<SeaFish.Kind, DeferredHolder<EntityType<?>, EntityType<SeaFish>>> FISH = new java.util.EnumMap<>(SeaFish.Kind.class);
     public static final java.util.Map<SeaFish.Kind, DeferredItem<Item>> FISH_EGGS = new java.util.EnumMap<>(SeaFish.Kind.class);
     private static final int[][] FISH_COLOURS = {{0x20407A, 0xDDE4EA}, {0xCE5646, 0xF4B2A0}, {0x6C8CB0, 0xE4EAF0}, {0x42603A, 0xC4BC76}, {0x92744E, 0xEEE8DC},
-            {0x8CA070, 0xE2DCBA}, {0xAC3224, 0xE88E5A}, {0xF47016, 0xF6F6F0}, {0x606C78, 0xEEF0EE}, {0xB09240, 0x5C4A28}, {0x221C2E, 0xC45470}};
+            {0x8CA070, 0xE2DCBA}, {0xAC3224, 0xE88E5A}, {0xF47016, 0xF6F6F0}, {0x606C78, 0xEEF0EE}, {0xB09240, 0x5C4A28}, {0x221C2E, 0xC45470}, {0x9CFFB4, 0x3C9A66}, {0xB8FFC8, 0x4AC87A}, {0x70FFA0, 0x2A8A5A}, {0xC83C28, 0xF08C64}, {0xD27850, 0x8A4A2A}, {0xC8A860, 0x5A4A2A},
+            {0x1E2A44, 0xE8EEF4}, {0x607048, 0xD83C28}, {0xF0B428, 0x8A5A18}, {0xE8602A, 0xF0C090}, {0x8A96A2, 0xD8DEE4}, {0x3A2E2C, 0x8AFFF0}, {0xF0D232, 0x2846A0}, {0x1E5ADC, 0xF4DC28}};
 
     static {
         for (SeaFish.Kind kind : SeaFish.Kind.values()) {
@@ -183,7 +184,7 @@ public class OnePieceMod {
         }
     }
 
-    private static final int[][] EGG_COLOURS = {{0xE8E2CF, 0x2A2F3A}, {0x7FA6C8, 0xE0E8F0}, {0xD9B3C4, 0xB02A4A}, {0x88C6B8, 0xF1E6A8}, {0x5E7F3A, 0xD6B84A}, {0x5B6F8A, 0x2B3340}, {0xBFE6F5, 0x4A90C2}};
+    private static final int[][] EGG_COLOURS = {{0xE8E2CF, 0x2A2F3A}, {0x7FA6C8, 0xE0E8F0}, {0xD9B3C4, 0xB02A4A}, {0x88C6B8, 0xF1E6A8}, {0x5E7F3A, 0xD6B84A}, {0x5B6F8A, 0x2B3340}, {0xBFE6F5, 0x4A90C2}, {0x9A3A5A, 0xE8B8C0}};
     /** Un oeuf d'apparition par monstre marin. */
     public static final java.util.Map<SeaMonster.Kind, DeferredItem<Item>> SEA_EGGS = new java.util.EnumMap<>(SeaMonster.Kind.class);
 

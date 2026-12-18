@@ -319,8 +319,8 @@ public final class ClientTest {
     /** Pour l'instant on ne photographie que les monstres marins et les oceans profonds. */
     private static final boolean ONLY_SEA = false;
     private static final boolean ONLY_WRECKS = false;
-    private static final boolean ONLY_FISH = false;
-    private static final boolean ONLY_TSUNAMI = true;
+    private static final boolean ONLY_FISH = true;
+    private static final boolean ONLY_TSUNAMI = false;
     /** Pour l'instant on ne photographie qu'Ener : le reste n'a pas change. */
     private static final boolean ONLY_ENER = false;
     /** Pour l'instant on ne photographie que l'arbre de competences. */
@@ -687,9 +687,18 @@ public final class ClientTest {
         }
         if (ONLY_FISH) {
             var kinds = net.lecailloue.onepiece.SeaFish.Kind.values();
-            fishView("V_poissons_1", java.util.Arrays.copyOfRange(kinds, 0, 4));
-            fishView("V_poissons_2", java.util.Arrays.copyOfRange(kinds, 4, 8));
-            fishView("V_poissons_3", java.util.Arrays.copyOfRange(kinds, 8, 11));
+            fishView("V_poissons_4", java.util.Arrays.copyOfRange(kinds, 11, 16));
+            fishView("V_poissons_5", java.util.Arrays.copyOfRange(kinds, 16, 21));
+            fishView("V_poissons_6", java.util.Arrays.copyOfRange(kinds, 21, kinds.length));
+            SCENES.add(new Scene("V_kraken", 220, CameraType.FIRST_PERSON, 0, p -> {
+                var level = p.server.getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
+                int[] spot = net.lecailloue.onepiece.world.Terrain.findZone(net.lecailloue.onepiece.world.Terrain.Sea.DEEP, 0, -3250);
+                double floor = net.lecailloue.onepiece.world.Terrain.height(spot[0], spot[1]);
+                double y = floor + (net.lecailloue.onepiece.world.Terrain.SEA - floor) * 0.5;
+                p.setGameMode(GameType.SPECTATOR);
+                p.teleportTo(level, spot[0] + 0.5, y, spot[1] + 0.5, 0, 0);
+                seaMonster(p, net.lecailloue.onepiece.SeaMonster.Kind.KRAKEN, level, spot[0] + 15.5, y, spot[1] + 75.5);
+            }));
             return;
         }
         if (ONLY_WRECKS) {

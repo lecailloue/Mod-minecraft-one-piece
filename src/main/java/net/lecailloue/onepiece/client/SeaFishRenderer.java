@@ -26,14 +26,19 @@ public class SeaFishRenderer extends EntityRenderer<SeaFish> {
 
     @Override
     public void render(SeaFish fish, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
-        FishModel model = FishModel.of(fish.kind());
-        float age = fish.tickCount + partialTick;
         float yRot = Mth.rotLerp(partialTick, fish.yRotO, fish.getYRot()), xRot = Mth.lerp(partialTick, fish.xRotO, fish.getXRot());
         float dying = fish.deathTime > 0 ? Math.min(fish.deathTime + partialTick, 20) / 20F : 0;
-        boolean wet = fish.isInWater();
+        draw(FishModel.of(fish.kind()), fish.tickCount + partialTick, yRot, xRot, dying, fish.isInWater(), LivingEntityRenderer.getOverlayCoords(fish, 0),
+                pose, buffers, light, fish.getBbHeight() / 2, fish.getId());
+        super.render(fish, yaw, partialTick, pose, buffers, light);
+    }
+
+    /** Dessine un modele de cubes ; centerY : hauteur du centre du corps au-dessus des pieds. */
+    static void draw(FishModel model, float age, float yRot, float xRot, float dying, boolean wet, int overlay,
+                     PoseStack pose, MultiBufferSource buffers, int light, float centerY, int seed) {
         int lit = LightTexture.pack(Math.max(LightTexture.block(light), 6), Math.max(LightTexture.sky(light), 9));
         pose.pushPose();
-        pose.translate(0, fish.getBbHeight() / 2, 0);
+        pose.translate(0, centerY, 0);
         pose.mulPose(Axis.YP.rotationDegrees(-yRot));
         pose.mulPose(Axis.XP.rotationDegrees(xRot));
         if (dying > 0 || !wet) pose.mulPose(Axis.ZP.rotationDegrees(Math.max(dying, wet ? 0 : 1) * 85));
@@ -45,15 +50,24 @@ public class SeaFishRenderer extends EntityRenderer<SeaFish> {
         Matrix4f matrix = last.pose();
         new Matrix4f(matrix).invert().transformPosition(camera.set(0, 0, 0));
         VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(Shapes.PLAIN));
-        int overlay = LivingEntityRenderer.getOverlayCoords(fish, 0);
         float[] c = model.corners;
+        float pulse = 1 + model.amp * Mth.sin(phase);
         for (int f = 0; f < model.faces; f++) {
             int s = model.side[f], b = f * 12;
             int[] n = FishModel.NORMAL[s];
             float dot = n[0] * (camera.x - c[b]) + n[1] * (camera.y - c[b + 1]) + n[2] * (camera.z - c[b + 2]);
             if (dot <= 0) continue;
             int argb = model.argb[f];
-            int l = model.glow[f] ? LightTexture.FULL_BRIGHT : lit;
+            int red = (argb >> 16) & 255, green = (argb >> 8) & 255, blue = argb & 255;
+            int l = lit;
+            if (model.glow[f]) {
+                // les parties lumineuses scintillent chacune a son rythme
+                float twinkle = 0.62F + 0.38F * Mth.sin(age * 0.23F + (f * 37 + seed * 11) % 100 * 0.37F);
+                red = (int) (red * twinkle);
+                green = (int) (green * twinkle);
+                blue = (int) (blue * twinkle);
+                l = LightTexture.FULL_BRIGHT;
+            }
             for (int k = 0; k < 4; k++) {
                 float x = c[b + k * 3], y = c[b + k * 3 + 1], z = c[b + k * 3 + 2];
                 float tail = Mth.clamp((model.zMax - z) / length, 0, 1);
@@ -61,16 +75,21 @@ public class SeaFishRenderer extends EntityRenderer<SeaFish> {
                     case LATERAL -> x += model.amp * length * (float) Math.pow(tail, 1.4) * Mth.sin(phase - tail * 5.5F);
                     case VERTICAL -> y += model.amp * length * (float) Math.pow(tail, 1.4) * Mth.sin(phase - tail * 5.5F);
                     case FLAP -> y += model.amp * model.xMax * (float) Math.pow(Math.abs(x) / model.xMax, 1.6) * Mth.sin(phase * 1.2F);
+                    case PULSE -> {
+                        // la cloche se contracte et se detend, les tentacules suivent avec retard
+                        float k2 = y > 0 ? pulse : 1 + (pulse - 1) * 0.35F;
+                        x *= k2;
+                        z = middle + (z - middle) * k2;
+                        if (y < 0) y += 0.8F * Mth.sin(phase - 1F) * (-y / 14F);
+                    }
                     default -> { }
                 }
-                // le centre du corps est au centre de la boite
                 consumer.addVertex(last, x, y, z - middle)
-                        .setColor((argb >> 16) & 255, (argb >> 8) & 255, argb & 255, 255)
+                        .setColor(red, green, blue, 255)
                         .setUv(0.5F, 0.5F).setOverlay(overlay).setLight(l).setNormal(last, n[0], n[1], n[2]);
             }
         }
         pose.popPose();
-        super.render(fish, yaw, partialTick, pose, buffers, light);
     }
 
     @Override

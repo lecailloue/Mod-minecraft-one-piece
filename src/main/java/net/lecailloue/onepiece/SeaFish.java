@@ -38,7 +38,21 @@ public class SeaFish extends AbstractFish {
         CLOWN("fish_clown", 3, 0, 0.7, 0.35F, 0.3F, true),
         SHARK("fish_shark", 36, 6, 1.1, 2.0F, 1.0F, false),
         MORAY("fish_moray", 16, 4, 0.7, 1.0F, 0.5F, false),
-        PELICAN("fish_pelican", 12, 0, 0.45, 0.9F, 0.7F, false);
+        PELICAN("fish_pelican", 12, 0, 0.45, 0.9F, 0.7F, false),
+        JELLY_MOON("fish_jelly_moon", 6, 0, 0.25, 0.9F, 0.6F, false),
+        JELLY_BELL("fish_jelly_bell", 8, 0, 0.25, 0.8F, 1.4F, false),
+        JELLY_LANTERN("fish_jelly_lantern", 8, 0, 0.25, 0.7F, 1.0F, false),
+        CRAB_RED("fish_crab_red", 10, 0, 0.35, 0.8F, 0.4F, false),
+        CRAB_SPIDER("fish_crab_spider", 14, 0, 0.35, 1.3F, 0.6F, false),
+        PUFFER("fish_puffer", 8, 0, 0.5, 0.6F, 0.6F, true),
+        MANTA("fish_manta", 32, 0, 0.6, 3.0F, 0.7F, false),
+        ARAPAIMA("fish_arapaima", 24, 0, 0.8, 2.0F, 0.6F, false),
+        SEAHORSE("fish_seahorse", 4, 0, 0.4, 0.35F, 0.8F, true),
+        STARFISH("fish_starfish", 6, 0, 0.3, 0.6F, 0.2F, true),
+        SUNFISH("fish_sunfish", 30, 0, 0.5, 1.6F, 1.6F, false),
+        ANGLER("fish_angler", 18, 5, 0.6, 1.0F, 0.9F, false),
+        ANGEL("fish_angel", 4, 0, 0.7, 0.5F, 0.6F, true),
+        TANG("fish_tang", 4, 0, 0.7, 0.5F, 0.5F, true);
 
         public final String id;
         public final int health, bite;
@@ -87,11 +101,25 @@ public class SeaFish extends AbstractFish {
                     target -> target.isInWaterOrBubble() && !target.isSpectator() && !((Player) target).isCreative()));
         } else {
             goalSelector.addGoal(0, new PanicGoal(this, 1.4));
-            if (kind.small || kind == Kind.OCTOPUS || kind == Kind.LOBSTER) {
+            if (kind.small && kind != Kind.PUFFER && kind != Kind.STARFISH || kind == Kind.OCTOPUS || kind == Kind.LOBSTER
+                    || kind == Kind.CRAB_RED || kind == Kind.CRAB_SPIDER) {
                 goalSelector.addGoal(2, new AvoidEntityGoal<>(this, Player.class, 6, 1.3, 1.5, EntitySelector.NO_SPECTATORS::test));
             }
         }
         goalSelector.addGoal(4, new RandomSwimmingGoal(this, 1.0, 10));
+    }
+
+    /** La meduse a cloche pique ceux qui la touchent. */
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (kind == Kind.JELLY_BELL && !level().isClientSide && isAlive() && tickCount % 20 == 0) {
+            for (Player player : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(0.4))) {
+                if (player.isSpectator() || player.isCreative()) continue;
+                player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, 80));
+                player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 60));
+            }
+        }
     }
 
     /** Le modele est plus grand que la boite : on le garde affiche un peu plus longtemps. */

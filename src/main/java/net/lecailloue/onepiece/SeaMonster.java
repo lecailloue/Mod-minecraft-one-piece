@@ -32,7 +32,8 @@ public class SeaMonster extends Mob {
         CLOUD_DRAGON("sea_cloud_dragon", 200, 0, 0.30),
         MORAY("sea_moray", 140, 10, 0.34),
         HAMMER_SHARK("sea_hammer_shark", 150, 11, 0.38),
-        ICE_SERPENT("sea_ice_serpent", 130, 8, 0.28);
+        ICE_SERPENT("sea_ice_serpent", 130, 8, 0.28),
+        KRAKEN("sea_kraken", 320, 16, 0.22);
 
         public final String id;
         public final int health, bite;
@@ -113,7 +114,7 @@ public class SeaMonster extends Mob {
 
     /** Le bout du museau, a l'avant du corps. */
     public Vec3 head() {
-        return position().add(look(1).scale(kind == Kind.HAMMER_SHARK ? 41 : 38)).add(0, 2, 0);
+        return position().add(look(1).scale(kind == Kind.KRAKEN ? 14 : kind == Kind.HAMMER_SHARK ? 41 : 38)).add(0, 2, 0);
     }
 
     private Vec3 look(float scale) {

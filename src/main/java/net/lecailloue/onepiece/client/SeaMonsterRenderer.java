@@ -46,6 +46,10 @@ public class SeaMonsterRenderer extends EntityRenderer<SeaMonster> {
     /** Dessine le monstre dans le repere de l'entite (pieds au centre, avant vers +Z). */
     static void draw(SeaMonster.Kind kind, float age, float yRot, float xRot, float dying, int overlay,
                      PoseStack pose, MultiBufferSource buffers, int light) {
+        if (kind == SeaMonster.Kind.KRAKEN) {
+            SeaFishRenderer.draw(FishModel.kraken(), age, yRot, xRot, dying, true, overlay, pose, buffers, light, SeaMonster.HEIGHT / 2, 0);
+            return;
+        }
         SeaModel model = SeaModel.of(kind);
         // le fond de l'eau est sombre : on garde un minimum de lumiere pour que l'on voie la bete
         int lit = LightTexture.pack(Math.max(LightTexture.block(light), 9), Math.max(LightTexture.sky(light), 11));
