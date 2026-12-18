@@ -13,6 +13,11 @@ public final class ClientState {
     /** Techniques debloquees par fruit (dans l'ordre des fruits). */
     public static final int[] SKILLS = new int[Fruit.values().length];
 
+    /** Niveaux d'amelioration : force puis recharge de chaque technique. */
+    public static final int[] UPGRADES = new int[Move.values().length * 2];
+
+    public static int upgrade(Move move, int kind) { return UPGRADES[move.ordinal() * 2 + kind]; }
+
     static { java.util.Arrays.fill(SKILLS, 1); }
 
     /** Le joueur local peut-il lancer cette technique ? */
@@ -46,6 +51,7 @@ public final class ClientState {
         SPLITS.clear();
         java.util.Arrays.fill(COOLDOWNS, 0);
         java.util.Arrays.fill(SKILLS, 1);
+        java.util.Arrays.fill(UPGRADES, 0);
     }
 
     private ClientState() {}

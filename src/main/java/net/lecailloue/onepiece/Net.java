@@ -39,6 +39,22 @@ public final class Net {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Client vers serveur : ameliorer une technique (kind 0 = force, 1 = recharge). */
+    public record Upgrade(int move, int kind) implements CustomPacketPayload {
+        public static final Type<Upgrade> TYPE = new Type<>(OnePieceMod.id("upgrade"));
+        public static final StreamCodec<ByteBuf, Upgrade> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Upgrade::move, ByteBufCodecs.VAR_INT, Upgrade::kind, Upgrade::new);
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Serveur vers client : les niveaux d'amelioration de toutes les techniques. */
+    public record UpgradeSync(java.util.List<Integer> levels) implements CustomPacketPayload {
+        public static final Type<UpgradeSync> TYPE = new Type<>(OnePieceMod.id("upgrades"));
+        public static final StreamCodec<ByteBuf, UpgradeSync> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), UpgradeSync::levels, UpgradeSync::new);
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Client vers serveur : debloquer la technique suivante de l'arbre de competences. */
     public record Unlock() implements CustomPacketPayload {
         public static final Type<Unlock> TYPE = new Type<>(OnePieceMod.id("unlock"));
@@ -72,6 +88,16 @@ public final class Net {
         }));
         registrar.playToServer(Unlock.TYPE, Unlock.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer player) Skills.unlockNext(player);
+        }));
+        registrar.playToServer(Upgrade.TYPE, Upgrade.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
+            Move[] all = Move.values();
+            if (ctx.player() instanceof ServerPlayer player && payload.move() >= 0 && payload.move() < all.length
+                    && (payload.kind() == Skills.FORCE || payload.kind() == Skills.COOLDOWN)) {
+                Skills.upgrade(player, all[payload.move()], payload.kind());
+            }
+        }));
+        registrar.playToClient(UpgradeSync.TYPE, UpgradeSync.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
+            for (int i = 0; i < payload.levels().size() && i < ClientState.UPGRADES.length; i++) ClientState.UPGRADES[i] = payload.levels().get(i);
         }));
         registrar.playToClient(SkillSync.TYPE, SkillSync.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
             for (int i = 0; i < payload.counts().size() && i < ClientState.SKILLS.length; i++) ClientState.SKILLS[i] = payload.counts().get(i);

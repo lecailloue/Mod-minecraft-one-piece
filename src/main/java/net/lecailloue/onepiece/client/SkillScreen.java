@@ -1,12 +1,12 @@
 package net.lecailloue.onepiece.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.lecailloue.onepiece.ClientState;
 import net.lecailloue.onepiece.Fruit;
 import net.lecailloue.onepiece.Move;
 import net.lecailloue.onepiece.Net;
 import net.lecailloue.onepiece.OnePieceMod;
 import net.lecailloue.onepiece.Skills;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.language.I18n;
@@ -22,27 +22,34 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * L'arbre de competences du fruit, sur une carte au tresor : un chemin de techniques de la plus faible a la plus
- * forte. On clique une technique pour la lire a droite, et le bouton debloque la suivante contre des niveaux.
+ * L'arbre de competences du fruit, sur une carte au tresor : le fruit en bas, ses techniques en eventail au milieu
+ * (de la plus faible a la plus forte) et, au-dessus de chacune, deux branches de 5 niveaux : recharge plus rapide a
+ * gauche, plus de degats a droite. On clique un element pour le lire en bas, et le bouton le debloque ou l'ameliore.
  * Le fond est dessine par tools/skillgui.py : les positions ci-dessous doivent rester les memes.
  */
 public class SkillScreen extends Screen {
     private static final ResourceLocation BG = OnePieceMod.id("textures/gui/skills.png");
     private static final int W = 400, H = 226;
     private static final int TAB_X = 8, TAB_Y = 44, TAB_W = 70, TAB_H = 20, TAB_STEP = 24;
-    private static final int[] COL = {121, 179, 237}, ROW = {70, 118, 166};
-    private static final int NODE = 26;
-    private static final int PANEL_CX = 336;
-    private static final int[] BUTTON = {288, 190, 96, 16};
-
+    private static final int NODE = 24, NODE_Y = 134, PIP = 7;
+    private static final int FRUIT_X = 238, FRUIT_TOP = 166;
+    private static final int[] BUTTON = {276, 186, 106, 16};
+    private static final int COOL = 0xFF3CB4F0, FORCE = 0xFFF0643C;
     private static final Map<String, Boolean> ICONS = new HashMap<>();
 
     private int tab = 1;
-    private int selected = -1, lastHave = -1;
+    private int selIndex = -1, selKind = 0, lastHave = -1;
     private float scale = 1;
     private int left, top;
 
     public SkillScreen() { super(Component.translatable("onepiecemod.skills.title")); }
+
+    /** Pour les captures : ouvre l'arbre avec un element deja choisi. */
+    public SkillScreen(int index, int kind) {
+        this();
+        selIndex = index;
+        selKind = kind;
+    }
 
     private Fruit fruit() { return MoveScreen.current(); }
 
@@ -50,19 +57,33 @@ public class SkillScreen extends Screen {
 
     private int levels() { return minecraft == null || minecraft.player == null ? 0 : minecraft.player.experienceLevel; }
 
-    private static int nodeX(int i) {
-        int row = i / 3, in = i % 3;
-        return COL[row % 2 == 0 ? in : 2 - in];
-    }
-
-    private static int nodeY(int i) { return ROW[Math.min(2, i / 3)]; }
-
     private int have(Fruit fruit, int size) { return Math.min(size, ClientState.SKILLS[fruit.ordinal()]); }
 
     /** Ecran vers fond : un point de la souris vu depuis le dessin de 400 x 226. */
     private double ux(double mouse) { return (mouse - left) / scale; }
 
     private double uy(double mouse) { return (mouse - top) / scale; }
+
+    // ---- la disposition
+
+    private static float spacing(int count) { return Math.min(44f, 284f / count); }
+
+    private static float nodeX(int i, int count) { return FRUIT_X + (i - (count - 1) / 2f) * spacing(count); }
+
+    /** Le centre du palier l (1 a 5) de la branche : recharge a gauche (kind 1), force a droite (kind 0). */
+    private static float[] pip(int i, int count, int kind, int l) {
+        float k = Math.min(3.6f, (spacing(count) - 12f) / 10f);
+        float dx = k * l * (kind == Skills.COOLDOWN ? -1 : 1);
+        return new float[]{nodeX(i, count) + dx, NODE_Y - NODE / 2f - 9 - 9 * l};
+    }
+
+    private static void line(GuiGraphics g, float x0, float y0, float x1, float y1, int color, int thick) {
+        int steps = Math.max(1, (int) Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)));
+        for (int s = 0; s <= steps; s++) {
+            int x = Math.round(x0 + (x1 - x0) * s / steps), y = Math.round(y0 + (y1 - y0) * s / steps);
+            g.fill(x - thick / 2, y - thick / 2, x - thick / 2 + thick, y - thick / 2 + thick, color);
+        }
+    }
 
     /** Du texte centre, reduit s'il ne tient pas dans la largeur donnee. */
     private void text(GuiGraphics g, String text, int cx, int y, int color, int max, float size, boolean shadow) {
@@ -74,7 +95,20 @@ public class SkillScreen extends Screen {
         g.pose().popPose();
     }
 
-    /** L'icone de la technique, si on en a dessine une. */
+    /** Du texte aligne a gauche, en petits caracteres, a la ligne dans la largeur donnee. Rend la ligne suivante. */
+    private int paragraph(GuiGraphics g, String text, int x, int y, int width, int color, float size, int maxLines) {
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(size, size, 1f);
+        int line = 0;
+        for (FormattedCharSequence part : font.split(Component.literal(text), Math.round(width / size))) {
+            if (line >= maxLines) break;
+            g.drawString(font, part, 0, line++ * 9, color, false);
+        }
+        g.pose().popPose();
+        return y + Math.round(line * 9 * size);
+    }
+
     private ResourceLocation icon(Move move) {
         ResourceLocation id = OnePieceMod.id("textures/gui/skill/" + move.key + ".png");
         boolean there = ICONS.computeIfAbsent(move.key, k -> minecraft.getResourceManager().getResource(id).isPresent());
@@ -84,6 +118,8 @@ public class SkillScreen extends Screen {
     private static ItemStack fruitStack(Fruit fruit) {
         return new ItemStack(BuiltInRegistries.ITEM.get(OnePieceMod.id(fruit.key + "_" + fruit.key + "_fruit")));
     }
+
+    private static String pct(float value) { return String.valueOf(Math.round(value * 100)); }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
@@ -97,7 +133,10 @@ public class SkillScreen extends Screen {
         List<Move> moves = fruit == Fruit.NONE ? List.of() : Skills.order(fruit);
         int size = moves.size(), have = fruit == Fruit.NONE ? 0 : have(fruit, size);
         if (have != lastHave) {
-            if (selected < 0 || selected == lastHave || selected >= size) selected = Math.max(0, Math.min(have, size - 1));
+            if (selIndex < 0 || (selKind == 0 && selIndex == lastHave) || selIndex >= size) {
+                selIndex = Math.max(0, Math.min(have, size - 1));
+                selKind = 0;
+            }
             lastHave = have;
         }
         long time = minecraft.level == null ? 0 : minecraft.level.getGameTime();
@@ -131,123 +170,192 @@ public class SkillScreen extends Screen {
             Component message = Component.translatable(tab != 1 ? "onepiecemod.skills.soon" : "onepiecemod.skills.nofruit");
             int row = 0;
             for (FormattedCharSequence line : font.split(message, 150)) {
-                g.drawString(font, line, 179 - font.width(line) / 2, 100 + row++ * 10, 0xFF4A2E12, false);
+                g.drawString(font, line, 238 - font.width(line) / 2, 100 + row++ * 10, 0xFF4A2E12, false);
             }
             g.pose().popPose();
             return;
         }
 
-        // le chemin entre les techniques
-        for (int i = 0; i + 1 < size; i++) {
-            int ax = nodeX(i), ay = nodeY(i), bx = nodeX(i + 1), by = nodeY(i + 1);
-            int x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), y0 = Math.min(ay, by), y1 = Math.max(ay, by);
-            int gold = i + 1 < have ? 0xFFFFC832 : 0xFF8A6030;
-            g.fill(x0 - 2, y0 - 2, x1 + 2, y1 + 2, 0xFF3A200C);
-            if (ay == by) g.fill(x0, ay - 1, x1, ay + 1, gold);
-            else g.fill(ax - 1, y0, ax + 1, y1, gold);
-        }
+        selIndex = Math.max(0, Math.min(selIndex, size - 1));
 
-        // les techniques
+        // la legende des deux branches
+        g.fill(92, 46, 98, 52, COOL);
+        g.drawString(font, Component.translatable("onepiecemod.skills.up.cooldown"), 101, 45, 0xFF3C220C, false);
+        g.fill(92, 58, 98, 64, FORCE);
+        g.drawString(font, Component.translatable("onepiecemod.skills.up.force"), 101, 57, 0xFF3C220C, false);
+
+        // le tronc : du fruit vers chaque technique
         for (int i = 0; i < size; i++) {
-            int cx = nodeX(i), cy = nodeY(i), x = cx - NODE / 2, y = cy - NODE / 2;
+            boolean open = i < have;
+            line(g, FRUIT_X, FRUIT_TOP, nodeX(i, size), NODE_Y + NODE / 2f + 1, 0xFF3A200C, 4);
+            line(g, FRUIT_X, FRUIT_TOP, nodeX(i, size), NODE_Y + NODE / 2f + 1, open ? 0xFFFFC832 : 0xFF8A6030, 2);
+        }
+        // les branches
+        for (int i = 0; i < size; i++) {
+            boolean open = i < have;
+            for (int kind = 0; kind < 2; kind++) {
+                int lvl = open ? ClientState.upgrade(moves.get(i), kind) : 0;
+                int color = kind == Skills.COOLDOWN ? COOL : FORCE;
+                float px = nodeX(i, size), py = NODE_Y - NODE / 2f;
+                for (int l = 1; l <= Skills.MAX_UP; l++) {
+                    float[] p = pip(i, size, kind, l);
+                    line(g, px, py, p[0], p[1], 0xFF3A200C, 3);
+                    line(g, px, py, p[0], p[1], l <= lvl ? color : 0xFF8A6030, 1);
+                    px = p[0];
+                    py = p[1];
+                }
+            }
+        }
+        // les techniques et leurs paliers
+        for (int i = 0; i < size; i++) {
+            Move move = moves.get(i);
             boolean open = i < have, next = i == have;
+            float cx = nodeX(i, size);
+            int x = Math.round(cx) - NODE / 2, y = NODE_Y - NODE / 2;
             boolean over = mx >= x && mx < x + NODE && my >= y && my < y + NODE;
-            if (i == selected) g.renderOutline(x - 3, y - 3, NODE + 6, NODE + 6, 0xFFFFFFFF);
+            for (int kind = 0; kind < 2; kind++) {
+                int lvl = open ? ClientState.upgrade(move, kind) : 0;
+                int color = kind == Skills.COOLDOWN ? COOL : FORCE;
+                for (int l = 1; l <= Skills.MAX_UP; l++) {
+                    float[] p = pip(i, size, kind, l);
+                    int px = Math.round(p[0]) - PIP / 2, py = Math.round(p[1]) - PIP / 2;
+                    boolean chosen = selIndex == i && selKind == kind + 1;
+                    boolean nextPip = open && l == lvl + 1;
+                    int rim = l <= lvl ? 0xFF22120A : nextPip ? ((time / 8) % 2 == 0 ? 0xFFFFD54A : 0xFFE0A020) : 0xFF3A200C;
+                    g.fill(px - 1, py - 1, px + PIP + 1, py + PIP + 1, chosen ? 0xFFFFFFFF : rim);
+                    g.fill(px, py, px + PIP, py + PIP, !open ? 0xFF6E5A42 : l <= lvl ? color : nextPip ? 0xFFDDB878 : 0xFF7A6446);
+                    if (l <= lvl) g.fill(px + 1, py + 1, px + 3, py + 2, 0x90FFFFFF);
+                }
+            }
+            if (i == selIndex && selKind == 0) g.renderOutline(x - 3, y - 3, NODE + 6, NODE + 6, 0xFFFFFFFF);
             int rim = open ? 0xFF2F7A34 : next ? ((time / 8) % 2 == 0 ? 0xFFFFD54A : 0xFFE0A020) : 0xFF5A3C20;
             int fill = open ? 0xFF62AA52 : next ? 0xFFDDB878 : 0xFF8E7656;
             if (over) fill = open ? 0xFF74BE62 : next ? 0xFFF0CC8A : 0xFF9E8666;
             g.fill(x - 1, y - 1, x + NODE + 1, y + NODE + 1, 0xFF22120A);
             g.fill(x, y, x + NODE, y + NODE, rim);
             g.fill(x + 2, y + 2, x + NODE - 2, y + NODE - 2, fill);
-            g.fill(x + 2, y + 2, x + NODE - 2, y + 4, open ? 0x40FFFFFF : 0x30FFFFFF);
-            ResourceLocation icon = icon(moves.get(i));
+            ResourceLocation icon = icon(move);
             if (icon == null) {
-                text(g, String.valueOf(i + 1), cx, cy - 6, open ? 0xFFFFFFFF : next ? 0xFF4A2A08 : 0xFF3E2E1E, 20, 1.6f, open);
+                text(g, String.valueOf(i + 1), Math.round(cx), NODE_Y - 6, open ? 0xFFFFFFFF : next ? 0xFF4A2A08 : 0xFF3E2E1E, 18, 1.5f, open);
             } else {
                 if (!open && !next) RenderSystem.setShaderColor(0.42f, 0.42f, 0.42f, 1f);
-                g.blit(icon, cx - 10, cy - 10, 0f, 0f, 20, 20, 20, 20);
+                g.blit(icon, Math.round(cx) - 10, NODE_Y - 10, 0f, 0f, 20, 20, 20, 20);
                 RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
             }
             if (!open && !next) {
-                // le cadenas
-                g.fill(x + NODE - 10, y + NODE - 8, x + NODE - 3, y + NODE - 3, 0xFFC8B070);
-                g.fill(x + NODE - 9, y + NODE - 11, x + NODE - 8, y + NODE - 8, 0xFF2A1A0C);
+                g.fill(x + NODE - 9, y + NODE - 8, x + NODE - 3, y + NODE - 3, 0xFFC8B070);
+                g.fill(x + NODE - 8, y + NODE - 11, x + NODE - 7, y + NODE - 8, 0xFF2A1A0C);
                 g.fill(x + NODE - 5, y + NODE - 11, x + NODE - 4, y + NODE - 8, 0xFF2A1A0C);
-                g.fill(x + NODE - 9, y + NODE - 11, x + NODE - 4, y + NODE - 10, 0xFF2A1A0C);
+                g.fill(x + NODE - 8, y + NODE - 11, x + NODE - 4, y + NODE - 10, 0xFF2A1A0C);
             }
         }
 
-        // le panneau de droite : la technique choisie
-        selected = Math.max(0, Math.min(selected, size - 1));
-        Move move = moves.get(selected);
-        boolean isOpen = selected < have, isNext = selected == have;
-        String full = Component.translatable(move.translationKey()).getString();
-        int paren = full.indexOf('(');
-        String name = paren > 0 ? full.substring(0, paren).trim() : full;
-        String detail = paren > 0 && full.endsWith(")") ? full.substring(paren + 1, full.length() - 1) : "";
-        if (!detail.isEmpty()) detail = Character.toUpperCase(detail.charAt(0)) + detail.substring(1);
-        String descKey = move.translationKey() + ".desc";
-        if (I18n.exists(descKey)) detail = I18n.get(descKey);
-        text(g, name, PANEL_CX, 50, 0xFF3C220C, 94, 1f, false);
+        // le fruit, au pied de l'arbre
         g.pose().pushPose();
-        g.pose().translate(318, 70, 0);
+        g.pose().translate(FRUIT_X - 16, FRUIT_TOP + 2, 0);
         g.pose().scale(2f, 2f, 1f);
         g.renderItem(fruitStack(fruit), 0, 0);
         g.pose().popPose();
-        if (!isOpen) g.fill(318, 70, 350, 102, 0x70201408);
-        // la description, en petits caracteres pour qu'elle tienne dans le cadre
-        float small = 0.75f;
-        g.pose().pushPose();
-        g.pose().translate(PANEL_CX - 48, 108, 0);
-        g.pose().scale(small, small, 1f);
-        int line = 0;
-        if (!detail.isEmpty()) {
-            for (FormattedCharSequence part : font.split(Component.literal(detail), Math.round(96 / small))) {
-                if (line >= 5) break;
-                g.drawString(font, part, 0, line++ * 9, 0xFF3C220C, false);
-            }
-        }
-        g.drawString(font, Component.translatable("onepiecemod.skills.cooldown", (move.cooldown + 19) / 20), 0, Math.min(line, 5) * 9 + 2, 0xFF6A4A24, false);
-        g.pose().popPose();
-        text(g, Component.translatable("onepiecemod.skills.count", have, size).getString(), PANEL_CX, 158, 0xFF3C220C, 96, 1f, false);
-        int price = Skills.cost(selected);
-        boolean enough = free() || levels() >= price;
-        String status;
-        int statusColor;
-        if (isOpen) {
-            status = Component.translatable("onepiecemod.skills.button.done").getString();
-            statusColor = 0xFF2E7D32;
-        } else if (isNext) {
-            status = free() ? Component.translatable("onepiecemod.skills.price_free").getString()
-                    : Component.translatable("onepiecemod.skills.price", price).getString();
-            statusColor = enough ? 0xFF7A4A08 : 0xFFA02820;
-        } else {
-            status = Component.translatable("onepiecemod.skills.button.locked").getString();
-            statusColor = 0xFF5A4A3A;
-        }
-        text(g, status, PANEL_CX, 173, statusColor, 96, 1f, false);
 
-        // le bouton
-        boolean overButton = isNext && mx >= BUTTON[0] && mx < BUTTON[0] + BUTTON[2] && my >= BUTTON[1] && my < BUTTON[1] + BUTTON[3];
+        renderDetails(g, mx, my, moves, have);
+        g.pose().popPose();
+    }
+
+    /** Ce qu'on a choisi, en bas : sa description a gauche, son prix et le bouton a droite. */
+    private void renderDetails(GuiGraphics g, double mx, double my, List<Move> moves, int have) {
+        Move move = moves.get(selIndex);
+        boolean open = selIndex < have, next = selIndex == have;
+        String full = Component.translatable(move.translationKey()).getString();
+        int paren = full.indexOf('(');
+        String name = paren > 0 ? full.substring(0, paren).trim() : full;
+        int force = ClientState.upgrade(move, Skills.FORCE), cool = ClientState.upgrade(move, Skills.COOLDOWN);
+        String price = "", status = "";
+        int statusColor = 0xFF3C220C;
         String label;
         int back, ink;
-        if (isOpen) {
-            label = Component.translatable("onepiecemod.skills.button.done").getString();
-            back = 0xFF2E6B34;
-            ink = 0xFFD8F4D8;
-        } else if (isNext) {
-            label = Component.translatable(enough ? "onepiecemod.skills.button.unlock" : "onepiecemod.skills.button.no_xp").getString();
-            back = enough ? (overButton ? 0xFFF0B83C : 0xFFD9A030) : 0xFF6A3A2C;
-            ink = enough ? 0xFF3A2204 : 0xFFE8C8B8;
+        boolean active = false;
+        boolean enough;
+
+        if (selKind == 0) {
+            String detail = paren > 0 && full.endsWith(")") ? full.substring(paren + 1, full.length() - 1) : "";
+            if (!detail.isEmpty()) detail = Character.toUpperCase(detail.charAt(0)) + detail.substring(1);
+            String descKey = move.translationKey() + ".desc";
+            if (I18n.exists(descKey)) detail = I18n.get(descKey);
+            g.drawString(font, font.plainSubstrByWidth(name, 118), 94, 159, 0xFF3C220C, false);
+            int y = paragraph(g, detail, 94, 169, 118, 0xFF3C220C, 0.75f, 3);
+            String info = Component.translatable("onepiecemod.skills.cooldown", (Skills.cooldownWith(move, cool) + 19) / 20).getString();
+            if (force > 0) info += "  " + Component.translatable("onepiecemod.skills.up.force.effect", pct(Skills.FORCE_STEP * force)).getString();
+            paragraph(g, info, 94, Math.min(y + 1, 197), 118, 0xFF6A4A24, 0.75f, 2);
+            enough = free() || levels() >= Skills.cost(selIndex);
+            if (open) {
+                status = Component.translatable("onepiecemod.skills.button.done").getString();
+                statusColor = 0xFF2E7D32;
+                label = status;
+                back = 0xFF2E6B34;
+                ink = 0xFFD8F4D8;
+            } else if (next) {
+                status = free() ? Component.translatable("onepiecemod.skills.price_free").getString()
+                        : Component.translatable("onepiecemod.skills.price", Skills.cost(selIndex)).getString();
+                statusColor = enough ? 0xFF7A4A08 : 0xFFA02820;
+                label = Component.translatable(enough ? "onepiecemod.skills.button.unlock" : "onepiecemod.skills.button.no_xp").getString();
+                back = enough ? 0xFFD9A030 : 0xFF6A3A2C;
+                ink = enough ? 0xFF3A2204 : 0xFFE8C8B8;
+                active = true;
+            } else {
+                status = Component.translatable("onepiecemod.skills.button.locked").getString();
+                statusColor = 0xFF5A4A3A;
+                label = status;
+                back = 0xFF444038;
+                ink = 0xFF9A9288;
+            }
         } else {
-            label = Component.translatable("onepiecemod.skills.button.locked").getString();
-            back = 0xFF444038;
-            ink = 0xFF9A9288;
+            int kind = selKind - 1;
+            int lvl = kind == Skills.FORCE ? force : cool;
+            float step = kind == Skills.FORCE ? Skills.FORCE_STEP : Skills.COOLDOWN_STEP;
+            String title = Component.translatable(kind == Skills.FORCE ? "onepiecemod.skills.up.force" : "onepiecemod.skills.up.cooldown").getString();
+            g.fill(94, 159, 100, 165, kind == Skills.FORCE ? FORCE : COOL);
+            g.drawString(font, font.plainSubstrByWidth(title, 108), 103, 158, 0xFF3C220C, false);
+            g.drawString(font, font.plainSubstrByWidth(name, 118), 94, 170, 0xFF6A4A24, false);
+            String effect = Component.translatable(kind == Skills.FORCE ? "onepiecemod.skills.up.force.effect" : "onepiecemod.skills.up.cooldown.effect",
+                    pct(step * lvl)).getString();
+            int y = paragraph(g, Component.translatable("onepiecemod.skills.up.level", lvl, Skills.MAX_UP).getString() + " : " + effect,
+                    94, 182, 118, 0xFF3C220C, 0.75f, 2);
+            paragraph(g, Component.translatable("onepiecemod.skills.up.step", pct(step)).getString(), 94, Math.min(y + 1, 198), 118, 0xFF6A4A24, 0.75f, 1);
+            int cost = Skills.upCost(selIndex, lvl);
+            enough = free() || levels() >= cost;
+            if (!open) {
+                status = Component.translatable("onepiecemod.skills.button.locked").getString();
+                statusColor = 0xFF5A4A3A;
+                label = Component.translatable("onepiecemod.skills.button.need").getString();
+                back = 0xFF444038;
+                ink = 0xFF9A9288;
+            } else if (lvl >= Skills.MAX_UP) {
+                status = Component.translatable("onepiecemod.skills.button.max").getString();
+                statusColor = 0xFF2E7D32;
+                label = status;
+                back = 0xFF2E6B34;
+                ink = 0xFFD8F4D8;
+            } else {
+                status = free() ? Component.translatable("onepiecemod.skills.price_free").getString()
+                        : Component.translatable("onepiecemod.skills.price", cost).getString();
+                statusColor = enough ? 0xFF7A4A08 : 0xFFA02820;
+                label = Component.translatable(enough ? "onepiecemod.skills.button.upgrade" : "onepiecemod.skills.button.no_xp").getString();
+                back = enough ? 0xFFD9A030 : 0xFF6A3A2C;
+                ink = enough ? 0xFF3A2204 : 0xFFE8C8B8;
+                active = true;
+            }
         }
+        text(g, status, 330, 166, statusColor, 108, 1f, false);
+        boolean over = active && mx >= BUTTON[0] && mx < BUTTON[0] + BUTTON[2] && my >= BUTTON[1] && my < BUTTON[1] + BUTTON[3];
+        if (over) back = brighten(back);
         g.fill(BUTTON[0], BUTTON[1], BUTTON[0] + BUTTON[2], BUTTON[1] + BUTTON[3], back);
         g.fill(BUTTON[0], BUTTON[1], BUTTON[0] + BUTTON[2], BUTTON[1] + 1, 0x40FFFFFF);
         text(g, label, BUTTON[0] + BUTTON[2] / 2, BUTTON[1] + 4, ink, BUTTON[2] - 8, 1f, false);
-        g.pose().popPose();
+    }
+
+    private static int brighten(int color) {
+        int r = Math.min(255, ((color >> 16) & 255) + 24), gr = Math.min(255, ((color >> 8) & 255) + 24), b = Math.min(255, (color & 255) + 24);
+        return 0xFF000000 | r << 16 | gr << 8 | b;
     }
 
     @Override
@@ -263,17 +371,34 @@ public class SkillScreen extends Screen {
         Fruit fruit = fruit();
         if (tab != 1 || fruit == Fruit.NONE) return super.mouseClicked(mouseX, mouseY, button);
         List<Move> moves = Skills.order(fruit);
-        int have = have(fruit, moves.size());
-        for (int i = 0; i < moves.size(); i++) {
-            if (Math.abs(mx - nodeX(i)) <= NODE / 2.0 && Math.abs(my - nodeY(i)) <= NODE / 2.0) {
-                selected = i;
+        int size = moves.size(), have = have(fruit, size);
+        // le bouton : debloquer ou ameliorer ce qui est choisi
+        if (mx >= BUTTON[0] && mx < BUTTON[0] + BUTTON[2] && my >= BUTTON[1] && my < BUTTON[1] + BUTTON[3] && selIndex >= 0 && selIndex < size) {
+            if (selKind == 0) {
+                if (selIndex == have && have < size) PacketDistributor.sendToServer(new Net.Unlock());
+            } else if (selIndex < have) {
+                int lvl = ClientState.upgrade(moves.get(selIndex), selKind - 1);
+                if (lvl < Skills.MAX_UP) PacketDistributor.sendToServer(new Net.Upgrade(moves.get(selIndex).ordinal(), selKind - 1));
+            }
+            return true;
+        }
+        for (int i = 0; i < size; i++) {
+            float cx = nodeX(i, size);
+            if (Math.abs(mx - cx) <= NODE / 2.0 && Math.abs(my - NODE_Y) <= NODE / 2.0) {
+                selIndex = i;
+                selKind = 0;
                 return true;
             }
-        }
-        if (selected == have && have < moves.size() && mx >= BUTTON[0] && mx < BUTTON[0] + BUTTON[2]
-                && my >= BUTTON[1] && my < BUTTON[1] + BUTTON[3]) {
-            PacketDistributor.sendToServer(new Net.Unlock());
-            return true;
+            for (int kind = 0; kind < 2; kind++) {
+                for (int l = 1; l <= Skills.MAX_UP; l++) {
+                    float[] p = pip(i, size, kind, l);
+                    if (Math.abs(mx - p[0]) <= PIP / 2.0 + 1.5 && Math.abs(my - p[1]) <= PIP / 2.0 + 1.5) {
+                        selIndex = i;
+                        selKind = kind + 1;
+                        return true;
+                    }
+                }
+            }
         }
         return super.mouseClicked(mouseX, mouseY, button);
     }

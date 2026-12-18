@@ -107,7 +107,8 @@ public final class ClientTest {
                     if (wait == 3 && SCENES.get(index).name.startsWith("E5")) mc.player.setXRot(-22);
                     if (SCENES.get(index).name.startsWith("D4")) mc.player.yBodyRot = mc.player.yBodyRotO = mc.player.getYRot();
                     // l'ecran s'ouvre quand le serveur a fini d'envoyer le fruit et les techniques
-                    if (wait == 12 && SCENES.get(index).name.contains("_arbre")) mc.setScreen(new SkillScreen());
+                    if (wait == 12 && SCENES.get(index).name.contains("_arbre"))
+                        mc.setScreen(SCENES.get(index).name.contains("_branche") ? new SkillScreen(0, 1) : new SkillScreen());
                     if (wait == 12 && SCENES.get(index).name.contains("_liste")) mc.setScreen(new MoveScreen());
                     if (--wait <= 0) {
                         log("joueur : x=" + mc.player.getX() + " y=" + mc.player.getY() + " z=" + mc.player.getZ() + " vole=" + mc.player.getAbilities().flying);
@@ -321,12 +322,18 @@ public final class ClientTest {
     private static final boolean ONLY_SKILLS = true;
 
     private static void skillScene(String name, Fruit fruit, int count, int levels) {
+        skillScene(name, fruit, count, levels, p -> {});
+    }
+
+    private static void skillScene(String name, Fruit fruit, int count, int levels, java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> extra) {
         SCENES.add(new Scene(name, 30, CameraType.FIRST_PERSON, 0, p -> {
             clearSky(p);
             p.setGameMode(GameType.SURVIVAL);
             Powers.setFruit(p, fruit);
+            net.lecailloue.onepiece.Skills.clearUpgrades(p);
             net.lecailloue.onepiece.Skills.set(p, fruit, count);
             p.setExperienceLevels(levels);
+            extra.accept(p);
         }));
     }
 
@@ -335,7 +342,22 @@ public final class ClientTest {
         skillScene("S2_arbre_bara_debut", Fruit.BARA, 1, 0);
         skillScene("S3_arbre_mochi_fini", Fruit.MOCHI, 8, 30);
         skillScene("S4_liste_techniques", Fruit.GORO, 3, 12);
-        skillScene("S5_arbre_goro_fini", Fruit.GORO, 8, 30);
+        skillScene("S5_arbre_goro_fini", Fruit.GORO, 8, 30, p -> {
+            net.lecailloue.onepiece.Skills.setUpgrade(p, Move.KARI, 0, 5);
+            net.lecailloue.onepiece.Skills.setUpgrade(p, Move.KARI, 1, 3);
+            net.lecailloue.onepiece.Skills.setUpgrade(p, Move.RAIKYU, 0, 2);
+            net.lecailloue.onepiece.Skills.setUpgrade(p, Move.HODEN, 1, 5);
+            net.lecailloue.onepiece.Skills.setUpgrade(p, Move.RAIGO, 0, 1);
+        });
+        skillScene("S6_arbre_branche", Fruit.GORO, 5, 20, p -> {
+            net.lecailloue.onepiece.Skills.setUpgrade(p, Move.KARI, 0, 2);
+            net.lecailloue.onepiece.Skills.setUpgrade(p, Move.KARI, 1, 1);
+        });
+        skillScene("S7_arbre_bara_amelio", Fruit.BARA, 9, 4, p -> {
+            net.lecailloue.onepiece.Skills.setUpgrade(p, Move.HO, 0, 3);
+            net.lecailloue.onepiece.Skills.setUpgrade(p, Move.CAR, 1, 4);
+            net.lecailloue.onepiece.Skills.setUpgrade(p, Move.FESTIVAL, 0, 5);
+        });
     }
 
     private static void enerScenes() {

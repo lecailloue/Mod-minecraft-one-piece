@@ -115,6 +115,90 @@ public final class Skills {
     public static void send(ServerPlayer player) {
         if (player instanceof FakePlayer) return;
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, new Net.SkillSync(counts(player)));
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, new Net.UpgradeSync(upgrades(player)));
+    }
+
+    // ---- les ameliorations : 5 niveaux de force et 5 niveaux de recharge par technique
+
+    public static final int MAX_UP = 5;
+    /** Chaque niveau de recharge enleve 8 % du temps d'attente. */
+    public static final float COOLDOWN_STEP = 0.08F;
+    /** Chaque niveau de force ajoute 20 % de degats. */
+    public static final float FORCE_STEP = 0.20F;
+    /** Une technique lancee influence les degats pendant ce temps (10 s). */
+    private static final int FORCE_WINDOW = 200;
+    public static final int FORCE = 0, COOLDOWN = 1;
+
+    private static String upKey(Move move, int kind) { return move.name() + (kind == FORCE ? ":f" : ":c"); }
+
+    public static int level(Player player, Move move, int kind) {
+        return Math.max(0, Math.min(MAX_UP, player.getData(OnePieceMod.UPGRADES).getOrDefault(upKey(move, kind), 0)));
+    }
+
+    public static void setUpgrade(ServerPlayer player, Move move, int kind, int level) {
+        Map<String, Integer> map = new HashMap<>(player.getData(OnePieceMod.UPGRADES));
+        map.put(upKey(move, kind), level);
+        player.setData(OnePieceMod.UPGRADES, map);
+        send(player);
+    }
+
+    public static void clearUpgrades(ServerPlayer player) {
+        player.setData(OnePieceMod.UPGRADES, new HashMap<>());
+        send(player);
+    }
+
+    /** Les niveaux d'experience que coute le prochain niveau d'amelioration (la technique est au rang donne). */
+    public static int upCost(int rank, int level) { return 3 + 2 * level + rank / 2; }
+
+    /** Le temps d'attente d'une technique avec ce niveau de recharge, en ticks. */
+    public static int cooldownWith(Move move, int level) {
+        return Math.max(1, Math.round(move.cooldown * (1 - COOLDOWN_STEP * level)));
+    }
+
+    public static int cooldown(Player player, Move move) { return cooldownWith(move, level(player, move, COOLDOWN)); }
+
+    /** Le multiplicateur de degats de la derniere technique lancee (1 si aucune ne vient d'etre utilisee). */
+    public static float force(ServerPlayer player) {
+        Powers.Session session = Powers.session(player);
+        if (session.lastMove == null || player.serverLevel().getGameTime() - session.lastMoveAt > FORCE_WINDOW) return 1F;
+        return 1F + FORCE_STEP * level(player, session.lastMove, FORCE);
+    }
+
+    public enum Up { UPGRADED, NO_XP, MAX, LOCKED, NO_FRUIT }
+
+    /** Ameliore la force (kind 0) ou la recharge (kind 1) d'une technique du fruit du joueur. */
+    public static Up upgrade(ServerPlayer player, Move move, int kind) {
+        if (Powers.fruit(player) != move.fruit || move.fruit == Fruit.NONE) return Up.NO_FRUIT;
+        if (!has(player, move)) {
+            player.displayClientMessage(Component.translatable("onepiecemod.skill.up_locked"), true);
+            return Up.LOCKED;
+        }
+        int level = level(player, move, kind);
+        if (level >= MAX_UP) {
+            player.displayClientMessage(Component.translatable("onepiecemod.skill.max"), true);
+            return Up.MAX;
+        }
+        int price = upCost(order(move.fruit).indexOf(move), level);
+        boolean free = player.getAbilities().instabuild;
+        if (!free && player.experienceLevel < price) {
+            player.displayClientMessage(Component.translatable("onepiecemod.skill.no_xp", price), true);
+            return Up.NO_XP;
+        }
+        if (!free) player.giveExperienceLevels(-price);
+        setUpgrade(player, move, kind, level + 1);
+        player.displayClientMessage(Component.translatable("onepiecemod.skill.upgraded",
+                Component.translatable(move.translationKey()), level + 1), true);
+        return Up.UPGRADED;
+    }
+
+    /** Pour le client : deux niveaux par technique (force puis recharge), dans l'ordre des techniques. */
+    public static List<Integer> upgrades(Player player) {
+        List<Integer> list = new ArrayList<>();
+        for (Move move : Move.values()) {
+            list.add(level(player, move, FORCE));
+            list.add(level(player, move, COOLDOWN));
+        }
+        return list;
     }
 
     private Skills() {}

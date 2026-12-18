@@ -111,6 +111,7 @@ public final class SelfTest {
         Powers.stopSwing(player);
         session.cage = null;
         Skills.unlockAll(player);
+        Skills.clearUpgrades(player);
         if (session.ark != null) session.ark.discard();
         session.ark = null;
         Powers.stopArmor(player);
@@ -586,6 +587,45 @@ public final class SelfTest {
             return Skills.count(player, Fruit.GORO) == size && Skills.unlockNext(player) == Skills.Result.DONE
                     && Skills.has(player, Move.MAXIM);
         });
+        with(Fruit.GORO, "Amelioration : sans niveaux, rien ne s'ameliore", 2, () -> {
+            Skills.unlockAll(player);
+            Skills.clearUpgrades(player);
+            player.setExperienceLevels(Skills.upCost(0, 0) - 1);
+        }, () -> Skills.upgrade(player, Move.KARI, Skills.FORCE) == Skills.Up.NO_XP && Skills.level(player, Move.KARI, Skills.FORCE) == 0);
+        with(Fruit.GORO, "Amelioration : un niveau de recharge, ca coute des niveaux", 2, () -> {
+            Skills.clearUpgrades(player);
+            player.setExperienceLevels(50);
+        }, () -> Skills.upgrade(player, Move.RAIKYU, Skills.COOLDOWN) == Skills.Up.UPGRADED
+                && Skills.level(player, Move.RAIKYU, Skills.COOLDOWN) == 1 && Skills.level(player, Move.RAIKYU, Skills.FORCE) == 0
+                && player.experienceLevel == 50 - Skills.upCost(1, 0)
+                && Skills.cooldown(player, Move.RAIKYU) < Move.RAIKYU.cooldown);
+        with(Fruit.GORO, "Amelioration : 5 niveaux au plus", 2, () -> {
+            Skills.clearUpgrades(player);
+            player.setExperienceLevels(900);
+        }, () -> {
+            for (int i = 0; i < Skills.MAX_UP; i++) if (Skills.upgrade(player, Move.KARI, Skills.FORCE) != Skills.Up.UPGRADED) return false;
+            return Skills.upgrade(player, Move.KARI, Skills.FORCE) == Skills.Up.MAX && Skills.level(player, Move.KARI, Skills.FORCE) == 5;
+        });
+        with(Fruit.GORO, "Amelioration : technique verrouillee, pas d'amelioration", 2, () -> {
+            Skills.clearUpgrades(player);
+            Skills.set(player, Fruit.GORO, 1);
+            player.setExperienceLevels(900);
+        }, () -> Skills.upgrade(player, Move.RAIGO, Skills.FORCE) == Skills.Up.LOCKED && Skills.level(player, Move.RAIGO, Skills.FORCE) == 0);
+        with(Fruit.GORO, "Amelioration : recharge au maximum = 40 % plus court", 40, () -> {
+            Skills.unlockAll(player);
+            Skills.clearUpgrades(player);
+            for (int i = 0; i < Skills.MAX_UP; i++) Skills.setUpgrade(player, Move.RAIKYU, Skills.COOLDOWN, i + 1);
+            cast(Move.RAIKYU);
+        }, () -> {
+            long left = Powers.session(player).readyAt[Move.RAIKYU.ordinal()] - player.serverLevel().getGameTime();
+            return Skills.cooldown(player, Move.RAIKYU) == Math.round(Move.RAIKYU.cooldown * 0.6F) && left > 0 && left <= Skills.cooldown(player, Move.RAIKYU);
+        });
+        with(Fruit.GORO, "Amelioration : la force double les degats de la technique lancee", 40, () -> {
+            Skills.unlockAll(player);
+            Skills.clearUpgrades(player);
+            for (int i = 0; i < Skills.MAX_UP; i++) Skills.setUpgrade(player, Move.RAIKYU, Skills.FORCE, i + 1);
+            cast(Move.RAIKYU);
+        }, () -> Math.abs(Skills.force(player) - 2F) < 0.001F);
         with(Fruit.PIKA, "Arbre : chaque fruit garde sa progression", 2, () -> {
             Skills.set(player, Fruit.GORO, 3);
             Skills.set(player, Fruit.PIKA, 1);

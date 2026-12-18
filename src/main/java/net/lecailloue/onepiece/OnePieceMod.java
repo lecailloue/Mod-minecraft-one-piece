@@ -120,6 +120,10 @@ public class OnePieceMod {
     public static final Supplier<AttachmentType<java.util.Map<String, Integer>>> SKILLS = ATTACHMENTS.register("skills",
             () -> AttachmentType.<java.util.Map<String, Integer>>builder(() -> new java.util.HashMap<>())
                     .serialize(Codec.unboundedMap(Codec.STRING, Codec.INT)).copyOnDeath().build());
+    /** Les ameliorations de chaque technique : "NOM:f" (force) et "NOM:c" (recharge), de 0 a 5. */
+    public static final Supplier<AttachmentType<java.util.Map<String, Integer>>> UPGRADES = ATTACHMENTS.register("upgrades",
+            () -> AttachmentType.<java.util.Map<String, Integer>>builder(() -> new java.util.HashMap<>())
+                    .serialize(Codec.unboundedMap(Codec.STRING, Codec.INT)).copyOnDeath().build());
     /** Moment (temps du monde) a partir duquel on peut de nouveau revenir d'entre les morts. */
     public static final Supplier<AttachmentType<Long>> REVIVE_AT = ATTACHMENTS.register("revive_at",
             () -> AttachmentType.builder(() -> 0L).serialize(Codec.LONG).copyOnDeath().build());

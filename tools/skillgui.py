@@ -10,13 +10,11 @@ from PIL import Image, ImageDraw
 
 W, H = 400, 226
 TABS = [(8, 44 + i * 24, 70, 20) for i in range(5)]
-CENTER = (84, 36, 274, 210)
-RIGHT = (280, 36, 392, 210)
+CENTER = (84, 36, 392, 210)
 TITLE = (14, 6, 222, 32)
 POINTS = (244, 8, 344, 28)
-NAME = (286, 46, 386, 62)
-ICON = (316, 68, 352, 104)
-BUTTON = (286, 188, 386, 208)
+ICON = (220, 166, 256, 202)
+BUTTON = (274, 184, 384, 204)
 WHEEL = (370, 18)
 
 
@@ -197,7 +195,7 @@ def map_details(img, rng, box):
             pts.append((cx + math.cos(a) * rr * 1.3, cy + math.sin(a) * rr))
         d.polygon(pts, fill=(124, 84, 40, 38), outline=(110, 70, 30, 70))
     # la rose des vents, en bas a droite
-    cx, cy = 248, 193
+    cx, cy = 366, 72
     d.ellipse((cx - 15, cy - 15, cx + 15, cy + 15), outline=(110, 70, 30, 90))
     d.ellipse((cx - 11, cy - 11, cx + 11, cy + 11), outline=(110, 70, 30, 60))
     for a, r in ((0, 17), (90, 17), (180, 17), (270, 17), (45, 10), (135, 10), (225, 10), (315, 10)):
@@ -206,11 +204,6 @@ def map_details(img, rng, box):
              (cx + math.cos(t + 1.7) * 3, cy + math.sin(t + 1.7) * 3),
              (cx + math.cos(t - 1.7) * 3, cy + math.sin(t - 1.7) * 3)]
         d.polygon(p, fill=(110, 70, 30, 110))
-    # pointilles : la route
-    for k in range(40):
-        x = 96 + k * 4
-        if (k // 2) % 2 == 0:
-            d.point((x, y1 - 10), fill=(110, 70, 30, 70))
     return Image.alpha_composite(img, layer)
 
 
@@ -224,18 +217,12 @@ def generate(save):
     parchment(img, (TITLE[0] + 190, TITLE[1] + 8, TITLE[2] + 22, TITLE[3] + 4), rng, base=(196, 160, 104))
     parchment(img, TITLE, rng)
     parchment(img, CENTER, rng)
-    parchment(img, RIGHT, rng)
-    parchment(img, NAME, rng, base=(212, 174, 112))
     img = map_details(img, rng, CENTER)
     for tab in TABS:
         tab_plate(img, tab)
     plate(img, POINTS)
     plate(img, BUTTON)
     frame(img, ICON)
-    d = ImageDraw.Draw(img)
-    for y in (154, 168):
-        d.line((RIGHT[0] + 10, y, RIGHT[2] - 10, y), fill=(150, 108, 58, 255))
-        d.line((RIGHT[0] + 10, y + 1, RIGHT[2] - 10, y + 1), fill=(240, 214, 160, 255))
     waves(img, rng)
     wheel(img, WHEEL)
     save(img, "gui/skills")

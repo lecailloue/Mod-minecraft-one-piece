@@ -73,6 +73,9 @@ public final class Powers {
     /** Etat temporaire cote serveur (oublie a la deconnexion et a la mort). */
     public static final class Session {
         public final long[] readyAt = new long[Move.values().length];
+        /** La derniere technique lancee, pour la force de ses degats. */
+        public Move lastMove;
+        public long lastMoveAt;
         public boolean car, floating;
         public int floatTicks, invulnerableTicks, mochiBodyTicks, wingTicks, rottenTicks;
         /** Les ailes de Robin : en train de planer. */
@@ -303,6 +306,11 @@ public final class Powers {
     }
 
     private static void onDamage(LivingIncomingDamageEvent event) {
+        // les degats d'une technique grandissent avec ses niveaux de force
+        if (event.getSource().is(net.minecraft.world.damagesource.DamageTypes.MOB_PROJECTILE)
+                && event.getSource().getEntity() instanceof ServerPlayer owner && hasFruit(owner)) {
+            event.setAmount(event.getAmount() * Skills.force(owner));
+        }
         if (event.getSource().getDirectEntity() instanceof ServerPlayer attacker && attacker == event.getSource().getEntity()) {
             event.setAmount(event.getAmount() + bladeBonus(attacker));
         }

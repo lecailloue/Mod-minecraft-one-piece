@@ -68,8 +68,9 @@ public final class Moves {
         if (move.fruit == Fruit.GORO && move != Move.MAXIM && session.ark != null && !session.ark.isRemoved()
                 && session.ark.fedBy(player)) {
             session.ark.feed(move);
-            session.readyAt[move.ordinal()] = now + move.cooldown;
-            if (!(player instanceof FakePlayer)) PacketDistributor.sendToPlayer(player, new Net.Cooldown(move.ordinal(), move.cooldown));
+            int wait = Skills.cooldown(player, move);
+            session.readyAt[move.ordinal()] = now + wait;
+            if (!(player instanceof FakePlayer)) PacketDistributor.sendToPlayer(player, new Net.Cooldown(move.ordinal(), wait));
             return true;
         }
         // les bras de Robin ne poussent que sur une cible en vue
@@ -233,8 +234,11 @@ public final class Moves {
         if (move.fruit != Fruit.GURA && move.fruit != Fruit.ITO && move.fruit != Fruit.OPE && !move.fruit.logia()) {
             level.playSound(null, player.blockPosition(), SoundEvents.SLIME_BLOCK_PLACE, SoundSource.PLAYERS, 0.8F, 1.3F);
         }
-        session.readyAt[move.ordinal()] = now + move.cooldown;
-        if (!(player instanceof FakePlayer)) PacketDistributor.sendToPlayer(player, new Net.Cooldown(move.ordinal(), move.cooldown));
+        int wait = Skills.cooldown(player, move);
+        session.readyAt[move.ordinal()] = now + wait;
+        session.lastMove = move;
+        session.lastMoveAt = now;
+        if (!(player instanceof FakePlayer)) PacketDistributor.sendToPlayer(player, new Net.Cooldown(move.ordinal(), wait));
         return true;
     }
 
