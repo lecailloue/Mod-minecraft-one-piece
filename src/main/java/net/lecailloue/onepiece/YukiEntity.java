@@ -123,14 +123,15 @@ public class YukiEntity extends PowerEntity {
         if (hit.getType() != HitResult.Type.BLOCK) return null;
         BlockPos pos = ((BlockHitResult) hit).getBlockPos();
         Level level = player.level();
-        for (BlockPos c : new BlockPos[]{pos, pos.above()}) {
+        for (BlockPos c : new BlockPos[]{pos, pos.above(), pos.below()}) {
             BlockState state = level.getBlockState(c);
             if (!isSnow(state)) continue;
             double y = state.is(Blocks.SNOW) ? c.getY() + Math.max(0, state.getValue(SnowLayerBlock.LAYERS) - 1) / 8.0 : c.getY() + 1;
             Vec3 dest = new Vec3(c.getX() + 0.5, y, c.getZ() + 0.5);
-            AABB box = player.getBoundingBox().move(dest.subtract(player.position()));
-            if (level.noCollision(player, box)) return dest;
-            if (level.noCollision(player, box.move(0, 1, 0))) return dest.add(0, 1, 0);
+            for (int up = 0; up <= 2; up++) {
+                AABB box = player.getBoundingBox().move(dest.add(0, up, 0).subtract(player.position()));
+                if (level.noCollision(box)) return dest.add(0, up, 0);
+            }
         }
         return null;
     }
