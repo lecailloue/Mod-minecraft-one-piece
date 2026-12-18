@@ -6,6 +6,7 @@ import random
 
 import world
 import skillgui
+import skillicons
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -709,6 +710,14 @@ LANG = {
     "onepiecemod.move.raigo": ('Raigo (sphère géante)', 'Raigo'),
     "onepiecemod.move.mamaragan": ('Mamaragan (grand orage)', 'Mamaragan'),
     "onepiecemod.move.maxim": ("Maxim (arche d'or)", 'Golden Ark'),
+    "onepiecemod.move.kari.desc": ("Un éclair tombe du ciel sur l'ennemi le plus proche. Rapide, à utiliser sans cesse.", "A bolt falls from the sky on the nearest enemy. Fast, use it all the time."),
+    "onepiecemod.move.raikyu.desc": ("Tu lances une rafale de petites boules de foudre qui filent droit devant toi.", "You fire a volley of small lightning balls straight ahead."),
+    "onepiecemod.move.hoden.desc": ("La foudre jaillit de ton corps et frappe tout ce qui est à moins de 5 blocs.", "Lightning bursts from your body and hits everything within 5 blocks."),
+    "onepiecemod.move.raiun.desc": ("Un petit nuage suit sa victime et la frappe 4 fois de suite.", "A small cloud follows its victim and strikes it 4 times in a row."),
+    "onepiecemod.move.rairyu.desc": ("Une tête de dragon de foudre fond sur sa proie et la mord.", "A lightning dragon head dives at its prey and bites it."),
+    "onepiecemod.move.raigo.desc": ("Tu t'élèves de 3 blocs et fais tomber du ciel une sphère d'énergie de 10 blocs.", "You rise 3 blocks and drop a 10-block sphere of energy from the sky."),
+    "onepiecemod.move.mamaragan.desc": ("Un nuage de 10 blocs sur 10 déverse sa foudre sur la zone pendant 5 secondes.", "A 10 by 10 block cloud pours lightning over the area for 5 seconds."),
+    "onepiecemod.move.maxim.desc": ("Une arche d'or de 100 blocs apparaît dans le ciel. Tes attaques la chargent ; réutilise Maxim pour y monter.", "A 100-block golden ark appears in the sky. Your attacks charge it; use Maxim again to board it."),
     "onepiecemod.maxim.energy": ("Énergie de l'arche : %s %%", 'Ark energy: %s%%'),
     "onepiecemod.maxim.full": ("L'arche est chargée !", 'The ark is fully charged!'),
     "entity.onepiecemod.maxim": ("Arche d'or", 'Golden Ark'),
@@ -826,6 +835,7 @@ def main():
     gold_textures()
     blade_arm_textures()
     skillgui.generate(save)
+    skillicons.generate(save)
     for index, name in enumerate(("fr_fr", "en_us")):
         write(ASSETS / f"lang/{name}.json", {key: value[index] for key, value in LANG.items()})
     write(ASSETS / "models/item/bara_bara_fruit.json",

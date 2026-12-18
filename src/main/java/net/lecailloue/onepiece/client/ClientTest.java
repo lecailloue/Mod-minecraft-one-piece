@@ -335,6 +335,7 @@ public final class ClientTest {
         skillScene("S2_arbre_bara_debut", Fruit.BARA, 1, 0);
         skillScene("S3_arbre_mochi_fini", Fruit.MOCHI, 8, 30);
         skillScene("S4_liste_techniques", Fruit.GORO, 3, 12);
+        skillScene("S5_arbre_goro_fini", Fruit.GORO, 8, 30);
     }
 
     private static void enerScenes() {

@@ -6,8 +6,10 @@ import net.lecailloue.onepiece.Move;
 import net.lecailloue.onepiece.Net;
 import net.lecailloue.onepiece.OnePieceMod;
 import net.lecailloue.onepiece.Skills;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -15,7 +17,9 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * L'arbre de competences du fruit, sur une carte au tresor : un chemin de techniques de la plus faible a la plus
@@ -30,6 +34,8 @@ public class SkillScreen extends Screen {
     private static final int NODE = 26;
     private static final int PANEL_CX = 336;
     private static final int[] BUTTON = {288, 190, 96, 16};
+
+    private static final Map<String, Boolean> ICONS = new HashMap<>();
 
     private int tab = 1;
     private int selected = -1, lastHave = -1;
@@ -66,6 +72,13 @@ public class SkillScreen extends Screen {
         g.pose().scale(f, f, 1f);
         g.drawString(font, text, -font.width(text) / 2, 0, color, shadow);
         g.pose().popPose();
+    }
+
+    /** L'icone de la technique, si on en a dessine une. */
+    private ResourceLocation icon(Move move) {
+        ResourceLocation id = OnePieceMod.id("textures/gui/skill/" + move.key + ".png");
+        boolean there = ICONS.computeIfAbsent(move.key, k -> minecraft.getResourceManager().getResource(id).isPresent());
+        return there ? id : null;
     }
 
     private static ItemStack fruitStack(Fruit fruit) {
@@ -147,7 +160,14 @@ public class SkillScreen extends Screen {
             g.fill(x, y, x + NODE, y + NODE, rim);
             g.fill(x + 2, y + 2, x + NODE - 2, y + NODE - 2, fill);
             g.fill(x + 2, y + 2, x + NODE - 2, y + 4, open ? 0x40FFFFFF : 0x30FFFFFF);
-            text(g, String.valueOf(i + 1), cx, cy - 6, open ? 0xFFFFFFFF : next ? 0xFF4A2A08 : 0xFF3E2E1E, 20, 1.6f, open);
+            ResourceLocation icon = icon(moves.get(i));
+            if (icon == null) {
+                text(g, String.valueOf(i + 1), cx, cy - 6, open ? 0xFFFFFFFF : next ? 0xFF4A2A08 : 0xFF3E2E1E, 20, 1.6f, open);
+            } else {
+                if (!open && !next) RenderSystem.setShaderColor(0.42f, 0.42f, 0.42f, 1f);
+                g.blit(icon, cx - 10, cy - 10, 0f, 0f, 20, 20, 20, 20);
+                RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+            }
             if (!open && !next) {
                 // le cadenas
                 g.fill(x + NODE - 10, y + NODE - 8, x + NODE - 3, y + NODE - 3, 0xFFC8B070);
@@ -166,6 +186,8 @@ public class SkillScreen extends Screen {
         String name = paren > 0 ? full.substring(0, paren).trim() : full;
         String detail = paren > 0 && full.endsWith(")") ? full.substring(paren + 1, full.length() - 1) : "";
         if (!detail.isEmpty()) detail = Character.toUpperCase(detail.charAt(0)) + detail.substring(1);
+        String descKey = move.translationKey() + ".desc";
+        if (I18n.exists(descKey)) detail = I18n.get(descKey);
         text(g, name, PANEL_CX, 50, 0xFF3C220C, 94, 1f, false);
         g.pose().pushPose();
         g.pose().translate(318, 70, 0);
@@ -173,15 +195,20 @@ public class SkillScreen extends Screen {
         g.renderItem(fruitStack(fruit), 0, 0);
         g.pose().popPose();
         if (!isOpen) g.fill(318, 70, 350, 102, 0x70201408);
-        int y = 109;
+        // la description, en petits caracteres pour qu'elle tienne dans le cadre
+        float small = 0.75f;
+        g.pose().pushPose();
+        g.pose().translate(PANEL_CX - 48, 108, 0);
+        g.pose().scale(small, small, 1f);
+        int line = 0;
         if (!detail.isEmpty()) {
-            for (FormattedCharSequence line : font.split(Component.literal(detail), 96)) {
-                if (y > 142) break;
-                g.drawString(font, line, PANEL_CX - 48, y, 0xFF3C220C, false);
-                y += 9;
+            for (FormattedCharSequence part : font.split(Component.literal(detail), Math.round(96 / small))) {
+                if (line >= 5) break;
+                g.drawString(font, part, 0, line++ * 9, 0xFF3C220C, false);
             }
         }
-        g.drawString(font, Component.translatable("onepiecemod.skills.cooldown", (move.cooldown + 19) / 20), PANEL_CX - 48, Math.min(y + 2, 143), 0xFF6A4A24, false);
+        g.drawString(font, Component.translatable("onepiecemod.skills.cooldown", (move.cooldown + 19) / 20), 0, Math.min(line, 5) * 9 + 2, 0xFF6A4A24, false);
+        g.pose().popPose();
         text(g, Component.translatable("onepiecemod.skills.count", have, size).getString(), PANEL_CX, 158, 0xFF3C220C, 96, 1f, false);
         int price = Skills.cost(selected);
         boolean enough = free() || levels() >= price;
