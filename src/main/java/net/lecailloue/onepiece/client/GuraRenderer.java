@@ -184,9 +184,9 @@ public class GuraRenderer extends EntityRenderer<GuraEntity> {
             if (foam && height > 2.5F) {
                 int light = LevelRenderer.getLightColor(level, pos.above());
                 int layers = Math.min(4, (int) (height / 2));
-                for (int i = 1; i <= layers; i++) {
+                for (int layer = 1; layer <= layers; layer++) {
                     pose.translate(0, 1, 0);
-                    Minecraft.getInstance().getBlockRenderer().renderSingleBlock(i == layers && height > 6 ? net.minecraft.world.level.block.Blocks.WHITE_STAINED_GLASS.defaultBlockState()
+                    Minecraft.getInstance().getBlockRenderer().renderSingleBlock(layer == layers && height > 6 ? net.minecraft.world.level.block.Blocks.WHITE_STAINED_GLASS.defaultBlockState()
                             : net.minecraft.world.level.block.Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState(), pose, buffers, light, OverlayTexture.NO_OVERLAY);
                 }
             }
