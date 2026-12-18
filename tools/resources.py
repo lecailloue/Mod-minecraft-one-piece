@@ -345,6 +345,7 @@ def element_textures():
     round_fruit("pika_pika_fruit", (150, 100, 0), (250, 200, 30), (255, 250, 200), 6)
     round_fruit("ope_ope_fruit", (90, 10, 40), (196, 36, 84), (255, 190, 205), 8)
     round_fruit("suna_suna_fruit", (100, 68, 26), (190, 148, 76), (238, 212, 140), 5)
+    round_fruit("yuki_yuki_fruit", (74, 112, 176), (192, 226, 250), (252, 255, 255), 3)
 
 
 def periodic_noise(size, cells, rng):
@@ -819,6 +820,31 @@ LANG = {
     "onepiecemod.move.girasole": ('Desert Girasole (gouffre)', 'Desert Girasole'),
     "onepiecemod.move.grande_espada": ('Desert Grande Espada', 'Desert Grande Espada'),
     "onepiecemod.move.ground_death": ('Ground Death (dessèchement)', 'Ground Death'),
+    "item.onepiecemod.yuki_yuki_fruit": ('Yuki Yuki no Mi', 'Yuki Yuki no Mi'),
+    "entity.onepiecemod.yuki": ('Neige', 'Snow'),
+    "entity.onepiecemod.snow_soldier": ('Soldat de neige', 'Snow Soldier'),
+    "onepiecemod.fruit.tooltip.yuki": ('Fruit de Monet (Logia de la neige)', "Monet's fruit (snow Logia)"),
+    "onepiecemod.fruit.eaten.yuki": ('Vous avez mangé le Yuki Yuki no Mi ! Vous ne savez plus nager.', 'You ate the Yuki Yuki no Mi! You can no longer swim.'),
+    "onepiecemod.menu.title.yuki": ('Techniques du Yuki Yuki no Mi', 'Yuki Yuki no Mi techniques'),
+    "onepiecemod.move.snowballs": ('Rafale de neige (10 boules)', 'Snowball Barrage'),
+    "onepiecemod.move.snowballs.desc": ("Une dizaine de boules de neige partent en rafale. Chaque boule qui touche ralentit l'ennemi pendant 5 secondes.", "About ten snowballs fly in a burst. Each one that hits slows the enemy for 5 seconds."),
+    "onepiecemod.move.snowstep": ('Fonte de neige (passif)', 'Snow Melt'),
+    "onepiecemod.move.snowstep.desc": ("Sur la neige, tu te fonds dedans : invisible et intouchable. Relance en visant de la neige pour réapparaître là-bas. Si tu quittes la neige, tu reprends forme aussitôt.", "On snow you melt into it: invisible and untouchable. Use it again aiming at snow to reappear there. Step off the snow and you re-form at once."),
+    "onepiecemod.move.snowquake": ('Séisme de neige', 'Snow Quake'),
+    "onepiecemod.move.snowquake.desc": ("Un petit séisme de neige file droit devant toi, projette en l'air et ralentit ceux qu'il croise.", "A small snow quake runs straight ahead, tossing up and slowing whatever it crosses."),
+    "onepiecemod.move.snowmen": ('Soldats de neige (3 max)', 'Snow Soldiers'),
+    "onepiecemod.move.snowmen.desc": ("Fait sortir un soldat de la neige autour de toi (accroupi : tous d'un coup), trois au plus. Ils se battent pour toi. Le feu les fait fondre.", "Raises a soldier from the snow around you (crouch: all at once), three at most. They fight for you. Fire melts them."),
+    "onepiecemod.move.snowgear": ('Armement de neige', 'Snow Armament'),
+    "onepiecemod.move.snowgear.desc": ("Forge une arme, un bouclier et une armure de neige. Vise un soldat pour les lui donner (accroupi : à tous), sinon c'est toi qui les portes.", "Forges a snow weapon, shield and armor. Aim at a soldier to give them to him (crouch: to all), otherwise you wear them."),
+    "onepiecemod.move.blizzard": ('Mini blizzard (10 s)', 'Mini Blizzard'),
+    "onepiecemod.move.blizzard.desc": ("Un blizzard tourne autour de toi comme une barrière pendant 10 secondes. Il blesse tout ce qu'il touche, et personne ne peut te toucher.", "A blizzard circles you like a barrier for 10 seconds. It hurts whatever it touches, and nobody can touch you."),
+    "onepiecemod.move.snowfield": ('Terre de neige (50 blocs)', 'Land of Snow'),
+    "onepiecemod.move.snowfield.desc": ("La neige recouvre le sol sur 50 blocs autour de toi et gèle les eaux calmes. Elle fond d'elle-même au bout d'un moment.", "Snow covers the ground for 50 blocks around you and freezes calm water. It melts away by itself after a while."),
+    "onepiecemod.move.whiteout": ('Grand blizzard (20 s)', 'Great Blizzard'),
+    "onepiecemod.move.whiteout.desc": ("Un immense blizzard de 20 blocs de rayon reste sur place 20 secondes : dégâts constants, ennemis ralentis (marche et attaque), gros dégâts à qui touche la barrière. Il disparaît si tu meurs.", "A huge 20-block blizzard stays in place for 20 seconds: constant damage, slowed enemies (movement and attacks), heavy damage to whoever touches the barrier. It vanishes if you die."),
+    "onepiecemod.snow.need": ("Il faut de la neige ici.", "You need snow here."),
+    "onepiecemod.snow.nowhere": ("Vise de la neige pour réapparaître.", "Aim at snow to reappear."),
+    "onepiecemod.snow.max": ("Trois soldats de neige au maximum.", "Three snow soldiers at most."),
     "onepiecemod.no_room": ("Ouvrez d'abord une Room (et restez dedans)", "Open a Room first (and stay inside)"),
     "onepiecemod.fruit.already": ("Vous avez déjà un fruit du démon.", "You already have a Devil Fruit."),
     "onepiecemod.fruit.given": ("Pouvoir donné.", "Power granted."),
@@ -1085,6 +1111,13 @@ def main():
         "pattern": ["CSC", "SGS", "CSC"],
         "key": {"C": {"item": "minecraft:sand"}, "S": {"item": "minecraft:sandstone"}, "G": {"item": "minecraft:golden_apple"}},
         "result": {"id": f"{NS}:suna_suna_fruit", "count": 1}})
+    write(ASSETS / "models/item/yuki_yuki_fruit.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/yuki_yuki_fruit"}})
+    write(DATA / NS / "recipe/yuki_yuki_fruit.json", {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "pattern": ["CSC", "SGS", "CSC"],
+        "key": {"C": {"item": "minecraft:snow_block"}, "S": {"item": "minecraft:packed_ice"}, "G": {"item": "minecraft:golden_apple"}},
+        "result": {"id": f"{NS}:yuki_yuki_fruit", "count": 1}})
     write(ASSETS / "models/block/kairoseki_block.json",
           {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/kairoseki_block"}})
     write(ASSETS / "models/item/kairoseki_block.json", {"parent": f"{NS}:block/kairoseki_block"})

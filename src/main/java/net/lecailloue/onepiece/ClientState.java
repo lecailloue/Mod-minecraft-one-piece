@@ -7,6 +7,8 @@ import java.util.Map;
 public final class ClientState {
     /** Les 5 bits du bas donnent le fruit. */
     public static final int CAR = 32, FLOAT = 64, WING = 128, ROTTEN = 256, SKELETON = 512, BISCUIT = 1024, LIGHT_SWORD = 2048;
+    /** Monet : fondue dans la neige, puis les trois pieces de son equipement de neige. */
+    public static final int SNOW_MELD = 4096, SNOW_SWORD = 8192, SNOW_SHIELD = 16384, SNOW_ARMOR = 32768;
     private static final Map<Integer, Integer> FLAGS = new HashMap<>();
     /** Ticks de recharge restants des techniques du joueur local. */
     public static final int[] COOLDOWNS = new int[Move.values().length];

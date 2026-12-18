@@ -106,6 +106,10 @@ public final class Powers {
         public OpeEntity room;
         /** Les homies de Big Mom, deux au plus. */
         public final List<SoruEntity> homies = new ArrayList<>();
+        /** Monet : fondue dans la neige, temps de mini blizzard, equipement de neige (bits de SnowSoldier) et soldats. */
+        public boolean snowMeld;
+        public int blizzardTicks, gearTicks, gearMask;
+        public final List<SnowSoldier> snowmen = new ArrayList<>();
     }
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
@@ -148,6 +152,7 @@ public final class Powers {
         dismissSoldiers(player);
         stopSword(player);
         stopRoom(player);
+        YukiEntity.cleanup(player);
         remove(player.getAttribute(Attributes.MOVEMENT_SPEED), LIGHT_SPEED);
         SoruEntity.dismissAll(player);
         if (fruit != Fruit.YOMI) setSkeleton(player, false);
@@ -300,6 +305,18 @@ public final class Powers {
                 if (source.is(DamageTypeTags.IS_FREEZING)) return 0;
                 if (attack && !explosion && roll < LOGIA_DODGE_CHANCE) return 0;
             }
+            case YUKI -> {
+                if (source.is(DamageTypeTags.IS_FREEZING)) return 0;
+                boolean void_ = source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+                // fondue dans la neige ou derriere son blizzard : rien ne la touche
+                if (!void_ && (s.snowMeld || s.blizzardTicks > 0)) return 0;
+                // la neige fond au feu
+                if (source.is(DamageTypeTags.IS_FIRE)) return amount * 1.5F;
+                // le bouclier arrete les projectiles
+                if ((s.gearMask & SnowSoldier.SHIELD) != 0 && source.getDirectEntity() instanceof Projectile) return 0;
+                if (attack && !explosion && roll < LOGIA_DODGE_CHANCE) return 0;
+                if ((s.gearMask & SnowSoldier.SHIELD) != 0) return amount * 0.6F;
+            }
             default -> {}
         }
         return amount;
@@ -363,7 +380,7 @@ public final class Powers {
     private static void passThrough(ServerPlayer player) {
         var particle = switch (fruit(player)) {
             case MERA -> ParticleTypes.FLAME;
-            case HIE -> ParticleTypes.SNOWFLAKE;
+            case HIE, YUKI -> ParticleTypes.SNOWFLAKE;
             case MAGU -> ParticleTypes.LAVA;
             case GORO -> ParticleTypes.ELECTRIC_SPARK;
             case SUNA -> new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK,
@@ -375,6 +392,7 @@ public final class Powers {
             case GORO -> SoundEvents.TRIDENT_HIT;
             case PIKA -> SoundEvents.AMETHYST_BLOCK_BREAK;
             case SUNA -> SoundEvents.SAND_BREAK;
+            case YUKI -> SoundEvents.SNOW_BREAK;
             default -> SoundEvents.FIRECHARGE_USE;
         };
         player.serverLevel().sendParticles(particle, player.getX(), player.getY() + 1, player.getZ(), 20, 0.3, 0.5, 0.3, 0.03);
@@ -714,6 +732,7 @@ public final class Powers {
             server.setTicksFrozen(0);
             frostWalk(server);
         }
+        if (fruit(server) == Fruit.YUKI) YukiEntity.playerTick(server, s, off);
         if (!off && fruit(server) == Fruit.PIKA) {
             // vif comme la lumiere
             modifier(server.getAttribute(Attributes.MOVEMENT_SPEED),
@@ -829,11 +848,11 @@ public final class Powers {
         sync(player);
     }
 
-    private static void modifier(AttributeInstance attribute, AttributeModifier modifier) {
+    static void modifier(AttributeInstance attribute, AttributeModifier modifier) {
         if (attribute != null) attribute.addOrUpdateTransientModifier(modifier);
     }
 
-    private static void remove(AttributeInstance attribute, net.minecraft.resources.ResourceLocation id) {
+    static void remove(AttributeInstance attribute, net.minecraft.resources.ResourceLocation id) {
         if (attribute != null) attribute.removeModifier(id);
     }
 
@@ -962,7 +981,8 @@ public final class Powers {
         Session s = session(player);
         boolean bones = fruit(player) == Fruit.YOMI && player.getData(OnePieceMod.SKELETON);
         return (s.swordTicks > 0 ? ClientState.LIGHT_SWORD : 0) | (s.armorTicks > 0 ? ClientState.BISCUIT : 0) | (bones ? ClientState.SKELETON : 0) | fruit(player).ordinal() | (s.car ? ClientState.CAR : 0) | (s.floating ? ClientState.FLOAT : 0)
-                | (s.wingTicks > 0 ? ClientState.WING : 0) | (s.rottenTicks > 0 ? ClientState.ROTTEN : 0);
+                | (s.wingTicks > 0 ? ClientState.WING : 0) | (s.rottenTicks > 0 ? ClientState.ROTTEN : 0)
+                | (s.snowMeld ? ClientState.SNOW_MELD : 0) | (s.gearTicks > 0 ? s.gearMask << 13 : 0);
     }
 
     public static void sync(ServerPlayer player) {
@@ -989,6 +1009,7 @@ public final class Powers {
             dismissSoldiers(player);
             stopSword(player);
             stopRoom(player);
+            YukiEntity.cleanup(player);
             SESSIONS.remove(player.getUUID());
         }
     }

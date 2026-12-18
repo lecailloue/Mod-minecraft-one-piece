@@ -46,6 +46,11 @@ public final class BodyRender {
 
     private static void before(RenderLivingEvent.Pre<?, ?> event) {
         if (!(event.getEntity() instanceof AbstractClientPlayer player) || !(event.getRenderer().getModel() instanceof PlayerModel<?> model)) return;
+        // fondue dans la neige : plus rien a voir
+        if (ClientState.has(player.getId(), ClientState.SNOW_MELD)) {
+            event.setCanceled(true);
+            return;
+        }
         int[] split = ClientState.splitOf(player.getId());
         if (split != null && !player.isInvisible()) {
             event.setCanceled(true);
@@ -226,6 +231,10 @@ public final class BodyRender {
     /** Vue a la premiere personne : pas de bras quand il est parti. */
     private static void hand(RenderHandEvent event) {
         Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && ClientState.has(mc.player.getId(), ClientState.SNOW_MELD)) {
+            event.setCanceled(true);
+            return;
+        }
         if (mc.player == null || !event.getItemStack().isEmpty() || event.getHand() != InteractionHand.MAIN_HAND) return;
         if (away(mc.player).contains(PartEntity.Limb.RIGHT_ARM) || BladeHand.firstPerson(event)) {
             event.setCanceled(true);
@@ -241,6 +250,13 @@ public final class BodyRender {
         if (ClientState.has(mc.player.getId(), ClientState.LIGHT_SWORD) && !mc.player.isInvisible()
                 && BladeHand.bareHand(event, pose -> LightSword.draw(pose, event.getMultiBufferSource(),
                 mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT, mc.player.tickCount + event.getPartialTick(), true))) {
+            event.setCanceled(true);
+            return;
+        }
+        // l'epee de neige
+        if (ClientState.has(mc.player.getId(), ClientState.SNOW_SWORD) && !mc.player.isInvisible()
+                && BladeHand.bareHand(event, pose -> SnowModels.sword(pose, event.getMultiBufferSource(), event.getPackedLight(),
+                mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT, true))) {
             event.setCanceled(true);
             return;
         }

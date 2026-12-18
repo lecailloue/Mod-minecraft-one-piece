@@ -175,6 +175,7 @@ PALETTES = {
     "pika": ((255, 230, 112), (255, 255, 232), (170, 120, 20), (255, 255, 255)),
     "ope": ((92, 182, 232), (192, 236, 255), (30, 80, 132), (255, 255, 255)),
     "suna": ((226, 190, 110), (250, 230, 172), (132, 96, 40), (255, 200, 80)),
+    "yuki": ((204, 230, 250), (250, 254, 255), (84, 130, 188), (150, 220, 255)),
 }
 
 
@@ -1110,6 +1111,10 @@ MOTIFS = {
     # suna
     "spada": ("suna", g_sandblade), "sables": ("suna", g_dune), "girasole": ("suna", g_flower),
     "grande_espada": ("suna", lambda d, P: g_sandblade(d, P, True)), "ground_death": ("suna", g_ground_hand),
+    # yuki
+    "snowballs": ("yuki", g_fireballs), "snowstep": ("yuki", g_swap), "snowquake": ("yuki", g_quake), "snowmen": ("yuki", g_soldier),
+    "snowgear": ("yuki", lambda d, P: g_shield(d, P, None)), "blizzard": ("yuki", g_spiral), "snowfield": ("yuki", g_snow),
+    "whiteout": ("yuki", lambda d, P: (g_cloud(d, P), g_snow(d, P))),
 }
 
 

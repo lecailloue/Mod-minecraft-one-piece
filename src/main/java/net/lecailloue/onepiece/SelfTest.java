@@ -787,6 +787,58 @@ public final class SelfTest {
         }, check);
     }
 
+    /** Un sol de neige autour du joueur. */
+    private static void snowFloor() {
+        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) level.setBlockAndUpdate(new BlockPos(x, 199, z), Blocks.SNOW_BLOCK.defaultBlockState());
+    }
+
+    /** Monet : la neige. */
+    private static void snow() {
+        with(Fruit.YUKI, "Rafale de neige : ralentit", 16, () -> { a = mob(EntityType.HUSK, 0.5, 6.5); cast(Move.SNOWBALLS); },
+                () -> hurt(a) && a.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN));
+        with(Fruit.YUKI, "Seisme de neige : projette", 24, () -> { a = mob(EntityType.HUSK, 0.5, 8.5); cast(Move.SNOWQUAKE); }, () -> hurt(a));
+        with(Fruit.YUKI, "Fonte de neige : invisible et intouchable", 4, () -> {
+            snowFloor();
+            cast(Move.SNOWSTEP);
+        }, () -> Powers.session(player).snowMeld && player.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY)
+                && Powers.adjustDamage(player, level.damageSources().generic(), 5F, 0.99F) == 0);
+        with(Fruit.YUKI, "Fonte de neige : hors de la neige, il reprend forme", 4, () -> {
+            snowFloor();
+            cast(Move.SNOWSTEP);
+            player.moveTo(8.5, 200, 0.5, 0, 0);
+            YukiEntity.playerTick(player, Powers.session(player), false);
+        }, () -> !Powers.session(player).snowMeld && !player.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY));
+        with(Fruit.YUKI, "Sans neige, pas de fonte", 2, () -> {}, () -> !Moves.use(player, Move.SNOWSTEP) && !Powers.session(player).snowMeld);
+        with(Fruit.YUKI, "Soldats de neige : sortent de la neige", 6, () -> {
+            snowFloor();
+            cast(Move.SNOWMEN);
+        }, () -> Powers.session(player).snowmen.size() == 1);
+        with(Fruit.YUKI, "Soldats de neige : trois au plus", 6, () -> {
+            snowFloor();
+            SnowSoldier.summon(player, true);
+        }, () -> Powers.session(player).snowmen.size() == 3 && !SnowSoldier.summon(player, true));
+        with(Fruit.YUKI, "Equipement de neige : donne au soldat vise", 6, () -> {
+            snowFloor();
+            SnowSoldier.summon(player, false);
+            cast(Move.SNOWGEAR);
+        }, () -> Powers.session(player).snowmen.size() == 1 && Powers.session(player).snowmen.get(0).gear() == 7
+                && Powers.session(player).gearMask == 0);
+        with(Fruit.YUKI, "Equipement de neige : porte par elle", 4, () -> {
+            snowFloor();
+            cast(Move.SNOWGEAR);
+        }, () -> Powers.session(player).gearMask == 7 && player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR) >= 10);
+        with(Fruit.YUKI, "Mini blizzard : blesse et protege", 26, () -> { a = mob(EntityType.HUSK, 2.5, 1.5); cast(Move.BLIZZARD); },
+                () -> hurt(a) && Powers.adjustDamage(player, level.damageSources().mobAttack(a), 6F, 0.99F) == 0);
+        with(Fruit.YUKI, "Grand blizzard : ronge et ralentit", 26, () -> { a = mob(EntityType.HUSK, 0.5, 10.5); cast(Move.WHITEOUT); },
+                () -> hurt(a) && a.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN));
+        with(Fruit.YUKI, "Grand blizzard : la barriere fait tres mal", 26, () -> { a = mob(EntityType.HUSK, 0.5, 19.5); cast(Move.WHITEOUT); },
+                () -> a.getHealth() <= a.getMaxHealth() - 14);
+        with(Fruit.YUKI, "Terre de neige : recouvre le sol", 70, () -> cast(Move.SNOWFIELD), () -> {
+            for (BlockPos pos : BlockPos.betweenClosed(-12, 200, -12, 12, 200, 12)) if (level.getBlockState(pos).is(Blocks.SNOW)) return true;
+            return false;
+        });
+    }
+
     private static void cast(Move move) {
         if (!Moves.use(player, move)) throw new IllegalStateException("technique refusee : " + move);
     }
@@ -831,8 +883,9 @@ public final class SelfTest {
             player.setHealth(6);
             cast(Move.GROUND_DEATH);
         }, () -> hurt(a) && player.getHealth() > 6);
-        step("Recettes Ope et Suna", 2, () -> {}, () -> java.util.List.of("ope_ope_fruit", "suna_suna_fruit").stream()
+        step("Recettes Ope et Suna", 2, () -> {}, () -> java.util.List.of("ope_ope_fruit", "suna_suna_fruit", "yuki_yuki_fruit").stream()
                 .allMatch(name -> level.getRecipeManager().byKey(OnePieceMod.id(name)).isPresent()));
+        snow();
     }
 
 

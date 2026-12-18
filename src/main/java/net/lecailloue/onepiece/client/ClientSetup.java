@@ -60,6 +60,8 @@ public final class ClientSetup {
             e.registerEntityRenderer(OnePieceMod.OPE.get(), OpeRenderer::new);
             e.registerEntityRenderer(OnePieceMod.SUNA.get(), SunaRenderer::new);
             e.registerEntityRenderer(OnePieceMod.SOLDIER.get(), BiscuitRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.YUKI.get(), YukiRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.SNOWMAN.get(), SnowSoldierRenderer::new);
             for (var kind : net.lecailloue.onepiece.SeaMonster.Kind.values())
                 e.registerEntityRenderer(OnePieceMod.SEA.get(kind).get(), SeaMonsterRenderer::new);
             for (var kind : net.lecailloue.onepiece.SeaFish.Kind.values())
@@ -74,6 +76,7 @@ public final class ClientSetup {
                     renderer.addLayer(new Wings.Layer(renderer));
                     renderer.addLayer(new BisuModels.Armor(renderer));
                     renderer.addLayer(new LightSword(renderer));
+                    renderer.addLayer(new SnowModels.GearLayer(renderer));
                     renderer.addLayer(new SkeletonBody.Layer(renderer, e.getEntityModels()));
                 }
             }

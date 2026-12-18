@@ -112,6 +112,8 @@ public class OnePieceMod {
             () -> new DevilFruitItem(Fruit.OPE, fruitProperties()));
     public static final DeferredItem<Item> SUNA_FRUIT = ITEMS.register("suna_suna_fruit",
             () -> new DevilFruitItem(Fruit.SUNA, fruitProperties()));
+    public static final DeferredItem<Item> YUKI_FRUIT = ITEMS.register("yuki_yuki_fruit",
+            () -> new DevilFruitItem(Fruit.YUKI, fruitProperties()));
 
     /** Revenu d'entre les morts : le joueur est un squelette jusqu'a sa vraie mort. */
     public static final Supplier<AttachmentType<Boolean>> SKELETON = ATTACHMENTS.register("skeleton",
@@ -279,6 +281,14 @@ public class OnePieceMod {
             () -> EntityType.Builder.<SunaEntity>of(SunaEntity::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("suna"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<YukiEntity>> YUKI = ENTITIES.register("yuki",
+            () -> EntityType.Builder.<YukiEntity>of(YukiEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("yuki"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<SnowSoldier>> SNOWMAN = ENTITIES.register("snow_soldier",
+            () -> EntityType.Builder.<SnowSoldier>of(SnowSoldier::new, MobCategory.MISC)
+                    .sized(0.8F, 2.2F).clientTrackingRange(8).noSave().noSummon().build("snow_soldier"));
+
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.onepiecemod"))
             .icon(() -> new ItemStack(BARA_FRUIT.get()))
@@ -302,6 +312,7 @@ public class OnePieceMod {
                 out.accept(PIKA_FRUIT.get());
                 out.accept(OPE_FRUIT.get());
                 out.accept(SUNA_FRUIT.get());
+                out.accept(YUKI_FRUIT.get());
                 out.accept(KAIROSEKI_ITEM.get());
                 for (SeaMonster.Kind kind : SeaMonster.Kind.values()) out.accept(SEA_EGGS.get(kind).get());
                 for (SeaFish.Kind kind : SeaFish.Kind.values()) out.accept(FISH_EGGS.get(kind).get());
@@ -325,6 +336,7 @@ public class OnePieceMod {
         });
         modBus.addListener((EntityAttributeCreationEvent e) -> {
             e.put(SOLDIER.get(), BiscuitSoldier.createAttributes().build());
+            e.put(SNOWMAN.get(), SnowSoldier.createAttributes().build());
             for (SeaMonster.Kind kind : SeaMonster.Kind.values()) e.put(SEA.get(kind).get(), SeaMonster.createAttributes(kind).build());
             for (SeaFish.Kind kind : SeaFish.Kind.values()) e.put(FISH.get(kind).get(), SeaFish.createAttributes(kind).build());
         });

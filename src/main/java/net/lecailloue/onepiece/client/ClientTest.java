@@ -319,7 +319,8 @@ public final class ClientTest {
     /** Pour l'instant on ne photographie que les monstres marins et les oceans profonds. */
     private static final boolean ONLY_SEA = false;
     private static final boolean ONLY_WRECKS = false;
-    private static final boolean ONLY_FISH = true;
+    private static final boolean ONLY_FISH = false;
+    private static final boolean ONLY_YUKI = true;
     private static final boolean ONLY_TSUNAMI = false;
     /** Pour l'instant on ne photographie qu'Ener : le reste n'a pas change. */
     private static final boolean ONLY_ENER = false;
@@ -681,6 +682,10 @@ public final class ClientTest {
 
     private static void scenes() {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
+        if (ONLY_YUKI) {
+            yukiScenes();
+            return;
+        }
         if (ONLY_TSUNAMI) {
             for (int t : new int[]{30, 55, 100, 140, 150}) gura("98_tsunami_" + t, t, Move.TILT, 0, 4.5, 9.5, -4.5, 12.5);
             return;
@@ -1046,6 +1051,50 @@ public final class ClientTest {
     private static void clearSoldiers(ServerPlayer player) {
         Powers.dismissSoldiers(player);
         for (var mob : player.serverLevel().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(64))) mob.discard();
+    }
+
+    /** Une scene de Monet : un sol de neige, puis quelque chose a faire un tick plus tard. */
+    private static void yuki(String name, int ticks, CameraType camera, float turn, int length, Consumer<ServerPlayer> after, double... targets) {
+        SCENES.add(new Scene(name, ticks, camera, turn, p -> {
+            clearSky(p);
+            clearSoldiers(p);
+            Powers.setFruit(p, Fruit.YUKI);
+            for (BlockPos pos : BlockPos.betweenClosed(-7, 199, -7, 7, 199, length)) p.serverLevel().setBlockAndUpdate(pos, Blocks.SNOW_BLOCK.defaultBlockState());
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 8);
+            for (int i = 0; i < targets.length; i += 2) mob(p, targets[i], targets[i + 1]);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> after.accept(p)));
+        }));
+    }
+
+    private static void yukiScenes() {
+        yuki("Y1_boules", 14, CameraType.THIRD_PERSON_BACK, 0, 9, p -> Moves.use(p, Move.SNOWBALLS), 0.5, 9.5, 2.5, 11.5);
+        yuki("Y2_seisme", 16, CameraType.THIRD_PERSON_BACK, 25, 9, p -> Moves.use(p, Move.SNOWQUAKE), 0.5, 6.5, -2.5, 10.5);
+        yuki("Y3_terre_de_neige", 40, CameraType.THIRD_PERSON_BACK, 0, 9, p -> Moves.use(p, Move.SNOWFIELD));
+        yuki("Y4_soldats", 40, CameraType.THIRD_PERSON_FRONT, 0, 9, p -> {
+            p.setShiftKeyDown(true);
+            Moves.use(p, Move.SNOWMEN);
+            p.setShiftKeyDown(false);
+            var men = Powers.session(p).snowmen;
+            if (men.size() >= 3) {
+                men.get(0).give(net.lecailloue.onepiece.SnowSoldier.SWORD | net.lecailloue.onepiece.SnowSoldier.SHIELD | net.lecailloue.onepiece.SnowSoldier.ARMOR);
+                men.get(1).give(net.lecailloue.onepiece.SnowSoldier.SWORD);
+            }
+        });
+        yuki("Y5_mini_blizzard", 40, CameraType.THIRD_PERSON_BACK, 20, 9, p -> Moves.use(p, Move.BLIZZARD), 3.5, 1.5, -3.5, 5.5);
+        yuki("Y6_grand_blizzard", 70, CameraType.THIRD_PERSON_BACK, 0, 9, p -> Moves.use(p, Move.WHITEOUT), 0.5, 10.5, 6.5, 19.5);
+        yuki("Y7_equipement", 40, CameraType.THIRD_PERSON_FRONT, 0, 9, p -> Moves.use(p, Move.SNOWGEAR));
+        yuki("Y8_fonte", 30, CameraType.THIRD_PERSON_BACK, 0, 9, p -> {
+            boolean ok = Moves.use(p, Move.SNOWSTEP);
+            log("fonte : " + ok + " fondue=" + Powers.session(p).snowMeld);
+        });
+        yuki("Y9_reapparition", 36, CameraType.THIRD_PERSON_BACK, 0, 30, p -> {
+            Moves.use(p, Move.SNOWSTEP);
+            var from = p.position();
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 14, () -> {
+                boolean ok = Moves.use(p, Move.SNOWSTEP);
+                log("reapparition : " + ok + " de " + from + " a " + p.position() + " fondue=" + Powers.session(p).snowMeld);
+            }));
+        });
     }
 
     private static void power(String name, Fruit fruit, int ticks, Move move, float turn, double... targets) {

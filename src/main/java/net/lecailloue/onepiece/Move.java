@@ -135,7 +135,16 @@ public enum Move {
     SABLES(Fruit.SUNA, "sables", 240),
     GIRASOLE(Fruit.SUNA, "girasole", 300),
     GRANDE_ESPADA(Fruit.SUNA, "grande_espada", 200),
-    GROUND_DEATH(Fruit.SUNA, "ground_death", 100);
+    GROUND_DEATH(Fruit.SUNA, "ground_death", 100),
+
+    SNOWBALLS(Fruit.YUKI, "snowballs", 50),
+    SNOWSTEP(Fruit.YUKI, "snowstep", 10),
+    SNOWQUAKE(Fruit.YUKI, "snowquake", 120),
+    SNOWFIELD(Fruit.YUKI, "snowfield", 600),
+    SNOWMEN(Fruit.YUKI, "snowmen", 100),
+    SNOWGEAR(Fruit.YUKI, "snowgear", 160),
+    BLIZZARD(Fruit.YUKI, "blizzard", 400),
+    WHITEOUT(Fruit.YUKI, "whiteout", 900);
 
     public final Fruit fruit;
     public final String key;

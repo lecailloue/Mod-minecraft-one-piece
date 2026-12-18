@@ -93,6 +93,8 @@ public final class Moves {
                 return false;
             }
         }
+        // attaquer fait reprendre forme a celle qui fondait dans la neige
+        if (move != Move.SNOWSTEP && session.snowMeld) YukiEntity.unmeld(player);
         // bouger pour attaquer met fin au corps d'acier
         if (move != Move.SPIDER) Powers.stopSpider(player);
         switch (move) {
@@ -216,6 +218,14 @@ public final class Moves {
             case GIRASOLE -> SunaEntity.girasole(player);
             case GRANDE_ESPADA -> SunaEntity.grandeEspada(player);
             case GROUND_DEATH -> SunaEntity.drain(player);
+            case SNOWBALLS -> YukiEntity.snowballs(player);
+            case SNOWSTEP -> { if (!YukiEntity.step(player)) return false; }
+            case SNOWQUAKE -> YukiEntity.shake(player);
+            case SNOWFIELD -> YukiEntity.field(player);
+            case SNOWMEN -> { if (!SnowSoldier.summon(player, player.isShiftKeyDown())) return false; }
+            case SNOWGEAR -> { if (!YukiEntity.gear(player)) return false; }
+            case BLIZZARD -> YukiEntity.mini(player);
+            case WHITEOUT -> YukiEntity.big(player);
             case TSUKI -> MochiEntity.tsuki(player);
             case YAKI -> MochiEntity.yaki(player);
             case KAKU -> MochiEntity.kaku(player);
