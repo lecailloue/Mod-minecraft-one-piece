@@ -84,9 +84,6 @@ public class SeaMonster extends Mob {
     public boolean isPushedByFluid() { return false; }
 
     @Override
-    public boolean canBreatheUnderwater() { return true; }
-
-    @Override
     public boolean removeWhenFarAway(double distance) { return false; }
 
     /** Le modele est enorme : on le garde affiche tant qu'un morceau du corps est a l'ecran. */
@@ -128,6 +125,7 @@ public class SeaMonster extends Mob {
     @Override
     public void aiStep() {
         super.aiStep();
+        setAirSupply(getMaxAirSupply());
         if (level().isClientSide || !isAlive() || isNoAi()) return;
         if (!isInWaterOrBubble()) {
             // hors de l'eau (apparition ratee, bloc retire) : il disparait au bout de quelques secondes

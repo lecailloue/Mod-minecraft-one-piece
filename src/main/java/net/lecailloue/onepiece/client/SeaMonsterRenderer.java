@@ -22,7 +22,7 @@ import org.joml.Vector3f;
  * ample vers la queue.
  */
 public class SeaMonsterRenderer extends EntityRenderer<SeaMonster> {
-    private final Vector3f camera = new Vector3f();
+    private static final Vector3f camera = new Vector3f();
 
     public SeaMonsterRenderer(EntityRendererProvider.Context context) {
         super(context);
