@@ -305,6 +305,15 @@ public final class WorldTest {
 
     private static final String[] SEA_BIOMES = {"ocean", "kelp_dore", "kelp_sombre", "recif", "haut_fond", "herbiers", "sable"};
 
+    private static boolean groundOk(Terrain.Sea sea, String ground) {
+        return switch (sea) {
+            case KELP_GOLD, KELP_DARK -> ground.equals("mer_vase");
+            case CORAL -> ground.equals("mer_sable_corail") || ground.equals("mer_roche_recif") || ground.startsWith("mer_corail");
+            case SHOAL -> ground.startsWith("mer_");
+            default -> true;
+        };
+    }
+
     /** Une zone de mer : son biome, son sol, la profondeur et ce qui y pousse. */
     private static boolean sea(Terrain.Sea sea) {
         int[] spot = Terrain.findZone(sea, 0, -3250);
@@ -335,23 +344,33 @@ public final class WorldTest {
                 }
             }
         }
-        String ground = net.minecraft.core.registries.BuiltInRegistries.BLOCK
-                .getKey(level.getBlockState(new BlockPos(spot[0], floor - 1, spot[1])).getBlock()).getPath();
+        // le sol, relu sur 25 colonnes (une epave ou un squelette peut tomber sur un point precis)
+        int good = 0;
+        String ground = "";
+        for (int dx = -12; dx <= 12; dx += 6) {
+            for (int dz = -12; dz <= 12; dz += 6) {
+                int fx = spot[0] + dx, fz = spot[1] + dz;
+                int fy = (int) Terrain.height(fx, fz);
+                for (int dy = -1; dy <= 0; dy++) {
+                    String name = nameAt(level, fx, fy + dy, fz);
+                    if (dx == 0 && dz == 0 && dy == -1) ground = name;
+                    if (groundOk(sea, name)) {
+                        good++;
+                        break;
+                    }
+                }
+            }
+        }
         int depth = Terrain.SEA - floor;
         OnePieceMod.LOGGER.info("[SELFTEST] mer {} en {} {} : fond {} ({} blocs d'eau), sol {}, biome ok={}, {} blocs de vie {}",
-                sea, spot[0], spot[1], floor, depth, ground, rightBiome, plants, kinds);
+                sea, spot[0], spot[1], floor, depth, ground + " (" + good + "/25 colonnes bonnes)", rightBiome, plants, kinds);
         boolean life = switch (sea) {
             case KELP_GOLD, KELP_DARK, CORAL, SHOAL, SEAGRASS -> plants > 40;
             case SAND -> plants >= 0;
             case DEEP -> true;
         };
         boolean deepEnough = sea == Terrain.Sea.CORAL || sea == Terrain.Sea.SHOAL ? depth >= 10 : depth >= 35;
-        boolean soil = switch (sea) {
-            case KELP_GOLD, KELP_DARK -> ground.equals("mer_vase");
-            case CORAL -> ground.equals("mer_sable_corail") || ground.equals("mer_roche_recif") || ground.startsWith("mer_corail");
-            case SHOAL -> ground.equals("mer_roche_recif") || ground.startsWith("mer_");
-            default -> true;
-        };
+        boolean soil = good >= 12;
         return rightBiome && life && deepEnough && soil;
     }
 
