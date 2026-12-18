@@ -178,7 +178,7 @@ def waves(img, rng):
     d = ImageDraw.Draw(img)
     for _ in range(46):
         x = rng.randint(0, 44)
-        y = int(150 + x * 0.42) + rng.randint(-14, 0)
+        y = max(166, int(150 + x * 0.42) + rng.randint(-14, 0))
         r = rng.choice((0, 0, 1))
         d.ellipse((x - r, y - r, x + r, y + r), fill=(236, 246, 255, 255))
 
