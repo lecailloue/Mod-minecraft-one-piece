@@ -18,6 +18,12 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.BambooStalkBlock;
+import net.minecraft.world.level.block.BarrelBlock;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.CocoaBlock;
+import net.minecraft.world.level.block.SeaPickleBlock;
+import net.minecraft.world.level.block.TurtleEggBlock;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoublePlantBlock;
@@ -186,6 +192,7 @@ public final class Decor extends Feature<Decor.Config> {
             if (random.nextDouble() < palette.boulders()) boulder();
             if (random.nextDouble() < palette.fallen()) fallenLog();
             cover();
+            shore();
         }
 
         // ---------------------------------------------------- outils
@@ -298,6 +305,245 @@ public final class Decor extends Feature<Decor.Config> {
                 for (int i = 1; i <= length && get(sx, y - i, sz).isAir(); i++) set(sx, y - i, sz, state(palette.vine()));
                 return;
             }
+        }
+
+        // ---------------------------------------------------- la plage
+
+        private boolean water(int x, int z) { return groundY(x, z) < Terrain.SEA; }
+
+        private boolean land(int x, int z) {
+            int y = groundY(x, z);
+            return y > Terrain.SEA && get(x, y, z).is(BlockTags.DIRT);
+        }
+
+        /** Distance (jusqu'a max) a l'eau ou a la terre ferme la plus proche, a partir de listes de colonnes deja relevees. */
+        private static int nearest(boolean[][] map, int ix, int iz, int max) {
+            for (int d = 0; d <= max; d++) {
+                for (int a = -d; a <= d; a++) {
+                    for (int b = -d; b <= d; b++) {
+                        if (Math.max(Math.abs(a), Math.abs(b)) != d) continue;
+                        int px = ix + a, pz = iz + b;
+                        if (px >= 0 && pz >= 0 && px < map.length && pz < map[0].length && map[px][pz]) return d;
+                    }
+                }
+            }
+            return max + 1;
+        }
+
+        private boolean sandTop(int x, int y, int z) { return beach(get(x, y, z)) && get(x, y + 1, z).isAir(); }
+
+        /** Plages : eau peu profonde, sable mouille, dunes herbeuses, palmiers, bois flotte, rochers, oeufs de tortue, campements... */
+        private void shore() {
+            final int pad = 7, size = 16 + pad * 2;
+            boolean[][] sea = new boolean[size][size], soil = new boolean[size][size];
+            for (int i = 0; i < size; i++) {
+                for (int j = 0; j < size; j++) {
+                    int x = x0 - pad + i, z = z0 - pad + j;
+                    if (!reach(x, z)) continue;
+                    sea[i][j] = water(x, z);
+                    soil[i][j] = !sea[i][j] && land(x, z);
+                }
+            }
+            boolean black = false;
+            List<int[]> sand = new ArrayList<>();
+            for (int dx = 0; dx < 16; dx++) {
+                for (int dz = 0; dz < 16; dz++) {
+                    int x = x0 + dx, z = z0 + dz;
+                    if (!mine(x, z)) continue;
+                    int y = groundY(x, z);
+                    if (y < Terrain.SEA || y > Terrain.SEA + 4 || !sandTop(x, y, z)) continue;
+                    black |= get(x, y, z).is(Blocks.BLACK_CONCRETE_POWDER);
+                    sand.add(new int[] {x, y, z, nearest(sea, dx + pad, dz + pad, 8), nearest(soil, dx + pad, dz + pad, 8)});
+                }
+            }
+            if (sand.size() < 10) return;
+            // 1. le bord de l'eau : sable mouille (gravier, argile), et dans l'eau peu profonde des cornichons de mer et du corail
+            for (int[] c : sand) {
+                int x = c[0], y = c[1], z = c[2];
+                if (c[3] <= 1 && rnd(x, z, 61) < 0.22 && !black) set(x, y, z, rnd(x, z, 62) < 0.55 ? Blocks.GRAVEL.defaultBlockState() : Blocks.CLAY.defaultBlockState());
+            }
+            for (int dx = -3; dx < 19; dx++) {
+                for (int dz = -3; dz < 19; dz++) {
+                    int x = x0 + dx, z = z0 + dz;
+                    if (!reach(x, z) || !mine(x, z) || !water(x, z)) continue;
+                    int y = groundY(x, z);
+                    if (y < Terrain.SEA - 4 || nearest(soil, dx + pad, dz + pad, 4) > 4 || !get(x, y + 1, z).is(Blocks.WATER)) continue;
+                    double r = rnd(x, z, 63);
+                    if (r < 0.035) {
+                        set(x, y + 1, z, Blocks.SEA_PICKLE.defaultBlockState().setValue(SeaPickleBlock.PICKLES, 1 + random.nextInt(4)));
+                    } else if (r < 0.06 && get(x, y + 2, z).is(Blocks.WATER)) {
+                        Block[] fans = {Blocks.TUBE_CORAL_FAN, Blocks.BRAIN_CORAL_FAN, Blocks.BUBBLE_CORAL_FAN, Blocks.FIRE_CORAL_FAN, Blocks.HORN_CORAL_FAN};
+                        set(x, y + 1, z, fans[random.nextInt(fans.length)].defaultBlockState());
+                    } else if (r < 0.14) {
+                        set(x, y + 1, z, Blocks.SEAGRASS.defaultBlockState());
+                    }
+                }
+            }
+            // 2. le haut de la plage : des dunes herbeuses et des buissons secs
+            for (int[] c : sand) {
+                int x = c[0], y = c[1], z = c[2];
+                if (!black && c[4] <= 2 && rnd(x, z, 64) < 0.55 - c[4] * 0.15) {
+                    set(x, y, z, Blocks.GRASS_BLOCK.defaultBlockState());
+                    double r = rnd(x, z, 65);
+                    if (r < 0.55) set(x, y + 1, z, Blocks.SHORT_GRASS.defaultBlockState());
+                    else if (r < 0.62 && get(x, y + 2, z).isAir()) {
+                        set(x, y + 1, z, Blocks.TALL_GRASS.defaultBlockState().setValue(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER));
+                        set(x, y + 2, z, Blocks.TALL_GRASS.defaultBlockState().setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER));
+                    }
+                } else if (c[3] >= 3 && rnd(x, z, 66) < 0.02) {
+                    set(x, y + 1, z, Blocks.DEAD_BUSH.defaultBlockState());
+                }
+            }
+            // 3. de quoi occuper la plage
+            for (int attempt = 0; attempt < 5; attempt++) {
+                if (random.nextDouble() > 0.5) continue;
+                int[] c = sand.get(random.nextInt(sand.size()));
+                if (c[3] < 3 || c[3] > 7 || !far(c[0], c[2], 8) || !sandTop(c[0], c[1], c[2])) continue;
+                palm(c[0], c[1], c[2]);
+                trees.add(new int[] {c[0], c[2], 3});
+            }
+            for (int attempt = 0; attempt < 3; attempt++) {
+                if (random.nextDouble() > 0.4) continue;
+                int[] c = sand.get(random.nextInt(sand.size()));
+                if (c[3] < 2) continue;
+                driftwood(c[0], c[1], c[2]);
+            }
+            for (int attempt = 0; attempt < 3; attempt++) {
+                if (random.nextDouble() > 0.45) continue;
+                int[] c = sand.get(random.nextInt(sand.size()));
+                if (c[3] >= 2 && sandTop(c[0], c[1], c[2])) rocks(c[0], c[1], c[2]);
+            }
+            if (random.nextDouble() < 0.3) {
+                int[] c = sand.get(random.nextInt(sand.size()));
+                if (c[3] >= 1 && c[3] <= 3) {
+                    for (int i = 0; i < 1 + random.nextInt(2); i++) {
+                        int x = c[0] + random.nextInt(3) - 1, z = c[2] + random.nextInt(3) - 1;
+                        int y = groundY(x, z);
+                        if (sandTop(x, y, z)) set(x, y + 1, z, Blocks.TURTLE_EGG.defaultBlockState().setValue(TurtleEggBlock.EGGS, 1 + random.nextInt(4)));
+                    }
+                }
+            }
+            if (random.nextDouble() < 0.1) {
+                int[] c = sand.get(random.nextInt(sand.size()));
+                if (c[3] >= 3) campfire(c[0], c[1], c[2]);
+            }
+            if (random.nextDouble() < 0.08) {
+                int[] c = sand.get(random.nextInt(sand.size()));
+                if (c[3] >= 2) sandcastle(c[0], c[1], c[2]);
+            }
+            if (random.nextDouble() < 0.16) {
+                int[] c = sand.get(random.nextInt(sand.size()));
+                if (c[3] >= 2 && sandTop(c[0], c[1], c[2])) {
+                    set(c[0], c[1] + 1, c[2], Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, random.nextBoolean() ? Direction.UP : Direction.Plane.HORIZONTAL.getRandomDirection(random)));
+                }
+            }
+        }
+
+        private static final int[][] FROND = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
+
+        /** Un palmier : tronc penche, couronne de palmes retombantes, quelques noix de coco. */
+        private void palm(int x, int y, int z) {
+            int height = 6 + random.nextInt(4);
+            double angle = random.nextDouble() * Math.PI * 2, bend = 1.2 + 2.2 * random.nextDouble();
+            BlockState log = Blocks.JUNGLE_LOG.defaultBlockState();
+            BlockState leaf = Blocks.JUNGLE_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+            int px = x, pz = z;
+            for (int k = 1; k <= height; k++) {
+                double f = k / (double) height;
+                int tx = x + (int) Math.round(Math.cos(angle) * bend * f * f), tz = z + (int) Math.round(Math.sin(angle) * bend * f * f);
+                if (tx != px && tz != pz) put(px, y + k, tz, log);
+                put(tx, y + k, tz, log);
+                px = tx;
+                pz = tz;
+            }
+            int top = y + height;
+            put(px, top + 1, pz, leaf);
+            for (int[] d : FROND) {
+                for (int i = 1; i <= 4; i++) {
+                    int drop = i <= 2 ? 0 : i == 3 ? -1 : -2;
+                    put(px + d[0] * i, top + drop, pz + d[1] * i, leaf);
+                    if (i <= 2) put(px + d[0] * i, top + 1, pz + d[1] * i, leaf);
+                }
+            }
+            for (int i = 0; i < 2; i++) {
+                Direction side = Direction.Plane.HORIZONTAL.getRandomDirection(random);
+                int cx = px + side.getStepX(), cz = pz + side.getStepZ();
+                if (get(cx, top - 1, cz).isAir()) {
+                    set(cx, top - 1, cz, Blocks.COCOA.defaultBlockState().setValue(CocoaBlock.AGE, 2).setValue(CocoaBlock.FACING, side.getOpposite()));
+                }
+            }
+        }
+
+        private void put(int x, int y, int z, BlockState state) {
+            BlockState there = get(x, y, z);
+            if (soft(there) || there.getBlock() instanceof LeavesBlock && !(state.getBlock() instanceof LeavesBlock)) set(x, y, z, state);
+        }
+
+        /** Des troncs rejetes par la mer. */
+        private void driftwood(int x, int y, int z) {
+            Block[] woods = {Blocks.OAK_LOG, Blocks.SPRUCE_LOG, Blocks.DARK_OAK_LOG, Blocks.STRIPPED_OAK_LOG, Blocks.BIRCH_LOG};
+            BlockState wood = woods[random.nextInt(woods.length)].defaultBlockState();
+            boolean alongX = random.nextBoolean();
+            int length = 2 + random.nextInt(4);
+            for (int i = 0; i < length; i++) {
+                int bx = alongX ? x + i : x, bz = alongX ? z : z + i;
+                int by = groundY(bx, bz);
+                if (!sandTop(bx, by, bz) || random.nextInt(7) == 0) continue;
+                set(bx, by + 1, bz, wood.setValue(RotatedPillarBlock.AXIS, alongX ? Direction.Axis.X : Direction.Axis.Z));
+            }
+            // une branche cassee
+            int by = groundY(x, z);
+            if (random.nextBoolean() && sandTop(x, by, z + 1) && get(x, by + 1, z + 1).isAir()) set(x, by + 1, z + 1, Blocks.OAK_FENCE.defaultBlockState());
+        }
+
+        private void rocks(int x, int y, int z) {
+            Block[] stones = {Blocks.COBBLESTONE, Blocks.STONE, Blocks.MOSSY_COBBLESTONE, Blocks.ANDESITE, Blocks.TUFF};
+            Block[] slabs = {Blocks.COBBLESTONE_SLAB, Blocks.STONE_SLAB, Blocks.MOSSY_COBBLESTONE_SLAB, Blocks.ANDESITE_SLAB};
+            int count = 2 + random.nextInt(4);
+            for (int i = 0; i < count; i++) {
+                int bx = x + random.nextInt(3) - 1, bz = z + random.nextInt(3) - 1;
+                int by = groundY(bx, bz);
+                if (!sandTop(bx, by, bz) || Math.abs(by - y) > 1) continue;
+                if (i < 2 || random.nextBoolean()) {
+                    set(bx, by + 1, bz, stones[random.nextInt(stones.length)].defaultBlockState());
+                    if (i == 0 && random.nextInt(3) == 0) set(bx, by + 2, bz, slabs[random.nextInt(slabs.length)].defaultBlockState());
+                } else {
+                    set(bx, by + 1, bz, slabs[random.nextInt(slabs.length)].defaultBlockState());
+                }
+            }
+        }
+
+        /** Un feu de camp eteint, des troncs pour s'asseoir, un tonneau. */
+        private void campfire(int x, int y, int z) {
+            for (int a = -3; a <= 3; a++) {
+                for (int b = -3; b <= 3; b++) {
+                    int gy = groundY(x + a, z + b);
+                    if (!sandTop(x + a, gy, z + b) || Math.abs(gy - y) > 1) return;
+                }
+            }
+            set(x, y + 1, z, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, false));
+            set(x, y, z, Blocks.COARSE_DIRT.defaultBlockState());
+            for (int[] d : new int[][] {{2, 0}, {-2, 0}, {0, 2}, {0, -2}}) {
+                if (random.nextInt(4) == 0) continue;
+                set(x + d[0], y + 1, z + d[1], Blocks.SPRUCE_LOG.defaultBlockState()
+                        .setValue(RotatedPillarBlock.AXIS, d[0] != 0 ? Direction.Axis.Z : Direction.Axis.X));
+            }
+            set(x + 3, y + 1, z - 2, Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP));
+        }
+
+        /** Un chateau de sable, avec son drapeau. */
+        private void sandcastle(int x, int y, int z) {
+            for (int a = -2; a <= 2; a++) {
+                for (int b = -2; b <= 2; b++) {
+                    int gy = groundY(x + a, z + b);
+                    if (!sandTop(x + a, gy, z + b) || gy != y) return;
+                }
+            }
+            for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) set(x + a, y + 1, z + b, Blocks.SANDSTONE.defaultBlockState());
+            for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2) set(x + a, y + 2, z + b, Blocks.CUT_SANDSTONE.defaultBlockState());
+            set(x, y + 2, z, Blocks.CHISELED_SANDSTONE.defaultBlockState());
+            set(x, y + 3, z, Blocks.OAK_FENCE.defaultBlockState());
+            set(x, y + 4, z, Blocks.RED_WOOL.defaultBlockState());
         }
 
         // ---------------------------------------------------- les arbres

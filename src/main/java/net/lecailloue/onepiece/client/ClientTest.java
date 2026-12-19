@@ -321,8 +321,9 @@ public final class ClientTest {
     private static final boolean ONLY_WRECKS = false;
     private static final boolean ONLY_FISH = false;
     private static final boolean ONLY_YUKI = false;
-    private static final boolean ONLY_SEAMON = true;
+    private static final boolean ONLY_SEAMON = false;
     private static final boolean ONLY_LUNE = false;
+    private static final boolean ONLY_BEACH = true;
     private static final boolean ONLY_TORNADO = false;
     private static final boolean ONLY_TSUNAMI = false;
     /** Pour l'instant on ne photographie qu'Ener : le reste n'a pas change. */
@@ -490,6 +491,18 @@ public final class ClientTest {
             int reach = 0;
             while (net.lecailloue.onepiece.world.Terrain.distance(island, island.x(), island.z() + reach) < 1) reach += 2;
             p.teleportTo(p.serverLevel(), island.x() + 0.5, 82, island.z() + reach - 26 + 0.5, 40, 28);
+        }));
+    }
+
+    /** La plage au ras du sol, face a la mer. */
+    private static void beachClose(net.lecailloue.onepiece.world.Islands.Island island) {
+        SCENES.add(new Scene("P_" + String.format("%02d", island.index()) + "_" + island.key() + "_plage_pres", 300,
+                CameraType.FIRST_PERSON, 0, p -> {
+            net.lecailloue.onepiece.world.Travel.go(p, island);
+            p.setGameMode(GameType.SPECTATOR);
+            int reach = 0;
+            while (net.lecailloue.onepiece.world.Terrain.distance(island, island.x(), island.z() + reach) < 1) reach += 2;
+            p.teleportTo(p.serverLevel(), island.x() + 0.5, 72, island.z() + reach - 6 + 0.5, 150, 18);
         }));
     }
 
@@ -716,6 +729,15 @@ public final class ClientTest {
 
     private static void scenes() {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
+        if (ONLY_BEACH) {
+            int n = 0;
+            for (var island : net.lecailloue.onepiece.world.Islands.ALL) {
+                if (n++ >= 4) break;
+                beachView(island);
+                beachClose(island);
+            }
+            return;
+        }
         if (ONLY_YUKI) {
             yukiScenes();
             return;
