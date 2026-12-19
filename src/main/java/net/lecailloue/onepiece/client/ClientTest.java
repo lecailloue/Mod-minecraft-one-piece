@@ -736,6 +736,10 @@ public final class ClientTest {
                     var level = p.server.getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
                     int[] spot = net.lecailloue.onepiece.world.Terrain.findZone(net.lecailloue.onepiece.world.Terrain.Sea.DEEP, 0, -3250);
                     int by = 150;
+                    for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) {
+                        level.getChunk((spot[0] >> 4) + cx, (spot[1] >> 4) + cz);
+                        level.setChunkForced((spot[0] >> 4) + cx, (spot[1] >> 4) + cz, true);
+                    }
                     for (int dx = -10; dx <= 10; dx++) for (int dz = -10; dz <= 10; dz++) {
                         level.setBlockAndUpdate(new net.minecraft.core.BlockPos(spot[0] + dx, by, spot[1] + dz), net.minecraft.world.level.block.Blocks.SAND.defaultBlockState());
                         for (int dy = 1; dy <= 3; dy++) level.setBlockAndUpdate(new net.minecraft.core.BlockPos(spot[0] + dx, by + dy, spot[1] + dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());

@@ -197,6 +197,10 @@ public final class SelfTest {
         step("Crabes : marchent sur le sable sans se noyer ni se debattre", 200, () -> {
             var grand = level.getServer().getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
             int bx = SEA_SPOT[0], bz = SEA_SPOT[1] + 20, by = 150;
+            for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) {
+                grand.getChunk((bx >> 4) + cx, (bz >> 4) + cz);
+                grand.setChunkForced((bx >> 4) + cx, (bz >> 4) + cz, true);
+            }
             for (int dx = -8; dx <= 8; dx++) for (int dz = -8; dz <= 8; dz++) {
                 grand.setBlockAndUpdate(new net.minecraft.core.BlockPos(bx + dx, by, bz + dz), net.minecraft.world.level.block.Blocks.SAND.defaultBlockState());
                 for (int dy = 1; dy <= 3; dy++) grand.setBlockAndUpdate(new net.minecraft.core.BlockPos(bx + dx, by + dy, bz + dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
