@@ -190,7 +190,30 @@ public final class SelfTest {
     private static final java.util.List<SeaFish> FISH = new java.util.ArrayList<>();
 
     /** Les onze animaux de mer nagent en vie dans l'eau, et leurs butins et leurs oeufs existent. */
+    private static SeaFish landCrab;
+    private static double landCrabY;
+
     private static void seaFish() {
+        step("Crabes : marchent sur le sable sans se noyer ni se debattre", 200, () -> {
+            var grand = level.getServer().getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
+            int bx = SEA_SPOT[0], bz = SEA_SPOT[1] + 20, by = 150;
+            for (int dx = -8; dx <= 8; dx++) for (int dz = -8; dz <= 8; dz++) {
+                grand.setBlockAndUpdate(new net.minecraft.core.BlockPos(bx + dx, by, bz + dz), net.minecraft.world.level.block.Blocks.SAND.defaultBlockState());
+                for (int dy = 1; dy <= 3; dy++) grand.setBlockAndUpdate(new net.minecraft.core.BlockPos(bx + dx, by + dy, bz + dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            }
+            landCrab = OnePieceMod.FISH.get(SeaFish.Kind.CRAB_RED).get().create(grand);
+            landCrab.moveTo(bx + 0.5, by + 1, bz + 0.5, 0, 0);
+            landCrab.setPersistenceRequired();
+            grand.addFreshEntity(landCrab);
+            landCrabY = by + 1;
+            landCrab.setAirSupply(20);
+        }, () -> {
+            OnePieceMod.LOGGER.info("[SELFTEST] crabe a sec : vivant={} air={} y={} (sol {}) pv={}", landCrab.isAlive(), landCrab.getAirSupply(), landCrab.getY(), landCrabY, landCrab.getHealth());
+            boolean ok = landCrab.isAlive() && landCrab.getAirSupply() >= 200 && Math.abs(landCrab.getY() - landCrabY) < 0.6
+                    && landCrab.getHealth() >= landCrab.getMaxHealth();
+            landCrab.discard();
+            return ok;
+        });
         step("Poissons : onze especes nagent dans l'eau", 100, () -> {
             var grand = level.getServer().getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
             double y = net.lecailloue.onepiece.world.Terrain.SEA - 14;

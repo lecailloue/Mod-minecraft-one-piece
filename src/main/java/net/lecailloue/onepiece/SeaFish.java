@@ -13,6 +13,10 @@ import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomSwimmingGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.control.MoveControl;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.AbstractFish;
 import net.minecraft.world.entity.player.Player;
@@ -83,6 +87,33 @@ public class SeaFish extends AbstractFish {
 
     public Kind kind() { return kind; }
 
+    /** Les crabes marchent aussi sur le sable : sur terre ils ont des pattes, dans l'eau ils nagent comme les autres. */
+    public boolean crab() { return kind == Kind.CRAB_RED || kind == Kind.CRAB_SPIDER; }
+
+    private MoveControl waterMove, landMove;
+    private PathNavigation waterNav, landNav;
+    private boolean onLandMode;
+
+    private void crabLegs() {
+        waterMove = moveControl;
+        waterNav = navigation;
+        landMove = new MoveControl(this);
+        landNav = new GroundPathNavigation(this, level());
+        goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.6) {
+            @Override
+            public boolean canUse() { return !isInWater() && super.canUse(); }
+        });
+    }
+
+    @Override
+    protected void handleAirSupply(int airSupply) {
+        if (crab()) {
+            setAirSupply(getMaxAirSupply());
+            return;
+        }
+        super.handleAirSupply(airSupply);
+    }
+
     public static AttributeSupplier.Builder createAttributes(Kind kind) {
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, kind.health)
@@ -107,11 +138,25 @@ public class SeaFish extends AbstractFish {
             }
         }
         goalSelector.addGoal(4, new RandomSwimmingGoal(this, 1.0, 10));
+        if (crab()) crabLegs();
     }
 
     /** La meduse a cloche pique ceux qui la touchent. */
     @Override
     public void aiStep() {
+        if (crab()) {
+            // le poisson de base se debat des qu'il est a sec : pas un crabe
+            verticalCollision = false;
+            if (!level().isClientSide && landMove != null) {
+                boolean land = !isInWater();
+                if (land != onLandMode) {
+                    onLandMode = land;
+                    navigation.stop();
+                    moveControl = land ? landMove : waterMove;
+                    navigation = land ? landNav : waterNav;
+                }
+            }
+        }
         super.aiStep();
         if (kind == Kind.JELLY_BELL && !level().isClientSide && isAlive() && tickCount % 20 == 0) {
             for (Player player : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(0.4))) {

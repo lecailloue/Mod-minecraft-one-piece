@@ -323,7 +323,8 @@ public final class ClientTest {
     private static final boolean ONLY_YUKI = false;
     private static final boolean ONLY_SEAMON = false;
     private static final boolean ONLY_LUNE = false;
-    private static final boolean ONLY_BEACH = true;
+    private static final boolean ONLY_BEACH = false;
+    private static final boolean ONLY_CRAB = true;
     private static final boolean ONLY_TORNADO = false;
     private static final boolean ONLY_TSUNAMI = false;
     /** Pour l'instant on ne photographie qu'Ener : le reste n'a pas change. */
@@ -729,6 +730,30 @@ public final class ClientTest {
 
     private static void scenes() {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
+        if (ONLY_CRAB) {
+            for (int t : new int[]{60, 140}) {
+                SCENES.add(new Scene("C_crabes_" + t, t, CameraType.FIRST_PERSON, 0, p -> {
+                    var level = p.server.getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
+                    int[] spot = net.lecailloue.onepiece.world.Terrain.findZone(net.lecailloue.onepiece.world.Terrain.Sea.DEEP, 0, -3250);
+                    int by = 150;
+                    for (int dx = -10; dx <= 10; dx++) for (int dz = -10; dz <= 10; dz++) {
+                        level.setBlockAndUpdate(new net.minecraft.core.BlockPos(spot[0] + dx, by, spot[1] + dz), net.minecraft.world.level.block.Blocks.SAND.defaultBlockState());
+                        for (int dy = 1; dy <= 3; dy++) level.setBlockAndUpdate(new net.minecraft.core.BlockPos(spot[0] + dx, by + dy, spot[1] + dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                    }
+                    if (p.tickCount % 2 == 0 || true) {
+                        for (int i = 0; i < 4; i++) {
+                            var crab = OnePieceMod.FISH.get(i % 2 == 0 ? net.lecailloue.onepiece.SeaFish.Kind.CRAB_RED : net.lecailloue.onepiece.SeaFish.Kind.CRAB_SPIDER).get().create(level);
+                            crab.moveTo(spot[0] + 0.5 + (i - 1.5) * 1.6, by + 1, spot[1] + 3.5, i * 70, 0);
+                            crab.setPersistenceRequired();
+                            level.addFreshEntity(crab);
+                        }
+                    }
+                    p.setGameMode(GameType.SPECTATOR);
+                    p.teleportTo(level, spot[0] + 0.5, by + 3, spot[1] - 2.5, 0, 30);
+                }));
+            }
+            return;
+        }
         if (ONLY_BEACH) {
             int n = 0;
             for (var island : net.lecailloue.onepiece.world.Islands.ALL) {

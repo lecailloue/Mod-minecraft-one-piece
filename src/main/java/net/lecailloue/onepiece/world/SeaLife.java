@@ -34,6 +34,7 @@ public final class SeaLife {
     private static void onTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer || player.tickCount % 8 != 3) return;
         if (!(player.level() instanceof ServerLevel level) || level.dimension() != Travel.GRAND_LINE || player.isSpectator()) return;
+        if (player.tickCount % 24 == 3) beachCrabs(level, player);
         List<WaterAnimal> near = level.getEntitiesOfClass(WaterAnimal.class, player.getBoundingBox().inflate(56, 60, 56));
         if (near.size() >= TARGET) return;
         // plusieurs essais : certains endroits sont de la terre ou trop peu profonds
@@ -80,6 +81,52 @@ public final class SeaLife {
                 placed++;
             }
             if (placed > 0) return;
+        }
+    }
+
+    /** Des crabes qui courent sur le sable autour du joueur, jamais loin d'une plage. */
+    private static void beachCrabs(ServerLevel level, ServerPlayer player) {
+        int crabs = 0;
+        for (SeaFish fish : level.getEntitiesOfClass(SeaFish.class, player.getBoundingBox().inflate(48, 24, 48))) {
+            if (fish.crab() && !fish.isInWater()) crabs++;
+        }
+        if (crabs >= 8) return;
+        for (int tries = 0; tries < 8; tries++) {
+            double angle = level.random.nextDouble() * Math.PI * 2, distance = 12 + level.random.nextDouble() * 34;
+            int x = (int) Math.floor(player.getX() + Math.cos(angle) * distance), z = (int) Math.floor(player.getZ() + Math.sin(angle) * distance);
+            BlockPos column = new BlockPos(x, 80, z);
+            if (!level.hasChunkAt(column)) continue;
+            int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            BlockPos ground = new BlockPos(x, y - 1, z), spot = new BlockPos(x, y, z);
+            var below = level.getBlockState(ground);
+            if (!(below.is(net.minecraft.tags.BlockTags.SAND) || below.is(net.minecraft.world.level.block.Blocks.BLACK_CONCRETE_POWDER))) continue;
+            if (y < Terrain.SEA || y > Terrain.SEA + 6 || !level.getBlockState(spot).isAir()) continue;
+            // une plage : de l'eau a quelques pas
+            boolean shore = false;
+            for (int dx = -6; dx <= 6 && !shore; dx += 2) {
+                for (int dz = -6; dz <= 6 && !shore; dz += 2) {
+                    BlockPos near = new BlockPos(x + dx, Terrain.SEA, z + dz);
+                    if (level.hasChunkAt(near) && level.getFluidState(near).is(FluidTags.WATER)) shore = true;
+                }
+            }
+            if (!shore) continue;
+            SeaFish.Kind kind = level.random.nextInt(3) == 0 ? SeaFish.Kind.CRAB_SPIDER : SeaFish.Kind.CRAB_RED;
+            int count = 1 + level.random.nextInt(3);
+            for (int i = 0; i < count; i++) {
+                double fx = x + 0.5 + (level.random.nextDouble() - 0.5) * 4, fz = z + 0.5 + (level.random.nextDouble() - 0.5) * 4;
+                BlockPos at = BlockPos.containing(fx, y, fz);
+                if (!level.getBlockState(at).isAir() || !level.getBlockState(at.below()).isSolid()) continue;
+                Entity entity = net.lecailloue.onepiece.OnePieceMod.FISH.get(kind).get().create(level);
+                if (!(entity instanceof Mob mob)) continue;
+                mob.moveTo(fx, y, fz, level.random.nextFloat() * 360, 0);
+                if (!level.noCollision(mob)) {
+                    mob.discard();
+                    continue;
+                }
+                mob.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.NATURAL, null);
+                level.addFreshEntity(mob);
+            }
+            return;
         }
     }
 
