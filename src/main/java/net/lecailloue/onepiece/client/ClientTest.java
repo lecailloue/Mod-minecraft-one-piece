@@ -323,6 +323,7 @@ public final class ClientTest {
     private static final boolean ONLY_YUKI = false;
     private static final boolean ONLY_SEAMON = true;
     private static final boolean ONLY_LUNE = false;
+    private static final boolean ONLY_TORNADO = false;
     private static final boolean ONLY_TSUNAMI = false;
     /** Pour l'instant on ne photographie qu'Ener : le reste n'a pas change. */
     private static final boolean ONLY_ENER = false;
@@ -719,12 +720,17 @@ public final class ClientTest {
             yukiScenes();
             return;
         }
+        if (ONLY_TORNADO) {
+            tornadoScenes();
+            return;
+        }
         if (ONLY_LUNE) {
             luneScenes();
             lunePremierePersonne();
             return;
         }
         if (ONLY_SEAMON) {
+            tornadoScenes();
             oceanLife();
             for (var kind : net.lecailloue.onepiece.SeaMonster.Kind.values()) {
                 for (int ticks : new int[]{80, 105}) seaMonView("M_" + kind.id + "_" + ticks, kind, ticks, false);
@@ -1175,6 +1181,21 @@ public final class ClientTest {
         for (int t : new int[]{60, 110}) {
             lune("L8_rouge_vue_joueur_" + t, t, CameraType.FIRST_PERSON, 0, -8, 7, true, p -> Moves.use(p, Move.BLOODMOON),
                     6.5, 12.5, -8.5, 9.5);
+        }
+    }
+
+    private static void tornadoScenes() {
+        for (int t : new int[]{20, 45, 75}) {
+            SCENES.add(new Scene("T_tornade_" + t, t, CameraType.THIRD_PERSON_BACK, 0, p -> {
+                clearSky(p);
+                clearSoldiers(p);
+                Powers.setFruit(p, Fruit.SUNA);
+                net.lecailloue.onepiece.Skills.unlockAll(p);
+                java.util.Arrays.fill(Powers.session(p).readyAt, 0);
+                p.teleportTo(p.serverLevel(), 0.5, 200, -6.5, 0, 12);
+                mob(p, 0.5, 12.5);
+                p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, Move.SABLES)));
+            }));
         }
     }
 

@@ -17,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
 public class SunaEntity extends PowerEntity {
     public enum Kind { SPADA, TORNADO, PIT, GRANDE, DRAIN }
 
-    public static final int SPADA_TIME = 18, TORNADO_TIME = 80, PIT_TIME = 120, GRANDE_TIME = 22, DRAIN_TIME = 16;
+    public static final int SPADA_TIME = 18, TORNADO_TIME = 110, PIT_TIME = 120, GRANDE_TIME = 22, DRAIN_TIME = 16;
     public static final double PIT_RADIUS = 6.5, GRANDE_LENGTH = 16;
 
     private int life;
@@ -33,6 +33,11 @@ public class SunaEntity extends PowerEntity {
     }
 
     private static Vec3 flat(Player owner) { return Vec3.directionFromRotation(0, owner.getYRot()); }
+
+    @Override
+    public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
+        return kind() == Kind.TORNADO ? getBoundingBox().inflate(12, 0, 12).expandTowards(0, TORNADO_HEIGHT + 4, 0) : super.getBoundingBoxForCulling();
+    }
 
     private void dust(Vec3 at, int count, double spread) {
         spray(new BlockParticleOption(ParticleTypes.FALLING_DUST, Blocks.SAND.defaultBlockState()), at, count, spread, 0);
@@ -110,24 +115,35 @@ public class SunaEntity extends PowerEntity {
         if (life >= SPADA_TIME) discard();
     }
 
+    /** La hauteur de la tornade et son rayon a une hauteur donnee (partages avec le dessin). */
+    public static final double TORNADO_HEIGHT = 24;
+
+    public static double tornadoRadius(double height) {
+        return 1.6 + 6.4 * Math.pow(Math.max(0, Math.min(1, height / TORNADO_HEIGHT)), 1.5);
+    }
+
     private void tornado() {
-        Vec3 next = position().add(direction.scale(0.22));
+        Vec3 next = position().add(direction.scale(0.25));
         setPos(next.x, next.y, next.z);
-        dust(next.add(0, 3, 0), 10, 2);
-        for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, new AABB(next, next.add(0, 7, 0)).inflate(3.5, 1, 3.5))) {
+        dust(next.add(0, 1, 0), 14, 5);
+        dust(next.add(0, 10, 0), 8, 4);
+        for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, new AABB(next, next.add(0, TORNADO_HEIGHT, 0)).inflate(8, 1, 8))) {
             if (!Moves.canHit(owner, target)) continue;
+            double high = target.getY() - next.y;
+            Vec3 out = target.position().subtract(next).multiply(1, 0, 1);
+            if (high > TORNADO_HEIGHT || out.length() > tornadoRadius(high) + 1.2) continue;
             if (target.getMaxHealth() <= 100) {
-                // emporte en tournant
-                Vec3 out = target.position().subtract(next).multiply(1, 0, 1);
+                // emporte en tournant, de plus en plus haut
                 Vec3 round = new Vec3(-out.z, 0, out.x).normalize();
-                Vec3 in = out.normalize().scale(-0.18);
-                target.setDeltaMovement(round.x * 0.45 + in.x, target.getY() < next.y + 5 ? 0.28 : 0, round.z * 0.45 + in.z);
+                Vec3 in = out.normalize().scale(-0.2);
+                target.setDeltaMovement(round.x * 0.5 + in.x, high < TORNADO_HEIGHT - 5 ? 0.3 : 0.04, round.z * 0.5 + in.z);
                 target.hurtMarked = true;
                 target.fallDistance = 0;
             }
             if (life % 10 == 1) strike(target, 5, 0);
         }
-        if (life % 15 == 1) play(SoundEvents.SAND_BREAK, 2F, 0.5F);
+        if (life % 15 == 1) play(SoundEvents.SAND_BREAK, 3F, 0.5F);
+        if (life % 30 == 1) play(SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 2F, 0.4F);
         if (life >= TORNADO_TIME) discard();
     }
 

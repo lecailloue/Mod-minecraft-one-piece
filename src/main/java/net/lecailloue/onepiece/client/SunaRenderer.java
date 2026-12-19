@@ -25,6 +25,10 @@ public class SunaRenderer extends EntityRenderer<SunaEntity> {
             new float[]{0.03F, 0.11F, 0.085F, 0}, v(1, 0, 0), 0.04F);
     /** Un ruban qui monte en s'enroulant, de rayon 1 et de hauteur 1. */
     private static final Mesh SPIRAL = spiral();
+    /** La tornade : un entonnoir de rayon 1 et de hauteur 1, avec des cotes qui tournent. */
+    private static final Mesh[] FUNNEL = {funnel(0), funnel(2)};
+    /** Un ruban qui s'enroule autour de l'entonnoir en montant. */
+    private static final Mesh COIL = coil();
     private static final Mesh GRAIN = Mesh.ball(1, 1, 1, 3, 0.25F, 7, true);
     private static final Mesh WISP = Mesh.tube(Mesh.curve(v(0, 0, 0), v(0.3F, 0.15F, -0.6F), v(0, 0, -1.4F), 8),
             Mesh.taper(9, 0.09F, 0), 6, false);
@@ -36,6 +40,35 @@ public class SunaRenderer extends EntityRenderer<SunaEntity> {
         for (int i = 0; i < width.length; i++) width[i] = 0.24F * Mth.sin(Mth.PI * (0.1F + 0.9F * i / 14F));
         width[14] = 0;
         return width;
+    }
+
+    static float funnelRadius(float t) { return 0.2F + 0.8F * (float) Math.pow(Mth.clamp(t, 0, 1), 1.5); }
+
+    private static Mesh funnel(int seed) {
+        int heights = 32, around = 16;
+        Vector3f[][] rings = new Vector3f[heights + 1][around];
+        for (int i = 0; i <= heights; i++) {
+            float t = i / (float) heights, r = funnelRadius(t);
+            float cx = 0.05F * Mth.sin(t * 7 + seed) * t, cz = 0.05F * Mth.cos(t * 5 + seed) * t;
+            for (int k = 0; k < around; k++) {
+                float a = -k * Mth.TWO_PI / around - t * 2.4F;
+                float ridge = 1 + 0.15F * Mth.sin(4 * a + t * 5 + seed);
+                rings[i][k] = v(cx + Mth.cos(a) * r * ridge, t, cz + Mth.sin(a) * r * ridge);
+            }
+        }
+        return Mesh.loft(rings, false, 4, 10);
+    }
+
+    private static Mesh coil() {
+        int steps = 90;
+        Vector3f[] path = new Vector3f[steps + 1];
+        float[] radius = new float[steps + 1];
+        for (int i = 0; i <= steps; i++) {
+            float t = i / (float) steps, a = t * Mth.TWO_PI * 4F, r = funnelRadius(t) * 1.04F;
+            path[i] = v(Mth.cos(a) * r, t, Mth.sin(a) * r);
+            radius[i] = 0.016F * Mth.sin(Mth.PI * Mth.clamp(t * 1.1F, 0, 1));
+        }
+        return Mesh.tube(path, radius, 5, false);
     }
 
     private static Mesh spiral() {
@@ -82,29 +115,7 @@ public class SunaRenderer extends EntityRenderer<SunaEntity> {
                             0.05F + 0.09F * hash(i + 11));
                 }
             }
-            case TORNADO -> {
-                float grow = Mth.clamp(age / 12, 0.1F, 1) * Mth.clamp((SunaEntity.TORNADO_TIME - age) / 10, 0, 1);
-                for (int i = 0; i < 5; i++) {
-                    pose.pushPose();
-                    pose.mulPose(Axis.YP.rotationDegrees(-age * (26 + i * 3) + i * 72));
-                    pose.scale((2.4F + 0.3F * i) * grow, (7.2F - 0.5F * i) * grow, (2.4F + 0.3F * i) * grow);
-                    sand(SPIRAL, pose, buffers, light);
-                    pose.popPose();
-                }
-                for (int i = 0; i < 130; i++) {
-                    float up = (hash(i) + age * 0.012F) % 1, a = i * 2.39996F + age * (0.55F - 0.25F * up);
-                    float r = (0.5F + 2.6F * up) * (0.75F + 0.4F * hash(i + 5)) * grow;
-                    grain(pose, buffers, light, Mth.cos(a) * r, up * 7 * grow, Mth.sin(a) * r, (0.05F + 0.11F * hash(i + 9)) * grow);
-                }
-                for (int i = 0; i < 3; i++) {
-                    pose.pushPose();
-                    pose.scale(1, 7 * grow, 1);
-                    float wide = (0.9F + i * 0.8F) * grow;
-                    pose.scale(wide, 1, wide);
-                    Shapes.shine(COLUMN, pose, buffers, 0x28D8B060);
-                    pose.popPose();
-                }
-            }
+            case TORNADO -> tornado(pose, buffers, light, age);
             case PIT -> pit(pose, buffers, light, age);
             case GRANDE -> {
                 float length = (float) SunaEntity.GRANDE_LENGTH;
@@ -140,6 +151,63 @@ public class SunaRenderer extends EntityRenderer<SunaEntity> {
         }
         pose.popPose();
         super.render(suna, yaw, partialTick, pose, buffers, light);
+    }
+
+    /** Une vraie tornade : un entonnoir haut et etroit en bas, un nuage sombre au sommet, des debris qui tournent. */
+    private static void tornado(PoseStack pose, MultiBufferSource buffers, int light, float age) {
+        float grow = Mth.clamp(age / 24F, 0.08F, 1) * Mth.clamp((SunaEntity.TORNADO_TIME - age) / 14F, 0, 1);
+        float height = (float) SunaEntity.TORNADO_HEIGHT * grow, wide = Mth.sqrt(grow);
+        float top = (float) SunaEntity.tornadoRadius(SunaEntity.TORNADO_HEIGHT) * wide;
+        var glow = Shapes.glow(buffers);
+        // l'entonnoir : un coeur plein, deux voiles transparents qui tournent en sens inverse
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(-age * 28));
+        pose.scale(top * 0.78F, height, top * 0.78F);
+        sand(FUNNEL[0], pose, buffers, light);
+        pose.popPose();
+        for (int i = 0; i < 2; i++) {
+            pose.pushPose();
+            pose.mulPose(Axis.YP.rotationDegrees((i == 0 ? 1 : -1) * age * (17 + 9 * i) + i * 40));
+            float s = top * (1.0F + 0.3F * i);
+            pose.scale(s, height, s);
+            Shapes.shine(FUNNEL[1], pose, buffers, i == 0 ? 0x70C8A060 : 0x38D8B878);
+            pose.popPose();
+        }
+        // des rubans de sable qui s'enroulent
+        for (int i = 0; i < 4; i++) {
+            pose.pushPose();
+            pose.mulPose(Axis.YP.rotationDegrees(-age * (34 + 5 * i) + i * 90));
+            pose.scale(top, height, top);
+            sand(COIL, pose, buffers, light);
+            pose.popPose();
+        }
+        // les debris : plus ils sont bas, plus ils tournent vite
+        for (int i = 0; i < 190; i++) {
+            float up = (hash(i) + age * (0.006F + 0.01F * hash(i + 4))) % 1;
+            float a = i * 2.39996F - age * (0.7F - 0.4F * up);
+            float r = funnelRadius(up) * top * (0.9F + 0.5F * hash(i + 5));
+            boolean block = i % 9 == 0;
+            grain(pose, buffers, light, Mth.cos(a) * r, up * height, Mth.sin(a) * r, (block ? 0.3F : 0.07F + 0.14F * hash(i + 9)) * wide);
+        }
+        // la poussiere au pied : un anneau qui s'etale
+        Shapes.disc(glow, pose.last(), 7.5F * wide, 0.06F, 0x70C0A058, 0x00C0A058);
+        for (int i = 0; i < 70; i++) {
+            float a = i * 2.39996F - age * 0.5F, r = (1.5F + 6F * ((hash(i) + age * 0.02F) % 1)) * wide;
+            grain(pose, buffers, light, Mth.cos(a) * r, 0.15F + 1.6F * hash(i + 3) * (1 - r / (8 * wide + 0.01F)), Mth.sin(a) * r, 0.1F + 0.18F * hash(i + 7));
+        }
+        // le nuage sombre au sommet
+        pose.pushPose();
+        pose.translate(0, height, 0);
+        Shapes.disc(glow, pose.last(), top * 1.8F, 0.2F, 0xC0604830, 0x00604830);
+        for (int i = 0; i < 7; i++) {
+            pose.pushPose();
+            float a = i * 2.39996F + age * 0.05F, d = top * 0.9F * (0.3F + 0.7F * hash(i + 60));
+            pose.translate(Mth.cos(a) * d, 0.5F + hash(i + 70), Mth.sin(a) * d);
+            pose.scale(top * (0.6F + 0.4F * hash(i)), top * 0.28F, top * (0.6F + 0.4F * hash(i + 2)));
+            Shapes.shine(GRAIN, pose, buffers, 0xA0705A3A);
+            pose.popPose();
+        }
+        pose.popPose();
     }
 
     /** Un entonnoir de sable qui tourne. */
