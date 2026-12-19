@@ -319,17 +319,26 @@ public class LunaRenderer extends EntityRenderer<LunaEntity> {
         // le halo, qui bat comme un coeur
         for (int i = 0; i < 9; i++) {
             float f = 1.08F + i * (0.16F + 0.03F * beat);
-            Shapes.disc(glow, pose.last(), radius * f, y += 0.02F, argb((0.12F - i * 0.011F) * k * (0.8F + 0.4F * beat), 0xFF1030), argb(0F, 0xFF1030));
+            Shapes.disc(glow, pose.last(), radius * f, y += 0.02F, argb((0.15F - i * 0.014F) * k * (0.8F + 0.4F * beat), 0xFF2A3A), argb(0F, 0xFF1030));
         }
         // le disque : centre rouge vif, bord presque noir (la lune est ronde)
-        Shapes.disc(glow, pose.last(), radius, y += 0.02F, argb(0.98F * k, 0xE0301E), argb(0.98F * k, 0x4A000C));
-        Shapes.disc(glow, pose.last(), radius * 0.97F, y += 0.02F, argb(0.45F * k, 0xFF7A3C), argb(0F, 0xB00018));
-        // les mers sombres
-        for (int i = 0; i < 6; i++) {
-            float a = i * 2.39996F + 0.7F, d = (0.15F + 0.55F * hash(i + 120)) * radius;
+        Shapes.disc(glow, pose.last(), radius, y += 0.02F, argb(1F * k, 0xFF6A48), argb(1F * k, 0x8A1018));
+        Shapes.disc(glow, pose.last(), radius * 0.97F, y += 0.02F, argb(0.5F * k, 0xFFA070), argb(0F, 0xE02030));
+        // les mers sombres et les hautes terres claires, comme sur la vraie lune
+        for (int i = 0; i < 9; i++) {
+            float a = i * 2.39996F + 0.7F, d = (0.1F + 0.6F * hash(i + 120)) * radius;
             pose.pushPose();
             pose.translate(Mth.cos(a) * d, 0, Mth.sin(a) * d);
-            Shapes.disc(glow, pose.last(), radius * (0.14F + 0.12F * hash(i + 130)), y + 0.02F, argb(0.5F * k, 0x520410), argb(0F, 0x520410));
+            boolean dark = i % 3 != 2;
+            Shapes.disc(glow, pose.last(), radius * (0.16F + 0.15F * hash(i + 130)), y + 0.02F,
+                    argb((dark ? 0.7F : 0.35F) * k, dark ? 0x5A0812 : 0xFFB48A), argb(0F, dark ? 0x5A0812 : 0xFFB48A));
+            pose.popPose();
+        }
+        for (int i = 0; i < 40; i++) {
+            float a = i * 2.39996F, d = Mth.sqrt((i + 0.5F) / 40F) * 0.92F * radius;
+            pose.pushPose();
+            pose.translate(Mth.cos(a) * d, 0, Mth.sin(a) * d);
+            Shapes.disc(glow, pose.last(), radius * (0.012F + 0.02F * hash(i + 150)), y + 0.03F, argb(0.35F * k, hash(i + 160) > 0.5F ? 0xFFB090 : 0x6A0A16), argb(0F, 0x6A0A16));
             pose.popPose();
         }
         y += 0.04F;
@@ -346,11 +355,11 @@ public class LunaRenderer extends EntityRenderer<LunaEntity> {
         // l'eclat en haut a gauche et l'ombre en bas a droite
         pose.pushPose();
         pose.translate(-radius * 0.3F, 0, -radius * 0.3F);
-        Shapes.disc(glow, pose.last(), radius * 0.6F, y - 0.06F, argb(0.35F * k, 0xFFB080), argb(0F, 0xFFB080));
+        Shapes.disc(glow, pose.last(), radius * 0.6F, y - 0.06F, argb(0.4F * k, 0xFFC8A0), argb(0F, 0xFFC8A0));
         pose.popPose();
         pose.pushPose();
         pose.translate(radius * 0.42F, 0, radius * 0.42F);
-        Shapes.disc(glow, pose.last(), radius * 0.75F, y - 0.08F, argb(0.3F * k, 0x20000A), argb(0F, 0x20000A));
+        Shapes.disc(glow, pose.last(), radius * 0.75F, y - 0.08F, argb(0.18F * k, 0x20000A), argb(0F, 0x20000A));
         pose.popPose();
         Shapes.ring(glow, pose.last(), radius, 1.2F, 0, y - 0.1F, argb(k * (0.7F + 0.3F * beat + kill), 0xFF6A58));
     }
@@ -364,7 +373,7 @@ public class LunaRenderer extends EntityRenderer<LunaEntity> {
             float a = i * Mth.TWO_PI / 40, len = radius * (0.12F + 0.4F * hash(i + 11)) * (0.75F + 0.25F * Mth.sin(age * 0.17F + i * 1.3F));
             float c = Mth.cos(a), sn = Mth.sin(a);
             Shapes.stroke(glow, pose.last(), v(c * radius * 1.02F, y, sn * radius * 1.02F), v(c * (radius * 1.02F + len), y, sn * (radius * 1.02F + len)),
-                    0.5F + 0.9F * hash(i + 21), argb((0.3F + 0.25F * beat) * k, 0xFF3A48));
+                    0.4F + 0.6F * hash(i + 21), argb((0.22F + 0.2F * beat) * k, 0xFF4A56));
         }
         pose.popPose();
         // le sceau : deux cercles gradues et une etoile a douze pointes
@@ -378,8 +387,8 @@ public class LunaRenderer extends EntityRenderer<LunaEntity> {
             Shapes.stroke(glow, pose.last(), v(c * r1, y, sn * r1), v(c * r1 * (1 + l), y, sn * r1 * (1 + l)), 0.35F, argb(0.7F * k, 0xFF8090));
         }
         for (int i = 0; i < 12; i++) {
-            float a = i * Mth.TWO_PI / 12, b = (i + 5) * Mth.TWO_PI / 12;
-            Shapes.stroke(glow, pose.last(), v(Mth.cos(a) * r2, y, Mth.sin(a) * r2), v(Mth.cos(b) * r2, y, Mth.sin(b) * r2), 0.4F, argb(0.5F * k, 0xFF3A4C));
+            float a = i * Mth.TWO_PI / 12, c = Mth.cos(a), sn = Mth.sin(a);
+            Shapes.stroke(glow, pose.last(), v(c * r2, y, sn * r2), v(c * r2 * 1.16F, y, sn * r2 * 1.16F), 0.9F, argb(0.6F * k, 0xFF3A4C));
         }
         pose.popPose();
     }
@@ -441,8 +450,8 @@ public class LunaRenderer extends EntityRenderer<LunaEntity> {
             pose.translate(Mth.cos(a) * r, y, Mth.sin(a) * r);
             pose.mulPose(Axis.YP.rotationDegrees(-a * Mth.RAD_TO_DEG + 90));
             pose.mulPose(Axis.ZP.rotationDegrees(25));
-            Shapes.crescent(glow, pose.last(), 1.1F, 0.8F, 0.2F, 0.35F, argb(0.45F * k * edge, 0xFF2038));
-            Shapes.crescent(glow, pose.last(), 0.85F, 0.6F, 0.12F, 0.2F, argb(0.95F * k * edge, 0xFF9098));
+            Shapes.crescent(glow, pose.last(), 1.1F, 0.8F, 0.2F, 0.35F, argb(0.3F * k * edge, 0xFF2038));
+            Shapes.crescent(glow, pose.last(), 0.85F, 0.6F, 0.12F, 0.2F, argb(0.75F * k * edge, 0xFF9098));
             pose.popPose();
         }
     }
