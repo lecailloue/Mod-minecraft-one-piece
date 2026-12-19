@@ -314,7 +314,7 @@ public class LunaEntity extends PowerEntity {
         }
         jump(owner, end);
         trail.play(SoundEvents.PLAYER_ATTACK_SWEEP, 2F, 0.5F);
-        trail.play(SoundEvents.TRIDENT_RIPTIDE_3, 1.5F, 1.4F);
+        trail.play(SoundEvents.TRIDENT_RIPTIDE_3.value(), 1.5F, 1.4F);
         return true;
     }
 
@@ -480,7 +480,7 @@ public class LunaEntity extends PowerEntity {
             rain.setValue((float) length);
             level().addFreshEntity(rain);
             jump(player, end);
-            play(SoundEvents.TRIDENT_RIPTIDE_2, 1.5F, 1.5F);
+            play(SoundEvents.TRIDENT_RIPTIDE_2.value(), 1.5F, 1.5F);
             play(SoundEvents.AMETHYST_BLOCK_CHIME, 2F, 0.6F);
         }
     }

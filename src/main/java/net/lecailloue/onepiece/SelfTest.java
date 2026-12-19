@@ -841,14 +841,14 @@ public final class SelfTest {
 
     private static void night(boolean on) { level.getServer().overworld().setDayTime(on ? 15000 : 6000); }
 
-    private static void sword() {
+    private static void moonSword() {
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(OnePieceMod.MOON_SWORD.get()));
     }
 
     private static final double[] SPOT = new double[3];
 
     private static void moon() {
-        with(Fruit.LUNE, "Lune : le jour, aucune technique ne marche", 2, () -> { night(false); sword(); },
+        with(Fruit.LUNE, "Lune : le jour, aucune technique ne marche", 2, () -> { night(false); moonSword(); },
                 () -> !Moves.use(player, Move.MOONSLASH) && !LunaEntity.isNight(level));
         with(Fruit.LUNE, "Lune : la fissure fait tomber la nuit", 2, () -> { night(false); cast(Move.MOONRIFT); },
                 () -> LunaEntity.isNight(level) && Powers.session(player).moonCharge == 1
@@ -856,33 +856,33 @@ public final class SelfTest {
         with(Fruit.LUNE, "Lune : sans l'epee en main, pas de croissant", 2, () -> night(true), () -> !Moves.use(player, Move.MOONSLASH));
         with(Fruit.LUNE, "Lune : le croissant file et blesse", 16, () -> {
             night(true);
-            sword();
+            moonSword();
             a = mob(EntityType.HUSK, 0.5, 8.5);
             cast(Move.MOONSLASH);
         }, () -> hurt(a) && Powers.session(player).moonCharge == 1);
         with(Fruit.LUNE, "Lune : la grande lame allonge la portee", 4, () -> {
             night(true);
-            sword();
+            moonSword();
             cast(Move.MOONGROW);
         }, () -> Powers.session(player).growTicks > 0 && Powers.session(player).giant != null
                 && player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ENTITY_INTERACTION_RANGE) >= 15);
         with(Fruit.LUNE, "Lune : la percee traverse l'adversaire", 6, () -> {
             night(true);
-            sword();
+            moonSword();
             a = mob(EntityType.HUSK, 0.5, 12.5);
             cast(Move.MOONPIERCE);
         }, () -> hurt(a) && player.getZ() > 13);
-        with(Fruit.LUNE, "Lune : la percee sans cible est refusee", 2, () -> { night(true); sword(); }, () -> !Moves.use(player, Move.MOONPIERCE));
+        with(Fruit.LUNE, "Lune : la percee sans cible est refusee", 2, () -> { night(true); moonSword(); }, () -> !Moves.use(player, Move.MOONPIERCE));
         with(Fruit.LUNE, "Lune : les lames partent dans toutes les directions", 10, () -> {
             night(true);
-            sword();
+            moonSword();
             a = mob(EntityType.HUSK, 5.5, 0.5);
             b = mob(EntityType.HUSK, 0.5, -6.5);
             cast(Move.MOONBLADES);
         }, () -> hurt(a) && hurt(b));
         with(Fruit.LUNE, "Lune : triple dash et pluie de croissants", 34, () -> {
             night(true);
-            sword();
+            moonSword();
             a = mob(EntityType.HUSK, 0.5, 6.5);
             cast(Move.MOONDASH);
         }, () -> hurt(a) && player.getZ() > 25);
