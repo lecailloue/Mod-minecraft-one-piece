@@ -202,7 +202,7 @@ public final class SelfTest {
                 grand.setChunkForced((bx >> 4) + cx, (bz >> 4) + cz, true);
             }
             for (int dx = -8; dx <= 8; dx++) for (int dz = -8; dz <= 8; dz++) {
-                grand.setBlockAndUpdate(new net.minecraft.core.BlockPos(bx + dx, by, bz + dz), net.minecraft.world.level.block.Blocks.SAND.defaultBlockState());
+                { grand.setBlockAndUpdate(new net.minecraft.core.BlockPos(bx + dx, by - 1, bz + dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()); grand.setBlockAndUpdate(new net.minecraft.core.BlockPos(bx + dx, by, bz + dz), net.minecraft.world.level.block.Blocks.SAND.defaultBlockState()); }
                 for (int dy = 1; dy <= 3; dy++) grand.setBlockAndUpdate(new net.minecraft.core.BlockPos(bx + dx, by + dy, bz + dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
             }
             landCrab = OnePieceMod.FISH.get(SeaFish.Kind.CRAB_RED).get().create(grand);

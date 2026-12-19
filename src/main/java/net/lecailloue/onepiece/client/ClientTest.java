@@ -741,7 +741,7 @@ public final class ClientTest {
                         level.setChunkForced((spot[0] >> 4) + cx, (spot[1] >> 4) + cz, true);
                     }
                     for (int dx = -10; dx <= 10; dx++) for (int dz = -10; dz <= 10; dz++) {
-                        level.setBlockAndUpdate(new net.minecraft.core.BlockPos(spot[0] + dx, by, spot[1] + dz), net.minecraft.world.level.block.Blocks.SAND.defaultBlockState());
+                        { level.setBlockAndUpdate(new net.minecraft.core.BlockPos(spot[0] + dx, by - 1, spot[1] + dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()); level.setBlockAndUpdate(new net.minecraft.core.BlockPos(spot[0] + dx, by, spot[1] + dz), net.minecraft.world.level.block.Blocks.SAND.defaultBlockState()); }
                         for (int dy = 1; dy <= 3; dy++) level.setBlockAndUpdate(new net.minecraft.core.BlockPos(spot[0] + dx, by + dy, spot[1] + dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
                     }
                     if (p.tickCount % 2 == 0 || true) {
