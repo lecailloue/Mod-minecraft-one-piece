@@ -1,0 +1,480 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :createMinecraftArtifacts UP-TO-DATE
+> Task :compileJava UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :classes UP-TO-DATE
+
+> Task :downloadAssets
+Loaded 116 artifacts from /home/runner/work/Mod-minecraft-one-piece/Mod-minecraft-one-piece/build/tmp/downloadAssets/nfrt_artifact_manifest.properties
+Downloading asset index 17
+Using Minecraft asset root: /home/runner/.gradle/caches/neoformruntime/assets
+  ↓ https://piston-meta.mojang.com/v1/packages/4c64c9bc0454218ac411331f23fd93288cff396d/17.json
+
+> Task :writeServerLegacyClasspath
+> Task :prepareServerRun
+
+> Task :runServer
+WARN StatusConsoleListener Advanced terminal features are not available in this environment
+[15:20:03] [main/INFO] [cp.mo.mo.Launcher/MODLAUNCHER]: ModLauncher running: args [--launchTarget, forgeserverdev, --gameDir, ., --fml.fmlVersion, 4.0.43, --fml.mcVersion, 1.21.1, --fml.neoForgeVersion, 21.1.243, --fml.neoFormVersion, 20240808.144430, --nogui]
+[15:20:03] [main/INFO] [cp.mo.mo.Launcher/MODLAUNCHER]: JVM identified as Eclipse Adoptium OpenJDK 64-Bit Server VM 21.0.13.1+2-LTS
+[15:20:03] [main/INFO] [cp.mo.mo.Launcher/MODLAUNCHER]: ModLauncher 11.0.5+main.901c6ea8 starting: java version 21.0.13.1 by Eclipse Adoptium; OS Linux arch amd64 version 7.0.0-1024-azure
+[15:20:03] [main/INFO] [ne.ne.fm.lo.ImmediateWindowHandler/]: ImmediateWindowProvider not loading because launch target is forgeserverdev
+[15:20:03] [main/INFO] [mixin/]: SpongePowered MIXIN Subsystem Version=0.8.7 Source=union:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.15.2+mixin.0.8.7/2af2f021d8e02a0220dc27a7a72b4666d66d44ca/sponge-mixin-0.15.2+mixin.0.8.7.jar%2394!/ Service=ModLauncher Env=SERVER
+[15:20:03] [main/INFO] [ne.ne.fm.lo.mo.lo.JarInJarDependencyLocator/]: Found 2 dependencies adding them to mods collection
+[15:20:03] [main/INFO] [ne.ne.fm.lo.mo.ModDiscoverer/]: 
+     Mod List:
+		Name Version (Mod Id)
+
+		Minecraft 1.21.1 (minecraft)
+		Mod One Piece 0.44.7 (onepiecemod)
+		NeoForge 21.1.243 (neoforge)
+[15:20:04] [main/INFO] [cp.mo.mo.LaunchServiceHandler/MODLAUNCHER]: Launching target 'forgeserverdev' with arguments [--gameDir, ., --nogui]
+[15:20:05] [main/INFO] [MixinExtras|Service/]: Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.3).
+[15:20:08] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, location] and [teleport, destination] with inputs: [0.1 -0.5 .9, 0 0 0]
+[15:20:08] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, location] and [teleport, targets] with inputs: [0.1 -0.5 .9, 0 0 0]
+[15:20:08] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, destination] and [teleport, targets] with inputs: [Player, 0123, @e, dd12be42-52a9-4a91-a8a1-11c01849e498]
+[15:20:08] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, targets] and [teleport, destination] with inputs: [Player, 0123, dd12be42-52a9-4a91-a8a1-11c01849e498]
+[15:20:08] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, targets, location] and [teleport, targets, destination] with inputs: [0.1 -0.5 .9, 0 0 0]
+[15:20:08] [modloading-worker-0/INFO] [ne.ne.ne.co.NeoForgeMod/NEOFORGE-MOD]: NeoForge mod loading, version 21.1.243, for MC 1.21.1
+[15:20:09] [main/INFO] [mojang/YggdrasilAuthenticationService]: Environment: Environment[sessionHost=https://sessionserver.mojang.com, servicesHost=https://api.minecraftservices.com, name=PROD]
+[15:20:09] [main/WARN] [minecraft/VanillaPackResourcesBuilder]: Assets URL 'union:/home/runner/work/Mod-minecraft-one-piece/Mod-minecraft-one-piece/build/moddev/artifacts/neoforge-21.1.243.jar%23125!/assets/.mcassetsroot' uses unexpected schema
+[15:20:09] [main/WARN] [minecraft/VanillaPackResourcesBuilder]: Assets URL 'union:/home/runner/work/Mod-minecraft-one-piece/Mod-minecraft-one-piece/build/moddev/artifacts/neoforge-21.1.243.jar%23125!/data/.mcassetsroot' uses unexpected schema
+[15:20:09] [main/INFO] [minecraft/Main]: No existing world data, creating new world
+[15:20:09] [main/ERROR] [minecraft/DedicatedServerProperties]: No key layers in MapLike[{}]
+[15:20:10] [main/INFO] [minecraft/RecipeManager]: Loaded 1336 recipes
+[15:20:10] [main/INFO] [minecraft/AdvancementTree]: Loaded 1399 advancements
+[15:20:10] [Server thread/INFO] [minecraft/DedicatedServer]: Starting minecraft server version 1.21.1
+[15:20:10] [Server thread/INFO] [minecraft/DedicatedServer]: Loading properties
+[15:20:10] [Server thread/INFO] [minecraft/DedicatedServer]: Default game type: SURVIVAL
+[15:20:10] [Server thread/INFO] [minecraft/MinecraftServer]: Generating keypair
+[15:20:10] [Server thread/INFO] [minecraft/DedicatedServer]: Starting Minecraft server on *:25565
+[15:20:10] [Server thread/INFO] [minecraft/ServerConnectionListener]: Using epoll channel type
+[15:20:10] [Server thread/WARN] [minecraft/DedicatedServer]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
+[15:20:10] [Server thread/WARN] [minecraft/DedicatedServer]: The server will make no attempt to authenticate usernames. Beware.
+[15:20:10] [Server thread/WARN] [minecraft/DedicatedServer]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
+[15:20:10] [Server thread/WARN] [minecraft/DedicatedServer]: To change this, set "online-mode" to "true" in the server.properties file.
+[15:20:10] [Server thread/WARN] [ne.ne.ne.se.ServerLifecycleHooks/]: Detected minecraft:glow_squid that was registered with UNDERGROUND_WATER_CREATURE mob category but was added under WATER_CREATURE mob category for onepiecemod:kelp_sombre biome! Mobs should be added to biomes under the same mob category that the mob was registered as to prevent mob cap spawning issues.
+[15:20:10] [Server thread/ERROR] [ne.ne.ne.se.ServerLifecycleHooks/]: The following entities have not registered to the RegisterSpawnPlacementsEvent, but a spawn entry was found. This will mean that the entity doesn't have restrictions on its spawn location, please register a spawn placement for the entity, you can register with NO_RESTRICTIONS if you don't want any restrictions.
+	 - minecraft:camel
+[15:20:10] [Server thread/INFO] [minecraft/DedicatedServer]: Preparing level "world"
+[15:20:11] [Server thread/INFO] [minecraft/MinecraftServer]: Preparing start region for dimension minecraft:overworld
+[15:20:11] [worldgen/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 2%
+[15:20:11] [Server thread/INFO] [minecraft/LoggerChunkProgressListener]: Time elapsed: 170 ms
+[15:20:11] [Server thread/INFO] [minecraft/DedicatedServer]: Done (0.619s)! For help, type "help"
+[15:20:11] [Server thread/INFO] [ne.ne.ne.ga.GameTestHooks/]: Enabled Gametest Namespaces: []
+[15:20:11] [Server thread/INFO] [ne.ne.ne.se.pe.PermissionAPI/]: Successfully initialized permission handler neoforge:default_handler
+[15:20:16] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Manger le fruit : ok
+[15:20:16] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Recettes chargees : ok
+[15:20:18] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Bara Bara Ho : ok
+[15:20:19] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Chi wo Hau (main rampante) : ok
+[15:20:22] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Bara Bara Senbei : ok
+[15:20:26] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Bara Bara Festival (2 cibles) : ok
+[15:20:31] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Dai Circus : ok
+[15:20:32] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Desarmement : ok
+[15:20:32] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Esquive : ok
+[15:20:32] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Voiture : ok
+[15:20:33] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Flottaison : ok
+[15:20:33] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Immunite aux lames : ok
+[15:20:33] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Faiblesse aux coups contondants : ok
+[15:20:33] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Esquive automatique : ok
+[15:20:33] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Granit marin : pouvoirs bloques : ok
+[15:20:33] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Sans le fruit : rien : ok
+[15:20:34] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Un seul fruit a la fois : ok
+[15:20:34] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Manger le Mochi Mochi : ok
+[15:20:34] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Recette Mochi : ok
+[15:20:35] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Mochi Tsuki (traverse 2 cibles) : ok
+[15:20:36] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Yaki Mochi (brule) : ok
+[15:20:38] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Kaku Mochi (rafale) : ok
+[15:20:40] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Yanagi Mochi : ok
+[15:20:42] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Nagare Mochi : ok
+[15:20:46] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Muso Donuts : ok
+[15:20:47] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Zan Giri Mochi : ok
+[15:20:47] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Sans cible : refuse : ok
+[15:20:48] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Dos Fleur : ok
+[15:20:51] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Seis Fleur Clutch : ok
+[15:20:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Cien Fleur Slap : ok
+[15:20:54] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Cien Fleur : ok
+[15:20:56] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Gigantesco Mano : ok
+[15:20:57] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Ailes : ok
+[15:20:57] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Ailes : vol d'elytres en retombant : ok
+[15:20:57] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Ojos Fleur : ok
+[15:20:57] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Repel : ok
+[15:20:58] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Attract arrache l'arme : ok
+[15:21:00] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Punk Pistols : ok
+[15:21:01] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Punk Gibson : ok
+[15:21:03] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Punk Corna Dio : ok
+[15:21:03] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Punk Rotten : ok
+[15:21:06] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Damned Punk : ok
+[15:21:06] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Armes en metal freinees : ok
+[15:21:06] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Recettes Robin et Kidd : ok
+[15:21:08] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Kurouzu attire et affaiblit : ok
+[15:21:14] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Black Hole : ok
+[15:21:14] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Liberation (charge) : ok
+[15:21:15] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Absorption d'une fleche : ok
+[15:21:16] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Poing des tenebres : ok
+[15:21:16] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Douleur en plus : ok
+[15:21:16] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Pouvoirs annules par les tenebres : ok
+[15:21:16] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Recette Yami : ok
+[15:21:17] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Spar Claw : ok
+[15:21:18] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Atomic Spar : ok
+[15:21:20] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Spiral Hollow (coups repetes) : ok
+[15:21:21] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Atomic Spurt : ok
+[15:21:22] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Sparkling Daisy : ok
+[15:21:22] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Acier contre les lames : ok
+[15:21:23] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Spider : ok
+[15:21:23] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Mains tranchantes : ok
+[15:21:23] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Baggy insensible aux lames de Mr. 1 : ok
+[15:21:23] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Recette Supa : ok
+[15:21:27] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Jigoku Tabi : ok
+[15:21:28] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Moko : ok
+[15:21:29] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Soulevement : l'ennemi monte : ok
+[15:21:31] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Soulevement : il est ecrase : ok
+[15:21:33] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Meteore : degats et cratere : ok
+[15:21:36] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Cratere : le coffre reste : ok
+[15:21:38] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Meteorite chargee : avale des blocs : ok
+[15:21:44] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Suite : limite de 64 blocs : ok
+[15:21:46] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Suite : lachee, gros cratere : ok
+[15:21:48] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Petite meteorite (appui court) : ok
+[15:21:49] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Rocher volant : ok
+[15:21:49] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Fleche plaquee au sol : ok
+[15:21:49] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Recette Zushi : ok
+[15:21:49] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Aucun bloc vise : refuse : ok
+[15:21:52] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Promethee dans la pierre : ok
+[15:21:52] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Suite : rappeler rend le bloc : ok
+[15:21:57] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Zeus dans le bois : foudre et racines : ok
+[15:21:59] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Napoleon dans la glace : lame et gel : ok
+[15:22:02] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Gardien dans la terre : soigne : ok
+[15:22:04] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Les animaux sont epargnes : ok
+[15:22:05] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Deux ames au maximum : ok
+[15:22:05] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Coffre : son double prend vie : ok
+[15:22:05] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Bloc rendu en changeant de fruit : ok
+[15:22:05] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Traits des blocs : ok
+[15:22:06] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Recette Soru : ok
+[15:22:07] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Kaishin : onde, degats et mur pulverise : ok
+[15:22:09] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Gekishin : crevasses : ok
+[15:22:14] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Jishin : tout le monde est secoue : ok
+[15:22:18] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Shima Yurashi : l'ile bascule : ok
+[15:22:20] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Kabutsuchi : la bulle eclate, le coffre reste : ok
+[15:22:20] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Poing sismique : ok
+[15:22:20] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Recette Gura : ok
+[15:22:21] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Tama Ito : ok
+[15:22:22] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Goshiki Ito : ok
+[15:22:23] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Overheat : ok
+[15:22:25] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Parasite : la marionnette frappe son voisin : ok
+[15:22:26] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Cage : la cible est prise : ok
+[15:22:26] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Suite : on ne sort pas de la cage : ok
+[15:22:27] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Suite : relancer la cage la retire : ok
+[15:22:31] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Recoudre : la vie revient, le poison part : ok
+[15:22:31] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Fil volant : accroche : ok
+[15:22:31] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Suite : fil lache : ok
+[15:22:31] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Recette Ito : ok
+[15:22:33] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Hitodama : les feux follets brulent de froid : ok
+[15:22:35] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Hanauta Sancho : la coupure arrive apres le passage : ok
+[15:22:36] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Berceuse : la cible dort : ok
+[15:22:37] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Ame geante : tout ce qui est autour est frappe : ok
+[15:22:38] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Sortie de l'ame : le joueur traverse, le corps reste : ok
+[15:22:38] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Suite : l'ame rentre dans son corps : ok
+[15:22:38] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Retour d'entre les morts : une seule fois, puis squelette : ok
+[15:22:38] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Court sur l'eau : ok
+[15:22:38] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Recette Yomi : ok
+[15:22:43] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Soldat biscuit : il va frapper le monstre : ok
+[15:22:44] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Armee : cinq soldats : ok
+[15:22:44] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Les soldats sont les siens : ses coups ne les touchent pas : ok
+[15:22:44] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Armure de biscuit : encaisse puis se brise : ok
+[15:22:44] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Roll Pretzel : ok
+[15:22:45] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Disques de biscuit : ok
+[15:22:45] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Biscuits a croquer : ok
+[15:22:46] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Recette Bisu : ok
+[15:22:47] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Higan : balles de feu : ok
+[15:22:48] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Hiken : le poing traverse : ok
+[15:22:50] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Hotarubi : les lucioles eclatent : ok
+[15:22:51] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Hibashira : la colonne brule autour : ok
+[15:22:54] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Entei : le soleil : ok
+[15:22:54] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Logia : le feu ne fait rien, les coups passent souvent : ok
+[15:22:55] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Partisan : lances de glace : ok
+[15:22:56] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Faisan de glace : il frappe et gele : ok
+[15:22:56] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Ice Time : la cible est prise dans la glace : ok
+[15:22:57] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Ice Age : tout gele autour : ok
+[15:22:58] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Il marche sur l'eau qui gele : ok
+[15:22:59] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Daifunka : le poing de magma explose : ok
+[15:22:59] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Meigo : a bout portant : ok
+[15:23:01] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Inugami : la gueule poursuit sa proie : ok
+[15:23:05] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Ryusei : pluie de magma : ok
+[15:23:05] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Recettes Logia : ok
+[15:23:05] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Kari : personne, refuse : ok
+[15:23:05] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Kari : le plus proche, meme dans le dos : ok
+[15:23:07] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Raikyu : la rafale de boules : ok
+[15:23:08] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Hoden : 5 blocs, pas plus : ok
+[15:23:25] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Raiun : 4 frappes puis le nuage disparait : ok
+[15:23:27] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Rairyu : le dragon devore : ok
+[15:23:29] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Raigo : la sphere tombe : ok
+[15:23:33] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Mamaragan : la zone de 10 sur 10 : ok
+[15:23:33] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Maxim : l'arche de 100 blocs et son pont : ok
+[15:23:34] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Suite : on monte a bord : ok
+[15:23:34] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Suite : et on redescend : ok
+[15:23:34] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Suite : une attaque sur l'arche la charge : ok
+[15:23:37] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Suite : pleine, elle desintegre dessous : ok
+[15:23:43] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Suite : puis l'arche s'en va avec son pont : ok
+[15:23:43] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Logia : la foudre ne fait rien : ok
+[15:23:43] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Laser : ok
+[15:23:44] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Yata no Kagami : le miroir : ok
+[15:23:44] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Coup de pied lumiere : ok
+[15:23:46] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Yasakani : la pluie de joyaux : ok
+[15:23:46] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Epee de lumiere : apparait puis disparait : ok
+[15:23:47] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Recettes Goro et Pika : ok
+[15:23:47] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Sans Room, pas d'operation : ok
+[15:23:47] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Room : s'ouvre puis se referme : ok
+[15:23:49] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Takt : souleve puis ecrase : ok
+[15:23:49] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Amputate : ok
+[15:23:52] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Mes : le coeur : ok
+[15:23:52] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Gamma Knife : ok
+[15:23:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Desert Spada : ok
+[15:23:55] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Sables : la tempete emporte : ok
+[15:23:57] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Girasole : le gouffre : ok
+[15:23:58] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Grande Espada : ok
+[15:23:58] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Ground Death : boit et soigne : ok
+[15:23:58] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Recettes Ope et Suna : ok
+[15:23:59] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Rafale de neige : ralentit : ok
+[15:24:00] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Seisme de neige : projette : ok
+[15:24:00] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Fonte de neige : invisible et intouchable : ok
+[15:24:00] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Fonte de neige : hors de la neige, il reprend forme : ok
+[15:24:01] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Sans neige, pas de fonte : ok
+[15:24:01] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Soldats de neige : sortent de la neige : ok
+[15:24:01] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Soldats de neige : trois au plus : ok
+[15:24:02] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Equipement de neige : donne au soldat vise : ok
+[15:24:02] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Equipement de neige : porte par elle : ok
+[15:24:03] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Mini blizzard : blesse et protege : ok
+[15:24:05] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Grand blizzard : ronge et ralentit : ok
+[15:24:06] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Grand blizzard : la barriere fait tres mal : ok
+[15:24:10] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Terre de neige : recouvre le sol : ok
+[15:24:10] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Lune : le jour, aucune technique ne marche : ok
+[15:24:10] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Lune : la fissure fait tomber la nuit : ok
+[15:24:10] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Lune : sans l'epee en main, pas de croissant : ok
+[15:24:11] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Lune : le croissant file et blesse : ok
+[15:24:11] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Lune : la grande lame allonge la portee : ok
+[15:24:11] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Lune : la percee traverse l'adversaire : ok
+[15:24:12] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Lune : la percee sans cible est refusee : ok
+[15:24:12] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Lune : les lames partent dans toutes les directions : ok
+[15:24:14] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Lune : triple dash et pluie de croissants : ok
+[15:24:18] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Lune : la lune geante creuse un cratere : ok
+[15:24:19] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Lune : la lune rouge refuse tant que la lune n'est pas pleine : ok
+[15:24:26] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Lune : la lune rouge tue tous les adversaires : ok
+[15:24:26] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Lune : la nuit, plus fort et plus de vie : ok
+[15:24:26] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Lune : le jour, il retrouve sa force normale : ok
+[15:24:27] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Recette Lune : ok
+[15:24:27] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Arbre : chaque fruit a toutes ses techniques, sans doublon : ok
+[15:24:27] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Arbre : au debut, seulement la premiere technique : ok
+[15:24:27] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Arbre : sans niveaux, rien ne se debloque : ok
+[15:24:27] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Arbre : on debloque la suivante, ca coute des niveaux : ok
+[15:24:29] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Arbre : la technique debloquee se lance, pas celle d'apres : ok
+[15:24:29] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Arbre : jusqu'au bout, puis plus rien a debloquer : ok
+[15:24:29] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Amelioration : sans niveaux, rien ne s'ameliore : ok
+[15:24:30] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Amelioration : un niveau de recharge, ca coute des niveaux : ok
+[15:24:30] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Amelioration : 5 niveaux au plus : ok
+[15:24:30] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Amelioration : technique verrouillee, pas d'amelioration : ok
+[15:24:32] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Amelioration : recharge au maximum = 40 % plus court : ok
+[15:24:34] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Amelioration : la force double les degats de la technique lancee : ok
+[15:24:36] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Amelioration : les boules en plus ne multiplient pas les degats : ok
+[15:24:36] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Amelioration : un dragon de plus par niveau : ok
+[15:24:36] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Amelioration : l'arche n'a pas de branche de recharge : ok
+[15:24:37] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Arbre : chaque fruit garde sa progression : ok
+[15:24:37] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la dimension existe : ok
+[15:24:37] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] plus petit bras de mer : 5500 blocs
+[15:24:37] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : 23 iles a au moins 5000 blocs les unes des autres : ok
+[15:24:38] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la carte du relief : ok
+[15:24:39] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ile 0 : arrivee 0, 81, 396, biome aube, sol 2308, troncs 334, feuilles 3668, fleurs 86, 1595 ms
+[15:24:39] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : ile 0 (aube) : ok
+[15:24:39] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 2392ms or 47 ticks behind
+[15:24:41] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ile 1.1 : arrivee -6500, 77, -6236, biome cerisiers, sol 2565, troncs 820, feuilles 9441, fleurs 64, 1157 ms
+[15:24:41] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : ile 1.1 (cerisiers) : ok
+[15:24:42] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ile 1.2 : arrivee 0, 82, -6236, biome elfique, sol 6330, troncs 2480, feuilles 19321, fleurs 83, 1144 ms
+[15:24:42] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] foret elfique : {autumn_orange_leaves=8001, autumn_red_leaves=2655, brown_leaf_litter=513, deep_leaf_litter=1831, elfique_flower=83, elfique_leaves=8665, elfique_log=2480, elfique_soil=6330, ember_bloom=16, gold_bell=10, gold_bush=35, gold_tuft=32, golden_leaf_litter=1003, golden_lily=7, moonbell=5, orange_leaf_litter=658, orange_tuft=25, pale_daisy=8, pebbles=27, red_bush=27, red_leaf_litter=171, red_sprig=11, red_tuft=18, scarlet_spike=9, sunstar=9, twigs=24}
+[15:24:42] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : ile 1.2 (elfique) : ok
+[15:24:43] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ile 1.3 : arrivee 6494, 84, -6236, biome champignons, sol 2730, troncs 1464, feuilles 1505, fleurs 50, 1151 ms
+[15:24:43] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : ile 1.3 (champignons) : ok
+[15:24:44] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ile 2.1 : arrivee -6500, 74, -12736, biome desert, sol 2541, troncs 183, feuilles 245, fleurs 213, 782 ms
+[15:24:44] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : ile 2.1 (desert) : ok
+[15:24:45] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ile 2.2 : arrivee 0, 93, -12736, biome neige, sol 2206, troncs 482, feuilles 10113, fleurs 86, 980 ms
+[15:24:45] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : ile 2.2 (neige) : ok
+[15:24:46] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ile 2.3 : arrivee 6500, 79, -12736, biome automne, sol 2975, troncs 1415, feuilles 14588, fleurs 44, 1025 ms
+[15:24:46] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : ile 2.3 (automne) : ok
+[15:24:47] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ile 3.1 : arrivee -6500, 73, -19236, biome volcan, sol 2341, troncs 1683, feuilles 5833, fleurs 102, 981 ms
+[15:24:47] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : ile 3.1 (volcan) : ok
+[15:24:48] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ile 3.2 : arrivee -6, 74, -19242, biome cristal, sol 1757, troncs 22, feuilles 371, fleurs 134, 1048 ms
+[15:24:48] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : ile 3.2 (cristal) : ok
+[15:24:49] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ile 3.3 : arrivee 6494, 76, -19242, biome cypres, sol 5923, troncs 1415, feuilles 15486, fleurs 91, 904 ms
+[15:24:49] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] foret cypres : {amber_mushroom=30, blueberry_bush=22, crimson_spire=14, cypres_flower=91, cypres_leaves=14834, cypres_log=1229, cypres_soil=5923, fern_bush=61, forest_gold=38, green_tuft=142, moonbell=22, needle_litter=2536, pale_green_tuft=66, pale_mushroom=22, pebbles=44, redwood_leaves=652, redwood_log=186, snow_bell=17, twigs=40}
+[15:24:49] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : ile 3.3 (cypres) : ok
+[15:24:50] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ile 4 : arrivee 0, 84, -26330, biome marineford, sol 6400, troncs 33, feuilles 470, fleurs 195, 878 ms
+[15:24:50] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : ile 4 (marineford) : ok
+[15:24:52] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ile 5.1 : arrivee -3250, 79, -32236, biome bonbons, sol 6210, troncs 146, feuilles 2641, fleurs 165, 878 ms
+[15:24:52] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : ile 5.1 (bonbons) : ok
+[15:24:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ile 5.2 : arrivee 3250, 86, -32236, biome lions, sol 2436, troncs 180, feuilles 1343, fleurs 83, 856 ms
+[15:24:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : ile 5.2 (lions) : ok
+[15:24:54] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ile 6.1 : arrivee -3250, 83, -38736, biome sombre, sol 6400, troncs 2622, feuilles 16507, fleurs 76, 1021 ms
+[15:24:54] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] foret sombre : {cobweb=190, sombre_flower=76, sombre_leaves=16507, sombre_log=2622, sombre_soil=6400, twigs=97}
+[15:24:54] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : ile 6.1 (sombre) : ok
+[15:24:55] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ile 6.2 : arrivee 3250, 79, -38736, biome geants, sol 2213, troncs 5087, feuilles 20832, fleurs 50, 938 ms
+[15:24:55] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : ile 6.2 (geants) : ok
+[15:24:56] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ile 7.1 : arrivee -3250, 80, -45236, biome corail, sol 2193, troncs 1129, feuilles 9068, fleurs 50, 997 ms
+[15:24:56] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : ile 7.1 (corail) : ok
+[15:24:57] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ile 7.2 : arrivee 3250, 71, -45236, biome bambous, sol 2571, troncs 12253, feuilles 2025, fleurs 81, 1068 ms
+[15:24:57] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : ile 7.2 (bambous) : ok
+[15:24:59] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ile 8 : arrivee -24, 64, -51466, biome marie_joie, sol 2585, troncs 167, feuilles 1937, fleurs 57, 1005 ms
+[15:24:59] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : ile 8 (marie_joie) : ok
+[15:25:00] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ile 9.1 : arrivee -9750, 78, -58236, biome foudre, sol 2464, troncs 2438, feuilles 12914, fleurs 58, 914 ms
+[15:25:00] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : ile 9.1 (foudre) : ok
+[15:25:01] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ile 9.2 : arrivee -3250, 82, -58236, biome lucioles, sol 2206, troncs 593, feuilles 4198, fleurs 95, 981 ms
+[15:25:01] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : ile 9.2 (lucioles) : ok
+[15:25:02] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ile 9.3 : arrivee 3238, 64, -58242, biome prehistoire, sol 1621, troncs 2580, feuilles 12470, fleurs 31, 944 ms
+[15:25:02] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : ile 9.3 (prehistoire) : ok
+[15:25:03] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ile 9.4 : arrivee 9750, 80, -58236, biome arc_en_ciel, sol 2948, troncs 419, feuilles 3277, fleurs 48, 826 ms
+[15:25:03] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : ile 9.4 (arc_en_ciel) : ok
+[15:25:04] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ile 10 : arrivee 0, 86, -64604, biome laugh_tale, sol 6400, troncs 1075, feuilles 8969, fleurs 143, 962 ms
+[15:25:04] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : ile 10 (laugh_tale) : ok
+[15:25:05] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] sucrerie LOLLIPOP : 416 blocs autour de -3585 69 -32416
+[15:25:05] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] sucrerie CANE : 438 blocs autour de -3574 68 -32569
+[15:25:05] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] sucrerie WRAPPED : 600 blocs autour de -3557 68 -32610
+[15:25:06] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] sucrerie CUPCAKE : 1326 blocs autour de -3574 70 -32393
+[15:25:06] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] sucrerie DONUT : 1447 blocs autour de -3548 68 -32676
+[15:25:06] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] sucrerie ICE_CREAM : 1323 blocs autour de -3579 71 -32441
+[15:25:06] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] sucrerie BEAR : 659 blocs autour de -3575 66 -32651
+[15:25:06] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] sucrerie GUMDROP : 974 blocs autour de -3570 69 -32466
+[15:25:06] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] sucrerie CHOCOLATE : 799 blocs autour de -3551 73 -32556
+[15:25:06] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] sucreries sur l'ile : 379
+[15:25:06] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : des sucreries geantes de toutes sortes sur l'ile Bonbon : ok
+[15:25:07] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] riviere foudre en -9779 -58542 : hauteur 57.91375878686147, surface Block{minecraft:water}[level=0]
+[15:25:07] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : de l'eau dans la riviere de l'ile 9.1 : ok
+[15:25:07] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] riviere prehistoire en 3250 -58460 : hauteur 57.0, surface Block{minecraft:water}[level=0]
+[15:25:07] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : de l'eau dans la riviere de l'ile 9.3 : ok
+[15:25:08] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] riviere corail en -3258 -45547 : hauteur 56.0, surface Block{minecraft:water}[level=0]
+[15:25:08] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : de l'eau dans la riviere de l'ile 7.1 : ok
+[15:25:17] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] plage aube : 463 points au large, 0 bouches
+[15:25:17] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : plage propre autour de l'ile 0 : ok
+[15:25:28] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] sous-sol aube : 0 blocs vides
+[15:25:28] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : pas de grottes sous l'ile 0 : ok
+[15:25:36] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] plage cerisiers : 298 points au large, 0 bouches
+[15:25:36] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : plage propre autour de l'ile 1.1 : ok
+[15:25:43] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] sous-sol cerisiers : 0 blocs vides
+[15:25:43] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : pas de grottes sous l'ile 1.1 : ok
+[15:25:52] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] plage desert : 394 points au large, 0 bouches
+[15:25:52] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : plage propre autour de l'ile 2.1 : ok
+[15:25:59] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] sous-sol desert : 0 blocs vides
+[15:25:59] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : pas de grottes sous l'ile 2.1 : ok
+[15:26:06] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] plage corail : 280 points au large, 0 bouches
+[15:26:06] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : plage propre autour de l'ile 7.1 : ok
+[15:26:14] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] sous-sol corail : 0 blocs vides
+[15:26:14] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : pas de grottes sous l'ile 7.1 : ok
+[15:26:22] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] plage foudre : 351 points au large, 0 bouches
+[15:26:22] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : plage propre autour de l'ile 9.1 : ok
+[15:26:30] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] sous-sol foudre : 0 blocs vides
+[15:26:30] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : pas de grottes sous l'ile 9.1 : ok
+[15:26:31] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : de l'eau entre les iles : ok
+[15:26:31] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] zones de mer sur 2500 points : {DEEP=191, KELP_GOLD=292, KELP_DARK=282, CORAL=825, SHOAL=380, SEAGRASS=245, SAND=285}
+[15:26:31] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : les sept zones de mer existent : ok
+[15:26:32] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] mer DEEP en 0 -3400 : fond 1 (62 blocs d'eau), sol sand (25/25 colonnes bonnes), biome ok=true, 5 blocs de vie {mer_bulbe=5}
+[15:26:32] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : mer DEEP (biome, sol et vie) : ok
+[15:26:33] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] mer KELP_GOLD en 434 -3366 : fond 13 (50 blocs d'eau), sol mer_vase (25/25 colonnes bonnes), biome ok=true, 7766 blocs de vie {mer_bulbe=16, mer_fougere=120, mer_herbe=237, mer_kelp_dore=4548, mer_kelp_dore_baies=261, mer_kelp_dore_cime=204, mer_vase=2380}
+[15:26:33] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : mer KELP_GOLD (biome, sol et vie) : ok
+[15:26:34] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] mer KELP_DARK en 212 -3462 : fond 10 (53 blocs d'eau), sol mer_vase (25/25 colonnes bonnes), biome ok=true, 12115 blocs de vie {mer_bulbe=271, mer_fougere=143, mer_herbe=154, mer_kelp_sombre=8857, mer_kelp_sombre_cime=289, mer_vase=2401}
+[15:26:34] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : mer KELP_DARK (biome, sol et vie) : ok
+[15:26:34] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] mer CORAL en -224 -2861 : fond 38 (25 blocs d'eau), sol mer_roche_recif (25/25 colonnes bonnes), biome ok=true, 5862 blocs de vie {mer_anemone=156, mer_branche_cyan=117, mer_branche_jaune=99, mer_branche_orange=92, mer_branche_rose=117, mer_branche_rouge=104, mer_branche_violet=98, mer_corail_cyan=434, mer_corail_jaune=423, mer_corail_orange=353, mer_corail_rose=324, mer_corail_rouge=247, mer_corail_violet=337, mer_eponge_tube=158, mer_herbe=398, mer_roche_recif=11, mer_sable_corail=2394}
+[15:26:34] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : mer CORAL (biome, sol et vie) : ok
+[15:26:35] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] mer SHOAL en 0 -2950 : fond 22 (41 blocs d'eau), sol mer_roche_recif (25/25 colonnes bonnes), biome ok=true, 3595 blocs de vie {mer_branche_cyan=6, mer_branche_jaune=11, mer_branche_orange=6, mer_branche_rose=5, mer_branche_rouge=10, mer_branche_violet=4, mer_eponge_tube=48, mer_fougere=185, mer_herbe=31, mer_kelp_dore=373, mer_kelp_dore_cime=60, mer_roche_recif=2856}
+[15:26:35] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : mer SHOAL (biome, sol et vie) : ok
+[15:26:36] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] mer SEAGRASS en -348 -4398 : fond -7 (70 blocs d'eau), sol sand (25/25 colonnes bonnes), biome ok=true, 752 blocs de vie {mer_branche_cyan=2, mer_branche_jaune=2, mer_branche_orange=4, mer_branche_rose=3, mer_branche_violet=2, mer_fougere=143, mer_herbe=557, mer_kelp_dore=27, mer_kelp_dore_cime=4, mer_roche_recif=8}
+[15:26:36] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : mer SEAGRASS (biome, sol et vie) : ok
+[15:26:37] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] mer SAND en 0 -3100 : fond -15 (78 blocs d'eau), sol sand (25/25 colonnes bonnes), biome ok=true, 208 blocs de vie {mer_eponge_tube=10, mer_fougere=37, mer_herbe=77, mer_roche_recif=84}
+[15:26:37] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : mer SAND (biome, sol et vie) : ok
+[15:26:37] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] 30 micro-iles
+[15:26:38] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] micro-ile 3 en -8339 -21344 : largeur 11, sommet 73, sol sand, biome ok=true
+[15:26:38] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] micro-ile 13 en 990 -45648 : largeur 10, sommet 75, sol sand, biome ok=true
+[15:26:39] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] micro-ile 23 en 4261 -1782 : largeur 15, sommet 74, sol sand, biome ok=true
+[15:26:39] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : trente micro-iles de 20 blocs au plus : ok
+[15:26:39] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] epave sloop : 297 blocs
+[15:26:40] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] epave caravel : 790 blocs
+[15:26:40] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] epave galleon : 1832 blocs
+[15:26:40] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] epave brig : 796 blocs
+[15:26:40] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] epave fishing : 162 blocs
+[15:26:40] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] epave junk : 1174 blocs
+[15:26:40] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] epave barge : 986 blocs
+[15:26:40] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] epave longship : 395 blocs
+[15:26:40] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] epave raft : 99 blocs
+[15:26:40] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] epave ghost : 1285 blocs
+[15:26:40] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] epave steamer : 1034 blocs
+[15:26:40] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] epave warship : 1874 blocs
+[15:26:40] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] epave split : 1839 blocs
+[15:26:40] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] epave capsized : 595 blocs
+[15:26:40] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] epave burned : 617 blocs
+[15:26:40] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] squelette SERPENT : 1435 blocs
+[15:26:40] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] squelette SAURIAN : 1083 blocs
+[15:26:40] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] squelette TYRANT : 1197 blocs
+[15:26:40] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : les quinze epaves et les trois squelettes se construisent : ok
+[15:26:41] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] epave barge en -2712 -62454 (fond 0) : 258 planches, 2 coffres
+[15:26:42] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] epave steamer en -2832 -59295 (fond 41) : 482 planches, 4 coffres
+[15:26:42] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : une epave en mer avec son butin : ok
+[15:26:43] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] cargaison en -2417 -65249 : 7 tonneaux dont 6 pleins
+[15:26:43] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : des tonneaux qui flottent : ok
+[15:26:45] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] squelette TYRANT (terre) en 2912 -58500 : 1173 blocs d'os
+[15:26:45] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : un squelette geant sur l'ile prehistorique : ok
+[15:26:47] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] squelette SAURIAN (mer) en -15491 -49180 : 1165 blocs d'os
+[15:26:47] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : un squelette geant au fond de la mer : ok
+[15:26:47] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la lave dans le volcan : ok
+[15:26:47] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : recettes des planches : ok
+[15:26:49] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] monstre sea_bone_eel : vivant=true eau=true deplacement=47.69625255701828 y=30.658849423978253
+[15:26:49] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] monstre sea_swordfish : vivant=true eau=true deplacement=33.28173888664545 y=30.438511632423804
+[15:26:49] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] monstre sea_ribbonfish : vivant=true eau=true deplacement=40.44171972828913 y=29.383015187125928
+[15:26:49] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] monstre sea_cloud_dragon : vivant=true eau=true deplacement=40.80245817345118 y=30.579152775969156
+[15:26:49] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] monstre sea_moray : vivant=true eau=true deplacement=53.21309029310305 y=30.75823583208379
+[15:26:49] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] monstre sea_hammer_shark : vivant=true eau=true deplacement=57.4583462169239 y=30.863560421805694
+[15:26:49] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] monstre sea_ice_serpent : vivant=true eau=true deplacement=43.47523789364954 y=30.61353172216912
+[15:26:49] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] monstre sea_kraken : vivant=true eau=true deplacement=34.763015690363275 y=29.363388223986824
+[15:26:49] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] apparition naturelle possible : 43.156669618498015
+[15:26:49] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monstres marins : ils nagent dans l'eau profonde : ok
+[15:26:49] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 115035ms or 2300 ticks behind
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] poisson fish_tuna : vivant=true eau=true oeuf=true butin=true
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] poisson fish_octopus : vivant=true eau=true oeuf=true butin=true
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] poisson fish_dolphin : vivant=true eau=true oeuf=true butin=true
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] poisson fish_eel : vivant=true eau=true oeuf=true butin=true
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] poisson fish_ray : vivant=true eau=true oeuf=true butin=true
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] poisson fish_common : vivant=true eau=true oeuf=true butin=true
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] poisson fish_lobster : vivant=true eau=true oeuf=true butin=true
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] poisson fish_clown : vivant=true eau=true oeuf=true butin=true
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] poisson fish_shark : vivant=true eau=true oeuf=true butin=true
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] poisson fish_moray : vivant=true eau=true oeuf=true butin=true
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] poisson fish_pelican : vivant=true eau=true oeuf=true butin=true
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] poisson fish_jelly_moon : vivant=true eau=true oeuf=true butin=true
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] poisson fish_jelly_bell : vivant=true eau=true oeuf=true butin=true
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] poisson fish_jelly_lantern : vivant=true eau=true oeuf=true butin=true
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] poisson fish_crab_red : vivant=true eau=true oeuf=true butin=true
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] poisson fish_crab_spider : vivant=true eau=true oeuf=true butin=true
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] poisson fish_puffer : vivant=true eau=true oeuf=true butin=true
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] poisson fish_manta : vivant=true eau=true oeuf=true butin=true
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] poisson fish_arapaima : vivant=true eau=true oeuf=true butin=true
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] poisson fish_seahorse : vivant=true eau=true oeuf=true butin=true
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] poisson fish_starfish : vivant=true eau=true oeuf=true butin=true
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] poisson fish_sunfish : vivant=true eau=true oeuf=true butin=true
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] poisson fish_angler : vivant=true eau=true oeuf=true butin=true
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] poisson fish_angel : vivant=true eau=true oeuf=true butin=true
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] poisson fish_tang : vivant=true eau=true oeuf=true butin=true
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Poissons : onze especes nagent dans l'eau : ok
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Corps en mochi : ok
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Esquive passive du mochi : ok
+[15:26:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] RESULTAT: OK
+[15:26:53] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[15:26:53] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
+[15:26:53] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
+[15:26:53] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[15:26:54] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/onepiecemod:grand_line
+[15:26:54] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[15:26:54] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[15:26:54] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[15:26:54] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (grand_line): All chunks are saved
+[15:26:54] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[15:26:54] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[15:26:54] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage: All dimensions are saved
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/selftest-1797693598876.json
+
+BUILD SUCCESSFUL in 6m 58s
+7 actionable tasks: 4 executed, 3 up-to-date
