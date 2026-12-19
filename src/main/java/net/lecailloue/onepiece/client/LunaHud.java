@@ -27,7 +27,7 @@ public final class LunaHud {
         }
         red += ((blood ? 1F : 0F) - red) * Math.min(1F, 0.03F * delta.getRealtimeDeltaTicks());
         if (red > 0.01F) {
-            int alpha = (int) (0x5A * red);
+            int alpha = (int) (0x2C * red);
             graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), (alpha << 24) | 0x900010);
         }
         if (mc.options.hideGui || ClientState.fruit(mc.player.getId()) != Fruit.LUNE) return;
@@ -63,8 +63,8 @@ public final class LunaHud {
     /** Le ciel et le brouillard virent au rouge sang. */
     public static void fog(ViewportEvent.ComputeFogColor event) {
         if (red < 0.01F) return;
-        event.setRed(Mth.lerp(red, event.getRed(), 0.62F));
-        event.setGreen(Mth.lerp(red, event.getGreen(), 0.02F));
-        event.setBlue(Mth.lerp(red, event.getBlue(), 0.05F));
+        event.setRed(Mth.lerp(red, event.getRed(), 0.34F));
+        event.setGreen(Mth.lerp(red, event.getGreen(), 0.0F));
+        event.setBlue(Mth.lerp(red, event.getBlue(), 0.03F));
     }
 }

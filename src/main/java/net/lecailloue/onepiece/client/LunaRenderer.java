@@ -58,6 +58,17 @@ public class LunaRenderer extends EntityRenderer<LunaEntity> {
         pose.popPose();
     }
 
+    /** Un croissant lumineux lisible de tous les cotes : une couche couchee, une debout, une qui fait face au dos. */
+    private static void blade(VertexConsumer consumer, PoseStack pose, float halfWidth, float bend, float thick, float depth, int argb) {
+        int weak = (argb & 0xFFFFFF) | ((int) ((argb >>> 24) * 0.7F) << 24);
+        Shapes.crescent(consumer, pose.last(), halfWidth, bend, thick, depth, weak);
+        upright(consumer, pose, halfWidth, bend, thick, depth, weak);
+        pose.pushPose();
+        pose.mulPose(Axis.XP.rotationDegrees(-90));
+        Shapes.crescent(consumer, pose.last(), halfWidth, bend, thick, depth, argb);
+        pose.popPose();
+    }
+
     private static void orient(LunaEntity luna, PoseStack pose) {
         pose.mulPose(Axis.YP.rotationDegrees(-luna.getYRot()));
         pose.mulPose(Axis.XP.rotationDegrees(luna.getXRot()));
@@ -106,16 +117,17 @@ public class LunaRenderer extends EntityRenderer<LunaEntity> {
 
     private static void slash(LunaEntity luna, PoseStack pose, MultiBufferSource buffers, float age) {
         orient(luna, pose);
+        pose.mulPose(Axis.ZP.rotationDegrees(22));
         VertexConsumer glow = Shapes.glow(buffers);
         float in = Mth.clamp(age / 3F, 0.2F, 1);
         for (int i = 4; i >= 0; i--) {
             pose.pushPose();
-            pose.translate(0, 0, -i * 1.1F);
+            pose.translate(0, 0, -i * 1.3F);
             float fade = 1F - i * 0.2F;
-            float s = in * (1F - i * 0.04F);
-            upright(glow, pose, 3.6F * s, 2.6F * s, 0.5F, 0.9F, argb(0.28F * fade, 0x88A8FF));
-            upright(glow, pose, 3.2F * s, 2.3F * s, 0.4F, 0.7F, argb(0.6F * fade, 0xC8DCFF));
-            upright(glow, pose, 2.8F * s, 2F * s, 0.3F, 0.45F, argb(1F * fade, 0xFFFFFF));
+            float s = in * (1F - i * 0.05F);
+            blade(glow, pose, 4.2F * s, 3.0F * s, 0.9F, 1.4F, argb(0.3F * fade, 0x7C98FF));
+            blade(glow, pose, 3.7F * s, 2.6F * s, 0.7F, 1.0F, argb(0.65F * fade, 0xC0D4FF));
+            blade(glow, pose, 3.2F * s, 2.2F * s, 0.5F, 0.6F, argb(1F * fade, 0xFFFFFF));
             pose.popPose();
         }
     }
@@ -137,9 +149,10 @@ public class LunaRenderer extends EntityRenderer<LunaEntity> {
         pose.translate(0, 0, 4.6F * s);
         float sway = Mth.sin(age * 0.25F) * 0.15F;
         pose.mulPose(Axis.XP.rotationDegrees(sway * 20));
-        upright(glow, pose, 6.4F * s, 4.4F * s, 0.9F, 1.6F, argb(0.22F, 0x88A8FF));
-        upright(glow, pose, 5.9F * s, 4.0F * s, 0.7F, 1.2F, argb(0.55F, 0xC8DCFF));
-        upright(glow, pose, 5.4F * s, 3.7F * s, 0.5F, 0.8F, argb(1F, 0xFFFFFF));
+        pose.mulPose(Axis.YP.rotationDegrees(40));
+        upright(glow, pose, 6.6F * s, 4.6F * s, 1.6F, 2.4F, argb(0.25F, 0x88A8FF));
+        upright(glow, pose, 6.0F * s, 4.2F * s, 1.2F, 1.8F, argb(0.6F, 0xC8DCFF));
+        upright(glow, pose, 5.4F * s, 3.8F * s, 0.8F, 1.0F, argb(1F, 0xFFFFFF));
     }
 
     // ---------------------------------------------------------------- percee
@@ -149,8 +162,8 @@ public class LunaRenderer extends EntityRenderer<LunaEntity> {
         float length = luna.value();
         float fade = Mth.clamp(1F - age / LunaEntity.TRAIL_TIME, 0, 1);
         VertexConsumer glow = Shapes.glow(buffers);
-        Shapes.stroke(glow, pose.last(), v(0, 0, 0), v(0, 0, length), 1.2F, argb(0.35F * fade, 0xA8C0FF));
-        Shapes.stroke(glow, pose.last(), v(0, 0, 0), v(0, 0, length), 0.4F, argb(0.9F * fade, 0xFFFFFF));
+        Shapes.stroke(glow, pose.last(), v(0, 0, 0), v(0, 0, length), 2.2F, argb(0.35F * fade, 0xA8C0FF));
+        Shapes.stroke(glow, pose.last(), v(0, 0, 0), v(0, 0, length), 0.8F, argb(0.9F * fade, 0xFFFFFF));
         int n = Math.max(1, (int) (length / 2.2F));
         for (int i = 0; i <= n; i++) {
             float z = length * i / n;
@@ -158,7 +171,7 @@ public class LunaRenderer extends EntityRenderer<LunaEntity> {
             pose.pushPose();
             pose.translate(0, 0, z);
             float size = 1.2F + 0.6F * Mth.sin(Mth.PI * i / n);
-            upright(glow, pose, size, size * 0.7F, 0.3F, 0.4F, argb(0.8F * local, 0xE2ECFF));
+            blade(glow, pose, size * 1.5F, size, 0.4F, 0.6F, argb(0.9F * local, 0xE2ECFF));
             pose.popPose();
         }
     }
@@ -179,11 +192,11 @@ public class LunaRenderer extends EntityRenderer<LunaEntity> {
             pose.mulPose(new Quaternionf().rotationTo(0, 0, 1, unit[i].x, unit[i].y, unit[i].z));
             pose.mulPose(Axis.ZP.rotationDegrees(age * 28 + i * 31));
             float s = 0.85F + 0.4F * hash(i);
-            Shapes.crescent(glow, pose.last(), 0.7F * s, 0.5F * s, 0.16F, 0.3F, argb(0.35F * fade, 0x98B4FF));
-            Shapes.crescent(glow, pose.last(), 0.55F * s, 0.4F * s, 0.1F, 0.2F, argb(fade, 0xFFFFFF));
+            Shapes.crescent(glow, pose.last(), 1.5F * s, 1.0F * s, 0.4F, 0.7F, argb(0.4F * fade, 0x98B4FF));
+            Shapes.crescent(glow, pose.last(), 1.2F * s, 0.8F * s, 0.25F, 0.4F, argb(fade, 0xFFFFFF));
             pose.popPose();
         }
-        Shapes.ring(glow, pose.last(), radius, 1.6F, 0.8F, 0, argb(0.35F * fade, 0xC0D4FF));
+        Shapes.ring(glow, pose.last(), radius, 2.4F, 1.6F, 0, argb(0.4F * fade, 0xC0D4FF));
     }
 
     // ---------------------------------------------------------------- pluie de croissants
@@ -194,7 +207,8 @@ public class LunaRenderer extends EntityRenderer<LunaEntity> {
         float fade = Mth.clamp((LunaEntity.RAIN_TIME - age) / 16F, 0, 1);
         float in = Mth.clamp(age / 3F, 0, 1);
         VertexConsumer glow = Shapes.glow(buffers);
-        Shapes.stroke(glow, pose.last(), v(0, 0, 0), v(0, 0, length), 1.6F, argb(0.25F * fade, 0x98B4FF));
+        Shapes.stroke(glow, pose.last(), v(0, 0, 0), v(0, 0, length), 3F, argb(0.3F * fade, 0x98B4FF));
+        Shapes.stroke(glow, pose.last(), v(0, 0, 0), v(0, 0, length), 0.9F, argb(0.8F * fade, 0xFFFFFF));
         for (int i = 0; i < 30; i++) {
             float z = hash(i) * length, x = (hash(i + 50) - 0.5F) * 5.5F;
             float fall = (hash(i + 9) * 4F + age * (0.35F + 0.25F * hash(i + 3))) % 4F;
@@ -205,8 +219,8 @@ public class LunaRenderer extends EntityRenderer<LunaEntity> {
             pose.mulPose(Axis.YP.rotationDegrees(age * 14 + i * 47));
             pose.mulPose(Axis.XP.rotationDegrees(60));
             float s = (0.7F + 0.7F * hash(i + 21)) * in;
-            Shapes.crescent(glow, pose.last(), 0.8F * s, 0.55F * s, 0.14F, 0.28F, argb(0.35F * fade * born, 0x98B4FF));
-            Shapes.crescent(glow, pose.last(), 0.62F * s, 0.45F * s, 0.1F, 0.2F, argb(0.95F * fade * born, 0xFFFFFF));
+            Shapes.crescent(glow, pose.last(), 1.8F * s, 1.2F * s, 0.4F, 0.7F, argb(0.4F * fade * born, 0x98B4FF));
+            Shapes.crescent(glow, pose.last(), 1.4F * s, 1.0F * s, 0.25F, 0.4F, argb(0.95F * fade * born, 0xFFFFFF));
             pose.popPose();
         }
     }
@@ -228,16 +242,8 @@ public class LunaRenderer extends EntityRenderer<LunaEntity> {
             pose.mulPose(Axis.YP.rotationDegrees(age * 1.2F));
             pose.mulPose(Axis.ZP.rotationDegrees(12));
             pose.pushPose();
-            pose.scale(r * 1.4F * appear, r * 1.4F * appear, r * 1.4F * appear);
-            Shapes.shine(BALL, pose, buffers, argb(0.12F, 0xFFE8B0));
-            pose.popPose();
-            pose.pushPose();
-            pose.scale(r * 1.15F * appear, r * 1.15F * appear, r * 1.15F * appear);
-            Shapes.shine(BALL, pose, buffers, argb(0.22F, 0xFFF2CC));
-            pose.popPose();
-            pose.pushPose();
             pose.scale(r * appear, r * appear, r * appear);
-            Shapes.shine(BALL, pose, buffers, argb(1F, 0xEDEBDC));
+            Shapes.shine(BALL, pose, buffers, argb(1F, 0xFFF8EA));
             // les cratères
             for (int i = 0; i < 22; i++) {
                 float y = 1 - 2 * (i + 0.5F) / 22, ring = Mth.sqrt(1 - y * y), a = i * 2.39996F;
@@ -246,10 +252,18 @@ public class LunaRenderer extends EntityRenderer<LunaEntity> {
                 pose.translate(dir.x * 1.004F, dir.y * 1.004F, dir.z * 1.004F);
                 pose.mulPose(new Quaternionf().rotationTo(0, 1, 0, dir.x, dir.y, dir.z));
                 float cr = 0.07F + 0.13F * hash(i + 60);
-                Shapes.disc(glow, pose.last(), cr * 1.25F, 0, argb(1F, 0xB9B7AA), argb(1F, 0xC8C6B8));
-                Shapes.disc(glow, pose.last(), cr, 0.004F, argb(1F, 0x9C9A8E), argb(1F, 0xA8A698));
+                Shapes.disc(glow, pose.last(), cr * 1.25F, 0, argb(1F, 0xD9D2BE), argb(1F, 0xE4DDCA));
+                Shapes.disc(glow, pose.last(), cr, 0.004F, argb(1F, 0xBDB59E), argb(1F, 0xC8C0AA));
                 pose.popPose();
             }
+            pose.popPose();
+            pose.pushPose();
+            pose.scale(r * 1.4F * appear, r * 1.4F * appear, r * 1.4F * appear);
+            Shapes.shine(BALL, pose, buffers, argb(0.10F, 0xFFD890));
+            pose.popPose();
+            pose.pushPose();
+            pose.scale(r * 1.15F * appear, r * 1.15F * appear, r * 1.15F * appear);
+            Shapes.shine(BALL, pose, buffers, argb(0.16F, 0xFFF0C0));
             pose.popPose();
             pose.popPose();
         } else {
@@ -271,7 +285,7 @@ public class LunaRenderer extends EntityRenderer<LunaEntity> {
         float k = grow * fade;
         if (k <= 0.01F) return;
         VertexConsumer glow = Shapes.glow(buffers);
-        float radius = 8 + 26 * grow;
+        float radius = 6 + 24 * grow;
         // le cercle de sang au sol et le fil qui le relie a l'utilisateur
         int depth = luna.aux();
         if (depth > 0) {
@@ -295,7 +309,7 @@ public class LunaRenderer extends EntityRenderer<LunaEntity> {
         // la lune : un disque face a l'utilisateur, juste devant lui
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-luna.getYRot()));
-        pose.translate(0, 2, 14);
+        pose.translate(0, 10, 62);
         pose.mulPose(Axis.XP.rotationDegrees(90));
         for (int i = 0; i < 6; i++) {
             Shapes.disc(glow, pose.last(), radius * (1.9F - i * 0.18F), -0.5F - i * 0.01F, argb(0.12F * k, 0xFF1830), argb(0F, 0xFF1830));
@@ -319,6 +333,9 @@ public class LunaRenderer extends EntityRenderer<LunaEntity> {
             Shapes.stroke(glow, pose.last(), v(Mth.cos(a) * radius * 1.04F, 0.1F, Mth.sin(a) * radius * 1.04F),
                     v(Mth.cos(a) * (radius * 1.04F + len * grow), 0.1F, Mth.sin(a) * (radius * 1.04F + len * grow)), 0.9F, argb(0.55F * k, 0xFF3040));
         }
+        // l'eclair blanc de l'execution
+        float flash = Mth.clamp(1F - Math.abs(age - LunaEntity.BLOOD_KILL - 3F) / 7F, 0, 1);
+        if (flash > 0) Shapes.disc(glow, pose.last(), radius * 1.7F, 0.2F, argb(0.85F * flash, 0xFFE0E0), argb(0.45F * flash, 0xFF6068));
         pose.popPose();
     }
 
