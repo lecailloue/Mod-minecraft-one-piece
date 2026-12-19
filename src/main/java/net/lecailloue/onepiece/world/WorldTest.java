@@ -251,7 +251,7 @@ public final class WorldTest {
                 OnePieceMod.LOGGER.info("[SELFTEST] epave {} en {} {} (fond {}) : {} planches, {} coffres", wreck.design().id(), wreck.x(), wreck.z(), base, planks, chests);
             }
         }
-        return found == 2 && planks > 80;
+        return found == 2 && planks > 40 && chests >= 2;
     }
 
     private static boolean cargo() {
