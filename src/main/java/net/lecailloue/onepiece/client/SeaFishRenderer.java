@@ -57,8 +57,10 @@ public class SeaFishRenderer extends EntityRenderer<SeaFish> {
         for (int f = 0; f < model.faces; f++) {
             int s = model.side[f], b = f * 12;
             int[] n = FishModel.NORMAL[s];
-            float dot = n[0] * (camera.x - c[b]) + n[1] * (camera.y - c[b + 1]) + n[2] * (camera.z - c[b + 2]);
-            if (dot <= 0) continue;
+            float vx = camera.x - c[b], vy = camera.y - c[b + 1], vz = camera.z - c[b + 2];
+            float dot = n[0] * vx + n[1] * vy + n[2] * vz;
+            // prudent : la bete se deforme, une face un peu de travers peut encore se voir (on ne retire que celles bien de dos)
+            if (dot < -0.5F * Mth.sqrt(vx * vx + vy * vy + vz * vz)) continue;
             int argb = model.argb[f];
             int red = (argb >> 16) & 255, green = (argb >> 8) & 255, blue = argb & 255;
             int l = lit;

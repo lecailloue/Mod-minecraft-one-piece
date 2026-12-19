@@ -144,8 +144,10 @@ public class SeaMonsterRenderer extends EntityRenderer<SeaMonster> {
             int s = model.side[f], b = f * 12;
             int[] n = SeaModel.NORMAL[s];
             // les faces tournees dos a la camera ne servent a rien
-            float dot = n[0] * (camera.x - c[b]) + n[1] * (camera.y - c[b + 1]) + n[2] * (camera.z - c[b + 2]);
-            if (dot <= 0) continue;
+            float vx = camera.x - c[b], vy = camera.y - c[b + 1], vz = camera.z - c[b + 2];
+            float dot = n[0] * vx + n[1] * vy + n[2] * vz;
+            // prudent : la bete se deforme, une face un peu de travers peut encore se voir (on ne retire que celles bien de dos)
+            if (dot < -0.5F * Mth.sqrt(vx * vx + vy * vy + vz * vz)) continue;
             int argb = model.argb[f];
             int l = model.glow[f] ? LightTexture.FULL_BRIGHT : lit;
             for (int k = 0; k < 4; k++) {
