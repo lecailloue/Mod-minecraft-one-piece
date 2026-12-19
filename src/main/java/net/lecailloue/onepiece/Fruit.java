@@ -22,12 +22,16 @@ public enum Fruit {
     PIKA("pika"),
     OPE("ope"),
     SUNA("suna"),
-    YUKI("yuki");
+    YUKI("yuki"),
+    LUNE("lune");
 
     public final String key;
 
     /** Les Logia : leur corps est un element, les coups passent souvent au travers. */
     public boolean logia() { return this == MERA || this == HIE || this == MAGU || this == GORO || this == PIKA || this == SUNA || this == YUKI; }
+
+    /** Les fruits divins : leur puissance vient du ciel (ici, la lune). */
+    public boolean divine() { return this == LUNE; }
 
     Fruit(String key) { this.key = key; }
 

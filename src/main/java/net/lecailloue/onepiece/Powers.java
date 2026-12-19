@@ -110,6 +110,9 @@ public final class Powers {
         public boolean snowMeld;
         public int blizzardTicks, gearTicks, gearMask;
         public final List<SnowSoldier> snowmen = new ArrayList<>();
+        /** Lune : phases remplies (7 = pleine), temps de grande lame et de lune rouge, et ces deux creations. */
+        public int moonCharge, growTicks, bloodTicks;
+        public LunaEntity giant, blood;
     }
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
@@ -127,6 +130,7 @@ public final class Powers {
         NeoForge.EVENT_BUS.addListener(Powers::onDimension);
         NeoForge.EVENT_BUS.addListener(Powers::onStartTracking);
         NeoForge.EVENT_BUS.addListener(Powers::onCommands);
+        LunaEntity.init();
     }
 
     public static Fruit fruit(Player player) {
@@ -153,6 +157,7 @@ public final class Powers {
         stopSword(player);
         stopRoom(player);
         YukiEntity.cleanup(player);
+        LunaEntity.cleanup(player, fruit);
         remove(player.getAttribute(Attributes.MOVEMENT_SPEED), LIGHT_SPEED);
         SoruEntity.dismissAll(player);
         if (fruit != Fruit.YOMI) setSkeleton(player, false);
@@ -419,7 +424,7 @@ public final class Powers {
         if (event.getEntity() instanceof ServerPlayer player && hasFruit(player) && fruit(player) != Fruit.YAMI && !disabled(player)) {
             // Fujitora ne tombe jamais trop vite
             // et les fils rattrapent Doflamingo
-            boolean caught = fruit(player) == Fruit.ZUSHI || fruit(player) == Fruit.ITO || fruit(player) == Fruit.SUNA || session(player).wingTicks > 0;
+            boolean caught = fruit(player) == Fruit.LUNE || fruit(player) == Fruit.ZUSHI || fruit(player) == Fruit.ITO || fruit(player) == Fruit.SUNA || session(player).wingTicks > 0;
             event.setDamageMultiplier(caught ? 0 : event.getDamageMultiplier() * 0.2F);
         }
     }
@@ -733,6 +738,7 @@ public final class Powers {
             frostWalk(server);
         }
         if (fruit(server) == Fruit.YUKI) YukiEntity.playerTick(server, s, off);
+        if (fruit(server) == Fruit.LUNE) LunaEntity.playerTick(server, s, off);
         if (!off && fruit(server) == Fruit.PIKA) {
             // vif comme la lumiere
             modifier(server.getAttribute(Attributes.MOVEMENT_SPEED),
@@ -982,7 +988,8 @@ public final class Powers {
         boolean bones = fruit(player) == Fruit.YOMI && player.getData(OnePieceMod.SKELETON);
         return (s.swordTicks > 0 ? ClientState.LIGHT_SWORD : 0) | (s.armorTicks > 0 ? ClientState.BISCUIT : 0) | (bones ? ClientState.SKELETON : 0) | fruit(player).ordinal() | (s.car ? ClientState.CAR : 0) | (s.floating ? ClientState.FLOAT : 0)
                 | (s.wingTicks > 0 ? ClientState.WING : 0) | (s.rottenTicks > 0 ? ClientState.ROTTEN : 0)
-                | (s.snowMeld ? ClientState.SNOW_MELD : 0) | (s.gearTicks > 0 ? s.gearMask << 13 : 0);
+                | (s.snowMeld ? ClientState.SNOW_MELD : 0) | (s.gearTicks > 0 ? s.gearMask << 13 : 0)
+                | (s.moonCharge << ClientState.MOON_SHIFT) | (s.growTicks > 0 ? ClientState.MOON_GROW : 0) | (s.bloodTicks > 0 ? ClientState.MOON_BLOOD : 0);
     }
 
     public static void sync(ServerPlayer player) {
@@ -1010,6 +1017,7 @@ public final class Powers {
             stopSword(player);
             stopRoom(player);
             YukiEntity.cleanup(player);
+            LunaEntity.cleanup(player, Fruit.LUNE);
             SESSIONS.remove(player.getUUID());
         }
     }

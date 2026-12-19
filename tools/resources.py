@@ -114,7 +114,37 @@ def round_fruit(name, rim, base, accent, swirls, extra=()):
     save(img, "item/" + name)
 
 
+def moon_sword():
+    """L'epee croissant de lune : une lame en forme de lune, tenue par une poignee doree."""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    ax, ay, ar, bx, by, br = 9.4, 6.4, 6.9, 6.0, 9.2, 6.2
+    blade = {}
+    for y in range(16):
+        for x in range(16):
+            if math.hypot(x - ax, y - ay) <= ar and math.hypot(x - bx, y - by) > br:
+                blade[(x, y)] = True
+    for (x, y) in blade:
+        edge = any((x + dx, y + dy) not in blade for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        inner = math.hypot(x - bx, y - by) < br + 1.6
+        color = (34, 40, 104) if edge else (236, 244, 255) if inner else (150, 178, 244)
+        img.putpixel((x, y), color + (255,))
+    # la poignee droite, de bas en gauche jusqu'au milieu de la lame, avec sa garde doree
+    for i in range(10):
+        c = (60, 38, 92) if i < 3 else (96, 66, 140) if i < 6 else (226, 178, 64)
+        img.putpixel((i, 15 - i), c + (255,))
+        if 3 <= i <= 6:
+            img.putpixel((i, 16 - i), c + (255,)) if 0 <= 16 - i < 16 else None
+    for x, y, c in [(3, 10, (226, 178, 64)), (5, 12, (226, 178, 64)), (2, 9, (170, 120, 30)), (6, 13, (170, 120, 30)),
+                    (4, 11, (255, 226, 120)), (0, 15, (110, 200, 255)), (1, 15, (60, 120, 220)), (0, 14, (60, 120, 220))]:
+        img.putpixel((x, y), c + (255,))
+    for x, y in ((11, 2), (12, 3), (8, 5)):
+        img.putpixel((x, y), (255, 255, 255, 255))
+    save(img, "item/moon_sword")
+
+
 def new_textures():
+    round_fruit("tsuki_tsuki_fruit", (26, 30, 84), (84, 100, 190), (238, 244, 255), 4, [(3, 6, (255, 244, 190)), (12, 11, (255, 244, 190))])
+    moon_sword()
     round_fruit("hana_hana_fruit", (120, 40, 104), (232, 120, 176), (255, 200, 224), 5,
                 [(2, 3, (255, 176, 208)), (3, 2, (255, 214, 232)), (13, 4, (255, 176, 208))])
     round_fruit("jiki_jiki_fruit", (48, 20, 24), (132, 36, 44), (168, 172, 184), 2,
@@ -842,6 +872,34 @@ LANG = {
     "onepiecemod.move.snowfield.desc": ("La neige recouvre le sol sur 50 blocs autour de toi et gèle les eaux calmes. Elle fond d'elle-même au bout d'un moment.", "Snow covers the ground for 50 blocks around you and freezes calm water. It melts away by itself after a while."),
     "onepiecemod.move.whiteout": ('Grand blizzard (20 s)', 'Great Blizzard'),
     "onepiecemod.move.whiteout.desc": ("Un immense blizzard de 20 blocs de rayon reste sur place 20 secondes : dégâts constants, ennemis ralentis (marche et attaque), gros dégâts à qui touche la barrière. Il disparaît si tu meurs.", "A huge 20-block blizzard stays in place for 20 seconds: constant damage, slowed enemies (movement and attacks), heavy damage to whoever touches the barrier. It vanishes if you die."),
+    "item.onepiecemod.tsuki_tsuki_fruit": ('Tsuki Tsuki no Mi (Lune)', 'Tsuki Tsuki no Mi (Moon)'),
+    "item.onepiecemod.moon_sword": ('Épée croissant de lune', 'Crescent Moon Sword'),
+    "entity.onepiecemod.luna": ('Lune', 'Moon'),
+    "onepiecemod.moon.sword.tooltip": ("Indestructible. Ne se jette pas, ne se perd pas.", "Unbreakable. Cannot be dropped or lost."),
+    "onepiecemod.fruit.tooltip.lune": ('Fruit divin de la Lune : fort la nuit, épée croissant de lune', 'Divine Moon fruit: strong at night, crescent moon sword'),
+    "onepiecemod.fruit.eaten.lune": ('Vous avez mangé le Tsuki Tsuki no Mi ! La lune est avec vous (mais pas dans l\'eau).', 'You ate the Tsuki Tsuki no Mi! The moon is with you (but not in water).'),
+    "onepiecemod.menu.title.lune": ('Techniques du Tsuki Tsuki no Mi (Lune)', 'Tsuki Tsuki no Mi (Moon) techniques'),
+    "onepiecemod.move.moonrift": ('Fissure lunaire (la nuit tombe)', 'Moonrift'),
+    "onepiecemod.move.moonrift.desc": ("Une fissure s'ouvre dans le ciel et la nuit tombe. Sans nuit, aucune autre technique ne marche. Passif : la nuit tu es bien plus fort, plus rapide, plus résistant, et tu as ton épée croissant de lune.", "A rift opens in the sky and night falls. Without night, none of the other techniques work. Passive: at night you are much stronger, faster and tougher, and you carry your crescent moon sword."),
+    "onepiecemod.move.moonslash": ('Croissant de lune', 'Crescent Slash'),
+    "onepiecemod.move.moonslash.desc": ("Épée en main : un grand croissant de lune file droit vers l'endroit visé et transperce tout.", "Sword in hand: a great crescent flies straight at the aimed spot, piercing everything."),
+    "onepiecemod.move.moongrow": ('Lame géante (x5, 10 s)', 'Giant Blade'),
+    "onepiecemod.move.moongrow.desc": ("Épée en main : l'arme et sa portée sont cinq fois plus grandes pendant 10 secondes. Chaque coup balaie tout le devant.", "Sword in hand: the weapon and its reach are five times larger for 10 seconds. Each swing sweeps everything ahead."),
+    "onepiecemod.move.moonpierce": ('Percée lunaire (30 blocs)', 'Moon Pierce'),
+    "onepiecemod.move.moonpierce.desc": ("Épée en main : un dash fulgurant transperce l'adversaire le plus proche, jusqu'à 30 blocs.", "Sword in hand: a lightning dash pierces the nearest enemy, up to 30 blocks away."),
+    "onepiecemod.move.moonblades": ('Lames de lune (20 blocs)', 'Moon Blades'),
+    "onepiecemod.move.moonblades.desc": ("Épée en main : de petites lames en croissant partent dans toutes les directions et transpercent tout jusqu'à 20 blocs.", "Sword in hand: small crescent blades fly out in every direction, piercing everything up to 20 blocks."),
+    "onepiecemod.move.moondash": ('Triple dash, pluie de croissants', 'Crescent Rain Dash'),
+    "onepiecemod.move.moondash.desc": ("Épée en main : trois dashs de 10 blocs dans la direction visée, qui laissent derrière eux une pluie de croissants de lune.", "Sword in hand: three 10-block dashes in the aimed direction, each leaving a rain of crescents behind."),
+    "onepiecemod.move.moonfall": ('Chute de la lune', 'Falling Moon'),
+    "onepiecemod.move.moonfall.desc": ("Tu t'élances à plus de 30 blocs de haut et fais tomber une lune géante sur l'endroit visé : un cratère de 30 blocs.", "You leap over 30 blocks high and drop a giant moon on the aimed spot, leaving a 30-block crater."),
+    "onepiecemod.move.bloodmoon": ('Lune rouge', 'Blood Moon'),
+    "onepiecemod.move.bloodmoon.desc": ("Quand la lune est pleine (chaque technique la remplit un peu) : elle devient rouge sang, soumet tous les adversaires de l'île puis les tue sur le coup.", "When the moon is full (each technique fills it a little): it turns blood red, subdues every enemy on the island and kills them outright."),
+    "onepiecemod.moon.day": ("Il fait jour : ouvre d'abord une fissure dans le ciel.", "It is day: open a rift in the sky first."),
+    "onepiecemod.moon.nosword": ("Prends ton épée croissant de lune en main.", "Hold your crescent moon sword."),
+    "onepiecemod.moon.notfull": ("La lune n'est pas encore pleine.", "The moon is not full yet."),
+    "onepiecemod.moon.busy": ("Tu es sous la lune rouge.", "You are under the blood moon."),
+    "onepiecemod.moon.submitted": ("La lune rouge vous a soumis...", "The blood moon has subdued you..."),
     "onepiecemod.snow.need": ("Il faut de la neige ici.", "You need snow here."),
     "onepiecemod.snow.nowhere": ("Vise de la neige pour réapparaître.", "Aim at snow to reappear."),
     "onepiecemod.snow.max": ("Trois soldats de neige au maximum.", "Three snow soldiers at most."),
@@ -1118,6 +1176,14 @@ def main():
         "pattern": ["CSC", "SGS", "CSC"],
         "key": {"C": {"item": "minecraft:snow_block"}, "S": {"item": "minecraft:packed_ice"}, "G": {"item": "minecraft:golden_apple"}},
         "result": {"id": f"{NS}:yuki_yuki_fruit", "count": 1}})
+    write(ASSETS / "models/item/tsuki_tsuki_fruit.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/tsuki_tsuki_fruit"}})
+    write(ASSETS / "models/item/moon_sword.json", {"parent": "minecraft:item/handheld", "textures": {"layer0": f"{NS}:item/moon_sword"}})
+    write(DATA / NS / "recipe/tsuki_tsuki_fruit.json", {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "pattern": ["CSC", "SGS", "CSC"],
+        "key": {"C": {"item": "minecraft:quartz_block"}, "S": {"item": "minecraft:crying_obsidian"}, "G": {"item": "minecraft:golden_apple"}},
+        "result": {"id": f"{NS}:tsuki_tsuki_fruit", "count": 1}})
     write(ASSETS / "models/block/kairoseki_block.json",
           {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/kairoseki_block"}})
     write(ASSETS / "models/item/kairoseki_block.json", {"parent": f"{NS}:block/kairoseki_block"})

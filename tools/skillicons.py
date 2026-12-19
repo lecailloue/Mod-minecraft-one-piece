@@ -176,6 +176,8 @@ PALETTES = {
     "ope": ((92, 182, 232), (192, 236, 255), (30, 80, 132), (255, 255, 255)),
     "suna": ((226, 190, 110), (250, 230, 172), (132, 96, 40), (255, 200, 80)),
     "yuki": ((204, 230, 250), (250, 254, 255), (84, 130, 188), (150, 220, 255)),
+    "lune": ((170, 190, 245), (240, 246, 255), (48, 52, 120), (255, 240, 170)),
+    "luneblood": ((196, 24, 40), (255, 120, 120), (72, 4, 16), (255, 210, 120)),
 }
 
 
@@ -293,6 +295,61 @@ def g_blade(d, P, ox=0, oy=0, flip=False, big=1.0):
     hx = 3 if not flip else 16
     d.line((7 if not flip else 12, 15, hx, 19), fill=P.m, width=2)
     d.line(((17 if not flip else 2) + ox, 1 + oy, (7 if not flip else 12) + ox, 12 + oy), fill=P.a)
+
+
+def g_moon(d, P, cx=10, cy=10, r=8, fill=1.0):
+    """Une lune dont la part "fill" (0 a 1) est eclairee."""
+    ellipse(d, cx, cy, r, r, P.k)
+    for dy in range(-r, r + 1):
+        half = math.sqrt(max(0, r * r - dy * dy))
+        edge = half * math.cos(math.pi * fill)
+        d.line((cx + edge, cy + dy, cx + half, cy + dy), fill=P.l)
+    d.arc((cx - r, cy - r, cx + r, cy + r), 0, 360, fill=P.m)
+
+
+def g_moon_slash(d, P):
+    g_crescent(d, P)
+    for y in (5, 10, 15):
+        d.line((1, y, 5, y), fill=P.a)
+
+
+def g_moon_rift(d, P):
+    d.line((1, 4, 6, 7, 4, 10, 11, 12, 9, 16, 19, 19), fill=P.a, width=1)
+    d.line((0, 3, 5, 6, 3, 9, 10, 11, 8, 15, 18, 18), fill=P.l, width=1)
+    ellipse(d, 15, 5, 3, 3, P.l)
+    ellipse(d, 16, 4, 3, 3, (0, 0, 0, 0))
+
+
+def g_moon_grow(d, P):
+    g_blade(d, P, big=1.0)
+    arrow(d, 3, 3, 8, 8, P.a)
+    arrow(d, 17, 17, 13, 13, P.a)
+
+
+def g_moon_pierce(d, P):
+    arrow(d, 1, 17, 18, 2, P.l, 2)
+    d.arc((8, 3, 20, 15), 100, 260, fill=P.m, width=2)
+
+
+def g_moon_blades(d, P):
+    for i in range(8):
+        t = i * math.pi / 4
+        x, y = 10 + math.cos(t) * 7, 10 + math.sin(t) * 7
+        ellipse(d, x, y, 2, 2, P.l)
+    ellipse(d, 10, 10, 2, 2, P.a)
+
+
+def g_moon_dash(d, P):
+    for i in range(3):
+        o = i * 5
+        d.line((2 + o, 3, 6 + o, 10, 2 + o, 17), fill=P.l, width=2)
+        d.point((6 + o, 10), fill=P.a)
+
+
+def g_moon_fall(d, P):
+    g_moon(d, P, 10, 6, 5, 1.0)
+    arrow(d, 10, 11, 10, 16, P.a, 1)
+    d.arc((2, 14, 18, 24), 190, 350, fill=P.m, width=2)
 
 
 def g_xslash(d, P):
@@ -1115,6 +1172,10 @@ MOTIFS = {
     "snowballs": ("yuki", g_fireballs), "snowstep": ("yuki", g_swap), "snowquake": ("yuki", g_quake), "snowmen": ("yuki", g_soldier),
     "snowgear": ("yuki", lambda d, P: g_shield(d, P, None)), "blizzard": ("yuki", g_spiral), "snowfield": ("yuki", g_snow),
     "whiteout": ("yuki", lambda d, P: (g_cloud(d, P), g_snow(d, P))),
+    # lune
+    "moonrift": ("lune", g_moon_rift), "moonslash": ("lune", g_moon_slash), "moongrow": ("lune", g_moon_grow),
+    "moonpierce": ("lune", g_moon_pierce), "moonblades": ("lune", g_moon_blades), "moondash": ("lune", g_moon_dash),
+    "moonfall": ("lune", g_moon_fall), "bloodmoon": ("luneblood", lambda d, P: g_moon(d, P, 10, 10, 8, 1.0)),
 }
 
 

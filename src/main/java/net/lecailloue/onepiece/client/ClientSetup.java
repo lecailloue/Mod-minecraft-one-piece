@@ -61,6 +61,7 @@ public final class ClientSetup {
             e.registerEntityRenderer(OnePieceMod.SUNA.get(), SunaRenderer::new);
             e.registerEntityRenderer(OnePieceMod.SOLDIER.get(), BiscuitRenderer::new);
             e.registerEntityRenderer(OnePieceMod.YUKI.get(), YukiRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.LUNA.get(), LunaRenderer::new);
             e.registerEntityRenderer(OnePieceMod.SNOWMAN.get(), SnowSoldierRenderer::new);
             for (var kind : net.lecailloue.onepiece.SeaMonster.Kind.values())
                 e.registerEntityRenderer(OnePieceMod.SEA.get(kind).get(), SeaMonsterRenderer::new);
@@ -82,7 +83,11 @@ public final class ClientSetup {
             }
         });
         NeoForge.EVENT_BUS.addListener(BladeHand::tick);
-        modBus.addListener((RegisterGuiLayersEvent e) -> e.registerAboveAll(OnePieceMod.id("move"), ClientSetup::hud));
+        modBus.addListener((RegisterGuiLayersEvent e) -> {
+            e.registerAboveAll(OnePieceMod.id("move"), ClientSetup::hud);
+            e.registerAboveAll(OnePieceMod.id("moon"), LunaHud::draw);
+        });
+        NeoForge.EVENT_BUS.addListener(LunaHud::fog);
         NeoForge.EVENT_BUS.addListener(ClientSetup::tick);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> ClientState.clear());
         BodyRender.init();

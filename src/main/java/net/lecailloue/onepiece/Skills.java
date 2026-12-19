@@ -40,6 +40,7 @@ public final class Skills {
         tree(Fruit.PIKA, Move.LASER, Move.MURAKUMO, Move.YATA, Move.LIGHT_KICK, Move.YASAKANI);
         tree(Fruit.OPE, Move.ROOM, Move.SHAMBLES, Move.AMPUTATE, Move.TAKT, Move.GAMMA_KNIFE, Move.MES);
         tree(Fruit.SUNA, Move.SPADA, Move.GROUND_DEATH, Move.GRANDE_ESPADA, Move.SABLES, Move.GIRASOLE);
+        tree(Fruit.LUNE, Move.MOONRIFT, Move.MOONSLASH, Move.MOONGROW, Move.MOONPIERCE, Move.MOONBLADES, Move.MOONDASH, Move.MOONFALL, Move.BLOODMOON);
         tree(Fruit.YUKI, Move.SNOWBALLS, Move.SNOWSTEP, Move.SNOWQUAKE, Move.SNOWMEN, Move.SNOWGEAR, Move.BLIZZARD, Move.SNOWFIELD, Move.WHITEOUT);
     }
 
@@ -148,6 +149,7 @@ public final class Skills {
         BOOSTS.put(Move.LIFT, Boost.LIFT);
         BOOSTS.put(Move.GIANT, Boost.METEOR);
         for (Move move : new Move[]{Move.KAISHIN, Move.FISSURE, Move.QUAKE, Move.TILT, Move.BUBBLE}) BOOSTS.put(move, Boost.ZONE);
+        for (Move move : new Move[]{Move.MOONBLADES, Move.MOONFALL, Move.BLOODMOON}) BOOSTS.put(move, Boost.ZONE);
         BOOSTS.put(Move.SNOWBALLS, Boost.BALLS);
         for (Move move : new Move[]{Move.SNOWQUAKE, Move.SNOWFIELD, Move.BLIZZARD, Move.WHITEOUT}) BOOSTS.put(move, Boost.ZONE);
     }

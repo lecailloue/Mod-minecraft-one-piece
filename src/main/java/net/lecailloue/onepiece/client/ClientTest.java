@@ -321,7 +321,8 @@ public final class ClientTest {
     private static final boolean ONLY_WRECKS = false;
     private static final boolean ONLY_FISH = false;
     private static final boolean ONLY_YUKI = false;
-    private static final boolean ONLY_SEAMON = true;
+    private static final boolean ONLY_SEAMON = false;
+    private static final boolean ONLY_LUNE = true;
     private static final boolean ONLY_TSUNAMI = false;
     /** Pour l'instant on ne photographie qu'Ener : le reste n'a pas change. */
     private static final boolean ONLY_ENER = false;
@@ -697,25 +698,34 @@ public final class ClientTest {
         }));
     }
 
+    private static void oceanLife() {
+        for (String zone : new String[]{"vie_recif", "vie_large"}) {
+            boolean reef = zone.endsWith("recif");
+            SCENES.add(new Scene(zone, 260, CameraType.FIRST_PERSON, 0, p -> {
+                var level = p.server.getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
+                int[] spot = net.lecailloue.onepiece.world.Terrain.findZone(reef ? net.lecailloue.onepiece.world.Terrain.Sea.CORAL : net.lecailloue.onepiece.world.Terrain.Sea.DEEP, 0, -3250);
+                double floor = net.lecailloue.onepiece.world.Terrain.height(spot[0], spot[1]);
+                p.setGameMode(GameType.CREATIVE);
+                p.teleportTo(level, spot[0] + 0.5, Math.min(net.lecailloue.onepiece.world.Terrain.SEA - 6, floor + 8), spot[1] + 0.5, 0, 5);
+                p.getAbilities().flying = true;
+                p.onUpdateAbilities();
+            }));
+        }
+    }
+
     private static void scenes() {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
         if (ONLY_YUKI) {
             yukiScenes();
             return;
         }
+        if (ONLY_LUNE) {
+            luneScenes();
+            oceanLife();
+            return;
+        }
         if (ONLY_SEAMON) {
-            for (String zone : new String[]{"vie_recif", "vie_large"}) {
-                boolean reef = zone.endsWith("recif");
-                SCENES.add(new Scene(zone, 260, CameraType.FIRST_PERSON, 0, p -> {
-                    var level = p.server.getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
-                    int[] spot = net.lecailloue.onepiece.world.Terrain.findZone(reef ? net.lecailloue.onepiece.world.Terrain.Sea.CORAL : net.lecailloue.onepiece.world.Terrain.Sea.DEEP, 0, -3250);
-                    double floor = net.lecailloue.onepiece.world.Terrain.height(spot[0], spot[1]);
-                    p.setGameMode(GameType.CREATIVE);
-                    p.teleportTo(level, spot[0] + 0.5, Math.min(net.lecailloue.onepiece.world.Terrain.SEA - 6, floor + 8), spot[1] + 0.5, 0, 5);
-                    p.getAbilities().flying = true;
-                    p.onUpdateAbilities();
-                }));
-            }
+            oceanLife();
             for (var kind : net.lecailloue.onepiece.SeaMonster.Kind.values()) {
                 for (int ticks : new int[]{80, 105}) seaMonView("M_" + kind.id + "_" + ticks, kind, ticks, false);
             }
@@ -1105,6 +1115,60 @@ public final class ClientTest {
             for (int i = 0; i < targets.length; i += 2) mob(p, targets[i], targets[i + 1]);
             p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> after.accept(p)));
         }));
+    }
+
+    /** Une scene de la Lune : la nuit, l'epee en main, toutes les techniques debloquees. */
+    private static void lune(String name, int ticks, CameraType camera, float turn, float pitch, int charge, boolean night, Consumer<ServerPlayer> after, double... targets) {
+        SCENES.add(new Scene(name, ticks, camera, turn, p -> {
+            clearSky(p);
+            clearSoldiers(p);
+            Powers.setFruit(p, Fruit.LUNE);
+            net.lecailloue.onepiece.Skills.unlockAll(p);
+            java.util.Arrays.fill(Powers.session(p).readyAt, 0);
+            p.server.overworld().setDayTime(night ? 15000 : 6000);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(OnePieceMod.MOON_SWORD.get()));
+            Powers.session(p).moonCharge = charge;
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, pitch);
+            for (int i = 0; i < targets.length; i += 2) mob(p, targets[i], targets[i + 1]);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
+                Powers.sync(p);
+                after.accept(p);
+            }));
+        }));
+    }
+
+    private static void luneScenes() {
+        lune("L0_epee_et_lune", 20, CameraType.FIRST_PERSON, 0, 25, 4, true, p -> { });
+        lune("L1_fissure_30", 30, CameraType.FIRST_PERSON, 0, -55, 0, false, p -> Moves.use(p, Move.MOONRIFT));
+        lune("L1_fissure_90", 90, CameraType.FIRST_PERSON, 0, -55, 0, false, p -> Moves.use(p, Move.MOONRIFT));
+        lune("L2_croissant_5", 5, CameraType.THIRD_PERSON_BACK, 0, 0, 0, true, p -> Moves.use(p, Move.MOONSLASH), 0.5, 22.5, 3.5, 30.5);
+        lune("L2_croissant_9", 9, CameraType.THIRD_PERSON_BACK, 0, 0, 0, true, p -> Moves.use(p, Move.MOONSLASH), 0.5, 22.5, 3.5, 30.5);
+        lune("L3_grande_lame", 14, CameraType.THIRD_PERSON_BACK, 0, 5, 0, true, p -> {
+            Moves.use(p, Move.MOONGROW);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 6, () -> p.swing(net.minecraft.world.InteractionHand.MAIN_HAND)));
+        }, 0.5, 8.5, 3.5, 12.5);
+        lune("L3_grande_lame_face", 40, CameraType.THIRD_PERSON_FRONT, 0, 5, 0, true, p -> Moves.use(p, Move.MOONGROW));
+        lune("L4_percee", 4, CameraType.THIRD_PERSON_BACK, 0, 0, 0, true, p -> Moves.use(p, Move.MOONPIERCE), 0.5, 14.5, 3.5, 19.5);
+        lune("L5_lames_7", 7, CameraType.THIRD_PERSON_BACK, 0, 10, 0, true, p -> Moves.use(p, Move.MOONBLADES), 0.5, 6.5, -4.5, 4.5);
+        lune("L5_lames_14", 14, CameraType.THIRD_PERSON_BACK, 0, 10, 0, true, p -> Moves.use(p, Move.MOONBLADES), 0.5, 6.5, -4.5, 4.5);
+        lune("L6_triple_dash_12", 12, CameraType.THIRD_PERSON_BACK, 0, 0, 0, true, p -> Moves.use(p, Move.MOONDASH));
+        lune("L6_triple_dash_26", 26, CameraType.THIRD_PERSON_BACK, 0, 0, 0, true, p -> Moves.use(p, Move.MOONDASH));
+        for (int t : new int[]{12, 38, 50}) {
+            lune("L7_lune_ciel_" + t, t, CameraType.FIRST_PERSON, 0, 4, 0, true, p -> {
+                Moves.use(p, Move.MOONFALL);
+                p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 2, () -> p.setXRot(-30)));
+            });
+        }
+        for (int t : new int[]{54, 62, 90}) {
+            lune("L7_lune_impact_" + t, t, CameraType.THIRD_PERSON_BACK, 0, 50, 0, true, p -> {
+                Moves.use(p, Move.MOONFALL);
+                p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 2, () -> p.setXRot(55)));
+            }, 8.5, 8.5, -8.5, 8.5);
+        }
+        for (int t : new int[]{8, 24, 45, 80, 125, 138}) {
+            lune("L8_lune_rouge_" + t, t, CameraType.THIRD_PERSON_BACK, 0, 0, 7, true, p -> Moves.use(p, Move.BLOODMOON),
+                    6.5, 12.5, -8.5, 9.5, 3.5, 25.5, -15.5, 30.5);
+        }
     }
 
     private static void yukiScenes() {

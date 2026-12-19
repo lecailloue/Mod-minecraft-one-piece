@@ -114,6 +114,11 @@ public class OnePieceMod {
             () -> new DevilFruitItem(Fruit.SUNA, fruitProperties()));
     public static final DeferredItem<Item> YUKI_FRUIT = ITEMS.register("yuki_yuki_fruit",
             () -> new DevilFruitItem(Fruit.YUKI, fruitProperties()));
+    public static final DeferredItem<Item> LUNE_FRUIT = ITEMS.register("tsuki_tsuki_fruit",
+            () -> new DevilFruitItem(Fruit.LUNE, fruitProperties()));
+    /** L'epee en croissant de lune de l'utilisateur du fruit de la Lune. */
+    public static final DeferredItem<Item> MOON_SWORD = ITEMS.register("moon_sword", () -> new MoonSword(
+            new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant().stacksTo(1)));
 
     /** Revenu d'entre les morts : le joueur est un squelette jusqu'a sa vraie mort. */
     public static final Supplier<AttachmentType<Boolean>> SKELETON = ATTACHMENTS.register("skeleton",
@@ -285,6 +290,10 @@ public class OnePieceMod {
             () -> EntityType.Builder.<YukiEntity>of(YukiEntity::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("yuki"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<LunaEntity>> LUNA = ENTITIES.register("luna",
+            () -> EntityType.Builder.<LunaEntity>of(LunaEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F).clientTrackingRange(16).updateInterval(1).noSave().noSummon().build("luna"));
+
     public static final DeferredHolder<EntityType<?>, EntityType<SnowSoldier>> SNOWMAN = ENTITIES.register("snow_soldier",
             () -> EntityType.Builder.<SnowSoldier>of(SnowSoldier::new, MobCategory.MISC)
                     .sized(0.8F, 2.2F).clientTrackingRange(8).noSave().noSummon().build("snow_soldier"));
@@ -313,6 +322,8 @@ public class OnePieceMod {
                 out.accept(OPE_FRUIT.get());
                 out.accept(SUNA_FRUIT.get());
                 out.accept(YUKI_FRUIT.get());
+                out.accept(LUNE_FRUIT.get());
+                out.accept(MOON_SWORD.get());
                 out.accept(KAIROSEKI_ITEM.get());
                 for (SeaMonster.Kind kind : SeaMonster.Kind.values()) out.accept(SEA_EGGS.get(kind).get());
                 for (SeaFish.Kind kind : SeaFish.Kind.values()) out.accept(FISH_EGGS.get(kind).get());

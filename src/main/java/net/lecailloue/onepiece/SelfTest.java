@@ -839,6 +839,86 @@ public final class SelfTest {
         });
     }
 
+    private static void night(boolean on) { level.getServer().overworld().setDayTime(on ? 15000 : 6000); }
+
+    private static void sword() {
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(OnePieceMod.MOON_SWORD.get()));
+    }
+
+    private static final double[] SPOT = new double[3];
+
+    private static void moon() {
+        with(Fruit.LUNE, "Lune : le jour, aucune technique ne marche", 2, () -> { night(false); sword(); },
+                () -> !Moves.use(player, Move.MOONSLASH) && !LunaEntity.isNight(level));
+        with(Fruit.LUNE, "Lune : la fissure fait tomber la nuit", 2, () -> { night(false); cast(Move.MOONRIFT); },
+                () -> LunaEntity.isNight(level) && Powers.session(player).moonCharge == 1
+                        && level.getEntitiesOfClass(LunaEntity.class, new AABB(-64, 150, -64, 64, 300, 64)).size() == 1);
+        with(Fruit.LUNE, "Lune : sans l'epee en main, pas de croissant", 2, () -> night(true), () -> !Moves.use(player, Move.MOONSLASH));
+        with(Fruit.LUNE, "Lune : le croissant file et blesse", 16, () -> {
+            night(true);
+            sword();
+            a = mob(EntityType.HUSK, 0.5, 8.5);
+            cast(Move.MOONSLASH);
+        }, () -> hurt(a) && Powers.session(player).moonCharge == 1);
+        with(Fruit.LUNE, "Lune : la grande lame allonge la portee", 4, () -> {
+            night(true);
+            sword();
+            cast(Move.MOONGROW);
+        }, () -> Powers.session(player).growTicks > 0 && Powers.session(player).giant != null
+                && player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ENTITY_INTERACTION_RANGE) >= 15);
+        with(Fruit.LUNE, "Lune : la percee traverse l'adversaire", 6, () -> {
+            night(true);
+            sword();
+            a = mob(EntityType.HUSK, 0.5, 12.5);
+            cast(Move.MOONPIERCE);
+        }, () -> hurt(a) && player.getZ() > 13);
+        with(Fruit.LUNE, "Lune : la percee sans cible est refusee", 2, () -> { night(true); sword(); }, () -> !Moves.use(player, Move.MOONPIERCE));
+        with(Fruit.LUNE, "Lune : les lames partent dans toutes les directions", 10, () -> {
+            night(true);
+            sword();
+            a = mob(EntityType.HUSK, 5.5, 0.5);
+            b = mob(EntityType.HUSK, 0.5, -6.5);
+            cast(Move.MOONBLADES);
+        }, () -> hurt(a) && hurt(b));
+        with(Fruit.LUNE, "Lune : triple dash et pluie de croissants", 34, () -> {
+            night(true);
+            sword();
+            a = mob(EntityType.HUSK, 0.5, 6.5);
+            cast(Move.MOONDASH);
+        }, () -> hurt(a) && player.getZ() > 25);
+        with(Fruit.LUNE, "Lune : la lune geante creuse un cratere", 90, () -> {
+            night(true);
+            player.setXRot(60);
+            a = mob(EntityType.HUSK, 8.5, 8.5);
+            net.minecraft.world.phys.Vec3 spot = PowerEntity.aimPoint(player, 140);
+            SPOT[0] = spot.x;
+            SPOT[1] = spot.y;
+            SPOT[2] = spot.z;
+            cast(Move.MOONFALL);
+        }, () -> hurt(a) && level.getBlockState(BlockPos.containing(SPOT[0], SPOT[1] - 0.5, SPOT[2])).isAir()
+                && player.getY() > 190);
+        with(Fruit.LUNE, "Lune : la lune rouge refuse tant que la lune n'est pas pleine", 2, () -> { night(true); Powers.session(player).moonCharge = 6; },
+                () -> !Moves.use(player, Move.BLOODMOON));
+        with(Fruit.LUNE, "Lune : la lune rouge tue tous les adversaires", 150, () -> {
+            night(true);
+            Powers.session(player).moonCharge = 7;
+            a = mob(EntityType.HUSK, 6.5, 9.5);
+            b = mob(EntityType.ZOMBIE, -9.5, -8.5);
+            cast(Move.BLOODMOON);
+        }, () -> !a.isAlive() && !b.isAlive() && Powers.session(player).moonCharge == 0);
+        with(Fruit.LUNE, "Lune : la nuit, plus fort et plus de vie", 2, () -> {
+            night(true);
+            LunaEntity.playerTick(player, Powers.session(player), false);
+        }, () -> player.getMaxHealth() >= 40 && player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) >= 1.9);
+        with(Fruit.LUNE, "Lune : le jour, il retrouve sa force normale", 2, () -> {
+            night(true);
+            LunaEntity.playerTick(player, Powers.session(player), false);
+            night(false);
+            LunaEntity.playerTick(player, Powers.session(player), false);
+        }, () -> player.getMaxHealth() == 20);
+        step("Recette Lune", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("tsuki_tsuki_fruit")).isPresent());
+    }
+
     private static void cast(Move move) {
         if (!Moves.use(player, move)) throw new IllegalStateException("technique refusee : " + move);
     }
@@ -886,6 +966,7 @@ public final class SelfTest {
         step("Recettes Ope et Suna", 2, () -> {}, () -> java.util.List.of("ope_ope_fruit", "suna_suna_fruit", "yuki_yuki_fruit").stream()
                 .allMatch(name -> level.getRecipeManager().byKey(OnePieceMod.id(name)).isPresent()));
         snow();
+        moon();
     }
 
 

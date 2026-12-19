@@ -144,7 +144,16 @@ public enum Move {
     SNOWMEN(Fruit.YUKI, "snowmen", 100),
     SNOWGEAR(Fruit.YUKI, "snowgear", 160),
     BLIZZARD(Fruit.YUKI, "blizzard", 400),
-    WHITEOUT(Fruit.YUKI, "whiteout", 900);
+    WHITEOUT(Fruit.YUKI, "whiteout", 900),
+
+    MOONRIFT(Fruit.LUNE, "moonrift", 600),
+    MOONSLASH(Fruit.LUNE, "moonslash", 50),
+    MOONGROW(Fruit.LUNE, "moongrow", 360),
+    MOONPIERCE(Fruit.LUNE, "moonpierce", 140),
+    MOONBLADES(Fruit.LUNE, "moonblades", 120),
+    MOONDASH(Fruit.LUNE, "moondash", 240),
+    MOONFALL(Fruit.LUNE, "moonfall", 600),
+    BLOODMOON(Fruit.LUNE, "bloodmoon", 2400);
 
     public final Fruit fruit;
     public final String key;

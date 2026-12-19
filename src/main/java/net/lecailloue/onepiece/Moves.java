@@ -93,6 +93,17 @@ public final class Moves {
                 return false;
             }
         }
+        // Lune : sauf la fissure, tout se fait de nuit ; les coups d'epee demandent l'epee en main ; la lune rouge, la lune pleine
+        if (move.fruit == Fruit.LUNE) {
+            String refusal = session.bloodTicks > 0 ? "onepiecemod.moon.busy"
+                    : move != Move.MOONRIFT && !LunaEntity.isNight(level) ? "onepiecemod.moon.day"
+                    : LunaEntity.needsSword(move) && !LunaEntity.holding(player) ? "onepiecemod.moon.nosword"
+                    : move == Move.BLOODMOON && session.moonCharge < LunaEntity.FULL ? "onepiecemod.moon.notfull" : null;
+            if (refusal != null) {
+                player.displayClientMessage(Component.translatable(refusal), true);
+                return false;
+            }
+        }
         // attaquer fait reprendre forme a celle qui fondait dans la neige
         if (move != Move.SNOWSTEP && session.snowMeld) YukiEntity.unmeld(player);
         // bouger pour attaquer met fin au corps d'acier
@@ -226,6 +237,14 @@ public final class Moves {
             case SNOWGEAR -> { if (!YukiEntity.gear(player)) return false; }
             case BLIZZARD -> YukiEntity.mini(player);
             case WHITEOUT -> YukiEntity.big(player);
+            case MOONRIFT -> LunaEntity.rift(player);
+            case MOONSLASH -> LunaEntity.slash(player);
+            case MOONGROW -> LunaEntity.grow(player);
+            case MOONPIERCE -> { if (!LunaEntity.pierce(player)) return false; }
+            case MOONBLADES -> LunaEntity.blades(player);
+            case MOONDASH -> LunaEntity.dash3(player);
+            case MOONFALL -> LunaEntity.fall(player);
+            case BLOODMOON -> LunaEntity.blood(player);
             case TSUKI -> MochiEntity.tsuki(player);
             case YAKI -> MochiEntity.yaki(player);
             case KAKU -> MochiEntity.kaku(player);
@@ -241,7 +260,12 @@ public final class Moves {
                 level.sendParticles(ParticleTypes.ITEM_SNOWBALL, player.getX(), player.getY() + 1, player.getZ(), 40, 0.5, 0.8, 0.5, 0.05);
             }
         }
-        if (move.fruit != Fruit.GURA && move.fruit != Fruit.ITO && move.fruit != Fruit.OPE && !move.fruit.logia()) {
+        // chaque technique remplit un peu la lune ; la lune rouge la vide
+        if (move.fruit == Fruit.LUNE) {
+            session.moonCharge = move == Move.BLOODMOON ? 0 : Math.min(LunaEntity.FULL, session.moonCharge + 1);
+            Powers.sync(player);
+        }
+        if (move.fruit != Fruit.GURA && move.fruit != Fruit.ITO && move.fruit != Fruit.OPE && move.fruit != Fruit.LUNE && !move.fruit.logia()) {
             level.playSound(null, player.blockPosition(), SoundEvents.SLIME_BLOCK_PLACE, SoundSource.PLAYERS, 0.8F, 1.3F);
         }
         int wait = Skills.cooldown(player, move);
