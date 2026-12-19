@@ -158,7 +158,6 @@ public class SunaRenderer extends EntityRenderer<SunaEntity> {
         float grow = Mth.clamp(age / 24F, 0.08F, 1) * Mth.clamp((SunaEntity.TORNADO_TIME - age) / 14F, 0, 1);
         float height = (float) SunaEntity.TORNADO_HEIGHT * grow, wide = Mth.sqrt(grow);
         float top = (float) SunaEntity.tornadoRadius(SunaEntity.TORNADO_HEIGHT) * wide;
-        var glow = Shapes.glow(buffers);
         // l'entonnoir : un coeur plein, deux voiles transparents qui tournent en sens inverse
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-age * 28));
@@ -190,7 +189,7 @@ public class SunaRenderer extends EntityRenderer<SunaEntity> {
             grain(pose, buffers, light, Mth.cos(a) * r, up * height, Mth.sin(a) * r, (block ? 0.3F : 0.07F + 0.14F * hash(i + 9)) * wide);
         }
         // la poussiere au pied : un anneau qui s'etale
-        Shapes.disc(glow, pose.last(), 7.5F * wide, 0.06F, 0x70C0A058, 0x00C0A058);
+        Shapes.disc(Shapes.glow(buffers), pose.last(), 7.5F * wide, 0.06F, 0x70C0A058, 0x00C0A058);
         for (int i = 0; i < 70; i++) {
             float a = i * 2.39996F - age * 0.5F, r = (1.5F + 6F * ((hash(i) + age * 0.02F) % 1)) * wide;
             grain(pose, buffers, light, Mth.cos(a) * r, 0.15F + 1.6F * hash(i + 3) * (1 - r / (8 * wide + 0.01F)), Mth.sin(a) * r, 0.1F + 0.18F * hash(i + 7));
@@ -198,7 +197,7 @@ public class SunaRenderer extends EntityRenderer<SunaEntity> {
         // le nuage sombre au sommet
         pose.pushPose();
         pose.translate(0, height, 0);
-        Shapes.disc(glow, pose.last(), top * 1.8F, 0.2F, 0xC0604830, 0x00604830);
+        Shapes.disc(Shapes.glow(buffers), pose.last(), top * 1.8F, 0.2F, 0xC0604830, 0x00604830);
         for (int i = 0; i < 7; i++) {
             pose.pushPose();
             float a = i * 2.39996F + age * 0.05F, d = top * 0.9F * (0.3F + 0.7F * hash(i + 60));
