@@ -280,63 +280,171 @@ public class LunaRenderer extends EntityRenderer<LunaEntity> {
     // ---------------------------------------------------------------- lune rouge
 
     private static void blood(LunaEntity luna, PoseStack pose, MultiBufferSource buffers, float age) {
-        float grow = smooth(age / 50F);
+        float grow = smooth(age / 60F);
         float fade = Mth.clamp((LunaEntity.BLOOD_TIME - age) / 26F, 0, 1);
         float k = grow * fade;
         if (k <= 0.01F) return;
         VertexConsumer glow = Shapes.glow(buffers);
-        float radius = 6 + 24 * grow;
-        // le cercle de sang au sol et le fil qui le relie a l'utilisateur
-        int depth = luna.aux();
-        if (depth > 0) {
-            pose.pushPose();
-            pose.translate(0, -depth, 0);
-            float ground = smooth((age - LunaEntity.BLOOD_RISE) / 30F) * fade;
-            for (int i = 0; i < 3; i++) {
-                Shapes.ring(glow, pose.last(), (14 + i * 12) * (0.4F + 0.6F * ground), 1.6F, 0.6F, 0.15F, argb(0.7F * ground, 0xD01020));
-            }
-            pose.pushPose();
-            pose.mulPose(Axis.YP.rotationDegrees(age * 1.5F));
-            for (int i = 0; i < 12; i++) {
-                float a = i * Mth.TWO_PI / 12;
-                Shapes.stroke(glow, pose.last(), v(0, 0.2F, 0), v(Mth.cos(a) * 38 * ground, 0.2F, Mth.sin(a) * 38 * ground), 1.2F, argb(0.45F * ground, 0xFF3040));
-            }
-            pose.popPose();
-            Shapes.disc(glow, pose.last(), 40 * ground, 0.1F, argb(0.4F * ground, 0xA00010), argb(0F, 0xA00010));
-            Shapes.stroke(glow, pose.last(), v(0, 0, 0), v(0, depth, 0), 2.4F, argb(0.2F * ground, 0xFF4050));
-            pose.popPose();
-        }
-        // la lune : un disque face a l'utilisateur, juste devant lui
+        float beat = 0.5F + 0.5F * Mth.sin(age * 0.28F);
+        float kill = Mth.clamp(1F - Math.abs(age - LunaEntity.BLOOD_KILL - 2F) / 9F, 0, 1);
+        bloodGround(luna, pose, glow, age, fade);
+        bloodOrbit(pose, glow, age, k);
+        // la lune : un disque face a l'utilisateur, loin devant lui, qui se leve en grandissant
+        float radius = 8 + 22 * grow;
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-luna.getYRot()));
-        pose.translate(0, 10, 62);
+        pose.translate(0, Mth.lerp(grow, -4F, 13F), 62);
         pose.mulPose(Axis.XP.rotationDegrees(90));
-        for (int i = 0; i < 6; i++) {
-            Shapes.disc(glow, pose.last(), radius * (1.9F - i * 0.18F), -0.5F - i * 0.01F, argb(0.12F * k, 0xFF1830), argb(0F, 0xFF1830));
+        moonBody(pose, glow, radius, age, k, beat, kill);
+        moonCorona(pose, glow, radius, age, k, beat);
+        moonDrips(pose, glow, radius, age, k);
+        // les ondes de choc de l'execution
+        float t = (age - LunaEntity.BLOOD_KILL) / 24F;
+        if (t > 0 && t < 1.3F) {
+            for (int j = 0; j < 3; j++) {
+                float u = Mth.clamp(t - j * 0.12F, 0, 1.3F);
+                if (u <= 0) continue;
+                Shapes.ring(glow, pose.last(), radius * (1F + u * 1.9F), 2.4F, 0, -0.6F, argb(0.7F * Mth.clamp(1.3F - u, 0, 1) * fade, 0xFF5060));
+            }
         }
-        Shapes.disc(glow, pose.last(), radius, 0, argb(0.96F * k, 0xC0101C), argb(0.96F * k, 0xA00814));
-        Shapes.disc(glow, pose.last(), radius * 0.86F, 0.02F, argb(0.5F * k, 0xFF4048), argb(0.0F * k, 0xFF4048));
-        // des cratères sombres
-        for (int i = 0; i < 16; i++) {
-            float a = i * 2.39996F, d = Mth.sqrt((i + 0.5F) / 16F) * 0.78F * radius;
+        if (kill > 0) {
+            Shapes.disc(glow, pose.last(), radius * 2.2F, -0.8F, argb(0.9F * kill, 0xFFEAE4), argb(0.35F * kill, 0xFF7078));
+        }
+        pose.popPose();
+    }
+
+    /** Le corps de la lune : un disque ombre sur les bords, des mers sombres, des cratères et un eclat. */
+    private static void moonBody(PoseStack pose, VertexConsumer glow, float radius, float age, float k, float beat, float kill) {
+        float y = 0;
+        // le halo, qui bat comme un coeur
+        for (int i = 0; i < 9; i++) {
+            float f = 1.08F + i * (0.16F + 0.03F * beat);
+            Shapes.disc(glow, pose.last(), radius * f, y += 0.02F, argb((0.12F - i * 0.011F) * k * (0.8F + 0.4F * beat), 0xFF1030), argb(0F, 0xFF1030));
+        }
+        // le disque : centre rouge vif, bord presque noir (la lune est ronde)
+        Shapes.disc(glow, pose.last(), radius, y += 0.02F, argb(0.98F * k, 0xE0301E), argb(0.98F * k, 0x4A000C));
+        Shapes.disc(glow, pose.last(), radius * 0.97F, y += 0.02F, argb(0.45F * k, 0xFF7A3C), argb(0F, 0xB00018));
+        // les mers sombres
+        for (int i = 0; i < 6; i++) {
+            float a = i * 2.39996F + 0.7F, d = (0.15F + 0.55F * hash(i + 120)) * radius;
             pose.pushPose();
-            pose.translate(Mth.cos(a) * d, 0.04F, Mth.sin(a) * d);
-            float cr = radius * (0.04F + 0.07F * hash(i + 5));
-            Shapes.disc(glow, pose.last(), cr, 0, argb(0.7F * k, 0x700008), argb(0.5F * k, 0x80000C));
+            pose.translate(Mth.cos(a) * d, 0, Mth.sin(a) * d);
+            Shapes.disc(glow, pose.last(), radius * (0.14F + 0.12F * hash(i + 130)), y + 0.02F, argb(0.5F * k, 0x520410), argb(0F, 0x520410));
             pose.popPose();
         }
-        // le bord et les rayons qui tournent
-        Shapes.ring(glow, pose.last(), radius, 1.6F, 0, 0.08F, argb(k, 0xFF5060));
-        pose.mulPose(Axis.YP.rotationDegrees(age * 0.8F));
-        for (int i = 0; i < 28; i++) {
-            float a = i * Mth.TWO_PI / 28, len = 4 + 5 * hash(i + 11) + 2 * Mth.sin(age * 0.2F + i);
-            Shapes.stroke(glow, pose.last(), v(Mth.cos(a) * radius * 1.04F, 0.1F, Mth.sin(a) * radius * 1.04F),
-                    v(Mth.cos(a) * (radius * 1.04F + len * grow), 0.1F, Mth.sin(a) * (radius * 1.04F + len * grow)), 0.9F, argb(0.55F * k, 0xFF3040));
+        y += 0.04F;
+        // les cratères : creux sombre, bord clair du cote de la lumiere
+        for (int i = 0; i < 22; i++) {
+            float a = i * 2.39996F, d = Mth.sqrt((i + 0.5F) / 22F) * 0.86F * radius;
+            float cr = radius * (0.025F + 0.06F * hash(i + 5));
+            pose.pushPose();
+            pose.translate(Mth.cos(a) * d, 0, Mth.sin(a) * d);
+            Shapes.disc(glow, pose.last(), cr, y, argb(0.75F * k, 0x4C0410), argb(0.4F * k, 0x70081A));
+            Shapes.ring(glow, pose.last(), cr * 1.05F, cr * 0.16F, 0, y - 0.02F, argb(0.5F * k, 0xFF7A58));
+            pose.popPose();
         }
-        // l'eclair blanc de l'execution
-        float flash = Mth.clamp(1F - Math.abs(age - LunaEntity.BLOOD_KILL - 3F) / 7F, 0, 1);
-        if (flash > 0) Shapes.disc(glow, pose.last(), radius * 1.7F, 0.2F, argb(0.85F * flash, 0xFFE0E0), argb(0.45F * flash, 0xFF6068));
+        // l'eclat en haut a gauche et l'ombre en bas a droite
+        pose.pushPose();
+        pose.translate(-radius * 0.3F, 0, -radius * 0.3F);
+        Shapes.disc(glow, pose.last(), radius * 0.6F, y - 0.06F, argb(0.35F * k, 0xFFB080), argb(0F, 0xFFB080));
         pose.popPose();
+        pose.pushPose();
+        pose.translate(radius * 0.42F, 0, radius * 0.42F);
+        Shapes.disc(glow, pose.last(), radius * 0.75F, y - 0.08F, argb(0.3F * k, 0x20000A), argb(0F, 0x20000A));
+        pose.popPose();
+        Shapes.ring(glow, pose.last(), radius, 1.2F, 0, y - 0.1F, argb(k * (0.7F + 0.3F * beat + kill), 0xFF6A58));
+    }
+
+    /** Les rayons et le sceau qui tournent autour de la lune. */
+    private static void moonCorona(PoseStack pose, VertexConsumer glow, float radius, float age, float k, float beat) {
+        float y = -0.3F;
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(age * 0.5F));
+        for (int i = 0; i < 40; i++) {
+            float a = i * Mth.TWO_PI / 40, len = radius * (0.12F + 0.4F * hash(i + 11)) * (0.75F + 0.25F * Mth.sin(age * 0.17F + i * 1.3F));
+            float c = Mth.cos(a), sn = Mth.sin(a);
+            Shapes.stroke(glow, pose.last(), v(c * radius * 1.02F, y, sn * radius * 1.02F), v(c * (radius * 1.02F + len), y, sn * (radius * 1.02F + len)),
+                    0.5F + 0.9F * hash(i + 21), argb((0.3F + 0.25F * beat) * k, 0xFF3A48));
+        }
+        pose.popPose();
+        // le sceau : deux cercles gradues et une etoile a douze pointes
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(-age * 0.35F));
+        float r1 = radius * 1.22F, r2 = radius * 1.4F;
+        Shapes.ring(glow, pose.last(), r1, 0.5F, 0, y, argb(0.75F * k, 0xFF4658));
+        Shapes.ring(glow, pose.last(), r2, 0.7F, 0, y, argb(0.65F * k, 0xFF4658));
+        for (int i = 0; i < 72; i++) {
+            float a = i * Mth.TWO_PI / 72, c = Mth.cos(a), sn = Mth.sin(a), l = i % 6 == 0 ? 0.09F : 0.04F;
+            Shapes.stroke(glow, pose.last(), v(c * r1, y, sn * r1), v(c * r1 * (1 + l), y, sn * r1 * (1 + l)), 0.35F, argb(0.7F * k, 0xFF8090));
+        }
+        for (int i = 0; i < 12; i++) {
+            float a = i * Mth.TWO_PI / 12, b = (i + 5) * Mth.TWO_PI / 12;
+            Shapes.stroke(glow, pose.last(), v(Mth.cos(a) * r2, y, Mth.sin(a) * r2), v(Mth.cos(b) * r2, y, Mth.sin(b) * r2), 0.4F, argb(0.5F * k, 0xFF3A4C));
+        }
+        pose.popPose();
+    }
+
+    /** Du sang qui coule du bas de la lune. */
+    private static void moonDrips(PoseStack pose, VertexConsumer glow, float radius, float age, float k) {
+        for (int i = 0; i < 18; i++) {
+            float x = (hash(i + 300) - 0.5F) * 1.7F * radius;
+            float edge = Mth.sqrt(Math.max(0, 1 - (x / radius) * (x / radius))) * radius;
+            float prog = (age * (0.006F + 0.006F * hash(i + 320)) + hash(i + 310)) % 1F;
+            float len = (0.25F + 0.9F * hash(i + 330)) * radius * Mth.sin(prog * Mth.PI);
+            float alpha = 0.75F * k * Mth.sin(prog * Mth.PI);
+            Shapes.stroke(glow, pose.last(), v(x, -0.4F, edge * 0.94F), v(x, -0.4F, edge + len), 0.5F + 0.5F * hash(i + 340), argb(alpha, 0xC0081C));
+            pose.pushPose();
+            pose.translate(x, 0, edge + len);
+            Shapes.disc(glow, pose.last(), 0.9F, -0.4F, argb(alpha, 0xFF2840), argb(0F, 0xC0081C));
+            pose.popPose();
+        }
+    }
+
+    /** Le sceau de sang au sol, avec ses piliers de lumiere. */
+    private static void bloodGround(LunaEntity luna, PoseStack pose, VertexConsumer glow, float age, float fade) {
+        int depth = luna.aux();
+        if (depth <= 0) return;
+        float ground = smooth((age - LunaEntity.BLOOD_RISE) / 30F) * fade;
+        pose.pushPose();
+        pose.translate(0, -depth, 0);
+        Shapes.disc(glow, pose.last(), 48 * ground, 0.08F, argb(0.45F * ground, 0xA00010), argb(0F, 0xA00010));
+        for (int i = 0; i < 4; i++) {
+            Shapes.ring(glow, pose.last(), (10 + i * 9) * (0.4F + 0.6F * ground), i == 3 ? 1.2F : 0.6F, 0.4F, 0.15F, argb(0.75F * ground, 0xD01020));
+        }
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(age * 1.2F));
+        float rs = 30 * ground;
+        for (int i = 0; i < 6; i++) {
+            float a = i * Mth.TWO_PI / 6, b = (i + 2) * Mth.TWO_PI / 6;
+            Shapes.stroke(glow, pose.last(), v(Mth.cos(a) * rs, 0.3F, Mth.sin(a) * rs), v(Mth.cos(b) * rs, 0.3F, Mth.sin(b) * rs), 0.9F, argb(0.7F * ground, 0xFF3040));
+        }
+        pose.popPose();
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(-age * 0.8F));
+        for (int i = 0; i < 24; i++) {
+            float a = i * Mth.TWO_PI / 24, x = Mth.cos(a) * 36 * ground, z = Mth.sin(a) * 36 * ground;
+            float h = (8 + 10 * hash(i + 400)) * ground * (0.7F + 0.3F * Mth.sin(age * 0.2F + i));
+            Shapes.stroke(glow, pose.last(), v(x, 0.3F, z), v(x, 0.3F + h, z), 0.9F, argb(0.4F * ground, 0xFF3446));
+        }
+        pose.popPose();
+        Shapes.stroke(glow, pose.last(), v(0, 0, 0), v(0, depth, 0), 2.6F, argb(0.22F * ground, 0xFF4050));
+        pose.popPose();
+    }
+
+    /** Des croissants rouges tournent en spirale autour de l'utilisateur. */
+    private static void bloodOrbit(PoseStack pose, VertexConsumer glow, float age, float k) {
+        for (int i = 0; i < 16; i++) {
+            float a = age * 0.09F + i * Mth.TWO_PI / 16, r = 5F + 1.2F * Mth.sin(age * 0.1F + i);
+            float y = ((age * 0.22F + i * 0.8F) % 12F) - 4F;
+            float edge = Mth.clamp(Math.min(y + 4F, 8F - y) / 3F, 0, 1);
+            pose.pushPose();
+            pose.translate(Mth.cos(a) * r, y, Mth.sin(a) * r);
+            pose.mulPose(Axis.YP.rotationDegrees(-a * Mth.RAD_TO_DEG + 90));
+            pose.mulPose(Axis.ZP.rotationDegrees(25));
+            Shapes.crescent(glow, pose.last(), 1.1F, 0.8F, 0.2F, 0.35F, argb(0.45F * k * edge, 0xFF2038));
+            Shapes.crescent(glow, pose.last(), 0.85F, 0.6F, 0.12F, 0.2F, argb(0.95F * k * edge, 0xFF9098));
+            pose.popPose();
+        }
     }
 
     private static float smooth(float t) {

@@ -612,6 +612,14 @@ public class LunaEntity extends PowerEntity {
         }
         if (t == BLOOD_MARK) mark(player);
         if (t > BLOOD_MARK && t < BLOOD_KILL) hold(server, t);
+        // une spirale de sang autour de lui
+        if (t > 4 && t < BLOOD_KILL + 20) {
+            for (int i = 0; i < 3; i++) {
+                double a = t * 0.35 + i * Math.PI * 2 / 3, r = 2.2 + Math.min(4, t * 0.05);
+                server.sendParticles(new DustParticleOptions(new Vector3f(0.9F, 0.03F, 0.08F), 1.4F), owner.getX() + Math.cos(a) * r,
+                        owner.getY() + ((t * 0.25 + i) % 4) - 1, owner.getZ() + Math.sin(a) * r, 1, 0, 0, 0, 0);
+            }
+        }
         if (t % 4 == 0 && t > 10 && t < BLOOD_KILL) {
             server.sendParticles(new DustParticleOptions(new Vector3f(0.75F, 0.02F, 0.06F), 2.2F), owner.getX(), owner.getY() - 10, owner.getZ(),
                     40, 30, 14, 30, 0);
@@ -657,6 +665,17 @@ public class LunaEntity extends PowerEntity {
     }
 
     private void execute(ServerLevel server) {
+        // des foudres rouges et blanches sur les premiers condamnes
+        int bolts = 0;
+        for (LivingEntity victim : victims) {
+            if (!victim.isAlive() || bolts >= 10) continue;
+            net.minecraft.world.entity.LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(server);
+            if (bolt == null) continue;
+            bolt.moveTo(victim.getX(), victim.getY(), victim.getZ());
+            bolt.setVisualOnly(true);
+            server.addFreshEntity(bolt);
+            bolts++;
+        }
         for (LivingEntity victim : victims) {
             if (!victim.isAlive()) continue;
             server.sendParticles(new DustParticleOptions(new Vector3f(0.8F, 0F, 0.05F), 2.5F), victim.getX(), victim.getY() + victim.getBbHeight() / 2, victim.getZ(),

@@ -28,7 +28,18 @@ public final class LunaHud {
         red += ((blood ? 1F : 0F) - red) * Math.min(1F, 0.03F * delta.getRealtimeDeltaTicks());
         if (red > 0.01F) {
             int alpha = (int) (0x2C * red);
-            graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), (alpha << 24) | 0x900010);
+            int w = graphics.guiWidth(), h = graphics.guiHeight();
+            graphics.fill(0, 0, w, h, (alpha << 24) | 0x900010);
+            // un vignettage sombre et rouge sur les bords
+            int band = Math.max(2, h / 36);
+            for (int i = 0; i < 14; i++) {
+                float f = 1F - i / 14F;
+                int c = ((int) (0x78 * red * f * f) << 24) | 0x1A0004;
+                graphics.fill(0, i * band, w, (i + 1) * band, c);
+                graphics.fill(0, h - (i + 1) * band, w, h - i * band, c);
+                graphics.fill(0, i * band, (i + 1) * band, h, c);
+                graphics.fill(w - (i + 1) * band, 0, w - i * band, h, c);
+            }
         }
         if (mc.options.hideGui || ClientState.fruit(mc.player.getId()) != Fruit.LUNE) return;
         int charge = ClientState.moonCharge(mc.player.getId());

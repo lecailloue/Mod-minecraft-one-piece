@@ -721,7 +721,7 @@ public final class ClientTest {
         }
         if (ONLY_LUNE) {
             luneScenes();
-            oceanLife();
+            lunePremierePersonne();
             return;
         }
         if (ONLY_SEAMON) {
@@ -1165,9 +1165,16 @@ public final class ClientTest {
                 p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 2, () -> p.setXRot(55)));
             }, 8.5, 8.5, -8.5, 8.5);
         }
-        for (int t : new int[]{8, 24, 45, 80, 125, 138}) {
+        for (int t : new int[]{8, 24, 45, 80, 125, 136, 142}) {
             lune("L8_lune_rouge_" + t, t, CameraType.THIRD_PERSON_BACK, 0, 0, 7, true, p -> Moves.use(p, Move.BLOODMOON),
                     6.5, 12.5, -8.5, 9.5, 3.5, 25.5, -15.5, 30.5);
+        }
+    }
+
+    private static void lunePremierePersonne() {
+        for (int t : new int[]{60, 110}) {
+            lune("L8_rouge_vue_joueur_" + t, t, CameraType.FIRST_PERSON, 0, -8, 7, true, p -> Moves.use(p, Move.BLOODMOON),
+                    6.5, 12.5, -8.5, 9.5);
         }
     }
 
