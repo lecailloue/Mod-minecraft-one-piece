@@ -94,11 +94,12 @@ public class SeaFishRenderer extends EntityRenderer<SeaFish> {
                             x += 0.6F * Mth.sin(age * 0.07F);
                         } else {
                             float reach = Mth.clamp((rad - 6F) / 80F, 0, 1), side = x / Math.max(rad, 6F);
-                            float vigour = (0.8F + 0.4F * Math.min(pace, 1.8F)) * (1 + 1.4F * lunge);
-                            float beat = age * 0.16F;
-                            x += 15F * vigour * (float) Math.pow(reach, 1.25) * Mth.sin(beat - rad * 0.11F + side * 4F) + bend * 22F * reach * reach;
-                            y += 7F * vigour * (float) Math.pow(reach, 1.1) * Mth.sin(beat * 0.8F - rad * 0.09F + side * 3F + 1.3F);
-                            z += 6F * vigour * reach * Mth.sin(beat * 0.9F - rad * 0.1F + side * 2F) + lunge * 30F * reach;
+                            float vigour = (0.8F + 0.4F * Math.min(pace, 1.8F)) * (1 + 0.8F * lunge);
+                            // une seule onde douce qui descend le long de tous les tentacules, presque en phase entre voisins
+                            float wave = age * 0.1F - rad * 0.06F + side * 0.5F;
+                            x += 8F * vigour * (float) Math.pow(reach, 1.3) * Mth.sin(wave) + bend * 22F * reach * reach;
+                            y += 4F * vigour * (float) Math.pow(reach, 1.2) * Mth.sin(wave - 1.1F);
+                            z += lunge * 24F * reach;
                         }
                     }
                     default -> { }

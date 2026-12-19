@@ -157,6 +157,8 @@ public class SeaMonsterRenderer extends EntityRenderer<SeaMonster> {
                 float ox = shiftX[index], oy = shiftY[index];
                 if (out > 0) {
                     float w = Math.min(out / 2.5F, 1);
+                    // la tete du requin-marteau est rigide : seules les nageoires battent
+                    if (kind == SeaMonster.Kind.HAMMER_SHARK) w *= 1 - smooth(24F, 28F, z);
                     oy += flap[index] * w * Math.abs(rx);
                     ox += sway[index] * w * Math.abs(ry);
                 }

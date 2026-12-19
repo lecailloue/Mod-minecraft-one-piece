@@ -321,8 +321,8 @@ public final class ClientTest {
     private static final boolean ONLY_WRECKS = false;
     private static final boolean ONLY_FISH = false;
     private static final boolean ONLY_YUKI = false;
-    private static final boolean ONLY_SEAMON = false;
-    private static final boolean ONLY_LUNE = true;
+    private static final boolean ONLY_SEAMON = true;
+    private static final boolean ONLY_LUNE = false;
     private static final boolean ONLY_TSUNAMI = false;
     /** Pour l'instant on ne photographie qu'Ener : le reste n'a pas change. */
     private static final boolean ONLY_ENER = false;
