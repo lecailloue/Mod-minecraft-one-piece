@@ -55,6 +55,12 @@
         "weight": 5,
         "minCount": 1,
         "maxCount": 1
+      },
+      {
+        "type": "minecraft:squid",
+        "weight": 8,
+        "minCount": 2,
+        "maxCount": 4
       }
     ],
     "water_ambient": [
@@ -69,6 +75,30 @@
         "weight": 12,
         "minCount": 2,
         "maxCount": 4
+      },
+      {
+        "type": "minecraft:cod",
+        "weight": 16,
+        "minCount": 2,
+        "maxCount": 6
+      },
+      {
+        "type": "minecraft:salmon",
+        "weight": 10,
+        "minCount": 2,
+        "maxCount": 5
+      },
+      {
+        "type": "minecraft:tropical_fish",
+        "weight": 16,
+        "minCount": 2,
+        "maxCount": 8
+      },
+      {
+        "type": "minecraft:pufferfish",
+        "weight": 5,
+        "minCount": 1,
+        "maxCount": 2
       }
     ],
     "underground_water_creature": [],

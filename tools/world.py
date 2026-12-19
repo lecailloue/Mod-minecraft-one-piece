@@ -762,6 +762,11 @@ ZONE_FISH = {
 }
 
 
+# les poissons du jeu de base, en plus des notres
+VANILLA_WATER = [("minecraft:squid", 8, 4)]
+VANILLA_FISH = [("minecraft:cod", 16, 6), ("minecraft:salmon", 10, 5), ("minecraft:tropical_fish", 16, 8), ("minecraft:pufferfish", 5, 2)]
+
+
 def sea_biomes():
     for key, _, _, water, fog, _, _, plants, fish in SEAS:
         steps = [[], [], [], [], [], [], [f"minecraft:{ore}" for ore in ORES], [], [],
@@ -769,8 +774,9 @@ def sea_biomes():
         effects = {"sky_color": 0x78A7FF, "fog_color": 0xC0D8FF, "water_color": water, "water_fog_color": fog,
                    "mood_sound": {"sound": "minecraft:ambient.cave", "tick_delay": 6000, "block_search_extent": 8, "offset": 2.0}}
         biome(key, effects, 0.8, 0.5, spawners(
-            water=ZONE_WATER.get(key, []) + [(f"onepiecemod:fish_{n}", w, g) for n, w, g in EXTRA_WATER.get(key, [])],
-            fish=ZONE_FISH.get(key, [("onepiecemod:fish_common", 14, 6)]) + [(f"onepiecemod:fish_{n}", w, g) for n, w, g in EXTRA_FISH.get(key, [])], bare=True), steps, 0.0)
+            water=ZONE_WATER.get(key, []) + [(f"onepiecemod:fish_{n}", w, g) for n, w, g in EXTRA_WATER.get(key, [])] + VANILLA_WATER
+            + ([("minecraft:glow_squid", 10, 4)] if key == "kelp_sombre" else []),
+            fish=ZONE_FISH.get(key, [("onepiecemod:fish_common", 14, 6)]) + [(f"onepiecemod:fish_{n}", w, g) for n, w, g in EXTRA_FISH.get(key, [])] + VANILLA_FISH, bare=True), steps, 0.0)
 
 
 def surface_rule():

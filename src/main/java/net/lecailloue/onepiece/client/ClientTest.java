@@ -704,6 +704,18 @@ public final class ClientTest {
             return;
         }
         if (ONLY_SEAMON) {
+            for (String zone : new String[]{"vie_recif", "vie_large"}) {
+                boolean reef = zone.endsWith("recif");
+                SCENES.add(new Scene(zone, 260, CameraType.FIRST_PERSON, 0, p -> {
+                    var level = p.server.getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
+                    int[] spot = net.lecailloue.onepiece.world.Terrain.findZone(reef ? net.lecailloue.onepiece.world.Terrain.Sea.CORAL : net.lecailloue.onepiece.world.Terrain.Sea.DEEP, 0, -3250);
+                    double floor = net.lecailloue.onepiece.world.Terrain.height(spot[0], spot[1]);
+                    p.setGameMode(GameType.CREATIVE);
+                    p.teleportTo(level, spot[0] + 0.5, Math.min(net.lecailloue.onepiece.world.Terrain.SEA - 6, floor + 8), spot[1] + 0.5, 0, 5);
+                    p.getAbilities().flying = true;
+                    p.onUpdateAbilities();
+                }));
+            }
             for (var kind : net.lecailloue.onepiece.SeaMonster.Kind.values()) {
                 for (int ticks : new int[]{80, 105}) seaMonView("M_" + kind.id + "_" + ticks, kind, ticks, false);
             }

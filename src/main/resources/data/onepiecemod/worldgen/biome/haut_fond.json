@@ -55,6 +55,12 @@
         "weight": 6,
         "minCount": 1,
         "maxCount": 2
+      },
+      {
+        "type": "minecraft:squid",
+        "weight": 8,
+        "minCount": 2,
+        "maxCount": 4
       }
     ],
     "water_ambient": [
@@ -91,6 +97,30 @@
       {
         "type": "onepiecemod:fish_seahorse",
         "weight": 6,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "minecraft:cod",
+        "weight": 16,
+        "minCount": 2,
+        "maxCount": 6
+      },
+      {
+        "type": "minecraft:salmon",
+        "weight": 10,
+        "minCount": 2,
+        "maxCount": 5
+      },
+      {
+        "type": "minecraft:tropical_fish",
+        "weight": 16,
+        "minCount": 2,
+        "maxCount": 8
+      },
+      {
+        "type": "minecraft:pufferfish",
+        "weight": 5,
         "minCount": 1,
         "maxCount": 2
       }
