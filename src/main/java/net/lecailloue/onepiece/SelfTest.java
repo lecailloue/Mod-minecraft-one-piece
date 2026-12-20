@@ -112,6 +112,10 @@ public final class SelfTest {
         session.cage = null;
         Skills.unlockAll(player);
         Skills.clearUpgrades(player);
+        session.gear = 0;
+        session.noAttack = 0;
+        session.gumMove = null;
+        GumForm.setUsed(player, 0);
         if (session.ark != null) session.ark.discard();
         session.ark = null;
         Powers.stopArmor(player);
@@ -1000,6 +1004,52 @@ public final class SelfTest {
         step("Recette Leopard", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("neko_neko_fruit")).isPresent());
     }
 
+    private static void gum() {
+        with(Fruit.GOMU, "Caoutchouc : les coups qui ne sont pas des lames ne passent pas", 2, () -> {},
+                () -> Powers.adjustDamage(player, level.damageSources().generic(), 10, 0.9F) == 0
+                        && Powers.adjustDamage(player, level.damageSources().fall(), 10, 0.9F) == 0);
+        with(Fruit.GOMU, "Caoutchouc : une lame blesse", 2, () -> {
+            a = mob(EntityType.HUSK, 0.5, 3.5);
+            a.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+        }, () -> Powers.adjustDamage(player, level.damageSources().mobAttack(a), 10, 0.9F) > 0);
+        with(Fruit.GOMU, "Caoutchouc : manger soigne", 2, () -> {
+            player.setHealth(10F);
+            player.getFoodData().setFoodLevel(10);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Finish(
+                    player, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COOKED_BEEF), 0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COOKED_BEEF)));
+        }, () -> player.getHealth() > 10F);
+        with(Fruit.GOMU, "Caoutchouc : la seconde forme demande les cinq techniques", 2, () -> {},
+                () -> !Moves.use(player, Move.GUMGEAR) && !Moves.use(player, Move.GUMGIANT) && Powers.session(player).gear == 0);
+        with(Fruit.GOMU, "Caoutchouc : la seconde forme s'ouvre une fois les cinq essayees", 3, () -> {
+            GumForm.setUsed(player, GumForm.ALL_USED);
+            cast(Move.GUMGEAR);
+        }, () -> Powers.session(player).gear == 1);
+        with(Fruit.GOMU, "Caoutchouc : le pistolet atteint un ennemi a trois blocs", 10, () -> {
+            a = mob(EntityType.HUSK, 0.5, 3.5);
+            cast(Move.GUMPISTOL);
+        }, () -> hurt(a) && (GumForm.used(player) & 1) != 0);
+        with(Fruit.GOMU, "Caoutchouc : la rafale frappe plusieurs fois", 40, () -> {
+            a = mob(EntityType.HUSK, 0.5, 2.5);
+            cast(Move.GUMGATLING);
+        }, () -> a.getHealth() < a.getMaxHealth() - 4);
+        with(Fruit.GOMU, "Caoutchouc : le fouet blesse un ennemi proche", 25, () -> {
+            a = mob(EntityType.HUSK, 0.5, 3.0);
+            cast(Move.GUMWHIP);
+        }, () -> hurt(a));
+        with(Fruit.GOMU, "Caoutchouc : la tornade blesse autour", 30, () -> {
+            a = mob(EntityType.HUSK, 2.5, 0.5);
+            cast(Move.GUMTORNADO);
+        }, () -> hurt(a));
+        with(Fruit.GOMU, "Caoutchouc : le poing geant demande la seconde forme", 2, () -> {},
+                () -> !Moves.use(player, Move.GUMGIANT));
+        with(Fruit.GOMU, "Caoutchouc : un cratere se creuse", 2, () -> {
+            net.minecraft.core.BlockPos p = new net.minecraft.core.BlockPos(40, 199, 40);
+            level.getChunk(p);
+            for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) level.setBlock(p.offset(dx, 0, dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            GumForm.crater(level, p, 3, 2);
+        }, () -> level.getBlockState(new net.minecraft.core.BlockPos(40, 199, 40)).isAir());
+    }
+
     private static void cast(Move move) {
         if (!Moves.use(player, move)) throw new IllegalStateException("technique refusee : " + move);
     }
@@ -1049,6 +1099,7 @@ public final class SelfTest {
         snow();
         moon();
         neko();
+        gum();
     }
 
 

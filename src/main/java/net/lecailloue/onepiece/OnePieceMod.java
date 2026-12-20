@@ -118,6 +118,8 @@ public class OnePieceMod {
             () -> new DevilFruitItem(Fruit.LUNE, fruitProperties()));
     public static final DeferredItem<Item> NEKO_FRUIT = ITEMS.register("neko_neko_fruit",
             () -> new DevilFruitItem(Fruit.NEKO, fruitProperties()));
+    public static final DeferredItem<Item> GOMU_FRUIT = ITEMS.register("gomu_gomu_fruit",
+            () -> new DevilFruitItem(Fruit.GOMU, fruitProperties()));
     /** L'epee en croissant de lune de l'utilisateur du fruit de la Lune. */
     public static final DeferredItem<Item> MOON_SWORD = ITEMS.register("moon_sword", () -> new MoonSword(
             new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant().stacksTo(1)));
@@ -207,6 +209,10 @@ public class OnePieceMod {
     public static final DeferredHolder<EntityType<?>, EntityType<PartEntity>> PART = ENTITIES.register("part",
             () -> EntityType.Builder.<PartEntity>of(PartEntity::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("part"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<GumEntity>> GUM = ENTITIES.register("gum",
+            () -> EntityType.Builder.<GumEntity>of(GumEntity::new, MobCategory.MISC)
+                    .sized(0.4F, 0.4F).clientTrackingRange(10).updateInterval(1).noSave().noSummon().build("gum"));
 
     public static final DeferredHolder<EntityType<?>, EntityType<MochiEntity>> MOCHI = ENTITIES.register("mochi",
             () -> EntityType.Builder.<MochiEntity>of(MochiEntity::new, MobCategory.MISC)
@@ -326,6 +332,7 @@ public class OnePieceMod {
                 out.accept(YUKI_FRUIT.get());
                 out.accept(LUNE_FRUIT.get());
                 out.accept(NEKO_FRUIT.get());
+                out.accept(GOMU_FRUIT.get());
                 out.accept(MOON_SWORD.get());
                 out.accept(KAIROSEKI_ITEM.get());
                 for (SeaMonster.Kind kind : SeaMonster.Kind.values()) out.accept(SEA_EGGS.get(kind).get());

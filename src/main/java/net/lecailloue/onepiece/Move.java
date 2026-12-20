@@ -161,7 +161,19 @@ public enum Move {
     NEKOCLAW(Fruit.NEKO, "neko_claw", 50),
     NEKODASH(Fruit.NEKO, "neko_dash", 100),
     NEKOLEAP(Fruit.NEKO, "neko_leap", 200),
-    NEKOROAR(Fruit.NEKO, "neko_roar", 300);
+    NEKOROAR(Fruit.NEKO, "neko_roar", 300),
+
+    GUMPISTOL(Fruit.GOMU, "gum_pistol", 30),
+    GUMROCKET(Fruit.GOMU, "gum_rocket", 100),
+    GUMGATLING(Fruit.GOMU, "gum_gatling", 160),
+    GUMWHIP(Fruit.GOMU, "gum_whip", 120),
+    GUMTORNADO(Fruit.GOMU, "gum_tornado", 200),
+    GUMGEAR(Fruit.GOMU, "gum_gear", 60),
+    GUMCATAPULT(Fruit.GOMU, "gum_catapult", 160),
+    GUMRAM(Fruit.GOMU, "gum_ram", 120),
+    GUMSAW(Fruit.GOMU, "gum_saw", 300),
+    GUMCLAP(Fruit.GOMU, "gum_clap", 260),
+    GUMGIANT(Fruit.GOMU, "gum_giant", 600);
 
     public final Fruit fruit;
     public final String key;

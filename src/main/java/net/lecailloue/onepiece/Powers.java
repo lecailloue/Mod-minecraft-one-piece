@@ -115,6 +115,15 @@ public final class Powers {
         public LunaEntity giant, blood;
         /** Leopard : la forme prise et le temps restant du grand saut. */
         public int form, leapTicks;
+        /** Caoutchouc : la forme (0 ou 1), la technique en cours et son avancement, les membres tendus. */
+        public int gear, gumTick, gumCharge, noAttack, limbMask, gumFlags;
+        public float gumYaw;
+        public boolean gumFire;
+        public Move gumMove;
+        public Vec3 gumVec = Vec3.ZERO, gumPoint = Vec3.ZERO;
+        public LivingEntity gumTarget;
+        public final GumEntity[] limbs = new GumEntity[4];
+        public final java.util.Set<Integer> gumHit = new java.util.HashSet<>();
     }
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
@@ -123,6 +132,7 @@ public final class Powers {
 
     public static void init() {
         NeoForge.EVENT_BUS.addListener(Powers::onDamage);
+        GumForm.register();
         NeoForge.EVENT_BUS.addListener(Powers::onDeath);
         NeoForge.EVENT_BUS.addListener(Powers::onFall);
         NeoForge.EVENT_BUS.addListener(Powers::onPlayerTick);
@@ -161,6 +171,7 @@ public final class Powers {
         YukiEntity.cleanup(player);
         LunaEntity.cleanup(player, fruit);
         NekoForm.cleanup(player);
+        GumForm.cleanup(player);
         remove(player.getAttribute(Attributes.MOVEMENT_SPEED), LIGHT_SPEED);
         SoruEntity.dismissAll(player);
         if (fruit != Fruit.YOMI) setSkeleton(player, false);
@@ -270,6 +281,11 @@ public final class Powers {
                 if (s.spiderTicks > 0 && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return amount * SPIDER_MULTIPLIER;
                 // l'acier arrete les lames et les fleches
                 if (isSlashing(source) || source.getDirectEntity() instanceof AbstractArrow) return 0;
+            }
+            case GOMU -> {
+                // le caoutchouc ne craint que les lames ; le vide, la noyade et les commandes passent toujours
+                if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || source.is(net.minecraft.world.damagesource.DamageTypes.DROWN)) return amount;
+                return isSlashing(source) ? amount : 0;
             }
             case ZUSHI -> {
                 // la gravite plaque les projectiles au sol avant qu'ils arrivent
@@ -743,6 +759,7 @@ public final class Powers {
         if (fruit(server) == Fruit.YUKI) YukiEntity.playerTick(server, s, off);
         if (fruit(server) == Fruit.LUNE) LunaEntity.playerTick(server, s, off);
         if (fruit(server) == Fruit.NEKO) NekoForm.tick(server, s, off);
+        if (fruit(server) == Fruit.GOMU) GumForm.tick(server, s, off);
         if (!off && fruit(server) == Fruit.PIKA) {
             // vif comme la lumiere
             modifier(server.getAttribute(Attributes.MOVEMENT_SPEED),
@@ -994,7 +1011,8 @@ public final class Powers {
                 | (s.wingTicks > 0 ? ClientState.WING : 0) | (s.rottenTicks > 0 ? ClientState.ROTTEN : 0)
                 | (s.snowMeld ? ClientState.SNOW_MELD : 0) | (s.gearTicks > 0 ? s.gearMask << 13 : 0)
                 | (s.moonCharge << ClientState.MOON_SHIFT) | (s.growTicks > 0 ? ClientState.MOON_GROW : 0) | (s.bloodTicks > 0 ? ClientState.MOON_BLOOD : 0)
-                | (fruit(player) == Fruit.NEKO ? s.form << ClientState.FORM_SHIFT : 0);
+                | (fruit(player) == Fruit.NEKO ? s.form << ClientState.FORM_SHIFT : 0)
+                | (fruit(player) == Fruit.GOMU ? s.gumFlags << ClientState.GUM_SHIFT : 0);
     }
 
     public static void sync(ServerPlayer player) {

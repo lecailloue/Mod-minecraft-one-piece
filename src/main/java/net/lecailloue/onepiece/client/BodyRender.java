@@ -41,6 +41,12 @@ public final class BodyRender {
                 p -> p.ownerId() == player.getId())) {
             set.add(part.limb());
         }
+        // les membres de caoutchouc etires sont dessines a part
+        int gum = ClientState.gum(player.getId());
+        if ((gum & 1) != 0) set.add(PartEntity.Limb.RIGHT_ARM);
+        if ((gum & 2) != 0) set.add(PartEntity.Limb.LEFT_ARM);
+        if ((gum & 4) != 0) set.add(PartEntity.Limb.RIGHT_LEG);
+        if ((gum & 8) != 0) set.add(PartEntity.Limb.LEFT_LEG);
         return set;
     }
 
@@ -91,6 +97,8 @@ public final class BodyRender {
         boolean floating = ClientState.has(player.getId(), ClientState.FLOAT);
         if (floating || away.contains(PartEntity.Limb.RIGHT_LEG)) model.rightLeg.visible = model.rightPants.visible = false;
         if (floating || away.contains(PartEntity.Limb.LEFT_LEG)) model.leftLeg.visible = model.leftPants.visible = false;
+        // la scie : on file en tournant sur soi-meme, tete la premiere
+        if ((ClientState.gum(player.getId()) & 16) != 0) spin(player, event.getPartialTick(), event.getPoseStack(), 1);
     }
 
     /** La lenteur du corps d'acier ne doit pas zoomer la camera. */
@@ -132,7 +140,22 @@ public final class BodyRender {
         pose.popPose();
     }
 
+    /** Fait tourner le joueur autour de son axe lateral (sens : 1 pour tourner, -1 pour defaire). */
+    private static void spin(AbstractClientPlayer player, float partialTick, PoseStack pose, int sense) {
+        float yaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
+        float angle = (player.tickCount + partialTick) * 55F * sense;
+        pose.translate(0, 0.9, 0);
+        pose.mulPose(Axis.YP.rotationDegrees(-yaw));
+        pose.mulPose(Axis.XP.rotationDegrees(angle));
+        pose.mulPose(Axis.YP.rotationDegrees(yaw));
+        pose.translate(0, -0.9, 0);
+    }
+
     private static void after(RenderLivingEvent.Post<?, ?> event) {
+        if (event.getEntity() instanceof AbstractClientPlayer spinner && (ClientState.gum(spinner.getId()) & 16) != 0
+                && event.getRenderer().getModel() instanceof PlayerModel<?>) {
+            spin(spinner, event.getPartialTick(), event.getPoseStack(), -1);
+        }
         if (!(event.getEntity() instanceof AbstractClientPlayer player) || player.isInvisible()) return;
         PoseStack pose = event.getPoseStack();
         float yaw = Mth.rotLerp(event.getPartialTick(), player.yBodyRotO, player.yBodyRot);

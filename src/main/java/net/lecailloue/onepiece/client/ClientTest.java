@@ -325,7 +325,8 @@ public final class ClientTest {
     private static final boolean ONLY_LUNE = false;
     private static final boolean ONLY_BEACH = false;
     private static final boolean ONLY_CRAB = false;
-    private static final boolean ONLY_NEKO = true;
+    private static final boolean ONLY_NEKO = false;
+    private static final boolean ONLY_GUM = true;
     private static final boolean ONLY_TORNADO = false;
     private static final boolean ONLY_TSUNAMI = false;
     /** Pour l'instant on ne photographie qu'Ener : le reste n'a pas change. */
@@ -731,6 +732,10 @@ public final class ClientTest {
 
     private static void scenes() {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
+        if (ONLY_GUM) {
+            gumScenes();
+            return;
+        }
         if (ONLY_NEKO) {
             nekoScenes();
             return;
@@ -1220,6 +1225,37 @@ public final class ClientTest {
                 }
             }));
         }));
+    }
+
+    private static void gum(String name, int ticks, CameraType camera, Move move, boolean gear) {
+        SCENES.add(new Scene(name, ticks, camera, 0, p -> {
+            clearSky(p);
+            clearSoldiers(p);
+            p.setGameMode(GameType.SURVIVAL);
+            Powers.setFruit(p, Fruit.GOMU);
+            net.lecailloue.onepiece.Skills.unlockAll(p);
+            net.lecailloue.onepiece.GumForm.setUsed(p, net.lecailloue.onepiece.GumForm.ALL_USED);
+            java.util.Arrays.fill(Powers.session(p).readyAt, 0);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 5);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
+                if (gear) Moves.use(p, Move.GUMGEAR);
+                Moves.use(p, move);
+                Powers.sync(p);
+            }));
+        }));
+    }
+
+    private static void gumScenes() {
+        gum("G1_pistolet", 6, CameraType.THIRD_PERSON_FRONT, Move.GUMPISTOL, false);
+        gum("G2_fusee", 7, CameraType.THIRD_PERSON_FRONT, Move.GUMROCKET, false);
+        gum("G3_rafale", 22, CameraType.THIRD_PERSON_FRONT, Move.GUMGATLING, false);
+        gum("G4_fouet_horizontal", 6, CameraType.THIRD_PERSON_BACK, Move.GUMWHIP, false);
+        gum("G5_fouet_vertical", 16, CameraType.THIRD_PERSON_BACK, Move.GUMWHIP, false);
+        gum("G6_tornade", 20, CameraType.THIRD_PERSON_BACK, Move.GUMTORNADO, false);
+        gum("G7_catapulte_charge", 45, CameraType.THIRD_PERSON_FRONT, Move.GUMCATAPULT, true);
+        gum("G8_scie", 30, CameraType.THIRD_PERSON_BACK, Move.GUMSAW, true);
+        gum("G9_claque_charge", 70, CameraType.THIRD_PERSON_FRONT, Move.GUMCLAP, true);
+        gum("G10_poing_geant", 32, CameraType.THIRD_PERSON_BACK, Move.GUMGIANT, true);
     }
 
     private static void nekoScenes() {
