@@ -980,7 +980,8 @@ public final class SelfTest {
         with(Fruit.NEKO, "Leopard : sans forme, pas de griffes", 2, () -> {}, () -> !Moves.use(player, Move.NEKOCLAW) && NekoForm.form(player) == 0);
         with(Fruit.NEKO, "Leopard : la forme hybride se prend puis se quitte", 4, () -> cast(Move.NEKOHYBRID),
                 () -> NekoForm.form(player) == NekoForm.HYBRID);
-        step("Leopard : repasser la technique redonne le corps d'homme", 2, () -> {
+        with(Fruit.NEKO, "Leopard : repasser la technique redonne le corps d'homme", 2, () -> {
+            cast(Move.NEKOHYBRID);
             java.util.Arrays.fill(Powers.session(player).readyAt, 0);
             cast(Move.NEKOHYBRID);
         }, () -> NekoForm.form(player) == NekoForm.HUMAN);
