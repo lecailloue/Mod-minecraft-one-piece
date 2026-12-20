@@ -326,7 +326,7 @@ public final class ClientTest {
     private static final boolean ONLY_BEACH = false;
     private static final boolean ONLY_CRAB = false;
     private static final boolean ONLY_NEKO = false;
-    private static final boolean ONLY_GUM = true;
+    private static final boolean ONLY_GUM = false;
     private static final boolean ONLY_TORNADO = false;
     private static final boolean ONLY_TSUNAMI = false;
     /** Pour l'instant on ne photographie qu'Ener : le reste n'a pas change. */
