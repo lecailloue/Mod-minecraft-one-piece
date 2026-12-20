@@ -41,6 +41,7 @@ public final class Skills {
         tree(Fruit.OPE, Move.ROOM, Move.SHAMBLES, Move.AMPUTATE, Move.TAKT, Move.GAMMA_KNIFE, Move.MES);
         tree(Fruit.SUNA, Move.SPADA, Move.GROUND_DEATH, Move.GRANDE_ESPADA, Move.SABLES, Move.GIRASOLE);
         tree(Fruit.LUNE, Move.MOONRIFT, Move.MOONSLASH, Move.MOONGROW, Move.MOONPIERCE, Move.MOONBLADES, Move.MOONDASH, Move.MOONFALL, Move.BLOODMOON);
+        tree(Fruit.NEKO, Move.NEKOHYBRID, Move.NEKOCLAW, Move.NEKODASH, Move.NEKOBEAST, Move.NEKOLEAP, Move.NEKOAWAKE, Move.NEKOROAR);
         tree(Fruit.YUKI, Move.SNOWBALLS, Move.SNOWSTEP, Move.SNOWQUAKE, Move.SNOWMEN, Move.SNOWGEAR, Move.BLIZZARD, Move.SNOWFIELD, Move.WHITEOUT);
     }
 

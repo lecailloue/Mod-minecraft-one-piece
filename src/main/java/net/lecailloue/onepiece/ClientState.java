@@ -11,6 +11,8 @@ public final class ClientState {
     public static final int SNOW_MELD = 4096, SNOW_SWORD = 8192, SNOW_SHIELD = 16384, SNOW_ARMOR = 32768;
     /** Lune : les phases remplies (3 bits, de 0 a 7), la grande lame et la lune rouge. */
     public static final int MOON_SHIFT = 16, MOON_GROW = 1 << 19, MOON_BLOOD = 1 << 20;
+    /** Leopard : la forme prise (2 bits : 0 homme, 1 hybride, 2 bete, 3 eveil). */
+    public static final int FORM_SHIFT = 21;
     private static final Map<Integer, Integer> FLAGS = new HashMap<>();
     /** Ticks de recharge restants des techniques du joueur local. */
     public static final int[] COOLDOWNS = new int[Move.values().length];
@@ -42,6 +44,9 @@ public final class ClientState {
 
     /** Combien de phases la lune de ce joueur a remplies (7 : pleine). */
     public static int moonCharge(int entityId) { return (FLAGS.getOrDefault(entityId, 0) >> MOON_SHIFT) & 7; }
+
+    /** La forme de leopard de ce joueur (0 : homme). */
+    public static int form(int entityId) { return fruit(entityId) == Fruit.NEKO ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 3 : 0; }
 
     public static Fruit fruit(int entityId) {
         int id = FLAGS.getOrDefault(entityId, 0) & 31;

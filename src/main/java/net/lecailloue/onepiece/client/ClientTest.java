@@ -324,7 +324,8 @@ public final class ClientTest {
     private static final boolean ONLY_SEAMON = false;
     private static final boolean ONLY_LUNE = false;
     private static final boolean ONLY_BEACH = false;
-    private static final boolean ONLY_CRAB = true;
+    private static final boolean ONLY_CRAB = false;
+    private static final boolean ONLY_NEKO = true;
     private static final boolean ONLY_TORNADO = false;
     private static final boolean ONLY_TSUNAMI = false;
     /** Pour l'instant on ne photographie qu'Ener : le reste n'a pas change. */
@@ -730,6 +731,10 @@ public final class ClientTest {
 
     private static void scenes() {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
+        if (ONLY_NEKO) {
+            nekoScenes();
+            return;
+        }
         if (ONLY_CRAB) {
             for (int t : new int[]{60, 140}) {
                 SCENES.add(new Scene("C_crabes_" + t, t, CameraType.FIRST_PERSON, 0, p -> {
@@ -1192,6 +1197,38 @@ public final class ClientTest {
                 after.accept(p);
             }));
         }));
+    }
+
+    /** Le leopard : chaque forme vue de face, puis l'eveil vu de dos. */
+    private static void neko(String name, int ticks, CameraType camera, int form, boolean walk) {
+        SCENES.add(new Scene(name, ticks, camera, 0, p -> {
+            clearSky(p);
+            clearSoldiers(p);
+            p.setGameMode(GameType.SURVIVAL);
+            Powers.setFruit(p, Fruit.NEKO);
+            net.lecailloue.onepiece.Skills.unlockAll(p);
+            java.util.Arrays.fill(Powers.session(p).readyAt, 0);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 5);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
+                Moves.use(p, form == 1 ? Move.NEKOHYBRID : form == 2 ? Move.NEKOBEAST : Move.NEKOAWAKE);
+                Powers.sync(p);
+                if (walk) {
+                    for (int i = 0; i < 30; i++) {
+                        p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 2 + i, () ->
+                                p.setDeltaMovement(0, p.getDeltaMovement().y, 0.18)));
+                    }
+                }
+            }));
+        }));
+    }
+
+    private static void nekoScenes() {
+        neko("N1_hybride_face", 40, CameraType.THIRD_PERSON_FRONT, 1, false);
+        neko("N2_bete_face", 40, CameraType.THIRD_PERSON_FRONT, 2, false);
+        neko("N3_eveille_face", 50, CameraType.THIRD_PERSON_FRONT, 3, false);
+        neko("N4_eveille_dos", 70, CameraType.THIRD_PERSON_BACK, 3, false);
+        neko("N5_hybride_marche", 24, CameraType.THIRD_PERSON_BACK, 1, true);
+        neko("N6_bete_marche", 24, CameraType.THIRD_PERSON_BACK, 2, true);
     }
 
     private static void luneScenes() {

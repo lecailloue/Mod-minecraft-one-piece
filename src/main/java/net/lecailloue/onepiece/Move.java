@@ -153,7 +153,15 @@ public enum Move {
     MOONBLADES(Fruit.LUNE, "moonblades", 120),
     MOONDASH(Fruit.LUNE, "moondash", 240),
     MOONFALL(Fruit.LUNE, "moonfall", 600),
-    BLOODMOON(Fruit.LUNE, "bloodmoon", 2400);
+    BLOODMOON(Fruit.LUNE, "bloodmoon", 2400),
+
+    NEKOHYBRID(Fruit.NEKO, "neko_hybrid", 40),
+    NEKOBEAST(Fruit.NEKO, "neko_beast", 40),
+    NEKOAWAKE(Fruit.NEKO, "neko_awake", 100),
+    NEKOCLAW(Fruit.NEKO, "neko_claw", 50),
+    NEKODASH(Fruit.NEKO, "neko_dash", 100),
+    NEKOLEAP(Fruit.NEKO, "neko_leap", 200),
+    NEKOROAR(Fruit.NEKO, "neko_roar", 300);
 
     public final Fruit fruit;
     public final String key;

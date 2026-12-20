@@ -104,6 +104,14 @@ public final class Moves {
                 return false;
             }
         }
+        // Leopard : les techniques de corps a corps demandent une forme de bete
+        if (move.fruit == Fruit.NEKO) {
+            String refusal = NekoForm.refusal(player, move);
+            if (refusal != null) {
+                player.displayClientMessage(Component.translatable(refusal), true);
+                return false;
+            }
+        }
         // attaquer fait reprendre forme a celle qui fondait dans la neige
         if (move != Move.SNOWSTEP && session.snowMeld) YukiEntity.unmeld(player);
         // bouger pour attaquer met fin au corps d'acier
@@ -245,6 +253,13 @@ public final class Moves {
             case MOONDASH -> LunaEntity.dash3(player);
             case MOONFALL -> LunaEntity.fall(player);
             case BLOODMOON -> LunaEntity.blood(player);
+            case NEKOHYBRID -> NekoForm.toggle(player, NekoForm.HYBRID);
+            case NEKOBEAST -> NekoForm.toggle(player, NekoForm.BEAST);
+            case NEKOAWAKE -> NekoForm.toggle(player, NekoForm.AWAKE);
+            case NEKOCLAW -> NekoForm.claw(player);
+            case NEKODASH -> NekoForm.dash(player);
+            case NEKOLEAP -> NekoForm.leap(player);
+            case NEKOROAR -> NekoForm.roar(player);
             case TSUKI -> MochiEntity.tsuki(player);
             case YAKI -> MochiEntity.yaki(player);
             case KAKU -> MochiEntity.kaku(player);
@@ -265,7 +280,7 @@ public final class Moves {
             session.moonCharge = move == Move.BLOODMOON ? 0 : Math.min(LunaEntity.FULL, session.moonCharge + 1);
             Powers.sync(player);
         }
-        if (move.fruit != Fruit.GURA && move.fruit != Fruit.ITO && move.fruit != Fruit.OPE && move.fruit != Fruit.LUNE && !move.fruit.logia()) {
+        if (move.fruit != Fruit.GURA && move.fruit != Fruit.ITO && move.fruit != Fruit.OPE && move.fruit != Fruit.LUNE && move.fruit != Fruit.NEKO && !move.fruit.logia()) {
             level.playSound(null, player.blockPosition(), SoundEvents.SLIME_BLOCK_PLACE, SoundSource.PLAYERS, 0.8F, 1.3F);
         }
         int wait = Skills.cooldown(player, move);

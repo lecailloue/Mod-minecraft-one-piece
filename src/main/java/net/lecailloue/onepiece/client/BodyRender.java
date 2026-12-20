@@ -63,6 +63,12 @@ public final class BodyRender {
             steel(player, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
             return;
         }
+        // le leopard : le corps est celui de la forme prise
+        if (!player.isInvisible() && ClientState.form(player.getId()) != 0) {
+            event.setCanceled(true);
+            NekoRender.draw(player, ClientState.form(player.getId()), event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
+            return;
+        }
         if (ClientState.has(player.getId(), ClientState.CAR)) {
             event.setCanceled(true);
             car(player, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
@@ -232,6 +238,11 @@ public final class BodyRender {
     private static void hand(RenderHandEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null && ClientState.has(mc.player.getId(), ClientState.SNOW_MELD)) {
+            event.setCanceled(true);
+            return;
+        }
+        // a la premiere personne, la forme de leopard cache le bras d'homme
+        if (mc.player != null && ClientState.form(mc.player.getId()) != 0 && event.getItemStack().isEmpty()) {
             event.setCanceled(true);
             return;
         }

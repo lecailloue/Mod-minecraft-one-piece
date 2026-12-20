@@ -23,7 +23,8 @@ public enum Fruit {
     OPE("ope"),
     SUNA("suna"),
     YUKI("yuki"),
-    LUNE("lune");
+    LUNE("lune"),
+    NEKO("neko");
 
     public final String key;
 

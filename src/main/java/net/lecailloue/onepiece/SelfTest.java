@@ -976,6 +976,29 @@ public final class SelfTest {
         step("Recette Lune", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("tsuki_tsuki_fruit")).isPresent());
     }
 
+    private static void neko() {
+        with(Fruit.NEKO, "Leopard : sans forme, pas de griffes", 2, () -> {}, () -> !Moves.use(player, Move.NEKOCLAW) && NekoForm.form(player) == 0);
+        with(Fruit.NEKO, "Leopard : la forme hybride se prend puis se quitte", 4, () -> cast(Move.NEKOHYBRID),
+                () -> NekoForm.form(player) == NekoForm.HYBRID);
+        step("Leopard : repasser la technique redonne le corps d'homme", 2, () -> {
+            java.util.Arrays.fill(Powers.session(player).readyAt, 0);
+            cast(Move.NEKOHYBRID);
+        }, () -> NekoForm.form(player) == NekoForm.HUMAN);
+        with(Fruit.NEKO, "Leopard : la forme bete", 2, () -> cast(Move.NEKOBEAST), () -> NekoForm.form(player) == NekoForm.BEAST);
+        with(Fruit.NEKO, "Leopard : l'eveil", 2, () -> cast(Move.NEKOAWAKE), () -> NekoForm.form(player) == NekoForm.AWAKE);
+        with(Fruit.NEKO, "Leopard : les griffes blessent", 6, () -> {
+            cast(Move.NEKOHYBRID);
+            a = mob(EntityType.HUSK, 0.5, 2.5);
+            cast(Move.NEKOCLAW);
+        }, () -> hurt(a));
+        with(Fruit.NEKO, "Leopard : le rugissement demande l'eveil", 2, () -> cast(Move.NEKOHYBRID), () -> !Moves.use(player, Move.NEKOROAR));
+        with(Fruit.NEKO, "Leopard : la forme se perd en changeant de fruit", 2, () -> cast(Move.NEKOBEAST), () -> {
+            Powers.setFruit(player, Fruit.MERA);
+            return NekoForm.form(player) == NekoForm.HUMAN && Powers.session(player).form == 0;
+        });
+        step("Recette Leopard", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("neko_neko_fruit")).isPresent());
+    }
+
     private static void cast(Move move) {
         if (!Moves.use(player, move)) throw new IllegalStateException("technique refusee : " + move);
     }
@@ -1024,6 +1047,7 @@ public final class SelfTest {
                 .allMatch(name -> level.getRecipeManager().byKey(OnePieceMod.id(name)).isPresent()));
         snow();
         moon();
+        neko();
     }
 
 
