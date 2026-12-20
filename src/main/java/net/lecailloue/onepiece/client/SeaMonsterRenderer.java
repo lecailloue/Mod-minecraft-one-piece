@@ -106,7 +106,8 @@ public class SeaMonsterRenderer extends EntityRenderer<SeaMonster> {
         // il nage plus fort quand il avance vite
         float power = (0.7F + 0.4F * Math.min(pace, 1.8F)) * calm;
         float phase = age * 0.125F;
-        float amplitude = length * 0.055F * tune[2] * power;
+        // le corps ondule surtout de droite a gauche, comme un serpent qui nage
+        float amplitude = length * 0.085F * tune[2] * power;
         // les courbes du corps glissent le long de leur propre ligne : le serpent ondule vraiment
         float slide = length * 0.07F * Mth.sin(phase) * power;
         float flapSpeed = 0.9F + 0.35F * Math.min(pace, 1.8F);
@@ -117,11 +118,11 @@ public class SeaMonsterRenderer extends EntityRenderer<SeaMonster> {
             float env = 0.1F + 0.9F * (float) Math.pow(t, 1.4);
             float wave = amplitude * env * Mth.sin(phase - t * 6.6F);
             float follow = (0.25F + 0.75F * t) * (sample(model.centerX, i + slide * 2) - model.centerX[i]);
-            float followY = (0.25F + 0.75F * t) * (sample(model.centerY, i + slide * 2) - model.centerY[i]) * 0.5F;
+            float followY = (0.25F + 0.75F * t) * (sample(model.centerY, i + slide * 2) - model.centerY[i]) * 0.15F;
             // virage : le corps se courbe, la queue part du cote oppose
             float turn = bend * length * 0.16F * t * t;
             // le corps monte et descend doucement, plus fort vers la queue
-            float rise = amplitude * 0.35F * env * Mth.sin(phase * 0.5F - t * 4F + 1F) + Mth.sin(phase * 0.5F) * 0.8F * calm * (1 - Math.abs(i - span / 2F) / (span / 2F));
+            float rise = amplitude * 0.06F * env * Mth.sin(phase * 0.5F - t * 4F + 1F) + Mth.sin(phase * 0.5F) * 0.12F * calm * (1 - Math.abs(i - span / 2F) / (span / 2F));
             // la morsure : la tete se rejette en arriere, puis frappe vers l'avant
             float th = smooth(0.5F, 1F, 1 - t);
             float tau = 1 - lunge;
