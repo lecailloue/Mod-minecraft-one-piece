@@ -116,7 +116,7 @@ public class SeaFish extends AbstractFish {
             }
 
             @Override
-            public boolean canContinue() { return isInWater() && time-- > 0 && moveControl.hasWanted(); }
+            public boolean canContinueToUse() { return isInWater() && time-- > 0 && moveControl.hasWanted(); }
 
             @Override
             public void stop() { moveControl.setWantedPosition(getX(), getY(), getZ(), 0); }
