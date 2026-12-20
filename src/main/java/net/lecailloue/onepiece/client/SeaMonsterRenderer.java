@@ -66,6 +66,12 @@ public class SeaMonsterRenderer extends EntityRenderer<SeaMonster> {
         return t * t * (3 - 2 * t);
     }
 
+    /** Comme sample, mais la ligne de base (droite entre les deux bouts) est retiree au point demande. */
+    private static float sampleCurve(float[] a, float at, int span) {
+        float j = Mth.clamp(at, 0, span);
+        return sample(a, j) - (a[0] + (a[span] - a[0]) * j / span);
+    }
+
     /** La valeur du tableau entre deux cases. */
     private static float sample(float[] a, float at) {
         float c = Mth.clamp(at, 0, a.length - 1);
@@ -118,7 +124,11 @@ public class SeaMonsterRenderer extends EntityRenderer<SeaMonster> {
             float env = 0.1F + 0.9F * (float) Math.pow(t, 1.4);
             float wave = amplitude * env * Mth.sin(phase - t * 6.6F);
             float follow = (0.25F + 0.75F * t) * (sample(model.centerX, i + slide * 2) - model.centerX[i]);
-            float followY = (0.25F + 0.75F * t) * (sample(model.centerY, i + slide * 2) - model.centerY[i]) * 0.15F;
+            // les courbes que le modele a dans le plan vertical sont couchees sur le cote : le corps serpente de droite a gauche
+            float yBase = model.centerY[0] + (model.centerY[span] - model.centerY[0]) * i / (float) span;
+            float flatten = model.centerY[i] - yBase;
+            float coil = sampleCurve(model.centerY, i + slide * 2, span);
+            float followY = -flatten;
             // virage : le corps se courbe, la queue part du cote oppose
             float turn = bend * length * 0.16F * t * t;
             // le corps monte et descend doucement, plus fort vers la queue
@@ -128,7 +138,7 @@ public class SeaMonsterRenderer extends EntityRenderer<SeaMonster> {
             float tau = 1 - lunge;
             float rear = lunge > 0 ? Mth.sin(Math.min(tau / 0.4F, 1) * Mth.HALF_PI) * (1 - smooth(0.4F, 0.55F, tau)) : 0;
             float strike = lunge > 0 ? smooth(0.4F, 0.55F, tau) * (1 - smooth(0.7F, 1F, tau)) : 0;
-            shiftX[i] = wave + follow + turn;
+            shiftX[i] = wave + follow + turn + coil;
             shiftY[i] = rise + followY + rear * length * 0.07F * th * th;
             shiftZ[i] = (strike * 0.13F - rear * 0.04F) * length * th;
             // nageoires, cotes, pointes : elles battent a part, un peu en retard sur le corps
