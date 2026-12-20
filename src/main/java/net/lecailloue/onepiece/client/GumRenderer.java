@@ -28,9 +28,10 @@ public class GumRenderer extends EntityRenderer<GumEntity> {
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-yRot));
         pose.mulPose(Axis.XP.rotationDegrees(xRot - 90));
-        // apres cette rotation, l'axe Z du repere est le long du membre, le poing devant
-        pose.translate(0, 0, length / 2);
-        pose.scale(gum.thick(), gum.thick(), length / MODEL_LENGTH);
+        // apres cette rotation, le poing est du cote -Y du repere (comme pour les membres detaches) :
+        // le membre est centre a mi-longueur de l'epaule, et etire sur son axe long
+        pose.translate(0, -length / 2, 0);
+        pose.scale(gum.thick(), length / MODEL_LENGTH, gum.thick());
         Limbs.draw(gum.limb(), Limbs.skin(gum.level().getEntity(gum.ownerId())), pose, buffers, light);
         pose.popPose();
         super.render(gum, yaw, partialTick, pose, buffers, light);
