@@ -18,7 +18,6 @@ import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.AbstractFish;
 import net.minecraft.world.entity.player.Player;
@@ -100,9 +99,27 @@ public class SeaFish extends AbstractFish {
             @Override
             public boolean canUse() { return !isInWater() && super.canUse(); }
         });
-        goalSelector.addGoal(4, new RandomStrollGoal(this, 0.6) {
+        // sous l'eau on ne cherche pas de chemin : le crabe avance tout droit sur le fond
+        goalSelector.addGoal(4, new net.minecraft.world.entity.ai.goal.Goal() {
+            private int time;
+
+            { setFlags(java.util.EnumSet.of(Flag.MOVE)); }
+
             @Override
-            public boolean canUse() { return isInWater() && super.canUse(); }
+            public boolean canUse() { return isInWater() && getRandom().nextInt(25) == 0; }
+
+            @Override
+            public void start() {
+                time = 60 + getRandom().nextInt(60);
+                double angle = getRandom().nextDouble() * Math.PI * 2, distance = 3 + getRandom().nextDouble() * 7;
+                moveControl.setWantedPosition(getX() + Math.cos(angle) * distance, getY(), getZ() + Math.sin(angle) * distance, 0.8);
+            }
+
+            @Override
+            public boolean canContinue() { return isInWater() && time-- > 0 && moveControl.hasWanted(); }
+
+            @Override
+            public void stop() { moveControl.setWantedPosition(getX(), getY(), getZ(), 0); }
         });
     }
 
@@ -113,7 +130,7 @@ public class SeaFish extends AbstractFish {
             Vec3 flat = new Vec3(travel.x, 0, travel.z);
             moveRelative(getSpeed() * 0.12F, flat.lengthSqr() > 1.0E-6 ? flat.normalize() : Vec3.ZERO);
             move(MoverType.SELF, getDeltaMovement());
-            setDeltaMovement(getDeltaMovement().multiply(0.8, 0.8, 0.8).add(0, -0.03, 0));
+            setDeltaMovement(getDeltaMovement().multiply(0.8, 0.8, 0.8).add(0, jumping ? 0.04 : -0.03, 0));
             return;
         }
         super.travel(travel);

@@ -216,7 +216,7 @@ public final class SelfTest {
             grand.addFreshEntity(poolCrab);
             poolCrabX = poolCrab.getX();
             poolCrabZ = poolCrab.getZ();
-            poolCrab.getNavigation().moveTo(bx + 6.5, by + 1, bz + 0.5, 1.0);
+            poolCrab.getMoveControl().setWantedPosition(bx + 6.5, by + 1, bz + 0.5, 1.0);
         }, () -> {
             double moved = Math.hypot(poolCrab.getX() - poolCrabX, poolCrab.getZ() - poolCrabZ);
             OnePieceMod.LOGGER.info("[SELFTEST] crabe sous l'eau : vivant={} dans l'eau={} deplace={} y={} air={}", poolCrab.isAlive(), poolCrab.isInWater(), moved, poolCrab.getY(), poolCrab.getAirSupply());
