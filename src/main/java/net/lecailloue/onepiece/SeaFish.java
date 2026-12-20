@@ -101,19 +101,33 @@ public class SeaFish extends AbstractFish {
         });
         // sous l'eau on ne cherche pas de chemin : le crabe avance tout droit sur le fond
         goalSelector.addGoal(4, new net.minecraft.world.entity.ai.goal.Goal() {
-            private int time;
-
             { setFlags(java.util.EnumSet.of(Flag.MOVE)); }
 
             @Override
-            public boolean canUse() { return isInWater() && getRandom().nextInt(25) == 0; }
+            public boolean canUse() {
+                if (!isInWater()) return false;
+                if (crabTarget == null && getRandom().nextInt(25) == 0) {
+                    double angle = getRandom().nextDouble() * Math.PI * 2, distance = 3 + getRandom().nextDouble() * 7;
+                    crabGoTo(getX() + Math.cos(angle) * distance, getY(), getZ() + Math.sin(angle) * distance);
+                }
+                return crabTarget != null;
+            }
 
             @Override
-            public void start() {
-                time = 60 + getRandom().nextInt(60);
-                double angle = getRandom().nextDouble() * Math.PI * 2, distance = 3 + getRandom().nextDouble() * 7;
-                moveControl.setWantedPosition(getX() + Math.cos(angle) * distance, getY(), getZ() + Math.sin(angle) * distance, 0.8);
+            public boolean canContinueToUse() {
+                return isInWater() && crabTarget != null && crabTime > 0 && crabTarget.subtract(position()).horizontalDistanceSqr() > 0.25;
             }
+
+            @Override
+            public void tick() {
+                crabTime--;
+                moveControl.setWantedPosition(crabTarget.x, crabTarget.y, crabTarget.z, 0.8);
+            }
+
+            @Override
+            public void stop() { crabTarget = null; }
+        });
+    }
 
             @Override
             public boolean canContinueToUse() { return isInWater() && time-- > 0 && moveControl.hasWanted(); }
@@ -121,6 +135,15 @@ public class SeaFish extends AbstractFish {
             @Override
             public void stop() { moveControl.setWantedPosition(getX(), getY(), getZ(), 0); }
         });
+    }
+
+    private Vec3 crabTarget;
+    private int crabTime;
+
+    /** Sous l'eau : marcher tout droit vers ce point. */
+    public void crabGoTo(double x, double y, double z) {
+        crabTarget = new Vec3(x, y, z);
+        crabTime = 100;
     }
 
     /** Sous l'eau le crabe se laisse couler et marche sur le fond. */
