@@ -193,7 +193,37 @@ public final class SelfTest {
     private static SeaFish landCrab;
     private static double landCrabY;
 
+    private static SeaFish poolCrab;
+    private static double poolCrabX, poolCrabZ;
+
     private static void seaFish() {
+        step("Crabes : marchent sous l'eau, sur le fond", 160, () -> {
+            var grand = level.getServer().getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
+            int bx = SEA_SPOT[0], bz = SEA_SPOT[1] + 20, by = 200;
+            for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) grand.getChunk((bx >> 4) + cx, (bz >> 4) + cz);
+            for (int dx = -9; dx <= 9; dx++) for (int dz = -9; dz <= 9; dz++) {
+                boolean wall = Math.abs(dx) == 9 || Math.abs(dz) == 9;
+                grand.setBlockAndUpdate(new net.minecraft.core.BlockPos(bx + dx, by, bz + dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+                for (int dy = 1; dy <= 4; dy++) {
+                    grand.setBlockAndUpdate(new net.minecraft.core.BlockPos(bx + dx, by + dy, bz + dz),
+                            wall ? net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()
+                                    : dy <= 3 ? net.minecraft.world.level.block.Blocks.WATER.defaultBlockState() : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                }
+            }
+            poolCrab = OnePieceMod.FISH.get(SeaFish.Kind.CRAB_SPIDER).get().create(grand);
+            poolCrab.moveTo(bx + 0.5, by + 1, bz + 0.5, 0, 0);
+            poolCrab.setPersistenceRequired();
+            grand.addFreshEntity(poolCrab);
+            poolCrabX = poolCrab.getX();
+            poolCrabZ = poolCrab.getZ();
+            poolCrab.getNavigation().moveTo(bx + 6.5, by + 1, bz + 0.5, 1.0);
+        }, () -> {
+            double moved = Math.hypot(poolCrab.getX() - poolCrabX, poolCrab.getZ() - poolCrabZ);
+            OnePieceMod.LOGGER.info("[SELFTEST] crabe sous l'eau : vivant={} dans l'eau={} deplace={} y={} air={}", poolCrab.isAlive(), poolCrab.isInWater(), moved, poolCrab.getY(), poolCrab.getAirSupply());
+            boolean ok = poolCrab.isAlive() && poolCrab.isInWater() && moved > 1.5 && poolCrab.getY() < 202.2;
+            poolCrab.discard();
+            return ok;
+        });
         step("Crabes : marchent sur le sable sans se noyer ni se debattre", 200, () -> {
             var grand = level.getServer().getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
             int bx = SEA_SPOT[0], bz = SEA_SPOT[1] + 20, by = 150;

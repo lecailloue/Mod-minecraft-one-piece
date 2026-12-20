@@ -30,7 +30,10 @@ public class SeaFishRenderer extends EntityRenderer<SeaFish> {
     public void render(SeaFish fish, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         float yRot = Mth.rotLerp(partialTick, fish.yRotO, fish.getYRot()), xRot = Mth.lerp(partialTick, fish.xRotO, fish.getXRot());
         float dying = fish.deathTime > 0 ? Math.min(fish.deathTime + partialTick, 20) / 20F : 0;
-        draw(FishModel.of(fish.kind()), fish.tickCount + partialTick, yRot, xRot, dying, fish.isInWater() || fish.crab() && fish.getDeltaMovement().horizontalDistanceSqr() > 1.0E-5, LivingEntityRenderer.getOverlayCoords(fish, 0),
+        boolean walking = fish.getDeltaMovement().horizontalDistanceSqr() > 1.0E-5;
+        // un crabe reste debout, sur ses pattes ; il ne bouge ses pattes que lorsqu'il marche
+        draw(FishModel.of(fish.kind()), fish.crab() && !walking ? 0 : fish.tickCount + partialTick, yRot, fish.crab() ? 0 : xRot, dying,
+                fish.isInWater() || fish.crab(), LivingEntityRenderer.getOverlayCoords(fish, 0),
                 pose, buffers, light, fish.getBbHeight() / 2, fish.getId());
         super.render(fish, yaw, partialTick, pose, buffers, light);
     }

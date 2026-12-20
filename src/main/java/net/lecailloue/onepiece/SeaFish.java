@@ -16,7 +16,9 @@ import net.minecraft.world.entity.ai.goal.RandomSwimmingGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
-import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.AbstractFish;
 import net.minecraft.world.entity.player.Player;
@@ -90,19 +92,31 @@ public class SeaFish extends AbstractFish {
     /** Les crabes marchent aussi sur le sable : sur terre ils ont des pattes, dans l'eau ils nagent comme les autres. */
     public boolean crab() { return kind == Kind.CRAB_RED || kind == Kind.CRAB_SPIDER; }
 
-    private MoveControl waterMove, landMove;
-    private PathNavigation waterNav, landNav;
-    private boolean onLandMode;
-
+    /** Les crabes ne nagent pas : ils marchent, sur le sable comme sur le fond de la mer. */
     private void crabLegs() {
-        waterMove = moveControl;
-        waterNav = navigation;
-        landMove = new MoveControl(this);
-        landNav = new GroundPathNavigation(this, level());
+        moveControl = new MoveControl(this);
+        navigation = new GroundPathNavigation(this, level());
         goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.6) {
             @Override
             public boolean canUse() { return !isInWater() && super.canUse(); }
         });
+        goalSelector.addGoal(4, new RandomStrollGoal(this, 0.6) {
+            @Override
+            public boolean canUse() { return isInWater() && super.canUse(); }
+        });
+    }
+
+    /** Sous l'eau le crabe se laisse couler et marche sur le fond. */
+    @Override
+    public void travel(Vec3 travel) {
+        if (crab() && isInWater() && isEffectiveAi()) {
+            Vec3 flat = new Vec3(travel.x, 0, travel.z);
+            moveRelative(getSpeed() * 0.12F, flat.lengthSqr() > 1.0E-6 ? flat.normalize() : Vec3.ZERO);
+            move(MoverType.SELF, getDeltaMovement());
+            setDeltaMovement(getDeltaMovement().multiply(0.8, 0.8, 0.8).add(0, -0.03, 0));
+            return;
+        }
+        super.travel(travel);
     }
 
     @Override
@@ -137,8 +151,8 @@ public class SeaFish extends AbstractFish {
                 goalSelector.addGoal(2, new AvoidEntityGoal<>(this, Player.class, 6, 1.3, 1.5, EntitySelector.NO_SPECTATORS::test));
             }
         }
-        goalSelector.addGoal(4, new RandomSwimmingGoal(this, 1.0, 10));
         if (crab()) crabLegs();
+        else goalSelector.addGoal(4, new RandomSwimmingGoal(this, 1.0, 10));
     }
 
     /** La meduse a cloche pique ceux qui la touchent. */
@@ -147,15 +161,6 @@ public class SeaFish extends AbstractFish {
         if (crab()) {
             // le poisson de base se debat des qu'il est a sec : pas un crabe
             verticalCollision = false;
-            if (!level().isClientSide && landMove != null) {
-                boolean land = !isInWater();
-                if (land != onLandMode) {
-                    onLandMode = land;
-                    navigation.stop();
-                    moveControl = land ? landMove : waterMove;
-                    navigation = land ? landNav : waterNav;
-                }
-            }
         }
         super.aiStep();
         if (kind == Kind.JELLY_BELL && !level().isClientSide && isAlive() && tickCount % 20 == 0) {
