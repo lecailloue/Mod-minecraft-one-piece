@@ -1233,6 +1233,7 @@ public final class ClientTest {
             clearSoldiers(p);
             p.setGameMode(GameType.SURVIVAL);
             Powers.setFruit(p, Fruit.GOMU);
+            net.lecailloue.onepiece.GumForm.cleanup(p);
             net.lecailloue.onepiece.Skills.unlockAll(p);
             net.lecailloue.onepiece.GumForm.setUsed(p, net.lecailloue.onepiece.GumForm.ALL_USED);
             java.util.Arrays.fill(Powers.session(p).readyAt, 0);
