@@ -35,6 +35,7 @@ public final class SelfTest {
     private static ServerLevel level;
     private static FakePlayer player;
     private static Mob a, b;
+    private static boolean chargedArms;
 
     public static void init() { NeoForge.EVENT_BUS.addListener(SelfTest::tick); }
 
@@ -1048,6 +1049,26 @@ public final class SelfTest {
             cast(Move.GUMTORNADO);
             gumTicks(62);
         }, () -> hurt(a));
+        with(Fruit.GOMU, "Caoutchouc : la claque se charge, bras sortis, puis part", 2, () -> {
+            GumForm.setUsed(player, GumForm.ALL_USED);
+            cast(Move.GUMGEAR);
+            a = mob(EntityType.HUSK, 0.5, 6.5);
+            cast(Move.GUMCLAP);
+            gumTicks(70);
+            chargedArms = Powers.session(player).limbMask == 3 && Powers.session(player).gumMove == Move.GUMCLAP;
+            Moves.use(player, Move.GUMCLAP);
+            gumTicks(10);
+        }, () -> chargedArms && hurt(a) && Powers.session(player).gumMove == null);
+        with(Fruit.GOMU, "Caoutchouc : la catapulte se charge puis frappe", 2, () -> {
+            GumForm.setUsed(player, GumForm.ALL_USED);
+            cast(Move.GUMGEAR);
+            a = mob(EntityType.HUSK, 0.5, 6.5);
+            cast(Move.GUMCATAPULT);
+            gumTicks(60);
+            chargedArms = Powers.session(player).limbMask == 1 && Powers.session(player).gumMove == Move.GUMCATAPULT;
+            Moves.use(player, Move.GUMCATAPULT);
+            gumTicks(12);
+        }, () -> chargedArms && hurt(a) && Powers.session(player).gumMove == null);
         with(Fruit.GOMU, "Caoutchouc : le poing geant demande la seconde forme", 2, () -> {},
                 () -> !Moves.use(player, Move.GUMGIANT));
         with(Fruit.GOMU, "Caoutchouc : un cratere se creuse", 2, () -> {
