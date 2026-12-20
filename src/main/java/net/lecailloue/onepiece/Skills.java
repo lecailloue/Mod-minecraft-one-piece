@@ -41,7 +41,7 @@ public final class Skills {
         tree(Fruit.OPE, Move.ROOM, Move.SHAMBLES, Move.AMPUTATE, Move.TAKT, Move.GAMMA_KNIFE, Move.MES);
         tree(Fruit.SUNA, Move.SPADA, Move.GROUND_DEATH, Move.GRANDE_ESPADA, Move.SABLES, Move.GIRASOLE);
         tree(Fruit.LUNE, Move.MOONRIFT, Move.MOONSLASH, Move.MOONGROW, Move.MOONPIERCE, Move.MOONBLADES, Move.MOONDASH, Move.MOONFALL, Move.BLOODMOON);
-        tree(Fruit.NEKO, Move.NEKOHYBRID, Move.NEKOCLAW, Move.NEKODASH, Move.NEKOBEAST, Move.NEKOLEAP, Move.NEKOAWAKE, Move.NEKOROAR);
+        tree(Fruit.NEKO, Move.NEKOHYBRID, Move.NEKOBEAST, Move.NEKOAWAKE, Move.NEKOCLAW, Move.NEKODASH, Move.NEKOLEAP, Move.NEKOROAR);
         tree(Fruit.YUKI, Move.SNOWBALLS, Move.SNOWSTEP, Move.SNOWQUAKE, Move.SNOWMEN, Move.SNOWGEAR, Move.BLIZZARD, Move.SNOWFIELD, Move.WHITEOUT);
     }
 
@@ -54,11 +54,14 @@ public final class Skills {
     /** Les niveaux d'experience que coute la technique de ce rang (le rang 0 est offert). */
     public static int cost(int rank) { return rank <= 0 ? 0 : 2 + 3 * rank; }
 
+    /** Les techniques offertes d'emblee : une seule, sauf le leopard dont les trois formes sont libres. */
+    public static int base(Fruit fruit) { return fruit == Fruit.NEKO ? 3 : 1; }
+
     /** Combien de techniques ce joueur a debloquees pour ce fruit (au moins la premiere). */
     public static int count(Player player, Fruit fruit) {
         if (fruit == Fruit.NONE) return 0;
         int total = order(fruit).size();
-        return Math.max(1, Math.min(total, player.getData(OnePieceMod.SKILLS).getOrDefault(fruit.key, 1)));
+        return Math.max(base(fruit), Math.min(total, player.getData(OnePieceMod.SKILLS).getOrDefault(fruit.key, base(fruit))));
     }
 
     public static boolean has(Player player, Move move) {

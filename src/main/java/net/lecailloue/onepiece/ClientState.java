@@ -24,7 +24,12 @@ public final class ClientState {
 
     public static int upgrade(Move move, int kind) { return UPGRADES[move.ordinal() * 2 + kind]; }
 
-    static { java.util.Arrays.fill(SKILLS, 1); }
+    static { reset(); }
+
+    private static void reset() {
+        java.util.Arrays.fill(SKILLS, 1);
+        SKILLS[Fruit.NEKO.ordinal()] = 3;
+    }
 
     /** Le joueur local peut-il lancer cette technique ? */
     public static boolean unlocked(Move move) { return Skills.order(move.fruit).indexOf(move) < SKILLS[move.fruit.ordinal()]; }
@@ -62,7 +67,7 @@ public final class ClientState {
         FLAGS.clear();
         SPLITS.clear();
         java.util.Arrays.fill(COOLDOWNS, 0);
-        java.util.Arrays.fill(SKILLS, 1);
+        reset();
         java.util.Arrays.fill(UPGRADES, 0);
     }
 
