@@ -1004,6 +1004,10 @@ public final class SelfTest {
         step("Recette Leopard", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("neko_neko_fruit")).isPresent());
     }
 
+    private static void gumTicks(int n) {
+        for (int i = 0; i < n; i++) GumForm.tick(player, Powers.session(player), false);
+    }
+
     private static void gum() {
         with(Fruit.GOMU, "Caoutchouc : les coups qui ne sont pas des lames ne passent pas", 2, () -> {},
                 () -> Powers.adjustDamage(player, level.damageSources().generic(), 10, 0.9F) == 0
@@ -1024,21 +1028,25 @@ public final class SelfTest {
             GumForm.setUsed(player, GumForm.ALL_USED);
             cast(Move.GUMGEAR);
         }, () -> Powers.session(player).gear == 1);
-        with(Fruit.GOMU, "Caoutchouc : le pistolet atteint un ennemi a trois blocs", 10, () -> {
+        with(Fruit.GOMU, "Caoutchouc : le pistolet atteint un ennemi a trois blocs", 2, () -> {
             a = mob(EntityType.HUSK, 0.5, 3.5);
             cast(Move.GUMPISTOL);
+            gumTicks(12);
         }, () -> hurt(a) && (GumForm.used(player) & 1) != 0);
-        with(Fruit.GOMU, "Caoutchouc : la rafale frappe plusieurs fois", 40, () -> {
+        with(Fruit.GOMU, "Caoutchouc : la rafale frappe plusieurs fois", 2, () -> {
             a = mob(EntityType.HUSK, 0.5, 2.5);
             cast(Move.GUMGATLING);
+            gumTicks(62);
         }, () -> a.getHealth() < a.getMaxHealth() - 4);
-        with(Fruit.GOMU, "Caoutchouc : le fouet blesse un ennemi proche", 25, () -> {
+        with(Fruit.GOMU, "Caoutchouc : le fouet blesse un ennemi proche", 2, () -> {
             a = mob(EntityType.HUSK, 0.5, 3.0);
             cast(Move.GUMWHIP);
+            gumTicks(22);
         }, () -> hurt(a));
-        with(Fruit.GOMU, "Caoutchouc : la tornade blesse autour", 30, () -> {
+        with(Fruit.GOMU, "Caoutchouc : la tornade blesse autour", 2, () -> {
             a = mob(EntityType.HUSK, 2.5, 0.5);
             cast(Move.GUMTORNADO);
+            gumTicks(62);
         }, () -> hurt(a));
         with(Fruit.GOMU, "Caoutchouc : le poing geant demande la seconde forme", 2, () -> {},
                 () -> !Moves.use(player, Move.GUMGIANT));
