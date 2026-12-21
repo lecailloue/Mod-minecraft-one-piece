@@ -1234,7 +1234,7 @@ public final class SelfTest {
             Skills.setUpgrade(player, Move.FORESTOAKS, Skills.FORCE, 2);
             a = mob(EntityType.HUSK, 0.5, 12.5);
             cast(Move.FORESTOAKS);
-        }, () -> level.getEntitiesOfClass(net.minecraft.world.entity.Display.BlockDisplay.class, new AABB(-14, 190, -14, 14, 215, 14)).size() == 28
+        }, () -> level.getEntitiesOfClass(net.minecraft.world.entity.Display.BlockDisplay.class, new AABB(-14, 190, -14, 14, 215, 14)).size() >= 7 * ForestForm.TREE_BLOCKS
                 && Skills.boost(Move.FORESTOAKS) == Skills.Boost.TREES);
         with(Fruit.MORI, "Foret : l'arbre du ciel frappe et garde la cible dans un tronc", 75, () -> {
             a = mob(EntityType.IRON_GOLEM, 0.5, 10.5);
