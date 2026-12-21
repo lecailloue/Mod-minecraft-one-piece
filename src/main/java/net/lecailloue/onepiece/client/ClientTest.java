@@ -326,7 +326,7 @@ public final class ClientTest {
     private static final boolean ONLY_BEACH = false;
     private static final boolean ONLY_CRAB = false;
     private static final boolean ONLY_NEKO = false;
-    private static final boolean ONLY_TERRE = true;
+    private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_GUM = false;
     private static final boolean ONLY_TORNADO = false;
     private static final boolean ONLY_TSUNAMI = false;
@@ -1296,7 +1296,7 @@ public final class ClientTest {
 
     private static void earthScenes() {
         earth("T1_rocher_charge", 50, CameraType.THIRD_PERSON_FRONT, Move.EARTHROCK, 0, 0);
-        earth("T2_rocher_lance", 54, CameraType.THIRD_PERSON_BACK, Move.EARTHROCK, 9, 40);
+        earth("T2_rocher_lance", 44, CameraType.THIRD_PERSON_BACK, Move.EARTHROCK, 9, 40);
         earth("T3_vague", 12, CameraType.THIRD_PERSON_BACK, Move.EARTHWAVE, 9, 0);
         earth("T4_ecrasement_fosse", 8, CameraType.THIRD_PERSON_BACK, Move.EARTHCRUSH, 6, 0);
         earth("T5_ecrasement_couvercle", 22, CameraType.THIRD_PERSON_BACK, Move.EARTHCRUSH, 6, 0);
