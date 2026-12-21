@@ -16,12 +16,16 @@ import net.minecraft.world.entity.HumanoidArm;
  * violette de l'eveil, quatre pattes), animes os par os (marche, respiration, queue, tete qui suit le regard, coups).
  */
 public final class NekoRender {
-    /** Blocs par unite du modele (un seizieme de bloc, reduit : l'humanoide fait environ 2,1 blocs). */
-    private static final float UNIT = 0.6F / 16F;
+    /**
+     * Blocs par unite du modele, choisis pour les tailles voulues : l'hybride fait 3,5 blocs de haut (56,5 unites),
+     * l'eveille 4 blocs avec sa fumee (61 unites), la bete 2,8 blocs de long (80,75 unites).
+     */
+    private static final float HYBRID_UNIT = 3.5F / 56.47F, AWAKE_UNIT = 4F / 60.97F, BEAST_UNIT = 2.8F / 80.75F;
 
     public static void draw(AbstractClientPlayer player, int form, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         boolean beast = form == NekoForm.BEAST, smoke = form == NekoForm.AWAKE;
         LeoModel model = LeoModel.of(beast ? "leo_quad" : smoke ? "leo_smoke" : "leo_humanoid");
+        float unit = beast ? BEAST_UNIT : smoke ? AWAKE_UNIT : HYBRID_UNIT;
         float[][] delta = new float[model.boneName.length][3];
         animate(model, delta, player, partialTick, beast);
 
@@ -31,7 +35,7 @@ public final class NekoRender {
         pose.pushPose();
         // le modele regarde vers -Z : on le retourne pour qu'il regarde vers l'avant du joueur
         pose.mulPose(Axis.YP.rotationDegrees(180F - yaw));
-        pose.scale(UNIT, UNIT, UNIT);
+        pose.scale(unit, unit, unit);
         pose.translate(0, model.yoff, 0);
         for (int i = 0; i < model.boneName.length; i++) if (model.parent[i] < 0) bone(model, i, delta, pose, consumer, overlay, light);
         pose.popPose();

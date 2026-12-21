@@ -71,6 +71,8 @@ def convert(path, name, override):
         return p
 
     low = 1e9
+    hi = -1e9
+    zlo, zhi = 1e9, -1e9
     for c in cubes:
         for x in (c["f"][0], c["t"][0]):
             for y in (c["f"][1], c["t"][1]):
@@ -79,14 +81,17 @@ def convert(path, name, override):
                     if any(c["r"]):
                         o = np.array(c["o"], float)
                         p = rot(c["r"]) @ (p - o) + o
-                    low = min(low, to_world(p, c["b"])[1])
-    out = {"w": d["resolution"]["width"], "h": d["resolution"]["height"], "yoff": round(-low, 3), "bones": bones, "cubes": cubes}
+                    w = to_world(p, c["b"])
+                    low = min(low, w[1])
+                    hi = max(hi, w[1])
+                    zlo, zhi = min(zlo, w[2]), max(zhi, w[2])
+    out = {"top": round(hi - low, 2), "len": round(zhi - zlo, 2), "w": d["resolution"]["width"], "h": d["resolution"]["height"], "yoff": round(-low, 3), "bones": bones, "cubes": cubes}
     os.makedirs(OUT_JSON, exist_ok=True)
     os.makedirs(OUT_TEX, exist_ok=True)
     json.dump(out, open(OUT_JSON + name + ".json", "w"), separators=(",", ":"))
     src = d["textures"][0]["source"].split(",", 1)[1]
     open(OUT_TEX + name + ".png", "wb").write(base64.b64decode(src))
-    print(name, len(bones), "os", len(cubes), "cubes, yoff", out["yoff"])
+    print(name, "haut", round(hi - low, 2), "long", round(zhi - zlo, 2), len(bones), "os", len(cubes), "cubes, yoff", out["yoff"])
 
 
 for job in JOBS:
