@@ -81,41 +81,13 @@ def awake():
     outline(img).save(OUT + "gui/skill/neko_awake.png")
 
 
-def claw():
-    img = layer(); d = ImageDraw.Draw(img)
-    for i, x in enumerate((3, 8, 13)):
-        d.polygon([(x + 5, 0), (x + 7, 1), (x + 2, 19), (x, 19)], fill=WHITE)
-        d.line([(x + 5, 0), (x + 1, 18)], fill=(176, 200, 255, 255))
-    outline(img).save(OUT + "gui/skill/neko_claw.png")
 
 
-def dash():
-    img = layer(); d = ImageDraw.Draw(img)
-    for y in (5, 9, 14):
-        d.rectangle((0, y, 9, y + 1), fill=(196, 222, 255, 255))
-    d.polygon([(8, 3), (19, 10), (8, 17), (11, 10)], fill=GOLD)
-    spots(d, [(12, 8), (10, 12)])
-    outline(img).save(OUT + "gui/skill/neko_dash.png")
 
 
-def leap():
-    img = layer(); d = ImageDraw.Draw(img)
-    d.arc((1, 1, 18, 26), 195, 345, fill=GOLD, width=3)
-    d.polygon([(14, 3), (19, 8), (12, 9)], fill=GOLD)
-    d.rectangle((2, 16, 17, 18), fill=(196, 196, 206, 255))
-    d.rectangle((0, 13, 3, 15), fill=WHITE); d.rectangle((16, 13, 19, 15), fill=WHITE)
-    outline(img).save(OUT + "gui/skill/neko_leap.png")
 
 
-def roar():
-    img = layer(); d = ImageDraw.Draw(img)
-    for r in (4, 7, 10):
-        d.arc((10 - r, 10 - r, 10 + r, 10 + r), -50, 50, fill=SMOKE, width=2)
-    d.polygon([(1, 5), (9, 7), (9, 13), (1, 15)], fill=GOLD)
-    d.rectangle((1, 9, 8, 11), fill=BLACK)
-    d.rectangle((2, 8, 3, 8), fill=WHITE); d.rectangle((6, 8, 7, 8), fill=WHITE)
-    outline(img).save(OUT + "gui/skill/neko_roar.png")
 
 
 if __name__ == "__main__":
-    fruit(); hybrid(); beast(); awake(); claw(); dash(); leap(); roar()
+    fruit(); hybrid(); beast(); awake(); 

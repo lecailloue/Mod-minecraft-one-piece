@@ -113,6 +113,10 @@ public final class SelfTest {
         session.cage = null;
         Skills.unlockAll(player);
         Skills.clearUpgrades(player);
+        session.nekoMove = null;
+        session.tekkai = 0;
+        session.fluid = 0;
+        session.tailTicks = 0;
         session.gear = 0;
         session.noAttack = 0;
         session.gumMove = null;
@@ -982,7 +986,7 @@ public final class SelfTest {
     }
 
     private static void neko() {
-        with(Fruit.NEKO, "Leopard : sans forme, pas de griffes", 2, () -> {}, () -> !Moves.use(player, Move.NEKOCLAW) && NekoForm.form(player) == 0);
+        with(Fruit.NEKO, "Leopard : sans forme, pas de griffes", 2, () -> {}, () -> !Moves.use(player, Move.NEKOBACHI) && NekoForm.form(player) == 0);
         with(Fruit.NEKO, "Leopard : la forme hybride se prend puis se quitte", 4, () -> cast(Move.NEKOHYBRID),
                 () -> NekoForm.form(player) == NekoForm.HYBRID);
         with(Fruit.NEKO, "Leopard : repasser la technique redonne le corps d'homme", 2, () -> {
@@ -992,17 +996,83 @@ public final class SelfTest {
         }, () -> NekoForm.form(player) == NekoForm.HUMAN);
         with(Fruit.NEKO, "Leopard : la forme bete", 2, () -> cast(Move.NEKOBEAST), () -> NekoForm.form(player) == NekoForm.BEAST);
         with(Fruit.NEKO, "Leopard : l'eveil", 2, () -> cast(Move.NEKOAWAKE), () -> NekoForm.form(player) == NekoForm.AWAKE);
-        with(Fruit.NEKO, "Leopard : les griffes blessent", 6, () -> {
+        with(Fruit.NEKO, "Leopard : chaque technique demande sa forme", 2, () -> cast(Move.NEKOBEAST),
+                () -> !Moves.use(player, Move.NEKOBACHI) && !Moves.use(player, Move.NEKOFLUID));
+        with(Fruit.NEKO, "Leopard : la morsure et la rafale demandent la bete", 2, () -> cast(Move.NEKOHYBRID),
+                () -> !Moves.use(player, Move.NEKOBITE) && !Moves.use(player, Move.NEKOMADARA));
+        with(Fruit.NEKO, "Leopard : le Bachi perce deux ennemis alignes", 2, () -> {
+            cast(Move.NEKOHYBRID);
+            a = mob(EntityType.HUSK, 0.5, 8.5);
+            b = mob(EntityType.HUSK, 0.5, 15.5);
+            cast(Move.NEKOBACHI);
+        }, () -> hurt(a) && hurt(b));
+        with(Fruit.NEKO, "Leopard : le Ouren frappe devant", 2, () -> {
             cast(Move.NEKOHYBRID);
             a = mob(EntityType.HUSK, 0.5, 2.5);
-            cast(Move.NEKOCLAW);
+            cast(Move.NEKOOUREN);
+            nekoTicks(26);
+        }, () -> hurt(a) && Powers.session(player).nekoMove == null);
+        with(Fruit.NEKO, "Leopard : le Kamisori tranche sur son passage", 2, () -> {
+            cast(Move.NEKOHYBRID);
+            a = mob(EntityType.HUSK, 0.5, 1.0);
+            cast(Move.NEKOKAMISORI);
+            nekoTicks(20);
+        }, () -> hurt(a) && Powers.session(player).nekoMove == null);
+        with(Fruit.NEKO, "Leopard : le Hyoubi blesse et projette en l'air", 2, () -> {
+            cast(Move.NEKOHYBRID);
+            a = mob(EntityType.HUSK, 0.5, 3.0);
+            cast(Move.NEKOHYOUBI);
+        }, () -> hurt(a) && a.getDeltaMovement().y > 0.5);
+        with(Fruit.NEKO, "Leopard : le Gaichou blesse au loin", 2, () -> {
+            cast(Move.NEKOHYBRID);
+            a = mob(EntityType.HUSK, 0.5, 11.5);
+            cast(Move.NEKOGAICHOU);
         }, () -> hurt(a));
-        with(Fruit.NEKO, "Leopard : le rugissement demande l'eveil", 2, () -> cast(Move.NEKOHYBRID), () -> !Moves.use(player, Move.NEKOROAR));
+        with(Fruit.NEKO, "Leopard : le Rokuogan blesse de l'interieur", 2, () -> {
+            cast(Move.NEKOHYBRID);
+            a = mob(EntityType.HUSK, 0.5, 2.5);
+            cast(Move.NEKOROKUOGAN);
+        }, () -> hurt(a));
+        with(Fruit.NEKO, "Leopard : le Sai Dai Ring blesse sur une grande zone", 2, () -> {
+            cast(Move.NEKOHYBRID);
+            a = mob(EntityType.HUSK, 0.5, 9.5);
+            cast(Move.NEKOSAIDAI);
+        }, () -> hurt(a));
+        with(Fruit.NEKO, "Leopard : la queue retient l'ennemi", 2, () -> {
+            cast(Move.NEKOHYBRID);
+            a = mob(EntityType.HUSK, 0.5, 5.5);
+            cast(Move.NEKOTAIL);
+            nekoTicks(12);
+        }, () -> Powers.session(player).tailTicks > 0 && a.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN));
+        with(Fruit.NEKO, "Leopard : le Tekkai absorbe et renvoie le choc", 2, () -> {
+            cast(Move.NEKOHYBRID);
+            a = mob(EntityType.HUSK, 0.5, 2.5);
+            cast(Move.NEKOTEKKAI);
+        }, () -> Powers.adjustDamage(player, level.damageSources().mobAttack(a), 8, 0.9F) == 0 && hurt(a));
+        with(Fruit.NEKO, "Leopard : la morsure blesse", 2, () -> {
+            cast(Move.NEKOBEAST);
+            a = mob(EntityType.HUSK, 0.5, 2.5);
+            cast(Move.NEKOBITE);
+        }, () -> hurt(a));
+        with(Fruit.NEKO, "Leopard : la rafale Madara frappe plusieurs fois", 2, () -> {
+            cast(Move.NEKOBEAST);
+            a = mob(EntityType.HUSK, 0.5, 2.5);
+            cast(Move.NEKOMADARA);
+            nekoTicks(64);
+        }, () -> a.getHealth() < a.getMaxHealth() - 4);
+        with(Fruit.NEKO, "Leopard : le fluide noir demande l'eveil", 2, () -> {
+            cast(Move.NEKOAWAKE);
+            cast(Move.NEKOFLUID);
+        }, () -> Powers.session(player).fluid > 0);
         with(Fruit.NEKO, "Leopard : la forme se perd en changeant de fruit", 2, () -> cast(Move.NEKOBEAST), () -> {
             Powers.setFruit(player, Fruit.MERA);
             return NekoForm.form(player) == NekoForm.HUMAN && Powers.session(player).form == 0;
         });
         step("Recette Leopard", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("neko_neko_fruit")).isPresent());
+    }
+
+    private static void nekoTicks(int n) {
+        for (int i = 0; i < n; i++) NekoForm.tick(player, Powers.session(player), false);
     }
 
     private static void gumTicks(int n) {

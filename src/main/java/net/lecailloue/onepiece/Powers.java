@@ -115,6 +115,13 @@ public final class Powers {
         public LunaEntity giant, blood;
         /** Leopard : la forme prise et le temps restant du grand saut. */
         public int form, leapTicks;
+        /** Leopard : la technique en cours, son avancement, la contre-attaque, le fluide noir, la queue qui retient. */
+        public Move nekoMove;
+        public int nekoTick, tekkai, fluid, tailTicks;
+        public Vec3 nekoVec = Vec3.ZERO;
+        public LivingEntity tailTarget;
+        public boolean cutting;
+        public final java.util.Set<Integer> nekoHit = new java.util.HashSet<>();
         /** Caoutchouc : la forme (0 ou 1), la technique en cours et son avancement, les membres tendus. */
         public int gear, gumTick, gumCharge, noAttack, limbMask, gumFlags;
         public float gumYaw;
@@ -234,6 +241,7 @@ public final class Powers {
         if (direct instanceof ItoEntity string && string.cuts()) return true;
         if (direct instanceof SoruEntity homie && homie.soul() == SoruEntity.Soul.NAPOLEON) return true;
         if (direct == null || direct != source.getEntity() || !(direct instanceof LivingEntity attacker)) return false;
+        if (attacker instanceof ServerPlayer cutter && session(cutter).cutting) return true;
         if (attacker instanceof Player player && bladeBonus(player) > 0) return true;
         ItemStack weapon = attacker.getMainHandItem();
         return weapon.is(ItemTags.SWORDS) || weapon.is(ItemTags.AXES) || weapon.is(ItemTags.HOES) || weapon.is(Items.SHEARS);
@@ -275,6 +283,13 @@ public final class Powers {
                 if (direct instanceof AbstractArrow && roll < ARROW_DEFLECT_CHANCE) return 0;
                 if (direct == source.getEntity() && direct instanceof LivingEntity attacker && Magnet.isMetal(attacker.getMainHandItem())) {
                     return amount * 0.7F;
+                }
+            }
+            case NEKO -> {
+                // le Tekkai Utsugi absorbe le choc et le renvoie a celui qui frappe
+                if (s.tekkai > 0 && attack && player instanceof ServerPlayer owner) {
+                    if (source.getEntity() instanceof LivingEntity striker && striker != player) NekoForm.reflect(owner, striker, amount);
+                    return 0;
                 }
             }
             case SUPA -> {

@@ -267,10 +267,8 @@ public final class Moves {
             case NEKOHYBRID -> NekoForm.toggle(player, NekoForm.HYBRID);
             case NEKOBEAST -> NekoForm.toggle(player, NekoForm.BEAST);
             case NEKOAWAKE -> NekoForm.toggle(player, NekoForm.AWAKE);
-            case NEKOCLAW -> NekoForm.claw(player);
-            case NEKODASH -> NekoForm.dash(player);
-            case NEKOLEAP -> NekoForm.leap(player);
-            case NEKOROAR -> NekoForm.roar(player);
+            case NEKOBITE, NEKOBACHI, NEKOOUREN, NEKOKAMISORI, NEKOHYOUBI, NEKOTAIL, NEKOGAICHOU, NEKOTEKKAI, NEKOMADARA,
+                    NEKOROKUOGAN, NEKOFLUID, NEKOSAIDAI -> NekoForm.use(player, move);
             case TSUKI -> MochiEntity.tsuki(player);
             case YAKI -> MochiEntity.yaki(player);
             case KAKU -> MochiEntity.kaku(player);

@@ -1259,7 +1259,39 @@ public final class ClientTest {
         gum("G10_poing_geant", 32, CameraType.THIRD_PERSON_BACK, Move.GUMGIANT, true);
     }
 
+    private static void leoMove(String name, int ticks, CameraType camera, int form, Move move, double enemyZ) {
+        SCENES.add(new Scene(name, ticks, camera, 0, p -> {
+            clearSky(p);
+            clearSoldiers(p);
+            p.setGameMode(GameType.SURVIVAL);
+            Powers.setFruit(p, Fruit.NEKO);
+            net.lecailloue.onepiece.Skills.unlockAll(p);
+            java.util.Arrays.fill(Powers.session(p).readyAt, 0);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 5);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
+                Moves.use(p, form == 1 ? Move.NEKOHYBRID : form == 2 ? Move.NEKOBEAST : Move.NEKOAWAKE);
+                java.util.Arrays.fill(Powers.session(p).readyAt, 0);
+                if (enemyZ > 0) {
+                    var husk = net.minecraft.world.entity.EntityType.HUSK.create(p.serverLevel());
+                    if (husk != null) {
+                        husk.moveTo(0.5, 200, 0.5 + enemyZ, 180, 0);
+                        husk.setNoAi(true);
+                        p.serverLevel().addFreshEntity(husk);
+                    }
+                }
+                Moves.use(p, move);
+                Powers.sync(p);
+            }));
+        }));
+    }
+
     private static void nekoScenes() {
+        leoMove("N7_gaichou", 8, CameraType.THIRD_PERSON_BACK, 1, Move.NEKOGAICHOU, 9);
+        leoMove("N8_saidai", 8, CameraType.THIRD_PERSON_BACK, 1, Move.NEKOSAIDAI, 8);
+        leoMove("N9_hyoubi", 6, CameraType.THIRD_PERSON_FRONT, 1, Move.NEKOHYOUBI, 3);
+        leoMove("N10_kamisori", 10, CameraType.THIRD_PERSON_BACK, 1, Move.NEKOKAMISORI, 0);
+        leoMove("N11_queue", 20, CameraType.THIRD_PERSON_BACK, 1, Move.NEKOTAIL, 6);
+        leoMove("N12_fluide", 40, CameraType.THIRD_PERSON_FRONT, 3, Move.NEKOFLUID, 0);
         neko("N1_hybride_face", 40, CameraType.THIRD_PERSON_FRONT, 1, false);
         neko("N2_bete_face", 40, CameraType.THIRD_PERSON_FRONT, 2, false);
         neko("N3_eveille_face", 50, CameraType.THIRD_PERSON_FRONT, 3, false);
