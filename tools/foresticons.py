@@ -97,5 +97,44 @@ def sky():
     save(i, "forest_sky")
 
 
+def vine():
+    i = layer(); d = ImageDraw.Draw(i)
+    d.rectangle((0, 14, 4, 18), fill=SKIN)
+    d.line([(4, 15), (8, 9), (12, 11), (16, 5)], fill=GREEN_D, width=2)
+    d.line([(4, 16), (9, 10), (13, 12), (17, 6)], fill=GREEN, width=1)
+    d.ellipse((14, 1, 19, 6), fill=GREEN); d.ellipse((15, 2, 17, 3), fill=GREEN_L)
+    d.ellipse((7, 7, 10, 9), fill=GREEN_L); d.ellipse((11, 12, 14, 14), fill=GREEN_L)
+    save(i, "forest_vine")
+
+
+def leaves():
+    i = layer(); d = ImageDraw.Draw(i)
+    for (x, y, c) in ((2, 3, GREEN), (11, 1, GREEN_L), (14, 8, GREEN), (6, 8, GREEN_D), (1, 13, GREEN_L), (10, 14, GREEN), (16, 16, GREEN_D)):
+        d.polygon([(x, y + 2), (x + 3, y), (x + 5, y + 3), (x + 2, y + 5)], fill=c)
+        d.line([(x + 1, y + 4), (x + 4, y + 1)], fill=GREEN_D)
+    d.arc((2, 2, 17, 17), 200, 340, fill=SKY)
+    save(i, "forest_leaves")
+
+
+def seed():
+    i = layer(); d = ImageDraw.Draw(i)
+    d.rectangle((7, 14, 12, 19), fill=BARK_D)
+    d.rectangle((9, 8, 10, 14), fill=BARK)
+    d.ellipse((5, 2, 14, 9), fill=GREEN); d.ellipse((6, 3, 9, 5), fill=GREEN_L)
+    d.ellipse((1, 11, 5, 15), fill=BARK_L); d.ellipse((14, 12, 18, 16), fill=BARK_L)
+    d.line([(1, 17), (18, 17)], fill=BARK_D)
+    save(i, "forest_seed")
+
+
+def grove():
+    i = layer(); d = ImageDraw.Draw(i)
+    d.ellipse((1, 10, 18, 18), outline=GREEN_L, width=1)
+    for x in (3, 8, 13):
+        d.rectangle((x + 1, 7, x + 2, 12), fill=BARK)
+        d.ellipse((x - 1, 3, x + 4, 8), fill=GREEN); d.ellipse((x, 4, x + 1, 5), fill=GREEN_L)
+    d.rectangle((9, 0, 10, 2), fill=(255, 90, 110, 255)); d.rectangle((8, 1, 11, 1), fill=(255, 90, 110, 255))
+    save(i, "forest_grove")
+
+
 if __name__ == "__main__":
-    fruit(); roots(); bind(); giant(); oaks(); sky()
+    fruit(); roots(); bind(); giant(); oaks(); sky(); vine(); leaves(); seed(); grove()

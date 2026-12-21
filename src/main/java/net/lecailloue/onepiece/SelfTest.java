@@ -1241,6 +1241,24 @@ public final class SelfTest {
             cast(Move.FORESTSKY);
         }, () -> hurt(a) && a.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN)
                 && level.getBlockState(new BlockPos(2, 200, 10)).is(Blocks.OAK_LOG));
+        with(Fruit.MORI, "Foret : la liane tire vers la cible et frappe", 24, () -> {
+            a = mob(EntityType.HUSK, 0.5, 3.5);
+            cast(Move.FORESTVINE);
+        }, () -> hurt(a));
+        with(Fruit.MORI, "Foret : la tempete de feuilles blesse autour de soi", 30, () -> {
+            a = mob(EntityType.HUSK, 2.5, 0.5);
+            cast(Move.FORESTLEAVES);
+        }, () -> hurt(a));
+        with(Fruit.MORI, "Foret : la graine pousse dans la cible puis la projette", 95, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 8.5);
+            cast(Move.FORESTSEED);
+        }, () -> hurt(a) && a.getHealth() <= a.getMaxHealth() - 12F);
+        with(Fruit.MORI, "Foret : le bosquet soigne et ralentit", 45, () -> {
+            player.setHealth(5F);
+            a = mob(EntityType.HUSK, 3.5, 0.5);
+            cast(Move.FORESTGROVE);
+        }, () -> player.getHealth() >= 8F && a.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN)
+                && Skills.boost(Move.FORESTGROVE) == Skills.Boost.ZONE);
         step("Recette Foret", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("mori_mori_fruit")).isPresent());
     }
 

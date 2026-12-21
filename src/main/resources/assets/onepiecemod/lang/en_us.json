@@ -1050,6 +1050,14 @@
   "onepiecemod.move.forest_oaks.desc": "Five oaks grow around you, take off and are hurled at the target. Each upgrade adds a tree.",
   "onepiecemod.move.forest_sky": "Sky tree",
   "onepiecemod.move.forest_sky.desc": "A giant tree forms in the sky then crashes down on the target for extreme damage. If it survives, it stays stuck for 5 seconds inside a hollow trunk, without suffocating: time to close in for melee.",
+  "onepiecemod.move.forest_vine": "Vine",
+  "onepiecemod.move.forest_vine.desc": "A vine grabs the target and pulls you to it, then you strike.",
+  "onepiecemod.move.forest_leaves": "Leaf storm",
+  "onepiecemod.move.forest_leaves.desc": "A whirl of sharp leaves spins around you for 4 seconds and hurts everything that comes close.",
+  "onepiecemod.move.forest_seed": "Seed",
+  "onepiecemod.move.forest_seed.desc": "You plant a seed in the target: 3 seconds later an oak bursts out from inside and throws it into the air.",
+  "onepiecemod.move.forest_grove": "Grove",
+  "onepiecemod.move.forest_grove.desc": "A circle of saplings heals allies who stay inside for 8 seconds and slows enemies.",
   "onepiecemod.skills.boost.trees": "More trees",
   "onepiecemod.skills.boost.trees.effect": "+%s extra tree(s) in the forest"
 }

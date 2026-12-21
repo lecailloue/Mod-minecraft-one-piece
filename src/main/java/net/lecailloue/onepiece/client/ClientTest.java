@@ -328,7 +328,7 @@ public final class ClientTest {
     private static final boolean ONLY_CRAB = false;
     private static final boolean ONLY_NEKO = false;
     private static final boolean ONLY_TERRE = false;
-    private static final boolean ONLY_FORET = false;
+    private static final boolean ONLY_FORET = true;
     private static final boolean ONLY_GUM = false;
     private static final boolean ONLY_TORNADO = false;
     private static final boolean ONLY_TSUNAMI = false;
@@ -1352,6 +1352,10 @@ public final class ClientTest {
         forest("F7_ciel_apparait", 20, CameraType.THIRD_PERSON_BACK, Move.FORESTSKY, 9, true);
         forest("F8_ciel_tombe", 36, CameraType.THIRD_PERSON_BACK, Move.FORESTSKY, 9, true);
         forest("F9_ciel_tronc", 56, CameraType.THIRD_PERSON_BACK, Move.FORESTSKY, 9, true);
+        forest("F10_liane", 5, CameraType.THIRD_PERSON_BACK, Move.FORESTVINE, 9, false);
+        forest("F11_feuilles", 22, CameraType.THIRD_PERSON_FRONT, Move.FORESTLEAVES, 0, false);
+        forest("F12_graine_pousse", 60, CameraType.THIRD_PERSON_BACK, Move.FORESTSEED, 6, false);
+        forest("F13_bosquet", 30, CameraType.THIRD_PERSON_BACK, Move.FORESTGROVE, 0, false);
     }
 
     private static void leoMove(String name, int ticks, CameraType camera, int form, Move move, double enemyZ) {

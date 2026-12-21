@@ -82,7 +82,8 @@ public final class Moves {
         if (move == Move.DOS || move == Move.CLUTCH || move == Move.SLAP || move == Move.GIGANTE || move == Move.KUROUZU
                 || move == Move.PARASITE || move == Move.ICE_TIME || move == Move.LIGHT_KICK || move == Move.RAIUN
                 || move == Move.RAIRYU || move == Move.EARTHCRUSH || move == Move.EARTHCLAP || move == Move.EARTHMAX
-                || move == Move.FORESTROOTS || move == Move.FORESTBIND || move == Move.FORESTOAKS || move == Move.FORESTSKY) {
+                || move == Move.FORESTROOTS || move == Move.FORESTBIND || move == Move.FORESTOAKS || move == Move.FORESTSKY
+                || move == Move.FORESTVINE || move == Move.FORESTSEED) {
             target = aimedTarget(player, move.fruit == Fruit.GORO || move == Move.FORESTSKY ? 40 : 24);
             if (target == null) {
                 player.displayClientMessage(Component.translatable("onepiecemod.no_target"), true);
@@ -268,7 +269,7 @@ public final class Moves {
             case BLOODMOON -> LunaEntity.blood(player);
             case GUMPISTOL, GUMROCKET, GUMGATLING, GUMWHIP, GUMTORNADO, GUMGEAR, GUMCATAPULT, GUMRAM, GUMSAW, GUMCLAP, GUMGIANT -> GumForm.start(player, move);
             case EARTHROCK, EARTHWAVE, EARTHCRUSH, EARTHCLAP, EARTHARENA, EARTHLAND, EARTHMAX -> { if (!EarthForm.use(player, move, target)) return false; }
-            case FORESTROOTS, FORESTBIND, FORESTTREE, FORESTOAKS, FORESTSKY -> { if (!ForestForm.use(player, move, target)) return false; }
+            case FORESTROOTS, FORESTBIND, FORESTTREE, FORESTOAKS, FORESTSKY, FORESTVINE, FORESTLEAVES, FORESTSEED, FORESTGROVE -> { if (!ForestForm.use(player, move, target)) return false; }
             case NEKOHYBRID -> NekoForm.toggle(player, NekoForm.HYBRID);
             case NEKOBEAST -> NekoForm.toggle(player, NekoForm.BEAST);
             case NEKOAWAKE -> NekoForm.toggle(player, NekoForm.AWAKE);

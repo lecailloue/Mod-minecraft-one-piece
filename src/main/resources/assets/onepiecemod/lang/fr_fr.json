@@ -1050,6 +1050,14 @@
   "onepiecemod.move.forest_oaks.desc": "Cinq chênes poussent autour de toi, s'envolent puis sont éjectés sur la cible. Chaque amélioration ajoute un arbre.",
   "onepiecemod.move.forest_sky": "Arbre céleste",
   "onepiecemod.move.forest_sky.desc": "Un arbre géant se forme dans le ciel puis s'abat sur la cible : dégâts extrêmes. Si elle survit, elle reste 5 secondes bloquée dans un tronc creux, sans étouffer : le temps de la rejoindre au corps à corps.",
+  "onepiecemod.move.forest_vine": "Liane",
+  "onepiecemod.move.forest_vine.desc": "Une liane s'accroche à la cible et te tire jusqu'à elle, puis tu la frappes.",
+  "onepiecemod.move.forest_leaves": "Tempête de feuilles",
+  "onepiecemod.move.forest_leaves.desc": "Un tourbillon de feuilles coupantes tourne autour de toi pendant 4 secondes et blesse tout ce qui approche.",
+  "onepiecemod.move.forest_seed": "Graine",
+  "onepiecemod.move.forest_seed.desc": "Tu plantes une graine dans la cible : 3 secondes plus tard un chêne perce de l'intérieur et la projette en l'air.",
+  "onepiecemod.move.forest_grove": "Bosquet",
+  "onepiecemod.move.forest_grove.desc": "Un cercle de jeunes pousses soigne les alliés qui y restent pendant 8 secondes et ralentit les ennemis.",
   "onepiecemod.skills.boost.trees": "Plus d'arbres",
   "onepiecemod.skills.boost.trees.effect": "+%s arbre(s) en plus dans la forêt"
 }

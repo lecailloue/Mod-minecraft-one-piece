@@ -90,6 +90,10 @@ public final class ForestForm {
             case FORESTBIND -> { if (target == null) return false; bind(player, move, target); }
             case FORESTOAKS -> { if (target == null) return false; oaks(player, move, target); }
             case FORESTSKY -> { if (target == null) return false; sky(player, move, target); }
+            case FORESTVINE -> { if (target == null) return false; vine(player, move, target); }
+            case FORESTSEED -> { if (target == null) return false; seed(player, move, target); }
+            case FORESTLEAVES -> leaves(player, move);
+            case FORESTGROVE -> grove(player, move);
             default -> { return false; }
         }
         return true;
@@ -352,6 +356,161 @@ public final class ForestForm {
             return true;
         }
         return false;
+    }
+
+
+    // ------------------------------------------------------------------ liane
+
+    /** Une liane part de la main, s'accroche a la cible et tire le joueur vers elle, puis frappe. */
+    private static void vine(ServerPlayer player, Move move, LivingEntity target) {
+        ServerLevel level = player.serverLevel();
+        float power = power(player, move);
+        Display.BlockDisplay[] rope = new Display.BlockDisplay[1];
+        level.playSound(null, player.blockPosition(), SoundEvents.GRASS_BREAK, SoundSource.PLAYERS, 1.3F, 0.8F);
+        EarthForm.start(level, player, (j, t) -> {
+            if (!alive(player) || !target.isAlive()) return true;
+            Vec3 hand = player.getEyePosition().add(0, -0.5, 0).add(player.getLookAngle().scale(0.5));
+            Vec3 aim = target.getBoundingBox().getCenter();
+            Vec3 way = aim.subtract(hand);
+            double dist = player.position().distanceTo(target.position());
+            rope[0] = j.dir(rope[0], ROOT, hand, way, 0.16F, 0.16F, (float) way.length());
+            if (t < 14 && dist > 2.4) {
+                Vec3 pull = aim.subtract(player.getEyePosition()).normalize().scale(1.5);
+                player.setDeltaMovement(pull.x, Math.max(pull.y, 0.12), pull.z);
+                player.hurtMarked = true;
+                player.fallDistance = 0;
+                return false;
+            }
+            if (dist < 5) {
+                EarthForm.hurt(player, target, 7F * power, aim.subtract(player.getEyePosition()).normalize(), 0.8);
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), aim.x, aim.y, aim.z, 25, 0.5, 0.5, 0.5, 0.1);
+                level.playSound(null, target.blockPosition(), SoundEvents.GRASS_BREAK, SoundSource.PLAYERS, 1.2F, 0.7F);
+            }
+            player.fallDistance = 0;
+            return true;
+        });
+    }
+
+    // ------------------------------------------------------------------ tempete de feuilles
+
+    /** Un tourbillon de feuilles coupantes autour de soi, quatre secondes. */
+    private static void leaves(ServerPlayer player, Move move) {
+        ServerLevel level = player.serverLevel();
+        float zone = Skills.scale(player, move);
+        float dmg = 2.5F * (Powers.session(player).tree ? 1.5F : 1F);
+        level.playSound(null, player.blockPosition(), SoundEvents.GRASS_BREAK, SoundSource.PLAYERS, 1.5F, 1.4F);
+        EarthForm.start(level, player, (j, t) -> {
+            if (!alive(player) || t >= 80) return true;
+            double radius = 3.5 * zone;
+            double a = t * 0.55;
+            for (int i = 0; i < 12; i++) {
+                double ang = a + i * Math.PI / 6;
+                double r = radius * (0.5 + 0.5 * ((i * 5 + t) % 12) / 12.0);
+                double y = player.getY() + 0.3 + ((i * 7 + t * 2) % 20) / 10.0;
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), player.getX() + Math.cos(ang) * r, y, player.getZ() + Math.sin(ang) * r, 1, 0, 0, 0, 0);
+            }
+            if (t % 5 == 2) {
+                level.playSound(null, player.blockPosition(), SoundEvents.GRASS_BREAK, SoundSource.PLAYERS, 0.6F, 1.6F);
+                for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius, 1.5, radius), x -> Moves.canHit(player, x))) {
+                    Vec3 way = e.position().subtract(player.position()).multiply(1, 0, 1);
+                    way = way.lengthSqr() < 1e-4 ? Vec3.ZERO : way.normalize();
+                    e.invulnerableTime = 0;
+                    EarthForm.hurt(player, e, dmg, way, 0.35);
+                }
+            }
+            return false;
+        });
+    }
+
+    // ------------------------------------------------------------------ graine
+
+    private static final BlockState SAPLING = Blocks.OAK_SAPLING.defaultBlockState();
+
+    /** Une graine se plante dans la cible : trois secondes plus tard, un chene perce de l'interieur et la projette en l'air. */
+    private static void seed(ServerPlayer player, Move move, LivingEntity target) {
+        ServerLevel level = player.serverLevel();
+        float power = power(player, move);
+        Display.BlockDisplay[] shown = new Display.BlockDisplay[1];
+        Display.BlockDisplay[] oak = new Display.BlockDisplay[TREE_BLOCKS];
+        Vec3[] seedAt = {player.getEyePosition().add(player.getLookAngle().scale(0.8))};
+        int[] planted = {-1};
+        level.playSound(null, player.blockPosition(), SoundEvents.GRASS_BREAK, SoundSource.PLAYERS, 1.2F, 1.3F);
+        EarthForm.start(level, player, (j, t) -> {
+            if (!alive(player) || !target.isAlive()) return true;
+            Vec3 aim = target.getBoundingBox().getCenter();
+            if (planted[0] < 0) {
+                Vec3 way = aim.subtract(seedAt[0]);
+                if (way.length() < 1.6 || t > 30) {
+                    planted[0] = t;
+                    level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), aim.x, aim.y, aim.z, 12, 0.3, 0.4, 0.3, 0.05);
+                    j.drop(shown[0]);
+                    return false;
+                }
+                seedAt[0] = seedAt[0].add(way.normalize().scale(2.0));
+                shown[0] = j.block(shown[0], SAPLING, seedAt[0].add(0, -0.25, 0), 0.5F, 0.5F, 0.5F, 0F);
+                return false;
+            }
+            int age = t - planted[0];
+            float grow = Math.min(1F, (age + 1) / 60F);
+            drawTree(j, oak, target.position().add(0, -0.1, 0), new Vec3(0, 1, 0), 0.15F + 0.85F * grow);
+            if (age % 4 == 0) target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 8, 2, true, false, false));
+            if (age % 20 == 10) EarthForm.hurt(player, target, 1F * power, Vec3.ZERO, 0);
+            if (age == 59) {
+                EarthForm.hurt(player, target, 14F * power, new Vec3(0, 1, 0), 0.2);
+                target.setDeltaMovement(target.getDeltaMovement().x, 1.2, target.getDeltaMovement().z);
+                target.hurtMarked = true;
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), target.getX(), target.getY() + 1, target.getZ(), 80, 1.5, 1.5, 1.5, 0.15);
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LOG), target.getX(), target.getY() + 0.5, target.getZ(), 30, 0.6, 0.6, 0.6, 0.12);
+                level.playSound(null, target.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.2F, 1.3F);
+                return true;
+            }
+            return false;
+        });
+    }
+
+    // ------------------------------------------------------------------ bosquet
+
+    /** Un cercle de jeunes pousses autour de soi : ceux du camp qui y restent se soignent, les ennemis sont ralentis. */
+    private static void grove(ServerPlayer player, Move move) {
+        ServerLevel level = player.serverLevel();
+        float zone = Skills.scale(player, move);
+        double radius = 6 * zone;
+        Vec3 centre = player.position();
+        int n = 10;
+        Display.BlockDisplay[] shoots = new Display.BlockDisplay[n];
+        int g0 = EarthForm.ground(level, centre.x, centre.y, centre.z, 3);
+        double floor = g0 == EarthForm.NONE ? centre.y : g0 + 1;
+        level.playSound(null, player.blockPosition(), SoundEvents.GRASS_BREAK, SoundSource.PLAYERS, 1.5F, 0.6F);
+        EarthForm.start(level, player, (j, t) -> {
+            if (!alive(player) || t >= 160) return true;
+            float size = (float) (0.3 + 1.0 * Math.min(1.0, (t + 1) / 20.0));
+            for (int i = 0; i < n; i++) {
+                double a = i * 2 * Math.PI / n;
+                shoots[i] = j.block(shoots[i], SAPLING, new Vec3(centre.x + Math.cos(a) * radius, floor, centre.z + Math.sin(a) * radius), size, size, size, 0F);
+            }
+            if (t % 4 == 0) {
+                double a = level.random.nextDouble() * 2 * Math.PI, r = radius * Math.sqrt(level.random.nextDouble());
+                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, centre.x + Math.cos(a) * r, floor + 0.3, centre.z + Math.sin(a) * r, 2, 0.2, 0.3, 0.2, 0.02);
+            }
+            if (t % 10 == 5) {
+                for (net.minecraft.world.entity.player.Player friend : level.getEntitiesOfClass(net.minecraft.world.entity.player.Player.class,
+                        new AABB(centre.x - radius, centre.y - 3, centre.z - radius, centre.x + radius, centre.y + 4, centre.z + radius),
+                        p -> p.isAlive() && (p == player || !Moves.canHit(player, p)) && p.distanceToSqr(centre.x, p.getY(), centre.z) <= radius * radius)) {
+                    if (friend.getHealth() < friend.getMaxHealth()) {
+                        friend.heal(1F);
+                        level.sendParticles(ParticleTypes.HEART, friend.getX(), friend.getY() + friend.getBbHeight() + 0.2, friend.getZ(), 1, 0.2, 0.1, 0.2, 0);
+                    }
+                }
+            }
+            if (t % 10 == 0) {
+                for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class,
+                        new AABB(centre.x - radius, centre.y - 2, centre.z - radius, centre.x + radius, centre.y + 3, centre.z + radius),
+                        x -> Moves.canHit(player, x) && x.distanceToSqr(centre.x, x.getY(), centre.z) <= radius * radius)) {
+                    e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 1, true, false, false));
+                }
+            }
+            return false;
+        });
     }
 
     // ------------------------------------------------------------------ arbre du ciel
