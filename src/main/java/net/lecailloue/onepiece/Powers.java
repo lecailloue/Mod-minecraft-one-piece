@@ -140,6 +140,7 @@ public final class Powers {
     public static void init() {
         NeoForge.EVENT_BUS.addListener(Powers::onDamage);
         GumForm.register();
+        EarthForm.register();
         NeoForge.EVENT_BUS.addListener(Powers::onDeath);
         NeoForge.EVENT_BUS.addListener(Powers::onFall);
         NeoForge.EVENT_BUS.addListener(Powers::onPlayerTick);
@@ -179,6 +180,7 @@ public final class Powers {
         LunaEntity.cleanup(player, fruit);
         NekoForm.cleanup(player);
         GumForm.cleanup(player);
+        EarthForm.cleanup(player);
         remove(player.getAttribute(Attributes.MOVEMENT_SPEED), LIGHT_SPEED);
         SoruEntity.dismissAll(player);
         if (fruit != Fruit.YOMI) setSkeleton(player, false);

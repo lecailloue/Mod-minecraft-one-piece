@@ -85,6 +85,7 @@ public final class SelfTest {
     }
 
     private static void reset() {
+        EarthForm.flush();
         for (var entity : level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new AABB(-32, 190, -32, 32, 290, 32))) entity.discard();
         a = null;
         b = null;
@@ -1149,6 +1150,39 @@ public final class SelfTest {
         }, () -> level.getBlockState(new net.minecraft.core.BlockPos(40, 199, 40)).isAir());
     }
 
+
+    private static void earth() {
+        with(Fruit.TSUCHI, "Terre : le rocher se charge puis part sur la cible", 40, () -> {
+            a = mob(EntityType.HUSK, 0.5, 8.5);
+            cast(Move.EARTHROCK);
+        }, () -> EarthForm.charging(player) && !hurt(a));
+        step("Suite : le rocher touche", 40, () -> cast(Move.EARTHROCK), () -> hurt(a) && !EarthForm.charging(player));
+        with(Fruit.TSUCHI, "Terre : la vague emporte l'ennemi", 36, () -> {
+            a = mob(EntityType.HUSK, 0.5, 6.5);
+            cast(Move.EARTHWAVE);
+        }, () -> hurt(a));
+        with(Fruit.TSUCHI, "Terre : l'ecrasement ouvre une fosse puis la ferme", 30, () -> {
+            a = mob(EntityType.HUSK, 0.5, 5.5);
+            cast(Move.EARTHCRUSH);
+        }, () -> hurt(a) && !level.getBlockState(new BlockPos(0, 199, 5)).isAir());
+        with(Fruit.TSUCHI, "Terre : le clap ecrase la cible", 36, () -> {
+            a = mob(EntityType.HUSK, 0.5, 5.5);
+            cast(Move.EARTHCLAP);
+        }, () -> hurt(a));
+        with(Fruit.TSUCHI, "Terre : l'ecrasement maximal", 70, () -> {
+            a = mob(EntityType.HUSK, 0.5, 6.5);
+            cast(Move.EARTHMAX);
+        }, () -> hurt(a));
+        with(Fruit.TSUCHI, "Terre : l'arene se dresse a quinze blocs", 20, () -> cast(Move.EARTHARENA),
+                () -> !level.getBlockState(new BlockPos(14, 203, 0)).isAir() && !level.getBlockState(new BlockPos(-14, 203, 0)).isAir()
+                        && level.getBlockState(new BlockPos(0, 203, 0)).isAir());
+        with(Fruit.TSUCHI, "Terre : six cubes arraches puis lances", 110, () -> {
+            a = mob(EntityType.HUSK, 0.5, 12.5);
+            cast(Move.EARTHLAND);
+        }, () -> hurt(a));
+        step("Recette Terre", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("tsuchi_tsuchi_fruit")).isPresent());
+    }
+
     private static void cast(Move move) {
         if (!Moves.use(player, move)) throw new IllegalStateException("technique refusee : " + move);
     }
@@ -1199,6 +1233,7 @@ public final class SelfTest {
         moon();
         neko();
         gum();
+        earth();
     }
 
 

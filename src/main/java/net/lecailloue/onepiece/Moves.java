@@ -63,6 +63,7 @@ public final class Moves {
         }
         // une technique maintenue (catapulte, scie, claque) se relance ou s'arrete en la rappuyant
         if (move.fruit == Fruit.GOMU && GumForm.release(player, move)) return true;
+        if (move.fruit == Fruit.TSUCHI && EarthForm.release(player, move)) return true;
         if (now < session.readyAt[move.ordinal()]) return false;
 
         ServerLevel level = player.serverLevel();
@@ -79,7 +80,7 @@ public final class Moves {
         LivingEntity target = null;
         if (move == Move.DOS || move == Move.CLUTCH || move == Move.SLAP || move == Move.GIGANTE || move == Move.KUROUZU
                 || move == Move.PARASITE || move == Move.ICE_TIME || move == Move.LIGHT_KICK || move == Move.RAIUN
-                || move == Move.RAIRYU) {
+                || move == Move.RAIRYU || move == Move.EARTHCRUSH || move == Move.EARTHCLAP || move == Move.EARTHMAX) {
             target = aimedTarget(player, move.fruit == Fruit.GORO ? 40 : 24);
             if (target == null) {
                 player.displayClientMessage(Component.translatable("onepiecemod.no_target"), true);
@@ -264,6 +265,7 @@ public final class Moves {
             case MOONFALL -> LunaEntity.fall(player);
             case BLOODMOON -> LunaEntity.blood(player);
             case GUMPISTOL, GUMROCKET, GUMGATLING, GUMWHIP, GUMTORNADO, GUMGEAR, GUMCATAPULT, GUMRAM, GUMSAW, GUMCLAP, GUMGIANT -> GumForm.start(player, move);
+            case EARTHROCK, EARTHWAVE, EARTHCRUSH, EARTHCLAP, EARTHARENA, EARTHLAND, EARTHMAX -> { if (!EarthForm.use(player, move, target)) return false; }
             case NEKOHYBRID -> NekoForm.toggle(player, NekoForm.HYBRID);
             case NEKOBEAST -> NekoForm.toggle(player, NekoForm.BEAST);
             case NEKOAWAKE -> NekoForm.toggle(player, NekoForm.AWAKE);
@@ -289,7 +291,7 @@ public final class Moves {
             session.moonCharge = move == Move.BLOODMOON ? 0 : Math.min(LunaEntity.FULL, session.moonCharge + 1);
             Powers.sync(player);
         }
-        if (move.fruit != Fruit.GURA && move.fruit != Fruit.ITO && move.fruit != Fruit.OPE && move.fruit != Fruit.LUNE && move.fruit != Fruit.NEKO && move.fruit != Fruit.GOMU && !move.fruit.logia()) {
+        if (move.fruit != Fruit.GURA && move.fruit != Fruit.ITO && move.fruit != Fruit.OPE && move.fruit != Fruit.LUNE && move.fruit != Fruit.NEKO && move.fruit != Fruit.GOMU && move.fruit != Fruit.TSUCHI && !move.fruit.logia()) {
             level.playSound(null, player.blockPosition(), SoundEvents.SLIME_BLOCK_PLACE, SoundSource.PLAYERS, 0.8F, 1.3F);
         }
         int wait = Skills.cooldown(player, move);

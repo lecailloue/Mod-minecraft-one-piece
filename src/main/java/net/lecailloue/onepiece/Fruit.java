@@ -25,7 +25,8 @@ public enum Fruit {
     YUKI("yuki"),
     LUNE("lune"),
     NEKO("neko"),
-    GOMU("gomu");
+    GOMU("gomu"),
+    TSUCHI("tsuchi");
 
     public final String key;
 
@@ -33,7 +34,7 @@ public enum Fruit {
     public boolean logia() { return this == MERA || this == HIE || this == MAGU || this == GORO || this == PIKA || this == SUNA || this == YUKI; }
 
     /** Les fruits divins : leur puissance vient du ciel (ici, la lune). */
-    public boolean divine() { return this == LUNE || this == GOMU; }
+    public boolean divine() { return this == LUNE || this == GOMU || this == TSUCHI; }
 
     Fruit(String key) { this.key = key; }
 

@@ -181,7 +181,15 @@ public enum Move {
     GUMRAM(Fruit.GOMU, "gum_ram", 120),
     GUMSAW(Fruit.GOMU, "gum_saw", 300),
     GUMCLAP(Fruit.GOMU, "gum_clap", 260),
-    GUMGIANT(Fruit.GOMU, "gum_giant", 600);
+    GUMGIANT(Fruit.GOMU, "gum_giant", 600),
+
+    EARTHROCK(Fruit.TSUCHI, "earth_rock", 80),
+    EARTHWAVE(Fruit.TSUCHI, "earth_wave", 120),
+    EARTHCRUSH(Fruit.TSUCHI, "earth_crush", 200),
+    EARTHCLAP(Fruit.TSUCHI, "earth_clap", 240),
+    EARTHARENA(Fruit.TSUCHI, "earth_arena", 700),
+    EARTHLAND(Fruit.TSUCHI, "earth_land", 600),
+    EARTHMAX(Fruit.TSUCHI, "earth_max", 500);
 
     public final Fruit fruit;
     public final String key;

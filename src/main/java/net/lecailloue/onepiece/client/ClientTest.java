@@ -326,6 +326,7 @@ public final class ClientTest {
     private static final boolean ONLY_BEACH = false;
     private static final boolean ONLY_CRAB = false;
     private static final boolean ONLY_NEKO = false;
+    private static final boolean ONLY_TERRE = true;
     private static final boolean ONLY_GUM = false;
     private static final boolean ONLY_TORNADO = false;
     private static final boolean ONLY_TSUNAMI = false;
@@ -738,6 +739,10 @@ public final class ClientTest {
         }
         if (ONLY_NEKO) {
             nekoScenes();
+            return;
+        }
+        if (ONLY_TERRE) {
+            earthScenes();
             return;
         }
         if (ONLY_CRAB) {
@@ -1257,6 +1262,51 @@ public final class ClientTest {
         gum("G8_scie", 30, CameraType.THIRD_PERSON_BACK, Move.GUMSAW, true);
         gum("G9_claque_charge", 70, CameraType.THIRD_PERSON_FRONT, Move.GUMCLAP, true);
         gum("G10_poing_geant", 32, CameraType.THIRD_PERSON_BACK, Move.GUMGIANT, true);
+    }
+
+
+    /** Une technique du fruit de la terre : un ennemi plante devant, la technique, et une seconde touche au besoin. */
+    private static void earth(String name, int ticks, CameraType camera, Move move, double enemyZ, int again) {
+        SCENES.add(new Scene(name, ticks, camera, 0, p -> {
+            clearSky(p);
+            clearSoldiers(p);
+            p.setGameMode(GameType.SURVIVAL);
+            Powers.setFruit(p, Fruit.TSUCHI);
+            net.lecailloue.onepiece.EarthForm.flush();
+            net.lecailloue.onepiece.Skills.unlockAll(p);
+            java.util.Arrays.fill(Powers.session(p).readyAt, 0);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 5);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
+                if (enemyZ > 0) {
+                    var husk = net.minecraft.world.entity.EntityType.HUSK.create(p.serverLevel());
+                    if (husk != null) {
+                        husk.moveTo(0.5, 200, 0.5 + enemyZ, 180, 0);
+                        husk.setNoAi(true);
+                        p.serverLevel().addFreshEntity(husk);
+                    }
+                }
+                Moves.use(p, move);
+                Powers.sync(p);
+            }));
+            if (again > 0) {
+                p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + again, () -> Moves.use(p, move)));
+            }
+        }));
+    }
+
+    private static void earthScenes() {
+        earth("T1_rocher_charge", 50, CameraType.THIRD_PERSON_FRONT, Move.EARTHROCK, 0, 0);
+        earth("T2_rocher_lance", 54, CameraType.THIRD_PERSON_BACK, Move.EARTHROCK, 9, 40);
+        earth("T3_vague", 12, CameraType.THIRD_PERSON_BACK, Move.EARTHWAVE, 9, 0);
+        earth("T4_ecrasement_fosse", 8, CameraType.THIRD_PERSON_BACK, Move.EARTHCRUSH, 6, 0);
+        earth("T5_ecrasement_couvercle", 22, CameraType.THIRD_PERSON_BACK, Move.EARTHCRUSH, 6, 0);
+        earth("T6_arene", 16, CameraType.THIRD_PERSON_BACK, Move.EARTHARENA, 0, 0);
+        earth("T7_clap_dalles", 12, CameraType.THIRD_PERSON_BACK, Move.EARTHCLAP, 7, 0);
+        earth("T8_clap_ferme", 22, CameraType.THIRD_PERSON_BACK, Move.EARTHCLAP, 7, 0);
+        earth("T9_max_dalles", 14, CameraType.THIRD_PERSON_BACK, Move.EARTHMAX, 8, 0);
+        earth("T10_max_fosse", 32, CameraType.THIRD_PERSON_BACK, Move.EARTHMAX, 8, 0);
+        earth("T11_terre_cubes", 24, CameraType.THIRD_PERSON_BACK, Move.EARTHLAND, 14, 0);
+        earth("T12_terre_lances", 40, CameraType.THIRD_PERSON_BACK, Move.EARTHLAND, 14, 0);
     }
 
     private static void leoMove(String name, int ticks, CameraType camera, int form, Move move, double enemyZ) {

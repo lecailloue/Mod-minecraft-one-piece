@@ -1,0 +1,733 @@
+package net.lecailloue.onepiece;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.DoubleTag;
+import net.minecraft.nbt.FloatTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Le fruit de la terre (divin). Sept techniques : un rocher lance (plus il est gros, plus il frappe), une vague de
+ * sol, l'ecrasement (une fosse refermee par un couvercle), l'arene (un mur de terre autour de soi), le clap (deux
+ * dalles qui se referment), l'ecrasement maximal (les deux ensemble) et la terre (six cubes arraches puis lances).
+ *
+ * Tout est pilote par des "taches" qui avancent d'un pas a chaque tick du serveur ; les blocs poses ou retires
+ * sont temporaires : ils reprennent leur place apres quelques secondes. Les gros morceaux de terre en vol sont des
+ * entites d'affichage de blocs (rien a dessiner cote client).
+ */
+public final class EarthForm {
+    private static final BlockState AIR = Blocks.AIR.defaultBlockState();
+    private static final int FLAGS = 2 | 16;
+    private static final int NONE = Integer.MIN_VALUE;
+
+    private interface Step { boolean run(Job job, int t); }
+
+    private static final class Job {
+        final ServerLevel level;
+        final ServerPlayer owner;
+        final Step step;
+        int t;
+        boolean fire;
+        final List<Entity> tracked = new ArrayList<>();
+
+        Job(ServerLevel level, ServerPlayer owner, Step step) {
+            this.level = level;
+            this.owner = owner;
+            this.step = step;
+        }
+
+        Display.BlockDisplay block(Display.BlockDisplay old, BlockState state, Vec3 base, float sx, float sy, float sz, float yaw) {
+            if (old != null && old.isRemoved()) old = null;
+            Display.BlockDisplay e = display(level, old, state, base, sx, sy, sz, yaw);
+            if (old == null && e != null) tracked.add(e);
+            return e;
+        }
+
+        void drop(Entity e) {
+            if (e == null) return;
+            e.discard();
+            tracked.remove(e);
+        }
+
+        void end() {
+            for (Entity e : tracked) e.discard();
+            tracked.clear();
+            if (CHARGING.get(owner.getUUID()) == this) CHARGING.remove(owner.getUUID());
+        }
+    }
+
+    private static final class Temp {
+        final BlockPos pos;
+        BlockState placed;
+        final BlockState original;
+        long until;
+
+        Temp(BlockPos pos, BlockState placed, BlockState original, long until) {
+            this.pos = pos;
+            this.placed = placed;
+            this.original = original;
+            this.until = until;
+        }
+    }
+
+    /** Un bloc de terre en vol : un rocher, ou l'un des six cubes. */
+    private static final class Flying {
+        Display.BlockDisplay show;
+        final BlockState state;
+        Vec3 pos;
+        final Vec3 vel;
+        final float size, damage;
+        int ttl;
+
+        Flying(Display.BlockDisplay show, BlockState state, Vec3 pos, Vec3 vel, float size, float damage, int ttl) {
+            this.show = show;
+            this.state = state;
+            this.pos = pos;
+            this.vel = vel;
+            this.size = size;
+            this.damage = damage;
+            this.ttl = ttl;
+        }
+    }
+
+    private static final class Cube {
+        final BlockState state;
+        final Vec3 from;
+        final double angle;
+        final int index;
+        Vec3 base;
+        Display.BlockDisplay show;
+        Flying fly;
+        boolean done;
+
+        Cube(BlockState state, Vec3 from, double angle, int index) {
+            this.state = state;
+            this.from = from;
+            this.base = from;
+            this.angle = angle;
+            this.index = index;
+        }
+    }
+
+    private static final List<Job> JOBS = new ArrayList<>();
+    private static final Map<ServerLevel, Map<Long, Temp>> TEMPS = new HashMap<>();
+    private static final Map<UUID, Job> CHARGING = new HashMap<>();
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> tickAll());
+    }
+
+    // ------------------------------------------------------------------ boucle
+
+    /** Un pas de toutes les taches, puis le retour des blocs arrives a echeance. */
+    public static void tickAll() {
+        if (!JOBS.isEmpty()) {
+            for (Job job : new ArrayList<>(JOBS)) {
+                boolean done;
+                try {
+                    done = job.step.run(job, job.t++);
+                } catch (RuntimeException e) {
+                    OnePieceMod.LOGGER.error("[TERRE] tache interrompue", e);
+                    done = true;
+                }
+                if (done) {
+                    job.end();
+                    JOBS.remove(job);
+                }
+            }
+        }
+        if (!TEMPS.isEmpty()) {
+            for (Map.Entry<ServerLevel, Map<Long, Temp>> entry : TEMPS.entrySet()) {
+                ServerLevel level = entry.getKey();
+                long now = level.getGameTime();
+                Iterator<Temp> it = entry.getValue().values().iterator();
+                while (it.hasNext()) {
+                    Temp temp = it.next();
+                    if (temp.until <= now) {
+                        restore(level, temp);
+                        it.remove();
+                    }
+                }
+            }
+        }
+    }
+
+    /** Tout reprend sa place tout de suite (fin de test, changement de fruit du serveur). */
+    public static void flush() {
+        for (Job job : new ArrayList<>(JOBS)) job.end();
+        JOBS.clear();
+        CHARGING.clear();
+        for (Map.Entry<ServerLevel, Map<Long, Temp>> entry : TEMPS.entrySet()) {
+            for (Temp temp : entry.getValue().values()) restore(entry.getKey(), temp);
+        }
+        TEMPS.clear();
+    }
+
+    public static void cleanup(ServerPlayer player) {
+        for (Job job : new ArrayList<>(JOBS)) {
+            if (job.owner == player) {
+                job.end();
+                JOBS.remove(job);
+            }
+        }
+        CHARGING.remove(player.getUUID());
+    }
+
+    /** Rappuyer sur le rocher le lance. */
+    public static boolean release(ServerPlayer player, Move move) {
+        if (move != Move.EARTHROCK) return false;
+        Job job = CHARGING.get(player.getUUID());
+        if (job == null) return false;
+        job.fire = true;
+        return true;
+    }
+
+    public static boolean charging(ServerPlayer player) { return CHARGING.containsKey(player.getUUID()); }
+
+    public static boolean busy() { return !JOBS.isEmpty(); }
+
+    private static Job start(ServerLevel level, ServerPlayer owner, Step step) {
+        Job job = new Job(level, owner, step);
+        JOBS.add(job);
+        return job;
+    }
+
+    private static boolean alive(ServerPlayer player) {
+        return player.isAlive() && !player.isRemoved() && Powers.fruit(player) == Fruit.TSUCHI;
+    }
+
+    // ------------------------------------------------------------------ lancement
+
+    public static boolean use(ServerPlayer player, Move move, LivingEntity target) {
+        switch (move) {
+            case EARTHROCK -> rock(player, move);
+            case EARTHWAVE -> wave(player, move);
+            case EARTHARENA -> arena(player, move);
+            case EARTHLAND -> { return land(player, move); }
+            case EARTHCRUSH -> { if (target == null) return false; crush(player, move, target); }
+            case EARTHCLAP -> { if (target == null) return false; press(player, move, target, false); }
+            case EARTHMAX -> { if (target == null) return false; press(player, move, target, true); }
+            default -> { return false; }
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------------ rocher
+
+    /** Le rocher se forme devant soi tant qu'on attend (3 s max), grossit, et part sur la cible quand on rappuie. */
+    private static void rock(ServerPlayer player, Move move) {
+        ServerLevel level = player.serverLevel();
+        float power = Skills.scale(player, move);
+        BlockState state = rockState(level, player);
+        Flying[] fly = new Flying[1];
+        Display.BlockDisplay[] show = new Display.BlockDisplay[1];
+        Job job = start(level, player, (j, t) -> {
+            if (fly[0] != null) return fly(j, player, fly[0]);
+            if (!alive(player)) return true;
+            float size = 1F + 3.5F * Math.min(t, 60) / 60F;
+            float k = Math.min(1F, t / 10F);
+            Vec3 look = flat(player);
+            double ahead = 0.8 + size * 0.5;
+            Vec3 base = new Vec3(player.getX() + look.x * ahead, player.getY() + 0.4 + k * 1.2 - (1 - k) * size, player.getZ() + look.z * ahead);
+            show[0] = j.block(show[0], state, base, size, size, size, 0F);
+            if (t % 5 == 0) {
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), base.x, player.getY() + 0.2, base.z, 6, size * 0.3, 0.1, size * 0.3, 0.05);
+            }
+            if (t % 10 == 0) level.playSound(null, player.blockPosition(), SoundEvents.STONE_BREAK, SoundSource.PLAYERS, 0.8F, 0.6F + size * 0.1F);
+            if (j.fire || t >= 100) {
+                CHARGING.remove(player.getUUID());
+                Vec3 center = base.add(0, size / 2, 0);
+                LivingEntity target = Moves.aimedTarget(player, 60);
+                Vec3 dir = target != null ? target.getBoundingBox().getCenter().subtract(center).normalize() : player.getLookAngle();
+                float damage = (3F + 3.2F * size) * power;
+                fly[0] = new Flying(show[0], state, center, dir.scale(1.5), size, damage, 50);
+                level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.6F, 1.4F);
+            }
+            return false;
+        });
+        CHARGING.put(player.getUUID(), job);
+    }
+
+    private static BlockState rockState(ServerLevel level, ServerPlayer player) {
+        BlockState earth = earthBlock(level.getBlockState(player.blockPosition().below()));
+        return earth.is(Blocks.DIRT) ? Blocks.COBBLESTONE.defaultBlockState() : earth;
+    }
+
+    /** Un pas de vol : true quand le bloc a explose. */
+    private static boolean fly(Job job, ServerPlayer owner, Flying f) {
+        ServerLevel level = job.level;
+        f.pos = f.pos.add(f.vel);
+        f.ttl--;
+        f.show = job.block(f.show, f.state, f.pos.subtract(0, f.size / 2, 0), f.size, f.size, f.size, 0F);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, f.state), f.pos.x, f.pos.y, f.pos.z, 3, f.size * 0.3, f.size * 0.3, f.size * 0.3, 0.02);
+        AABB box = AABB.ofSize(f.pos, f.size, f.size, f.size).inflate(0.25);
+        boolean hit = !level.getEntitiesOfClass(LivingEntity.class, box, e -> Moves.canHit(owner, e)).isEmpty();
+        if (!hit && f.vel.lengthSqr() > 1e-4) {
+            hit = solid(level, BlockPos.containing(f.pos.add(f.vel.normalize().scale(f.size * 0.5))));
+        }
+        if (hit || f.ttl <= 0) {
+            impact(level, owner, f);
+            job.drop(f.show);
+            return true;
+        }
+        return false;
+    }
+
+    private static void impact(ServerLevel level, ServerPlayer owner, Flying f) {
+        double r = f.size * 0.5 + 1.5;
+        Vec3 way = f.vel.lengthSqr() > 1e-4 ? f.vel.normalize() : Vec3.ZERO;
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(f.pos, r * 2, r * 2, r * 2), x -> Moves.canHit(owner, x))) {
+            hurt(owner, e, f.damage, way, 0.6 + f.size * 0.2);
+        }
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, f.state), f.pos.x, f.pos.y, f.pos.z, (int) (30 + 20 * f.size), r * 0.5, r * 0.5, r * 0.5, 0.1);
+        level.sendParticles(ParticleTypes.EXPLOSION, f.pos.x, f.pos.y, f.pos.z, 1, 0, 0, 0, 0);
+        level.playSound(null, BlockPos.containing(f.pos), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1F, 0.8F);
+    }
+
+    // ------------------------------------------------------------------ vague
+
+    /** Le sol se souleve en marches de plus en plus hautes et emporte tout devant. */
+    private static void wave(ServerPlayer player, Move move) {
+        ServerLevel level = player.serverLevel();
+        float power = Skills.scale(player, move);
+        Vec3 dir = flat(player);
+        Vec3 right = new Vec3(-dir.z, 0, dir.x);
+        Vec3 start = player.position().add(dir.scale(2));
+        Set<Integer> hit = new HashSet<>();
+        int steps = 22;
+        int[] ref = {Mth.floor(player.getY())};
+        level.playSound(null, player.blockPosition(), SoundEvents.GRAVEL_BREAK, SoundSource.PLAYERS, 1.2F, 0.5F);
+        start(level, player, (j, t) -> {
+            if (t >= steps) return true;
+            int h = 1 + t * 4 / steps;
+            Vec3 center = start.add(dir.scale(t));
+            for (int side = -1; side <= 1; side++) {
+                Vec3 p = center.add(right.scale(side));
+                int x = Mth.floor(p.x), z = Mth.floor(p.z);
+                int g = ground(level, p.x, ref[0], p.z, 3);
+                if (g == NONE) continue;
+                if (side == 0) ref[0] = g + 1;
+                AABB column = new AABB(x, g + 1, z, x + 1, g + 1 + h, z + 1).inflate(0.25, 0.2, 0.25);
+                List<LivingEntity> inside = level.getEntitiesOfClass(LivingEntity.class, column, e -> Moves.canHit(player, e));
+                for (LivingEntity e : inside) {
+                    if (!hit.add(e.getId())) continue;
+                    hurt(player, e, 5F * power, dir, 1.4);
+                    e.setDeltaMovement(e.getDeltaMovement().add(0, 0.5, 0));
+                    e.hurtMarked = true;
+                }
+                BlockState mat = earthBlock(level.getBlockState(new BlockPos(x, g, z)));
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, mat), x + 0.5, g + 1.2, z + 0.5, 4, 0.4, 0.2, 0.4, 0.05);
+                if (!inside.isEmpty()) continue;
+                for (int y = g + 1; y <= g + h; y++) {
+                    BlockPos pos = new BlockPos(x, y, z);
+                    if (level.getBlockState(pos).canBeReplaced()) place(level, pos, mat, 60);
+                }
+            }
+            if (t % 4 == 0) level.playSound(null, BlockPos.containing(center), SoundEvents.STONE_BREAK, SoundSource.PLAYERS, 1F, 0.7F);
+            return false;
+        });
+    }
+
+    // ------------------------------------------------------------------ ecrasement
+
+    /** Une fosse s'ouvre sous la cible, puis un couvercle de terre tombe dessus. */
+    private static void crush(ServerPlayer player, Move move, LivingEntity target) {
+        ServerLevel level = player.serverLevel();
+        float power = Skills.scale(player, move);
+        int cx = Mth.floor(target.getX()), cz = Mth.floor(target.getZ());
+        int g0 = ground(level, target.getX(), target.getY(), target.getZ(), 3);
+        int G = g0 == NONE ? Mth.floor(target.getY()) - 1 : g0;
+        BlockState mat = earthBlock(level.getBlockState(new BlockPos(cx, G, cz)));
+        Display.BlockDisplay[] lid = new Display.BlockDisplay[1];
+        start(level, player, (j, t) -> {
+            if (!alive(player)) return true;
+            if (t == 0) {
+                pit(level, cx, G, cz, 120);
+                level.playSound(null, BlockPos.containing(cx, G, cz), SoundEvents.GRAVEL_BREAK, SoundSource.PLAYERS, 1.4F, 0.5F);
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, mat), cx + 0.5, G + 1.0, cz + 0.5, 60, 1.2, 0.3, 1.2, 0.1);
+            }
+            if (t < 12) pull(target, cx, cz, G);
+            if (t >= 4 && t < 12) {
+                double y = G + 9 - (t - 3) * 1.125;
+                lid[0] = j.block(lid[0], mat, new Vec3(cx + 0.5, y, cz + 0.5), 5F, 1F, 5F, 0F);
+            }
+            if (t == 12) {
+                j.drop(lid[0]);
+                pin(target, cx, cz, G);
+                squeeze(level, player, new AABB(cx - 1, G - 4, cz - 1, cx + 2, G + 1, cz + 2), 9F * power);
+                lid(level, cx, G, cz, mat, 80);
+                level.playSound(null, BlockPos.containing(cx, G, cz), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.2F, 0.7F);
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, mat), cx + 0.5, G + 1.0, cz + 0.5, 80, 1.8, 0.3, 1.8, 0.1);
+                return true;
+            }
+            return false;
+        });
+    }
+
+    /** La fosse : une cuvette de 5 x 5 en haut, un puits de 3 x 3 dessous, un fond de terre. */
+    private static void pit(ServerLevel level, int cx, int G, int cz, int ticks) {
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) place(level, new BlockPos(cx + dx, G, cz + dz), AIR, ticks);
+        for (int dy = 1; dy <= 3; dy++) {
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) place(level, new BlockPos(cx + dx, G - dy, cz + dz), AIR, ticks);
+        }
+        BlockState floor = earthBlock(level.getBlockState(new BlockPos(cx, G - 4, cz)));
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+            BlockPos pos = new BlockPos(cx + dx, G - 4, cz + dz);
+            if (!solid(level, pos)) place(level, pos, floor, ticks);
+        }
+    }
+
+    /** Le couvercle : une dalle de 5 x 5 au niveau du sol. */
+    private static void lid(ServerLevel level, int cx, int G, int cz, BlockState mat, int ticks) {
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) place(level, new BlockPos(cx + dx, G, cz + dz), mat, ticks);
+    }
+
+    /** La cible tombe dans la fosse. */
+    private static void pull(LivingEntity target, int cx, int cz, int G) {
+        if (target == null || !target.isAlive()) return;
+        if (Math.abs(target.getX() - (cx + 0.5)) < 1.4 && Math.abs(target.getZ() - (cz + 0.5)) < 1.4 && target.getY() > G - 3 + 0.05) {
+            target.setDeltaMovement(0, -1.0, 0);
+            target.hurtMarked = true;
+            target.fallDistance = 0;
+        }
+    }
+
+    /** Au fond de la fosse, quoi qu'il arrive. */
+    private static void pin(LivingEntity target, int cx, int cz, int G) {
+        if (target == null || !target.isAlive()) return;
+        if (Math.abs(target.getX() - (cx + 0.5)) < 1.4 && Math.abs(target.getZ() - (cz + 0.5)) < 1.4 && target.getY() > G - 3 + 0.3) {
+            target.teleportTo(target.getX(), G - 3, target.getZ());
+            target.fallDistance = 0;
+        }
+    }
+
+    private static void squeeze(ServerLevel level, ServerPlayer owner, AABB box, float damage) {
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, x -> Moves.canHit(owner, x))) {
+            hurt(owner, e, damage, Vec3.ZERO, 0);
+            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 2));
+        }
+    }
+
+    // ------------------------------------------------------------------ clap et ecrasement maximal
+
+    /**
+     * Deux dalles sortent du sol de chaque cote de la cible puis se referment sur elle. L'ecrasement maximal en est
+     * la version geante : une fois refermees, elles s'enfoncent dans une fosse ouverte sous la cible.
+     */
+    private static void press(ServerPlayer player, Move move, LivingEntity target, boolean big) {
+        ServerLevel level = player.serverLevel();
+        float power = Skills.scale(player, move);
+        Vec3 tp = target.position();
+        Vec3 away = new Vec3(tp.x - player.getX(), 0, tp.z - player.getZ());
+        Vec3 dir = away.lengthSqr() < 1e-4 ? flat(player) : away.normalize();
+        Vec3 right = new Vec3(-dir.z, 0, dir.x);
+        int cx = Mth.floor(tp.x), cz = Mth.floor(tp.z);
+        int g0 = ground(level, tp.x, tp.y, tp.z, 3);
+        int G = g0 == NONE ? Mth.floor(tp.y) - 1 : g0;
+        Vec3 c = new Vec3(cx + 0.5, G, cz + 0.5);
+        float th = big ? 3F : 2F, wd = big ? 5F : 3F, ht = big ? 5F : 4F;
+        double far = big ? 6.5 : 4.5, near = th / 2 + 0.05;
+        int rise = 8, hold = big ? 4 : 6, close = 6;
+        int hit = rise + hold + close;
+        BlockState mat = earthBlock(level.getBlockState(new BlockPos(cx, G, cz)));
+        float yaw = (float) Math.atan2(-right.z, right.x);
+        Display.BlockDisplay[] shows = new Display.BlockDisplay[2];
+        start(level, player, (j, t) -> {
+            if (!alive(player)) return true;
+            if (t == 0) {
+                for (int s = -1; s <= 1; s += 2) holes(level, c.add(right.scale(s * far)), right, dir, th / 2, wd / 2, G, 120);
+                level.playSound(null, BlockPos.containing(c), SoundEvents.GRAVEL_BREAK, SoundSource.PLAYERS, 1.4F, 0.5F);
+            }
+            double lat;
+            double y;
+            if (t < hit) {
+                double k = Math.min(1.0, (t + 1) / (double) rise);
+                y = G + 1 - ht * 0.6 * (1 - k);
+                double p = Math.max(0.0, Math.min(1.0, (t - rise - hold + 1) / (double) close));
+                lat = far - (far - near) * p * p;
+            } else {
+                double sink = big ? Math.max(0.0, Math.min(1.0, (t - hit - 1) / 8.0)) : 0.0;
+                y = G + 1 - ht * sink;
+                lat = near;
+            }
+            for (int s = 0; s < 2; s++) {
+                Vec3 p = c.add(right.scale((s == 0 ? -1 : 1) * lat));
+                shows[s] = j.block(shows[s], mat, new Vec3(p.x, y, p.z), th, ht, wd, yaw);
+            }
+            if (t < rise && t % 2 == 0) {
+                for (int s = -1; s <= 1; s += 2) {
+                    Vec3 p = c.add(right.scale(s * far));
+                    level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, mat), p.x, G + 1.2, p.z, 8, wd * 0.3, 0.2, wd * 0.3, 0.05);
+                }
+            }
+            if (t == hit - 1) {
+                for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(c.x - 9, G - 2, c.z - 9, c.x + 9, G + ht + 2, c.z + 9), x -> Moves.canHit(player, x))) {
+                    Vec3 v = e.position().subtract(c);
+                    if (Math.abs(v.dot(right)) <= th + 0.3 && Math.abs(v.dot(dir)) <= wd / 2 + 0.3) {
+                        hurt(player, e, (big ? 12F : 10F) * power, Vec3.ZERO, 0);
+                        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 2));
+                    }
+                }
+                level.playSound(null, BlockPos.containing(c), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.4F, 0.6F);
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, mat), c.x, G + 1.5, c.z, 80, 1.0, 1.0, 1.0, 0.15);
+                level.sendParticles(ParticleTypes.EXPLOSION, c.x, G + 1.5, c.z, 2, 0.5, 0.5, 0.5, 0);
+            }
+            if (!big) return t >= hit + 8;
+            if (t == hit + 1) pit(level, cx, G, cz, 160);
+            if (t > hit + 1 && t < hit + 10) pull(target, cx, cz, G);
+            if (t == hit + 10) {
+                pin(target, cx, cz, G);
+                squeeze(level, player, new AABB(cx - 1, G - 4, cz - 1, cx + 2, G + 1, cz + 2), 14F * power);
+                lid(level, cx, G, cz, mat, 100);
+                level.playSound(null, BlockPos.containing(c), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.6F, 0.5F);
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, mat), c.x, G + 1.0, c.z, 120, 2.0, 0.3, 2.0, 0.12);
+                return true;
+            }
+            return false;
+        });
+    }
+
+    /** Les trous laisses au sol par une dalle qui sort : la terre est "prise" a cet endroit. */
+    private static void holes(ServerLevel level, Vec3 center, Vec3 right, Vec3 dir, double halfR, double halfD, int G, int ticks) {
+        for (int dx = -5; dx <= 5; dx++) {
+            for (int dz = -5; dz <= 5; dz++) {
+                BlockPos p = new BlockPos(Mth.floor(center.x) + dx, G, Mth.floor(center.z) + dz);
+                Vec3 v = new Vec3(p.getX() + 0.5 - center.x, 0, p.getZ() + 0.5 - center.z);
+                if (Math.abs(v.dot(right)) <= halfR + 0.1 && Math.abs(v.dot(dir)) <= halfD + 0.1) {
+                    place(level, p, AIR, ticks);
+                    place(level, p.below(), AIR, ticks);
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ arene
+
+    /** Un mur de terre de 4 blocs de haut et 2 d'epaisseur se dresse autour de soi, a 15 blocs. */
+    private static void arena(ServerPlayer player, Move move) {
+        ServerLevel level = player.serverLevel();
+        int baseY = Mth.floor(player.getY());
+        int px = Mth.floor(player.getX()), pz = Mth.floor(player.getZ());
+        List<int[]> columns = new ArrayList<>();
+        for (int dx = -16; dx <= 16; dx++) {
+            for (int dz = -16; dz <= 16; dz++) {
+                double r = Math.sqrt(dx * dx + dz * dz);
+                if (r < 13 || r >= 15) continue;
+                int g = ground(level, px + dx + 0.5, baseY, pz + dz + 0.5, 10);
+                if (g == NONE || Math.abs(g - baseY) > 10) continue;
+                columns.add(new int[]{px + dx, g, pz + dz});
+            }
+        }
+        level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.2F, 0.5F);
+        start(level, player, (j, t) -> {
+            if (t % 3 == 0 && t <= 9) {
+                int h = t / 3 + 1;
+                int n = 0;
+                for (int[] col : columns) {
+                    BlockState mat = earthBlock(level.getBlockState(new BlockPos(col[0], col[1], col[2])));
+                    BlockPos pos = new BlockPos(col[0], col[1] + h, col[2]);
+                    if (!level.getBlockState(pos).canBeReplaced()) continue;
+                    if (!level.getEntitiesOfClass(LivingEntity.class, new AABB(pos)).isEmpty()) continue;
+                    place(level, pos, mat, 600);
+                    if (n++ % 7 == 0) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, mat), pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 3, 0.4, 0.3, 0.4, 0.05);
+                }
+                level.playSound(null, player.blockPosition(), SoundEvents.STONE_BREAK, SoundSource.PLAYERS, 1.5F, 0.5F);
+            }
+            return t >= 9;
+        });
+    }
+
+    // ------------------------------------------------------------------ la terre
+
+    /** Six cubes de 3 blocs sont arraches du sol, flottent autour de soi, puis partent sur la cible un a un. */
+    private static boolean land(ServerPlayer player, Move move) {
+        ServerLevel level = player.serverLevel();
+        float power = Skills.scale(player, move);
+        List<Cube> cubes = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            double a = i * Math.PI / 3 + 0.5;
+            int bx = Mth.floor(player.getX() + Math.cos(a) * 5.5) - 1;
+            int bz = Mth.floor(player.getZ() + Math.sin(a) * 5.5) - 1;
+            int g = ground(level, bx + 1.5, player.getY(), bz + 1.5, 3);
+            if (g == NONE) continue;
+            BlockState mat = earthBlock(level.getBlockState(new BlockPos(bx + 1, g, bz + 1)));
+            for (int dx = 0; dx < 3; dx++) for (int dy = 0; dy < 3; dy++) for (int dz = 0; dz < 3; dz++) {
+                place(level, new BlockPos(bx + dx, g - 2 + dy, bz + dz), AIR, 400);
+            }
+            cubes.add(new Cube(mat, new Vec3(bx + 1.5, g - 2, bz + 1.5), a, i));
+        }
+        if (cubes.isEmpty()) return false;
+        level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.2F, 0.6F);
+        start(level, player, (j, t) -> {
+            if (!alive(player)) return true;
+            boolean busy = false;
+            for (Cube cube : cubes) {
+                if (cube.done) continue;
+                busy = true;
+                if (cube.fly != null) {
+                    if (fly(j, player, cube.fly)) cube.done = true;
+                    continue;
+                }
+                double k = Math.min(1.0, t / 20.0);
+                double ease = k * k * (3 - 2 * k);
+                double spin = cube.angle + t * 0.03;
+                Vec3 hover = new Vec3(player.getX() + Math.cos(spin) * 3.8, player.getY() + 4.2 + (cube.index % 2) * 1.3 + Math.sin(t * 0.2 + cube.index) * 0.15,
+                        player.getZ() + Math.sin(spin) * 3.8);
+                cube.base = cube.from.lerp(hover, ease);
+                cube.show = j.block(cube.show, cube.state, cube.base, 3F, 3F, 3F, 0F);
+                if (t % 6 == cube.index % 6 && t < 20) {
+                    level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, cube.state), cube.base.x, cube.base.y, cube.base.z, 4, 1, 0.3, 1, 0.05);
+                }
+                if (t >= 26 + 6 * cube.index) {
+                    Vec3 center = cube.base.add(0, 1.5, 0);
+                    LivingEntity target = Moves.aimedTarget(player, 60);
+                    Vec3 dir = target != null ? target.getBoundingBox().getCenter().subtract(center).normalize() : player.getLookAngle();
+                    cube.fly = new Flying(cube.show, cube.state, center, dir.scale(1.7), 3F, 8F * power, 45);
+                    level.playSound(null, player.blockPosition(), SoundEvents.STONE_BREAK, SoundSource.PLAYERS, 1F, 0.5F);
+                }
+            }
+            return !busy;
+        });
+        return true;
+    }
+
+    // ------------------------------------------------------------------ aides
+
+    private static Vec3 flat(ServerPlayer player) { return Vec3.directionFromRotation(0, player.getYRot()); }
+
+    private static void hurt(ServerPlayer owner, LivingEntity e, float damage, Vec3 way, double push) {
+        if (!Moves.canHit(owner, e)) return;
+        e.hurt(owner.damageSources().playerAttack(owner), damage);
+        if (push > 0) {
+            e.setDeltaMovement(e.getDeltaMovement().add(way.x * push, 0.25 + push * 0.1, way.z * push));
+            e.hurtMarked = true;
+        }
+    }
+
+    private static boolean solid(ServerLevel level, BlockPos pos) {
+        return !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
+    }
+
+    /** Le bloc du sol sous (x, z) : le plus haut plein avec du vide au-dessus, en partant de "up" blocs au-dessus de y. */
+    private static int ground(ServerLevel level, double x, double y, double z, int up) {
+        int bx = Mth.floor(x), bz = Mth.floor(z);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int by = Mth.floor(y) + up; by >= Mth.floor(y) - 12; by--) {
+            pos.set(bx, by, bz);
+            if (!solid(level, pos)) continue;
+            pos.set(bx, by + 1, bz);
+            if (!solid(level, pos)) return by;
+        }
+        return NONE;
+    }
+
+    /** La matiere qu'on tire d'un sol : terre pour la terre et l'herbe, grès pour le sable, la pierre reste de la pierre. */
+    private static BlockState earthBlock(BlockState surface) {
+        if (surface.is(BlockTags.SAND)) return (surface.is(Blocks.RED_SAND) ? Blocks.RED_SANDSTONE : Blocks.SANDSTONE).defaultBlockState();
+        if (surface.is(BlockTags.BASE_STONE_OVERWORLD) || surface.is(BlockTags.TERRACOTTA)) return surface.getBlock().defaultBlockState();
+        return Blocks.DIRT.defaultBlockState();
+    }
+
+    /** Pose un bloc temporaire (l'ancien reviendra apres "ticks"). */
+    private static boolean place(ServerLevel level, BlockPos pos, BlockState state, int ticks) {
+        Map<Long, Temp> map = TEMPS.computeIfAbsent(level, l -> new HashMap<>());
+        Temp old = map.get(pos.asLong());
+        BlockState current = level.getBlockState(pos);
+        if (old == null) {
+            if (current.getDestroySpeed(level, pos) < 0 || level.getBlockEntity(pos) != null) return false;
+            if (current.is(state.getBlock())) return false;
+            map.put(pos.asLong(), new Temp(pos.immutable(), state, current, level.getGameTime() + ticks));
+        } else {
+            old.placed = state;
+            old.until = level.getGameTime() + ticks;
+        }
+        level.setBlock(pos, state, FLAGS);
+        return true;
+    }
+
+    private static void restore(ServerLevel level, Temp temp) {
+        BlockState current = level.getBlockState(temp.pos);
+        // quelqu'un a construit autre chose a la place : on n'y touche pas
+        if (!(current.is(temp.placed.getBlock()) || current.isAir() || current.canBeReplaced())) return;
+        level.setBlock(temp.pos, temp.original, FLAGS);
+        if (solid(level, temp.pos)) {
+            for (Entity e : level.getEntitiesOfClass(Entity.class, new AABB(temp.pos), x -> !(x instanceof Display))) {
+                e.teleportTo(e.getX(), temp.pos.getY() + 1.0, e.getZ());
+            }
+        }
+    }
+
+    private static ListTag floats(float... values) {
+        ListTag list = new ListTag();
+        for (float v : values) list.add(FloatTag.valueOf(v));
+        return list;
+    }
+
+    /** Un bloc affiche, de taille et de lacet voulus, pose par son centre-bas. Reappeler avec le meme objet le deplace. */
+    private static Display.BlockDisplay display(ServerLevel level, Display.BlockDisplay old, BlockState state, Vec3 base,
+                                                float sx, float sy, float sz, float yaw) {
+        Display.BlockDisplay e = old;
+        if (e == null) {
+            e = EntityType.BLOCK_DISPLAY.create(level);
+            if (e == null) return null;
+        }
+        double cos = Math.cos(yaw), sin = Math.sin(yaw);
+        double hx = sx / 2.0, hz = sz / 2.0;
+        // le centre du bloc reste sur le point : on retire le decalage du coin tourne
+        float tx = (float) -(hx * cos + hz * sin);
+        float tz = (float) -(-hx * sin + hz * cos);
+        CompoundTag tag = new CompoundTag();
+        CompoundTag block = new CompoundTag();
+        block.putString("Name", BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
+        tag.put("block_state", block);
+        CompoundTag transformation = new CompoundTag();
+        transformation.put("left_rotation", floats(0F, (float) Math.sin(yaw / 2), 0F, (float) Math.cos(yaw / 2)));
+        transformation.put("right_rotation", floats(0F, 0F, 0F, 1F));
+        transformation.put("scale", floats(sx, sy, sz));
+        transformation.put("translation", floats(tx, 0F, tz));
+        tag.put("transformation", transformation);
+        tag.putInt("teleport_duration", 2);
+        tag.putFloat("view_range", 6F);
+        ListTag pos = new ListTag();
+        pos.add(DoubleTag.valueOf(base.x));
+        pos.add(DoubleTag.valueOf(base.y));
+        pos.add(DoubleTag.valueOf(base.z));
+        tag.put("Pos", pos);
+        tag.put("Rotation", floats(0F, 0F));
+        e.load(tag);
+        if (old == null) level.addFreshEntity(e);
+        return e;
+    }
+
+    private EarthForm() {}
+}
