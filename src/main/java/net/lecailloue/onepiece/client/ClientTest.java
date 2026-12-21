@@ -105,6 +105,7 @@ public final class ClientTest {
                     if (wait == 3 && SCENES.get(index).name.startsWith("I5b")) mc.options.setCameraType(CameraType.FIRST_PERSON);
                     // le soleil est haut : on leve les yeux
                     if (wait == 3 && SCENES.get(index).name.startsWith("E5")) mc.player.setXRot(-22);
+                    if (wait == 3 && (SCENES.get(index).name.startsWith("F7") || SCENES.get(index).name.startsWith("F8"))) mc.player.setXRot(-32);
                     if (SCENES.get(index).name.startsWith("D4")) mc.player.yBodyRot = mc.player.yBodyRotO = mc.player.getYRot();
                     // l'ecran s'ouvre quand le serveur a fini d'envoyer le fruit et les techniques
                     if (wait == 12 && SCENES.get(index).name.contains("_arbre"))
@@ -1328,7 +1329,7 @@ public final class ClientTest {
             p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 5);
             p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
                 if (enemyZ > 0) {
-                    var husk = net.minecraft.world.entity.EntityType.HUSK.create(p.serverLevel());
+                    var husk = (lookUp ? net.minecraft.world.entity.EntityType.IRON_GOLEM : net.minecraft.world.entity.EntityType.HUSK).create(p.serverLevel());
                     if (husk != null) {
                         husk.moveTo(0.5, 200, 0.5 + enemyZ, 180, 0);
                         husk.setNoAi(true);
@@ -1337,21 +1338,20 @@ public final class ClientTest {
                 }
                 Moves.use(p, move);
                 Powers.sync(p);
-                if (lookUp) p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, -28);
             }));
         }));
     }
 
     private static void forestScenes() {
-        forest("F1_racines", 16, CameraType.THIRD_PERSON_BACK, Move.FORESTROOTS, 7, false);
-        forest("F2_entrave", 20, CameraType.THIRD_PERSON_BACK, Move.FORESTBIND, 6, false);
-        forest("F3_arbre_geant", 24, CameraType.THIRD_PERSON_FRONT, Move.FORESTTREE, 0, false);
+        forest("F1_racines", 16, CameraType.FIRST_PERSON, Move.FORESTROOTS, 7, false);
+        forest("F2_entrave", 20, CameraType.FIRST_PERSON, Move.FORESTBIND, 6, false);
+        forest("F3_transformation_geante", 24, CameraType.THIRD_PERSON_FRONT, Move.FORESTTREE, 0, false);
         forest("F4_chenes_poussent", 12, CameraType.THIRD_PERSON_BACK, Move.FORESTOAKS, 14, false);
         forest("F5_chenes_hauteur", 26, CameraType.THIRD_PERSON_BACK, Move.FORESTOAKS, 14, false);
         forest("F6_chenes_lances", 40, CameraType.THIRD_PERSON_BACK, Move.FORESTOAKS, 14, false);
         forest("F7_ciel_apparait", 20, CameraType.THIRD_PERSON_BACK, Move.FORESTSKY, 9, true);
         forest("F8_ciel_tombe", 36, CameraType.THIRD_PERSON_BACK, Move.FORESTSKY, 9, true);
-        forest("F9_ciel_tronc", 56, CameraType.THIRD_PERSON_BACK, Move.FORESTSKY, 9, false);
+        forest("F9_ciel_tronc", 56, CameraType.THIRD_PERSON_BACK, Move.FORESTSKY, 9, true);
     }
 
     private static void leoMove(String name, int ticks, CameraType camera, int form, Move move, double enemyZ) {

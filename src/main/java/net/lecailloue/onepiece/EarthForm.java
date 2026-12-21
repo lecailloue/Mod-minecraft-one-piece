@@ -737,6 +737,11 @@ public final class EarthForm {
         transformation.put("translation", floats(tx, 0F, tz));
         tag.put("transformation", transformation);
         tag.putInt("teleport_duration", 2);
+        // eclaire a fond : l'origine peut tomber dans un bloc plein (le sol) et le bloc affiche serait noir
+        CompoundTag light = new CompoundTag();
+        light.putInt("sky", 15);
+        light.putInt("block", 15);
+        tag.put("brightness", light);
         tag.putFloat("view_range", 6F);
         ListTag pos = new ListTag();
         pos.add(DoubleTag.valueOf(base.x));
@@ -773,6 +778,11 @@ public final class EarthForm {
         transformation.put("translation", floats(shift.x, shift.y, shift.z));
         tag.put("transformation", transformation);
         tag.putInt("teleport_duration", 2);
+        // eclaire a fond : l'origine peut tomber dans un bloc plein (le sol) et le bloc affiche serait noir
+        CompoundTag light = new CompoundTag();
+        light.putInt("sky", 15);
+        light.putInt("block", 15);
+        tag.put("brightness", light);
         tag.putFloat("view_range", 6F);
         ListTag pos = new ListTag();
         pos.add(DoubleTag.valueOf(from.x));
