@@ -729,6 +729,13 @@ public final class EarthForm {
         CompoundTag tag = new CompoundTag();
         CompoundTag block = new CompoundTag();
         block.putString("Name", BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
+        if (!state.getValues().isEmpty()) {
+            CompoundTag props = new CompoundTag();
+            for (var entry : state.getValues().entrySet()) {
+                props.putString(entry.getKey().getName(), propertyValue(entry.getKey(), entry.getValue()));
+            }
+            block.put("Properties", props);
+        }
         tag.put("block_state", block);
         CompoundTag transformation = new CompoundTag();
         transformation.put("left_rotation", floats(0F, (float) Math.sin(yaw / 2), 0F, (float) Math.cos(yaw / 2)));
@@ -770,6 +777,13 @@ public final class EarthForm {
         CompoundTag tag = new CompoundTag();
         CompoundTag block = new CompoundTag();
         block.putString("Name", BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
+        if (!state.getValues().isEmpty()) {
+            CompoundTag props = new CompoundTag();
+            for (var entry : state.getValues().entrySet()) {
+                props.putString(entry.getKey().getName(), propertyValue(entry.getKey(), entry.getValue()));
+            }
+            block.put("Properties", props);
+        }
         tag.put("block_state", block);
         CompoundTag transformation = new CompoundTag();
         transformation.put("left_rotation", floats(q.x, q.y, q.z, q.w));
@@ -793,6 +807,11 @@ public final class EarthForm {
         e.load(tag);
         if (old == null) level.addFreshEntity(e);
         return e;
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static String propertyValue(net.minecraft.world.level.block.state.properties.Property property, Comparable value) {
+        return property.getName(value);
     }
 
     private EarthForm() {}

@@ -328,7 +328,7 @@ public final class ClientTest {
     private static final boolean ONLY_CRAB = false;
     private static final boolean ONLY_NEKO = false;
     private static final boolean ONLY_TERRE = false;
-    private static final boolean ONLY_FORET = false;
+    private static final boolean ONLY_FORET = true;
     private static final boolean ONLY_GUM = false;
     private static final boolean ONLY_TORNADO = false;
     private static final boolean ONLY_TSUNAMI = false;
