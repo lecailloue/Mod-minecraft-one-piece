@@ -189,7 +189,13 @@ public enum Move {
     EARTHCLAP(Fruit.TSUCHI, "earth_clap", 240),
     EARTHARENA(Fruit.TSUCHI, "earth_arena", 700),
     EARTHLAND(Fruit.TSUCHI, "earth_land", 600),
-    EARTHMAX(Fruit.TSUCHI, "earth_max", 500);
+    EARTHMAX(Fruit.TSUCHI, "earth_max", 500),
+
+    FORESTROOTS(Fruit.MORI, "forest_roots", 140),
+    FORESTBIND(Fruit.MORI, "forest_bind", 220),
+    FORESTTREE(Fruit.MORI, "forest_tree", 300),
+    FORESTOAKS(Fruit.MORI, "forest_oaks", 400),
+    FORESTSKY(Fruit.MORI, "forest_sky", 900);
 
     public final Fruit fruit;
     public final String key;

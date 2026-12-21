@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SLS",
+    "LAL",
+    "SLS"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:oak_sapling"
+    },
+    "L": {
+      "item": "minecraft:oak_leaves"
+    },
+    "A": {
+      "item": "minecraft:golden_apple"
+    }
+  },
+  "result": {
+    "id": "onepiecemod:mori_mori_fruit",
+    "count": 1
+  }
+}

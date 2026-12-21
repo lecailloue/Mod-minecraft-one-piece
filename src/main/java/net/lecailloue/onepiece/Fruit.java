@@ -26,7 +26,8 @@ public enum Fruit {
     LUNE("lune"),
     NEKO("neko"),
     GOMU("gomu"),
-    TSUCHI("tsuchi");
+    TSUCHI("tsuchi"),
+    MORI("mori");
 
     public final String key;
 

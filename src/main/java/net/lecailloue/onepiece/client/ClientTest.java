@@ -327,6 +327,7 @@ public final class ClientTest {
     private static final boolean ONLY_CRAB = false;
     private static final boolean ONLY_NEKO = false;
     private static final boolean ONLY_TERRE = false;
+    private static final boolean ONLY_FORET = true;
     private static final boolean ONLY_GUM = false;
     private static final boolean ONLY_TORNADO = false;
     private static final boolean ONLY_TSUNAMI = false;
@@ -743,6 +744,10 @@ public final class ClientTest {
         }
         if (ONLY_TERRE) {
             earthScenes();
+            return;
+        }
+        if (ONLY_FORET) {
+            forestScenes();
             return;
         }
         if (ONLY_CRAB) {
@@ -1307,6 +1312,46 @@ public final class ClientTest {
         earth("T10_max_fosse", 32, CameraType.THIRD_PERSON_BACK, Move.EARTHMAX, 8, 0);
         earth("T11_terre_cubes", 24, CameraType.THIRD_PERSON_BACK, Move.EARTHLAND, 14, 0);
         earth("T12_terre_lances", 40, CameraType.THIRD_PERSON_BACK, Move.EARTHLAND, 14, 0);
+    }
+
+
+    /** Une technique du fruit de la foret : un ennemi plante devant, la technique, puis (si on veut) la camera qui regarde en l'air. */
+    private static void forest(String name, int ticks, CameraType camera, Move move, double enemyZ, boolean lookUp) {
+        SCENES.add(new Scene(name, ticks, camera, 0, p -> {
+            clearSky(p);
+            clearSoldiers(p);
+            p.setGameMode(GameType.SURVIVAL);
+            Powers.setFruit(p, Fruit.MORI);
+            net.lecailloue.onepiece.EarthForm.flush();
+            net.lecailloue.onepiece.Skills.unlockAll(p);
+            java.util.Arrays.fill(Powers.session(p).readyAt, 0);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 5);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
+                if (enemyZ > 0) {
+                    var husk = net.minecraft.world.entity.EntityType.HUSK.create(p.serverLevel());
+                    if (husk != null) {
+                        husk.moveTo(0.5, 200, 0.5 + enemyZ, 180, 0);
+                        husk.setNoAi(true);
+                        p.serverLevel().addFreshEntity(husk);
+                    }
+                }
+                Moves.use(p, move);
+                Powers.sync(p);
+                if (lookUp) p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, -28);
+            }));
+        }));
+    }
+
+    private static void forestScenes() {
+        forest("F1_racines", 16, CameraType.THIRD_PERSON_BACK, Move.FORESTROOTS, 7, false);
+        forest("F2_entrave", 20, CameraType.THIRD_PERSON_BACK, Move.FORESTBIND, 6, false);
+        forest("F3_arbre_geant", 24, CameraType.THIRD_PERSON_FRONT, Move.FORESTTREE, 0, false);
+        forest("F4_chenes_poussent", 12, CameraType.THIRD_PERSON_BACK, Move.FORESTOAKS, 14, false);
+        forest("F5_chenes_hauteur", 26, CameraType.THIRD_PERSON_BACK, Move.FORESTOAKS, 14, false);
+        forest("F6_chenes_lances", 40, CameraType.THIRD_PERSON_BACK, Move.FORESTOAKS, 14, false);
+        forest("F7_ciel_apparait", 20, CameraType.THIRD_PERSON_BACK, Move.FORESTSKY, 9, true);
+        forest("F8_ciel_tombe", 36, CameraType.THIRD_PERSON_BACK, Move.FORESTSKY, 9, true);
+        forest("F9_ciel_tronc", 56, CameraType.THIRD_PERSON_BACK, Move.FORESTSKY, 9, false);
     }
 
     private static void leoMove(String name, int ticks, CameraType camera, int form, Move move, double enemyZ) {

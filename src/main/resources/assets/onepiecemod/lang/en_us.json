@@ -1035,5 +1035,21 @@
   "onepiecemod.move.earth_max": "Maximum crush",
   "onepiecemod.move.earth_max.desc": "A mix of crush and clap: two huge slabs close on the target, then sink into a pit opened under it.",
   "onepiecemod.skills.boost.cubes": "More cubes",
-  "onepiecemod.skills.boost.cubes.effect": "+%s extra cube(s) torn from the ground"
+  "onepiecemod.skills.boost.cubes.effect": "+%s extra cube(s) torn from the ground",
+  "item.onepiecemod.mori_mori_fruit": "Mori Mori no Mi",
+  "onepiecemod.fruit.tooltip.mori": "Forest fruit: standing still in daylight heals you; roots, giant trees and forests thrown at the enemy",
+  "onepiecemod.fruit.eaten.mori": "You ate the Mori Mori no Mi! You can no longer swim.",
+  "onepiecemod.menu.title.mori": "Mori Mori no Mi techniques",
+  "onepiecemod.move.forest_roots": "Roots",
+  "onepiecemod.move.forest_roots.desc": "You stretch out your arms: roots come out of your hands and hit the target eight times.",
+  "onepiecemod.move.forest_bind": "Bind",
+  "onepiecemod.move.forest_bind.desc": "Roots burst from the ground and hold the target still for 5 seconds.",
+  "onepiecemod.move.forest_tree": "Giant tree",
+  "onepiecemod.move.forest_tree.desc": "You become a giant tree: much stronger and tougher, but very slow. Press again to return to human form.",
+  "onepiecemod.move.forest_oaks": "Oak forest",
+  "onepiecemod.move.forest_oaks.desc": "Five oaks grow around you, take off and are hurled at the target. Each upgrade adds a tree.",
+  "onepiecemod.move.forest_sky": "Sky tree",
+  "onepiecemod.move.forest_sky.desc": "A giant tree forms in the sky then crashes down on the target for extreme damage. If it survives, it stays stuck for 5 seconds inside a hollow trunk, without suffocating: time to close in for melee.",
+  "onepiecemod.skills.boost.trees": "More trees",
+  "onepiecemod.skills.boost.trees.effect": "+%s extra tree(s) in the forest"
 }

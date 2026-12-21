@@ -1035,5 +1035,21 @@
   "onepiecemod.move.earth_max": "Écrasement maximal",
   "onepiecemod.move.earth_max.desc": "Mélange d'écrasement et de clap : deux immenses dalles se referment sur la cible, puis s'enfoncent dans une fosse ouverte sous elle.",
   "onepiecemod.skills.boost.cubes": "Plus de cubes",
-  "onepiecemod.skills.boost.cubes.effect": "+%s cube(s) arraché(s) en plus"
+  "onepiecemod.skills.boost.cubes.effect": "+%s cube(s) arraché(s) en plus",
+  "item.onepiecemod.mori_mori_fruit": "Mori Mori no Mi",
+  "onepiecemod.fruit.tooltip.mori": "Fruit de la forêt : immobile en plein jour, tu te soignes ; racines, arbres géants et forêts lancées sur l'ennemi",
+  "onepiecemod.fruit.eaten.mori": "Vous avez mangé le Mori Mori no Mi ! Vous ne savez plus nager.",
+  "onepiecemod.menu.title.mori": "Techniques du Mori Mori no Mi",
+  "onepiecemod.move.forest_roots": "Racines",
+  "onepiecemod.move.forest_roots.desc": "Tu tends les bras : des racines sortent de tes mains et frappent huit fois la cible.",
+  "onepiecemod.move.forest_bind": "Entrave",
+  "onepiecemod.move.forest_bind.desc": "Des racines sortent du sol et immobilisent la cible pendant 5 secondes.",
+  "onepiecemod.move.forest_tree": "Arbre géant",
+  "onepiecemod.move.forest_tree.desc": "Tu deviens un arbre géant : beaucoup plus fort et résistant, mais très lent. Repasse la technique pour reprendre forme humaine.",
+  "onepiecemod.move.forest_oaks": "Forêt de chênes",
+  "onepiecemod.move.forest_oaks.desc": "Cinq chênes poussent autour de toi, s'envolent puis sont éjectés sur la cible. Chaque amélioration ajoute un arbre.",
+  "onepiecemod.move.forest_sky": "Arbre céleste",
+  "onepiecemod.move.forest_sky.desc": "Un arbre géant se forme dans le ciel puis s'abat sur la cible : dégâts extrêmes. Si elle survit, elle reste 5 secondes bloquée dans un tronc creux, sans étouffer : le temps de la rejoindre au corps à corps.",
+  "onepiecemod.skills.boost.trees": "Plus d'arbres",
+  "onepiecemod.skills.boost.trees.effect": "+%s arbre(s) en plus dans la forêt"
 }

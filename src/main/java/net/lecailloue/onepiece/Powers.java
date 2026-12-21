@@ -131,6 +131,10 @@ public final class Powers {
         public LivingEntity gumTarget;
         public final GumEntity[] limbs = new GumEntity[4];
         public final java.util.Set<Integer> gumHit = new java.util.HashSet<>();
+        /** Foret : l'immobilite (position et duree) et la forme d'arbre geant. */
+        public Vec3 stillAt = Vec3.ZERO;
+        public int still;
+        public boolean tree;
     }
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
@@ -181,6 +185,7 @@ public final class Powers {
         NekoForm.cleanup(player);
         GumForm.cleanup(player);
         EarthForm.cleanup(player);
+        ForestForm.cleanup(player);
         remove(player.getAttribute(Attributes.MOVEMENT_SPEED), LIGHT_SPEED);
         SoruEntity.dismissAll(player);
         if (fruit != Fruit.YOMI) setSkeleton(player, false);
@@ -777,6 +782,7 @@ public final class Powers {
         if (fruit(server) == Fruit.LUNE) LunaEntity.playerTick(server, s, off);
         if (fruit(server) == Fruit.NEKO) NekoForm.tick(server, s, off);
         if (fruit(server) == Fruit.GOMU) GumForm.tick(server, s, off);
+        if (fruit(server) == Fruit.MORI) ForestForm.tick(server, s, off);
         if (!off && fruit(server) == Fruit.PIKA) {
             // vif comme la lumiere
             modifier(server.getAttribute(Attributes.MOVEMENT_SPEED),
@@ -1058,6 +1064,8 @@ public final class Powers {
             stopRoom(player);
             YukiEntity.cleanup(player);
             LunaEntity.cleanup(player, Fruit.LUNE);
+            EarthForm.cleanup(player);
+            ForestForm.cleanup(player);
             SESSIONS.remove(player.getUUID());
         }
     }

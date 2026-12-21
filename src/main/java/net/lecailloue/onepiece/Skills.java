@@ -43,6 +43,7 @@ public final class Skills {
         tree(Fruit.LUNE, Move.MOONRIFT, Move.MOONSLASH, Move.MOONGROW, Move.MOONPIERCE, Move.MOONBLADES, Move.MOONDASH, Move.MOONFALL, Move.BLOODMOON);
         tree(Fruit.GOMU, Move.GUMPISTOL, Move.GUMROCKET, Move.GUMGATLING, Move.GUMWHIP, Move.GUMTORNADO, Move.GUMGEAR, Move.GUMCATAPULT, Move.GUMRAM, Move.GUMSAW, Move.GUMCLAP, Move.GUMGIANT);
         tree(Fruit.TSUCHI, Move.EARTHROCK, Move.EARTHWAVE, Move.EARTHCRUSH, Move.EARTHCLAP, Move.EARTHARENA, Move.EARTHLAND, Move.EARTHMAX);
+        tree(Fruit.MORI, Move.FORESTROOTS, Move.FORESTBIND, Move.FORESTTREE, Move.FORESTOAKS, Move.FORESTSKY);
         tree(Fruit.NEKO, Move.NEKOHYBRID, Move.NEKOBEAST, Move.NEKOAWAKE, Move.NEKOBITE, Move.NEKOBACHI, Move.NEKOOUREN, Move.NEKOKAMISORI, Move.NEKOHYOUBI, Move.NEKOTAIL, Move.NEKOGAICHOU, Move.NEKOTEKKAI, Move.NEKOMADARA, Move.NEKOROKUOGAN, Move.NEKOFLUID, Move.NEKOSAIDAI);
         tree(Fruit.YUKI, Move.SNOWBALLS, Move.SNOWSTEP, Move.SNOWQUAKE, Move.SNOWMEN, Move.SNOWGEAR, Move.BLIZZARD, Move.SNOWFIELD, Move.WHITEOUT);
     }
@@ -138,7 +139,7 @@ public final class Skills {
     public static final int FORCE = 0, COOLDOWN = 1;
 
     /** Ce que la branche "force" d'une technique ameliore : les degats par defaut, ou autre chose. */
-    public enum Boost { DAMAGE, BALLS, DRAGONS, ENERGY, CAGE, THREAD, HEAL, ZONE, LIFT, METEOR, CUBES }
+    public enum Boost { DAMAGE, BALLS, DRAGONS, ENERGY, CAGE, THREAD, HEAL, ZONE, LIFT, METEOR, CUBES, TREES }
 
     private static final Map<Move, Boost> BOOSTS = new EnumMap<>(Move.class);
 
@@ -159,6 +160,7 @@ public final class Skills {
         BOOSTS.put(Move.EARTHWAVE, Boost.ZONE);
         BOOSTS.put(Move.EARTHARENA, Boost.ZONE);
         BOOSTS.put(Move.EARTHLAND, Boost.CUBES);
+        BOOSTS.put(Move.FORESTOAKS, Boost.TREES);
         BOOSTS.put(Move.SNOWBALLS, Boost.BALLS);
         for (Move move : new Move[]{Move.SNOWQUAKE, Move.SNOWFIELD, Move.BLIZZARD, Move.WHITEOUT}) BOOSTS.put(move, Boost.ZONE);
     }
@@ -173,7 +175,7 @@ public final class Skills {
         return switch (boost) {
             case DAMAGE -> FORCE_STEP;
             case BALLS -> 3F;
-            case CUBES -> 1F;
+            case CUBES, TREES -> 1F;
             case DRAGONS -> 1F;
             case ENERGY -> 0.10F;
             case CAGE, THREAD, ZONE -> 0.15F;
@@ -182,7 +184,7 @@ public final class Skills {
         };
     }
 
-    public static boolean isCount(Boost boost) { return boost == Boost.BALLS || boost == Boost.DRAGONS || boost == Boost.CUBES; }
+    public static boolean isCount(Boost boost) { return boost == Boost.BALLS || boost == Boost.DRAGONS || boost == Boost.CUBES || boost == Boost.TREES; }
 
     /** Le gain total a ce niveau, ecrit pour l'ecran : un nombre ou un pourcentage. */
     public static String amount(Boost boost, int level) {
@@ -229,7 +231,7 @@ public final class Skills {
         if (boost(session.lastMove) != Boost.DAMAGE) return 1F;
         // le leopard, le caoutchouc et la terre appliquent eux-memes leur force : pas de double comptage
         Fruit own = session.lastMove.fruit;
-        if (own == Fruit.NEKO || own == Fruit.GOMU || own == Fruit.TSUCHI) return 1F;
+        if (own == Fruit.NEKO || own == Fruit.GOMU || own == Fruit.TSUCHI || own == Fruit.MORI) return 1F;
         return 1F + FORCE_STEP * level(player, session.lastMove, FORCE);
     }
 

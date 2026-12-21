@@ -1192,6 +1192,58 @@ public final class SelfTest {
         step("Recette Terre", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("tsuchi_tsuchi_fruit")).isPresent());
     }
 
+
+    private static void forestTicks(int n) {
+        for (int i = 0; i < n; i++) ForestForm.tick(player, Powers.session(player), false);
+    }
+
+    private static void forest() {
+        with(Fruit.MORI, "Foret : immobile le jour, on se soigne", 2, () -> {
+            level.setDayTime(6000L);
+            player.setHealth(10F);
+            forestTicks(70);
+        }, () -> player.getHealth() >= 12F);
+        with(Fruit.MORI, "Foret : la nuit, rien", 2, () -> {
+            level.setDayTime(18000L);
+            player.setHealth(10F);
+            forestTicks(70);
+        }, () -> player.getHealth() == 10F);
+        with(Fruit.MORI, "Foret : les racines frappent plusieurs fois", 50, () -> {
+            a = mob(EntityType.HUSK, 0.5, 6.5);
+            cast(Move.FORESTROOTS);
+        }, () -> hurt(a) && a.getHealth() <= 12F);
+        with(Fruit.MORI, "Foret : l'entrave immobilise", 14, () -> {
+            a = mob(EntityType.HUSK, 0.5, 6.5);
+            cast(Move.FORESTBIND);
+        }, () -> a.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN)
+                && level.getEntitiesOfClass(net.minecraft.world.entity.Display.BlockDisplay.class, new AABB(-4, 190, 2, 4, 215, 10)).size() == 8);
+        with(Fruit.MORI, "Foret : l'arbre geant", 8, () -> cast(Move.FORESTTREE), () -> {
+            var scale = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE);
+            return Powers.session(player).tree && scale != null && scale.getValue() > 2F
+                    && player.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY);
+        });
+        step("Suite : repasser la technique redonne forme humaine", 4, () -> cast(Move.FORESTTREE), () -> {
+            var scale = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE);
+            return !Powers.session(player).tree && scale != null && scale.getValue() == 1.0 && !player.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY);
+        });
+        with(Fruit.MORI, "Foret : les chenes poussent puis frappent", 130, () -> {
+            a = mob(EntityType.HUSK, 0.5, 12.5);
+            cast(Move.FORESTOAKS);
+        }, () -> hurt(a));
+        with(Fruit.MORI, "Foret : chaque amelioration ajoute un arbre", 10, () -> {
+            Skills.setUpgrade(player, Move.FORESTOAKS, Skills.FORCE, 2);
+            a = mob(EntityType.HUSK, 0.5, 12.5);
+            cast(Move.FORESTOAKS);
+        }, () -> level.getEntitiesOfClass(net.minecraft.world.entity.Display.BlockDisplay.class, new AABB(-14, 190, -14, 14, 215, 14)).size() == 14
+                && Skills.boost(Move.FORESTOAKS) == Skills.Boost.TREES);
+        with(Fruit.MORI, "Foret : l'arbre du ciel frappe et garde la cible dans un tronc", 75, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 10.5);
+            cast(Move.FORESTSKY);
+        }, () -> hurt(a) && a.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN)
+                && level.getBlockState(new BlockPos(2, 200, 10)).is(Blocks.OAK_LOG));
+        step("Recette Foret", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("mori_mori_fruit")).isPresent());
+    }
+
     private static void cast(Move move) {
         if (!Moves.use(player, move)) throw new IllegalStateException("technique refusee : " + move);
     }
@@ -1243,6 +1295,7 @@ public final class SelfTest {
         neko();
         gum();
         earth();
+        forest();
     }
 
 

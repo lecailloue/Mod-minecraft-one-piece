@@ -46,18 +46,19 @@ import java.util.UUID;
  * entites d'affichage de blocs (rien a dessiner cote client).
  */
 public final class EarthForm {
-    private static final BlockState AIR = Blocks.AIR.defaultBlockState();
+    static final BlockState AIR = Blocks.AIR.defaultBlockState();
     private static final int FLAGS = 2 | 16;
-    private static final int NONE = Integer.MIN_VALUE;
+    static final int NONE = Integer.MIN_VALUE;
 
-    private interface Step { boolean run(Job job, int t); }
+    interface Step { boolean run(Job job, int t); }
 
-    private static final class Job {
+    static final class Job {
         final ServerLevel level;
         final ServerPlayer owner;
         final Step step;
         int t;
         boolean fire;
+        Runnable onEnd;
         final List<Entity> tracked = new ArrayList<>();
 
         Job(ServerLevel level, ServerPlayer owner, Step step) {
@@ -79,7 +80,19 @@ public final class EarthForm {
             tracked.remove(e);
         }
 
+        Display.BlockDisplay dir(Display.BlockDisplay old, BlockState state, Vec3 from, Vec3 dir, float w, float h, float len) {
+            if (old != null && old.isRemoved()) old = null;
+            Display.BlockDisplay e = displayDir(level, old, state, from, dir, w, h, len);
+            if (old == null && e != null) tracked.add(e);
+            return e;
+        }
+
         void end() {
+            if (onEnd != null) {
+                Runnable run = onEnd;
+                onEnd = null;
+                run.run();
+            }
             for (Entity e : tracked) e.discard();
             tracked.clear();
             if (CHARGING.get(owner.getUUID()) == this) CHARGING.remove(owner.getUUID());
@@ -216,7 +229,7 @@ public final class EarthForm {
 
     public static boolean busy() { return !JOBS.isEmpty(); }
 
-    private static Job start(ServerLevel level, ServerPlayer owner, Step step) {
+    static Job start(ServerLevel level, ServerPlayer owner, Step step) {
         Job job = new Job(level, owner, step);
         JOBS.add(job);
         return job;
@@ -630,9 +643,9 @@ public final class EarthForm {
 
     // ------------------------------------------------------------------ aides
 
-    private static Vec3 flat(ServerPlayer player) { return Vec3.directionFromRotation(0, player.getYRot()); }
+    static Vec3 flat(ServerPlayer player) { return Vec3.directionFromRotation(0, player.getYRot()); }
 
-    private static void hurt(ServerPlayer owner, LivingEntity e, float damage, Vec3 way, double push) {
+    static void hurt(ServerPlayer owner, LivingEntity e, float damage, Vec3 way, double push) {
         if (!Moves.canHit(owner, e)) return;
         e.hurt(owner.damageSources().playerAttack(owner), damage);
         if (push > 0) {
@@ -641,12 +654,12 @@ public final class EarthForm {
         }
     }
 
-    private static boolean solid(ServerLevel level, BlockPos pos) {
+    static boolean solid(ServerLevel level, BlockPos pos) {
         return !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
     }
 
     /** Le bloc du sol sous (x, z) : le plus haut plein avec du vide au-dessus, en partant de "up" blocs au-dessus de y. */
-    private static int ground(ServerLevel level, double x, double y, double z, int up) {
+    static int ground(ServerLevel level, double x, double y, double z, int up) {
         int bx = Mth.floor(x), bz = Mth.floor(z);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int by = Mth.floor(y) + up; by >= Mth.floor(y) - 12; by--) {
@@ -659,14 +672,14 @@ public final class EarthForm {
     }
 
     /** La matiere qu'on tire d'un sol : terre pour la terre et l'herbe, grès pour le sable, la pierre reste de la pierre. */
-    private static BlockState earthBlock(BlockState surface) {
+    static BlockState earthBlock(BlockState surface) {
         if (surface.is(BlockTags.SAND)) return (surface.is(Blocks.RED_SAND) ? Blocks.RED_SANDSTONE : Blocks.SANDSTONE).defaultBlockState();
         if (surface.is(BlockTags.BASE_STONE_OVERWORLD) || surface.is(BlockTags.TERRACOTTA)) return surface.getBlock().defaultBlockState();
         return Blocks.DIRT.defaultBlockState();
     }
 
     /** Pose un bloc temporaire (l'ancien reviendra apres "ticks"). */
-    private static boolean place(ServerLevel level, BlockPos pos, BlockState state, int ticks) {
+    static boolean place(ServerLevel level, BlockPos pos, BlockState state, int ticks) {
         Map<Long, Temp> map = TEMPS.computeIfAbsent(level, l -> new HashMap<>());
         Temp old = map.get(pos.asLong());
         BlockState current = level.getBlockState(pos);
@@ -694,14 +707,14 @@ public final class EarthForm {
         }
     }
 
-    private static ListTag floats(float... values) {
+    static ListTag floats(float... values) {
         ListTag list = new ListTag();
         for (float v : values) list.add(FloatTag.valueOf(v));
         return list;
     }
 
     /** Un bloc affiche, de taille et de lacet voulus, pose par son centre-bas. Reappeler avec le meme objet le deplace. */
-    private static Display.BlockDisplay display(ServerLevel level, Display.BlockDisplay old, BlockState state, Vec3 base,
+    static Display.BlockDisplay display(ServerLevel level, Display.BlockDisplay old, BlockState state, Vec3 base,
                                                 float sx, float sy, float sz, float yaw) {
         Display.BlockDisplay e = old;
         if (e == null) {
@@ -729,6 +742,42 @@ public final class EarthForm {
         pos.add(DoubleTag.valueOf(base.x));
         pos.add(DoubleTag.valueOf(base.y));
         pos.add(DoubleTag.valueOf(base.z));
+        tag.put("Pos", pos);
+        tag.put("Rotation", floats(0F, 0F));
+        e.load(tag);
+        if (old == null) level.addFreshEntity(e);
+        return e;
+    }
+
+    /** Une boite qui part de "from" et s'etire sur "len" dans la direction "dir" (section w x h centree sur l'axe). */
+    static Display.BlockDisplay displayDir(ServerLevel level, Display.BlockDisplay old, BlockState state, Vec3 from, Vec3 dir,
+                                           float w, float h, float len) {
+        Display.BlockDisplay e = old;
+        if (e == null) {
+            e = EntityType.BLOCK_DISPLAY.create(level);
+            if (e == null) return null;
+        }
+        Vec3 d = dir.lengthSqr() < 1e-6 ? new Vec3(0, 1, 0) : dir.normalize();
+        float yaw = (float) Math.atan2(d.x, d.z);
+        float pitch = (float) Math.asin(Mth.clamp(d.y, -1.0, 1.0));
+        org.joml.Quaternionf q = new org.joml.Quaternionf().rotateY(yaw).rotateX(-pitch);
+        org.joml.Vector3f shift = q.transform(new org.joml.Vector3f(-w / 2, -h / 2, 0));
+        CompoundTag tag = new CompoundTag();
+        CompoundTag block = new CompoundTag();
+        block.putString("Name", BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
+        tag.put("block_state", block);
+        CompoundTag transformation = new CompoundTag();
+        transformation.put("left_rotation", floats(q.x, q.y, q.z, q.w));
+        transformation.put("right_rotation", floats(0F, 0F, 0F, 1F));
+        transformation.put("scale", floats(w, h, len));
+        transformation.put("translation", floats(shift.x, shift.y, shift.z));
+        tag.put("transformation", transformation);
+        tag.putInt("teleport_duration", 2);
+        tag.putFloat("view_range", 6F);
+        ListTag pos = new ListTag();
+        pos.add(DoubleTag.valueOf(from.x));
+        pos.add(DoubleTag.valueOf(from.y));
+        pos.add(DoubleTag.valueOf(from.z));
         tag.put("Pos", pos);
         tag.put("Rotation", floats(0F, 0F));
         e.load(tag);
