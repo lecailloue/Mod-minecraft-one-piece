@@ -104,6 +104,17 @@ public final class ForestForm {
         return Skills.scale(player, move) * (Powers.session(player).tree ? 1.5F : 1F);
     }
 
+    /**
+     * Un chene de la taille de ceux du jeu (a l'echelle s) : un tronc de 5 blocs et une couronne de feuilles (deux
+     * etages de 5 x 5, puis deux de 3 x 3), le long de l'axe donne a partir de "base".
+     */
+    private static void drawTree(EarthForm.Job job, Display.BlockDisplay[] parts, Vec3 base, Vec3 axis, float s) {
+        parts[0] = job.dir(parts[0], LOG, base, axis, s, s, 5F * s);
+        parts[1] = job.dir(parts[1], LEAVES, base.add(axis.scale(2F * s)), axis, 5F * s, 5F * s, 2F * s);
+        parts[2] = job.dir(parts[2], LEAVES, base.add(axis.scale(4F * s)), axis, 3F * s, 3F * s, s);
+        parts[3] = job.dir(parts[3], LEAVES, base.add(axis.scale(5F * s)), axis, 3F * s, 3F * s, s);
+    }
+
     // ------------------------------------------------------------------ racines qui frappent
 
     /** Les bras tendus, deux racines partent des mains et frappent la cible huit fois. */
@@ -184,12 +195,11 @@ public final class ForestForm {
         int strength = 3 + Skills.level(player, move, Skills.FORCE) / 2;
         level.playSound(null, player.blockPosition(), SoundEvents.GRASS_BREAK, SoundSource.PLAYERS, 1.5F, 0.4F);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), player.getX(), player.getY() + 1.5, player.getZ(), 60, 0.8, 1.2, 0.8, 0.1);
-        Display.BlockDisplay[] parts = new Display.BlockDisplay[2];
+        Display.BlockDisplay[] parts = new Display.BlockDisplay[4];
         EarthForm.Job job = EarthForm.start(level, player, (j, t) -> {
             if (!alive(player) || !s.tree) return true;
             Vec3 p = player.position();
-            parts[0] = j.block(parts[0], LOG, p, 1.5F, 3.0F, 1.5F, 0F);
-            parts[1] = j.block(parts[1], LEAVES, p.add(0, 2.6, 0), 4.4F, 2.8F, 4.4F, 0F);
+            drawTree(j, parts, p, new Vec3(0, 1, 0), 1.2F);
             if (t % 10 == 0) {
                 player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 30, 0, true, false, false));
                 player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 30, strength, true, false, false));
@@ -221,7 +231,7 @@ public final class ForestForm {
     private static final class Oak {
         final int index;
         final Vec3 base;
-        Display.BlockDisplay trunk, crown;
+        final Display.BlockDisplay[] parts = new Display.BlockDisplay[4];
         boolean flying, done;
         Vec3 pos = Vec3.ZERO, dir = new Vec3(0, 1, 0);
         int ttl;
@@ -237,7 +247,7 @@ public final class ForestForm {
         ServerLevel level = player.serverLevel();
         float power = power(player, move);
         int count = 5 + Math.round(Skills.step(Skills.Boost.TREES) * Skills.level(player, move, Skills.FORCE));
-        double ring = 4 + 0.2 * count;
+        double ring = 4 + 0.7 * count;
         List<Oak> oaks = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             double a = i * 2 * Math.PI / count + 0.4;
@@ -260,8 +270,8 @@ public final class ForestForm {
                 double grow = Math.min(1.0, (t + 1) / 14.0);
                 double lift = t < 14 ? 0 : Math.min(1.0, (t - 14) / 12.0);
                 Vec3 aim = target.isAlive() ? target.getBoundingBox().getCenter() : player.getEyePosition().add(player.getLookAngle().scale(20));
-                Vec3 standing = o.base.add(0, 2.5 * grow, 0);
-                Vec3 hover = o.base.add(0, 5.5, 0);
+                Vec3 standing = o.base.add(0, 3 * grow, 0);
+                Vec3 hover = o.base.add(0, 6.5, 0);
                 Vec3 center = standing.lerp(hover, lift);
                 Vec3 toward = aim.subtract(center).normalize();
                 Vec3 axis = new Vec3(0, 1, 0).lerp(toward, lift).normalize();
@@ -281,13 +291,9 @@ public final class ForestForm {
         });
     }
 
-    /** Un chene : un tronc de 5 blocs et, au bout, une couronne de feuilles ; le long de l'axe donne. */
+    /** Un chene autour de son centre (6 blocs de long), la couronne devant. */
     private static void drawOak(EarthForm.Job job, Oak o, Vec3 center, Vec3 axis, float grow) {
-        float len = 5F * grow;
-        o.trunk = job.dir(o.trunk, LOG, center.subtract(axis.scale(len / 2)), axis, 0.9F, 0.9F, len);
-        Vec3 crownCenter = center.add(axis.scale(len / 2 - 0.4));
-        float side = 3.4F * grow, thick = 2.6F * grow;
-        o.crown = job.dir(o.crown, LEAVES, crownCenter.subtract(axis.scale(thick / 2)), axis, side, side, thick);
+        drawTree(job, o.parts, center.subtract(axis.scale(3F * grow)), axis, grow);
     }
 
     /** Un pas de vol : true quand l'arbre a frappe. */
@@ -297,18 +303,17 @@ public final class ForestForm {
         o.ttl--;
         drawOak(job, o, o.pos, o.dir, 1F);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), o.pos.x, o.pos.y, o.pos.z, 3, 1, 1, 1, 0.02);
-        Vec3 front = o.pos.add(o.dir.scale(2.2));
-        boolean hit = !level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(front, 3.4, 3.4, 3.4), e -> Moves.canHit(owner, e)).isEmpty()
+        Vec3 front = o.pos.add(o.dir.scale(3.2));
+        boolean hit = !level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(front, 5, 5, 5), e -> Moves.canHit(owner, e)).isEmpty()
                 || EarthForm.solid(level, BlockPos.containing(front.add(o.dir)));
         if (hit || o.ttl <= 0) {
-            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(front, 7, 7, 7), x -> Moves.canHit(owner, x))) {
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(front, 9, 9, 9), x -> Moves.canHit(owner, x))) {
                 EarthForm.hurt(owner, e, 9F * power, o.dir, 1.0);
             }
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), front.x, front.y, front.z, 50, 1.5, 1.5, 1.5, 0.12);
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LOG), front.x, front.y, front.z, 25, 1, 1, 1, 0.1);
             level.playSound(null, BlockPos.containing(front), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1F, 1.2F);
-            job.drop(o.trunk);
-            job.drop(o.crown);
+            for (Display.BlockDisplay part : o.parts) job.drop(part);
             return true;
         }
         return false;
@@ -323,7 +328,7 @@ public final class ForestForm {
         int g0 = EarthForm.ground(level, target.getX(), target.getY(), target.getZ(), 3);
         int G = g0 == EarthForm.NONE ? Mth.floor(target.getY()) - 1 : g0;
         double top = G + 38;
-        Display.BlockDisplay[] shows = new Display.BlockDisplay[2];
+        Display.BlockDisplay[] shows = new Display.BlockDisplay[4];
         double[] at = {target.getX(), top, target.getZ(), 0};
         int[] hitAt = {-1};
         level.playSound(null, target.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.8F, 0.5F);
@@ -343,8 +348,7 @@ public final class ForestForm {
                     impact(level, player, target, at[0], G, at[2], power);
                 }
             }
-            shows[0] = j.block(shows[0], LOG, new Vec3(at[0], at[1], at[2]), 3F * k, 14F * k, 3F * k, 0F);
-            shows[1] = j.block(shows[1], LEAVES, new Vec3(at[0], at[1] + 11F * k, at[2]), 12F * k, 6F * k, 12F * k, 0F);
+            drawTree(j, shows, new Vec3(at[0], at[1], at[2]), new Vec3(0, 1, 0), 3F * k);
             return hitAt[0] >= 0 && t >= hitAt[0] + 6;
         });
     }
