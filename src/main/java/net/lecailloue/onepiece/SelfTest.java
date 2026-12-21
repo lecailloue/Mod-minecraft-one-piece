@@ -1180,6 +1180,15 @@ public final class SelfTest {
             a = mob(EntityType.HUSK, 0.5, 12.5);
             cast(Move.EARTHLAND);
         }, () -> hurt(a));
+        with(Fruit.TSUCHI, "Terre : chaque amelioration ajoute un cube", 12, () -> {
+            Skills.setUpgrade(player, Move.EARTHLAND, Skills.FORCE, 3);
+            cast(Move.EARTHLAND);
+        }, () -> level.getEntitiesOfClass(net.minecraft.world.entity.Display.BlockDisplay.class, new AABB(-14, 190, -14, 14, 215, 14)).size() == 9
+                && Skills.boost(Move.EARTHLAND) == Skills.Boost.CUBES && Skills.amount(Skills.Boost.CUBES, 3).equals("3"));
+        with(Fruit.TSUCHI, "Terre : la force n'est pas comptee deux fois", 2, () -> {
+            Skills.setUpgrade(player, Move.EARTHROCK, Skills.FORCE, 5);
+            cast(Move.EARTHROCK);
+        }, () -> Skills.force(player) == 1F && Math.abs(Skills.scale(player, Move.EARTHROCK) - 2F) < 0.001F);
         step("Recette Terre", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("tsuchi_tsuchi_fruit")).isPresent());
     }
 

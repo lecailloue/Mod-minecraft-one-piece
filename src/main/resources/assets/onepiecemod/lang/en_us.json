@@ -1033,5 +1033,7 @@
   "onepiecemod.move.earth_land": "The earth",
   "onepiecemod.move.earth_land.desc": "Six 3-block cubes are torn from the ground, float around you, then are thrown at the target one after another.",
   "onepiecemod.move.earth_max": "Maximum crush",
-  "onepiecemod.move.earth_max.desc": "A mix of crush and clap: two huge slabs close on the target, then sink into a pit opened under it."
+  "onepiecemod.move.earth_max.desc": "A mix of crush and clap: two huge slabs close on the target, then sink into a pit opened under it.",
+  "onepiecemod.skills.boost.cubes": "More cubes",
+  "onepiecemod.skills.boost.cubes.effect": "+%s extra cube(s) torn from the ground"
 }

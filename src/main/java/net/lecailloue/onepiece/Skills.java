@@ -138,7 +138,7 @@ public final class Skills {
     public static final int FORCE = 0, COOLDOWN = 1;
 
     /** Ce que la branche "force" d'une technique ameliore : les degats par defaut, ou autre chose. */
-    public enum Boost { DAMAGE, BALLS, DRAGONS, ENERGY, CAGE, THREAD, HEAL, ZONE, LIFT, METEOR }
+    public enum Boost { DAMAGE, BALLS, DRAGONS, ENERGY, CAGE, THREAD, HEAL, ZONE, LIFT, METEOR, CUBES }
 
     private static final Map<Move, Boost> BOOSTS = new EnumMap<>(Move.class);
 
@@ -156,6 +156,9 @@ public final class Skills {
         BOOSTS.put(Move.GIANT, Boost.METEOR);
         for (Move move : new Move[]{Move.KAISHIN, Move.FISSURE, Move.QUAKE, Move.TILT, Move.BUBBLE}) BOOSTS.put(move, Boost.ZONE);
         for (Move move : new Move[]{Move.MOONBLADES, Move.MOONFALL, Move.BLOODMOON}) BOOSTS.put(move, Boost.ZONE);
+        BOOSTS.put(Move.EARTHWAVE, Boost.ZONE);
+        BOOSTS.put(Move.EARTHARENA, Boost.ZONE);
+        BOOSTS.put(Move.EARTHLAND, Boost.CUBES);
         BOOSTS.put(Move.SNOWBALLS, Boost.BALLS);
         for (Move move : new Move[]{Move.SNOWQUAKE, Move.SNOWFIELD, Move.BLIZZARD, Move.WHITEOUT}) BOOSTS.put(move, Boost.ZONE);
     }
@@ -170,6 +173,7 @@ public final class Skills {
         return switch (boost) {
             case DAMAGE -> FORCE_STEP;
             case BALLS -> 3F;
+            case CUBES -> 1F;
             case DRAGONS -> 1F;
             case ENERGY -> 0.10F;
             case CAGE, THREAD, ZONE -> 0.15F;
@@ -178,7 +182,7 @@ public final class Skills {
         };
     }
 
-    public static boolean isCount(Boost boost) { return boost == Boost.BALLS || boost == Boost.DRAGONS; }
+    public static boolean isCount(Boost boost) { return boost == Boost.BALLS || boost == Boost.DRAGONS || boost == Boost.CUBES; }
 
     /** Le gain total a ce niveau, ecrit pour l'ecran : un nombre ou un pourcentage. */
     public static String amount(Boost boost, int level) {
@@ -223,6 +227,9 @@ public final class Skills {
         if (session.lastMove == null || player.serverLevel().getGameTime() - session.lastMoveAt > FORCE_WINDOW) return 1F;
         // seules les techniques dont la force veut dire "plus de degats" les multiplient
         if (boost(session.lastMove) != Boost.DAMAGE) return 1F;
+        // le leopard, le caoutchouc et la terre appliquent eux-memes leur force : pas de double comptage
+        Fruit own = session.lastMove.fruit;
+        if (own == Fruit.NEKO || own == Fruit.GOMU || own == Fruit.TSUCHI) return 1F;
         return 1F + FORCE_STEP * level(player, session.lastMove, FORCE);
     }
 

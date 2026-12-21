@@ -319,19 +319,21 @@ public final class EarthForm {
     /** Le sol se souleve en marches de plus en plus hautes et emporte tout devant. */
     private static void wave(ServerPlayer player, Move move) {
         ServerLevel level = player.serverLevel();
-        float power = Skills.scale(player, move);
+        // l'amelioration de zone allonge la vague (22 blocs de base) et, des le niveau 3, l'elargit
+        float zone = Skills.scale(player, move);
         Vec3 dir = flat(player);
         Vec3 right = new Vec3(-dir.z, 0, dir.x);
         Vec3 start = player.position().add(dir.scale(2));
         Set<Integer> hit = new HashSet<>();
-        int steps = 22;
+        int steps = Math.round(22 * zone);
+        int half = zone >= 1.45F ? 2 : 1;
         int[] ref = {Mth.floor(player.getY())};
         level.playSound(null, player.blockPosition(), SoundEvents.GRAVEL_BREAK, SoundSource.PLAYERS, 1.2F, 0.5F);
         start(level, player, (j, t) -> {
             if (t >= steps) return true;
             int h = 1 + t * 4 / steps;
             Vec3 center = start.add(dir.scale(t));
-            for (int side = -1; side <= 1; side++) {
+            for (int side = -half; side <= half; side++) {
                 Vec3 p = center.add(right.scale(side));
                 int x = Mth.floor(p.x), z = Mth.floor(p.z);
                 int g = ground(level, p.x, ref[0], p.z, 3);
@@ -341,7 +343,7 @@ public final class EarthForm {
                 List<LivingEntity> inside = level.getEntitiesOfClass(LivingEntity.class, column, e -> Moves.canHit(player, e));
                 for (LivingEntity e : inside) {
                     if (!hit.add(e.getId())) continue;
-                    hurt(player, e, 5F * power, dir, 1.4);
+                    hurt(player, e, 5F, dir, 1.4);
                     e.setDeltaMovement(e.getDeltaMovement().add(0, 0.5, 0));
                     e.hurtMarked = true;
                 }
@@ -536,13 +538,16 @@ public final class EarthForm {
     /** Un mur de terre de 4 blocs de haut et 2 d'epaisseur se dresse autour de soi, a 15 blocs. */
     private static void arena(ServerPlayer player, Move move) {
         ServerLevel level = player.serverLevel();
+        // l'amelioration de zone agrandit l'arene (15 blocs de rayon de base)
+        double radius = 15 * Skills.scale(player, move);
+        int reach = (int) Math.ceil(radius) + 1;
         int baseY = Mth.floor(player.getY());
         int px = Mth.floor(player.getX()), pz = Mth.floor(player.getZ());
         List<int[]> columns = new ArrayList<>();
-        for (int dx = -16; dx <= 16; dx++) {
-            for (int dz = -16; dz <= 16; dz++) {
+        for (int dx = -reach; dx <= reach; dx++) {
+            for (int dz = -reach; dz <= reach; dz++) {
                 double r = Math.sqrt(dx * dx + dz * dz);
-                if (r < 13 || r >= 15) continue;
+                if (r < radius - 2 || r >= radius) continue;
                 int g = ground(level, px + dx + 0.5, baseY, pz + dz + 0.5, 10);
                 if (g == NONE || Math.abs(g - baseY) > 10) continue;
                 columns.add(new int[]{px + dx, g, pz + dz});
@@ -572,10 +577,12 @@ public final class EarthForm {
     /** Six cubes de 3 blocs sont arraches du sol, flottent autour de soi, puis partent sur la cible un a un. */
     private static boolean land(ServerPlayer player, Move move) {
         ServerLevel level = player.serverLevel();
-        float power = Skills.scale(player, move);
+        // chaque niveau d'amelioration arrache un cube de plus (6 de base)
+        int count = 6 + Math.round(Skills.step(Skills.Boost.CUBES) * Skills.level(player, move, Skills.FORCE));
+        double ring = 3.8 + 0.35 * (count - 6);
         List<Cube> cubes = new ArrayList<>();
-        for (int i = 0; i < 6; i++) {
-            double a = i * Math.PI / 3 + 0.5;
+        for (int i = 0; i < count; i++) {
+            double a = i * 2 * Math.PI / count + 0.5;
             int bx = Mth.floor(player.getX() + Math.cos(a) * 5.5) - 1;
             int bz = Mth.floor(player.getZ() + Math.sin(a) * 5.5) - 1;
             int g = ground(level, bx + 1.5, player.getY(), bz + 1.5, 3);
@@ -601,8 +608,8 @@ public final class EarthForm {
                 double k = Math.min(1.0, t / 20.0);
                 double ease = k * k * (3 - 2 * k);
                 double spin = cube.angle + t * 0.03;
-                Vec3 hover = new Vec3(player.getX() + Math.cos(spin) * 3.8, player.getY() + 4.2 + (cube.index % 2) * 1.3 + Math.sin(t * 0.2 + cube.index) * 0.15,
-                        player.getZ() + Math.sin(spin) * 3.8);
+                Vec3 hover = new Vec3(player.getX() + Math.cos(spin) * ring, player.getY() + 4.2 + (cube.index % 2) * 1.3 + Math.sin(t * 0.2 + cube.index) * 0.15,
+                        player.getZ() + Math.sin(spin) * ring);
                 cube.base = cube.from.lerp(hover, ease);
                 cube.show = j.block(cube.show, cube.state, cube.base, 3F, 3F, 3F, 0F);
                 if (t % 6 == cube.index % 6 && t < 20) {
@@ -612,7 +619,7 @@ public final class EarthForm {
                     Vec3 center = cube.base.add(0, 1.5, 0);
                     LivingEntity target = Moves.aimedTarget(player, 60);
                     Vec3 dir = target != null ? target.getBoundingBox().getCenter().subtract(center).normalize() : player.getLookAngle();
-                    cube.fly = new Flying(cube.show, cube.state, center, dir.scale(1.7), 3F, 8F * power, 45);
+                    cube.fly = new Flying(cube.show, cube.state, center, dir.scale(1.7), 3F, 8F, 45);
                     level.playSound(null, player.blockPosition(), SoundEvents.STONE_BREAK, SoundSource.PLAYERS, 1F, 0.5F);
                 }
             }

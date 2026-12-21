@@ -1033,5 +1033,7 @@
   "onepiecemod.move.earth_land": "La terre",
   "onepiecemod.move.earth_land.desc": "Six cubes de 3 blocs sont arrachés du sol, s'envolent autour de toi puis sont lancés sur la cible, l'un après l'autre.",
   "onepiecemod.move.earth_max": "Écrasement maximal",
-  "onepiecemod.move.earth_max.desc": "Mélange d'écrasement et de clap : deux immenses dalles se referment sur la cible, puis s'enfoncent dans une fosse ouverte sous elle."
+  "onepiecemod.move.earth_max.desc": "Mélange d'écrasement et de clap : deux immenses dalles se referment sur la cible, puis s'enfoncent dans une fosse ouverte sous elle.",
+  "onepiecemod.skills.boost.cubes": "Plus de cubes",
+  "onepiecemod.skills.boost.cubes.effect": "+%s cube(s) arraché(s) en plus"
 }
