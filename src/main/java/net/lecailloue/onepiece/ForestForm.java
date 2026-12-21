@@ -493,9 +493,11 @@ public final class ForestForm {
                 level.sendParticles(ParticleTypes.HAPPY_VILLAGER, centre.x + Math.cos(a) * r, floor + 0.3, centre.z + Math.sin(a) * r, 2, 0.2, 0.3, 0.2, 0.02);
             }
             if (t % 10 == 5) {
-                for (net.minecraft.world.entity.player.Player friend : level.getEntitiesOfClass(net.minecraft.world.entity.player.Player.class,
+                List<net.minecraft.world.entity.player.Player> friends = new ArrayList<>(level.getEntitiesOfClass(net.minecraft.world.entity.player.Player.class,
                         new AABB(centre.x - radius, centre.y - 3, centre.z - radius, centre.x + radius, centre.y + 4, centre.z + radius),
-                        p -> p.isAlive() && (p == player || !Moves.canHit(player, p)) && p.distanceToSqr(centre.x, p.getY(), centre.z) <= radius * radius)) {
+                        p -> p != player && p.isAlive() && !Moves.canHit(player, p) && p.distanceToSqr(centre.x, p.getY(), centre.z) <= radius * radius));
+                if (player.distanceToSqr(centre.x, player.getY(), centre.z) <= radius * radius) friends.add(player);
+                for (net.minecraft.world.entity.player.Player friend : friends) {
                     if (friend.getHealth() < friend.getMaxHealth()) {
                         friend.heal(1F);
                         level.sendParticles(ParticleTypes.HEART, friend.getX(), friend.getY() + friend.getBbHeight() + 0.2, friend.getZ(), 1, 0.2, 0.1, 0.2, 0);
