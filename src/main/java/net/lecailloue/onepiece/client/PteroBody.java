@@ -121,8 +121,15 @@ final class PteroBody {
         pose.mulPose(Axis.ZP.rotationDegrees(bank));
         pose.mulPose(Axis.XP.rotationDegrees(tilt));
         pose.translate(0, -1.9F, 0);
-        if (eyes) s.draw(pose, 1, buffers, light, "gueule", "tourbillon");
-        else s.draw(pose, 1, buffers, light, LivingEntityRenderer.getOverlayCoords(player, 0));
+        if (eyes) {
+            s.draw(pose, 1, buffers, light, "tourbillon");
+            // de ses propres yeux, la rafale serait vue dans l'axe : elle part du bas de l'ecran, et finit toujours la ou il regarde
+            float far = 10, y = player.getEyeHeight() - far * Mth.sin(xRot * Mth.DEG_TO_RAD), z = -far * Mth.cos(xRot * Mth.DEG_TO_RAD);
+            pose.translate(0, y, z);
+            pose.mulPose(Axis.XP.rotationDegrees(8));
+            pose.translate(0, -y, -z);
+            s.draw(pose, 1, buffers, light, "gueule");
+        } else s.draw(pose, 1, buffers, light, LivingEntityRenderer.getOverlayCoords(player, 0));
         pose.popPose();
     }
 

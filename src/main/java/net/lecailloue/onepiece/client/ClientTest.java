@@ -1822,13 +1822,13 @@ public final class ClientTest {
     }
 
     private static void pteroScenes() {
-        ptero("Z30_ptero_tourbillon", 17, CameraType.THIRD_PERSON_FRONT, 25, 0.5, 5, null);
-        ptero("Z31_ptero_sur_place", 78, CameraType.THIRD_PERSON_FRONT, 32, 0.5, 0, null, 2.5, 0.5);
-        ptero("Z32_ptero_avance_court", 92, CameraType.THIRD_PERSON_BACK, 0, -17.5, -6, null);
-        ptero("Z33_ptero_rafale_cote", 78, CameraType.FIRST_PERSON, 0, 0.5, 12, p -> Moves.use(p, Move.PTEROBREATH), 0.5, 8.5);
-        ptero("Z34_ptero_impact_cote", 78, CameraType.FIRST_PERSON, 0, 0.5, 60, p -> Moves.use(p, Move.PTERODIVE), 4.5, 4.5);
+        ptero("Z30_ptero_tourbillon", 27, CameraType.THIRD_PERSON_FRONT, 25, 0.5, 5, null);
+        if (!QUICK) ptero("Z31_ptero_sur_place", 78, CameraType.THIRD_PERSON_FRONT, 32, 0.5, 0, null, 2.5, 0.5);
+        if (!QUICK) ptero("Z32_ptero_avance_court", 92, CameraType.THIRD_PERSON_BACK, 0, -17.5, -6, null);
+        if (!QUICK) ptero("Z33_ptero_rafale_cote", 78, CameraType.FIRST_PERSON, 0, 0.5, 12, p -> Moves.use(p, Move.PTEROBREATH), 0.5, 8.5);
+        if (!QUICK) ptero("Z34_ptero_impact_cote", 78, CameraType.FIRST_PERSON, 0, 0.5, 60, p -> Moves.use(p, Move.PTERODIVE), 4.5, 4.5);
         ptero("Z35_ptero_yeux", 78, CameraType.FIRST_PERSON, 0, 0.5, 12, p -> Moves.use(p, Move.PTEROBREATH), 0.5, 8.5);
-        ptero("Z36_ptero_pose", 90, CameraType.THIRD_PERSON_FRONT, 40, 0.5, 0, p -> {
+        if (!QUICK) ptero("Z36_ptero_pose", 90, CameraType.THIRD_PERSON_FRONT, 40, 0.5, 0, p -> {
             p.getAbilities().flying = false;
             p.onUpdateAbilities();
         });
