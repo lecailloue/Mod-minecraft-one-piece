@@ -52,7 +52,7 @@ final class VoltBits {
             segment(out, pose.last(), middle, end, wide * 0.32F, false);
         }
         // une lueur bleue tout autour
-        Shapes.bright(Mesh.tube(path, Mesh.taper(pieces + 1, width * 2.1F, width), 4, false), pose, buffers, fade(0x502060FF, strength));
+        Shapes.bright(Mesh.tube(path, Mesh.taper(pieces + 1, width * 1.7F, width * 0.8F), 4, false), pose, buffers, fade(0x3490D0FF, strength));
     }
 
     /** Un troncon : un coeur blanc, une croix de lames pales, une croix plus large et plus fine, bleue. */

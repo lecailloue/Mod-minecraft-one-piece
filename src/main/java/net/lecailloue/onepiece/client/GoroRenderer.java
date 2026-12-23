@@ -32,7 +32,7 @@ public class GoroRenderer extends EntityRenderer<GoroEntity> {
             case BALL -> {
                 ZoanShot.face(pose, goro.getYRot(), 0);
                 new ZoanShot("volt_ball").play("tourne", age, 1).draw(pose, 1, buffers, light);
-                orb(pose, buffers, 0, 0, 0, 0.75F, 0x402C70FF);
+                orb(pose, buffers, 0, 0, 0, 0.7F, 0x28B8E4FF);
             }
             case NOVA -> nova(pose, buffers, age, seed, light);
             case CLOUD -> smallCloud(pose, buffers, age, seed, light);
@@ -57,7 +57,7 @@ public class GoroRenderer extends EntityRenderer<GoroEntity> {
         pose.mulPose(Axis.YP.rotationDegrees(-goro.getYRot()));
         pose.mulPose(Axis.XP.rotationDegrees(goro.getXRot()));
         for (int i = 0; i < (big ? 3 : 1); i++) VoltBits.bolt(pose, buffers, v(0, 0, 0), v(0, 0, goro.value()), (big ? 0.42F : 0.24F) * (i == 0 ? 1 : 0.5F), seed + i * 977, big ? 1.3F : 0.6F, left);
-        orb(pose, buffers, 0, 0, goro.value(), (big ? 1F : 0.4F) * left, 0x7080C8FF);
+        orb(pose, buffers, 0, 0, goro.value(), (big ? 1F : 0.4F) * left, 0x60B0E4FF);
     }
 
     /** Raikyu : six tambours d'or dans le dos, frappes l'un apres l'autre. */
@@ -104,7 +104,7 @@ public class GoroRenderer extends EntityRenderer<GoroEntity> {
             Vector3f from = v((hash(seed + 1) - 0.5F) * 1.8F, 0.1F, (hash(seed + 2) - 0.5F) * 1.8F), to = v((hash(seed + 3) - 0.5F) * 2.4F, -0.8F, (hash(seed + 4) - 0.5F) * 2.4F);
             VoltBits.bolt(pose, buffers, from.mul(grow), to.mul(grow), 0.07F, seed, 0.25F, 1);
         }
-        if (soon > 0) orb(pose, buffers, 0, -0.45F, 0, 0.9F * soon, 0x7070C0FF);
+        if (soon > 0) orb(pose, buffers, 0, -0.45F, 0, 0.9F * soon, 0x50B0E4FF);
     }
 
     /** Rairyu : la tete vole devant, le corps ondule derriere elle, troncon apres troncon. */
@@ -153,7 +153,7 @@ public class GoroRenderer extends EntityRenderer<GoroEntity> {
             pose.popPose();
         }
         for (int i = 1; i < pieces; i += 3) VoltBits.bolt(pose, buffers, path[i], new Vector3f(path[i]).add(around(i, 16).mul(1.6F)), 0.08F, seed + i * 71, 0.45F, left);
-        orb(pose, buffers, 0, 0.1F, -0.8F, 0.7F, fade(0x80A0E0FF, left));
+        orb(pose, buffers, 0, 0.1F, -0.8F, 0.7F, fade(0x60C0ECFF, left));
     }
 
     private static void raigo(PoseStack pose, MultiBufferSource buffers, float age, int seed, int light) {
@@ -166,7 +166,7 @@ public class GoroRenderer extends EntityRenderer<GoroEntity> {
             pose.pushPose();
             pose.translate(0, height, 0);
             new ZoanShot("volt_raigo").play("tombe", age, 1).draw(pose, 4 * grow, buffers, light);
-            orb(pose, buffers, 0, 0, 0, size * 1.35F, 0x302C60FF);
+            orb(pose, buffers, 0, 0, 0, size * 1.25F, 0x1CB8E4FF);
             pose.popPose();
             for (int i = 0; i < 5; i++) {
                 Vector3f at = v((hash(seed + i) - 0.5F) * size * 1.6F, height - size * 0.8F, (hash(seed + i + 9) - 0.5F) * size * 1.6F);
@@ -179,7 +179,7 @@ public class GoroRenderer extends EntityRenderer<GoroEntity> {
         pose.pushPose();
         pose.translate(0, radius, 0);
         new ZoanShot("volt_raigo").play("eclate", hit, 1).draw(pose, 4, buffers, light);
-        orb(pose, buffers, 0, 0, 0, radius * (1.3F + done), fade(0x5060B0FF, left));
+        orb(pose, buffers, 0, 0, 0, radius * (1.3F + done), fade(0x3CB0E0FF, left));
         pose.popPose();
         for (int i = 0; i < 12; i++) {
             float a = i * Mth.TWO_PI / 12 + hash(i) * 0.4F, far = radius + 3 + done * 7 * hash(i + 20);

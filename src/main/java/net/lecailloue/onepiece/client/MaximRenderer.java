@@ -46,7 +46,7 @@ public class MaximRenderer extends EntityRenderer<MaximEntity> {
         pose.pushPose();
         pose.translate(0, MaximEntity.CORE_HEIGHT, 4);
         new ZoanShot("volt_raigo").play("tombe", age, 1).draw(pose, size * 0.8F, buffers, LightTexture.FULL_BRIGHT);
-        orb(pose, buffers, 0, 0, 0, size * 1.5F, 0x382C60FF);
+        orb(pose, buffers, 0, 0, 0, size * 1.4F, 0x20B8E4FF);
         int arcs = 2 + (int) (energy * 12);
         for (int i = 0; i < arcs; i++) VoltBits.bolt(pose, buffers, v(0, 0, 0), around(i, arcs).rotateY(age * 0.09F).mul(size + 2 + 5 * energy), 0.14F + 0.18F * energy, seed + i * 97, 1.1F, 0.6F + 0.4F * energy);
         pose.popPose();
