@@ -1,4 +1,6 @@
 {
+  "onepiecemod.skills.up.lasts": "Cooldown and duration",
+  "onepiecemod.skills.up.lasts.effect": "-%s%% cooldown, +%s%% duration",
   "onepiecemod.move.soldier.desc": "The crunchy golem, five blocks tall, rises from the ground and fights for you for one minute. Only one at a time.",
   "onepiecemod.move.army.desc": "Four crunchy golems, smaller and a bit weaker, fight for you for 45 seconds.",
   "entity.onepiecemod.biscuit_golem": "Crunchy Golem",
@@ -242,8 +244,8 @@
   "onepiecemod.move.soldier": "Biscuit soldier",
   "onepiecemod.move.army": "Biscuit army",
   "onepiecemod.move.armor": "Crunchy armour",
-  "onepiecemod.move.pretzel": "Roll Pretzel",
-  "onepiecemod.move.discs": "Cracker discs",
+  "onepiecemod.move.pretzel": "Biscuit lance",
+  "onepiecemod.move.discs": "Crunchy cookies",
   "onepiecemod.move.snack": "Snack biscuits",
   "item.onepiecemod.mera_mera_fruit": "Mera Mera no Mi",
   "entity.onepiecemod.mera": "Mera",

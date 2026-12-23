@@ -52,6 +52,8 @@ public final class ClientState {
         FLAGS.put(entityId, flags);
         if (!before && zoan(entityId)) ZOAN_SINCE.put(entityId, clock);
         if (!coated && venom(entityId)) VENOM_SINCE.put(entityId, clock);
+        if (fruit(entityId) == Fruit.DOKU && ((flags >> FORM_SHIFT) & 3) == 2) VENOM_END.putIfAbsent(entityId, clock);
+        else VENOM_END.remove(entityId);
     }
 
     public static boolean has(int entityId, int flag) { return (FLAGS.getOrDefault(entityId, 0) & flag) != 0; }
@@ -84,6 +86,12 @@ public final class ClientState {
     /** Ce joueur porte-t-il le corps venimeux ? (les memes bits que les formes, avec le fruit du poison) */
     public static boolean venom(int entityId) { return fruit(entityId) == Fruit.DOKU && ((FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 3) != 0; }
 
+    /** Le moment ou le poison de chaque joueur a commence a se retirer. */
+    private static final Map<Integer, Integer> VENOM_END = new HashMap<>();
+
+    /** Depuis combien de ticks le poison se retire (0 : pas encore). */
+    public static int venomLeaving(int entityId) { return clock - VENOM_END.getOrDefault(entityId, clock); }
+
     public static int venomAge(int entityId) { return clock - VENOM_SINCE.getOrDefault(entityId, clock - 10000); }
 
     /** Depuis combien de ticks il a pris cette forme. */
@@ -104,6 +112,7 @@ public final class ClientState {
         FLAGS.clear();
         ZOAN_SINCE.clear();
         VENOM_SINCE.clear();
+        VENOM_END.clear();
         SPLITS.clear();
         java.util.Arrays.fill(COOLDOWNS, 0);
         reset();

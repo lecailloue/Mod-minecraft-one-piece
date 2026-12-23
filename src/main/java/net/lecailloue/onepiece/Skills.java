@@ -242,6 +242,16 @@ public final class Skills {
         return Math.max(1, Math.round(move.cooldown * (1 - COOLDOWN_STEP * level)));
     }
 
+    /** Le corps venimeux, l'hydre, le geant, la maree et le nuage : chaque niveau de recharge les fait aussi durer 10 % de plus. */
+    public static final float LAST_STEP = 0.10F;
+
+    public static boolean lasts(Move move) {
+        return move == Move.POISONSKIN || move == Move.POISONHYDRA || move == Move.POISONGIANT || move == Move.POISONPOOL || move == Move.POISONCLOUD;
+    }
+
+    /** Par combien se multiplie la duree de cette technique. */
+    public static float lasting(Player player, Move move) { return lasts(move) ? 1 + LAST_STEP * level(player, move, COOLDOWN) : 1; }
+
     public static int cooldown(Player player, Move move) { return cooldownWith(move, level(player, move, COOLDOWN)); }
 
     /** Le multiplicateur de degats de la derniere technique lancee (1 si aucune ne vient d'etre utilisee). */

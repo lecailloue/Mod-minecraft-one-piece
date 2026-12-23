@@ -270,7 +270,7 @@ final class VenomBits {
 
     /** Les amas de brume montent, tournent autour du centre, gonflent puis se dissipent ; "facing" : vers ou regarde le crane. */
     static void cloud(VenomEntity e, float t, Vec3 at, Quaternionf facing, Vec3 eye, PoseStack pose, MultiBufferSource buffers, int light) {
-        float radius = e.value() * 16, scale = radius / 64, life = VenomEntity.CLOUD_LIFE;
+        float radius = e.value() * 16, scale = radius / 64, life = e.span();
         float grow = smooth((t + 3) / 14) * smooth((life - t) / 14), out = smooth((t - 6) / 14) * smooth((life - 6 - t) / 12);
         pose.pushPose();
         pose.scale(UNIT, UNIT, UNIT);
@@ -312,7 +312,7 @@ final class VenomBits {
     // ------------------------------------------------------------------ la maree
 
     static void pool(VenomEntity e, float t, Vec3 at, Vec3 eye, PoseStack pose, MultiBufferSource buffers, int light) {
-        float radius = e.value() * 16, life = VenomEntity.POOL_LIFE, grow = Math.min(1, (t + 1) / 14) * Math.min(1, (life - t) / 10);
+        float radius = e.value() * 16, life = e.span(), grow = Math.min(1, (t + 1) / 14) * Math.min(1, (life - t) / 10);
         float front = (t + 1) / 14 * 0.96F, crest = 25 * (1 - smooth((t - 11) / 9)) * smooth(front / 0.25F), second = t > 24 ? (t - 24) % 40 / 28 : 9;
         Swarm s = bits();
         disc(s, e, radius, WIDE, (r, x, z) -> {

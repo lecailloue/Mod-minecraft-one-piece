@@ -13,7 +13,7 @@ import org.joml.Vector3f;
 
 import static net.lecailloue.onepiece.client.Mesh.v;
 
-/** Les disques de biscuit qui tournoient et la charge a l'epee bretzel. */
+/** Les cookies qui roulent en volant, et la charge a la lance de biscuit (modeles biscuit_cookie et biscuit_lance). */
 public class BisuRenderer extends EntityRenderer<BisuEntity> {
     public BisuRenderer(EntityRendererProvider.Context context) { super(context); }
 
@@ -23,9 +23,9 @@ public class BisuRenderer extends EntityRenderer<BisuEntity> {
         pose.pushPose();
         switch (biscuit.kind()) {
             case DISC -> {
-                pose.mulPose(Axis.YP.rotationDegrees(age * 47 + biscuit.aux() * 40));
-                pose.mulPose(Axis.XP.rotationDegrees(-90));
-                BisuModels.biscuit(pose, buffers, light, 0, 0, 0, 0.45F, 0.16F);
+                // le cookie roule en volant, chacun a son rythme
+                toward(biscuit, pose);
+                ZoanRender.whole(ZoanModel.of("biscuit_cookie"), "vol", age / 20F + biscuit.aux() * 0.13F + 1, pose, buffers, light);
             }
             case PRETZEL -> {
                 Vec3 way = Vec3.directionFromRotation(0, biscuit.getYRot());
@@ -38,15 +38,20 @@ public class BisuRenderer extends EntityRenderer<BisuEntity> {
                     Vector3f off = v(Mth.cos(a) * 0.45F * back.z, Mth.sin(a) * 0.45F, -Mth.cos(a) * 0.45F * back.x);
                     Shapes.stroke(glow, pose.last(), new Vector3f(off), new Vector3f(back).mul(3.5F).add(off), 0.11F * fade, 0xB0FFD58A);
                 }
-                pose.mulPose(Axis.YP.rotationDegrees(-biscuit.getYRot()));
-                pose.translate(0, 0, 0.7F);
-                pose.mulPose(Axis.ZP.rotationDegrees(age * 75));
-                pose.scale(1.7F, 1.7F, 1.7F);
-                BisuModels.pretzel(pose, buffers, light);
+                // la lance de trois blocs, pointe en avant, tourne comme une foreuse
+                toward(biscuit, pose);
+                pose.translate(0, 0, -1.3);
+                ZoanRender.whole(ZoanModel.of("biscuit_lance"), "vol", age / 20F * 1.6F, pose, buffers, light);
             }
         }
         pose.popPose();
         super.render(biscuit, yaw, partialTick, pose, buffers, light);
+    }
+
+    /** Du monde au repere des modeles (avant = -Z), dans le sens du tir. */
+    private static void toward(BisuEntity biscuit, PoseStack pose) {
+        pose.mulPose(Axis.YP.rotationDegrees(180F - biscuit.getYRot()));
+        pose.mulPose(Axis.XP.rotationDegrees(-biscuit.getXRot()));
     }
 
     @Override

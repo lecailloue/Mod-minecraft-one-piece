@@ -120,21 +120,6 @@ final class BisuModels {
         pose.popPose();
     }
 
-    /** L'epee bretzel : poignee a la base, lame torsadee vers +z. */
-    static void pretzel(PoseStack pose, MultiBufferSource buffers, int light) {
-        baked(GRIP, pose, buffers, light);
-        baked(LOOP, pose, buffers, light);
-        for (Mesh strand : BRAID) baked(strand, pose, buffers, light);
-        baked(POINT, pose, buffers, light);
-        for (int i = 0; i < 22; i++) {
-            float t = i / 22F, a = i * 2.4F;
-            pose.pushPose();
-            pose.translate(Mth.cos(a) * (0.15F - 0.07F * t), Mth.sin(a) * (0.15F - 0.07F * t), 0.35F + 1.4F * t);
-            plain(GRAIN, pose, buffers, light, SALT);
-            pose.popPose();
-        }
-    }
-
     /**
      * Le soldat : une armure creuse de biscuits, plus grande qu'un homme.
      *

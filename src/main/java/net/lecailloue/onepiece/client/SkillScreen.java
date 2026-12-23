@@ -127,6 +127,12 @@ public class SkillScreen extends Screen {
 
     private static String boostKey(Move move) { return "onepiecemod.skills.boost." + Skills.boost(move).name().toLowerCase(java.util.Locale.ROOT); }
 
+    /** Ce que donne la branche de recharge a ce niveau ; certaines techniques durent aussi plus longtemps. */
+    private static String faster(Move move, int level) {
+        String less = pct(Skills.COOLDOWN_STEP * level);
+        return (Skills.lasts(move) ? Component.translatable("onepiecemod.skills.up.lasts.effect", less, pct(Skills.LAST_STEP * level)) : Component.translatable("onepiecemod.skills.up.cooldown.effect", less)).getString();
+    }
+
     /** Ce que donne la branche de force a ce niveau : "+40 % de degats", "+6 boules"... */
     private static String effect(Move move, int level) {
         return Component.translatable(boostKey(move) + ".effect", Skills.amount(Skills.boost(move), level)).getString();
@@ -335,15 +341,14 @@ public class SkillScreen extends Screen {
         } else {
             int kind = selKind - 1;
             int lvl = kind == Skills.FORCE ? force : cool;
-            float step = kind == Skills.FORCE ? Skills.step(Skills.boost(move)) : Skills.COOLDOWN_STEP;
-            String title = Component.translatable(kind == Skills.FORCE ? boostKey(move) : "onepiecemod.skills.up.cooldown").getString();
+            String title = Component.translatable(kind == Skills.FORCE ? boostKey(move) : Skills.lasts(move) ? "onepiecemod.skills.up.lasts" : "onepiecemod.skills.up.cooldown").getString();
             g.fill(94, 159, 100, 165, kind == Skills.FORCE ? FORCE : COOL);
             g.drawString(font, font.plainSubstrByWidth(title, 108), 103, 158, 0xFF3C220C, false);
             g.drawString(font, font.plainSubstrByWidth(name, 118), 94, 170, 0xFF6A4A24, false);
             String now = kind == Skills.FORCE ? effect(move, lvl)
-                    : Component.translatable("onepiecemod.skills.up.cooldown.effect", pct(step * lvl)).getString();
+                    : faster(move, lvl);
             String each = kind == Skills.FORCE ? effect(move, 1)
-                    : Component.translatable("onepiecemod.skills.up.cooldown.effect", pct(step)).getString();
+                    : faster(move, 1);
             int y = paragraph(g, Component.translatable("onepiecemod.skills.up.level", lvl, Skills.MAX_UP).getString() + " : " + now,
                     94, 182, 118, 0xFF3C220C, 0.75f, 2);
             paragraph(g, Component.translatable("onepiecemod.skills.up.step", each).getString(), 94, Math.min(y + 1, 198), 118, 0xFF6A4A24, 0.75f, 1);

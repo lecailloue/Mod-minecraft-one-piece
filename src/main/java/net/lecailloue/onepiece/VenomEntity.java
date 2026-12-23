@@ -49,6 +49,8 @@ public class VenomEntity extends PowerEntity {
     static final DustParticleOptions FOG = new DustParticleOptions(new Vector3f(0.86F, 0.24F, 0.42F), 3.4F),
             RED_FOG = new DustParticleOptions(new Vector3f(0.84F, 0.14F, 0.28F), 3.2F),
             DROP = new DustParticleOptions(new Vector3f(0.85F, 0.06F, 0.16F), 1.5F);
+    /** Combien de ticks il reste la : la recharge amelioree allonge sa vie. */
+    private static final EntityDataAccessor<Integer> SPAN = SynchedEntityData.defineId(VenomEntity.class, EntityDataSerializers.INT);
     private static final Map<UUID, VenomEntity> GIANTS = new HashMap<>();
 
     /** Pour les photos de test : il reste ou il est, meme si son maitre s'eloigne. */
@@ -79,7 +81,7 @@ public class VenomEntity extends PowerEntity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
-        builder.define(GOAL, new Vector3f()).define(ACT, 0);
+        builder.define(GOAL, new Vector3f()).define(ACT, 0).define(SPAN, 0);
     }
 
     @Override
@@ -111,11 +113,11 @@ public class VenomEntity extends PowerEntity {
         if (kindId() != HYDRA) return;
         // le souffle suit la cible, et se voit : trois jets de poison
         int s = tickCount - breathStart;
-        if (s < 0 || s > BREATH_TIME) return;
+        if (s < 0 || s > breathTime()) return;
         Vector3f g = entityData.get(GOAL);
         breathOld = breathGoal;
         breathGoal = breathGoal.lerp(new Vec3(g.x, g.y, g.z), 0.35);
-        if (s < 9 || s > 29) return;
+        if (s < 9 || s > breathTime() - 7) return;
         for (double[] m : MOUTH) {
             Vec3 way = Vec3.directionFromRotation(0, getYRot()), mouth = position().add(-way.z * m[0] + way.x * m[2], m[1], way.x * m[0] + way.z * m[2]);
             for (int i = 0; i < 4; i++) {
@@ -167,6 +169,14 @@ public class VenomEntity extends PowerEntity {
         VenomEntity venom = new VenomEntity(OnePieceMod.VENOM.get(), player.level());
         venom.init(player, kind, at, way);
         venom.setValue(value);
+        Move move = switch (kind) {
+            case CLOUD -> Move.POISONCLOUD;
+            case POOL -> Move.POISONPOOL;
+            case HYDRA -> Move.POISONHYDRA;
+            case GIANT -> Move.POISONGIANT;
+            default -> null;
+        };
+        if (move != null) venom.entityData.set(SPAN, Math.round(base(kind) * Skills.lasting(player, move)));
         return venom;
     }
 
@@ -208,7 +218,7 @@ public class VenomEntity extends PowerEntity {
     public static boolean charge(ServerPlayer player) {
         VenomEntity giant = of(player);
         if (giant == null) return false;
-        if (giant.charging >= 0 || giant.age < 16 || giant.age > LIFE - CHARGE_TIME - 6 || giant.age < giant.chargeReady) return true;
+        if (giant.charging >= 0 || giant.age < 16 || giant.age > giant.span() - CHARGE_TIME - 6 || giant.age < giant.chargeReady) return true;
         Vec3 dir = EarthForm.flat(player), side = new Vec3(-dir.z, 0, dir.x);
         giant.charging = 0;
         giant.chargeReady = giant.age + 60;
@@ -230,9 +240,19 @@ public class VenomEntity extends PowerEntity {
 
     // ------------------------------------------------------------------ vie
 
-    @Override
-    protected int lifetime() {
-        return switch (kindId()) {
+    @Override protected int lifetime() { return span(); }
+
+    /** Sa duree de vie, en ticks. */
+    public int span() {
+        int span = entityData.get(SPAN);
+        return span > 0 ? span : base(kindId());
+    }
+
+    /** Une hydre qui vit plus longtemps souffle plus longtemps. */
+    public int breathTime() { return BREATH_TIME + span() - HYDRA_LIFE; }
+
+    private static int base(int kind) {
+        return switch (kind) {
             case BLOB -> 60;
             case HYDRA -> HYDRA_LIFE;
             case SPLASH -> SPLASH_LIFE;
@@ -284,7 +304,7 @@ public class VenomEntity extends PowerEntity {
     /** La nappe ralentit et empoisonne tout ce qu'elle recouvre. */
     private void pool(ServerPlayer master) {
         int t = age - 1;
-        double r = value() * Math.min(1, (t + 1) / 14.0) * Math.min(1, (POOL_LIFE - t) / 10.0);
+        double r = value() * Math.min(1, (t + 1) / 14.0) * Math.min(1, (span() - t) / 10.0);
         if (t % 2 == 0) scatter(DROP, 2, r, 0.5);
         if (t == 24 || t == 64 || t == 104) sound(position(), SoundEvents.SLIME_SQUISH, 1.3F, 0.4F);
         if (t % 10 != 5) return;
@@ -318,13 +338,13 @@ public class VenomEntity extends PowerEntity {
             spray(FOG, position().add(0, 0.6, 0), 4, 3.4, 0);
             spray(DROP, position().add(0, 9, 0), 3, 3.2, 0);
         }
-        if (age == 6 || age == 122) {
+        if (age % 116 == 6 && age < span() - 40) {
             misting = 0;
             send(MIST, 0, position());
             sound(position(), SoundEvents.ENDER_DRAGON_GROWL, 1.2F, 0.6F);
         }
         if (misting >= 0) mist(master);
-        if (charging < 0 && misting < 0 && age >= 34 && age < LIFE - 24 && (age - 34) % BEAT == 0) aim(master, still ? Vec3.directionFromRotation(0, getYRot()) : dir);
+        if (charging < 0 && misting < 0 && age >= 34 && age < span() - 24 && (age - 34) % BEAT == 0) aim(master, still ? Vec3.directionFromRotation(0, getYRot()) : dir);
         for (int s = 0; s < 2; s++) {
             if (goal[s] == null) continue;
             int beat = age - since[s];
@@ -367,7 +387,7 @@ public class VenomEntity extends PowerEntity {
             }
         }
         int s = age - BREATH_AT;
-        if (s < 0 || s > BREATH_TIME) return;
+        if (s < 0 || s > breathTime()) return;
         // plus personne a viser : elle souffle la ou son maitre regarde
         if (prey != null) blown = prey.position();
         else if (s == 0) blown = still ? front.add(dir.scale(9)) : PoisonForm.aim(master, 22);
@@ -378,7 +398,7 @@ public class VenomEntity extends PowerEntity {
         }
         if (s % 3 == 0) entityData.set(GOAL, new Vector3f((float) at.x, (float) at.y, (float) at.z));
         if (s == 10) sound(at, SoundEvents.FIRE_EXTINGUISH, 1.4F, 0.5F);
-        if (s == 13 || s == 20 || s == 27) {
+        if (s >= 13 && s <= breathTime() - 9 && (s - 13) % 7 == 0) {
             for (LivingEntity e : PoisonForm.near(master, blown, 3)) {
                 e.invulnerableTime = 0;
                 EarthForm.hurt(master, e, 3F * power, Vec3.ZERO, 0);

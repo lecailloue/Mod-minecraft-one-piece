@@ -43,7 +43,8 @@ public final class PoisonForm {
         }
         if (player.hasEffect(MobEffects.POISON)) player.removeEffect(MobEffects.POISON);
         if (s.venomTicks <= 0) return;
-        if (--s.venomTicks == 0) Powers.sync(player);
+        // dix ticks avant la fin, les clients savent que le poison se retire
+        if (--s.venomTicks == 10 || s.venomTicks == 0) Powers.sync(player);
         ServerLevel level = player.serverLevel();
         if (player.tickCount % 4 == 0) level.sendParticles(VenomEntity.DROP, player.getX(), player.getY() + 0.9, player.getZ(), 2, 0.35, 0.6, 0.35, 0);
         if (s.venomTicks % 10 == 0) {
@@ -79,7 +80,7 @@ public final class PoisonForm {
                 sound(player, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 1.2F, 0.5F);
             }
             case POISONSKIN -> {
-                Powers.session(player).venomTicks = SKIN_TIME;
+                Powers.session(player).venomTicks = Math.round(SKIN_TIME * Skills.lasting(player, move));
                 Powers.sync(player);
                 player.serverLevel().sendParticles(VenomEntity.DROP, player.getX(), player.getY() + 1, player.getZ(), 40, 0.5, 0.8, 0.5, 0);
                 sound(player, SoundEvents.SLIME_SQUISH, 1.4F, 0.6F);

@@ -1074,7 +1074,7 @@ public final class Powers {
                 | (s.snowMeld ? ClientState.SNOW_MELD : 0) | (s.gearTicks > 0 ? s.gearMask << 13 : 0)
                 | (s.moonCharge << ClientState.MOON_SHIFT) | (s.growTicks > 0 ? ClientState.MOON_GROW : 0) | (s.bloodTicks > 0 ? ClientState.MOON_BLOOD : 0)
                 | (fruit(player) == Fruit.NEKO || ZoanForm.is(fruit(player)) ? s.form << ClientState.FORM_SHIFT : 0)
-                | (fruit(player) == Fruit.DOKU && s.venomTicks > 0 ? 1 << ClientState.FORM_SHIFT : 0)
+                | (fruit(player) == Fruit.DOKU && s.venomTicks > 0 ? (s.venomTicks > 10 ? 1 : 2) << ClientState.FORM_SHIFT : 0)
                 | (fruit(player) == Fruit.GOMU ? s.gumFlags << ClientState.GUM_SHIFT : 0);
     }
 

@@ -502,7 +502,7 @@ public final class ClientTest {
     private static final boolean ONLY_ZOAN = false;
     private static final boolean ONLY_TRIO = false;
     private static final boolean ONLY_DRAGON = false;
-    private static final boolean ONLY_BISCUIT = false;
+    private static final boolean ONLY_BISCUIT = true, QUICK = true;
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -1768,6 +1768,18 @@ public final class ClientTest {
     }
 
     private static void biscuitScenes() {
+        for (Move move : new Move[]{Move.DISCS, Move.PRETZEL}) {
+            SCENES.add(new Scene(move == Move.DISCS ? "G5_cookie_cote" : "G6_lance_cote", move == Move.DISCS ? 4 : 6, CameraType.FIRST_PERSON, 0, p -> {
+                clearSky(p);
+                clearSoldiers(p);
+                Powers.setFruit(p, Fruit.BISU);
+                net.lecailloue.onepiece.Skills.unlockAll(p);
+                java.util.Arrays.fill(Powers.session(p).readyAt, 0);
+                p.teleportTo(p.serverLevel(), 0.5, 200, move == Move.DISCS ? 0.5 : -5.5, 0, 0);
+                p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, move)));
+            }));
+        }
+        if (QUICK) return;
         golem("G1_golem_face", 40, 0, 8.5, 180);
         golem("G2_golem_frappe", 16, net.lecailloue.onepiece.BiscuitGolem.STRIKE, 8.5, 160);
         for (int i = 0; i < 2; i++) {

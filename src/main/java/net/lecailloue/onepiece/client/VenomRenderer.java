@@ -129,7 +129,7 @@ public class VenomRenderer extends EntityRenderer<VenomEntity> {
         Vec3 at = giant.getPosition(partialTick);
         // il sort d'une flaque, et y retombe a la fin
         boolean hydra = giant.kindId() == VenomEntity.HYDRA;
-        float grow = Math.max(0.02F, smooth((t + 1) / 16F) * smooth(((hydra ? VenomEntity.HYDRA_LIFE : VenomEntity.LIFE) - t) / 12F));
+        float grow = Math.max(0.02F, smooth((t + 1) / 16F) * smooth((giant.span() - t) / 12F));
         if (hydra) hydra(giant, f, t, facing, at, partialTick);
         else animate(giant, f, t, facing, at);
         see(giant, f, t, at, hydra);
@@ -429,9 +429,9 @@ public class VenomRenderer extends EntityRenderer<VenomEntity> {
                 second.lerp(arch, e * Math.max(k, 0.25F));
                 float shut = smooth((b - 9) / 2.5F);
                 jaw += b < 14 ? e * (-26 * (1 - shut) + 30 * shut) : 0;
-            } else if (spit && b >= 0 && b <= 22 || s >= 0 && s <= VenomEntity.BREATH_TIME) {
+            } else if (spit && b >= 0 && b <= 22 || s >= 0 && s <= giant.breathTime()) {
                 boolean now = spit && b >= 0 && b <= 22;
-                float c = now ? b : s, length = now ? 22 : VenomEntity.BREATH_TIME, e = smooth(c / (now ? 5 : 8)) * smooth((length - c) / 8);
+                float c = now ? b : s, length = now ? 22 : giant.breathTime(), e = smooth(c / (now ? 5 : 8)) * smooth((length - c) / 8);
                 Vector3f goal = now ? local(giant.armGoal[q], at, facing) : blown;
                 boolean open = c >= (now ? 6 : 8);
                 joint.add(0, 16 * e * (open ? 0.4F : 1), 18 * e * (open ? 0.4F : 1));

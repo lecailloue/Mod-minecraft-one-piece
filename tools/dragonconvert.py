@@ -1,6 +1,6 @@
 """Convertit le dragon des tempetes, le golem croustillant et son armure (.bbmodel de Blockbench, format Bedrock) en JSON lu par client/ZoanModel.
 
-Usage : python3 -I tools/dragonconvert.py <modele.bbmodel> <texture.png> <glowmask.png> [nom] (storm_dragon, biscuit_golem ou biscuit_armor)
+Usage : python3 -I tools/dragonconvert.py <modele.bbmodel> <texture.png> <glowmask.png> [nom] (storm_dragon, biscuit_golem, biscuit_armor, biscuit_lance ou biscuit_cookie ; sans lueur : un masque vide)
 Le modele, la texture et les animations sont repris tels quels. Les images cles sont gardees (tout est lineaire) ; leurs signes sont ceux
 que Blockbench applique lui-meme a l'affichage : rotation (-x, -y, z), deplacement (-x, y, z), verifies sur ses propres matrices.
 """

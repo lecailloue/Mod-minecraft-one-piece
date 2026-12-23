@@ -66,7 +66,8 @@ final class VenomSkin {
     /** Le poison coule le long des membres au debut, et remonte a la fin. */
     private static float flow(int playerId, float partialTick) {
         float age = ClientState.venomAge(playerId) + partialTick;
-        return age > PoisonForm.SKIN_TIME + 20 ? 1 : Math.max(0.06F, VenomBits.smooth((age + 1) / 11) * VenomBits.smooth((PoisonForm.SKIN_TIME - age) / 10));
+        int leaving = ClientState.venomLeaving(playerId);
+        return Math.max(0.06F, VenomBits.smooth((age + 1) / 11) * (leaving > 0 ? VenomBits.smooth((10 - leaving - partialTick) / 10) : 1));
     }
 
     /** Du membre du joueur (y vers le bas, en blocs) au modele (y vers le haut, avant = -Z, en pixels), pivot sur pivot. */

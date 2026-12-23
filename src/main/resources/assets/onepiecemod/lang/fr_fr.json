@@ -1,4 +1,6 @@
 {
+  "onepiecemod.skills.up.lasts": "Recharge et durée",
+  "onepiecemod.skills.up.lasts.effect": "-%s %% de recharge, +%s %% de durée",
   "onepiecemod.move.soldier.desc": "Le golem croustillant, cinq blocs de haut, sort de terre et se bat pour toi pendant une minute. Un seul à la fois.",
   "onepiecemod.move.army.desc": "Quatre golems croustillants, plus petits et un peu moins forts, se battent pour toi pendant 45 secondes.",
   "entity.onepiecemod.biscuit_golem": "Golem croustillant",
@@ -242,8 +244,8 @@
   "onepiecemod.move.soldier": "Soldat biscuit",
   "onepiecemod.move.army": "Armée de biscuits",
   "onepiecemod.move.armor": "Armure croustillante",
-  "onepiecemod.move.pretzel": "Roll Pretzel (épée bretzel)",
-  "onepiecemod.move.discs": "Disques de biscuit",
+  "onepiecemod.move.pretzel": "Lance de biscuit",
+  "onepiecemod.move.discs": "Cookies croustillants",
   "onepiecemod.move.snack": "Biscuits à croquer",
   "item.onepiecemod.mera_mera_fruit": "Mera Mera no Mi",
   "entity.onepiecemod.mera": "Mera",

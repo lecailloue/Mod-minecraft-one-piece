@@ -206,6 +206,21 @@ public final class ZoanRender {
 
     // ------------------------------------------------------------------ dessin
 
+    /** Un modele entier, joue par une seule animation en boucle (la lance, le cookie), au centre du repere. */
+    static void whole(ZoanModel m, String anim, float seconds, PoseStack pose, MultiBufferSource buffers, int light) {
+        int n = m.name.length;
+        float[][] r = new float[n][3], move = new float[n][3], size = new float[n][3];
+        for (float[] v : size) v[0] = v[1] = v[2] = 1;
+        m.anims.get(anim).apply(seconds, 1, r, move, size);
+        Quaternionf[] turn = new Quaternionf[n];
+        for (int i = 0; i < n; i++) turn[i] = ZoanModel.euler(m.rest[i][0] + r[i][0], m.rest[i][1] + r[i][1], m.rest[i][2] + r[i][2]);
+        pose.pushPose();
+        pose.scale(1 / 16F, 1 / 16F, 1 / 16F);
+        VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(m.texture));
+        for (int i = 0; i < n; i++) if (m.parent[i] < 0) bone(m, m.solid, i, turn, move, size, pose, consumer, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, light);
+        pose.popPose();
+    }
+
     static void bone(ZoanModel m, float[][] plain, int i, Quaternionf[] turn, float[][] move, float[][] size, PoseStack pose, VertexConsumer consumer, int overlay, int light) {
         float[] o = m.pivot[i], d = move[i], k = size[i];
         // un effet au repos est reduit a rien
