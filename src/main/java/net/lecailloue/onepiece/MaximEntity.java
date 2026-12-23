@@ -39,11 +39,13 @@ public class MaximEntity extends PowerEntity {
 
     public MaximEntity(EntityType<? extends MaximEntity> type, Level level) { super(type, level); }
 
-    /** La demi-largeur du pont a cette distance du milieu (negatif : vers la poupe). */
+    /** La ou les flancs droits finissent et ou la proue commence a se resserrer, en ligne droite, jusqu'a 3 blocs du milieu. */
+    private static final double PROW = 28, PROW_END = 49, PROW_HALF = 3;
+
+    /** La demi-largeur du pont a cette distance du milieu (negatif : vers la poupe). Le modele suit le meme contour : tools/voxel/arche.py. */
     public static double halfWidth(double z) {
-        double t = Math.max(-1, Math.min(1, z / HALF_LENGTH));
-        if (t >= 0) return HALF_WIDTH * Math.pow(1 - Math.pow(t, 2.2), 0.8);
-        return HALF_WIDTH * (1 - 0.45 * Math.pow(-t, 3));
+        if (z <= PROW) return HALF_WIDTH;
+        return HALF_WIDTH - (HALF_WIDTH - PROW_HALF) * Math.min(1, (z - PROW) / (PROW_END - PROW));
     }
 
     /** L'energie accumulee, de 0 a 100. */
@@ -74,7 +76,7 @@ public class MaximEntity extends PowerEntity {
     private void lay() {
         Direction right = forward.getClockWise();
         BlockPos middle = BlockPos.containing(getX(), getY() - 1, getZ());
-        for (int z = -HALF_LENGTH + 2; z <= HALF_LENGTH - 6; z++) {
+        for (int z = -HALF_LENGTH + 1; z <= HALF_LENGTH - 2; z++) {
             int wide = (int) Math.floor(halfWidth(z) - 0.8);
             for (int x = -wide; x <= wide; x++) {
                 BlockPos pos = middle.relative(forward, z).relative(right, x);

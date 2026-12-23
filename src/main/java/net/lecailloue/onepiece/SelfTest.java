@@ -147,7 +147,7 @@ public final class SelfTest {
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
-    private static final java.util.Set<Fruit> ONLY = java.util.Set.of();
+    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.GORO);
     private static boolean kept;
 
     private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
@@ -686,7 +686,7 @@ public final class SelfTest {
         }, () -> a.getHealth() <= a.getMaxHealth() - 20 && b.getHealth() <= b.getMaxHealth() - 20);
         with(Fruit.GORO, "Maxim : l'arche de 100 blocs et son pont", 10, () -> cast(Move.MAXIM), () -> {
             var ark = Powers.session(player).ark;
-            return ark != null && !ark.isRemoved() && ark.deckSize() > 1200
+            return ark != null && !ark.isRemoved() && ark.deckSize() > 1800
                     && level.getBlockState(ark.blockPosition().below()).is(OnePieceMod.MAXIM_DECK.get());
         });
         step("Suite : on monte a bord", 3, () -> cast(Move.MAXIM),

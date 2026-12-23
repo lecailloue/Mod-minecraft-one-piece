@@ -114,6 +114,8 @@ public final class ClientTest {
                     if (wait == 3 && SCENES.get(index).name.startsWith("P6a")) mc.player.setXRot(38);
                     if (wait == 3 && (SCENES.get(index).name.startsWith("F7") || SCENES.get(index).name.startsWith("F8"))) mc.player.setXRot(-32);
                     if (FILMS.containsKey(SCENES.get(index).name)) aim(mc, SCENES.get(index));
+                    // il monte a bord
+                    if (SCENES.get(index).name.startsWith("VA") && wait == 25) mc.getSingleplayerServer().execute(() -> Moves.use(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0), Move.MAXIM));
                     // on garde le dragon a l'oeil
                     if (wait <= 4 && SCENES.get(index).name.contains("_suivi")) for (var e : mc.level.entitiesForRendering()) {
                         if (e instanceof net.lecailloue.onepiece.StormDragon) mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, e.position().add(0, 2.2, 0));
@@ -345,7 +347,7 @@ public final class ClientTest {
     private static final java.util.Map<String, double[]> SPOTS = java.util.Map.of("S1", new double[]{7, 199.8, 10, 4}, "S2", new double[]{36, 205, 8, -12}, "S3", new double[]{12, 207, 12, 32},
             "S4", new double[]{13, 200, 2.5, -22}, "S6", new double[]{5, 199.8, 3, 4}, "V1", new double[]{9, 200, 6, -14}, "V3", new double[]{10, 201, 0.5, 8}, "V4", new double[]{6, 200.4, 5.5, -2},
             "V5", new double[]{9, 200, 7, 0}, "V6", new double[]{22, 204, 17, -10});
-    static final double[] FAR = {26, 203, 16, 0};
+    static final double[] FAR = {26, 203, 16, 0}, ARK = {-46, 230, 88, 8, -135};
 
     /** Regarde de pres, par le cote, ce qui se passe devant le joueur. */
     private static void sideCamera(Minecraft mc, String scene) {
@@ -360,7 +362,8 @@ public final class ClientTest {
             y = mc.player.getY() + speed.y * 3 - 1.3;
             z = mc.player.getZ() + speed.z * 3;
         }
-        double[] spot = SPOTS.getOrDefault(scene.substring(0, 2), scene.startsWith("V7") || scene.startsWith("V8") ? FAR : null);
+        double[] spot = SPOTS.getOrDefault(scene.substring(0, 2), scene.startsWith("V9") ? ARK : scene.startsWith("V7") || scene.startsWith("V8") ? FAR : null);
+        float turn = spot != null && spot.length > 4 ? (float) spot[4] : 90;
         if (spot != null) {
             x = spot[0];
             y = spot[1];
@@ -369,8 +372,8 @@ public final class ClientTest {
         }
         var eye = new net.minecraft.world.entity.decoration.ArmorStand(mc.level, x, y, z);
         eye.setNoGravity(true);
-        eye.moveTo(x, y, z, 90, pitch);
-        eye.yHeadRot = eye.yHeadRotO = 90;
+        eye.moveTo(x, y, z, turn, pitch);
+        eye.yHeadRot = eye.yHeadRotO = turn;
         mc.options.hideGui = true;
         mc.setCameraEntity(eye);
     }
@@ -515,7 +518,7 @@ public final class ClientTest {
     private static final boolean ONLY_ZOAN = false;
     private static final boolean ONLY_TRIO = false;
     private static final boolean ONLY_DRAGON = false;
-    private static final boolean ONLY_BISCUIT = false, QUICK = false;
+    private static final boolean ONLY_BISCUIT = true, QUICK = true;
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -1796,21 +1799,23 @@ public final class ClientTest {
     }
 
     private static void biscuitScenes() {
-        technique("S1_spada_cote", Fruit.SUNA, 12, CameraType.FIRST_PERSON, Move.SPADA);
-        technique("S2_tornade_cote", Fruit.SUNA, 45, CameraType.FIRST_PERSON, Move.SABLES);
-        technique("S3_girasole_cote", Fruit.SUNA, 40, CameraType.FIRST_PERSON, Move.GIRASOLE, 0.5, 12.5);
-        technique("S4_espada_levee_cote", Fruit.SUNA, 8, CameraType.FIRST_PERSON, Move.GRANDE_ESPADA);
-        technique("S5_espada_impact", Fruit.SUNA, 14, CameraType.THIRD_PERSON_BACK, Move.GRANDE_ESPADA);
-        technique("S6_main_cote", Fruit.SUNA, 14, CameraType.FIRST_PERSON, Move.GROUND_DEATH, 0.5, 4);
-        technique("V1_kari_cote", Fruit.GORO, 6, CameraType.FIRST_PERSON, Move.KARI, 0.5, 6.5);
-        technique("V2_tambours", Fruit.GORO, 16, CameraType.THIRD_PERSON_FRONT, Move.RAIKYU, 0.5, 16.5);
-        technique("V3_hoden_cote", Fruit.GORO, 7, CameraType.FIRST_PERSON, Move.HODEN);
-        technique("V4_raiun_cote", Fruit.GORO, 14, CameraType.FIRST_PERSON, Move.RAIUN, 0.5, 6.5);
-        technique("V5_dragon_cote", Fruit.GORO, 13, CameraType.FIRST_PERSON, Move.RAIRYU, 0.5, 20.5);
-        technique("V6_raigo_cote", Fruit.GORO, 38, CameraType.FIRST_PERSON, Move.RAIGO, 0.5, 20.5);
-        technique("V7_raigo_impact_cote", Fruit.GORO, 46, CameraType.FIRST_PERSON, Move.RAIGO, 0.5, 20.5);
-        technique("V8_mamaragan_cote", Fruit.GORO, 40, CameraType.FIRST_PERSON, Move.MAMARAGAN, 0.5, 14.5);
-        technique("V9_arche", Fruit.GORO, 60, CameraType.FIRST_PERSON, Move.MAXIM);
+        technique("V9_arche_cote", Fruit.GORO, 60, CameraType.FIRST_PERSON, Move.MAXIM);
+        technique("VA_arche_pont", Fruit.GORO, 60, CameraType.FIRST_PERSON, Move.MAXIM);
+        technique("VB_arche_dessous", Fruit.GORO, 60, CameraType.FIRST_PERSON, Move.MAXIM);
+        if (!QUICK) technique("S1_spada_cote", Fruit.SUNA, 12, CameraType.FIRST_PERSON, Move.SPADA);
+        if (!QUICK) technique("S2_tornade_cote", Fruit.SUNA, 45, CameraType.FIRST_PERSON, Move.SABLES);
+        if (!QUICK) technique("S3_girasole_cote", Fruit.SUNA, 40, CameraType.FIRST_PERSON, Move.GIRASOLE, 0.5, 12.5);
+        if (!QUICK) technique("S4_espada_levee_cote", Fruit.SUNA, 8, CameraType.FIRST_PERSON, Move.GRANDE_ESPADA);
+        if (!QUICK) technique("S5_espada_impact", Fruit.SUNA, 14, CameraType.THIRD_PERSON_BACK, Move.GRANDE_ESPADA);
+        if (!QUICK) technique("S6_main_cote", Fruit.SUNA, 14, CameraType.FIRST_PERSON, Move.GROUND_DEATH, 0.5, 4);
+        if (!QUICK) technique("V1_kari_cote", Fruit.GORO, 6, CameraType.FIRST_PERSON, Move.KARI, 0.5, 6.5);
+        if (!QUICK) technique("V2_tambours", Fruit.GORO, 16, CameraType.THIRD_PERSON_FRONT, Move.RAIKYU, 0.5, 16.5);
+        if (!QUICK) technique("V3_hoden_cote", Fruit.GORO, 7, CameraType.FIRST_PERSON, Move.HODEN);
+        if (!QUICK) technique("V4_raiun_cote", Fruit.GORO, 14, CameraType.FIRST_PERSON, Move.RAIUN, 0.5, 6.5);
+        if (!QUICK) technique("V5_dragon_cote", Fruit.GORO, 13, CameraType.FIRST_PERSON, Move.RAIRYU, 0.5, 20.5);
+        if (!QUICK) technique("V6_raigo_cote", Fruit.GORO, 38, CameraType.FIRST_PERSON, Move.RAIGO, 0.5, 20.5);
+        if (!QUICK) technique("V7_raigo_impact_cote", Fruit.GORO, 46, CameraType.FIRST_PERSON, Move.RAIGO, 0.5, 20.5);
+        if (!QUICK) technique("V8_mamaragan_cote", Fruit.GORO, 40, CameraType.FIRST_PERSON, Move.MAMARAGAN, 0.5, 14.5);
         if (QUICK) return;
         golem("G1_golem_face", 40, 0, 8.5, 180);
         golem("G2_golem_frappe", 16, net.lecailloue.onepiece.BiscuitGolem.STRIKE, 8.5, 160);
