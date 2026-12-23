@@ -114,10 +114,9 @@ public final class ClientTest {
                     if (wait == 3 && SCENES.get(index).name.startsWith("P6a")) mc.player.setXRot(38);
                     if (wait == 3 && (SCENES.get(index).name.startsWith("F7") || SCENES.get(index).name.startsWith("F8"))) mc.player.setXRot(-32);
                     if (FILMS.containsKey(SCENES.get(index).name)) aim(mc, SCENES.get(index));
-                    // le Titan assemble, il attaque
-                    String kidd = SCENES.get(index).name;
-                    if (kidd.startsWith("K5") && wait == 18 || kidd.startsWith("K6") && wait == 30) mc.getSingleplayerServer().execute(() ->
-                            Moves.use(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0), kidd.startsWith("K5") ? Move.TITANSTRIKE : Move.TITANWAVE));
+                    // le Titan assemble, il attaque ou il marche
+                    if (SCENES.get(index).name.startsWith("K3") && wait == 30) mc.getSingleplayerServer().execute(() -> Moves.use(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0), Move.TITANWAVE));
+                    if (SCENES.get(index).name.startsWith("K2")) mc.options.keyUp.setDown(wait < 26 && wait > 1);
                     // on garde le dragon a l'oeil
                     if (wait <= 4 && SCENES.get(index).name.contains("_suivi")) for (var e : mc.level.entitiesForRendering()) {
                         if (e instanceof net.lecailloue.onepiece.StormDragon) mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, e.position().add(0, 2.2, 0));
@@ -357,6 +356,11 @@ public final class ClientTest {
             x = mc.player.getX() + 4.5;
             y = mc.player.getY() + speed.y * 3 - 1.3;
             z = mc.player.getZ() + speed.z * 3;
+        }
+        if (scene.startsWith("K1")) {
+            x = 7;
+            y = 199.8;
+            z = 3.4;
         }
         var eye = new net.minecraft.world.entity.decoration.ArmorStand(mc.level, x, y, z);
         eye.setNoGravity(true);
@@ -1771,22 +1775,25 @@ public final class ClientTest {
         }));
     }
 
+    /** Les techniques de metal du fruit de Kidd. */
+    private static void kidd(String name, int ticks, CameraType view, Move move) {
+        SCENES.add(new Scene(name, ticks, view, 0, p -> {
+            clearSky(p);
+            clearSoldiers(p);
+            p.setGameMode(GameType.SURVIVAL);
+            Powers.setFruit(p, Fruit.JIKI);
+            net.lecailloue.onepiece.Skills.unlockAll(p);
+            java.util.Arrays.fill(Powers.session(p).readyAt, 0);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 4);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, move)));
+        }));
+    }
+
     private static void biscuitScenes() {
-        for (int i = 0; i < 6; i++) {
-            Move move = i < 3 ? Move.DAMNED : Move.ROTTEN;
-            int ticks = i == 0 ? 56 : i == 3 ? 70 : i == 5 ? 84 : 68;
-            CameraType view = i == 1 || i == 5 ? CameraType.FIRST_PERSON : i == 4 ? CameraType.THIRD_PERSON_BACK : CameraType.THIRD_PERSON_FRONT;
-            SCENES.add(new Scene("K" + (i + 1) + "_kidd", ticks, view, 0, p -> {
-                clearSky(p);
-                clearSoldiers(p);
-                p.setGameMode(GameType.SURVIVAL);
-                Powers.setFruit(p, Fruit.JIKI);
-                net.lecailloue.onepiece.Skills.unlockAll(p);
-                java.util.Arrays.fill(Powers.session(p).readyAt, 0);
-                p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 4);
-                p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, move)));
-            }));
-        }
+        kidd("K1_canon_cote", 68, CameraType.FIRST_PERSON, Move.DAMNED);
+        kidd("K2_titan_marche", 90, CameraType.FIRST_PERSON, Move.ROTTEN);
+        kidd("K3_titan_onde", 84, CameraType.FIRST_PERSON, Move.ROTTEN);
+        kidd("K4_titan_assemblage", 14, CameraType.THIRD_PERSON_FRONT, Move.ROTTEN);
         if (QUICK) return;
         golem("G1_golem_face", 40, 0, 8.5, 180);
         golem("G2_golem_frappe", 16, net.lecailloue.onepiece.BiscuitGolem.STRIKE, 8.5, 160);

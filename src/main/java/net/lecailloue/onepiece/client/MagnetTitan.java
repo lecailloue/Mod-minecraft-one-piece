@@ -20,6 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -64,8 +65,11 @@ final class MagnetTitan {
         ALL.keySet().removeIf(id -> mc.level.getEntity(id) == null);
     }
 
-    /** Dessine le Titan aux pieds du joueur, puis le joueur la ou est le poste de pilotage (rien si "renderer" est nul). */
-    static void draw(AbstractClientPlayer player, PlayerRenderer renderer, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+    /**
+     * Dessine le Titan aux pieds du joueur, puis le joueur la ou est le poste de pilotage. Sans "renderer", c'est la vue du pilote :
+     * "eye" est alors la hauteur de la camera au-dessus des pieds.
+     */
+    static void draw(AbstractClientPlayer player, PlayerRenderer renderer, float eye, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         MagnetTitan t = ALL.get(player.getId());
         if (t == null) return;
         ZoanModel m = ZoanModel.of("magnet_titan");
@@ -87,12 +91,27 @@ final class MagnetTitan {
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(180F - yaw));
         pose.scale(1 / 16F, 1 / 16F, 1 / 16F);
+        int seat = m.bone("pilote");
+        float[] chair = m.pivot[seat];
+        // pendant l'assemblage, le poste de pilotage n'est pas encore la : le joueur monte du sol jusqu'a sa place
+        float up = VenomBits.smooth((built - 2) / 22), in = VenomBits.smooth((built - 24) / 10);
+        PoseStack spot = new PoseStack();
+        ZoanRender.to(m, seat, turn, move, size, spot);
+        if (renderer == null) {
+            // la camera est la tete du pilote : le Titan bouge autour d'elle, sinon il passe devant les yeux quand il se penche ou se leve
+            Vector3f head = spot.last().pose().transformPosition(chair[0], chair[1] + 1.62F * 16, chair[2], new Vector3f());
+            pose.translate(-head.x * in, (eye * 16 - head.y) * in, -head.z * in);
+        }
         ZoanRender.lit(m, turn, move, size, pose, buffers, OverlayTexture.pack(0, OverlayTexture.v(player.hurtTime > 0)), light);
         if (renderer != null) {
-            int seat = m.bone("pilote");
             float grown = 16F / player.getScale();
-            ZoanRender.to(m, seat, turn, move, size, pose);
-            pose.translate(m.pivot[seat][0], m.pivot[seat][1], m.pivot[seat][2]);
+            if (in < 1) {
+                Vector3f place = spot.last().pose().transformPosition(chair[0], chair[1], chair[2], new Vector3f());
+                pose.translate(Mth.lerp(in, chair[0], place.x) * up, Mth.lerp(in, chair[1], place.y) * up, Mth.lerp(in, chair[2], place.z) * up);
+            } else {
+                ZoanRender.to(m, seat, turn, move, size, pose);
+                pose.translate(chair[0], chair[1], chair[2]);
+            }
             pose.scale(grown, grown, grown);
             pose.mulPose(Axis.YP.rotationDegrees(yaw - 180F));
             piloting = true;
@@ -116,7 +135,7 @@ final class MagnetTitan {
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         pose.pushPose();
         pose.translate(at.x, at.y, at.z);
-        draw(mc.player, null, partial, pose, buffers, LevelRenderer.getLightColor(mc.level, BlockPos.containing(mc.player.getEyePosition())));
+        draw(mc.player, null, (float) -at.y, partial, pose, buffers, LevelRenderer.getLightColor(mc.level, BlockPos.containing(mc.player.getEyePosition())));
         pose.popPose();
         ZoanModel m = ZoanModel.of("magnet_titan");
         buffers.endBatch(RenderType.entityCutoutNoCull(m.texture));

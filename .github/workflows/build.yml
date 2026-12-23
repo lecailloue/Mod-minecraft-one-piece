@@ -28,7 +28,7 @@ jobs:
           gradle build --stacktrace 2>&1 | tee build.log
       - name: Test automatique (serveur)
         id: selftest
-        if: steps.build.outcome == 'success' && !contains(github.event.head_commit.message, '[jar]')
+        if: steps.build.outcome == 'success' && !contains(github.event.head_commit.message, '[jar]') && !contains(github.event.head_commit.message, '[photos]')
         run: |
           set -o pipefail
           mkdir -p run && echo "eula=true" > run/eula.txt

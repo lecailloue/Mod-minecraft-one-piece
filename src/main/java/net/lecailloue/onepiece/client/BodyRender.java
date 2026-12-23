@@ -56,7 +56,7 @@ public final class BodyRender {
         if (MagnetTitan.piloting) return;
         if (!player.isInvisible() && ClientState.titan(player.getId()) != 0 && event.getRenderer() instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer renderer) {
             event.setCanceled(true);
-            MagnetTitan.draw(player, renderer, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
+            MagnetTitan.draw(player, renderer, 0, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
             return;
         }
         // fondue dans la neige : plus rien a voir
