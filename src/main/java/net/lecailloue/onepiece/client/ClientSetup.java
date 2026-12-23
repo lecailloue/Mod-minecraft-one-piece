@@ -64,6 +64,9 @@ public final class ClientSetup {
             e.registerEntityRenderer(OnePieceMod.YUKI.get(), YukiRenderer::new);
             e.registerEntityRenderer(OnePieceMod.LUNA.get(), LunaRenderer::new);
             e.registerEntityRenderer(OnePieceMod.VENOM.get(), VenomRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.STORM_DRAGON.get(), StormDragonRenderer::new);
+            // le modele du dragon est lourd : il se lit en arriere-plan, pas au milieu d'un combat
+            net.minecraft.Util.backgroundExecutor().execute(() -> ZoanModel.of("storm_dragon"));
             e.registerEntityRenderer(OnePieceMod.SNOWMAN.get(), SnowSoldierRenderer::new);
             e.registerEntityRenderer(net.minecraft.world.entity.EntityType.BLOCK_DISPLAY, EvenDisplay::new);
             for (var kind : net.lecailloue.onepiece.SeaMonster.Kind.values())

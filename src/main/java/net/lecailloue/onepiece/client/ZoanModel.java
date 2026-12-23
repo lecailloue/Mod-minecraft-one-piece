@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Un modele Blockbench anime (phoenix, kitsune), prepare par tools/phoenix.py et tools/zoanconvert.py. Reperes de
+ * Un modele Blockbench anime (phoenix, kitsune, poison, dragon des tempetes), prepare par les outils de tools/. Reperes de
  * Blockbench : avant = -Z, droite de la creature = +X, haut = +Y, une unite = un seizieme de bloc. Les cubes sont
  * calcules une fois pour toutes dans le repere de leur os ; seuls les os bougent.
  */
@@ -27,13 +27,15 @@ final class ZoanModel {
     /** Nombres par sommet : x y z u v puis la normale. */
     static final int STRIDE = 8;
 
-    final ResourceLocation texture;
+    final ResourceLocation texture, glowTexture;
     final String[] name;
     final int[] parent;
     final float[][] pivot, rest;
     final int[][] children;
     /** Par os : les sommets des faces ordinaires, puis ceux des flammes (toujours eclairees), puis les faces transparentes. */
     final float[][] solid, glow, veil;
+    /** Les faces dont une partie seulement brille : elles sont dans "solid", et se redessinent avec la texture de lueur. */
+    final float[][] partial;
     final Map<String, Integer> index = new HashMap<>();
     final Map<String, Pose> poses = new HashMap<>();
     final Map<String, Anim> anims = new HashMap<>();
@@ -41,7 +43,10 @@ final class ZoanModel {
     /** Une pose complete : la hauteur qui met les pattes au sol, et la rotation de chaque os. */
     record Pose(float y, Quaternionf[] turn) {}
 
-    /** Une animation de Blockbench, echantillonnee a 24 images par seconde (tableaux par os, vides si l'os ne bouge pas). */
+    /**
+     * Une animation de Blockbench (tableaux par os, vides si l'os ne bouge pas) : soit echantillonnee a 24 images par seconde,
+     * soit gardee avec ses images cles (temps, x, y, z, temps, x, y, z...) quand "frames" vaut 0.
+     */
     static final class Anim {
         float length;
         boolean loop;
@@ -54,10 +59,28 @@ final class ZoanModel {
             if (v == null) return;
             float at = loop ? time % length : Math.min(time, length);
             if (at < 0) at += length;
+            if (frames == 0) {
+                key(v, at, weight, base, out);
+                return;
+            }
             float f = Math.min(at / length * (frames - 1), frames - 1.001F);
             int i = (int) f;
             float k = f - i;
             for (int a = 0; a < 3; a++) out[a] += weight * (v[i * 3 + a] * (1 - k) + v[(i + 1) * 3 + a] * k - base);
+        }
+
+        /** Entre deux images cles, tout est en ligne droite. */
+        private static void key(float[] k, float at, float weight, float base, float[] out) {
+            int lo = 0, hi = k.length / 4 - 1;
+            if (at <= k[0]) hi = 0;
+            else if (at >= k[hi * 4]) lo = hi;
+            else while (hi - lo > 1) {
+                int mid = (lo + hi) >>> 1;
+                if (k[mid * 4] <= at) lo = mid;
+                else hi = mid;
+            }
+            float from = k[lo * 4], to = k[hi * 4], f = to > from ? (at - from) / (to - from) : 0;
+            for (int a = 1; a <= 3; a++) out[a - 1] += weight * (k[lo * 4 + a] * (1 - f) + k[hi * 4 + a] * f - base);
         }
 
         void apply(float time, float weight, float[][] turns, float[][] moves, float[][] sizes) {
@@ -86,6 +109,7 @@ final class ZoanModel {
             throw new IllegalStateException("modele " + file + " illisible", e);
         }
         texture = OnePieceMod.id("textures/entity/zoan_" + file + ".png");
+        glowTexture = OnePieceMod.id("textures/entity/zoan_" + file + "_glow.png");
         float width = json.get("w").getAsFloat(), height = json.get("h").getAsFloat();
         JsonArray bones = json.getAsJsonArray("bones");
         int n = bones.size();
@@ -107,11 +131,12 @@ final class ZoanModel {
         children = new int[n][];
         for (int i = 0; i < n; i++) children[i] = kids.get(i).stream().mapToInt(Integer::intValue).toArray();
 
-        List<List<float[]>> plain = new ArrayList<>(), fire = new ArrayList<>(), clear = new ArrayList<>();
+        List<List<float[]>> plain = new ArrayList<>(), fire = new ArrayList<>(), clear = new ArrayList<>(), half = new ArrayList<>();
         for (int i = 0; i < n; i++) {
             plain.add(new ArrayList<>());
             fire.add(new ArrayList<>());
             clear.add(new ArrayList<>());
+            half.add(new ArrayList<>());
         }
         for (JsonElement element : json.getAsJsonArray("cubes")) {
             JsonObject c = element.getAsJsonObject();
@@ -121,16 +146,20 @@ final class ZoanModel {
             List<List<float[]>> list = c.has("g") ? fire : c.has("v") ? clear : plain;
             for (int f = 0; f < 6; f++) {
                 if (faces.get(f).isJsonNull()) continue;
-                list.get(c.get("b").getAsInt()).add(face(f, from, to, o, q, floats(faces.get(f)), width, height));
+                float[] face = face(f, from, to, o, q, floats(faces.get(f)), width, height);
+                list.get(c.get("b").getAsInt()).add(face);
+                if (c.has("m")) half.get(c.get("b").getAsInt()).add(face);
             }
         }
         solid = new float[n][];
         glow = new float[n][];
         veil = new float[n][];
+        partial = new float[n][];
         for (int i = 0; i < n; i++) {
             solid[i] = join(plain.get(i));
             glow[i] = join(fire.get(i));
             veil[i] = join(clear.get(i));
+            partial[i] = join(half.get(i));
         }
 
         if (json.has("poses")) for (Map.Entry<String, JsonElement> e : json.getAsJsonObject("poses").entrySet()) {

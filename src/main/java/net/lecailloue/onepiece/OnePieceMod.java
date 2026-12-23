@@ -222,6 +222,15 @@ public class OnePieceMod {
         }
     }
 
+    /** Le dragon des tempetes, son oeuf et ses deux butins. */
+    public static final DeferredHolder<EntityType<?>, EntityType<StormDragon>> STORM_DRAGON = ENTITIES.register("storm_dragon",
+            () -> EntityType.Builder.<StormDragon>of(StormDragon::new, MobCategory.MONSTER)
+                    .sized(StormDragon.WIDTH, StormDragon.HEIGHT).clientTrackingRange(14).updateInterval(1).fireImmune().build("storm_dragon"));
+    public static final DeferredItem<Item> STORM_DRAGON_EGG = ITEMS.register("storm_dragon_spawn_egg",
+            () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(STORM_DRAGON, 0x2C86DC, 0xE0AC48, new Item.Properties()));
+    public static final DeferredItem<Item> AZURE_SCALE = ITEMS.registerSimpleItem("azure_scale", new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON).fireResistant());
+    public static final DeferredItem<Item> STORM_HEART = ITEMS.registerSimpleItem("storm_heart", new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(16).fireResistant());
+
     public static final DeferredHolder<EntityType<?>, EntityType<PartEntity>> PART = ENTITIES.register("part",
             () -> EntityType.Builder.<PartEntity>of(PartEntity::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("part"));
@@ -363,6 +372,9 @@ public class OnePieceMod {
                 out.accept(HORO_FRUIT.get());
                 out.accept(MOON_SWORD.get());
                 out.accept(KAIROSEKI_ITEM.get());
+                out.accept(AZURE_SCALE.get());
+                out.accept(STORM_HEART.get());
+                out.accept(STORM_DRAGON_EGG.get());
                 for (SeaMonster.Kind kind : SeaMonster.Kind.values()) out.accept(SEA_EGGS.get(kind).get());
                 for (SeaFish.Kind kind : SeaFish.Kind.values()) out.accept(FISH_EGGS.get(kind).get());
             })
@@ -386,6 +398,7 @@ public class OnePieceMod {
         modBus.addListener((EntityAttributeCreationEvent e) -> {
             e.put(SOLDIER.get(), BiscuitSoldier.createAttributes().build());
             e.put(SNOWMAN.get(), SnowSoldier.createAttributes().build());
+            e.put(STORM_DRAGON.get(), StormDragon.createAttributes().build());
             for (SeaMonster.Kind kind : SeaMonster.Kind.values()) e.put(SEA.get(kind).get(), SeaMonster.createAttributes(kind).build());
             for (SeaFish.Kind kind : SeaFish.Kind.values()) e.put(FISH.get(kind).get(), SeaFish.createAttributes(kind).build());
         });

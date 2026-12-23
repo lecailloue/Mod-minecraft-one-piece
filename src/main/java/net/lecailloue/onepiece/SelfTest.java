@@ -1430,6 +1430,61 @@ public final class SelfTest {
         if (!Moves.use(player, move)) throw new IllegalStateException("technique refusee : " + move);
     }
 
+    private static StormDragon dragon;
+
+    /** Un dragon pose la, tourne vers +z, avec cette proie. */
+    private static StormDragon dragon(double y, double z, LivingEntity prey) {
+        dragon = OnePieceMod.STORM_DRAGON.get().create(level);
+        dragon.moveTo(0.5, y, z, 0, 0);
+        level.addFreshEntity(dragon);
+        dragon.setTarget(prey);
+        return dragon;
+    }
+
+    private static int drops(net.minecraft.world.item.Item item) {
+        return level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(-32, 190, -32, 32, 240, 32), e -> e.getItem().is(item)).stream().mapToInt(e -> e.getItem().getCount()).sum();
+    }
+
+    private static void stormDragon() {
+        step("Dragon : 500 points de vie, et frapper son corps le blesse", 4, () -> {
+            dragon(200, 8.5, null).setNoAi(true);
+            dragon.getParts()[3].hurt(level.damageSources().playerAttack(player), 20);
+        }, () -> dragon.getMaxHealth() == 500 && dragon.getHealth() == 480 && dragon.getParts().length == 7 && dragon.getParts()[2].getId() == dragon.getId() + 3
+                && level.getEntityOrPart(dragon.getId() + 3) == dragon.getParts()[2] && dragon.getParts()[0].distanceTo(dragon) < 6);
+        step("Dragon : le souffle brule ce qui est devant", 74, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 7.5);
+            dragon(200, 0.5, a).act(StormDragon.BREATH);
+        }, () -> a.getHealth() <= a.getMaxHealth() - 10 && a.isOnFire());
+        step("Dragon : le souffle ne traverse pas un mur", 74, () -> {
+            for (int x = -5; x <= 5; x++) for (int y = 200; y <= 206; y++) level.setBlockAndUpdate(new BlockPos(x, y, 5), Blocks.STONE.defaultBlockState());
+            a = mob(EntityType.IRON_GOLEM, 0.5, 8.5);
+            dragon(200, 0.5, a).act(StormDragon.BREATH);
+        }, () -> !hurt(a));
+        step("Suite : le mur s'en va", 1, () -> {
+            for (int x = -5; x <= 5; x++) for (int y = 200; y <= 206; y++) level.setBlockAndUpdate(new BlockPos(x, y, 5), Blocks.AIR.defaultBlockState());
+        }, () -> true);
+        step("Dragon : la foudre tombe sur sa proie, sans rien allumer", 92, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 10.5);
+            b = mob(EntityType.COW, 4.5, 10.5);
+            dragon(202, 0.5, a).act(StormDragon.STORM);
+        }, () -> a.getHealth() <= a.getMaxHealth() - 18 && !hurt(b) && BlockPos.betweenClosedStream(-15, 200, -15, 15, 203, 15).noneMatch(p -> level.getBlockState(p).is(Blocks.FIRE)));
+        step("Dragon : le pique", 60, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 8.5);
+            dragon(210, -15, a).pounce();
+        }, () -> a.getHealth() <= a.getMaxHealth() - 12);
+        step("Dragon : seul, il se bat tout seul", 330, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 8.5);
+            dragon(204, -8, a);
+        }, () -> hurt(a) && dragon.isAlive() && dragon.distanceTo(a) < 45);
+        step("Dragon : vaincu, il laisse ses ecailles et son coeur", 90, () -> {
+            dragon(200, 4.5, null).setNoAi(true);
+            dragon.hurt(level.damageSources().playerAttack(player), 5000);
+        }, () -> dragon.isRemoved() && drops(OnePieceMod.AZURE_SCALE.get()) >= 4 && drops(OnePieceMod.STORM_HEART.get()) == 1);
+        step("Dragon : sauvage, il arrive dans le ciel", 3, () -> dragon = net.lecailloue.onepiece.world.StormLair.summon(level, 0, 0),
+                () -> dragon.wild && dragon.isAlive() && dragon.getY() > 215 && !dragon.shouldBeSaved());
+        step("Suite : sauvage et sans joueur, il s'en va", 45, () -> {}, () -> dragon.isRemoved());
+    }
+
     private static void surgery() {
         with(Fruit.OPE, "Sans Room, pas d'operation", 2, () -> a = mob(EntityType.HUSK, 0.5, 4.5),
                 () -> !Moves.use(player, Move.GAMMA_KNIFE));
@@ -1483,6 +1538,7 @@ public final class SelfTest {
         wax();
         slip();
         horo();
+        stormDragon();
     }
 
 

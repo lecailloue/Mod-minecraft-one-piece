@@ -107,6 +107,10 @@ public final class ClientTest {
                     if (wait == 3 && SCENES.get(index).name.startsWith("E5")) mc.player.setXRot(-22);
                     if (wait == 3 && SCENES.get(index).name.startsWith("P6a")) mc.player.setXRot(38);
                     if (wait == 3 && (SCENES.get(index).name.startsWith("F7") || SCENES.get(index).name.startsWith("F8"))) mc.player.setXRot(-32);
+                    // on garde le dragon a l'oeil
+                    if (wait <= 4 && SCENES.get(index).name.contains("_suivi")) for (var e : mc.level.entitiesForRendering()) {
+                        if (e instanceof net.lecailloue.onepiece.StormDragon) mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, e.position().add(0, 2.2, 0));
+                    }
                     if (SCENES.get(index).name.startsWith("D4")) mc.player.yBodyRot = mc.player.yBodyRotO = mc.player.getYRot();
                     // l'ecran s'ouvre quand le serveur a fini d'envoyer le fruit et les techniques
                     if (wait == 12 && SCENES.get(index).name.contains("_arbre"))
@@ -346,6 +350,7 @@ public final class ClientTest {
     private static final boolean ONLY_NEKO = false;
     private static final boolean ONLY_ZOAN = false;
     private static final boolean ONLY_TRIO = false;
+    private static final boolean ONLY_DRAGON = true;
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -768,6 +773,10 @@ public final class ClientTest {
         }
         if (ONLY_TRIO) {
             trioScenes();
+            return;
+        }
+        if (ONLY_DRAGON) {
+            dragonScenes();
             return;
         }
         if (ONLY_TERRE) {
@@ -1459,6 +1468,64 @@ public final class ClientTest {
                 if (name.startsWith("H4") || name.startsWith("H5b")) p.teleportTo(p.serverLevel(), 0.5, 200, name.startsWith("H4") ? 8.5 : 12.5, 180, 5);
             }));
         }));
+    }
+
+    /** Un dragon des tempetes : fige dans une pose (kind : 0 repos, 1 souffle, 2 foudre, 3 vol), ou libre de se battre (kind : -1). */
+    private static void dragon(String name, int ticks, int kind, double x, double y, double z, float yaw, Consumer<ServerPlayer> after) {
+        SCENES.add(new Scene(name, ticks, CameraType.FIRST_PERSON, 0, p -> {
+            clearSky(p);
+            clearSoldiers(p);
+            ServerLevel level = p.serverLevel();
+            for (var old : level.getEntitiesOfClass(net.lecailloue.onepiece.StormDragon.class, p.getBoundingBox().inflate(300))) old.discard();
+            level.setDayTime(name.contains("nuit") ? 18000 : 6000);
+            p.removeAllEffects();
+            p.setGameMode(GameType.CREATIVE);
+            p.teleportTo(level, 0.5, 200, 0.5, 0, -8);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
+                if (kind > -2) {
+                    var dragon = net.lecailloue.onepiece.OnePieceMod.STORM_DRAGON.get().create(level);
+                    dragon.moveTo(x, y, z, yaw, 0);
+                    dragon.yHeadRot = dragon.yBodyRot = yaw;
+                    dragon.setNoAi(kind >= 0);
+                    level.addFreshEntity(dragon);
+                    if (kind == 1 || kind == 2) dragon.act(kind);
+                    if (kind == 3) dragon.pose(true);
+                }
+                after.accept(p);
+            }));
+        }));
+    }
+
+    private static void fighter(ServerPlayer p) {
+        p.setGameMode(GameType.SURVIVAL);
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 2000, 4, false, false));
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 2000, 0, false, false));
+    }
+
+    private static void dragonScenes() {
+        dragon("DR1a_dragon_repos", 40, 0, 0.5, 200, 9.5, 180, p -> {});
+        dragon("DR1b_dragon_profil", 60, 0, 0.5, 200, 10, -90, p -> {});
+        dragon("DR2a_dragon_feu", 50, 1, -4, 200, 10.5, -90, p -> {});
+        dragon("DR2b_dragon_feu_face", 44, 1, 0.5, 200, 10, 180, p -> {});
+        dragon("DR3a_dragon_foudre", 35, 2, 0.5, 200, 13, 180, p -> {});
+        dragon("DR3b_dragon_foudre_nuit", 44, 2, 0.5, 200, 13, 180, p -> {});
+        dragon("DR4a_dragon_vol", 70, 3, -7, 203, 17, 90, p -> {});
+        dragon("DR4b_dragon_vol_suivi", 120, -1, 0.5, 212, -16, 0, ClientTest::fighter);
+        dragon("DR4c_dragon_virage_suivi", 150, -1, 0.5, 206, 20, 0, p -> {
+            p.setGameMode(GameType.SPECTATOR);
+            p.teleportTo(p.serverLevel(), 0.5, 250, 20.5, 0, 90);
+        });
+        dragon("DR5a_dragon_combat_suivi", 215, -1, 0.5, 210, 14, 180, ClientTest::fighter);
+        dragon("DR5b_dragon_combat_suivi", 290, -1, 0.5, 210, 14, 180, ClientTest::fighter);
+        dragon("DR5c_dragon_combat_suivi", 360, -1, 0.5, 210, 14, 180, ClientTest::fighter);
+        dragon("DR6_dragon_butins", 30, -2, 0, 0, 0, 0, p -> {
+            p.getInventory().setItem(0, new ItemStack(net.lecailloue.onepiece.OnePieceMod.STORM_HEART.get()));
+            p.getInventory().setItem(1, new ItemStack(net.lecailloue.onepiece.OnePieceMod.AZURE_SCALE.get(), 6));
+            p.getInventory().setItem(2, new ItemStack(net.lecailloue.onepiece.OnePieceMod.STORM_DRAGON_EGG.get()));
+        });
+        dragon("DR7_dragon_mort", 46, 0, 0.5, 200, 10, 180, p -> {
+            for (var d : p.serverLevel().getEntitiesOfClass(net.lecailloue.onepiece.StormDragon.class, p.getBoundingBox().inflate(40))) d.hurt(p.damageSources().playerAttack(p), 9999);
+        });
     }
 
     private static void trioScenes() {

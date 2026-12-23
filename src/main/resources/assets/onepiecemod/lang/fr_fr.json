@@ -1,4 +1,9 @@
 {
+  "entity.onepiecemod.storm_dragon": "Dragon des tempêtes",
+  "item.onepiecemod.storm_dragon_spawn_egg": "Œuf : dragon des tempêtes",
+  "item.onepiecemod.azure_scale": "Écaille azur",
+  "item.onepiecemod.storm_heart": "Cœur de tempête",
+  "onepiecemod.storm_dragon.wakes": "Le ciel gronde : le Dragon des tempêtes arrive !",
   "item.onepiecemod.bara_bara_fruit": "Bara Bara no Mi",
   "block.onepiecemod.kairoseki_block": "Bloc de granit marin",
   "entity.onepiecemod.part": "Morceau détaché",

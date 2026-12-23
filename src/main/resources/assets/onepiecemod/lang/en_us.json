@@ -1,4 +1,9 @@
 {
+  "entity.onepiecemod.storm_dragon": "Storm Dragon",
+  "item.onepiecemod.storm_dragon_spawn_egg": "Egg: storm dragon",
+  "item.onepiecemod.azure_scale": "Azure Scale",
+  "item.onepiecemod.storm_heart": "Storm Heart",
+  "onepiecemod.storm_dragon.wakes": "The sky rumbles: the Storm Dragon is coming!",
   "item.onepiecemod.bara_bara_fruit": "Bara Bara no Mi",
   "block.onepiecemod.kairoseki_block": "Seastone Block",
   "entity.onepiecemod.part": "Detached Part",

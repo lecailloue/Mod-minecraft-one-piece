@@ -224,6 +224,7 @@ public final class WorldContent {
         FEATURES.register(modBus);
         Travel.init();
         SeaMonsters.init();
+        StormLair.init();
         SeaLife.init();
     }
 
