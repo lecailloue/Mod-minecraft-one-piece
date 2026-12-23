@@ -183,9 +183,10 @@ final class MagnetTitan {
         pose.popPose();
     }
 
-    /** Le bras gauche de ce joueur est-il devenu un canon ? */
-    static boolean armed(AbstractClientPlayer player) {
-        return !player.level().getEntitiesOfClass(JikiEntity.class, player.getBoundingBox().inflate(6), j -> j.kind() == JikiEntity.Kind.BEAM && j.ownerId() == player.getId()).isEmpty();
+    /** Ce joueur porte-t-il ce bras de metal (BEAM : le canon a gauche, GIBSON : le bras geant a droite) ? */
+    static boolean armed(AbstractClientPlayer player, JikiEntity.Kind kind) {
+        return ClientState.fruit(player.getId()) == net.lecailloue.onepiece.Fruit.JIKI
+                && !player.level().getEntitiesOfClass(JikiEntity.class, player.getBoundingBox().inflate(6), j -> j.kind() == kind && j.ownerId() == player.getId()).isEmpty();
     }
 
     private MagnetTitan() {}

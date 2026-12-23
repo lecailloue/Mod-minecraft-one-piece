@@ -178,8 +178,8 @@ public final class Moves {
                     if (seen != player) seen.addEffect(new MobEffectInstance(MobEffects.GLOWING, 200, 0, false, false), player);
                 }
             }
-            case REPEL -> Magnet.repel(player);
-            case ATTRACT -> Magnet.attract(player);
+            case REPEL -> JikiEntity.repel(player);
+            case ATTRACT -> JikiEntity.attract(player);
             case PISTOLS -> JikiEntity.pistols(player);
             case GIBSON -> JikiEntity.gibson(player);
             case CORNA -> JikiEntity.bull(player);

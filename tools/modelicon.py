@@ -1,4 +1,4 @@
-"""Icone 20 x 20 tiree d'un modele de zoan/. Usage : python3 tools/modelicon.py <modele> <icone> <axe regarde : x ou z> <rotation en degres> [debut du nom des os a garder]"""
+"""Icone 20 x 20 tiree d'un modele de zoan/. Usage : python3 tools/modelicon.py <modele> <icone> <axe regarde : x, y (de dessus) ou z> <rotation en degres> [debut du nom des os a garder]"""
 import json, math, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -17,7 +17,7 @@ for c in m["cubes"]:
         p = np.array([R@(a+(b-a)*np.array(q)-o)+o for q in f]); u0, u1, v0, v1 = min(uv[0], uv[2]), max(uv[0], uv[2]), min(uv[1], uv[3]), max(uv[1], uv[3])
         t = tex[int(v0):max(int(v0)+1, int(round(v1))), int(u0):max(int(u0)+1, int(round(u1)))].reshape(-1, 4); t = t[t[:, 3] > 60]
         if not len(t): continue
-        q, depth = (np.stack([p[:, 2], p[:, 1]], 1), p[:, 0].mean()) if axis == "x" else (p[:, :2], -p[:, 2].mean())
+        q, depth = (np.stack([p[:, 2], p[:, 1]], 1), p[:, 0].mean()) if axis == "x" else (np.stack([p[:, 0], -p[:, 2]], 1), p[:, 1].mean()) if axis == "y" else (p[:, :2], -p[:, 2].mean())
         q = q@np.array([[math.cos(turn), math.sin(turn)], [-math.sin(turn), math.cos(turn)]]); polys.append((depth, q, tuple(int(v) for v in t[:, :3].mean(0))))
 pts = np.concatenate([q for _, q, _ in polys]); lo, hi = pts.min(0), pts.max(0); s = 270/max(hi-lo); mid = (lo+hi)/2
 im = Image.new("RGBA", (300, 300)); d = ImageDraw.Draw(im)

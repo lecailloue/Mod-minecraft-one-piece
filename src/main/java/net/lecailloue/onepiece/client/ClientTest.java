@@ -114,9 +114,6 @@ public final class ClientTest {
                     if (wait == 3 && SCENES.get(index).name.startsWith("P6a")) mc.player.setXRot(38);
                     if (wait == 3 && (SCENES.get(index).name.startsWith("F7") || SCENES.get(index).name.startsWith("F8"))) mc.player.setXRot(-32);
                     if (FILMS.containsKey(SCENES.get(index).name)) aim(mc, SCENES.get(index));
-                    // le Titan assemble, il attaque ou il marche
-                    if (SCENES.get(index).name.startsWith("K3") && wait == 30) mc.getSingleplayerServer().execute(() -> Moves.use(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0), Move.TITANWAVE));
-                    if (SCENES.get(index).name.startsWith("K2")) mc.options.keyUp.setDown(wait < 26 && wait > 1);
                     // on garde le dragon a l'oeil
                     if (wait <= 4 && SCENES.get(index).name.contains("_suivi")) for (var e : mc.level.entitiesForRendering()) {
                         if (e instanceof net.lecailloue.onepiece.StormDragon) mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, e.position().add(0, 2.2, 0));
@@ -357,10 +354,10 @@ public final class ClientTest {
             y = mc.player.getY() + speed.y * 3 - 1.3;
             z = mc.player.getZ() + speed.z * 3;
         }
-        if (scene.startsWith("K1")) {
-            x = 7;
+        if (scene.startsWith("K")) {
+            x = 7.5;
             y = 199.8;
-            z = 3.4;
+            z = scene.startsWith("K2") ? 6 : 3.4;
         }
         var eye = new net.minecraft.world.entity.decoration.ArmorStand(mc.level, x, y, z);
         eye.setNoGravity(true);
@@ -510,7 +507,7 @@ public final class ClientTest {
     private static final boolean ONLY_ZOAN = false;
     private static final boolean ONLY_TRIO = false;
     private static final boolean ONLY_DRAGON = false;
-    private static final boolean ONLY_BISCUIT = false, QUICK = false;
+    private static final boolean ONLY_BISCUIT = true, QUICK = true;
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -1790,10 +1787,13 @@ public final class ClientTest {
     }
 
     private static void biscuitScenes() {
-        kidd("K1_canon_cote", 68, CameraType.FIRST_PERSON, Move.DAMNED);
-        kidd("K2_titan_marche", 90, CameraType.FIRST_PERSON, Move.ROTTEN);
-        kidd("K3_titan_onde", 84, CameraType.FIRST_PERSON, Move.ROTTEN);
-        kidd("K4_titan_assemblage", 14, CameraType.THIRD_PERSON_FRONT, Move.ROTTEN);
+        kidd("K1_gibson_cote", 14, CameraType.FIRST_PERSON, Move.GIBSON);
+        kidd("K2_taureau_cote", 19, CameraType.FIRST_PERSON, Move.CORNA);
+        kidd("K3_pistolets", 16, CameraType.THIRD_PERSON_FRONT, Move.PISTOLS);
+        kidd("K4_aimant", 15, CameraType.THIRD_PERSON_FRONT, Move.ATTRACT);
+        kidd("K5_couronne", 11, CameraType.THIRD_PERSON_BACK, Move.REPEL);
+        kidd("K6_pistolets_yeux", 15, CameraType.FIRST_PERSON, Move.PISTOLS);
+        kidd("K7_gibson_yeux", 13, CameraType.FIRST_PERSON, Move.GIBSON);
         if (QUICK) return;
         golem("G1_golem_face", 40, 0, 8.5, 180);
         golem("G2_golem_frappe", 16, net.lecailloue.onepiece.BiscuitGolem.STRIKE, 8.5, 160);

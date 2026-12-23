@@ -2,119 +2,148 @@ package net.lecailloue.onepiece.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import net.lecailloue.onepiece.ClientState;
 import net.lecailloue.onepiece.JikiEntity;
+import net.lecailloue.onepiece.TitanForm;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import org.joml.Vector3f;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
 
-import static net.lecailloue.onepiece.client.Mesh.v;
-
-/** Ferraille, bras geant, taureau de metal et canon, en vrais modeles 3D. */
+/**
+ * Les techniques de metal de Kidd : la ferraille s'assemble en pistolets, en bras geant, en taureau, en aimant ou en couronne, frappe,
+ * puis se disloque. Modeles magnet_* et leurs animations : voir tools/metal.
+ */
 public class JikiRenderer extends EntityRenderer<JikiEntity> {
+    /** Ce que tirent les pistolets, dans l'ordre. */
+    private static final String[] SCRAP = {"boulon", "engrenage", "ecrou", "vis", "scie", "cle", "ressort", "plaque"};
+
     public JikiRenderer(EntityRendererProvider.Context context) { super(context); }
 
-    private static final Mesh NAIL = Mesh.cone(v(0, 0, -0.25F), v(0, 0, 0.32F), 0.05F, 0, 6, true);
-    private static final Mesh FIST = Mesh.ball(0.72F, 0.62F, 0.55F, 7, 0.14F, 41, true);
-    private static final Mesh[] KNUCKLES = knuckles();
-    private static final Mesh BODY = Mesh.ball(0.68F, 0.58F, 1.05F, 9, 0.09F, 51, true);
-    private static final Mesh HUMP = Mesh.ball(0.55F, 0.45F, 0.6F, 7, 0.14F, 57, true);
-    private static final Mesh HEAD = Mesh.ball(0.42F, 0.45F, 0.55F, 8, 0.07F, 61, true);
-    private static final Mesh MUZZLE = Mesh.ball(0.27F, 0.22F, 0.3F, 7, 0.05F, 67, true);
-    private static final Mesh NOSE_RING = Mesh.torus(0.15F, 0.035F, 16, 6);
-    private static final Mesh EYE = Mesh.ball(0.075F, 0.055F, 0.05F, 6, 0, 1, false);
-    private static final Mesh TAIL = Mesh.tube(Mesh.curve(v(0, 1.35F, -1.05F), v(0, 1.7F, -1.7F), v(0, 0.9F, -1.75F), 10),
-            Mesh.taper(11, 0.09F, 0.03F), 7, true);
-    private static Mesh[] knuckles() {
-        Mesh[] meshes = new Mesh[4];
-        for (int i = 0; i < 4; i++) {
-            float x = -0.48F + i * 0.32F;
-            meshes[i] = Mesh.tube(Mesh.curve(v(x, 0.42F, 0.2F), v(x, 0.45F, 0.95F), v(x, -0.3F, 0.55F), 8),
-                    Mesh.taper(9, 0.17F, 0.13F), 7, true);
+    /** Un modele fige a un instant de ses animations. */
+    private static final class Shot {
+        final ZoanModel m;
+        final float[][] turns, move, size;
+
+        Shot(String model) {
+            m = ZoanModel.of(model);
+            int n = m.name.length;
+            turns = new float[n][3];
+            move = new float[n][3];
+            size = new float[n][3];
+            for (float[] v : size) v[0] = v[1] = v[2] = 1;
         }
-        return meshes;
+
+        Shot play(String anim, float ticks, float weight) {
+            m.anims.get(anim).apply(Math.max(0, ticks) / 20F, weight, turns, move, size);
+            return this;
+        }
+
+        void draw(PoseStack pose, MultiBufferSource buffers, int light) {
+            Quaternionf[] turn = new Quaternionf[m.name.length];
+            for (int i = 0; i < turn.length; i++) turn[i] = ZoanModel.euler(m.rest[i][0] + turns[i][0], m.rest[i][1] + turns[i][1], m.rest[i][2] + turns[i][2]);
+            pose.scale(1 / 16F, 1 / 16F, 1 / 16F);
+            ZoanRender.lit(m, turn, move, size, pose, buffers, OverlayTexture.NO_OVERLAY, light);
+        }
     }
 
     @Override
     public void render(JikiEntity jiki, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         float age = jiki.tickCount + partialTick;
-        if (jiki.kind() == JikiEntity.Kind.SCRAP && jiki.tickCount <= jiki.aux()) return;
-        if (jiki.kind() == JikiEntity.Kind.BEAM) {
-            MagnetTitan.cannon(jiki, partialTick, pose, buffers, light);
-            return;
-        }
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(-jiki.getYRot()));
         switch (jiki.kind()) {
+            case BEAM -> MagnetTitan.cannon(jiki, partialTick, pose, buffers, light);
             case SCRAP -> {
-                pose.mulPose(Axis.XP.rotationDegrees(age * 40));
-                pose.mulPose(Axis.ZP.rotationDegrees(age * 25));
-                JikiModels.shard(pose, buffers, light, jiki.getId(), 0, 0, 0, 0.55F);
-                Shapes.solid(NAIL, pose, buffers, Shapes.IRON, light);
-            }
-            case GIBSON -> {
-                // part de l'epaule droite, s'allonge, frappe, puis se rentre
-                float extend = age < 10 ? Mth.sin(age / 10F * Mth.HALF_PI) : age < 16 ? 1 : Math.max(0, 1 - (age - 16) / 6F);
-                float length = 1 + 5.5F * extend;
-                pose.translate(-0.5F, 0, 0);
-                Vector3f[] arm = Mesh.curve(v(0, 0, 0), v(0.25F, 0.2F, length / 2), v(0, 0, length), 12);
-                Shapes.solid(Mesh.tube(arm, Mesh.taper(13, 0.17F, 0.34F), 9, true), pose, buffers, Shapes.IRON, light);
-                for (int i = 0; i < 26; i++) {
-                    int at = i % 12 + 1;
-                    float angle = i * 2.39996F;
-                    float r = 0.2F + 0.16F * at / 12F;
-                    JikiModels.shard(pose, buffers, light, i, arm[at].x + Mth.cos(angle) * r, arm[at].y + Mth.sin(angle) * r,
-                            arm[at].z, 0.34F + 0.028F * at);
-                }
-                pose.translate(0, 0, length + 0.55F);
-                Shapes.solid(FIST, pose, buffers, Shapes.IRON, light);
-                for (Mesh knuckle : KNUCKLES) Shapes.solid(knuckle, pose, buffers, Shapes.SCRAP, light);
-                JikiModels.heap(pose, buffers, light, 3, 18, 0, 0, -0.2F, 0.75F, 0.65F, 0.45F, 0.5F);
+                float grown = Mth.clamp(age / 2, 0.2F, 0.9F);
+                face(pose, jiki.getYRot(), jiki.getXRot());
+                pose.scale(grown, grown, grown);
+                Shot shot = new Shot("magnet_scrap").play("vol", age, 1);
+                int kept = shot.m.bone(SCRAP[Math.floorMod(jiki.aux(), SCRAP.length)]);
+                for (int i = 0; i < shot.size.length; i++) if (shot.m.parent[i] < 0 && i != kept) shot.size[i][0] = 0;
+                shot.draw(pose, buffers, light);
             }
             case BULL -> {
-                float run = Mth.sin(age * 1.2F);
-                pose.pushPose();
-                pose.translate(0, 1.15F, -0.2F);
-                Shapes.solid(BODY, pose, buffers, Shapes.IRON, light);
-                JikiModels.heap(pose, buffers, light, 5, 24, 0, 0, 0, 0.68F, 0.58F, 1.0F, 0.42F);
-                pose.translate(0, 0.3F, 0.45F);
-                Shapes.solid(HUMP, pose, buffers, Shapes.SCRAP, light);
-                pose.popPose();
-                pose.pushPose();
-                pose.translate(0, 1.3F + run * 0.04F, 1.15F);
-                pose.mulPose(Axis.XP.rotationDegrees(14));
-                Shapes.solid(HEAD, pose, buffers, Shapes.SCRAP, light);
-                pose.translate(0, -0.2F, 0.42F);
-                Shapes.solid(MUZZLE, pose, buffers, Shapes.IRON, light);
-                pose.translate(0, -0.12F, 0.29F);
-                Shapes.solid(NOSE_RING, pose, buffers, Shapes.EDGE, light);
-                pose.popPose();
-                for (int side = -1; side <= 1; side += 2) {
-                    Shapes.solid(Mesh.horn(v(side * 0.28F, 1.55F, 1.15F), v(side * 1.25F, 1.55F, 1.2F), v(side * 1.05F, 2.2F, 1.75F), 0.17F, 9),
-                            pose, buffers, Shapes.EDGE, light);
-                    pose.pushPose();
-                    pose.translate(side * 0.2F, 1.42F + run * 0.04F, 1.66F);
-                    Shapes.shine(EYE, pose, buffers, 0xFFFF3A78);
-                    pose.popPose();
-                    for (int end = -1; end <= 1; end += 2) {
-                        float swing = run * 0.35F * side * end;
-                        float z = end > 0 ? 0.45F : -0.95F;
-                        Vector3f[] leg = Mesh.curve(v(side * 0.45F, 1.0F, z), v(side * 0.55F, 0.45F, z - 0.18F * end),
-                                v(side * 0.45F, 0.05F + Math.max(0, swing) * 0.6F, z + swing), 8);
-                        Shapes.solid(Mesh.tube(leg, Mesh.taper(9, 0.25F, 0.13F), 8, true), pose, buffers, Shapes.SCRAP, light);
-                        JikiModels.shard(pose, buffers, light, 9, leg[8].x, leg[8].y + 0.04F, leg[8].z + 0.05F, 0.34F);
-                    }
+                face(pose, jiki.getYRot(), 0);
+                Shot shot = new Shot("magnet_bull");
+                if (jiki.aux() > 0) shot.play("eclate", age - jiki.aux(), 1);
+                else {
+                    float run = VenomBits.smooth((age - JikiEntity.RISE + 1) / 3);
+                    shot.play("assemble", age, 1 - run).play("course", age - JikiEntity.RISE + 1, run);
                 }
-                Shapes.solid(TAIL, pose, buffers, Shapes.IRON, light);
+                shot.draw(pose, buffers, light);
             }
-            case BEAM -> { }
+            default -> held(jiki, age, partialTick, pose, buffers, light);
         }
         pose.popPose();
         super.render(jiki, yaw, partialTick, pose, buffers, light);
     }
+
+    /** Tourne le modele, dont l'avant est -Z, dans cette direction. */
+    private static void face(PoseStack pose, float yaw, float pitch) {
+        pose.mulPose(Axis.YP.rotationDegrees(180F - yaw));
+        pose.mulPose(Axis.XP.rotationDegrees(-pitch));
+    }
+
+    /** Ce qui suit le lanceur. A la premiere personne, tout se decale un peu pour laisser voir devant soi. */
+    private static void held(JikiEntity jiki, float age, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!(jiki.level().getEntity(jiki.ownerId()) instanceof LivingEntity owner)) return;
+        boolean eyes = owner == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson(), titan = ClientState.titan(owner.getId()) != TitanForm.NONE;
+        float look = owner.getViewYRot(partialTick), pitch = owner.getViewXRot(partialTick), big = owner.getScale(), lift = titan ? 3.31F : 0;
+        Vec3 feet = owner.getPosition(partialTick), eye = owner.getEyePosition(partialTick), here = jiki.getPosition(partialTick);
+        switch (jiki.kind()) {
+            case REPEL -> {
+                to(pose, feet.subtract(here));
+                face(pose, look, 0);
+                pose.scale(big, big, big);
+                new Shot("magnet_crown").play("repousse", age, 1).draw(pose, buffers, light);
+            }
+            case PISTOLS -> {
+                Shot shot = new Shot("magnet_pistols").play("salve", age, 1);
+                int right = shot.m.bone("arme_right"), left = shot.m.bone("arme_left");
+                // les canons visent la ou il regarde
+                shot.turns[right][0] -= pitch;
+                shot.turns[left][0] -= pitch;
+                float s = big;
+                if (eyes) {
+                    s *= 0.7F;
+                    shot.move[right][0] += 6;
+                    shot.move[left][0] -= 6;
+                    to(pose, eye.subtract(here).add(ahead(look).scale(0.3 * big)).add(0, -1.5 * big, 0));
+                } else to(pose, feet.subtract(here));
+                face(pose, look, 0);
+                pose.scale(s, s, s);
+                shot.draw(pose, buffers, light);
+            }
+            case ATTRACT -> {
+                Vec3 at = eyes ? eye.add(ahead(look).scale(0.5)).add(0, 0.95, 0) : feet.add(ahead(look).scale(0.35)).add(0, 2.85 + lift, 0);
+                to(pose, at.subtract(here));
+                face(pose, look, pitch * 0.5F);
+                new Shot("magnet_horseshoe").play("attire", age, 1).draw(pose, buffers, light);
+            }
+            case GIBSON -> {
+                // du cote de l'epaule droite ; il frappe a plat, dans la direction du lancer
+                Vec3 flat = ahead(jiki.getYRot()), side = ahead(jiki.getYRot() + 90);
+                Vec3 shoulder = eyes ? eye.add(side.scale(0.95)).add(flat.scale(0.1)).add(0, -0.85, 0) : feet.add(side.scale(0.45)).add(0, 1.3 + lift, 0);
+                Vec3 way = eyes ? eye.add(flat.scale(6.8)).add(0, -0.5, 0).subtract(shoulder) : flat;
+                to(pose, shoulder.subtract(here));
+                face(pose, (float) (Mth.atan2(-way.x, way.z) * Mth.RAD_TO_DEG), (float) -(Mth.atan2(way.y, way.horizontalDistance()) * Mth.RAD_TO_DEG));
+                new Shot("magnet_gibson").play("coup", age, 1).draw(pose, buffers, light);
+            }
+            default -> { }
+        }
+    }
+
+    private static Vec3 ahead(float yaw) { return Vec3.directionFromRotation(0, yaw); }
+
+    private static void to(PoseStack pose, Vec3 by) { pose.translate(by.x, by.y, by.z); }
 
     @Override
     @SuppressWarnings("deprecation")

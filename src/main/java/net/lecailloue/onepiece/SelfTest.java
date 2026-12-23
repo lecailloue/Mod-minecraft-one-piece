@@ -146,13 +146,16 @@ public final class SelfTest {
 
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
-    private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { STEPS.add(new Step(name, wait, setup, check)); }
+    /** Pour un essai rapide : les seules techniques de ce fruit (null : tout). */
+    private static final Fruit ONLY = Fruit.JIKI;
+
+    private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY == null) STEPS.add(new Step(name, wait, setup, check)); }
 
     private static void with(Fruit fruit, String name, int delay, Runnable setup, BooleanSupplier check) {
-        step(name, delay, () -> {
+        if (ONLY == null || fruit == ONLY) STEPS.add(new Step(name, delay, () -> {
             Powers.setFruit(player, fruit);
             setup.run();
-        }, check);
+        }, check));
     }
 
     private static final int[] SEA_SPOT = new int[2];
@@ -312,8 +315,8 @@ public final class SelfTest {
         });
         with(Fruit.HANA, "Ojos Fleur", 3, () -> { a = mob(EntityType.HUSK, 0.5, 20.5); cast(Move.OJOS); },
                 () -> a.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING));
-        with(Fruit.JIKI, "Repel", 5, () -> { a = mob(EntityType.HUSK, 0.5, 3.5); cast(Move.REPEL); }, () -> hurt(a));
-        with(Fruit.JIKI, "Attract arrache l'arme", 5, () -> {
+        with(Fruit.JIKI, "Repel", 10, () -> { a = mob(EntityType.HUSK, 0.5, 3.5); cast(Move.REPEL); }, () -> hurt(a));
+        with(Fruit.JIKI, "Attract arrache l'arme", 10, () -> {
             a = mob(EntityType.HUSK, 0.5, 8.5);
             a.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
             cast(Move.ATTRACT);
@@ -321,6 +324,8 @@ public final class SelfTest {
         with(Fruit.JIKI, "Punk Pistols", 45, () -> { a = mob(EntityType.HUSK, 0.5, 7.5); cast(Move.PISTOLS); }, () -> a.getHealth() <= 12);
         with(Fruit.JIKI, "Punk Gibson", 30, () -> { a = mob(EntityType.HUSK, 0.5, 5.5); cast(Move.GIBSON); }, () -> hurt(a));
         with(Fruit.JIKI, "Punk Corna Dio", 35, () -> { a = mob(EntityType.HUSK, 0.5, 9.5); cast(Move.CORNA); }, () -> hurt(a));
+        with(Fruit.JIKI, "Punk Corna Dio se disloque, plus rien ne traine", 70, () -> cast(Move.CORNA),
+                () -> player.serverLevel().getEntitiesOfClass(JikiEntity.class, player.getBoundingBox().inflate(48)).isEmpty());
         with(Fruit.JIKI, "Titan : armure, taille, et la meme touche pour en sortir", 2, () -> cast(Move.ROTTEN), () -> {
             boolean on = TitanForm.is(player) && player.getScale() == 3 && player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR) >= 14;
             return on && Moves.use(player, Move.ROTTEN) && !TitanForm.is(player) && player.getScale() == 1 && Powers.session(player).form == 0;

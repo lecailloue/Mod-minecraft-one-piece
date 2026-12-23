@@ -110,8 +110,8 @@ public final class BodyRender {
             model.rightArm.visible = model.rightSleeve.visible = false;
             model.leftArm.visible = model.leftSleeve.visible = false;
         }
-        if (away.contains(PartEntity.Limb.RIGHT_ARM)) model.rightArm.visible = model.rightSleeve.visible = false;
-        if (away.contains(PartEntity.Limb.LEFT_ARM) || ClientState.fruit(player.getId()) == net.lecailloue.onepiece.Fruit.JIKI && MagnetTitan.armed(player)) model.leftArm.visible = model.leftSleeve.visible = false;
+        if (away.contains(PartEntity.Limb.RIGHT_ARM) || MagnetTitan.armed(player, net.lecailloue.onepiece.JikiEntity.Kind.GIBSON)) model.rightArm.visible = model.rightSleeve.visible = false;
+        if (away.contains(PartEntity.Limb.LEFT_ARM) || MagnetTitan.armed(player, net.lecailloue.onepiece.JikiEntity.Kind.BEAM)) model.leftArm.visible = model.leftSleeve.visible = false;
         if (away.contains(PartEntity.Limb.TORSO)) model.body.visible = model.jacket.visible = false;
         boolean floating = ClientState.has(player.getId(), ClientState.FLOAT);
         if (floating || away.contains(PartEntity.Limb.RIGHT_LEG)) model.rightLeg.visible = model.rightPants.visible = false;
@@ -249,7 +249,7 @@ public final class BodyRender {
             return;
         }
         if (mc.player == null || !event.getItemStack().isEmpty() || event.getHand() != InteractionHand.MAIN_HAND) return;
-        if (away(mc.player).contains(PartEntity.Limb.RIGHT_ARM) || BladeHand.firstPerson(event)) {
+        if (away(mc.player).contains(PartEntity.Limb.RIGHT_ARM) || MagnetTitan.armed(mc.player, net.lecailloue.onepiece.JikiEntity.Kind.GIBSON) || BladeHand.firstPerson(event)) {
             event.setCanceled(true);
             return;
         }
