@@ -56,7 +56,7 @@ public class GoroRenderer extends EntityRenderer<GoroEntity> {
         }
         pose.mulPose(Axis.YP.rotationDegrees(-goro.getYRot()));
         pose.mulPose(Axis.XP.rotationDegrees(goro.getXRot()));
-        for (int i = 0; i < (big ? 3 : 1); i++) VoltBits.bolt(pose, buffers, v(0, 0, 0), v(0, 0, goro.value()), (big ? 0.46F : 0.24F) * (i == 0 ? 1 : 0.6F), seed + i * 977, big ? 1.3F : 0.6F, left);
+        for (int i = 0; i < (big ? 3 : 1); i++) VoltBits.bolt(pose, buffers, v(0, 0, 0), v(0, 0, goro.value()), (big ? 0.42F : 0.24F) * (i == 0 ? 1 : 0.5F), seed + i * 977, big ? 1.3F : 0.6F, left);
         orb(pose, buffers, 0, 0, goro.value(), (big ? 1F : 0.4F) * left, 0x7080C8FF);
     }
 
@@ -136,8 +136,12 @@ public class GoroRenderer extends EntityRenderer<GoroEntity> {
             pose.translate((path[i].x + path[i + 1].x) / 2, (path[i].y + path[i + 1].y) / 2, (path[i].z + path[i + 1].z) / 2);
             pose.mulPose(Axis.YP.rotation((float) Mth.atan2(way.x, way.z)));
             pose.mulPose(Axis.XP.rotation(-(float) Math.asin(Mth.clamp(way.y, -1, 1))));
-            float thin = 1.75F * (1 - 0.6F * i / 15F) * left;
-            new ZoanShot("volt_dragon").play("nage", age + i * 3, 1).only(i == pieces - 1 ? "queue" : "corps").draw(pose, thin, buffers, light);
+            // de plus en plus fin, mais toujours aussi long : les troncons se touchent
+            float thin = 1.06F * (1 - 0.6F * i / 15F) * left;
+            pose.pushPose();
+            pose.scale(thin, thin, 1);
+            new ZoanShot("volt_dragon").play("nage", age + i * 3, 1).only(i == pieces - 1 ? "queue" : "corps").draw(pose, 1.65F, buffers, light);
+            pose.popPose();
             if (i == 2 || i == 8) for (int side = 0; side < 2; side++) {
                 pose.pushPose();
                 // la patte gauche : la droite, vue de l'autre cote

@@ -23,18 +23,19 @@ final class VoltBits {
     static void bolt(PoseStack pose, MultiBufferSource buffers, Vector3f from, Vector3f to, float width, int seed, float jag, float strength) {
         float length = from.distance(to);
         if (length < 0.05F || strength <= 0.02F) return;
-        int pieces = Math.max(3, Math.min(26, (int) (length / 1.2F)));
+        int pieces = Math.max(3, Math.min(22, (int) (length / 1.5F)));
         // les deux directions en travers de l'eclair
         Vector3f axis = new Vector3f(to).sub(from).normalize();
         Vector3f side = axis.cross(Math.abs(axis.y) < 0.9F ? v(0, 1, 0) : v(1, 0, 0), new Vector3f()).normalize();
         Vector3f up = axis.cross(side, new Vector3f());
-        float swing = Math.min(jag * 1.7F, length * 0.16F), wide = width * (0.35F + 0.65F * strength);
+        float swing = Math.min(jag * 1.35F, length * 0.13F), wide = width * (0.35F + 0.65F * strength);
         Vector3f[] path = new Vector3f[pieces + 1];
         for (int i = 0; i <= pieces; i++) {
             path[i] = new Vector3f(from).lerp(to, i / (float) pieces);
             if (i > 0 && i < pieces) {
-                // en zigzag : un coup d'un cote, un coup de l'autre
-                float zig = (i % 2 == 0 ? -1 : 1) * swing * (0.25F + 0.75F * hash(seed + i * 3));
+                // brise, mais jamais regulier : souvent d'un cote puis de l'autre, parfois deux fois du meme
+                boolean turn = i % 2 == 0 == hash(seed + i * 5 + 2) < 0.74F;
+                float zig = (turn ? -1 : 1) * swing * (0.1F + 0.9F * hash(seed + i * 3)) * Math.min(1, 0.45F + Math.min(i, pieces - i) * 0.3F);
                 path[i].add(new Vector3f(side).mul(zig)).add(new Vector3f(up).mul((hash(seed + i * 3 + 1) - 0.5F) * swing * 1.6F));
             }
         }
@@ -86,7 +87,7 @@ final class VoltBits {
 
     private static void corner(VertexConsumer out, PoseStack.Pose at, Vector3f o, Vector3f x, Vector3f y, float i, float j, float u, float v) {
         out.addVertex(at, o.x + x.x * i + y.x * j, o.y + x.y * i + y.y * j, o.z + x.z * i + y.z * j).setColor(255, 255, 255, 255).setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(at, 0, 1, 0);
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
     }
 
     private VoltBits() {}

@@ -122,8 +122,8 @@ def raigo():
     M = E(); B = M.bone; O_ = (0, 0, 0); B('raigo', None, O_); B('coeur', 'raigo', O_); r = RS(17); I3 = np.eye(3)
     for k in range(7): y = -11.4+3.8*k; M.galette(f'noyau{k+1}', 'coeur', (0, y, 0), UP@rz(13*k), 8, math.sqrt(14.2**2-y*y), 3.9, 'e_beam', lv=7.2+.8*(k%2), edge=.3)
     for k, v in enumerate(DR): B(f'ecorce_{k+1}', 'raigo', v*18)
-    for i, v in enumerate(sphere(104)):
-        k = int(np.argmax([v@d for d in DR])); n = f'ecorce_{k+1}'; t = r.uniform(4.6, 6.2); M.box(f'plaque{i+1}', n, (t, t*r.uniform(.8, 1.05), 3.4), v*(17.4+r.uniform(-.5, .7)), vers(v, r.uniform(0, 90)), 'nuage', 'nsewud', 4, dk=r.uniform(.4, 1.8), veine=.7); i%2 == 0 and M.box(f'plaque_b{i+1}', n, (t*.55, t*.5, 1.6), v*(19.4+r.uniform(0, .6)), vers(v, r.uniform(0, 90)), 'nuage', 'nsewud', 4, dk=r.uniform(-.6, .8))
+    for i, v in enumerate(sphere(94)):
+        k = int(np.argmax([v@d for d in DR])); n = f'ecorce_{k+1}'; t = r.uniform(4.3, 5.8); M.box(f'plaque{i+1}', n, (t, t*r.uniform(.8, 1.05), 3.4), v*(17.4+r.uniform(-.5, .7)), vers(v, r.uniform(0, 90)), 'nuage', 'nsewud', 4, dk=r.uniform(.4, 1.8), veine=.7); i%2 == 0 and M.box(f'plaque_b{i+1}', n, (t*.55, t*.5, 1.6), v*(19.4+r.uniform(0, .6)), vers(v, r.uniform(0, 90)), 'nuage', 'nsewud', 4, dk=r.uniform(-.6, .8))
         if i%5 == 0: M.pic(f'pic{i+1}', n, v*18.6, vers(v)@rx(90), 3.2, 6+3.4*r.rand())
     B('tambours', 'raigo', O_); F = rx(74); M.bague('cerceau', 'tambours', O_, F, 24, 27.6, 1.8, 2., 'or_'); M.bague('cerceau_fil', 'tambours', O_, F, 24, 26.4, .8, 2.6, 'e_vio', a0=7.5, lv=5.6)
     for k in range(8): Q = F@rz(45*k); M.tambour(f'tambour{k+1}', 'tambours', Q@np.array([0, 28, 0]), Q@rx(-90), 4.2, 3.6); M.pic(f'pointe{k+1}', 'tambours', F@rz(45*k+22.5)@np.array([0, 27.2, 0]), F@rz(45*k+22.5), 2.4, 4.6, 'o_spk', 'or_')

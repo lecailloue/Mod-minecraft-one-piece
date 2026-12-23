@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 public class SunaRenderer extends EntityRenderer<SunaEntity> {
     private static final ResourceLocation SAND = OnePieceMod.id("textures/entity/sand.png");
     /** L'epee : 137 unites de la garde a la pointe, posee devant le joueur, pour finir la ou elle frappe. */
-    private static final float SWORD = 1.72F, SWORD_AHEAD = 1.9F;
+    private static final float SWORD = 1.62F, SWORD_AHEAD = 2.5F;
 
     public SunaRenderer(EntityRendererProvider.Context context) { super(context); }
 

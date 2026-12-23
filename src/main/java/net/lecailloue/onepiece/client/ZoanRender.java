@@ -215,7 +215,7 @@ public final class ZoanRender {
             if (m.partial[i].length == 0) continue;
             pose.pushPose();
             to(m, i, turn, move, size, pose);
-            emit(m.partial[i], pose.last(), consumer, overlay, LightTexture.FULL_BRIGHT);
+            shine(m.partial[i], pose.last(), consumer, overlay);
             pose.popPose();
         }
     }
@@ -255,9 +255,17 @@ public final class ZoanRender {
         if (k[0] != 1 || k[1] != 1 || k[2] != 1) pose.scale(k[0], k[1], k[2]);
         pose.translate(-o[0], -o[1], -o[2]);
         emit(plain[i], pose.last(), consumer, overlay, light);
-        emit(m.glow[i], pose.last(), consumer, overlay, LightTexture.FULL_BRIGHT);
+        shine(m.glow[i], pose.last(), consumer, overlay);
         for (int child : m.children[i]) bone(m, plain, child, turn, move, size, pose, consumer, overlay, light);
         pose.popPose();
+    }
+
+    /** Une face qui brille : pleine lumiere, sans l'ombre que donne son orientation. */
+    static void shine(float[] v, PoseStack.Pose at, VertexConsumer consumer, int overlay) {
+        for (int i = 0; i < v.length; i += ZoanModel.STRIDE) {
+            consumer.addVertex(at, v[i], v[i + 1], v[i + 2]).setColor(255, 255, 255, 255).setUv(v[i + 3], v[i + 4])
+                    .setOverlay(overlay).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
+        }
     }
 
     static void emit(float[] v, PoseStack.Pose at, VertexConsumer consumer, int overlay, int light) {
