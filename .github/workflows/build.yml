@@ -41,15 +41,19 @@ jobs:
         continue-on-error: true
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb imagemagick libgl1-mesa-dri > /dev/null
-          rm -rf run/saves run/screenshots
+          rm -rf run/saves run/screenshots run/film
           mkdir -p run
-          printf "onboardAccessibility:false\ntutorialStep:none\nrenderDistance:12\nsimulationDistance:5\nnarrator:0\nsoundCategory_master:0.0\njoinedFirstServer:true\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nmaxFps:60\ngraphicsMode:0\nenableVsync:false\nguiScale:2\nfullscreen:false\noverrideWidth:1280\noverrideHeight:720\n" > run/options.txt
+          printf "lang:fr_fr\nonboardAccessibility:false\ntutorialStep:none\nrenderDistance:12\nsimulationDistance:5\nnarrator:0\nsoundCategory_master:0.0\njoinedFirstServer:true\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nmaxFps:60\ngraphicsMode:0\nenableVsync:false\nguiScale:2\nfullscreen:false\noverrideWidth:1280\noverrideHeight:720\n" > run/options.txt
           export LIBGL_ALWAYS_SOFTWARE=1
           set -o pipefail
           timeout 35m xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient -Pclienttest 2>&1 | tail -n 400 | tee clienttest.log || true
           mkdir -p shots
           if ls run/screenshots/*.png > /dev/null 2>&1; then
             for f in run/screenshots/*.png; do convert "$f" -resize 960x540 -quality 84 "shots/$(basename "${f%.png}").jpg"; done
+          fi
+          if ls -d run/film/*/ > /dev/null 2>&1; then
+            sudo apt-get install -y -qq ffmpeg > /dev/null
+            for d in run/film/*/; do ffmpeg -loglevel error -y -framerate 20 -pattern_type glob -i "${d}*.png" -c:v libx264 -crf 19 -preset medium -pix_fmt yuv420p "shots/$(basename "$d").mp4"; done
           fi
           ls shots
       - name: Publier les resultats (branche ci-results)

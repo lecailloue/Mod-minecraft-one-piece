@@ -44,6 +44,7 @@ public final class ClientTest {
 
     public static void init() {
         NeoForge.EVENT_BUS.addListener(ClientTest::tick);
+        NeoForge.EVENT_BUS.addListener(ClientTest::frame);
     }
 
     private static void log(String s) { OnePieceMod.LOGGER.info("[CLIENTTEST] {}", s); }
@@ -97,6 +98,7 @@ public final class ClientTest {
                     if (scene.name.contains("menu")) mc.setScreen(new MoveScreen());
                     wait = scene.ticks;
                     state = 3;
+                    if (FILMS.containsKey(scene.name)) rate(mc, 5);
                 }
                 case 3 -> {
                     if (wait == 3 && SCENES.get(index).name.endsWith("_cote")) sideCamera(mc, SCENES.get(index).name);
@@ -107,6 +109,7 @@ public final class ClientTest {
                     if (wait == 3 && SCENES.get(index).name.startsWith("E5")) mc.player.setXRot(-22);
                     if (wait == 3 && SCENES.get(index).name.startsWith("P6a")) mc.player.setXRot(38);
                     if (wait == 3 && (SCENES.get(index).name.startsWith("F7") || SCENES.get(index).name.startsWith("F8"))) mc.player.setXRot(-32);
+                    if (FILMS.containsKey(SCENES.get(index).name)) aim(mc, SCENES.get(index));
                     // on garde le dragon a l'oeil
                     if (wait <= 4 && SCENES.get(index).name.contains("_suivi")) for (var e : mc.level.entitiesForRendering()) {
                         if (e instanceof net.lecailloue.onepiece.StormDragon) mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, e.position().add(0, 2.2, 0));
@@ -139,6 +142,12 @@ public final class ClientTest {
                             mc.options.hideGui = false;
                             mc.setCameraEntity(mc.player);
                         }
+                        if (FILMS.containsKey(SCENES.get(index).name)) {
+                            log("film a " + mc.getFps() + " images par seconde");
+                            rate(mc, 20);
+                            tripod = null;
+                            mc.setCameraEntity(mc.player);
+                        }
                         index++;
                         state = 2;
                         wait = 100;
@@ -155,6 +164,90 @@ public final class ClientTest {
             OnePieceMod.LOGGER.error("[CLIENTTEST] EXCEPTION", t);
             mc.stop();
         }
+    }
+
+    // ------------------------------------------------------------------ films
+
+    /** Les scenes filmees : la place de la camera (x, y, z), et la part du regard donnee au dragon ; un tableau vide : les yeux du joueur. */
+    private static final java.util.Map<String, double[]> FILMS = new java.util.HashMap<>();
+    private static net.minecraft.world.entity.decoration.ArmorStand tripod;
+    private static net.minecraft.world.phys.Vec3 gaze;
+    private static int shot;
+
+    /** Le jeu ralentit pendant qu'on filme : chaque tick a le temps d'etre dessine. */
+    private static void rate(Minecraft mc, float ticks) {
+        MinecraftServer server = mc.getSingleplayerServer();
+        server.execute(() -> server.tickRateManager().setTickRate(ticks));
+    }
+
+    /** Une image par tick de jeu, ecrite dans film/<scene>/ (le script d'automatisation en fait une video). */
+    private static void frame(net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (state != 3 || wait == shot || index >= SCENES.size() || !FILMS.containsKey(SCENES.get(index).name)) return;
+        Scene scene = SCENES.get(index);
+        shot = wait;
+        if (scene.ticks - wait < 6) return;
+        var image = Screenshot.takeScreenshot(mc.getMainRenderTarget());
+        var file = mc.gameDirectory.toPath().resolve("film").resolve(scene.name).resolve(String.format("%05d.png", scene.ticks - wait));
+        net.minecraft.Util.ioPool().execute(() -> {
+            try (image) {
+                java.nio.file.Files.createDirectories(file.getParent());
+                image.writeToFile(file);
+            } catch (Exception e) {
+                OnePieceMod.LOGGER.error("[CLIENTTEST] image perdue : " + file, e);
+            }
+        });
+    }
+
+    /** Le joueur suit le dragon des yeux, et la camera les cadre tous les deux en douceur. */
+    private static void aim(Minecraft mc, Scene scene) {
+        var player = mc.player;
+        int age = scene.ticks - wait;
+        net.lecailloue.onepiece.StormDragon dragon = null;
+        for (var e : mc.level.entitiesForRendering()) if (e instanceof net.lecailloue.onepiece.StormDragon d) dragon = d;
+        var beast = dragon == null ? player.position().add(0, 6, 14) : dragon.position().add(0, 2.2, 0);
+        float[] way = angles(beast.subtract(player.getEyePosition()));
+        player.setYRot(player.getYRot() + net.minecraft.util.Mth.clamp(net.minecraft.util.Mth.wrapDegrees(way[0] - player.getYRot()), -18, 18));
+        player.setXRot(player.getXRot() + net.minecraft.util.Mth.clamp(way[1] - player.getXRot(), -12, 12));
+        // le dragon reprend son souffle, ou n'a plus qu'un point de vie : le joueur court le frapper
+        boolean open = dragon != null && dragon.isAlive() && (scene.name.contains("mort") ? age > 14
+                : scene.name.contains("riposte") && dragon.actionStart > 0 && dragon.action == net.lecailloue.onepiece.StormDragon.NONE && dragon.flight(1) < 0.3F);
+        if (open) {
+            net.minecraft.world.entity.Entity near = dragon;
+            for (var part : dragon.getParts()) if (part.distanceToSqr(player) < near.distanceToSqr(player)) near = part;
+            var to = near.position().subtract(player.position());
+            if (to.horizontalDistance() > 2.4) player.setDeltaMovement(to.multiply(1, 0, 1).normalize().scale(0.3).add(0, player.getDeltaMovement().y, 0));
+            if (to.horizontalDistance() < 3.6 && age % 9 == 0) {
+                log("coup d'epee sur " + near.getClass().getSimpleName() + " " + near.getId() + ", vie du dragon : " + dragon.getHealth());
+                mc.gameMode.attack(player, near);
+                player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            }
+        }
+        // sous l'orage, il court pour ne pas rester sur les marques
+        if (scene.name.contains("foudre")) player.setDeltaMovement(-Math.sin(age * 0.055) * 0.24, player.getDeltaMovement().y, Math.cos(age * 0.055) * 0.24);
+        double[] eye = FILMS.get(scene.name);
+        if (eye.length == 0) return;
+        var target = player.position().add(0, 1.2, 0).lerp(beast, eye[3]);
+        if (tripod == null) {
+            tripod = new net.minecraft.world.entity.decoration.ArmorStand(mc.level, eye[0], eye[1], eye[2]);
+            tripod.setNoGravity(true);
+            gaze = target;
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            mc.setCameraEntity(tripod);
+        }
+        gaze = gaze.lerp(target, 0.12);
+        way = angles(gaze.subtract(tripod.getEyePosition()));
+        tripod.xRotO = age < 3 ? way[1] : tripod.getXRot();
+        tripod.yRotO = tripod.yHeadRotO = age < 3 ? way[0] : tripod.yHeadRot;
+        tripod.setXRot(way[1]);
+        tripod.setYRot(way[0]);
+        tripod.yHeadRot = way[0];
+        // sans la camera sur lui, le client n'envoie plus la place du joueur : on le fait a la main
+        player.connection.send(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot(), player.onGround()));
+    }
+
+    private static float[] angles(net.minecraft.world.phys.Vec3 to) {
+        return new float[]{(float) Math.toDegrees(Math.atan2(-to.x, to.z)), (float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance()))};
     }
 
     private static void gura(String name, int ticks, Move move, float turn, double... targets) {
@@ -1502,7 +1595,42 @@ public final class ClientTest {
         p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 2000, 0, false, false));
     }
 
+    /** Un combat filme : le joueur est arme, et le dragon part de la. */
+    private static void film(String name, int ticks, double x, double y, double z, float yaw, Consumer<net.lecailloue.onepiece.StormDragon> after, double... eye) {
+        FILMS.put(name, eye);
+        dragon(name, ticks, -1, x, y, z, yaw, p -> {
+            Powers.setFruit(p, Fruit.NONE);
+            p.setGameMode(GameType.SURVIVAL);
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 2000, 2, false, false));
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 2000, 2, false, false));
+            p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD));
+            p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE));
+            p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, new ItemStack(net.minecraft.world.item.Items.IRON_LEGGINGS));
+            for (var d : p.serverLevel().getEntitiesOfClass(net.lecailloue.onepiece.StormDragon.class, p.getBoundingBox().inflate(100))) {
+                d.setTarget(p);
+                after.accept(d);
+            }
+        });
+    }
+
     private static void dragonScenes() {
+        film("FILM1_arrivee", 185, 0.5, 215, 24, 180, d -> {}, -20, 203, -20, 0.6);
+        film("FILM2_pique", 90, 24, 212, 26, 137, d -> {
+            d.pose(true);
+            d.pounce();
+        });
+        film("FILM3_souffle_riposte", 215, -12, 208, 24, 210, d -> {
+            d.pose(true);
+            d.come(net.lecailloue.onepiece.StormDragon.BREATH);
+        }, -10, 201.4, -4, 0.55);
+        film("FILM4_foudre", 175, 12, 210, 26, 150, d -> {
+            d.pose(true);
+            d.come(net.lecailloue.onepiece.StormDragon.STORM);
+        }, -9, 202, -12, 0.6);
+        film("FILM5_mort", 135, 0.5, 200, 10, 180, d -> {
+            d.setHealth(1);
+            d.setNoAi(true);
+        }, -9, 201.5, -4, 0.7);
         dragon("DR1a_dragon_repos", 40, 0, 0.5, 200, 9.5, 180, p -> {});
         dragon("DR1b_dragon_profil", 60, 0, 0.5, 200, 10, -90, p -> {});
         dragon("DR2a_dragon_feu", 50, 1, -4, 200, 10.5, -90, p -> {});
@@ -1513,7 +1641,7 @@ public final class ClientTest {
         dragon("DR4b_dragon_vol_suivi", 120, -1, 0.5, 212, -16, 0, ClientTest::fighter);
         dragon("DR4c_dragon_virage_suivi", 150, -1, 0.5, 206, 20, 0, p -> {
             p.setGameMode(GameType.SPECTATOR);
-            p.teleportTo(p.serverLevel(), 0.5, 250, 20.5, 0, 90);
+            p.teleportTo(p.serverLevel(), 0.5, 232, 20.5, 0, 90);
         });
         dragon("DR5a_dragon_combat_suivi", 215, -1, 0.5, 210, 14, 180, ClientTest::fighter);
         dragon("DR5b_dragon_combat_suivi", 290, -1, 0.5, 210, 14, 180, ClientTest::fighter);

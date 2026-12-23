@@ -394,6 +394,12 @@ public class StormDragon extends Mob implements Enemy {
     /** Pour les tests : il fond tout de suite sur sa proie. */
     public void pounce() { go(Phase.DIVE); }
 
+    /** Pour les tests : il vient se poser pres de sa proie pour cette attaque. */
+    public void come(int kind) {
+        next = kind;
+        go(Phase.LAND);
+    }
+
     /** Une proie possible : vivante, pas trop loin, et pas en mode creatif. */
     private boolean prey(LivingEntity e) {
         return e != null && e != this && e.isAlive() && !e.isRemoved() && e.level() == level() && e.distanceToSqr(this) < 96 * 96
@@ -699,10 +705,10 @@ public class StormDragon extends Mob implements Enemy {
         int age = tickCount - actionStart;
         if (action == BREATH && age >= FIRE_FROM && age <= FIRE_TO) {
             Vec3 mouth = mouth(), way = Vec3.directionFromRotation(24, getYRot() + sweep(age));
-            for (int i = 0; i < 16; i++) {
+            for (int i = 0; i < 18; i++) {
                 double v = 0.5 + random.nextDouble() * 0.45, s = 0.09;
                 Vec3 go = way.add(random.nextGaussian() * s, random.nextGaussian() * s * 0.7 + 0.05, random.nextGaussian() * s).scale(v), at = mouth.add(way.scale(1 + random.nextDouble() * 3));
-                level().addParticle(i % 8 == 7 ? ParticleTypes.LAVA : i % 5 == 4 ? ParticleTypes.LARGE_SMOKE : ParticleTypes.FLAME, true, at.x, at.y, at.z, go.x, go.y, go.z);
+                level().addParticle(i == 17 && age % 4 == 0 ? ParticleTypes.LAVA : i == 16 ? ParticleTypes.SMOKE : ParticleTypes.FLAME, true, at.x, at.y, at.z, go.x, go.y, go.z);
             }
         }
         if (action == STORM && age > 8 && age < 74) for (int i = 0; i < 5; i++) {
