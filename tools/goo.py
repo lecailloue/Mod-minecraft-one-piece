@@ -6,8 +6,8 @@ import random
 RND = random.Random(12)
 DK = np.array([(34,2,20),(50,3,28),(70,4,36),(94,5,42),(124,8,46),(158,12,48)], float)
 EDGE, EDGE2, HOT, SPOT = (236,28,52), (178,14,46), (255,82,86), (255,176,190)
-PINKB = np.array((206,74,134), float)
-VEILC = [(186,72,134),(208,92,152),(226,118,172),(166,58,118)]
+PINKB = np.array((206,58,104), float)
+VEILC = [(190,48,92),(212,68,112),(232,100,142),(164,34,76)]
 def goo(seed, base=2.0, rim=.55, hot=0.0, dens=None):
     """peau gluante : grandes plaques sombres, arete vive, bout des coulures plus clair (hot)"""
     def f(face, a, b, p, w):
@@ -58,13 +58,20 @@ def film(b, name, fr, to, faces="nsewud", rot=(0,0,0), org=None, tile=None, mirr
     c["skip"] = [f for f, k in zip(FACES, ("n","s","e","w","u","d")) if k not in faces]; return c
 def seedn(): return RND.randrange(10**6)
 def veil(seed): return lambda face,a,b,p,w: VEILC[int(min(3,max(0,1.1+1.6*h(a//4,b//4,seed+FACES.index(face)*3)+(p[1]-.5)*1.2)))]
+def horn(b, nm, pts, w0, w1, base=2.6, rim=.8, hot=0, tip=False, tile=None):
+    pts = [np.array(p, float) for p in pts]; n = len(pts)-1
+    for i in range(n):
+        d = pts[i+1]-pts[i]; L = np.linalg.norm(d); u = d/L; w = w0+(w1-w0)*(i/max(1,n-1)) if n > 1 else w0; o = pts[i]
+        # +Y local -> u
+        rx = math.asin(max(-1,min(1,u[2]))); rz = math.atan2(-u[0], u[1])
+        box(b, f"{nm}_{i+1}", (o[0]-w/2,o[1]-w*.12,o[2]-w/2), (o[0]+w/2,o[1]+L+w*.12,o[2]+w/2), goo(seedn(), base+i*.35, rim, hot), (deg(rx),0,deg(rz)), o, (tile or nm)+f"_{i+1}")
 def clear_alpha():
     for t, fs in TILES.items():
         if t.startswith("voile"):  # ALPHA : pellicule 0.26, taches et bords plus denses
             for im in fs.values():
                 R, G, B = (im[..., i].astype(int) for i in range(3)); im[..., 3] = np.where(R < 5, 0, np.where(G > 150, 210, np.where(G > 50, 120, np.where(R >= 235, 125, 66))))
         elif t.startswith(("fumee", "brume")):
-            for im in fs.values(): im[..., 3] = 200 if t.startswith("fumee") else 150
+            for im in fs.values(): im[..., 3] = 200 if t.startswith("fumee") else 160
 def write_game(res, name, ALL, A, POS):
     """le modele lu par ZoanModel : g = lumineux, v = transparent, p = matiere"""
     r = lambda v: [round(float(x), 2) for x in v]; names = [b.name for b in ALL]; cubes = []

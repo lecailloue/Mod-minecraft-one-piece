@@ -43,13 +43,7 @@ for i in range(26):  # grandes coulures qui pendent du poitrail
     a, c = section(200); s, co = math.sin(phi), -math.cos(phi); x, z = s*(a+5), co*(c+5); w = RND.choice((7,8,10))
     box(body, f"goutte{i+1}", (x-w/2,y-hh,z-w/2), (x+w/2,y,z+w/2), goo(seedn(), 3.2, 1.0, .95), (0, deg(math.atan2(-s,-co)), 0), (x,y,z), f"gt{w}_{int(hh/6)}_{RND.randrange(2)}")
 # ------------------------------------------------------------------ cornes et boudins
-def tube(b, nm, pts, w0, w1, base=2.6, rim=.8, hot=0, tip=False, tile=None):
-    pts = [np.array(p, float) for p in pts]; n = len(pts)-1
-    for i in range(n):
-        d = pts[i+1]-pts[i]; L = np.linalg.norm(d); u = d/L; w = w0+(w1-w0)*(i/max(1,n-1)) if n > 1 else w0; o = pts[i]
-        # +Y local -> u
-        rx = math.asin(max(-1,min(1,u[2]))); rz = math.atan2(-u[0], u[1])
-        box(b, f"{nm}_{i+1}", (o[0]-w/2,o[1]-w*.12,o[2]-w/2), (o[0]+w/2,o[1]+L+w*.12,o[2]+w/2), goo(seedn(), base+i*.35, rim, hot), (deg(rx),0,deg(rz)), o, (tile or nm)+f"_{i+1}")
+tube = horn
 # ------------------------------------------------------------------ tete
 box(body, "cou", (-20,216,-58), (20,250,-18), goo(seedn(), 1.6, .3)); box(body, "cou_dessus", (-26,240,-44), (26,262,-10), goo(seedn(), 2.0, .5))
 head = Bone("tete", body, (0,240,-44))

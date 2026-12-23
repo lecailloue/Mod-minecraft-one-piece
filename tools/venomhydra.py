@@ -135,7 +135,7 @@ def skull(q):
     for s in (1,-1):
         n = "d" if s > 0 else "g"; m = s < 0
         bx(b, "arcade", (s*11,14,-42), (s*21,21,-22), hgoo(2.4,.8), (0,0,s*-8), (s*16,17,-32), mirror=m)
-        bx(b, "orbite", (s*17,3,-42), (s*20.4,18,-26), disc(.72, (150,8,34), (250,44,66)), mirror=m, glow=2, dens=1.2); bx(b, "oeil", (s*17.5,5.2,-42.6), (s*21.6,15.8,-31), disc(.74, (255,244,246), (255,150,172)), mirror=m, glow=2, dens=1.2)
+        bx(b, "orbite", (s*17,3,-42), (s*21.6,18,-26), disc(.72, (150,8,34), (250,44,66)), mirror=m, glow=2, dens=1.2); bx(b, "oeil", (s*17.5,5.2,-43), (s*23,15.8,-31), disc(.74, (255,244,246), (255,150,172)), mirror=m, glow=2, dens=1.2)
         bx(b, "joue", (s*13,-15,-26), (s*19,4,-4), hgoo(2.6,.8,.4), mirror=m)
         for i in range(6):  # crocs du haut
             zz = -74+i*8.4; ln = (20,14,22,13,16,10)[i]; xx = (11.6,12,12.8,13.6,14.6,15)[i]
@@ -189,4 +189,10 @@ if __name__ == "__main__":
         def add(n, P, pos=(-430,190,-330), at=(0,110,-90), fov=48): L.append({"m":"hydre_poison.bbmodel","out":f"h{n}.png","w":700,"h":700,"fov":fov,"pos":list(pos),"at":list(at),"bg":5919888,"raw":raw(P)})
         add(1, pose(0)); add(2, pose(30)); add(3, pose(20,(5,-1,-1),T)); add(4, pose(24,(8,-1,-1),T)); add(5, pose(26,(10,3,-1),T)); add(6, pose(38,(-1,10,3),T)); add(7, pose(49,(-1,18,10),T)); add(8, pose(80,(-1,)*3,T,(16,16,16))); add(9, pose(80,(-1,)*3,[0,16,-440],(16,16,16)), (0,28,-160),(0,40,-400),80)
         json.dump(L, open("camh2.json","w")); sys.exit()
+    if len(sys.argv) > 1 and sys.argv[1] == "film":
+        L = []; T = np.array([10,16,-290.])
+        for i in range(180):
+            b = [i-44-10*q if 0 <= i-44-10*q <= 22 else -1 for q in range(3)]; s_ = [i-98-1.5*q if 0 <= i-98-1.5*q <= 36 else -1 for q in range(3)]; a = rad(-26+14*math.sin(i/180*2*math.pi)); d = 620
+            P = raw(pose(i, b, T, s_)); L.append({"m":"hydre_poison.bbmodel","out":f"fr/{i:03d}.png","w":720,"h":640,"fov":42,"pos":[d*math.sin(a),130,-d*math.cos(a)],"at":[0,105,-40],"bg":5919888,"raw":P,"fog":i})
+        json.dump(L, open("camh3.json","w")); sys.exit()
     if len(sys.argv) > 1: write_game(sys.argv[1], "venom_hydra", ALL, A, POS)

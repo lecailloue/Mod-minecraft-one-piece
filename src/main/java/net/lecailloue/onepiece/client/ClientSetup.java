@@ -79,6 +79,7 @@ public final class ClientSetup {
                     renderer.addLayer(new ItoBody.Layer(renderer));
                     renderer.addLayer(new Wings.Layer(renderer));
                     renderer.addLayer(new BisuModels.Armor(renderer));
+                    renderer.addLayer(new VenomSkin.Layer(renderer));
                     renderer.addLayer(new LightSword(renderer));
                     renderer.addLayer(new SnowModels.GearLayer(renderer));
                     renderer.addLayer(new SkeletonBody.Layer(renderer, e.getEntityModels()));

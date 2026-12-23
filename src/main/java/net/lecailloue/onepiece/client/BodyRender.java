@@ -302,6 +302,13 @@ public final class BodyRender {
             event.setCanceled(true);
             return;
         }
+        // le bras couvert de poison
+        if (ClientState.venom(mc.player.getId()) && !mc.player.isInvisible()
+                && BladeHand.bareHand(event, pose -> VenomSkin.arm(pose, event.getMultiBufferSource(), event.getPackedLight(),
+                mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT, mc.player.getId(), event.getPartialTick()))) {
+            event.setCanceled(true);
+            return;
+        }
         // le gantelet de biscuit
         if (ClientState.has(mc.player.getId(), ClientState.BISCUIT) && !mc.player.isInvisible()
                 && BladeHand.bareHand(event, pose -> {

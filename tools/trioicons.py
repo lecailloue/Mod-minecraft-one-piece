@@ -24,13 +24,24 @@ def icon(f): i, d = new(); f(d); save(i, "gui/skill/"+f.__name__+".png")
 def ball(d, x, y, r, c=P, l=PL): d.ellipse((x-r, y-r, x+r, y+r), fill=c); d.rectangle((x-r+1, y-r+1, max(x-r+1, x-1), max(y-r+1, y-1)), fill=l)
 def flame(d, x, y): d.rectangle((x, y, x+1, y+1), fill=FY); d.point([(x, y-1), (x+1, y-2)], fill=FL)
 def man(d, x, y, c, l): d.rectangle((x+1, y, x+4, y+3), fill=l); d.rectangle((x+1, y+4, x+4, y+9), fill=c); d.rectangle((x-1, y+4, x, y+8), fill=l); d.rectangle((x+5, y+4, x+6, y+8), fill=l); d.rectangle((x+1, y+10, x+2, y+14), fill=l); d.rectangle((x+3, y+10, x+4, y+14), fill=c)
-def poison_shot(d): ball(d, 5, 14, 3); ball(d, 11, 9, 3); ball(d, 16, 4, 2); d.line([(1, 18), (3, 16)], fill=M); d.point([(8, 15), (14, 11), (8, 5), (13, 2)], fill=PL)
+VD, VM, VH, VS, VP = (92, 6, 40), (150, 12, 46), (240, 44, 62), (255, 206, 214), (214, 60, 96)
+def orb(d, x, y, r): d.ellipse((x-r, y-r, x+r, y+r), fill=VM, outline=VH); d.point([(x-1, y-1), (x, y-1)], fill=VS)
+def poison_shot(d):
+    for x, y, r in ((3, 17, 1), (5, 15, 1), (1, 12, 1), (9, 18, 1)): d.ellipse((x-r, y-r, x+r, y+r), fill=VP)
+    orb(d, 8, 12, 3); orb(d, 14, 5, 4); d.point([(16, 13), (12, 15), (6, 6), (18, 11)], fill=VH)
 def poison_cloud(d):
-    for x, y, r in ((6, 11, 5), (13, 12, 5), (10, 7, 5)): d.ellipse((x-r, y-r, x+r, y+r), fill=P)
-    for x, y, r in ((6, 9, 2), (12, 5, 2), (14, 11, 2)): d.ellipse((x-r, y-r, x+r, y+r), fill=PL)
-    d.rectangle((7, 9, 8, 10), fill=K); d.rectangle((11, 9, 12, 10), fill=K); d.line([(8, 13), (11, 13)], fill=K)
-def poison_pool(d): d.ellipse((1, 9, 18, 18), fill=PD); d.ellipse((3, 10, 16, 16), fill=P); d.ellipse((5, 11, 10, 13), fill=PL); ball(d, 12, 6, 1); ball(d, 7, 4, 1, M, PL); d.point([(14, 13), (12, 15), (9, 8)], fill=PL)
-def poison_skin(d): man(d, 7, 3, P, PL); d.point([(3, 5), (16, 7), (4, 12), (16, 13), (3, 16)], fill=M); d.point([(9, 4), (10, 4)], fill=LIME)
+    for x, y, r in ((4, 13, 4), (15, 13, 4), (10, 15, 4), (4, 9, 3), (16, 9, 3)): d.ellipse((x-r, y-r, x+r, y+r), fill=VP)
+    for x, y in ((4, 1), (14, 1), (9, 0)): d.rectangle((x, y, x+1, y+4), fill=VD)
+    d.rectangle((5, 4, 14, 12), fill=VM); d.line([(5, 4), (14, 4)], fill=VH); d.rectangle((6, 6, 8, 8), fill=K); d.rectangle((11, 6, 13, 8), fill=K); d.point([(9, 10), (10, 10)], fill=K)
+    for x in (6, 8, 11, 13): d.line([(x, 12), (x, 14)], fill=VH)
+    d.rectangle((6, 16, 13, 17), fill=VM); d.point([(7, 15), (9, 15), (12, 15)], fill=VH); d.point([(1, 12), (17, 11), (3, 16), (16, 16)], fill=(238, 110, 146))
+def poison_pool(d):
+    d.ellipse((0, 11, 19, 19), fill=VD); d.ellipse((2, 12, 17, 18), fill=VM); d.arc((4, 13, 12, 17), 20, 250, fill=VH); d.arc((9, 13, 16, 16), 190, 60, fill=VH)
+    d.line([(5, 14), (4, 9), (6, 4), (3, 1)], fill=VM, width=2); d.line([(5, 9), (7, 4), (4, 1)], fill=VH); d.line([(14, 14), (15, 8), (13, 4), (16, 2)], fill=VM, width=2); d.line([(16, 8), (14, 4), (17, 2)], fill=VH); d.point([(9, 9), (11, 7), (10, 4)], fill=VP); d.point((8, 15), fill=VS)
+def poison_skin(d):
+    d.polygon([(6, 8), (0, 5), (1, 13), (4, 11)], fill=VD); d.polygon([(13, 8), (19, 5), (18, 13), (15, 11)], fill=VD)
+    man(d, 7, 4, VM, VM); d.rectangle((8, 5, 11, 7), fill=SK); d.point([(8, 6), (11, 6)], fill=K); d.line([(8, 4), (11, 4)], fill=VH); d.line([(7, 3), (6, 0)], fill=VM); d.line([(12, 3), (13, 0)], fill=VM); d.line([(9, 2), (10, 1)], fill=VH)
+    for x, y, l in ((8, 8, 3), (11, 8, 5), (6, 9, 4), (13, 9, 3), (8, 14, 3), (11, 14, 4)): d.line([(x, y), (x, y+l)], fill=VH)
 def poison_hydra(d):
     D, M, H = (92, 6, 40), (150, 12, 46), (240, 44, 62)
     for x0, x1, y in ((8, 3, 7), (10, 10, 1), (12, 16, 7)):

@@ -1426,9 +1426,12 @@ public final class ClientTest {
             java.util.Arrays.fill(Powers.session(p).readyAt, 0);
             p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 5);
             for (var old : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, p.getBoundingBox().inflate(40))) old.discard();
+            if (name.startsWith("DK3e")) for (int x = 3; x <= 9; x++) for (int z = -9; z <= 9; z++) {
+                for (int y = 200; y < 200 + Math.min(2, (x - 1) / 2); y++) p.serverLevel().setBlockAndUpdate(new BlockPos(x, y, z), Blocks.STONE_BRICKS.defaultBlockState());
+            }
             p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
                 if (enemyZ > 0) {
-                    var husk = EntityType.HUSK.create(p.serverLevel());
+                    Mob husk = name.startsWith("DK5") ? EntityType.IRON_GOLEM.create(p.serverLevel()) : EntityType.HUSK.create(p.serverLevel());
                     if (husk != null) {
                         husk.moveTo(0.5, 200, 0.5 + enemyZ, 180, 0);
                         husk.setNoAi(move != Move.SLIPPUCK);
@@ -1440,11 +1443,17 @@ public final class ClientTest {
                 Moves.use(p, move);
                 Powers.sync(p);
                 // le geant de vingt blocs se regarde de loin : il ne bouge plus, et on s'eloigne
-                if (name.matches("P[56][abcdg].*")) {
+                if (name.matches("DK[56][abcdg].*")) {
                     for (var giant : p.serverLevel().getEntitiesOfClass(net.lecailloue.onepiece.VenomEntity.class, p.getBoundingBox().inflate(64))) giant.still = true;
                     if (turn == 135) p.teleportTo(p.serverLevel(), 15, 200, 7, 135, -16);
                     else if (turn == 180) p.teleportTo(p.serverLevel(), 0.5, 200, 15, 180, -14);
                     else p.teleportTo(p.serverLevel(), -15, 200, 0, -90, -15);
+                }
+                if (name.startsWith("DK1b") || name.startsWith("DK1c")) p.teleportTo(p.serverLevel(), -5.5, 200, name.startsWith("DK1b") ? 8 : 7.5, -90, 8);
+                // la maree et le nuage se regardent d'en haut, debout sur un bloc invisible
+                if (name.matches("(DK2c|DK3[abe]).*")) {
+                    p.serverLevel().setBlockAndUpdate(new BlockPos(-10, 205, name.startsWith("DK2") ? 6 : 0), Blocks.BARRIER.defaultBlockState());
+                    p.teleportTo(p.serverLevel(), -9.5, 206, name.startsWith("DK2") ? 6.5 : 0.5, -90, 34);
                 }
                 // vus de face : on passe de l'autre cote
                 if (name.startsWith("H4") || name.startsWith("H5b")) p.teleportTo(p.serverLevel(), 0.5, 200, name.startsWith("H4") ? 8.5 : 12.5, 180, 5);
@@ -1454,23 +1463,33 @@ public final class ClientTest {
 
     private static void trioScenes() {
         CameraType eye = CameraType.FIRST_PERSON, back = CameraType.THIRD_PERSON_BACK, front = CameraType.THIRD_PERSON_FRONT;
-        trio("P1_crachat", 6, eye, 0, Move.POISONSHOT, 10);
-        trio("P2_nuage", 40, eye, 0, Move.POISONCLOUD, 9);
-        trio("P3_maree", 40, back, 0, Move.POISONPOOL, 5);
-        trio("P4_corps_venimeux", 30, front, 0, Move.POISONSKIN, 0);
-        trio("P5a_hydre_face", 50, eye, 180, Move.POISONHYDRA, 6);
-        trio("P5b_hydre_mord", 26, eye, -90, Move.POISONHYDRA, 7);
-        trio("P5c_hydre_souffle", 78, eye, -90, Move.POISONHYDRA, 8);
-        trio("P5d_hydre_trois_quarts", 54, eye, 135, Move.POISONHYDRA, 6);
-        trio("P5e_hydre_yeux", 26, eye, 0, Move.POISONHYDRA, 10);
-        trio("P5f_hydre_dos", 26, back, 0, Move.POISONHYDRA, 10);
-        trio("P6a_geant_rugit", 135, eye, 180, Move.POISONGIANT, 0);
-        trio("P6b_geant_repos", 70, eye, 180, Move.POISONGIANT, 0);
-        trio("P6c_geant_poing", 46, eye, -90, Move.POISONGIANT, 6);
-        trio("P6d_geant_lance", 45, eye, -90, Move.POISONGIANT, 14);
-        trio("P6e_geant_dos", 46, back, 0, Move.POISONGIANT, 6);
-        trio("P6f_geant_yeux", 46, eye, 0, Move.POISONGIANT, 6);
-        trio("P6g_geant_trois_quarts", 100, eye, 135, Move.POISONGIANT, 0);
+        trio("DK1a_crachat", 6, eye, 0, Move.POISONSHOT, 14);
+        trio("DK1b_crachat_cote", 7, eye, -90, Move.POISONSHOT, 11);
+        trio("DK1c_crachat_impact", 14, eye, -90, Move.POISONSHOT, 7);
+        trio("DK2a_nuage", 47, eye, 0, Move.POISONCLOUD, 9);
+        trio("DK2b_nuage_monte", 17, eye, 0, Move.POISONCLOUD, 9);
+        trio("DK2c_nuage_haut", 90, eye, -90, Move.POISONCLOUD, 6);
+        trio("DK3a_maree_vague", 9, eye, -90, Move.POISONPOOL, 0);
+        trio("DK3b_maree_haut", 60, eye, -90, Move.POISONPOOL, 0);
+        trio("DK3c_maree_yeux", 60, eye, 0, Move.POISONPOOL, 5);
+        trio("DK3d_maree_dos", 78, back, 0, Move.POISONPOOL, 5);
+        trio("DK3e_maree_marches", 60, eye, -90, Move.POISONPOOL, 0);
+        trio("DK4a_corps_face", 30, front, 0, Move.POISONSKIN, 0);
+        trio("DK4b_corps_dos", 30, back, 0, Move.POISONSKIN, 0);
+        trio("DK4c_corps_yeux", 30, eye, 0, Move.POISONSKIN, 0);
+        trio("DK5a_hydre_face", 50, eye, 180, Move.POISONHYDRA, 6);
+        trio("DK5b_hydre_mord", 26, eye, -90, Move.POISONHYDRA, 7);
+        trio("DK5c_hydre_souffle", 78, eye, -90, Move.POISONHYDRA, 8);
+        trio("DK5d_hydre_trois_quarts", 80, eye, 135, Move.POISONHYDRA, 6);
+        trio("DK5e_hydre_yeux", 80, eye, 0, Move.POISONHYDRA, 10);
+        trio("DK5f_hydre_dos", 26, back, 0, Move.POISONHYDRA, 10);
+        trio("DK6a_geant_rugit", 135, eye, 180, Move.POISONGIANT, 0);
+        trio("DK6b_geant_repos", 70, eye, 180, Move.POISONGIANT, 0);
+        trio("DK6c_geant_poing", 46, eye, -90, Move.POISONGIANT, 6);
+        trio("DK6d_geant_lance", 48, eye, -90, Move.POISONGIANT, 14);
+        trio("DK6e_geant_dos", 46, back, 0, Move.POISONGIANT, 6);
+        trio("DK6f_geant_yeux", 46, eye, 0, Move.POISONGIANT, 6);
+        trio("DK6g_geant_trois_quarts", 100, eye, 135, Move.POISONGIANT, 0);
         trio("W1_harpon", 5, eye, 0, Move.WAXSHOT, 12);
         trio("W2_entrave", 30, eye, 0, Move.WAXLOCK, 4);
         trio("W3_mur", 20, back, 0, Move.WAXWALL, 0);

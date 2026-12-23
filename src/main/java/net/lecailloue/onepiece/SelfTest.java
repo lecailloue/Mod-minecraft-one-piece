@@ -989,6 +989,11 @@ public final class SelfTest {
     private static final net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> SLOW = net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN,
             WITHER = net.minecraft.world.effect.MobEffects.WITHER;
 
+    /** Combien de formes de poison de cette sorte sont la. */
+    private static int venoms(int kind) {
+        return level.getEntitiesOfClass(VenomEntity.class, player.getBoundingBox().inflate(48), v -> v.kindId() == kind).size();
+    }
+
     private static void poison() {
         with(Fruit.DOKU, "Poison : aucun poison ne prend, et frapper ce corps empoisonne", 2, () -> {
             a = mob(EntityType.HUSK, 0.5, 2.5);
@@ -996,13 +1001,14 @@ public final class SelfTest {
             PoisonForm.tick(player, Powers.session(player), false);
             Powers.adjustDamage(player, level.damageSources().mobAttack(a), 2, 0.9F);
         }, () -> !player.hasEffect(net.minecraft.world.effect.MobEffects.POISON) && a.hasEffect(WITHER));
-        with(Fruit.DOKU, "Poison : le crachat touche et empoisonne", 14, () -> { a = mob(EntityType.HUSK, 0.5, 7.5); cast(Move.POISONSHOT); }, () -> hurt(a) && a.hasEffect(WITHER));
-        with(Fruit.DOKU, "Poison : le nuage ronge ceux qui y restent", 40, () -> { a = mob(EntityType.HUSK, 0.5, 9.5); cast(Move.POISONCLOUD); }, () -> hurt(a) && a.hasEffect(WITHER));
+        with(Fruit.DOKU, "Poison : le crachat touche et empoisonne", 14, () -> { a = mob(EntityType.HUSK, 0.5, 7.5); cast(Move.POISONSHOT); }, () -> hurt(a) && a.hasEffect(WITHER) && venoms(VenomEntity.SPLASH) > 0);
+        with(Fruit.DOKU, "Poison : le nuage ronge ceux qui y restent", 40, () -> { a = mob(EntityType.HUSK, 0.5, 9.5); cast(Move.POISONCLOUD); }, () -> hurt(a) && a.hasEffect(WITHER) && venoms(VenomEntity.CLOUD) == 1);
         with(Fruit.DOKU, "Poison : la maree ralentit tout autour", 40, () -> {
             a = mob(EntityType.HUSK, 0.5, 5.5);
             b = mob(EntityType.HUSK, 0.5, -4.5);
             cast(Move.POISONPOOL);
         }, () -> hurt(a) && hurt(b) && a.hasEffect(SLOW));
+        step("Suite : la maree s'en va au bout de six secondes", 96, () -> {}, () -> venoms(VenomEntity.POOL) == 0);
         with(Fruit.DOKU, "Poison : le corps venimeux", 2, () -> {
             cast(Move.POISONSKIN);
             a = mob(EntityType.HUSK, 0.5, 2.0);
