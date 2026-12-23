@@ -94,7 +94,7 @@ public class JikiEntity extends PowerEntity {
         scrap.setAux(shot);
         level().addFreshEntity(scrap);
         level().playSound(null, blockPosition(), SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 0.7F, 0.6F + shot * 0.03F);
-        if (level() instanceof ServerLevel server) server.sendParticles(ParticleTypes.SMOKE, start.x, start.y, start.z, 4, 0.1, 0.1, 0.1, 0.02);
+        if (level() instanceof ServerLevel server) server.sendParticles(ParticleTypes.ELECTRIC_SPARK, start.x, start.y, start.z, 3, 0.1, 0.1, 0.1, 0.1);
     }
 
     /** L'aimant et la couronne agissent une fois assembles. */

@@ -102,7 +102,9 @@ public class JikiRenderer extends EntityRenderer<JikiEntity> {
             case REPEL -> {
                 to(pose, feet.subtract(here));
                 face(pose, look, 0);
-                pose.scale(big, big, big);
+                // autour d'un Titan, elle grandit, mais pas plus loin que ce qu'elle touche
+                float wide = Math.min(big, 1.4F);
+                pose.scale(wide, wide, wide);
                 new Shot("magnet_crown").play("repousse", age, 1).draw(pose, buffers, light);
             }
             case PISTOLS -> {

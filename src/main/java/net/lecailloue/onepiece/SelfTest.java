@@ -147,7 +147,7 @@ public final class SelfTest {
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
     /** Pour un essai rapide : les seules techniques de ce fruit (null : tout). */
-    private static final Fruit ONLY = Fruit.JIKI;
+    private static final Fruit ONLY = null;
 
     private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY == null) STEPS.add(new Step(name, wait, setup, check)); }
 
