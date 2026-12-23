@@ -289,7 +289,7 @@ public final class PoisonForm {
     private static void giant(ServerPlayer player, Move move) {
         ServerLevel level = player.serverLevel();
         float power = Skills.scale(player, move);
-        Display.BlockDisplay[] parts = new Display.BlockDisplay[22];
+        Display.BlockDisplay[] parts = new Display.BlockDisplay[24];
         Vec3[] goal = {null, null};
         sound(player, SoundEvents.WARDEN_ROAR, 1.0F, 0.8F);
         sound(player, SoundEvents.SLIME_SQUISH, 1.6F, 0.4F);
@@ -302,11 +302,13 @@ public final class PoisonForm {
             Vec3 foot = player.position().add(dir.scale(-1.9));
             double bob = Math.sin(t * 0.12) * 0.15;
             // une trombe qui s'elargit, le torse, la tete
-            for (int i = 0; i < 4; i++) {
-                float w = (0.9F + 0.5F * i) * k;
-                parts[i] = j.block(parts[i], i % 2 == 0 ? GOO : FLESH, foot.add(0, (0.1 + i * 0.62) * grow, 0), w, 0.66F * k, w * 0.85F, yaw + t * 0.08F * (i % 2 == 0 ? 1 : -1) * (3 - i) * 0.4F);
+            for (int i = 0; i < 6; i++) {
+                float w = (0.35F + 0.07F * i * i) * k;
+                int part = i < 4 ? i : 18 + i;
+                Vec3 twist = side.scale(0.22 * Math.sin(t * 0.15 + i * 0.9) * (5 - i) / 5.0);
+                parts[part] = j.block(parts[part], i % 2 == 0 ? VEIN : FLESH, foot.add(twist).add(0, (0.1 + i * 0.64) * grow, 0), w, 0.7F * k, w * 0.85F, yaw + t * 0.05F * (5 - i) * 0.4F);
             }
-            Vec3 torso = foot.add(0, (2.5 + bob) * grow, 0);
+            Vec3 torso = foot.add(0, (3.8 + bob) * grow, 0);
             parts[4] = j.block(parts[4], FLESH, torso, 3.4F * k, 2.5F * k, 1.9F * k, yaw);
             parts[5] = j.block(parts[5], GOO, torso.add(0, -0.15 * grow, 0), 3.8F * k, 2.85F * k, 2.25F * k, yaw);
             parts[6] = j.block(parts[6], VEIN, torso.add(dir.scale(0.92 * grow)).add(0, 0.5 * grow, 0), 1.1F * k, 1.3F * k, 0.2F * k, yaw);
@@ -331,7 +333,7 @@ public final class PoisonForm {
                 }
                 Vec3 fist = rest;
                 if (goal[s] != null && t > 14) {
-                    Vec3 high = goal[s].add(0, 5.2, 0).subtract(dir.scale(0.8));
+                    Vec3 high = goal[s].add(0, 6.2, 0).subtract(dir.scale(0.8));
                     fist = beat < 7 ? rest.lerp(high, beat / 7.0) : beat < 11 ? high.lerp(goal[s].add(0, 0.1, 0), (beat - 6) / 4.0) : beat < 14 ? goal[s].add(0, 0.1, 0) : goal[s].lerp(rest, (beat - 13) / 15.0);
                     if (beat == 10) {
                         for (LivingEntity e : near(player, goal[s], 2.6)) {

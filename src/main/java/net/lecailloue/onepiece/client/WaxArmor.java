@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** L'armure de cire : des plaques blanches qui suivent tous les gestes, et une bougie allumee sur le casque. */
 final class WaxArmor {
-    private static final BlockState WAX = Blocks.WHITE_CONCRETE.defaultBlockState(), TRIM = Blocks.BONE_BLOCK.defaultBlockState(),
+    private static final BlockState WAX = Blocks.SMOOTH_QUARTZ.defaultBlockState(), TRIM = Blocks.BONE_BLOCK.defaultBlockState(),
             CANDLE = Blocks.WHITE_CANDLE.defaultBlockState().setValue(CandleBlock.LIT, true);
 
     static void draw(PoseStack pose, MultiBufferSource buffers, int light, PlayerModel<AbstractClientPlayer> model) {

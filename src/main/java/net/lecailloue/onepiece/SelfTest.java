@@ -1019,7 +1019,7 @@ public final class SelfTest {
         with(Fruit.DORU, "Cire : l'entrave cloue sur place", 30, () -> { a = mob(EntityType.HUSK, 0.5, 7.5); cast(Move.WAXLOCK); },
                 () -> hurt(a) && a.hasEffect(SLOW) && a.getEffect(SLOW).getAmplifier() >= 6);
         with(Fruit.DORU, "Cire : le mur fait quatre blocs de haut", 12, () -> cast(Move.WAXWALL), () -> {
-            for (int y = 200; y < 204; y++) if (!level.getBlockState(new BlockPos(0, y, 3)).is(Blocks.WHITE_CONCRETE)) return false;
+            for (int y = 200; y < 204; y++) if (!level.getBlockState(new BlockPos(0, y, 3)).is(Blocks.SMOOTH_QUARTZ)) return false;
             return level.getBlockState(new BlockPos(0, 204, 3)).isAir();
         });
         step("Suite : le mur de cire disparait", 1, EarthForm::flush, () -> level.getBlockState(new BlockPos(0, 200, 3)).isAir());

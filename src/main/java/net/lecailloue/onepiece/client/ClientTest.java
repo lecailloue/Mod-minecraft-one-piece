@@ -105,6 +105,7 @@ public final class ClientTest {
                     if (wait == 3 && SCENES.get(index).name.startsWith("I5b")) mc.options.setCameraType(CameraType.FIRST_PERSON);
                     // le soleil est haut : on leve les yeux
                     if (wait == 3 && SCENES.get(index).name.startsWith("E5")) mc.player.setXRot(-22);
+                    if (wait == 3 && SCENES.get(index).name.startsWith("P6a")) mc.player.setXRot(38);
                     if (wait == 3 && (SCENES.get(index).name.startsWith("F7") || SCENES.get(index).name.startsWith("F8"))) mc.player.setXRot(-32);
                     if (SCENES.get(index).name.startsWith("D4")) mc.player.yBodyRot = mc.player.yBodyRotO = mc.player.getYRot();
                     // l'ecran s'ouvre quand le serveur a fini d'envoyer le fruit et les techniques
@@ -1451,6 +1452,7 @@ public final class ClientTest {
         trio("P5c_hydre_face", 15, front, 30, Move.POISONHYDRA, 8);
         trio("P6a_geant_face", 40, front, 0, Move.POISONGIANT, 0);
         trio("P6b_geant_frappe", 66, back, 0, Move.POISONGIANT, 6);
+        trio("P6c_geant_yeux", 38, eye, 0, Move.POISONGIANT, 6);
         trio("W1_harpon", 5, eye, 0, Move.WAXSHOT, 12);
         trio("W2_entrave", 30, eye, 0, Move.WAXLOCK, 4);
         trio("W3_mur", 20, back, 0, Move.WAXWALL, 0);

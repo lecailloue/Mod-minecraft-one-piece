@@ -27,7 +27,7 @@ import net.neoforged.neoforge.common.NeoForgeMod;
  * traverse les murs, sans rien subir ni rien infliger. Et la forme geante frappe de plus loin.
  */
 public final class HoroForm {
-    private static final BlockState WHITE = Blocks.WHITE_CONCRETE.defaultBlockState(), VEIL = Blocks.WHITE_STAINED_GLASS.defaultBlockState(),
+    private static final BlockState WHITE = Blocks.SNOW_BLOCK.defaultBlockState(), VEIL = Blocks.WHITE_STAINED_GLASS.defaultBlockState(),
             BLACK = Blocks.BLACK_CONCRETE.defaultBlockState();
     private static final ResourceLocation FLIGHT = OnePieceMod.id("ghost_flight"), GROW = OnePieceMod.id("horo_giant");
     /** Part de vie sous laquelle le fantome fait effet (petit, gros), et combien de temps il dure. */

@@ -736,7 +736,7 @@ public final class Powers {
         remove(player.getAttribute(Attributes.ARMOR_TOUGHNESS), BISCUIT_TOUGH);
         remove(player.getAttribute(Attributes.KNOCKBACK_RESISTANCE), BISCUIT_WEIGHT);
         remove(player.getAttribute(Attributes.ATTACK_DAMAGE), BISCUIT_FIST);
-        player.serverLevel().sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(fruit(player) == Fruit.DORU ? Items.WHITE_CONCRETE : Items.COOKIE)),
+        player.serverLevel().sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(fruit(player) == Fruit.DORU ? Items.SMOOTH_QUARTZ : Items.COOKIE)),
                 player.getX(), player.getY() + 1, player.getZ(), 40, 0.4, 0.6, 0.4, 0.1);
         player.level().playSound(null, player.blockPosition(), SoundEvents.ROOTED_DIRT_BREAK, SoundSource.PLAYERS, 1.5F, 1F);
         sync(player);

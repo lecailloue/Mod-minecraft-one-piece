@@ -31,7 +31,7 @@ import java.util.Set;
  * harpon, entrave, mur, doubles, armure et grand gateau de bougies qui change les ennemis en statues.
  */
 public final class WaxForm {
-    static final BlockState WAX = Blocks.WHITE_CONCRETE.defaultBlockState();
+    static final BlockState WAX = Blocks.SMOOTH_QUARTZ.defaultBlockState();
     private static final BlockState SOFT = Blocks.BONE_BLOCK.defaultBlockState(), CREAM = Blocks.PINK_CONCRETE.defaultBlockState(), SHELL = Blocks.WHITE_STAINED_GLASS.defaultBlockState();
     static final BlockState CANDLE = Blocks.WHITE_CANDLE.defaultBlockState().setValue(CandleBlock.LIT, true);
     private static final BlockParticleOption CRUMB = new BlockParticleOption(ParticleTypes.BLOCK, WAX);
@@ -228,7 +228,15 @@ public final class WaxForm {
     private static void cake(ServerPlayer player, Move move) {
         ServerLevel level = player.serverLevel();
         double radius = 8 * Skills.scale(player, move);
-        Vec3 at = PoisonForm.aim(player, 18);
+        LivingEntity seen = Moves.aimedTarget(player, 18);
+        Vec3 aimed = PoisonForm.aim(player, 18), away = aimed.subtract(player.position()).multiply(1, 0, 1);
+        if (seen != null) {
+            // derriere celui qu'on vise : il reste devant, a portee de la vapeur
+            aimed = aimed.add((away.lengthSqr() < 1e-4 ? EarthForm.flat(player) : away.normalize()).scale(3.6));
+            int g = EarthForm.ground(level, aimed.x, aimed.y, aimed.z, 3);
+            if (g != EarthForm.NONE) aimed = new Vec3(aimed.x, g + 1, aimed.z);
+        }
+        Vec3 at = aimed;
         Display.BlockDisplay[] parts = new Display.BlockDisplay[24];
         Map<LivingEntity, Integer> soaked = new HashMap<>();
         Map<LivingEntity, Display.BlockDisplay> statues = new HashMap<>();
@@ -261,6 +269,17 @@ public final class WaxForm {
                 parts[20 + i] = j.block(parts[20 + i], CANDLE, at.add(Math.cos(a) * 1.05 * k, 1.87 * k, Math.sin(a) * 1.05 * k), 2.6F * k, 2.6F * k, 2.6F * k, (float) -a);
             }
             parts[23] = j.block(parts[23], CANDLE, at.add(0, 2.82 * k, 0), 6F * k, 6F * k, 6F * k, turn);
+            if (k >= 1 && t % 3 == 0) {
+                for (int i = 0; i < 8; i++) {
+                    double a = turn + i * Math.PI / 4;
+                    level.sendParticles(ParticleTypes.SMALL_FLAME, at.x + Math.cos(a) * 1.85, at.y + 0.92 + 1.25, at.z + Math.sin(a) * 1.85, 1, 0, 0.02, 0, 0);
+                }
+                for (int i = 0; i < 3; i++) {
+                    double a = -turn + i * Math.PI * 2 / 3;
+                    level.sendParticles(ParticleTypes.SMALL_FLAME, at.x + Math.cos(a) * 1.05, at.y + 1.87 + 1.25, at.z + Math.sin(a) * 1.05, 1, 0, 0.02, 0, 0);
+                }
+                level.sendParticles(ParticleTypes.FLAME, at.x, at.y + 2.82 + 2.85, at.z, 2, 0.06, 0.08, 0.06, 0.005);
+            }
             for (int i = 0; i < 6; i++) {
                 double a = level.random.nextDouble() * Math.PI * 2, d = radius * Math.sqrt(level.random.nextDouble());
                 level.sendParticles(ParticleTypes.WHITE_ASH, at.x + Math.cos(a) * d, at.y + 1 + level.random.nextDouble() * 3, at.z + Math.sin(a) * d, 2, 0.3, 0.3, 0.3, 0);
