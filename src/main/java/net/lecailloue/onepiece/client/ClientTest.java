@@ -502,6 +502,7 @@ public final class ClientTest {
     private static final boolean ONLY_ZOAN = false;
     private static final boolean ONLY_TRIO = false;
     private static final boolean ONLY_DRAGON = false;
+    private static final boolean ONLY_BISCUIT = true;
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -924,6 +925,10 @@ public final class ClientTest {
         }
         if (ONLY_TRIO) {
             trioScenes();
+            return;
+        }
+        if (ONLY_BISCUIT) {
+            biscuitScenes();
             return;
         }
         if (ONLY_DRAGON) {
@@ -1745,6 +1750,35 @@ public final class ClientTest {
             p.getInventory().setItem(1, new ItemStack(net.lecailloue.onepiece.OnePieceMod.STORM_HEART.get()));
             p.getInventory().setItem(2, new ItemStack(net.lecailloue.onepiece.OnePieceMod.AZURE_SCALE.get(), 4));
         });
+    }
+
+    /** Le golem croustillant fige dans une action, puis l'armure portee. */
+    private static void golem(String name, int ticks, int kind, double z, float yaw) {
+        SCENES.add(new Scene(name, ticks, CameraType.FIRST_PERSON, 0, p -> {
+            clearSky(p);
+            clearSoldiers(p);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, -10);
+            var golem = net.lecailloue.onepiece.OnePieceMod.BISCUIT_GOLEM.get().create(p.serverLevel());
+            golem.moveTo(0.5, 200, z, yaw, 0);
+            golem.yBodyRot = golem.yHeadRot = yaw;
+            golem.setNoAi(true);
+            p.serverLevel().addFreshEntity(golem);
+            if (kind > 0) golem.start(kind);
+        }));
+    }
+
+    private static void biscuitScenes() {
+        golem("G1_golem_face", 40, 0, 8.5, 180);
+        golem("G2_golem_frappe", 16, net.lecailloue.onepiece.BiscuitGolem.STRIKE, 8.5, 160);
+        for (int i = 0; i < 2; i++) {
+            boolean back = i == 1;
+            SCENES.add(new Scene(back ? "G4_armure_dos" : "G3_armure_face", 40, back ? CameraType.THIRD_PERSON_BACK : CameraType.THIRD_PERSON_FRONT, 0, p -> {
+                Powers.setFruit(p, Fruit.BISU);
+                net.lecailloue.onepiece.Skills.unlockAll(p);
+                p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 8);
+                p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, Move.ARMOR)));
+            }));
+        }
     }
 
     private static void dragonScenes() {

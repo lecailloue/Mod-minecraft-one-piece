@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "F",
+    "F",
+    "S"
+  ],
+  "key": {
+    "F": {
+      "item": "onepiecemod:fragment_croustillant"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "onepiecemod:epee_croustillante",
+    "count": 1
+  }
+}

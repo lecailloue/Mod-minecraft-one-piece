@@ -65,8 +65,11 @@ public final class ClientSetup {
             e.registerEntityRenderer(OnePieceMod.LUNA.get(), LunaRenderer::new);
             e.registerEntityRenderer(OnePieceMod.VENOM.get(), VenomRenderer::new);
             e.registerEntityRenderer(OnePieceMod.STORM_DRAGON.get(), StormDragonRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.BISCUIT_GOLEM.get(), BiscuitGolemRenderer::new);
             // le modele du dragon est lourd : il se lit en arriere-plan, pas au milieu d'un combat
-            net.minecraft.Util.backgroundExecutor().execute(() -> ZoanModel.of("storm_dragon"));
+            net.minecraft.Util.backgroundExecutor().execute(() -> {
+                for (String name : new String[]{"storm_dragon", "biscuit_golem", "biscuit_armor"}) ZoanModel.of(name);
+            });
             e.registerEntityRenderer(OnePieceMod.SNOWMAN.get(), SnowSoldierRenderer::new);
             e.registerEntityRenderer(net.minecraft.world.entity.EntityType.BLOCK_DISPLAY, EvenDisplay::new);
             for (var kind : net.lecailloue.onepiece.SeaMonster.Kind.values())
@@ -74,6 +77,20 @@ public final class ClientSetup {
             for (var kind : net.lecailloue.onepiece.SeaFish.Kind.values())
                 e.registerEntityRenderer(OnePieceMod.FISH.get(kind).get(), SeaFishRenderer::new);
         });
+        // l'armure croustillante a son modele 3D ; le bouclier se leve comme celui du jeu
+        modBus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent e) -> e.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
+            private BiscuitArmor armor;
+
+            @Override
+            public net.minecraft.client.model.Model getGenericArmorModel(net.minecraft.world.entity.LivingEntity wearer, net.minecraft.world.item.ItemStack stack,
+                                                                         net.minecraft.world.entity.EquipmentSlot slot, net.minecraft.client.model.HumanoidModel<?> worn) {
+                if (armor == null) armor = new BiscuitArmor();
+                return armor.on(wearer, slot, worn);
+            }
+        }, net.lecailloue.onepiece.BiscuitGear.HELMET.get(), net.lecailloue.onepiece.BiscuitGear.CHEST.get(), net.lecailloue.onepiece.BiscuitGear.LEGS.get(), net.lecailloue.onepiece.BiscuitGear.BOOTS.get()));
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) -> e.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(
+                net.lecailloue.onepiece.BiscuitGear.SHIELD.get(), net.minecraft.resources.ResourceLocation.withDefaultNamespace("blocking"),
+                (stack, level, holder, seed) -> holder != null && holder.isUsingItem() && holder.getUseItem() == stack ? 1 : 0)));
         modBus.addListener((EntityRenderersEvent.AddLayers e) -> {
             for (PlayerSkin.Model skin : e.getSkins()) {
                 if (e.getSkin(skin) instanceof PlayerRenderer renderer) {

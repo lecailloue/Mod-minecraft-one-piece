@@ -96,6 +96,8 @@ public final class Powers {
         public int soulTicks;
         /** Cracker : ses soldats et l'armure qu'il porte (temps et solidite). */
         public final List<BiscuitSoldier> soldiers = new ArrayList<>();
+        /** Le golem croustillant invoque, un seul a la fois. */
+        public BiscuitGolem golem;
         public int armorTicks;
         public float armorHealth;
         /** Kizaru : temps restant de l'epee de lumiere. */
@@ -719,6 +721,8 @@ public final class Powers {
         Session s = session(player);
         for (BiscuitSoldier soldier : s.soldiers) if (!soldier.isRemoved()) soldier.crumble();
         s.soldiers.clear();
+        if (s.golem != null && !s.golem.isRemoved()) s.golem.crumble();
+        s.golem = null;
     }
 
     public static void startArmor(ServerPlayer player) {

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "F F",
+    "F F"
+  ],
+  "key": {
+    "F": {
+      "item": "onepiecemod:fragment_croustillant"
+    }
+  },
+  "result": {
+    "id": "onepiecemod:bottes_croustillantes",
+    "count": 1
+  }
+}

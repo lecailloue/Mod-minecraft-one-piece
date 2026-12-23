@@ -792,6 +792,18 @@ public final class SelfTest {
         }, () -> Skills.count(player, Fruit.GORO) == 3 && Skills.count(player, Fruit.PIKA) == 1);
     }
 
+    private static BiscuitGolem golem;
+
+    /** Un golem sans maitre, tourne vers +z, avec cette proie. */
+    private static BiscuitGolem golem(LivingEntity prey) {
+        golem = OnePieceMod.BISCUIT_GOLEM.get().create(level);
+        golem.moveTo(0.5, 200, 0.5, 0, 0);
+        golem.yBodyRot = golem.yHeadRot = 0;
+        level.addFreshEntity(golem);
+        golem.setTarget(prey);
+        return golem;
+    }
+
     private static void cracker() {
         with(Fruit.BISU, "Soldat biscuit : il va frapper le monstre", 100,
                 () -> { a = mob(EntityType.HUSK, 0.5, 9.5); cast(Move.SOLDIER); },
@@ -802,13 +814,39 @@ public final class SelfTest {
             var soldier = Powers.session(player).soldiers.get(0);
             return !Moves.canHit(player, soldier) && !soldier.hurt(level.damageSources().playerAttack(player), 10);
         });
-        with(Fruit.BISU, "Armure de biscuit : encaisse puis se brise", 3, () -> cast(Move.ARMOR), () -> {
-            var source = level.damageSources().mobAttack(mob(EntityType.HUSK, 3.5, 3.5));
-            boolean absorbs = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR) >= 12
-                    && Powers.adjustDamage(player, source, 10, 1F) < 4;
-            Powers.adjustDamage(player, source, 40, 1F);
-            return absorbs && Powers.session(player).armorTicks == 0;
-        });
+        with(Fruit.BISU, "Armure croustillante : portee, puis remise a neuf sans doublon", 3, () -> {
+            cast(Move.ARMOR);
+            player.getItemBySlot(EquipmentSlot.CHEST).setDamageValue(100);
+            java.util.Arrays.fill(Powers.session(player).readyAt, 0);
+            cast(Move.ARMOR);
+        }, () -> BiscuitGear.all().stream().limit(6).allMatch(e -> player.getInventory().countItem(e.get()) == 1) && player.getItemBySlot(EquipmentSlot.HEAD).is(BiscuitGear.HELMET.get())
+                && player.getItemBySlot(EquipmentSlot.CHEST).is(BiscuitGear.CHEST.get()) && player.getItemBySlot(EquipmentSlot.CHEST).getDamageValue() == 0 && player.getOffhandItem().is(BiscuitGear.SHIELD.get()) && player.getMainHandItem().is(BiscuitGear.SWORD.get()));
+        with(Fruit.BISU, "Golem croustillant : invoque, il se bat pour son maitre", 130, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 11.5);
+            player.setLastHurtMob(a);
+            cast(Move.BISUGOLEM);
+        }, () -> a.getHealth() <= a.getMaxHealth() - 10 && Powers.session(player).golem.isAlive() && !Moves.canHit(player, Powers.session(player).golem));
+        step("Suite : le fruit perdu, le golem retombe en miettes", 2, () -> {
+            golem = Powers.session(player).golem;
+            Powers.setFruit(player, Fruit.BARA);
+        }, () -> golem.isRemoved());
+        step("Golem : la frappe multiple touche plusieurs fois", 60, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 4.5);
+            golem(a).start(BiscuitGolem.STRIKE);
+        }, () -> golem.getMaxHealth() == 300 && a.getHealth() <= a.getMaxHealth() - 25);
+        step("Golem : la parade arrete les coups de face", 6, () -> {
+            golem(null).start(BiscuitGolem.PARRY);
+            a = mob(EntityType.HUSK, 0.5, 4.5);
+            golem.hurt(level.damageSources().mobAttack(a), 40);
+        }, () -> golem.getHealth() > 290);
+        step("Golem : la charge renverse", 40, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 9.5);
+            golem(a).start(BiscuitGolem.CHARGE);
+        }, () -> a.getHealth() <= a.getMaxHealth() - 9);
+        step("Golem : vaincu, il laisse ses fragments et sa lame", 25, () -> golem(null).hurt(level.damageSources().playerAttack(player), 9000),
+                () -> golem.isRemoved() && drops(BiscuitGear.FRAGMENT.get()) >= 12 && drops(BiscuitGear.GOLEM_BLADE.get()) == 1);
+        step("Recettes de l'armure croustillante", 2, () -> {}, () -> java.util.stream.Stream.of("casque_croustillant", "plastron_croustillant", "jambieres_croustillantes", "bottes_croustillantes", "epee_croustillante", "bouclier_biscuit")
+                .allMatch(n -> level.getRecipeManager().byKey(OnePieceMod.id(n)).isPresent()));
         with(Fruit.BISU, "Roll Pretzel", 5, () -> { a = mob(EntityType.HUSK, 0.5, 4.5); cast(Move.PRETZEL); },
                 () -> !a.isAlive() || a.getHealth() <= 4);
         with(Fruit.BISU, "Disques de biscuit", 15, () -> { a = mob(EntityType.HUSK, 0.5, 8.5); cast(Move.DISCS); }, () -> hurt(a));

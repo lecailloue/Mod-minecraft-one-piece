@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "FIF",
+    "FFF",
+    " F "
+  ],
+  "key": {
+    "F": {
+      "item": "onepiecemod:fragment_croustillant"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "id": "onepiecemod:bouclier_biscuit",
+    "count": 1
+  }
+}

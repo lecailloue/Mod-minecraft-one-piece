@@ -206,9 +206,11 @@ public final class ZoanRender {
 
     // ------------------------------------------------------------------ dessin
 
-    private static void bone(ZoanModel m, int i, Quaternionf[] turn, float[][] move, float[][] size, PoseStack pose, VertexConsumer consumer, int overlay, int light) {
-        pose.pushPose();
+    static void bone(ZoanModel m, int i, Quaternionf[] turn, float[][] move, float[][] size, PoseStack pose, VertexConsumer consumer, int overlay, int light) {
         float[] o = m.pivot[i], d = move[i], k = size[i];
+        // un effet au repos est reduit a rien
+        if (k[0] < 0.05F) return;
+        pose.pushPose();
         pose.translate(o[0] + d[0], o[1] + d[1], o[2] + d[2]);
         pose.mulPose(turn[i]);
         if (k[0] != 1 || k[1] != 1 || k[2] != 1) pose.scale(k[0], k[1], k[2]);

@@ -234,7 +234,9 @@ public enum Move {
     DRAGONFORM(Fruit.DRAGON, "dragon_form", 60),
     DRAGONBREATH(Fruit.DRAGON, "dragon_breath", 200),
     DRAGONDIVE(Fruit.DRAGON, "dragon_dive", 140),
-    DRAGONSTORM(Fruit.DRAGON, "dragon_storm", 440);
+    DRAGONSTORM(Fruit.DRAGON, "dragon_storm", 440),
+
+    BISUGOLEM(Fruit.BISU, "bisu_golem", 1800);
 
     public final Fruit fruit;
     public final String key;

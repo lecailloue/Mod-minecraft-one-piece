@@ -221,7 +221,8 @@ public final class Moves {
             case SOUL -> Powers.startSoul(player);
             case SOLDIER -> Powers.summonSoldiers(player, 1);
             case ARMY -> Powers.summonSoldiers(player, 5);
-            case ARMOR -> Powers.startArmor(player);
+            case ARMOR -> BiscuitGear.equip(player);
+            case BISUGOLEM -> { if (!BiscuitGolem.summon(player)) return false; }
             case PRETZEL -> BisuEntity.pretzel(player);
             case DISCS -> BisuEntity.discs(player);
             case SNACK -> Powers.snack(player);

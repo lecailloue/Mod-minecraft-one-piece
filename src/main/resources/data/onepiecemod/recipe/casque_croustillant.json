@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "FFF",
+    "F F"
+  ],
+  "key": {
+    "F": {
+      "item": "onepiecemod:fragment_croustillant"
+    }
+  },
+  "result": {
+    "id": "onepiecemod:casque_croustillant",
+    "count": 1
+  }
+}

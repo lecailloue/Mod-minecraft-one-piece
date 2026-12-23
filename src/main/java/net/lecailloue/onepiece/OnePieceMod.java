@@ -187,6 +187,12 @@ public class OnePieceMod {
             BlockBehaviour.Properties.of().strength(4.0F, 8.0F).requiresCorrectToolForDrops().sound(SoundType.STONE));
     public static final DeferredItem<?> KAIROSEKI_ITEM = ITEMS.registerSimpleBlockItem(KAIROSEKI);
 
+    /** Le golem croustillant : boss de l'ile des bonbons, ou invoque par le fruit du biscuit. */
+    public static final DeferredHolder<EntityType<?>, EntityType<BiscuitGolem>> BISCUIT_GOLEM = ENTITIES.register("biscuit_golem",
+            () -> EntityType.Builder.<BiscuitGolem>of(BiscuitGolem::new, MobCategory.MONSTER).sized(2.6F, 5).eyeHeight(4.3F).clientTrackingRange(10).updateInterval(2).build("biscuit_golem"));
+    public static final DeferredItem<Item> BISCUIT_GOLEM_EGG = ITEMS.register("biscuit_golem_spawn_egg",
+            () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(BISCUIT_GOLEM, 0xDEA24C, 0x7C2430, new Item.Properties()));
+
     /** Les sept monstres marins geants, un type d'entite chacun. */
     public static final java.util.Map<SeaMonster.Kind, DeferredHolder<EntityType<?>, EntityType<SeaMonster>>> SEA = new java.util.EnumMap<>(SeaMonster.Kind.class);
 
@@ -378,6 +384,8 @@ public class OnePieceMod {
                 out.accept(AZURE_SCALE.get());
                 out.accept(STORM_HEART.get());
                 out.accept(STORM_DRAGON_EGG.get());
+                for (var gear : BiscuitGear.all()) out.accept(gear.get());
+                out.accept(BISCUIT_GOLEM_EGG.get());
                 for (SeaMonster.Kind kind : SeaMonster.Kind.values()) out.accept(SEA_EGGS.get(kind).get());
                 for (SeaFish.Kind kind : SeaFish.Kind.values()) out.accept(FISH_EGGS.get(kind).get());
             })
@@ -385,6 +393,7 @@ public class OnePieceMod {
 
     public OnePieceMod(IEventBus modBus) {
         net.lecailloue.onepiece.world.WorldContent.init(modBus);
+        BiscuitGear.init(modBus);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         ENTITIES.register(modBus);
@@ -400,6 +409,7 @@ public class OnePieceMod {
         });
         modBus.addListener((EntityAttributeCreationEvent e) -> {
             e.put(SOLDIER.get(), BiscuitSoldier.createAttributes().build());
+            e.put(BISCUIT_GOLEM.get(), BiscuitGolem.createAttributes().build());
             e.put(SNOWMAN.get(), SnowSoldier.createAttributes().build());
             e.put(STORM_DRAGON.get(), StormDragon.createAttributes().build());
             for (SeaMonster.Kind kind : SeaMonster.Kind.values()) e.put(SEA.get(kind).get(), SeaMonster.createAttributes(kind).build());
