@@ -209,7 +209,7 @@ public class StormDragon extends Mob implements Enemy {
 
         private int slot(int ago) { return Math.floorMod(last - ago, SIZE); }
 
-        void add(Vec3 here, float yRot, float xRot) {
+        public void add(Vec3 here, float yRot, float xRot) {
             float total = 0, turn = yRot;
             if (count > 0) {
                 double step = here.distanceTo(at[last]);
