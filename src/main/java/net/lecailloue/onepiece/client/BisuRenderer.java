@@ -55,5 +55,5 @@ public class BisuRenderer extends EntityRenderer<BisuEntity> {
     }
 
     @Override
-    public ResourceLocation getTextureLocation(BisuEntity biscuit) { return BisuModels.BISCUIT; }
+    public ResourceLocation getTextureLocation(BisuEntity biscuit) { return ZoanModel.of("biscuit_cookie").texture; }
 }

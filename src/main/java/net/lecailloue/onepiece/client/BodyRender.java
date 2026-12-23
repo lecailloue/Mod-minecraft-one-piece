@@ -313,13 +313,10 @@ public final class BodyRender {
             event.setCanceled(true);
             return;
         }
-        // le gantelet de biscuit
+        // le gantelet de cire
         if (ClientState.has(mc.player.getId(), ClientState.BISCUIT) && !mc.player.isInvisible()
-                && BladeHand.bareHand(event, pose -> {
-                    boolean rightHand = mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT;
-                    if (ClientState.fruit(mc.player.getId()) == net.lecailloue.onepiece.Fruit.DORU) WaxArmor.gauntlet(pose, event.getMultiBufferSource(), event.getPackedLight(), rightHand);
-                    else BisuModels.gauntlet(pose, event.getMultiBufferSource(), event.getPackedLight(), rightHand);
-                })) {
+                && BladeHand.bareHand(event, pose -> WaxArmor.gauntlet(pose, event.getMultiBufferSource(), event.getPackedLight(),
+                mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT))) {
             event.setCanceled(true);
             return;
         }
