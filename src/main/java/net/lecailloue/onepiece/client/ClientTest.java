@@ -116,6 +116,10 @@ public final class ClientTest {
                     if (FILMS.containsKey(SCENES.get(index).name)) aim(mc, SCENES.get(index));
                     // il monte a bord
                     if (SCENES.get(index).name.startsWith("VA") && wait == 25) mc.getSingleplayerServer().execute(() -> Moves.use(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0), Move.MAXIM));
+                    if (wait == 30 && LATER.containsKey(SCENES.get(index).name)) {
+                        MinecraftServer server = mc.getSingleplayerServer();
+                        server.execute(() -> LATER.get(SCENES.get(index).name).accept(server.getPlayerList().getPlayers().get(0)));
+                    }
                     // on garde le dragon a l'oeil
                     if (wait <= 4 && SCENES.get(index).name.contains("_suivi")) for (var e : mc.level.entitiesForRendering()) {
                         if (e instanceof net.lecailloue.onepiece.StormDragon) mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, e.position().add(0, 2.2, 0));
@@ -1798,6 +1802,9 @@ public final class ClientTest {
         }));
     }
 
+    /** Ce qui n'arrive que trente ticks avant la photo. */
+    private static final java.util.Map<String, Consumer<ServerPlayer>> LATER = new java.util.HashMap<>();
+
     /** Le fruit du pterosaure : la creature est sortie du tourbillon depuis longtemps quand la suite commence. */
     private static void ptero(String name, int ticks, CameraType camera, float turn, double z, float pitch, Consumer<ServerPlayer> after, double... prey) {
         SCENES.add(new Scene(name, ticks, camera, turn, p -> {
@@ -1810,8 +1817,8 @@ public final class ClientTest {
             p.teleportTo(p.serverLevel(), 0.5, 200, z, 0, pitch);
             for (int i = 0; i < prey.length; i += 2) mob(p, prey[i], prey[i + 1]);
             p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, Move.PTEROFORM)));
-            if (after != null) p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 48, () -> after.accept(p)));
         }));
+        if (after != null) LATER.put(name, after);
     }
 
     private static void pteroScenes() {
