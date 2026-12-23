@@ -146,6 +146,7 @@ public class VenomEntity extends PowerEntity {
         Vec3 dir = EarthForm.flat(player);
         giant.init(player, GIANT, giant.floor(player.position().subtract(dir.scale(BACK)), player.getY()), dir);
         giant.power = power;
+        giant.stretch(player);
         GIANTS.put(player.getUUID(), giant);
         player.level().addFreshEntity(giant);
         giant.sound(player.position(), SoundEvents.WARDEN_ROAR, 1.4F, 0.7F);
@@ -159,24 +160,30 @@ public class VenomEntity extends PowerEntity {
         hydra.aside = of(player) == null ? 0 : 15;
         hydra.init(player, HYDRA, hydra.floor(hydra.post(player.position(), dir, HYDRA_BACK), player.getY()), dir);
         hydra.power = power;
+        hydra.stretch(player);
         hydra.prey = target;
         player.level().addFreshEntity(hydra);
         hydra.sound(player.position(), SoundEvents.ENDER_DRAGON_GROWL, 1.1F, 1.2F);
         hydra.sound(player.position(), SoundEvents.SLIME_SQUISH, 1.8F, 0.5F);
     }
 
-    private static VenomEntity create(ServerPlayer player, int kind, Vec3 at, Vec3 way, float value) {
-        VenomEntity venom = new VenomEntity(OnePieceMod.VENOM.get(), player.level());
-        venom.init(player, kind, at, way);
-        venom.setValue(value);
-        Move move = switch (kind) {
+    /** La recharge amelioree de sa technique allonge aussi sa vie. */
+    private void stretch(ServerPlayer player) {
+        Move move = switch (kindId()) {
             case CLOUD -> Move.POISONCLOUD;
             case POOL -> Move.POISONPOOL;
             case HYDRA -> Move.POISONHYDRA;
             case GIANT -> Move.POISONGIANT;
             default -> null;
         };
-        if (move != null) venom.entityData.set(SPAN, Math.round(base(kind) * Skills.lasting(player, move)));
+        if (move != null) entityData.set(SPAN, Math.round(base(kindId()) * Skills.lasting(player, move)));
+    }
+
+    private static VenomEntity create(ServerPlayer player, int kind, Vec3 at, Vec3 way, float value) {
+        VenomEntity venom = new VenomEntity(OnePieceMod.VENOM.get(), player.level());
+        venom.init(player, kind, at, way);
+        venom.setValue(value);
+        venom.stretch(player);
         return venom;
     }
 

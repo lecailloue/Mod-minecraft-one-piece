@@ -797,10 +797,10 @@ public final class SelfTest {
         with(Fruit.DOKU, "Poison : recharge au maximum, tout dure moitie plus longtemps", 3, () -> {
             for (Move move : new Move[]{Move.POISONSKIN, Move.POISONHYDRA, Move.POISONGIANT, Move.POISONPOOL, Move.POISONCLOUD}) Skills.setUpgrade(player, move, Skills.COOLDOWN, 5);
             a = mob(EntityType.HUSK, 0.5, 8.5);
-            for (Move move : new Move[]{Move.POISONSKIN, Move.POISONPOOL, Move.POISONCLOUD, Move.POISONHYDRA}) cast(move);
+            for (Move move : new Move[]{Move.POISONSKIN, Move.POISONPOOL, Move.POISONCLOUD, Move.POISONHYDRA, Move.POISONGIANT}) cast(move);
         }, () -> {
             var spans = level.getEntitiesOfClass(VenomEntity.class, new AABB(-32, 190, -32, 32, 240, 32)).stream().map(VenomEntity::span).toList();
-            return Powers.session(player).venomTicks > 340 && spans.contains(195) && spans.contains(240) && spans.contains(168) && Skills.lasting(player, Move.POISONSHOT) == 1;
+            return Powers.session(player).venomTicks > 340 && spans.contains(195) && spans.contains(240) && spans.contains(168) && spans.contains(360) && Skills.lasting(player, Move.POISONSHOT) == 1;
         });
         with(Fruit.DOKU, "Poison : sans amelioration, la duree normale", 3, () -> cast(Move.POISONPOOL),
                 () -> level.getEntitiesOfClass(VenomEntity.class, new AABB(-32, 190, -32, 32, 240, 32)).stream().anyMatch(e -> e.span() == VenomEntity.POOL_LIFE));
