@@ -147,18 +147,19 @@ final class VenomBits {
     // ------------------------------------------------------------------ la boule
 
     /** Une boule brillante, suivie de bouffees et de gouttes la ou elle vient de passer. */
-    static void ball(VenomEntity e, float t, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+    static void ball(VenomEntity e, float t, float partialTick, Vec3 eye, PoseStack pose, MultiBufferSource buffers, int light) {
         Swarm s = bits();
         float size = e.value() * Math.min(1, (t + 1) / 3F), w = 1 + 0.10F * Mth.sin(t * 0.9F);
         s.add(Bits.BALL, 0, 0, 0, new Quaternionf().rotationYXZ(t * 0.35F, t * 0.5F, 0), size * w, size / w, size * w);
-        Vec3 head = past(e, 0, partialTick);
+        Vec3 head = past(e, 0, partialTick), at = e.getPosition(partialTick);
         if (head != null) for (int i = 1; i <= 8; i++) {
             Vec3 p = past(e, i * 0.75F, partialTick).subtract(head).scale(16);
-            float f = 1 - i / 9.5F, x = (float) p.x, y = (float) p.y, z = (float) p.z;
-            if (p.lengthSqr() < 9) continue;
-            puff(s, i, x, y + i * 0.5F, z, i * 50 + t * 6, size * (0.45F + 0.95F * f));
+            // la trainee s'efface devant les yeux du lanceur, pour qu'il voie sa cible
+            float f = 1 - i / 9.5F, x = (float) p.x, y = (float) p.y, z = (float) p.z, clear = smooth((float) (at.add(p.scale(UNIT)).distanceTo(eye) - 2.5) / 4);
+            if (p.lengthSqr() < 9 || clear < 0.05F) continue;
+            puff(s, i, x, y + i * 0.5F, z, i * 50 + t * 6, size * (0.35F + 0.70F * f) * clear);
             if (i % 2 == 0) s.add(Bits.DROP, x + 7 * size * Mth.sin(i * 2.1F), y - (2.8F + i * 1.5F) * size, z + 7 * size * Mth.cos(i * 1.7F),
-                    new Quaternionf().rotationZ(0.35F * Mth.sin(i + t * 0.3F)), size * (0.4F + 0.7F * f));
+                    new Quaternionf().rotationZ(0.35F * Mth.sin(i + t * 0.3F)), size * (0.35F + 0.6F * f) * clear);
         }
         pose.pushPose();
         pose.scale(UNIT, UNIT, UNIT);
@@ -183,7 +184,9 @@ final class VenomBits {
     /** Le dessus du sol sous chaque carreau, en pixels depuis le pied de la nappe ; NaN dans un mur ou au-dessus du vide. */
     private static float[] relief(VenomEntity e, int n, float tile) {
         int side = 2 * n + 3;
-        if (e.relief != null && e.relief.length == side * side) return e.relief;
+        // releve deux fois par seconde : le terrain peut changer sous la nappe
+        if (e.relief != null && e.relief.length == side * side && e.tickCount - e.reliefAt < 10) return e.relief;
+        e.reliefAt = e.tickCount;
         float[] out = new float[side * side];
         Level level = e.level();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -273,7 +276,7 @@ final class VenomBits {
         pose.scale(UNIT, UNIT, UNIT);
         if (out > 0.01F) {
             // le crane du geant sort de la brume ; sa machoire claque a chaque seconde, quand le nuage ronge
-            float beat = (t - 10) % 20, open = t > 8 ? smooth((beat - 12) / 5) * (1 - smooth((beat - 18.4F) / 1.6F)) : 0, k = scale * 0.68F * (0.6F + 0.4F * out);
+            float beat = (t - 10) % 20, open = t > 8 ? smooth((beat - 12) / 5) * (1 - smooth((beat - 18.4F) / 1.6F)) : 0, k = scale * 0.80F * (0.6F + 0.4F * out);
             VenomRenderer.Frame f = new VenomRenderer.Frame(ZoanModel.of("venom_giant"));
             int head = f.m.bone("tete");
             f.spin("machoire", 2 - 30 * open, 0, 0);
@@ -281,7 +284,7 @@ final class VenomBits {
             float[] o = f.m.pivot[head];
             pose.pushPose();
             pose.mulPose(facing);
-            pose.translate(0, (-46 + 84 * out) * scale + 2 * Mth.sin(t * 0.09F), 0);
+            pose.translate(0, (-50 + 110 * out) * scale + 2 * Mth.sin(t * 0.09F), 0);
             pose.mulPose(ZoanModel.euler(8 + 5 * Mth.sin(t * 0.07F) - 14 * open, 24 * Mth.sin(t * 0.05F), 0));
             pose.scale(k, k, k);
             pose.translate(-o[0], -o[1], -o[2]);
@@ -298,7 +301,7 @@ final class VenomBits {
             float r = radius * q * (0.78F + 0.30F * u) * grow, rise = 56 * (1 - 0.62F * q * q) * u, y = (6 + rise) * grow * scale;
             float x = Mth.cos(a) * r, z = Mth.sin(a) * r, w = swell(u) * (1.5F + 0.9F * random(i, 2) + 0.35F * (1 - q)) * grow * scale;
             float ahead = Math.max(0, Mth.cos(a) * front.x + Mth.sin(a) * front.z);
-            w *= 1 - 0.72F * ahead * ahead * smooth((rise / 56 - 0.01F) / 0.2F) * smooth((1 - q) / 0.25F) * out;
+            w *= 1 - 0.85F * ahead * ahead * smooth((rise / 56 - 0.01F) / 0.2F) * smooth((1.15F - q) / 0.25F) * out;
             if ((x - cx) * (x - cx) + (y - cy) * (y - cy) + (z - cz) * (z - cz) < 26 * 26) continue;
             puff(s, i, x, y, z, i * 37 + t * (i % 2 == 0 ? -1 : 1), w);
         }

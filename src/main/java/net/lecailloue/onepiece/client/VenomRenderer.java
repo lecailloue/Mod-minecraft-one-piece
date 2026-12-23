@@ -110,7 +110,7 @@ public class VenomRenderer extends EntityRenderer<VenomEntity> {
         float t = giant.tickCount + partialTick;
         Vec3 eye = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         switch (giant.kindId()) {
-            case VenomEntity.BLOB -> VenomBits.ball(giant, t, partialTick, pose, buffers, glow);
+            case VenomEntity.BLOB -> VenomBits.ball(giant, t, partialTick, eye, pose, buffers, glow);
             case VenomEntity.SPLASH -> VenomBits.splash(giant, t, pose, buffers, glow);
             case VenomEntity.POOL -> VenomBits.pool(giant, t, giant.position(), eye, pose, buffers, glow);
             case VenomEntity.CLOUD -> VenomBits.cloud(giant, t, giant.position(), Axis.YP.rotationDegrees(180F - giant.getYRot()), eye, pose, buffers, glow);

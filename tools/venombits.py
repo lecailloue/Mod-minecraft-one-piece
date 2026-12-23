@@ -88,7 +88,7 @@ def ball(S, t, at, size, trail):
     """la boule et sa trainee : trail(age) donne ou elle etait"""
     w = 1+.10*math.sin(t*.9); S.add("boule", at, Ry(t*20)@Rx(t*28), (size*w,size/w,size*w))
     for i in range(1, 9):
-        p = np.array(trail(i*.75)); f = 1-i/9.5; S.add(f"bouffee{i%5}", p+np.array([0,i*.5,0]), Ry(i*50+t*6), size*(.45+.95*f))
+        p = np.array(trail(i*.75)); f = 1-i/9.5; S.add(f"bouffee{i%5}", p+np.array([0,i*.5,0]), Ry(i*50+t*6), size*(.35+.70*f))
         if i%2 == 0: S.add("goutte", p+np.array([5*math.sin(i*2.1),-2-i*1.1,5*math.cos(i*1.7)])*size*1.4, Rz(20*math.sin(i+t*.3)), size*(.4+.7*f))
 def splash(S, t, at, size, life=34):
     """l'eclat : une couronne de gouttes, une flaque, quelques bouffees"""
@@ -105,12 +105,12 @@ def splash(S, t, at, size, life=34):
 def mist(S, t, R, n, top, grow, skull_=False):
     """un nuage qui roule : chaque amas monte, tourne autour du centre, gonfle puis se dissipe"""
     for i in range(n):
-        u = (i*.618+t*.0085)%1; q = math.sqrt((i+.5)/n); a = i*2.399+t*.020*(1.35-.6*q); r = R*q*(.78+.30*u); y = (6+top*(1-.62*q*q)*u)*grow; w = math.sin(math.pi*u)**.6*(1.5+.9*h(i,2)+.35*(1-q))*grow; front = max(0, -math.sin(a))**2*smooth((y/top-.12)/.2)*smooth((1-q)/.25) if skull_ else 0; w *= 1-.72*front
+        u = (i*.618+t*.0085)%1; q = math.sqrt((i+.5)/n); a = i*2.399+t*.020*(1.35-.6*q); r = R*q*(.78+.30*u); y = (6+top*(1-.62*q*q)*u)*grow; w = math.sin(math.pi*u)**.6*(1.5+.9*h(i,2)+.35*(1-q))*grow; front = max(0, -math.sin(a))**2*smooth((y/top-.12)/.2)*smooth((1-q)/.25) if skull_ else 0; w *= 1-.85*front
         S.add(f"bouffee{i%5}", (math.cos(a)*r*grow, y, math.sin(a)*r*grow), Ry(deg(t*.018*(1 if i%2 else -1))+i*37), w*R/64)
 def cloud(t, R=64, life=160):
     S = Swarm(); g = smooth((t+3)/14)*smooth((life-t)/14); mist(S, t, R, 58, 56, g, True)
     s = smooth((t-6)/14)*smooth((life-6-t)/12); beat = (t-10)%20; snap = smooth((beat-12)/5)*(1-smooth((beat-18.4)/1.6)) if t > 8 else 0
-    if s > .01: k = R/64*.68; S.add("tete", (0,(-46+84*s)*R/64+2*math.sin(t*.09),0), Ry(24*math.sin(t*.05))@Rx(8+5*math.sin(t*.07)-14*snap), k*(.6+.4*s), "giant", {"machoire":[-6-30*snap,0,0]})
+    if s > .01: k = R/64*.80; S.add("tete", (0,(-50+110*s)*R/64+2*math.sin(t*.09),0), Ry(24*math.sin(t*.05))@Rx(8+5*math.sin(t*.07)-14*snap), k*(.6+.4*s), "giant", {"machoire":[-6-30*snap,0,0]})
     return S.l
 def tentacle(S, base, face_, t, e, k, phase):
     """une queue de l'hydre qui sort de la nappe, ondule et se recourbe ; face_ : direction vers l'exterieur"""

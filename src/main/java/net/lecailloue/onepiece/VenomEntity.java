@@ -72,6 +72,7 @@ public class VenomEntity extends PowerEntity {
     /** Cote client : les dernieres places d'une boule (sa trainee), et le relief sous une nappe. */
     public final Vec3[] trail = new Vec3[10];
     public float[] relief;
+    public int reliefAt;
 
     public VenomEntity(EntityType<? extends VenomEntity> type, Level level) { super(type, level); }
 
