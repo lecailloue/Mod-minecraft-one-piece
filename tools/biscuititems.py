@@ -1,4 +1,4 @@
-"""Butins du golem croustillant (32 x 32) et icone de son invocation (20 x 20). Usage : python3 tools/biscuititems.py"""
+"""Butins du golem croustillant (32 x 32) et icones de ses invocations (20 x 20). Usage : python3 tools/biscuititems.py"""
 import json, math
 from PIL import Image, ImageFilter
 RES = "src/main/resources/assets/onepiecemod/"; OUT = (38, 20, 12, 255)
@@ -39,7 +39,13 @@ def helmet():
     return rim(im)
 for n, im, hold in (("fragment_croustillant", fragment(), "generated"), ("lame_du_golem", blade(), "handheld")):
     im.save(RES+"textures/item/"+n+".png"); json.dump({"parent": "minecraft:item/"+hold, "textures": {"layer0": "onepiecemod:item/"+n}}, open(RES+"models/item/"+n+".json", "w"), indent=2)
-helmet().save(RES+"textures/gui/skill/bisu_golem.png")
+h = helmet(); h.save(RES+"textures/gui/skill/soldier.png")  # un golem ; l'armee : trois, l'un devant les autres
+back = Image.eval(h, lambda v: v); px = back.load()
+for y in range(20):
+    for x in range(20): r, g, b, a = px[x, y]; px[x, y] = (r*6//10, g*6//10, b*7//10, a)
+troop = Image.new("RGBA", (20, 20))
+for im, x, y in ((back, -6, -2), (back, 6, -2), (h, 0, 2)): troop.alpha_composite(im.crop((max(0, -x), max(0, -y), min(20, 20-x), min(20, 20-y))), (max(0, x), max(0, y)))
+troop.save(RES+"textures/gui/skill/army.png")
 json.dump({"parent": "minecraft:item/template_spawn_egg"}, open(RES+"models/item/biscuit_golem_spawn_egg.json", "w"), indent=2)
 F = {"item": "onepiecemod:fragment_croustillant"}
 for n, pat, key in (("casque_croustillant", ["FFF", "F F"], {}), ("plastron_croustillant", ["F F", "FFF", "FFF"], {}), ("jambieres_croustillantes", ["FFF", "F F", "F F"], {}), ("bottes_croustillantes", ["F F", "F F"], {}),

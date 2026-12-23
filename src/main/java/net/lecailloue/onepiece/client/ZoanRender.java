@@ -68,7 +68,7 @@ public final class ZoanRender {
         pose.translate(0, height, 0);
         VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(model.texture));
         int overlay = LivingEntityRenderer.getOverlayCoords(player, 0);
-        for (int i = 0; i < n; i++) if (model.parent[i] < 0) bone(model, i, turn, move, size, pose, consumer, overlay, light);
+        for (int i = 0; i < n; i++) if (model.parent[i] < 0) bone(model, model.solid, i, turn, move, size, pose, consumer, overlay, light);
         pose.popPose();
     }
 
@@ -206,7 +206,7 @@ public final class ZoanRender {
 
     // ------------------------------------------------------------------ dessin
 
-    static void bone(ZoanModel m, int i, Quaternionf[] turn, float[][] move, float[][] size, PoseStack pose, VertexConsumer consumer, int overlay, int light) {
+    static void bone(ZoanModel m, float[][] plain, int i, Quaternionf[] turn, float[][] move, float[][] size, PoseStack pose, VertexConsumer consumer, int overlay, int light) {
         float[] o = m.pivot[i], d = move[i], k = size[i];
         // un effet au repos est reduit a rien
         if (k[0] < 0.05F) return;
@@ -215,9 +215,9 @@ public final class ZoanRender {
         pose.mulPose(turn[i]);
         if (k[0] != 1 || k[1] != 1 || k[2] != 1) pose.scale(k[0], k[1], k[2]);
         pose.translate(-o[0], -o[1], -o[2]);
-        emit(m.solid[i], pose.last(), consumer, overlay, light);
+        emit(plain[i], pose.last(), consumer, overlay, light);
         emit(m.glow[i], pose.last(), consumer, overlay, LightTexture.FULL_BRIGHT);
-        for (int child : m.children[i]) bone(m, child, turn, move, size, pose, consumer, overlay, light);
+        for (int child : m.children[i]) bone(m, plain, child, turn, move, size, pose, consumer, overlay, light);
         pose.popPose();
     }
 

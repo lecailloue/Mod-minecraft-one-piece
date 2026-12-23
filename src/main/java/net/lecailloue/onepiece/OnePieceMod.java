@@ -291,10 +291,6 @@ public class OnePieceMod {
             () -> EntityType.Builder.<BisuEntity>of(BisuEntity::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("bisu"));
 
-    public static final DeferredHolder<EntityType<?>, EntityType<BiscuitSoldier>> SOLDIER = ENTITIES.register("biscuit_soldier",
-            () -> EntityType.Builder.<BiscuitSoldier>of(BiscuitSoldier::new, MobCategory.MISC)
-                    .sized(1.0F, 2.6F).clientTrackingRange(8).noSave().noSummon().build("biscuit_soldier"));
-
     public static final DeferredHolder<EntityType<?>, EntityType<MeraEntity>> MERA = ENTITIES.register("mera",
             () -> EntityType.Builder.<MeraEntity>of(MeraEntity::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("mera"));
@@ -408,7 +404,6 @@ public class OnePieceMod {
             }
         });
         modBus.addListener((EntityAttributeCreationEvent e) -> {
-            e.put(SOLDIER.get(), BiscuitSoldier.createAttributes().build());
             e.put(BISCUIT_GOLEM.get(), BiscuitGolem.createAttributes().build());
             e.put(SNOWMAN.get(), SnowSoldier.createAttributes().build());
             e.put(STORM_DRAGON.get(), StormDragon.createAttributes().build());

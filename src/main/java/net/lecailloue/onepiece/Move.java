@@ -86,8 +86,8 @@ public enum Move {
     PARADE(Fruit.YOMI, "parade", 700),
     SOUL(Fruit.YOMI, "soul", 400),
 
-    SOLDIER(Fruit.BISU, "soldier", 160),
-    ARMY(Fruit.BISU, "army", 900),
+    SOLDIER(Fruit.BISU, "soldier", 600),
+    ARMY(Fruit.BISU, "army", 1200),
     ARMOR(Fruit.BISU, "armor", 500),
     PRETZEL(Fruit.BISU, "pretzel", 120),
     DISCS(Fruit.BISU, "discs", 50),
@@ -234,9 +234,7 @@ public enum Move {
     DRAGONFORM(Fruit.DRAGON, "dragon_form", 60),
     DRAGONBREATH(Fruit.DRAGON, "dragon_breath", 200),
     DRAGONDIVE(Fruit.DRAGON, "dragon_dive", 140),
-    DRAGONSTORM(Fruit.DRAGON, "dragon_storm", 440),
-
-    BISUGOLEM(Fruit.BISU, "bisu_golem", 1800);
+    DRAGONSTORM(Fruit.DRAGON, "dragon_storm", 440);
 
     public final Fruit fruit;
     public final String key;

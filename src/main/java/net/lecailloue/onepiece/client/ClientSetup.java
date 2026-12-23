@@ -60,7 +60,6 @@ public final class ClientSetup {
             e.registerEntityRenderer(OnePieceMod.PIKA.get(), PikaRenderer::new);
             e.registerEntityRenderer(OnePieceMod.OPE.get(), OpeRenderer::new);
             e.registerEntityRenderer(OnePieceMod.SUNA.get(), SunaRenderer::new);
-            e.registerEntityRenderer(OnePieceMod.SOLDIER.get(), BiscuitRenderer::new);
             e.registerEntityRenderer(OnePieceMod.YUKI.get(), YukiRenderer::new);
             e.registerEntityRenderer(OnePieceMod.LUNA.get(), LunaRenderer::new);
             e.registerEntityRenderer(OnePieceMod.VENOM.get(), VenomRenderer::new);

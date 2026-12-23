@@ -1,4 +1,6 @@
 {
+  "onepiecemod.move.soldier.desc": "Le golem croustillant, cinq blocs de haut, sort de terre et se bat pour toi pendant une minute. Un seul à la fois.",
+  "onepiecemod.move.army.desc": "Quatre golems croustillants, plus petits et un peu moins forts, se battent pour toi pendant 45 secondes.",
   "entity.onepiecemod.biscuit_golem": "Golem croustillant",
   "item.onepiecemod.biscuit_golem_spawn_egg": "Œuf : golem croustillant",
   "item.onepiecemod.casque_croustillant": "Casque croustillant",
@@ -11,8 +13,6 @@
   "item.onepiecemod.lame_du_golem": "Lame du golem",
   "onepiecemod.golem.wakes": "Le sol craque : le Golem croustillant se réveille !",
   "onepiecemod.golem.noroom": "Pas assez de place pour le golem.",
-  "onepiecemod.move.bisu_golem": "Golem croustillant",
-  "onepiecemod.move.bisu_golem.desc": "Un golem de cinq blocs sort de terre et se bat pour toi pendant une minute.",
   "onepiecemod.move.armor.desc": "L'armure croustillante se forme sur toi, avec l'épée et le bouclier. Relance la technique pour les remettre à neuf.",
   "item.onepiecemod.dragon_dragon_fruit": "Fruit du dragon",
   "onepiecemod.fruit.tooltip.dragon": "Fruit Zoan mythique : se change en Dragon des tempêtes",
@@ -236,7 +236,6 @@
   "onepiecemod.soul_time": "Âme dehors : encore %s s",
   "item.onepiecemod.bisu_bisu_fruit": "Bisu Bisu no Mi",
   "entity.onepiecemod.bisu": "Biscuit",
-  "entity.onepiecemod.biscuit_soldier": "Soldat biscuit",
   "onepiecemod.fruit.tooltip.bisu": "Fruit de Cracker (Paramecia)",
   "onepiecemod.fruit.eaten.bisu": "Vous avez mangé le Bisu Bisu no Mi ! Vous ne savez plus nager.",
   "onepiecemod.menu.title.bisu": "Techniques du Bisu Bisu no Mi",

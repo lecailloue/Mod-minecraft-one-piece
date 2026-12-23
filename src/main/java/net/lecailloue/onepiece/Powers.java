@@ -95,9 +95,7 @@ public final class Powers {
         public YomiEntity body, ghost;
         public int soulTicks;
         /** Cracker : ses soldats et l'armure qu'il porte (temps et solidite). */
-        public final List<BiscuitSoldier> soldiers = new ArrayList<>();
-        /** Le golem croustillant invoque, un seul a la fois. */
-        public BiscuitGolem golem;
+        public final List<BiscuitGolem> soldiers = new ArrayList<>();
         public int armorTicks;
         public float armorHealth;
         /** Kizaru : temps restant de l'epee de lumiere. */
@@ -692,37 +690,17 @@ public final class Powers {
 
     // ---------------------------------------------------------------- Bisu Bisu : soldats, armure, biscuits
 
-    public static final int MAX_SOLDIERS = 6, ARMOR_DURATION = 600;
+    public static final int ARMOR_DURATION = 600;
     public static final float ARMOR_HEALTH = 40;
     private static final net.minecraft.resources.ResourceLocation BISCUIT_ARMOR = OnePieceMod.id("biscuit_armor");
     private static final net.minecraft.resources.ResourceLocation BISCUIT_TOUGH = OnePieceMod.id("biscuit_tough");
     private static final net.minecraft.resources.ResourceLocation BISCUIT_WEIGHT = OnePieceMod.id("biscuit_weight");
     private static final net.minecraft.resources.ResourceLocation BISCUIT_FIST = OnePieceMod.id("biscuit_fist");
 
-    /** Il frappe dans ses mains : les biscuits sortent de terre autour de lui. */
-    public static void summonSoldiers(ServerPlayer player, int count) {
-        Session s = session(player);
-        s.soldiers.removeIf(soldier -> soldier.isRemoved() || !soldier.isAlive());
-        while (!s.soldiers.isEmpty() && s.soldiers.size() + count > MAX_SOLDIERS) s.soldiers.remove(0).crumble();
-        for (int i = 0; i < count; i++) {
-            float yaw = player.getYRot() + (count == 1 ? 0 : (i - (count - 1) / 2F) * 38);
-            Vec3 way = Vec3.directionFromRotation(0, yaw);
-            Vec3 at = player.position().add(way.scale(2.8));
-            AABB room = new AABB(at.x - 0.5, at.y, at.z - 0.5, at.x + 0.5, at.y + 2.6, at.z + 0.5);
-            // pas de place devant : il nait aux cotes de son maitre
-            if (!player.level().noCollision(room)) at = player.position();
-            s.soldiers.add(BiscuitSoldier.summon(player, at.x, at.y, at.z));
-        }
-        player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 1.5F, 1.6F);
-        player.level().playSound(null, player.blockPosition(), SoundEvents.ROOTED_DIRT_PLACE, SoundSource.PLAYERS, 1.5F, 0.6F);
-    }
-
     public static void dismissSoldiers(ServerPlayer player) {
         Session s = session(player);
-        for (BiscuitSoldier soldier : s.soldiers) if (!soldier.isRemoved()) soldier.crumble();
+        for (BiscuitGolem soldier : s.soldiers) if (!soldier.isRemoved()) soldier.crumble();
         s.soldiers.clear();
-        if (s.golem != null && !s.golem.isRemoved()) s.golem.crumble();
-        s.golem = null;
     }
 
     public static void startArmor(ServerPlayer player) {

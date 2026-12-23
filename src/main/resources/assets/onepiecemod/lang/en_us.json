@@ -1,4 +1,6 @@
 {
+  "onepiecemod.move.soldier.desc": "The crunchy golem, five blocks tall, rises from the ground and fights for you for one minute. Only one at a time.",
+  "onepiecemod.move.army.desc": "Four crunchy golems, smaller and a bit weaker, fight for you for 45 seconds.",
   "entity.onepiecemod.biscuit_golem": "Crunchy Golem",
   "item.onepiecemod.biscuit_golem_spawn_egg": "Egg: crunchy golem",
   "item.onepiecemod.casque_croustillant": "Crunchy Helmet",
@@ -11,8 +13,6 @@
   "item.onepiecemod.lame_du_golem": "Golem Blade",
   "onepiecemod.golem.wakes": "The ground cracks: the Crunchy Golem awakens!",
   "onepiecemod.golem.noroom": "Not enough room for the golem.",
-  "onepiecemod.move.bisu_golem": "Crunchy golem",
-  "onepiecemod.move.bisu_golem.desc": "A five-block golem rises from the ground and fights for you for one minute.",
   "onepiecemod.move.armor.desc": "The crunchy armour forms on you, with the sword and the shield. Use the technique again to make them as good as new.",
   "item.onepiecemod.dragon_dragon_fruit": "Dragon Fruit",
   "onepiecemod.fruit.tooltip.dragon": "Mythical Zoan fruit: turns you into the Storm Dragon",
@@ -236,7 +236,6 @@
   "onepiecemod.soul_time": "Soul outside: %s s left",
   "item.onepiecemod.bisu_bisu_fruit": "Bisu Bisu no Mi",
   "entity.onepiecemod.bisu": "Biscuit",
-  "entity.onepiecemod.biscuit_soldier": "Biscuit soldier",
   "onepiecemod.fruit.tooltip.bisu": "Cracker's fruit (Paramecia)",
   "onepiecemod.fruit.eaten.bisu": "You ate the Bisu Bisu no Mi! You can no longer swim.",
   "onepiecemod.menu.title.bisu": "Bisu Bisu no Mi techniques",

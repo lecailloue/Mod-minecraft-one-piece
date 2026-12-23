@@ -32,7 +32,7 @@ public final class Skills {
         tree(Fruit.GURA, Move.KAISHIN, Move.FISSURE, Move.BUBBLE, Move.QUAKE, Move.TILT);
         tree(Fruit.ITO, Move.TAMAITO, Move.SWING, Move.GOSHIKI, Move.OVERHEAT, Move.PARASITE, Move.SEW, Move.BIRDCAGE);
         tree(Fruit.YOMI, Move.HITODAMA, Move.SLASH, Move.SOUL, Move.LULLABY, Move.PARADE);
-        tree(Fruit.BISU, Move.DISCS, Move.PRETZEL, Move.SOLDIER, Move.ARMOR, Move.ARMY, Move.SNACK, Move.BISUGOLEM);
+        tree(Fruit.BISU, Move.DISCS, Move.PRETZEL, Move.SOLDIER, Move.ARMOR, Move.ARMY, Move.SNACK);
         tree(Fruit.MERA, Move.HIGAN, Move.HIKEN, Move.HOTARUBI, Move.HIBASHIRA, Move.ENTEI);
         tree(Fruit.HIE, Move.PARTISAN, Move.PHEASANT, Move.ICE_TIME, Move.ICE_AGE);
         tree(Fruit.MAGU, Move.MEIGO, Move.DAIFUNKA, Move.INUGAMI, Move.RYUSEI);

@@ -34,6 +34,8 @@ final class ZoanModel {
     final int[][] children;
     /** Par os : les sommets des faces ordinaires, puis ceux des flammes (toujours eclairees), puis les faces transparentes. */
     final float[][] solid, glow, veil;
+    /** Les faces ordinaires sans les plus petites (moins de deux pixels carres) : de loin, on ne voit pas la difference. */
+    final float[][] coarse;
     /** Les faces dont une partie seulement brille : elles sont dans "solid", et se redessinent avec la texture de lueur. */
     final float[][] partial;
     final Map<String, Integer> index = new HashMap<>();
@@ -136,12 +138,13 @@ final class ZoanModel {
         children = new int[n][];
         for (int i = 0; i < n; i++) children[i] = kids.get(i).stream().mapToInt(Integer::intValue).toArray();
 
-        List<List<float[]>> plain = new ArrayList<>(), fire = new ArrayList<>(), clear = new ArrayList<>(), half = new ArrayList<>();
+        List<List<float[]>> plain = new ArrayList<>(), fire = new ArrayList<>(), clear = new ArrayList<>(), half = new ArrayList<>(), big = new ArrayList<>();
         for (int i = 0; i < n; i++) {
             plain.add(new ArrayList<>());
             fire.add(new ArrayList<>());
             clear.add(new ArrayList<>());
             half.add(new ArrayList<>());
+            big.add(new ArrayList<>());
         }
         for (JsonElement element : json.getAsJsonArray("cubes")) {
             JsonObject c = element.getAsJsonObject();
@@ -153,6 +156,8 @@ final class ZoanModel {
                 if (faces.get(f).isJsonNull()) continue;
                 float[] face = face(f, from, to, o, q, floats(faces.get(f)), width, height);
                 list.get(c.get("b").getAsInt()).add(face);
+                float wide = f == 2 || f == 3 ? to[2] - from[2] : to[0] - from[0], tall = f > 3 ? to[2] - from[2] : to[1] - from[1];
+                if (list == plain && Math.abs(wide * tall) >= 2) big.get(c.get("b").getAsInt()).add(face);
                 if (c.has("m")) half.get(c.get("b").getAsInt()).add(face);
             }
         }
@@ -160,11 +165,13 @@ final class ZoanModel {
         glow = new float[n][];
         veil = new float[n][];
         partial = new float[n][];
+        coarse = new float[n][];
         for (int i = 0; i < n; i++) {
             solid[i] = join(plain.get(i));
             glow[i] = join(fire.get(i));
             veil[i] = join(clear.get(i));
             partial[i] = join(half.get(i));
+            coarse[i] = join(big.get(i));
         }
 
         if (json.has("poses")) for (Map.Entry<String, JsonElement> e : json.getAsJsonObject("poses").entrySet()) {

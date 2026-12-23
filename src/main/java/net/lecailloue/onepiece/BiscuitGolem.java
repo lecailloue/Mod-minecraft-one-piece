@@ -36,20 +36,22 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 /**
  * Le golem croustillant : cinq blocs de haut, 300 points de vie, six lames (modele biscuit_golem, voir tools/dragonconvert.py).
- * C'est un boss de l'ile des bonbons ; et le fruit du biscuit en invoque un, qui se bat pour son maitre. Il a trois attaques, sur les
+ * C'est un boss de l'ile des bonbons, et le soldat du fruit du biscuit : un seul, ou une armee un peu moins forte. Il a trois attaques, sur les
  * animations de Blockbench : la frappe multiple (trois coups puis un tournoiement), la parade et la charge.
  */
 public class BiscuitGolem extends PathfinderMob implements OwnableEntity {
     public static final int NONE = 0, STRIKE = 1, PARRY = 2, CHARGE = 3;
     /** Duree des animations, en ticks ; la charge dure tant qu'il court. */
-    public static final int STRIKE_TIME = 68, PARRY_TIME = 52, LIFE = 1200;
+    public static final int STRIKE_TIME = 68, PARRY_TIME = 52, LIFE = 1200, ARMY = 4, ARMY_LIFE = 900;
     private static final int CHARGE_TIME = 48;
 
     /** Numero d'ordre * 4 + action : tout changement lance l'animation. */
@@ -61,6 +63,8 @@ public class BiscuitGolem extends PathfinderMob implements OwnableEntity {
     private float power = 1;
     private int age, timer, wait = 20, guard, rush = 40, sequence;
     private float line;
+    /** Un soldat de l'armee : plus petit, un peu moins fort. */
+    private boolean small;
     /** Apparu tout seul sur son ile : il ne reste pas dans la sauvegarde (voir StormLair). */
     public boolean wild;
 
@@ -85,27 +89,57 @@ public class BiscuitGolem extends PathfinderMob implements OwnableEntity {
                 .add(Attributes.FOLLOW_RANGE, 40);
     }
 
-    /** Le fruit du biscuit : un golem sort de terre devant son maitre ; un seul a la fois. */
-    public static boolean summon(ServerPlayer owner) {
-        Powers.Session s = Powers.session(owner);
-        ServerLevel level = owner.serverLevel();
-        Vec3 at = owner.position().add(Vec3.directionFromRotation(0, owner.getYRot()).scale(4));
-        if (!level.noCollision(new AABB(at.x - 1.3, at.y + 0.1, at.z - 1.3, at.x + 1.3, at.y + 5, at.z + 1.3))) {
+    /** Le fruit du biscuit : un soldat, le golem lui-meme ; ou une armee, quatre golems plus petits et un peu moins forts. */
+    public static boolean summon(ServerPlayer owner, boolean army) {
+        List<Vec3> spots = room(owner, army ? ARMY : 1, army);
+        if (spots.isEmpty()) {
             owner.displayClientMessage(Component.translatable("onepiecemod.golem.noroom"), true);
             return false;
         }
-        if (s.golem != null && !s.golem.isRemoved()) s.golem.crumble();
-        BiscuitGolem golem = new BiscuitGolem(OnePieceMod.BISCUIT_GOLEM.get(), level);
+        List<BiscuitGolem> soldiers = Powers.session(owner).soldiers;
+        // ceux de la fois d'avant laissent la place
+        for (BiscuitGolem old : soldiers) if (old.small == army && !old.isRemoved()) old.crumble();
+        soldiers.removeIf(old -> old.isRemoved() || !old.isAlive());
+        for (Vec3 at : spots) soldiers.add(raise(owner, at, army));
+        owner.level().playSound(null, owner.blockPosition(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.PLAYERS, 2, 0.6F);
+        owner.level().playSound(null, owner.blockPosition(), SoundEvents.ROOTED_DIRT_PLACE, SoundSource.PLAYERS, 1.5F, 0.6F);
+        return true;
+    }
+
+    private static BiscuitGolem raise(ServerPlayer owner, Vec3 at, boolean small) {
+        BiscuitGolem golem = new BiscuitGolem(OnePieceMod.BISCUIT_GOLEM.get(), owner.level());
         golem.master = owner;
-        golem.power = Skills.scale(owner, Move.BISUGOLEM);
+        golem.small = small;
+        golem.power = Skills.scale(owner, small ? Move.ARMY : Move.SOLDIER) * (small ? 0.6F : 1);
         golem.wait = 0;
+        if (small) {
+            golem.getAttribute(Attributes.SCALE).setBaseValue(0.8);
+            golem.getAttribute(Attributes.MAX_HEALTH).setBaseValue(180);
+            golem.setHealth(180);
+        }
         golem.moveTo(at.x, at.y, at.z, owner.getYRot(), 0);
         golem.yBodyRot = golem.yHeadRot = owner.getYRot();
-        level.addFreshEntity(golem);
-        golem.crumbs(120);
-        level.playSound(null, golem.blockPosition(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.PLAYERS, 2, 0.6F);
-        s.golem = golem;
-        return true;
+        owner.level().addFreshEntity(golem);
+        golem.crumbs(small ? 50 : 120);
+        return golem;
+    }
+
+    /** Les places libres autour du maitre, d'abord devant lui : assez de hauteur, et du sol juste dessous. */
+    private static List<Vec3> room(ServerPlayer owner, int count, boolean small) {
+        double half = small ? 1.05 : 1.3, high = small ? 4 : 5;
+        List<Vec3> spots = new ArrayList<>();
+        for (double far : new double[]{small ? 5.5 : 4, 7.5}) for (int i = 0; i < 12 && spots.size() < count; i++) {
+            float turn = (i % 2 == 0 ? 1 : -1) * (small ? 19 + 38 * (i / 2) : 30 * ((i + 1) / 2));
+            Vec3 at = owner.position().add(Vec3.directionFromRotation(0, owner.getYRot() + turn).scale(far));
+            for (int up : new int[]{0, 1, -1, 2, -2}) {
+                AABB box = new AABB(at.x - half, at.y + up + 0.05, at.z - half, at.x + half, at.y + up + high, at.z + half);
+                if (!owner.level().noCollision(box) || owner.level().noCollision(box.move(0, -1.2, 0))) continue;
+                Vec3 spot = at.add(0, up, 0);
+                if (spots.stream().noneMatch(other -> other.distanceToSqr(spot) < 4.4)) spots.add(spot);
+                break;
+            }
+        }
+        return spots;
     }
 
     @Override
@@ -189,7 +223,7 @@ public class BiscuitGolem extends PathfinderMob implements OwnableEntity {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
-        if (master != null && (!master.isAlive() || master.isRemoved() || master.level() != level() || Powers.fruit(master) != Fruit.BISU || ++age > LIFE)) {
+        if (master != null && (!master.isAlive() || master.isRemoved() || master.level() != level() || Powers.fruit(master) != Fruit.BISU || ++age > (small ? ARMY_LIFE : LIFE))) {
             crumble();
             return;
         }
@@ -260,6 +294,7 @@ public class BiscuitGolem extends PathfinderMob implements OwnableEntity {
 
     /** Un arc de cercle devant lui (ou tout autour : 180). */
     private void slash(double reach, float half, float damage, Vec3 way, double push, double up) {
+        reach *= getScale();
         for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(reach, 1, reach), this::foe)) {
             Vec3 to = e.position().subtract(position()).multiply(1, 0, 1);
             double far = to.length() - e.getBbWidth() / 2;
@@ -360,7 +395,8 @@ public class BiscuitGolem extends PathfinderMob implements OwnableEntity {
 
     @Override public int getMaxHeadYRot() { return 50; }
 
-    @Override public boolean isPushable() { return false; }
+    /** Les golems d'une armee s'ecartent les uns des autres ; le boss, lui, ne se pousse pas. */
+    @Override public boolean isPushable() { return master != null; }
 
     @Override public boolean causeFallDamage(float distance, float multiplier, DamageSource source) { return false; }
 

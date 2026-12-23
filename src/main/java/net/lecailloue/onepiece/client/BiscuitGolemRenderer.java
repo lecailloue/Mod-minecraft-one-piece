@@ -36,7 +36,7 @@ public class BiscuitGolemRenderer extends EntityRenderer<BiscuitGolem> {
         boolean strike = golem.action == BiscuitGolem.STRIKE, act = strike || golem.action == BiscuitGolem.PARRY;
         float w = act ? VenomBits.smooth(since / 3) * VenomBits.smooth(((strike ? BiscuitGolem.STRIKE_TIME : BiscuitGolem.PARRY_TIME) - since) / 5) : 0;
         float dash = Mth.lerp(partialTick, golem.dashO, golem.dash) * (1 - w), go = Mth.lerp(partialTick, golem.paceO, golem.pace), left = (1 - w) * (1 - dash);
-        float way = Mth.lerp(partialTick, golem.walkedO, golem.walked);
+        float tall = golem.getScale(), way = Mth.lerp(partialTick, golem.walkedO, golem.walked) / tall;
         m.anims.get("idle").apply(t / 20F, left * (1 - go), r, move, size);
         m.anims.get("walk").apply(way / WALK, left * go, r, move, size);
         m.anims.get("charge").apply(way / RUN, dash, r, move, size);
@@ -57,9 +57,11 @@ public class BiscuitGolemRenderer extends EntityRenderer<BiscuitGolem> {
             pose.translate(0, -2.6 * down, 0);
             pose.mulPose(Axis.XP.rotationDegrees(-38 * down));
         }
-        pose.scale(1 / 16F, 1 / 16F, 1 / 16F);
+        pose.scale(tall / 16F, tall / 16F, tall / 16F);
+        // une armee, ca pese : de loin, le modele est allege
+        float[][] plain = entityRenderDispatcher.distanceToSqr(golem) > (tall < 1 ? 100 : 600) ? m.coarse : m.solid;
         var consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(m.texture));
-        for (int i = 0; i < n; i++) if (m.parent[i] < 0) ZoanRender.bone(m, i, turn, move, size, pose, consumer, LivingEntityRenderer.getOverlayCoords(golem, 0), light);
+        for (int i = 0; i < n; i++) if (m.parent[i] < 0) ZoanRender.bone(m, plain, i, turn, move, size, pose, consumer, LivingEntityRenderer.getOverlayCoords(golem, 0), light);
         pose.popPose();
         super.render(golem, entityYaw, partialTick, pose, buffers, light);
     }

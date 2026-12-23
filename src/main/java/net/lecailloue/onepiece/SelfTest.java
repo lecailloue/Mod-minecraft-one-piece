@@ -808,8 +808,9 @@ public final class SelfTest {
         with(Fruit.BISU, "Soldat biscuit : il va frapper le monstre", 100,
                 () -> { a = mob(EntityType.HUSK, 0.5, 9.5); cast(Move.SOLDIER); },
                 () -> hurt(a) && Powers.session(player).soldiers.size() == 1);
-        with(Fruit.BISU, "Armee : cinq soldats", 5, () -> cast(Move.ARMY),
-                () -> Powers.session(player).soldiers.stream().filter(e -> e.isAlive() && !e.isRemoved()).count() == 5);
+        with(Fruit.BISU, "Armee : quatre golems, moins forts que le soldat", 5, () -> { cast(Move.SOLDIER); cast(Move.ARMY); },
+                () -> Powers.session(player).soldiers.stream().filter(e -> e.isAlive() && !e.isRemoved() && e.getMaxHealth() == 180 && e.getBbHeight() < 4.1).count() == 4
+                        && Powers.session(player).soldiers.stream().filter(e -> e.isAlive() && e.getMaxHealth() == 300).count() == 1);
         with(Fruit.BISU, "Les soldats sont les siens : ses coups ne les touchent pas", 3, () -> cast(Move.SOLDIER), () -> {
             var soldier = Powers.session(player).soldiers.get(0);
             return !Moves.canHit(player, soldier) && !soldier.hurt(level.damageSources().playerAttack(player), 10);
@@ -824,10 +825,10 @@ public final class SelfTest {
         with(Fruit.BISU, "Golem croustillant : invoque, il se bat pour son maitre", 130, () -> {
             a = mob(EntityType.IRON_GOLEM, 0.5, 11.5);
             player.setLastHurtMob(a);
-            cast(Move.BISUGOLEM);
-        }, () -> a.getHealth() <= a.getMaxHealth() - 10 && Powers.session(player).golem.isAlive() && !Moves.canHit(player, Powers.session(player).golem));
+            cast(Move.SOLDIER);
+        }, () -> a.getHealth() <= a.getMaxHealth() - 10 && Powers.session(player).soldiers.get(0).isAlive());
         step("Suite : le fruit perdu, le golem retombe en miettes", 2, () -> {
-            golem = Powers.session(player).golem;
+            golem = Powers.session(player).soldiers.get(0);
             Powers.setFruit(player, Fruit.BARA);
         }, () -> golem.isRemoved());
         step("Golem : la frappe multiple touche plusieurs fois", 60, () -> {
