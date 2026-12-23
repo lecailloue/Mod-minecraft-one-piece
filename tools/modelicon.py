@@ -1,4 +1,4 @@
-"""Icone 20 x 20 tiree d'un modele de zoan/. Usage : python3 tools/modelicon.py <modele> <icone> <axe regarde : x ou z> <rotation en degres>"""
+"""Icone 20 x 20 tiree d'un modele de zoan/. Usage : python3 tools/modelicon.py <modele> <icone> <axe regarde : x ou z> <rotation en degres> [debut du nom des os a garder]"""
 import json, math, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -10,6 +10,7 @@ def rot(r):
 F = [((0, 1, 0), (1, 1, 0), (1, 0, 0), (0, 0, 0)), ((0, 1, 1), (1, 1, 1), (1, 0, 1), (0, 0, 1)), ((1, 1, 0), (1, 1, 1), (1, 0, 1), (1, 0, 0)), ((0, 1, 0), (0, 1, 1), (0, 0, 1), (0, 0, 0)), ((0, 1, 0), (1, 1, 0), (1, 1, 1), (0, 1, 1)), ((0, 0, 0), (1, 0, 0), (1, 0, 1), (0, 0, 1))]
 polys = []
 for c in m["cubes"]:
+    if len(sys.argv) > 5 and not m["bones"][c["b"]]["n"].startswith(tuple(sys.argv[5].split(","))): continue
     a, b, o, R = np.array(c["f"]), np.array(c["t"]), np.array(c["o"]), rot(c["r"])
     for f, uv in zip(F, c["uv"]):
         if not uv: continue

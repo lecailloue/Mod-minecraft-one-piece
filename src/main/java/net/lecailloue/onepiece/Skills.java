@@ -24,7 +24,7 @@ public final class Skills {
         tree(Fruit.BARA, Move.HO, Move.CAR, Move.FLOAT, Move.DODGE, Move.SENBEI, Move.CRAWL, Move.DISARM, Move.CIRCUS, Move.FESTIVAL);
         tree(Fruit.MOCHI, Move.TSUKI, Move.KAKU, Move.YAKI, Move.YANAGI, Move.NAGARE, Move.ZANGIRI, Move.DONUTS, Move.BODY);
         tree(Fruit.HANA, Move.DOS, Move.SLAP, Move.CLUTCH, Move.OJOS, Move.CIEN, Move.WING, Move.GIGANTE);
-        tree(Fruit.JIKI, Move.PISTOLS, Move.REPEL, Move.ATTRACT, Move.GIBSON, Move.CORNA, Move.DAMNED, Move.ROTTEN);
+        tree(Fruit.JIKI, Move.PISTOLS, Move.REPEL, Move.ATTRACT, Move.GIBSON, Move.CORNA, Move.DAMNED, Move.ROTTEN, Move.TITANSTRIKE, Move.TITANWAVE);
         tree(Fruit.YAMI, Move.DARK_FIST, Move.KUROUZU, Move.LIBERATION, Move.ABSORB, Move.BLACK_HOLE);
         tree(Fruit.SUPA, Move.SPAR_CLAW, Move.ATOMIC_SPAR, Move.ATOMIC_SPURT, Move.SPIRAL_HOLLOW, Move.SPIDER, Move.DAISY);
         tree(Fruit.ZUSHI, Move.ROCK, Move.MOKO, Move.JIGOKU, Move.LIFT, Move.METEOR, Move.GIANT);
@@ -186,7 +186,7 @@ public final class Skills {
     public static boolean hasBranch(Move move, int kind) {
         if (move == Move.PHOENIXFORM || move == Move.KITSUNEFORM || move == Move.DRAGONFORM) return false;
         // une protection ou un desarmement ne fait pas de degats : seule la recharge s'ameliore
-        if (kind == FORCE && (move == Move.POISONSKIN || move == Move.WAXARMOR || move == Move.SLIPSKIN || move == Move.SLIPHANDS || move == Move.HOROGHOST || move == Move.ARMOR)) return false;
+        if (kind == FORCE && (move == Move.POISONSKIN || move == Move.WAXARMOR || move == Move.SLIPSKIN || move == Move.SLIPHANDS || move == Move.HOROGHOST || move == Move.ARMOR || move == Move.ROTTEN)) return false;
         return kind != COOLDOWN || hasCooldownBranch(move);
     }
 

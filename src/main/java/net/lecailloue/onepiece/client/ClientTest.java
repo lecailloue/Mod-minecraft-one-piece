@@ -114,6 +114,10 @@ public final class ClientTest {
                     if (wait == 3 && SCENES.get(index).name.startsWith("P6a")) mc.player.setXRot(38);
                     if (wait == 3 && (SCENES.get(index).name.startsWith("F7") || SCENES.get(index).name.startsWith("F8"))) mc.player.setXRot(-32);
                     if (FILMS.containsKey(SCENES.get(index).name)) aim(mc, SCENES.get(index));
+                    // le Titan assemble, il attaque
+                    String kidd = SCENES.get(index).name;
+                    if (kidd.startsWith("K5") && wait == 18 || kidd.startsWith("K6") && wait == 30) mc.getSingleplayerServer().execute(() ->
+                            Moves.use(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0), kidd.startsWith("K5") ? Move.TITANSTRIKE : Move.TITANWAVE));
                     // on garde le dragon a l'oeil
                     if (wait <= 4 && SCENES.get(index).name.contains("_suivi")) for (var e : mc.level.entitiesForRendering()) {
                         if (e instanceof net.lecailloue.onepiece.StormDragon) mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, e.position().add(0, 2.2, 0));
@@ -502,7 +506,7 @@ public final class ClientTest {
     private static final boolean ONLY_ZOAN = false;
     private static final boolean ONLY_TRIO = false;
     private static final boolean ONLY_DRAGON = false;
-    private static final boolean ONLY_BISCUIT = false, QUICK = false;
+    private static final boolean ONLY_BISCUIT = true, QUICK = true;
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -1768,14 +1772,18 @@ public final class ClientTest {
     }
 
     private static void biscuitScenes() {
-        for (Move move : new Move[]{Move.DISCS, Move.PRETZEL}) {
-            SCENES.add(new Scene(move == Move.DISCS ? "G5_cookie_cote" : "G6_lance_cote", move == Move.DISCS ? 4 : 6, CameraType.FIRST_PERSON, 0, p -> {
+        for (int i = 0; i < 6; i++) {
+            Move move = i < 3 ? Move.DAMNED : Move.ROTTEN;
+            int ticks = i == 0 ? 56 : i == 3 ? 70 : i == 5 ? 84 : 68;
+            CameraType view = i == 1 || i == 5 ? CameraType.FIRST_PERSON : i == 4 ? CameraType.THIRD_PERSON_BACK : CameraType.THIRD_PERSON_FRONT;
+            SCENES.add(new Scene("K" + (i + 1) + "_kidd", ticks, view, 0, p -> {
                 clearSky(p);
                 clearSoldiers(p);
-                Powers.setFruit(p, Fruit.BISU);
+                p.setGameMode(GameType.SURVIVAL);
+                Powers.setFruit(p, Fruit.JIKI);
                 net.lecailloue.onepiece.Skills.unlockAll(p);
                 java.util.Arrays.fill(Powers.session(p).readyAt, 0);
-                p.teleportTo(p.serverLevel(), 0.5, 200, move == Move.DISCS ? 0.5 : -5.5, 0, 0);
+                p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 4);
                 p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, move)));
             }));
         }

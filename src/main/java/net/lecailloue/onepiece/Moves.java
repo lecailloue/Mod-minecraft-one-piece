@@ -65,6 +65,11 @@ public final class Moves {
         if (move.fruit == Fruit.GOMU && GumForm.release(player, move)) return true;
         if (move.fruit == Fruit.TSUCHI && EarthForm.release(player, move)) return true;
         if (move.fruit == Fruit.MORI && ForestForm.release(player, move)) return true;
+        // le Titan deja la : il se disloque
+        if (move == Move.ROTTEN && TitanForm.is(player)) {
+            TitanForm.end(player);
+            return true;
+        }
         // le geant de poison deja la : il charge
         if (move == Move.POISONGIANT && VenomEntity.charge(player)) return true;
         if (move.fruit == Fruit.HORO) {
@@ -178,7 +183,8 @@ public final class Moves {
             case PISTOLS -> JikiEntity.pistols(player);
             case GIBSON -> JikiEntity.gibson(player);
             case CORNA -> JikiEntity.bull(player);
-            case ROTTEN -> Powers.toggleRotten(player);
+            case ROTTEN -> { if (!TitanForm.start(player)) return false; }
+            case TITANSTRIKE, TITANWAVE -> { if (!TitanForm.use(player, move)) return false; }
             case DAMNED -> JikiEntity.beam(player);
             case SPAR_CLAW -> SupaEntity.use(player, SupaEntity.Kind.CLAW);
             case ATOMIC_SPAR -> SupaEntity.use(player, SupaEntity.Kind.SPAR);

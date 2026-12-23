@@ -37,7 +37,7 @@ public enum Move {
     PISTOLS(Fruit.JIKI, "pistols", 80),
     GIBSON(Fruit.JIKI, "gibson", 160),
     CORNA(Fruit.JIKI, "corna", 200),
-    ROTTEN(Fruit.JIKI, "rotten", 600),
+    ROTTEN(Fruit.JIKI, "rotten", 1100),
     DAMNED(Fruit.JIKI, "damned", 500),
 
     KUROUZU(Fruit.YAMI, "kurouzu", 160),
@@ -234,7 +234,10 @@ public enum Move {
     DRAGONFORM(Fruit.DRAGON, "dragon_form", 60),
     DRAGONBREATH(Fruit.DRAGON, "dragon_breath", 200),
     DRAGONDIVE(Fruit.DRAGON, "dragon_dive", 140),
-    DRAGONSTORM(Fruit.DRAGON, "dragon_storm", 440);
+    DRAGONSTORM(Fruit.DRAGON, "dragon_storm", 440),
+
+    TITANSTRIKE(Fruit.JIKI, "titan_strike", 70),
+    TITANWAVE(Fruit.JIKI, "titan_wave", 180);
 
     public final Fruit fruit;
     public final String key;

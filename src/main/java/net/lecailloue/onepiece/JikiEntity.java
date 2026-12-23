@@ -17,8 +17,9 @@ import net.minecraft.world.phys.Vec3;
 public class JikiEntity extends PowerEntity {
     public enum Kind { SCRAP, GIBSON, BULL, BEAM }
 
-    /** Temps de charge du Damned Punk, en ticks. */
-    public static final int CHARGE = 30;
+    /** Le canon magnetique, en ticks : il s'assemble, se charge, puis tire pendant une seconde (l'animation de tir en dure presque deux). */
+    public static final int ASSEMBLE = 30, CHARGE = 60, FIRE = 34;
+    public static final double RANGE = 32;
 
     private double ground;
 
@@ -59,10 +60,12 @@ public class JikiEntity extends PowerEntity {
         owner.level().addFreshEntity(bull);
     }
 
-    /** Damned Punk : canon electromagnetique, charge puis tire tout droit. */
+    /** Le canon magnetique : le bras gauche devient un canon, qui se charge puis tire la ou le joueur regarde. */
     public static void beam(Player owner) {
         owner.level().addFreshEntity(create(owner, Kind.BEAM, owner.getEyePosition(), owner.getLookAngle()));
         owner.level().playSound(null, owner.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.5F, 1.6F);
+        // c'est lourd
+        owner.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, CHARGE + 20, 1, true, false, false));
     }
 
     @Override
@@ -127,33 +130,42 @@ public class JikiEntity extends PowerEntity {
     }
 
     private void fire() {
-        if (age < CHARGE) {
-            // le canon suit le regard pendant la charge
-            direction = owner.getLookAngle().normalize();
-            Vec3 muzzle = owner.getEyePosition().add(direction.scale(1.8)).add(0, -0.4, 0);
-            setPos(muzzle.x, muzzle.y, muzzle.z);
-            face(direction);
-            if (level() instanceof ServerLevel server) server.sendParticles(ParticleTypes.ELECTRIC_SPARK, muzzle.x, muzzle.y, muzzle.z, 4, 0.3, 0.3, 0.3, 0.1);
-            return;
-        }
-        if (age == CHARGE) {
-            // le tir va la ou pointe le viseur, meme si le canon est un peu plus bas
-            Vec3 start = owner.getEyePosition();
-            Vec3 to = start.add(owner.getLookAngle().scale(32));
-            HitResult wall = level().clip(new ClipContext(start, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
-            if (wall.getType() != HitResult.Type.MISS) to = wall.getLocation();
-            direction = to.subtract(position()).normalize();
-            face(direction);
-            setValue((float) position().distanceTo(to));
-            // tout ce qui se trouve entre le lanceur et le bout du tir est touche
-            for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, new AABB(start, to).inflate(2))) {
-                if (Moves.canHit(owner, target) && target.getBoundingBox().inflate(1.0).clip(start, to).isPresent() && hit.add(target.getId())) {
-                    strike(target, 32, 1.5);
-                }
-            }
-            if (level() instanceof ServerLevel server) server.sendParticles(ParticleTypes.EXPLOSION, to.x, to.y, to.z, 3, 0.6, 0.6, 0.6, 0);
+        direction = owner.getLookAngle().normalize();
+        setPos(owner.getX(), owner.getY() + 1.3, owner.getZ());
+        face(direction);
+        Vec3 muzzle = owner.getEyePosition().add(direction.scale(3.6)).add(0, -0.5, 0);
+        if (age < ASSEMBLE && age % 6 == 1) level().playSound(null, blockPosition(), SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 0.3F, 1.2F + age * 0.02F);
+        if (age == ASSEMBLE) level().playSound(null, blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.6F, 0.7F);
+        if (age > ASSEMBLE && age < CHARGE && level() instanceof ServerLevel server) server.sendParticles(ParticleTypes.ELECTRIC_SPARK, muzzle.x, muzzle.y, muzzle.z, 4, 0.5, 0.5, 0.5, 0.1);
+        int since = age - CHARGE;
+        if (since == 0) {
             level().playSound(null, blockPosition(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 2F, 0.8F);
+            // le recul
+            owner.setDeltaMovement(owner.getDeltaMovement().add(direction.x * -0.5, 0.1, direction.z * -0.5));
+            owner.hurtMarked = true;
         }
-        if (age > CHARGE + 12) discard();
+        if (since >= 0 && since <= 20 && since % 4 == 0) ray(since == 0);
+        if (since > FIRE) discard();
+    }
+
+    /** Le rayon touche tout ce qui se trouve entre le tireur et le mur ; il suit son regard pendant une seconde. */
+    private void ray(boolean first) {
+        Vec3 start = owner.getEyePosition(), to = start.add(direction.scale(RANGE));
+        HitResult wall = level().clip(new ClipContext(start, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        if (wall.getType() != HitResult.Type.MISS) to = wall.getLocation();
+        for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, new AABB(start, to).inflate(2))) {
+            if (Moves.canHit(owner, target) && target.getBoundingBox().inflate(1).clip(start, to).isPresent()) strike(target, first ? 22 : 4, first ? 1.2 : 0);
+        }
+        if (level() instanceof ServerLevel server) {
+            server.sendParticles(ParticleTypes.EXPLOSION, to.x, to.y, to.z, first ? 3 : 1, 0.6, 0.6, 0.6, 0);
+            server.sendParticles(ParticleTypes.ELECTRIC_SPARK, to.x, to.y, to.z, 12, 0.6, 0.6, 0.6, 0.4);
+        }
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        // le corps se tourne avec le canon
+        if (level().isClientSide && kind() == Kind.BEAM && level().getEntity(ownerId()) instanceof LivingEntity shooter) shooter.yBodyRot = shooter.yHeadRot;
     }
 }

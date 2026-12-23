@@ -28,14 +28,6 @@ public class JikiRenderer extends EntityRenderer<JikiEntity> {
     private static final Mesh EYE = Mesh.ball(0.075F, 0.055F, 0.05F, 6, 0, 1, false);
     private static final Mesh TAIL = Mesh.tube(Mesh.curve(v(0, 1.35F, -1.05F), v(0, 1.7F, -1.7F), v(0, 0.9F, -1.75F), 10),
             Mesh.taper(11, 0.09F, 0.03F), 7, true);
-    private static final Mesh RAIL = Mesh.tube(new Vector3f[]{v(0, 0, -1.2F), v(0, 0, -0.9F), v(0, 0, 0.9F), v(0, 0, 1.5F)},
-            new float[]{0.17F, 0.21F, 0.13F, 0.04F}, 8, true);
-    private static final Mesh COIL = Mesh.torus(0.3F, 0.07F, 18, 6);
-    private static final Mesh MUZZLE_RING = Mesh.torus(0.55F, 0.05F, 28, 6);
-    private static final Mesh ORB = Mesh.ball(1, 1, 1, 10, 0, 1, false);
-    private static final Mesh BEAM = Mesh.tube(new Vector3f[]{v(0, 0, 0), v(0, 0, 0.04F), v(0, 0, 0.97F), v(0, 0, 1)},
-            new float[]{0.4F, 1, 1, 0.3F}, 14, false);
-
     private static Mesh[] knuckles() {
         Mesh[] meshes = new Mesh[4];
         for (int i = 0; i < 4; i++) {
@@ -50,6 +42,10 @@ public class JikiRenderer extends EntityRenderer<JikiEntity> {
     public void render(JikiEntity jiki, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         float age = jiki.tickCount + partialTick;
         if (jiki.kind() == JikiEntity.Kind.SCRAP && jiki.tickCount <= jiki.aux()) return;
+        if (jiki.kind() == JikiEntity.Kind.BEAM) {
+            MagnetTitan.cannon(jiki, partialTick, pose, buffers, light);
+            return;
+        }
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-jiki.getYRot()));
         switch (jiki.kind()) {
@@ -114,68 +110,10 @@ public class JikiRenderer extends EntityRenderer<JikiEntity> {
                 }
                 Shapes.solid(TAIL, pose, buffers, Shapes.IRON, light);
             }
-            case BEAM -> {
-                pose.mulPose(Axis.XP.rotationDegrees(jiki.getXRot()));
-                // les deux rails du canon, entoures de bobines
-                for (int side = -1; side <= 1; side += 2) {
-                    pose.pushPose();
-                    pose.translate(side * 0.45F, 0, 0);
-                    Shapes.solid(RAIL, pose, buffers, Shapes.IRON, light);
-                    for (int i = 0; i < 4; i++) {
-                        pose.pushPose();
-                        pose.translate(0, 0, -0.8F + i * 0.5F);
-                        Shapes.solid(COIL, pose, buffers, Shapes.SCRAP, light);
-                        pose.popPose();
-                    }
-                    pose.popPose();
-                }
-                JikiModels.heap(pose, buffers, light, 7, 14, 0, -0.05F, -1.1F, 0.6F, 0.3F, 0.4F, 0.4F);
-                float length = jiki.value();
-                pose.translate(0, 0, 0.6F);
-                if (length <= 0) {
-                    float charge = Math.min(1, age / JikiEntity.CHARGE);
-                    orb(pose, buffers, 0.08F + 0.3F * charge);
-                    pose.pushPose();
-                    pose.translate(0, 0, 0.4F);
-                    pose.mulPose(Axis.ZP.rotationDegrees(age * 20));
-                    pose.scale(1.3F - charge, 1.3F - charge, 1);
-                    Shapes.shine(MUZZLE_RING, pose, buffers, 0xD0E060FF);
-                    pose.popPose();
-                } else {
-                    float width = 0.34F * Math.max(0.2F, 1 - Math.max(0, age - JikiEntity.CHARGE) / 14F)
-                            * (1 + 0.08F * Mth.sin(age * 3));
-                    beam(pose, buffers, width * 0.45F, length, 0xFFFFF0FF);
-                    beam(pose, buffers, width, length, 0xC0D040F0);
-                    beam(pose, buffers, width * 1.7F, length, 0x507818B0);
-                    orb(pose, buffers, width * 1.6F);
-                    for (int i = 0; i < length; i += 2) {
-                        pose.pushPose();
-                        pose.translate(0, 0, (i + age * 1.7F) % length);
-                        pose.scale(width * 3.4F, width * 3.4F, 1);
-                        Shapes.shine(MUZZLE_RING, pose, buffers, 0x90E880FF);
-                        pose.popPose();
-                    }
-                }
-            }
+            case BEAM -> { }
         }
         pose.popPose();
         super.render(jiki, yaw, partialTick, pose, buffers, light);
-    }
-
-    private static void beam(PoseStack pose, MultiBufferSource buffers, float width, float length, int colour) {
-        pose.pushPose();
-        pose.scale(width, width, length);
-        Shapes.shine(BEAM, pose, buffers, colour);
-        pose.popPose();
-    }
-
-    private static void orb(PoseStack pose, MultiBufferSource buffers, float size) {
-        pose.pushPose();
-        pose.scale(size * 0.6F, size * 0.6F, size * 0.6F);
-        Shapes.shine(ORB, pose, buffers, 0xFFFFF0FF);
-        pose.scale(1.7F, 1.7F, 1.7F);
-        Shapes.shine(ORB, pose, buffers, 0x80D040F0);
-        pose.popPose();
     }
 
     @Override

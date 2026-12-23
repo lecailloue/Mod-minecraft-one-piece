@@ -52,6 +52,13 @@ public final class BodyRender {
 
     private static void before(RenderLivingEvent.Pre<?, ?> event) {
         if (!(event.getEntity() instanceof AbstractClientPlayer player) || !(event.getRenderer().getModel() instanceof PlayerModel<?> model)) return;
+        // le pilote du Titan se dessine comme d'habitude, a sa place
+        if (MagnetTitan.piloting) return;
+        if (!player.isInvisible() && ClientState.titan(player.getId()) != 0 && event.getRenderer() instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer renderer) {
+            event.setCanceled(true);
+            MagnetTitan.draw(player, renderer, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
+            return;
+        }
         // fondue dans la neige : plus rien a voir
         if (ClientState.has(player.getId(), ClientState.SNOW_MELD)) {
             event.setCanceled(true);
@@ -104,7 +111,7 @@ public final class BodyRender {
             model.leftArm.visible = model.leftSleeve.visible = false;
         }
         if (away.contains(PartEntity.Limb.RIGHT_ARM)) model.rightArm.visible = model.rightSleeve.visible = false;
-        if (away.contains(PartEntity.Limb.LEFT_ARM)) model.leftArm.visible = model.leftSleeve.visible = false;
+        if (away.contains(PartEntity.Limb.LEFT_ARM) || ClientState.fruit(player.getId()) == net.lecailloue.onepiece.Fruit.JIKI && MagnetTitan.armed(player)) model.leftArm.visible = model.leftSleeve.visible = false;
         if (away.contains(PartEntity.Limb.TORSO)) model.body.visible = model.jacket.visible = false;
         boolean floating = ClientState.has(player.getId(), ClientState.FLOAT);
         if (floating || away.contains(PartEntity.Limb.RIGHT_LEG)) model.rightLeg.visible = model.rightPants.visible = false;
@@ -175,7 +182,6 @@ public final class BodyRender {
         // dans ce repere, +z est derriere le joueur
         pose.mulPose(Axis.YP.rotationDegrees(180 - yaw));
         if (ClientState.has(player.getId(), ClientState.FLOAT)) feet(player, pose, event.getMultiBufferSource(), event.getPackedLight());
-        if (ClientState.has(player.getId(), ClientState.ROTTEN)) rotten(pose, event.getMultiBufferSource(), event.getPackedLight());
         pose.popPose();
     }
 
@@ -194,45 +200,6 @@ public final class BodyRender {
             pose.popPose();
         }
         pose.popPose();
-    }
-
-    private static final Mesh CHEST = Mesh.ball(0.36F, 0.34F, 0.24F, 7, 0.1F, 71, true);
-    private static final Mesh PAULDRON = Mesh.ball(0.27F, 0.22F, 0.29F, 7, 0.12F, 73, true);
-    private static final Mesh BIG_FIST = Mesh.ball(0.33F, 0.32F, 0.35F, 6, 0.2F, 79, true);
-    private static final Mesh CORE = Mesh.torus(0.13F, 0.045F, 14, 6);
-
-    /** Punk Rotten : une armure de ferraille tordue avec des cornes et un bras enorme. */
-    private static void rotten(PoseStack pose, MultiBufferSource buffers, int light) {
-        // dans ce repere, +z est derriere le joueur : la face avant est en -z
-        pose.pushPose();
-        pose.translate(0, 1.15F, -0.02F);
-        Shapes.solid(CHEST, pose, buffers, Shapes.IRON, light);
-        JikiModels.heap(pose, buffers, light, 11, 16, 0, 0, 0, 0.34F, 0.32F, 0.22F, 0.22F);
-        pose.translate(0, 0, -0.27F);
-        Shapes.solid(CORE, pose, buffers, Shapes.EDGE, light);
-        pose.popPose();
-        for (int side = -1; side <= 1; side += 2) {
-            pose.pushPose();
-            pose.translate(side * 0.47F, 1.48F, 0);
-            Shapes.solid(PAULDRON, pose, buffers, Shapes.SCRAP, light);
-            pose.popPose();
-            Shapes.solid(Mesh.horn(Mesh.v(side * 0.55F, 1.6F, 0), Mesh.v(side * 0.9F, 1.8F, 0), Mesh.v(side * 0.72F, 2.15F, -0.1F), 0.09F, 7),
-                    pose, buffers, Shapes.EDGE, light);
-            // les cornes du casque
-            Shapes.solid(Mesh.horn(Mesh.v(side * 0.2F, 1.9F, 0), Mesh.v(side * 0.55F, 2.05F, 0), Mesh.v(side * 0.34F, 2.45F, -0.15F), 0.1F, 8),
-                    pose, buffers, Shapes.IRON, light);
-            JikiModels.heap(pose, buffers, light, 13 + side, 9, side * 0.16F, 0.28F, 0, 0.14F, 0.22F, 0.17F, 0.24F);
-        }
-        // bras droit (x positif dans ce repere) demesure
-        Vector3f[] arm = Mesh.curve(Mesh.v(0.48F, 1.45F, 0), Mesh.v(0.95F, 1.2F, 0), Mesh.v(0.76F, 0.62F, -0.08F), 8);
-        Shapes.solid(Mesh.tube(arm, Mesh.taper(9, 0.13F, 0.22F), 8, true), pose, buffers, Shapes.IRON, light);
-        JikiModels.heap(pose, buffers, light, 17, 10, 0.86F, 1.08F, -0.02F, 0.16F, 0.3F, 0.16F, 0.26F);
-        pose.pushPose();
-        pose.translate(0.76F, 0.55F, -0.08F);
-        Shapes.solid(BIG_FIST, pose, buffers, Shapes.SCRAP, light);
-        JikiModels.heap(pose, buffers, light, 19, 12, 0, 0, 0, 0.3F, 0.3F, 0.32F, 0.3F);
-        pose.popPose();
-        JikiModels.heap(pose, buffers, light, 23, 10, -0.52F, 1.05F, 0, 0.14F, 0.34F, 0.15F, 0.22F);
     }
 
     /** Bara Bara Car : torse couche, tete devant, bras et jambes en guise de roues. */

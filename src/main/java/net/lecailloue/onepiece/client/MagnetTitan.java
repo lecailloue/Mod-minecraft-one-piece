@@ -1,0 +1,173 @@
+package net.lecailloue.onepiece.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.lecailloue.onepiece.ClientState;
+import net.lecailloue.onepiece.JikiEntity;
+import net.lecailloue.onepiece.TitanForm;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.joml.Quaternionf;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Le fruit de Kidd en grand : le Titan magnetique, avec le joueur dans son poste de pilotage, et le canon magnetique qui prend la
+ * place de son bras gauche (modeles magnet_titan et magnet_cannon, voir tools/dragonconvert.py).
+ */
+final class MagnetTitan {
+    private static final Map<Integer, MagnetTitan> ALL = new HashMap<>();
+    /** Vrai pendant qu'on dessine le pilote : son corps d'homme se dessine alors normalement. */
+    static boolean piloting;
+
+    private int clock, last = TitanForm.TITAN, action, begun;
+    private float pace, paceO;
+
+    static void tick(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            ALL.clear();
+            return;
+        }
+        if (mc.isPaused()) return;
+        for (AbstractClientPlayer player : mc.level.players()) {
+            int form = ClientState.titan(player.getId());
+            if (form == TitanForm.NONE) {
+                if (ALL.remove(player.getId()) != null) player.noCulling = false;
+                continue;
+            }
+            player.noCulling = true;
+            MagnetTitan t = ALL.computeIfAbsent(player.getId(), id -> new MagnetTitan());
+            t.clock++;
+            if (form != t.last && form != TitanForm.TITAN) {
+                t.action = form;
+                t.begun = t.clock;
+            }
+            t.last = form;
+            t.paceO = t.pace;
+            double x = player.getX() - player.xo, z = player.getZ() - player.zo;
+            t.pace = Mth.clamp(t.pace + (x * x + z * z > 0.0009 ? 0.15F : -0.12F), 0, 1);
+        }
+        ALL.keySet().removeIf(id -> mc.level.getEntity(id) == null);
+    }
+
+    /** Dessine le Titan aux pieds du joueur, puis le joueur la ou est le poste de pilotage (rien si "renderer" est nul). */
+    static void draw(AbstractClientPlayer player, PlayerRenderer renderer, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        MagnetTitan t = ALL.get(player.getId());
+        if (t == null) return;
+        ZoanModel m = ZoanModel.of("magnet_titan");
+        int n = m.name.length;
+        float[][] r = new float[n][3], move = new float[n][3], size = new float[n][3];
+        for (float[] v : size) v[0] = v[1] = v[2] = 1;
+        float now = t.clock + partialTick, built = now * TitanForm.ASSEMBLY_SPEED, b = now - t.begun;
+        float raw = 1 - VenomBits.smooth((built - 62) / 6), w = 0;
+        if (t.action != 0) w = VenomBits.smooth(b / 3) * VenomBits.smooth(((t.action == TitanForm.STRIKE ? TitanForm.STRIKE_TIME : TitanForm.WAVE_TIME) - b) / 4);
+        float rest = (1 - raw) * (1 - w), go = Mth.lerp(partialTick, t.paceO, t.pace);
+        m.anims.get("idle").apply(now / 20F, rest * (1 - go), r, move, size);
+        m.anims.get("move").apply(now / 20F, rest * go, r, move, size);
+        m.anims.get("assemble").apply(built / 20F, raw, r, move, size);
+        if (w > 0) m.anims.get(t.action == TitanForm.STRIKE ? "strike" : "magnetic_wave").apply(b / 20F, w * (1 - raw), r, move, size);
+        Quaternionf[] turn = new Quaternionf[n];
+        for (int i = 0; i < n; i++) turn[i] = ZoanModel.euler(m.rest[i][0] + r[i][0], m.rest[i][1] + r[i][1], m.rest[i][2] + r[i][2]);
+
+        float yaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(180F - yaw));
+        pose.scale(1 / 16F, 1 / 16F, 1 / 16F);
+        ZoanRender.lit(m, turn, move, size, pose, buffers, OverlayTexture.pack(0, OverlayTexture.v(player.hurtTime > 0)), light);
+        if (renderer != null) {
+            int seat = m.bone("pilote");
+            float grown = 16F / player.getScale();
+            ZoanRender.to(m, seat, turn, move, size, pose);
+            pose.translate(m.pivot[seat][0], m.pivot[seat][1], m.pivot[seat][2]);
+            pose.scale(grown, grown, grown);
+            pose.mulPose(Axis.YP.rotationDegrees(yaw - 180F));
+            piloting = true;
+            try {
+                renderer.render(player, yaw, partialTick, pose, buffers, light);
+            } finally {
+                piloting = false;
+            }
+        }
+        pose.popPose();
+    }
+
+    /** A la premiere personne aussi, le pilote voit les bras et le masque de son Titan. */
+    static void eyes(RenderLevelStageEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || mc.player == null || mc.level == null || mc.getCameraEntity() != mc.player
+                || !mc.options.getCameraType().isFirstPerson() || ClientState.titan(mc.player.getId()) == TitanForm.NONE) return;
+        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(true);
+        Vec3 at = mc.player.getPosition(partial).subtract(event.getCamera().getPosition());
+        PoseStack pose = event.getPoseStack();
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        pose.pushPose();
+        pose.translate(at.x, at.y, at.z);
+        draw(mc.player, null, partial, pose, buffers, LevelRenderer.getLightColor(mc.level, BlockPos.containing(mc.player.getEyePosition())));
+        pose.popPose();
+        ZoanModel m = ZoanModel.of("magnet_titan");
+        buffers.endBatch(RenderType.entityCutoutNoCull(m.texture));
+        buffers.endBatch(RenderType.entityCutoutNoCull(m.glowTexture));
+    }
+
+    // ------------------------------------------------------------------ canon
+
+    /** Le rayon du modele : sept blocs, a partir d'un peu plus de trois blocs de l'epaule. */
+    private static final float RAY = 7, MUZZLE = 3.14F;
+
+    /** Le canon part de l'epaule gauche et vise ce que regarde le joueur ; assemblage, charge, puis decharge. */
+    static void cannon(JikiEntity jiki, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!(jiki.level().getEntity(jiki.ownerId()) instanceof LivingEntity owner)) return;
+        float yaw = owner.getViewYRot(partialTick), pitch = owner.getViewXRot(partialTick), age = jiki.tickCount + partialTick;
+        Vec3 eye = owner.getEyePosition(partialTick), look = Vec3.directionFromRotation(pitch, yaw), left = Vec3.directionFromRotation(0, yaw - 90), shoulder;
+        if (owner == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) shoulder = eye.add(left.scale(1.35)).add(Vec3.directionFromRotation(pitch - 90, yaw).scale(-0.95));
+        else shoulder = owner.getPosition(partialTick).add(left.scale(0.52)).add(0, (ClientState.titan(owner.getId()) != TitanForm.NONE ? 3.31 : 0) + (owner.isCrouching() ? 1.05 : 1.29), 0);
+        Vec3 to = eye.add(look.scale(JikiEntity.RANGE));
+        to = jiki.level().clip(new ClipContext(eye, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner)).getLocation();
+        // de tres pres, on ne vise pas ses propres pieds
+        if (to.distanceTo(eye) < 5) to = eye.add(look.scale(5));
+        Vec3 way = to.subtract(shoulder);
+
+        ZoanModel m = ZoanModel.of("magnet_cannon");
+        int n = m.name.length;
+        float[][] r = new float[n][3], move = new float[n][3], size = new float[n][3];
+        for (float[] v : size) v[0] = v[1] = v[2] = 1;
+        if (age < JikiEntity.ASSEMBLE) m.anims.get("assemble").apply(age / JikiEntity.ASSEMBLE * 2.4F, 1, r, move, size);
+        else if (age < JikiEntity.CHARGE) m.anims.get("charge").apply((age - JikiEntity.ASSEMBLE) / (JikiEntity.CHARGE - JikiEntity.ASSEMBLE) * 2, 1, r, move, size);
+        else m.anims.get("discharge").apply((age - JikiEntity.CHARGE) / 20F, 1, r, move, size);
+        size[m.bone("rayon")][2] *= Math.max(0.2F, ((float) way.length() - MUZZLE) / RAY);
+        Quaternionf[] turn = new Quaternionf[n];
+        for (int i = 0; i < n; i++) turn[i] = ZoanModel.euler(m.rest[i][0] + r[i][0], m.rest[i][1] + r[i][1], m.rest[i][2] + r[i][2]);
+
+        Vec3 from = shoulder.subtract(jiki.getPosition(partialTick));
+        float gone = VenomBits.smooth((JikiEntity.CHARGE + JikiEntity.FIRE + 1 - age) / 6) / 16F;
+        pose.pushPose();
+        pose.translate(from.x, from.y, from.z);
+        pose.mulPose(Axis.YP.rotationDegrees(180F - (float) (Mth.atan2(-way.x, way.z) * Mth.RAD_TO_DEG)));
+        pose.mulPose(Axis.XP.rotationDegrees((float) (Mth.atan2(way.y, way.horizontalDistance()) * Mth.RAD_TO_DEG)));
+        pose.scale(gone, gone, gone);
+        if (gone > 0.001F) ZoanRender.lit(m, turn, move, size, pose, buffers, OverlayTexture.NO_OVERLAY, light);
+        pose.popPose();
+    }
+
+    /** Le bras gauche de ce joueur est-il devenu un canon ? */
+    static boolean armed(AbstractClientPlayer player) {
+        return !player.level().getEntitiesOfClass(JikiEntity.class, player.getBoundingBox().inflate(6), j -> j.kind() == JikiEntity.Kind.BEAM && j.ownerId() == player.getId()).isEmpty();
+    }
+
+    private MagnetTitan() {}
+}

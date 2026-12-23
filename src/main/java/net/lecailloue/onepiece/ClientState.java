@@ -6,7 +6,7 @@ import java.util.Map;
 /** Ce que le client sait des joueurs (rempli par les paquets). Aucune classe client ici. */
 public final class ClientState {
     /** Les 5 bits du bas donnent le fruit. */
-    public static final int CAR = 32, FLOAT = 64, WING = 128, ROTTEN = 256, SKELETON = 512, BISCUIT = 1024, LIGHT_SWORD = 2048;
+    public static final int CAR = 32, FLOAT = 64, WING = 128, SKELETON = 512, BISCUIT = 1024, LIGHT_SWORD = 2048;
     /** Monet : fondue dans la neige, puis les trois pieces de son equipement de neige. */
     public static final int SNOW_MELD = 4096, SNOW_SWORD = 8192, SNOW_SHIELD = 16384, SNOW_ARMOR = 32768;
     /** Lune : les phases remplies (3 bits, de 0 a 7), la grande lame et la lune rouge. */
@@ -79,6 +79,9 @@ public final class ClientState {
 
     /** La forme de dragon de ce joueur (0 : homme), avec l'attaque en cours : voir DragonForm. */
     public static int dragon(int entityId) { return fruit(entityId) == Fruit.DRAGON ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 3 : 0; }
+
+    /** Le Titan magnetique de ce joueur (0 : a pied), avec l'attaque en cours : voir TitanForm. */
+    public static int titan(int entityId) { return fruit(entityId) == Fruit.JIKI ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 3 : 0; }
 
     /** Le moment ou chaque joueur s'est couvert de poison. */
     private static final Map<Integer, Integer> VENOM_SINCE = new HashMap<>();

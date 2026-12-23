@@ -132,7 +132,7 @@ public final class SelfTest {
         player.setData(OnePieceMod.REVIVE_AT, 0L);
         player.removeAllEffects();
         Powers.stopWing(player);
-        Powers.stopRotten(player);
+        TitanForm.end(player);
     }
 
     private static Mob mob(EntityType<? extends Mob> type, double x, double z) {
@@ -321,9 +321,30 @@ public final class SelfTest {
         with(Fruit.JIKI, "Punk Pistols", 45, () -> { a = mob(EntityType.HUSK, 0.5, 7.5); cast(Move.PISTOLS); }, () -> a.getHealth() <= 12);
         with(Fruit.JIKI, "Punk Gibson", 30, () -> { a = mob(EntityType.HUSK, 0.5, 5.5); cast(Move.GIBSON); }, () -> hurt(a));
         with(Fruit.JIKI, "Punk Corna Dio", 35, () -> { a = mob(EntityType.HUSK, 0.5, 9.5); cast(Move.CORNA); }, () -> hurt(a));
-        with(Fruit.JIKI, "Punk Rotten", 2, () -> cast(Move.ROTTEN),
-                () -> player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR) >= 12);
-        with(Fruit.JIKI, "Damned Punk", 50, () -> { a = mob(EntityType.HUSK, 0.5, 12.5); cast(Move.DAMNED); }, () -> !a.isAlive());
+        with(Fruit.JIKI, "Titan : armure, taille, et la meme touche pour en sortir", 2, () -> cast(Move.ROTTEN), () -> {
+            boolean on = TitanForm.is(player) && player.getScale() == 3 && player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR) >= 14;
+            return on && Moves.use(player, Move.ROTTEN) && !TitanForm.is(player) && player.getScale() == 1 && Powers.session(player).form == 0;
+        });
+        with(Fruit.JIKI, "Titan : sans lui, pas de frappe ni d'onde", 2, () -> { }, () -> !Moves.use(player, Move.TITANSTRIKE) && !Moves.use(player, Move.TITANWAVE));
+        with(Fruit.JIKI, "Titan : la frappe ecrase devant, pas derriere", 30, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 4.5);
+            b = mob(EntityType.HUSK, 0.5, -4.5);
+            cast(Move.ROTTEN);
+            Powers.session(player).titanTicks = 400;
+            cast(Move.TITANSTRIKE);
+        }, () -> a.getHealth() <= a.getMaxHealth() - 17 && !hurt(b));
+        with(Fruit.JIKI, "Titan : trois ondes autour de lui, puis plus de Titan", 60, () -> {
+            a = mob(EntityType.IRON_GOLEM, -3.5, 3.5);
+            b = mob(EntityType.IRON_GOLEM, 9.5, 0.5);
+            cast(Move.ROTTEN);
+            Powers.session(player).titanTicks = 400;
+            cast(Move.TITANWAVE);
+        }, () -> {
+            boolean three = a.getHealth() <= a.getMaxHealth() - 17 && !hurt(b) && Powers.session(player).form == TitanForm.TITAN;
+            Powers.setFruit(player, Fruit.BARA);
+            return three && player.getScale() == 1 && Powers.session(player).titanTicks == 0;
+        });
+        with(Fruit.JIKI, "Canon magnetique", 75, () -> { a = mob(EntityType.HUSK, 0.5, 12.5); cast(Move.DAMNED); }, () -> !a.isAlive());
         with(Fruit.JIKI, "Armes en metal freinees", 2, () -> {
             a = mob(EntityType.HUSK, 0.5, 1.5);
             a.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));

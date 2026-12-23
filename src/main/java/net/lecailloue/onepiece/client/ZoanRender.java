@@ -206,6 +206,30 @@ public final class ZoanRender {
 
     // ------------------------------------------------------------------ dessin
 
+    /** Un modele complet dont quelques faces ne brillent qu'en partie : elles se redessinent avec la texture de lueur. */
+    static void lit(ZoanModel m, Quaternionf[] turn, float[][] move, float[][] size, PoseStack pose, MultiBufferSource buffers, int overlay, int light) {
+        VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(m.texture));
+        for (int i = 0; i < m.name.length; i++) if (m.parent[i] < 0) bone(m, m.solid, i, turn, move, size, pose, consumer, overlay, light);
+        consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(m.glowTexture));
+        for (int i = 0; i < m.name.length; i++) {
+            if (m.partial[i].length == 0) continue;
+            pose.pushPose();
+            to(m, i, turn, move, size, pose);
+            emit(m.partial[i], pose.last(), consumer, overlay, LightTexture.FULL_BRIGHT);
+            pose.popPose();
+        }
+    }
+
+    /** Amene le repere (en pixels du modele) sur cet os, avec tout ce que ses parents lui font subir. */
+    static void to(ZoanModel m, int i, Quaternionf[] turn, float[][] move, float[][] size, PoseStack pose) {
+        if (m.parent[i] >= 0) to(m, m.parent[i], turn, move, size, pose);
+        float[] o = m.pivot[i], d = move[i], k = size[i];
+        pose.translate(o[0] + d[0], o[1] + d[1], o[2] + d[2]);
+        pose.mulPose(turn[i]);
+        pose.scale(k[0], k[1], k[2]);
+        pose.translate(-o[0], -o[1], -o[2]);
+    }
+
     /** Un modele entier, joue par une seule animation en boucle (la lance, le cookie), au centre du repere. */
     static void whole(ZoanModel m, String anim, float seconds, PoseStack pose, MultiBufferSource buffers, int light) {
         int n = m.name.length;

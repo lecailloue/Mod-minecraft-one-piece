@@ -67,7 +67,7 @@ public final class ClientSetup {
             e.registerEntityRenderer(OnePieceMod.BISCUIT_GOLEM.get(), BiscuitGolemRenderer::new);
             // le modele du dragon est lourd : il se lit en arriere-plan, pas au milieu d'un combat
             net.minecraft.Util.backgroundExecutor().execute(() -> {
-                for (String name : new String[]{"storm_dragon", "biscuit_golem", "biscuit_armor"}) ZoanModel.of(name);
+                for (String name : new String[]{"storm_dragon", "biscuit_golem", "biscuit_armor", "magnet_titan", "magnet_cannon"}) ZoanModel.of(name);
             });
             e.registerEntityRenderer(OnePieceMod.SNOWMAN.get(), SnowSoldierRenderer::new);
             e.registerEntityRenderer(net.minecraft.world.entity.EntityType.BLOCK_DISPLAY, EvenDisplay::new);
@@ -113,6 +113,8 @@ public final class ClientSetup {
         NeoForge.EVENT_BUS.addListener(LunaHud::fog);
         NeoForge.EVENT_BUS.addListener(ClientSetup::tick);
         NeoForge.EVENT_BUS.addListener(DragonBody::tick);
+        NeoForge.EVENT_BUS.addListener(MagnetTitan::tick);
+        NeoForge.EVENT_BUS.addListener(MagnetTitan::eyes);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> ClientState.clear());
         BodyRender.init();
         NeoForge.EVENT_BUS.addListener(GhostBody::move);

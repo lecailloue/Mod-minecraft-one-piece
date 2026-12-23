@@ -77,7 +77,9 @@ public final class Powers {
         public Move lastMove;
         public long lastMoveAt;
         public boolean car, floating;
-        public int floatTicks, invulnerableTicks, mochiBodyTicks, wingTicks, rottenTicks;
+        public int floatTicks, invulnerableTicks, mochiBodyTicks, wingTicks;
+        /** Titan magnetique : temps restant (l'attaque en cours est dans "form"). */
+        public int titanTicks;
         /** Les ailes de Robin : en train de planer. */
         public boolean gliding;
         /** Tenebres : pouvoirs coupes pendant ce temps ; charge = ce qui a ete avale. */
@@ -176,7 +178,7 @@ public final class Powers {
         stopCar(player);
         stopFloat(player);
         stopWing(player);
-        stopRotten(player);
+        TitanForm.end(player);
         session(player).mochiBodyTicks = 0;
         session(player).charge = 0;
         stopSpider(player);
@@ -518,7 +520,7 @@ public final class Powers {
         if (event.getEntity() instanceof ServerPlayer player && hasFruit(player) && fruit(player) != Fruit.YAMI && !disabled(player)) {
             // Fujitora ne tombe jamais trop vite
             // et les fils rattrapent Doflamingo
-            boolean caught = ZoanForm.transformed(player) || fruit(player) == Fruit.LUNE || fruit(player) == Fruit.NEKO || fruit(player) == Fruit.ZUSHI || fruit(player) == Fruit.ITO || fruit(player) == Fruit.SUNA || session(player).wingTicks > 0;
+            boolean caught = ZoanForm.transformed(player) || TitanForm.is(player) || fruit(player) == Fruit.LUNE || fruit(player) == Fruit.NEKO || fruit(player) == Fruit.ZUSHI || fruit(player) == Fruit.ITO || fruit(player) == Fruit.SUNA || session(player).wingTicks > 0;
             event.setDamageMultiplier(caught ? 0 : event.getDamageMultiplier() * 0.2F);
         }
     }
@@ -781,7 +783,7 @@ public final class Powers {
             stopCar(server);
             stopFloat(server);
             stopWing(server);
-            stopRotten(server);
+            TitanForm.end(server);
             stopSpider(server);
             stopRock(server);
             stopArmor(server);
@@ -859,10 +861,7 @@ public final class Powers {
                 server.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 100, 0, false, false, true));
             }
         }
-        if (s.rottenTicks > 0 && --s.rottenTicks == 0) {
-            s.rottenTicks = 1;
-            stopRotten(server);
-        }
+        if (fruit(server) == Fruit.JIKI) TitanForm.tick(server, s);
         if (!off && server.tickCount % 3 == 0 && fruit(server) == Fruit.JIKI) Magnet.collect(server);
     }
 
@@ -945,13 +944,10 @@ public final class Powers {
         if (attribute != null) attribute.removeModifier(id);
     }
 
-    // ---------------------------------------------------------------- ailes de bras et Punk Rotten
+    // ---------------------------------------------------------------- ailes de bras
 
-    public static final int WING_DURATION = 600, ROTTEN_DURATION = 400;
+    public static final int WING_DURATION = 600;
     private static final net.minecraft.resources.ResourceLocation ROCK_FLIGHT = OnePieceMod.id("rock_flight");
-    private static final net.minecraft.resources.ResourceLocation ROTTEN_DAMAGE = OnePieceMod.id("rotten_damage");
-    private static final net.minecraft.resources.ResourceLocation ROTTEN_ARMOR = OnePieceMod.id("rotten_armor");
-    private static final net.minecraft.resources.ResourceLocation ROTTEN_WEIGHT = OnePieceMod.id("rotten_weight");
 
     private static final net.minecraft.resources.ResourceLocation SWING_FLIGHT = OnePieceMod.id("swing_flight");
 
@@ -1042,38 +1038,16 @@ public final class Powers {
         player.startFallFlying();
     }
 
-    public static void toggleRotten(ServerPlayer player) {
-        if (session(player).rottenTicks > 0) {
-            stopRotten(player);
-            return;
-        }
-        session(player).rottenTicks = ROTTEN_DURATION;
-        modifier(player.getAttribute(Attributes.ATTACK_DAMAGE), new AttributeModifier(ROTTEN_DAMAGE, 8, AttributeModifier.Operation.ADD_VALUE));
-        modifier(player.getAttribute(Attributes.ARMOR), new AttributeModifier(ROTTEN_ARMOR, 12, AttributeModifier.Operation.ADD_VALUE));
-        modifier(player.getAttribute(Attributes.KNOCKBACK_RESISTANCE), new AttributeModifier(ROTTEN_WEIGHT, 1, AttributeModifier.Operation.ADD_VALUE));
-        sync(player);
-    }
-
-    public static void stopRotten(ServerPlayer player) {
-        Session s = session(player);
-        if (s.rottenTicks <= 0) return;
-        s.rottenTicks = 0;
-        remove(player.getAttribute(Attributes.ATTACK_DAMAGE), ROTTEN_DAMAGE);
-        remove(player.getAttribute(Attributes.ARMOR), ROTTEN_ARMOR);
-        remove(player.getAttribute(Attributes.KNOCKBACK_RESISTANCE), ROTTEN_WEIGHT);
-        sync(player);
-    }
-
     // ---------------------------------------------------------------- synchronisation
 
     private static int flags(ServerPlayer player) {
         Session s = session(player);
         boolean bones = fruit(player) == Fruit.YOMI && player.getData(OnePieceMod.SKELETON);
         return (s.swordTicks > 0 ? ClientState.LIGHT_SWORD : 0) | (s.armorTicks > 0 ? ClientState.BISCUIT : 0) | (bones ? ClientState.SKELETON : 0) | (s.phantom ? ClientState.GHOST : 0) | (fruit(player).ordinal() & 31) | (fruit(player).ordinal() >> 5 << ClientState.FRUIT_HIGH) | (s.car ? ClientState.CAR : 0) | (s.floating ? ClientState.FLOAT : 0)
-                | (s.wingTicks > 0 ? ClientState.WING : 0) | (s.rottenTicks > 0 ? ClientState.ROTTEN : 0)
+                | (s.wingTicks > 0 ? ClientState.WING : 0)
                 | (s.snowMeld ? ClientState.SNOW_MELD : 0) | (s.gearTicks > 0 ? s.gearMask << 13 : 0)
                 | (s.moonCharge << ClientState.MOON_SHIFT) | (s.growTicks > 0 ? ClientState.MOON_GROW : 0) | (s.bloodTicks > 0 ? ClientState.MOON_BLOOD : 0)
-                | (fruit(player) == Fruit.NEKO || ZoanForm.is(fruit(player)) ? s.form << ClientState.FORM_SHIFT : 0)
+                | (fruit(player) == Fruit.NEKO || fruit(player) == Fruit.JIKI || ZoanForm.is(fruit(player)) ? s.form << ClientState.FORM_SHIFT : 0)
                 | (fruit(player) == Fruit.DOKU && s.venomTicks > 0 ? (s.venomTicks > 10 ? 1 : 2) << ClientState.FORM_SHIFT : 0)
                 | (fruit(player) == Fruit.GOMU ? s.gumFlags << ClientState.GUM_SHIFT : 0);
     }
@@ -1095,7 +1069,7 @@ public final class Powers {
             stopCar(player);
             stopFloat(player);
             stopWing(player);
-            stopRotten(player);
+            TitanForm.end(player);
             stopSwing(player);
             endSoul(player);
             stopArmor(player);
