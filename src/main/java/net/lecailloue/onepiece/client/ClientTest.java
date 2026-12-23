@@ -342,9 +342,9 @@ public final class ClientTest {
     }
 
     /** D'ou l'on regarde certaines scenes : x, hauteur des pieds, z, inclinaison. */
-    private static final java.util.Map<String, double[]> SPOTS = java.util.Map.of("S1", new double[]{7, 199.8, 10, 4}, "S2", new double[]{30, 208, 8, -4}, "S3", new double[]{12, 207, 12, 32},
-            "S4", new double[]{16, 201, 4, -14}, "S6", new double[]{5, 199.8, 3, 4}, "V1", new double[]{12, 200, 5, -6}, "V3", new double[]{10, 201, 0.5, 8}, "V4", new double[]{6, 200.4, 5.5, -2},
-            "V5", new double[]{9, 200, 7, 0}, "V6", new double[]{26, 204, 14, -4});
+    private static final java.util.Map<String, double[]> SPOTS = java.util.Map.of("S1", new double[]{7, 199.8, 10, 4}, "S2", new double[]{36, 205, 8, -12}, "S3", new double[]{12, 207, 12, 32},
+            "S4", new double[]{13, 200, 2.5, -22}, "S6", new double[]{5, 199.8, 3, 4}, "V1", new double[]{9, 200, 6, -14}, "V3", new double[]{10, 201, 0.5, 8}, "V4", new double[]{6, 200.4, 5.5, -2},
+            "V5", new double[]{9, 200, 7, 0}, "V6", new double[]{22, 204, 17, -10});
     static final double[] FAR = {26, 203, 16, 0};
 
     /** Regarde de pres, par le cote, ce qui se passe devant le joueur. */
@@ -1796,21 +1796,21 @@ public final class ClientTest {
     }
 
     private static void biscuitScenes() {
-        if (!QUICK) technique("S1_spada_cote", Fruit.SUNA, 12, CameraType.FIRST_PERSON, Move.SPADA);
-        if (!QUICK) technique("S2_tornade_cote", Fruit.SUNA, 45, CameraType.FIRST_PERSON, Move.SABLES);
-        if (!QUICK) technique("S3_girasole_cote", Fruit.SUNA, 40, CameraType.FIRST_PERSON, Move.GIRASOLE, 0.5, 12.5);
-        if (!QUICK) technique("S4_espada_levee_cote", Fruit.SUNA, 9, CameraType.FIRST_PERSON, Move.GRANDE_ESPADA);
+        technique("S1_spada_cote", Fruit.SUNA, 12, CameraType.FIRST_PERSON, Move.SPADA);
+        technique("S2_tornade_cote", Fruit.SUNA, 45, CameraType.FIRST_PERSON, Move.SABLES);
+        technique("S3_girasole_cote", Fruit.SUNA, 40, CameraType.FIRST_PERSON, Move.GIRASOLE, 0.5, 12.5);
+        technique("S4_espada_levee_cote", Fruit.SUNA, 8, CameraType.FIRST_PERSON, Move.GRANDE_ESPADA);
         technique("S5_espada_impact", Fruit.SUNA, 14, CameraType.THIRD_PERSON_BACK, Move.GRANDE_ESPADA);
-        if (!QUICK) technique("S6_main_cote", Fruit.SUNA, 14, CameraType.FIRST_PERSON, Move.GROUND_DEATH, 0.5, 4);
-        technique("V1_kari_cote", Fruit.GORO, 5, CameraType.FIRST_PERSON, Move.KARI, 0.5, 6.5);
-        if (!QUICK) technique("V2_tambours", Fruit.GORO, 16, CameraType.THIRD_PERSON_BACK, Move.RAIKYU, 0.5, 16.5);
+        technique("S6_main_cote", Fruit.SUNA, 14, CameraType.FIRST_PERSON, Move.GROUND_DEATH, 0.5, 4);
+        technique("V1_kari_cote", Fruit.GORO, 6, CameraType.FIRST_PERSON, Move.KARI, 0.5, 6.5);
+        technique("V2_tambours", Fruit.GORO, 16, CameraType.THIRD_PERSON_FRONT, Move.RAIKYU, 0.5, 16.5);
         technique("V3_hoden_cote", Fruit.GORO, 7, CameraType.FIRST_PERSON, Move.HODEN);
-        if (!QUICK) technique("V4_raiun_cote", Fruit.GORO, 14, CameraType.FIRST_PERSON, Move.RAIUN, 0.5, 6.5);
+        technique("V4_raiun_cote", Fruit.GORO, 14, CameraType.FIRST_PERSON, Move.RAIUN, 0.5, 6.5);
         technique("V5_dragon_cote", Fruit.GORO, 13, CameraType.FIRST_PERSON, Move.RAIRYU, 0.5, 20.5);
-        technique("V6_raigo_cote", Fruit.GORO, 32, CameraType.FIRST_PERSON, Move.RAIGO, 0.5, 20.5);
+        technique("V6_raigo_cote", Fruit.GORO, 38, CameraType.FIRST_PERSON, Move.RAIGO, 0.5, 20.5);
         technique("V7_raigo_impact_cote", Fruit.GORO, 46, CameraType.FIRST_PERSON, Move.RAIGO, 0.5, 20.5);
         technique("V8_mamaragan_cote", Fruit.GORO, 40, CameraType.FIRST_PERSON, Move.MAMARAGAN, 0.5, 14.5);
-        if (!QUICK) technique("V9_arche", Fruit.GORO, 60, CameraType.FIRST_PERSON, Move.MAXIM);
+        technique("V9_arche", Fruit.GORO, 60, CameraType.FIRST_PERSON, Move.MAXIM);
         if (QUICK) return;
         golem("G1_golem_face", 40, 0, 8.5, 180);
         golem("G2_golem_frappe", 16, net.lecailloue.onepiece.BiscuitGolem.STRIKE, 8.5, 160);

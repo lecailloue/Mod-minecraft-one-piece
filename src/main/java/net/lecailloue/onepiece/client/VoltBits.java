@@ -64,12 +64,12 @@ final class VoltBits {
         Vector3f x = d.cross(Math.abs(d.y) < 0.9F ? v(0, 1, 0) : v(1, 0, 0), new Vector3f()).normalize(), y = d.cross(x, new Vector3f());
         // les troncons se chevauchent aux coudes
         Vector3f p = new Vector3f(d).mul(-w * 0.3F).add(a), q = new Vector3f(d).mul(w * 0.3F).add(b);
-        box(out, at, p, q, x, y, w * 0.62F, w * 0.62F, WHITE);
-        box(out, at, a, b, x, y, w * 1.25F, w * 0.36F, PALE);
-        box(out, at, a, b, x, y, w * 0.36F, w * 1.25F, thick ? CYAN : PALE);
+        box(out, at, p, q, x, y, w * 0.86F, w * 0.86F, WHITE);
+        box(out, at, a, b, x, y, w * 1.35F, w * 0.3F, PALE);
+        box(out, at, a, b, x, y, w * 0.3F, w * 1.35F, thick ? CYAN : PALE);
         if (!thick) return;
-        box(out, at, a, b, x, y, w * 1.95F, w * 0.16F, BLUE);
-        box(out, at, a, b, x, y, w * 0.16F, w * 1.95F, BLUE);
+        box(out, at, a, b, x, y, w * 1.8F, w * 0.12F, BLUE);
+        box(out, at, a, b, x, y, w * 0.12F, w * 1.8F, BLUE);
     }
 
     private static void box(VertexConsumer out, PoseStack.Pose at, Vector3f a, Vector3f b, Vector3f x, Vector3f y, float w, float h, int color) {
