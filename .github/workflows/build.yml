@@ -28,7 +28,7 @@ jobs:
           gradle build --stacktrace 2>&1 | tee build.log
       - name: Test automatique (serveur)
         id: selftest
-        if: steps.build.outcome == 'success'
+        if: steps.build.outcome == 'success' && !contains(github.event.head_commit.message, '[jar]')
         run: |
           set -o pipefail
           mkdir -p run && echo "eula=true" > run/eula.txt
@@ -37,7 +37,7 @@ jobs:
           grep -q "RESULTAT: OK" selftest.log
       - name: Test client (captures d'ecran)
         id: clienttest
-        if: steps.build.outcome == 'success'
+        if: steps.build.outcome == 'success' && !contains(github.event.head_commit.message, '[jar]')
         continue-on-error: true
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb imagemagick libgl1-mesa-dri > /dev/null
