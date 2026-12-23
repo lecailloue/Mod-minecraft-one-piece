@@ -1012,6 +1012,13 @@ public final class SelfTest {
                 () -> a.getHealth() <= a.getMaxHealth() - 20);
         with(Fruit.DOKU, "Poison : le geant frappe devant", 70, () -> { a = mob(EntityType.IRON_GOLEM, 0.5, 5.5); cast(Move.POISONGIANT); },
                 () -> a.getHealth() <= a.getMaxHealth() - 17);
+        with(Fruit.DOKU, "Poison : le geant lance une boule au loin", 72, () -> { a = mob(EntityType.IRON_GOLEM, 0.5, 15.0); cast(Move.POISONGIANT); },
+                () -> a.getHealth() <= a.getMaxHealth() - 5);
+        with(Fruit.DOKU, "Poison : le geant est la, derriere son maitre", 18, () -> cast(Move.POISONGIANT),
+                () -> VenomEntity.of(player) != null && VenomEntity.of(player).getZ() < -6);
+        step("Suite : relancer la technique le fait charger devant", 23, () -> { a = mob(EntityType.IRON_GOLEM, 0.5, 12.5); VenomEntity.charge(player); },
+                () -> VenomEntity.of(player) != null && VenomEntity.of(player).getZ() > 9 && a.getHealth() <= a.getMaxHealth() - 11);
+        step("Suite : sans le fruit, le geant disparait", 2, () -> Powers.setFruit(player, Fruit.BARA), () -> VenomEntity.of(player) == null);
     }
 
     private static void wax() {

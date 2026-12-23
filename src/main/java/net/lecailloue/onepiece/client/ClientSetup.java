@@ -63,6 +63,7 @@ public final class ClientSetup {
             e.registerEntityRenderer(OnePieceMod.SOLDIER.get(), BiscuitRenderer::new);
             e.registerEntityRenderer(OnePieceMod.YUKI.get(), YukiRenderer::new);
             e.registerEntityRenderer(OnePieceMod.LUNA.get(), LunaRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.VENOM.get(), VenomRenderer::new);
             e.registerEntityRenderer(OnePieceMod.SNOWMAN.get(), SnowSoldierRenderer::new);
             e.registerEntityRenderer(net.minecraft.world.entity.EntityType.BLOCK_DISPLAY, EvenDisplay::new);
             for (var kind : net.lecailloue.onepiece.SeaMonster.Kind.values())

@@ -1,7 +1,6 @@
 package net.lecailloue.onepiece;
 
 import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -24,7 +23,7 @@ import java.util.List;
 /**
  * Le fruit du poison. Passif : aucun poison ne prend, et qui frappe ce corps a mains nues ou a l'epee s'empoisonne.
  * Six techniques : crachat, nuage, maree, corps venimeux, hydre a trois tetes et geant de poison. Les formes sont des
- * blocs affiches, pilotes par les memes taches que la terre et la foret (EarthForm).
+ * blocs affiches, pilotes par les memes taches que la terre et la foret (EarthForm) ; le geant est un vrai modele (VenomEntity).
  */
 public final class PoisonForm {
     private static final BlockState FLESH = Blocks.PURPLE_CONCRETE.defaultBlockState(), VEIN = Blocks.MAGENTA_CONCRETE.defaultBlockState(),
@@ -75,7 +74,7 @@ public final class PoisonForm {
                 sound(player, SoundEvents.SLIME_SQUISH, 1.4F, 0.6F);
             }
             case POISONHYDRA -> { if (target == null) return false; hydra(player, move, target); }
-            case POISONGIANT -> giant(player, move);
+            case POISONGIANT -> VenomEntity.summon(player, Skills.scale(player, move));
             default -> { return false; }
         }
         return true;
@@ -279,84 +278,6 @@ public final class PoisonForm {
                     level.playSound(null, last[0].x, last[0].y, last[0].z, SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.PLAYERS, 1.3F, 0.8F);
                 }
             }
-            return false;
-        });
-    }
-
-    // ------------------------------------------------------------------ geant
-
-    /** Un buste de poison geant se dresse derriere soi douze secondes et abat ses poings sur les ennemis proches. */
-    private static void giant(ServerPlayer player, Move move) {
-        ServerLevel level = player.serverLevel();
-        float power = Skills.scale(player, move);
-        Display.BlockDisplay[] parts = new Display.BlockDisplay[24];
-        Vec3[] goal = {null, null};
-        sound(player, SoundEvents.WARDEN_ROAR, 1.0F, 0.8F);
-        sound(player, SoundEvents.SLIME_SQUISH, 1.6F, 0.4F);
-        int life = 240;
-        EarthForm.start(level, player, (j, t) -> {
-            if (!alive(player) || t >= life) return true;
-            double grow = Math.min(1, (t + 1) / 14.0) * Math.min(1, (life - t) / 10.0);
-            Vec3 dir = EarthForm.flat(player), side = new Vec3(-dir.z, 0, dir.x);
-            float yaw = (float) Math.atan2(dir.x, dir.z), k = (float) grow;
-            Vec3 foot = player.position().add(dir.scale(-1.9));
-            double bob = Math.sin(t * 0.12) * 0.15;
-            // une trombe qui s'elargit, le torse, la tete
-            for (int i = 0; i < 6; i++) {
-                float w = (0.35F + 0.07F * i * i) * k;
-                int part = i < 4 ? i : 18 + i;
-                Vec3 twist = side.scale((1.9 * Math.sin(Math.PI * i / 5.0) + 0.15 * Math.sin(t * 0.15 + i * 0.9)) * grow).add(dir.scale(1.2 * (5 - i) / 5.0 * grow));
-                parts[part] = j.block(parts[part], i % 2 == 0 ? VEIN : FLESH, foot.add(twist).add(0, (0.1 + i * 0.64) * grow, 0), w, 0.7F * k, w * 0.85F, yaw + t * 0.05F * (5 - i) * 0.4F);
-            }
-            Vec3 torso = foot.add(0, (3.8 + bob) * grow, 0);
-            parts[4] = j.block(parts[4], FLESH, torso, 3.4F * k, 2.5F * k, 1.9F * k, yaw);
-            parts[5] = j.block(parts[5], GOO, torso.add(0, -0.15 * grow, 0), 3.8F * k, 2.85F * k, 2.25F * k, yaw);
-            parts[6] = j.block(parts[6], VEIN, torso.add(dir.scale(0.92 * grow)).add(0, 0.5 * grow, 0), 1.1F * k, 1.3F * k, 0.2F * k, yaw);
-            Vec3 head = torso.add(0, 2.55 * grow, 0).add(dir.scale(0.25 * grow));
-            parts[7] = j.block(parts[7], FLESH, head, 1.7F * k, 1.6F * k, 1.6F * k, yaw);
-            parts[8] = j.block(parts[8], GOO, head.add(0, -0.1, 0), 1.95F * k, 1.85F * k, 1.85F * k, yaw);
-            for (int s = 0; s < 2; s++) {
-                Vec3 out = side.scale((s == 0 ? 1 : -1) * grow);
-                parts[9 + s] = j.block(parts[9 + s], EYE, head.add(dir.scale(0.96 * grow)).add(out.scale(0.42)).add(0, 0.85 * grow, 0), 0.42F * k, 0.26F * k, 0.1F * k, yaw);
-                parts[11 + s] = j.dir(parts[11 + s], VEIN, head.add(out.scale(0.55)).add(0, 1.4 * grow, 0), out.scale(0.6).add(0, 1, 0), 0.4F * k, 0.4F * k, 1.1F * k);
-            }
-            parts[13] = j.block(parts[13], DARK, head.add(dir.scale(0.96 * grow)).add(0, 0.25 * grow, 0), 0.9F * k, (0.22F + 0.14F * (float) Math.sin(t * 0.2)) * k, 0.1F * k, yaw);
-            // les poings : l'un se leve pendant que l'autre frappe
-            for (int s = 0; s < 2; s++) {
-                Vec3 out = side.scale(s == 0 ? 1 : -1);
-                int beat = (t + s * 14) % 28;
-                Vec3 shoulder = torso.add(out.scale(1.95 * grow)).add(0, 1.9 * grow, 0);
-                Vec3 rest = shoulder.add(out.scale(0.7 * grow)).add(dir.scale(1.6 * grow)).add(0, -1.5 * grow, 0);
-                if (beat == 0 && t > 14) {
-                    LivingEntity e = nearest(player, player.position().add(dir.scale(3)), 9);
-                    goal[s] = e != null ? e.position() : null;
-                }
-                Vec3 fist = rest;
-                if (goal[s] != null && t > 14) {
-                    Vec3 high = goal[s].add(0, 6.2, 0).subtract(dir.scale(0.8));
-                    fist = beat < 7 ? rest.lerp(high, beat / 7.0) : beat < 11 ? high.lerp(goal[s].add(0, 0.1, 0), (beat - 6) / 4.0) : beat < 14 ? goal[s].add(0, 0.1, 0) : goal[s].lerp(rest, (beat - 13) / 15.0);
-                    if (beat == 10) {
-                        for (LivingEntity e : near(player, goal[s], 2.6)) {
-                            e.invulnerableTime = 0;
-                            Vec3 way = e.position().subtract(player.position()).multiply(1, 0, 1);
-                            EarthForm.hurt(player, e, 9F * power, way.lengthSqr() < 1e-4 ? dir : way.normalize(), 0.6);
-                            venom(e, 160, 1);
-                        }
-                        level.sendParticles(MIST, goal[s].x, goal[s].y + 0.4, goal[s].z, 40, 1.3, 0.4, 1.3, 0);
-                        level.sendParticles(ParticleTypes.EXPLOSION, goal[s].x, goal[s].y + 0.5, goal[s].z, 1, 0, 0, 0, 0);
-                        level.playSound(null, goal[s].x, goal[s].y, goal[s].z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.9F, 0.7F);
-                    }
-                }
-                Vec3 elbow = shoulder.lerp(fist.add(0, 0.6 * grow, 0), 0.5).add(out.scale(0.7 * grow)).add(0, 0.5 * grow, 0);
-                Vec3 wrist = fist.add(0, 0.7 * grow, 0);
-                int b = 14 + s * 4;
-                parts[b] = j.block(parts[b], GOO, shoulder.add(0, -0.7 * grow, 0), 1.3F * k, 1.3F * k, 1.3F * k, yaw);
-                parts[b + 1] = j.dir(parts[b + 1], FLESH, shoulder, elbow.subtract(shoulder), 0.85F * k, 0.85F * k, (float) elbow.distanceTo(shoulder) + 0.3F * k);
-                parts[b + 2] = j.dir(parts[b + 2], VEIN, elbow, wrist.subtract(elbow), 0.75F * k, 0.75F * k, (float) wrist.distanceTo(elbow));
-                parts[b + 3] = j.block(parts[b + 3], FLESH, fist, 1.45F * k, 1.35F * k, 1.45F * k, yaw);
-            }
-            if (t % 2 == 0) level.sendParticles(DROP, torso.x, torso.y + 1, torso.z, 3, 1.4, 1.6, 1.0, 0);
-            if (t % 10 == 0) player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20, 0, true, false, false));
             return false;
         });
     }

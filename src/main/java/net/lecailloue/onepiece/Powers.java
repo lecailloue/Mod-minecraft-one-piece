@@ -190,6 +190,7 @@ public final class Powers {
         YukiEntity.cleanup(player);
         LunaEntity.cleanup(player, fruit);
         session(player).venomTicks = 0;
+        VenomEntity.dismiss(player);
         session(player).slipTicks = 0;
         HoroForm.cleanup(player);
         ZoanForm.cleanup(player);
@@ -1117,6 +1118,7 @@ public final class Powers {
             LunaEntity.cleanup(player, Fruit.LUNE);
             ZoanForm.cleanup(player);
             HoroForm.cleanup(player);
+            VenomEntity.dismiss(player);
             EarthForm.cleanup(player);
             ForestForm.cleanup(player);
             SESSIONS.remove(player.getUUID());

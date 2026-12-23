@@ -1,0 +1,292 @@
+package net.lecailloue.onepiece;
+
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Le geant de poison : un demon rouge et gluant de vingt blocs, dresse derriere son maitre douze secondes. Il ecrase du
+ * poing ce qui est proche, lance des boules de poison sur ce qui est loin, souffle une brume, et charge quand on relance
+ * la technique. L'autre forme (BLOB) est la boule qu'il lance. Le dessin est dans VenomRenderer.
+ */
+public class VenomEntity extends PowerEntity {
+    public static final int GIANT = 0, BLOB = 1;
+    /** Actions envoyees au client : un poing, un lancer, la brume, la charge. */
+    public static final int SLAM = 1, THROW = 2, MIST = 3, CHARGE = 4;
+    public static final int LIFE = 240, BEAT = 14, HIT = 10, RELEASE = 8, MIST_TIME = 26, CHARGE_TIME = 24;
+    /** A quelle distance derriere le maitre il se tient. */
+    public static final double BACK = 7.5;
+
+    private static final EntityDataAccessor<Vector3f> GOAL = SynchedEntityData.defineId(VenomEntity.class, EntityDataSerializers.VECTOR3);
+    /** numero d'ordre * 16 + bras * 8 + action : tout changement lance l'animation. */
+    private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(VenomEntity.class, EntityDataSerializers.INT);
+
+    private static final DustParticleOptions FOG = new DustParticleOptions(new Vector3f(0.82F, 0.32F, 0.56F), 3.6F),
+            DROP = new DustParticleOptions(new Vector3f(0.85F, 0.06F, 0.16F), 1.7F);
+    private static final Map<UUID, VenomEntity> GIANTS = new HashMap<>();
+
+    /** Pour les photos de test : il reste ou il est, meme si son maitre s'eloigne. */
+    public boolean still;
+    private float power = 1;
+    private int sequence, arm, charging = -1, misting = -1, chargeReady;
+    private final int[] action = new int[2], since = {-99, -99};
+    private final Vec3[] goal = new Vec3[2];
+    private Vec3 from = Vec3.ZERO, to = Vec3.ZERO, bend = Vec3.ZERO;
+
+    /** Cote client : quand chaque bras, la brume et la charge ont commence. */
+    public final int[] armAct = new int[2], armStart = {-999, -999};
+    public final Vec3[] armGoal = {Vec3.ZERO, Vec3.ZERO};
+    public int mistStart = -999, chargeStart = -999;
+
+    public VenomEntity(EntityType<? extends VenomEntity> type, Level level) { super(type, level); }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(GOAL, new Vector3f()).define(ACT, 0);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (!ACT.equals(key) || !level().isClientSide) return;
+        int act = entityData.get(ACT), kind = act & 7, side = act >> 3 & 1;
+        Vector3f g = entityData.get(GOAL);
+        if (kind == SLAM || kind == THROW) {
+            armAct[side] = kind;
+            armStart[side] = tickCount;
+            armGoal[side] = new Vec3(g.x, g.y, g.z);
+        } else if (kind == MIST) mistStart = tickCount;
+        else if (kind == CHARGE) chargeStart = tickCount;
+    }
+
+    private void send(int kind, int side, Vec3 at) {
+        entityData.set(GOAL, new Vector3f((float) at.x, (float) at.y, (float) at.z));
+        entityData.set(ACT, ++sequence * 16 + side * 8 + kind);
+    }
+
+    // ------------------------------------------------------------------ appels
+
+    public static VenomEntity of(ServerPlayer player) {
+        VenomEntity giant = GIANTS.get(player.getUUID());
+        return giant == null || giant.isRemoved() ? null : giant;
+    }
+
+    public static void summon(ServerPlayer player, float power) {
+        dismiss(player);
+        VenomEntity giant = new VenomEntity(OnePieceMod.VENOM.get(), player.level());
+        Vec3 dir = EarthForm.flat(player);
+        giant.init(player, GIANT, giant.floor(player.position().subtract(dir.scale(BACK)), player.getY()), dir);
+        giant.power = power;
+        GIANTS.put(player.getUUID(), giant);
+        player.level().addFreshEntity(giant);
+        giant.sound(player.position(), SoundEvents.WARDEN_ROAR, 1.4F, 0.7F);
+        giant.sound(player.position(), SoundEvents.SLIME_SQUISH, 1.8F, 0.4F);
+    }
+
+    /** Rappuyer pendant que le geant est la : il charge droit devant. Vrai si la touche est prise. */
+    public static boolean charge(ServerPlayer player) {
+        VenomEntity giant = of(player);
+        if (giant == null) return false;
+        if (giant.charging >= 0 || giant.age < 16 || giant.age > LIFE - CHARGE_TIME - 6 || giant.age < giant.chargeReady) return true;
+        Vec3 dir = EarthForm.flat(player), side = new Vec3(-dir.z, 0, dir.x);
+        giant.charging = 0;
+        giant.chargeReady = giant.age + 60;
+        giant.from = giant.position();
+        giant.to = player.position().add(dir.scale(15));
+        // il contourne son maitre au lieu de lui passer dessus
+        giant.bend = side.scale(giant.sequence % 2 == 0 ? 8 : -8);
+        giant.direction = dir;
+        giant.hit.clear();
+        giant.send(CHARGE, 0, giant.to);
+        giant.sound(giant.position(), SoundEvents.RAVAGER_ROAR, 1.8F, 0.6F);
+        return true;
+    }
+
+    public static void dismiss(ServerPlayer player) {
+        VenomEntity giant = GIANTS.remove(player.getUUID());
+        if (giant != null && !giant.isRemoved()) giant.discard();
+    }
+
+    // ------------------------------------------------------------------ vie
+
+    @Override protected int lifetime() { return kindId() == BLOB ? 60 : LIFE; }
+
+    /** Le sol sous ce point, ou la hauteur du maitre s'il n'y en a pas. */
+    private Vec3 floor(Vec3 at, double y) {
+        if (!(level() instanceof net.minecraft.server.level.ServerLevel server)) return at;
+        int g = EarthForm.ground(server, at.x, y, at.z, 4);
+        return new Vec3(at.x, g == EarthForm.NONE || Math.abs(g + 1 - y) > 6 ? y : g + 1, at.z);
+    }
+
+    @Override
+    protected void act() {
+        if (!(owner instanceof ServerPlayer master) || Powers.fruit(owner) != Fruit.DOKU) {
+            discard();
+            return;
+        }
+        age++;
+        if (kindId() == BLOB) blob(master);
+        else giant(master);
+    }
+
+    private void giant(ServerPlayer master) {
+        Vec3 dir = EarthForm.flat(master);
+        if (charging >= 0) charging(master);
+        else if (!still) {
+            // il suit son maitre en glissant
+            Vec3 want = floor(master.position().subtract(dir.scale(BACK)), master.getY()), gap = want.subtract(position());
+            Vec3 step = gap.length() > 40 ? gap : gap.scale(Math.min(0.22, 1.6 / Math.max(1e-3, gap.length())));
+            setPos(getX() + step.x, getY() + step.y, getZ() + step.z);
+            setYRot(getYRot() + Mth.clamp(Mth.wrapDegrees(master.getYRot() - getYRot()) * 0.25F, -14, 14));
+        }
+        if (age % 10 == 1) {
+            master.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20, 0, true, false, false));
+            master.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 20, 0, true, false, false));
+        }
+        master.fallDistance = 0;
+        if (age % 2 == 0) {
+            spray(FOG, position().add(0, 0.6, 0), 4, 3.4, 0);
+            spray(DROP, position().add(0, 9, 0), 3, 3.2, 0);
+        }
+        if (age == 6 || age == 122) {
+            misting = 0;
+            send(MIST, 0, position());
+            sound(position(), SoundEvents.ENDER_DRAGON_GROWL, 1.2F, 0.6F);
+        }
+        if (misting >= 0) mist(master);
+        if (charging < 0 && misting < 0 && age >= 34 && age < LIFE - 24 && (age - 34) % BEAT == 0) aim(master, still ? Vec3.directionFromRotation(0, getYRot()) : dir);
+        for (int s = 0; s < 2; s++) {
+            if (goal[s] == null) continue;
+            int beat = age - since[s];
+            if (action[s] == SLAM && beat == HIT) slam(master, goal[s], dir);
+            if (action[s] == THROW && beat == RELEASE) launch(goal[s], s);
+        }
+    }
+
+    /** Choisit le bras et sa cible : un poing pour ce qui est proche, une boule pour ce qui est loin. */
+    private void aim(ServerPlayer master, Vec3 dir) {
+        Vec3 post = still ? position().add(dir.scale(BACK)) : master.position();
+        LivingEntity close = PoisonForm.nearest(master, post.add(dir.scale(3)), 10);
+        LivingEntity far = close != null || still ? null : Moves.aimedTarget(master, 32);
+        if (close == null && far == null) far = PoisonForm.nearest(master, post.add(dir.scale(14)), 16);
+        LivingEntity target = close != null ? close : far;
+        if (target == null) return;
+        arm = 1 - arm;
+        action[arm] = close != null ? SLAM : THROW;
+        since[arm] = age;
+        goal[arm] = target.position();
+        send(action[arm], arm, goal[arm]);
+        sound(position().add(0, 10, 0), SoundEvents.SLIME_ATTACK, 1.6F, 0.4F);
+    }
+
+    /** Le poing s'ecrase : la terre tremble, le poison eclabousse. */
+    private void slam(ServerPlayer master, Vec3 at, Vec3 dir) {
+        for (LivingEntity e : PoisonForm.near(master, at, 3.2)) {
+            e.invulnerableTime = 0;
+            Vec3 way = e.position().subtract(master.position()).multiply(1, 0, 1);
+            EarthForm.hurt(master, e, 9F * power, way.lengthSqr() < 1e-4 ? dir : way.normalize(), 0.6);
+            PoisonForm.venom(e, 160, 1);
+        }
+        spray(FOG, at.add(0, 0.5, 0), 30, 1.8, 0);
+        spray(DROP, at.add(0, 0.6, 0), 50, 1.4, 0);
+        spray(ParticleTypes.EXPLOSION, at.add(0, 0.6, 0), 2, 0.8, 0);
+        sound(at, SoundEvents.GENERIC_EXPLODE.value(), 1F, 0.6F);
+        sound(at, SoundEvents.SLIME_BLOCK_BREAK, 1.6F, 0.5F);
+    }
+
+    /** La boule part de la main tendue et retombe sur la cible. */
+    private void launch(Vec3 at, int s) {
+        Vec3 way = Vec3.directionFromRotation(0, getYRot()), out = new Vec3(-way.z, 0, way.x).scale(s == 0 ? 5 : -5);
+        Vec3 hand = position().add(way.scale(6)).add(out).add(0, 13, 0), aim = at.add(0, 0.8, 0);
+        int time = Mth.clamp((int) (hand.distanceTo(aim) / 1.5), 6, 26);
+        VenomEntity ball = new VenomEntity(OnePieceMod.VENOM.get(), level());
+        ball.init(owner, BLOB, hand, aim.subtract(hand));
+        ball.power = power;
+        ball.setDeltaMovement(aim.subtract(hand).scale(1.0 / time).add(0, 0.5 * 0.06 * time, 0));
+        level().addFreshEntity(ball);
+        sound(hand, SoundEvents.LLAMA_SPIT, 1.6F, 0.5F);
+    }
+
+    /** La brume : un souffle rose qui s'etale autour du geant et de son maitre. */
+    private void mist(ServerPlayer master) {
+        double r = 3 + misting * 0.42;
+        for (int i = 0; i < 14; i++) {
+            double a = random.nextDouble() * Math.PI * 2;
+            spray(FOG, master.position().add(Math.cos(a) * r, 0.4 + random.nextDouble() * 1.6, Math.sin(a) * r), 1, 0.3, 0);
+        }
+        if (misting == 12 || misting == 24) for (LivingEntity e : PoisonForm.near(master, master.position(), r)) {
+            e.invulnerableTime = 0;
+            EarthForm.hurt(master, e, 2F * power, Vec3.ZERO, 0);
+            PoisonForm.venom(e, 100, 1);
+            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
+        }
+        if (++misting >= MIST_TIME) misting = -1;
+    }
+
+    private void charging(ServerPlayer master) {
+        double k = (++charging) / (double) CHARGE_TIME;
+        Vec3 at = from.lerp(to, k * k * (3 - 2 * k)).add(bend.scale(Math.sin(Math.PI * Math.min(1, k * 1.15))));
+        at = floor(at, master.getY());
+        setPos(at.x, Mth.lerp(0.4, getY(), at.y), at.z);
+        setYRot(getYRot() + Mth.clamp(Mth.wrapDegrees((float) (Mth.atan2(-direction.x, direction.z) * Mth.RAD_TO_DEG) - getYRot()) * 0.3F, -20, 20));
+        spray(FOG, position().add(0, 1, 0), 14, 2.6, 0);
+        for (LivingEntity e : PoisonForm.near(master, position().add(direction.scale(2)), 5.5)) {
+            if (!hit.add(e.getId())) continue;
+            e.invulnerableTime = 0;
+            EarthForm.hurt(master, e, 12F * power, direction, 1.3);
+            PoisonForm.venom(e, 200, 1);
+            spray(DROP, e.position().add(0, 1, 0), 40, 0.8, 0);
+            sound(e.position(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.4F, 0.5F);
+        }
+        if (charging >= CHARGE_TIME) charging = -1;
+    }
+
+    private void blob(ServerPlayer master) {
+        Vec3 at = position(), next = at.add(getDeltaMovement());
+        HitResult wall = level().clip(new ClipContext(at, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        boolean struck = wall.getType() != HitResult.Type.MISS;
+        if (struck) next = wall.getLocation();
+        if (!level().getEntitiesOfClass(LivingEntity.class, new AABB(at, next).inflate(0.8), e -> Moves.canHit(master, e)).isEmpty()) struck = true;
+        setPos(next.x, next.y, next.z);
+        setDeltaMovement(getDeltaMovement().add(0, -0.06, 0));
+        spray(DROP, next, 4, 0.4, 0);
+        if (!struck) return;
+        for (LivingEntity e : PoisonForm.near(master, next, 2.8)) {
+            e.invulnerableTime = 0;
+            Vec3 way = e.position().subtract(master.position()).multiply(1, 0, 1).normalize();
+            EarthForm.hurt(master, e, 6F * power, way, 0.35);
+            PoisonForm.venom(e, 140, 1);
+        }
+        spray(FOG, next, 22, 1.2, 0);
+        spray(DROP, next, 45, 1.1, 0);
+        sound(next, SoundEvents.SLIME_BLOCK_BREAK, 1.6F, 0.6F);
+        discard();
+    }
+
+    private void sound(Vec3 at, net.minecraft.sounds.SoundEvent sound, float volume, float pitch) {
+        level().playSound(null, at.x, at.y, at.z, sound, net.minecraft.sounds.SoundSource.PLAYERS, volume, pitch);
+    }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) { return distance < 192 * 192; }
+}

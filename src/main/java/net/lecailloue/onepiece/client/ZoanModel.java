@@ -32,8 +32,8 @@ final class ZoanModel {
     final int[] parent;
     final float[][] pivot, rest;
     final int[][] children;
-    /** Par os : les sommets des faces ordinaires, puis ceux des flammes (toujours eclairees). */
-    final float[][] solid, glow;
+    /** Par os : les sommets des faces ordinaires, puis ceux des flammes (toujours eclairees), puis les faces transparentes. */
+    final float[][] solid, glow, veil;
     final Map<String, Integer> index = new HashMap<>();
     final Map<String, Pose> poses = new HashMap<>();
     final Map<String, Anim> anims = new HashMap<>();
@@ -107,17 +107,18 @@ final class ZoanModel {
         children = new int[n][];
         for (int i = 0; i < n; i++) children[i] = kids.get(i).stream().mapToInt(Integer::intValue).toArray();
 
-        List<List<float[]>> plain = new ArrayList<>(), fire = new ArrayList<>();
+        List<List<float[]>> plain = new ArrayList<>(), fire = new ArrayList<>(), clear = new ArrayList<>();
         for (int i = 0; i < n; i++) {
             plain.add(new ArrayList<>());
             fire.add(new ArrayList<>());
+            clear.add(new ArrayList<>());
         }
         for (JsonElement element : json.getAsJsonArray("cubes")) {
             JsonObject c = element.getAsJsonObject();
             float[] from = floats(c.get("f")), to = floats(c.get("t")), o = floats(c.get("o")), r = floats(c.get("r"));
             Quaternionf q = euler(r[0], r[1], r[2]);
             JsonArray faces = c.getAsJsonArray("uv");
-            List<List<float[]>> list = c.has("g") ? fire : plain;
+            List<List<float[]>> list = c.has("g") ? fire : c.has("v") ? clear : plain;
             for (int f = 0; f < 6; f++) {
                 if (faces.get(f).isJsonNull()) continue;
                 list.get(c.get("b").getAsInt()).add(face(f, from, to, o, q, floats(faces.get(f)), width, height));
@@ -125,9 +126,11 @@ final class ZoanModel {
         }
         solid = new float[n][];
         glow = new float[n][];
+        veil = new float[n][];
         for (int i = 0; i < n; i++) {
             solid[i] = join(plain.get(i));
             glow[i] = join(fire.get(i));
+            veil[i] = join(clear.get(i));
         }
 
         if (json.has("poses")) for (Map.Entry<String, JsonElement> e : json.getAsJsonObject("poses").entrySet()) {

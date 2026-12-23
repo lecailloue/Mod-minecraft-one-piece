@@ -34,7 +34,13 @@ def poison_skin(d): man(d, 7, 3, P, PL); d.point([(3, 5), (16, 7), (4, 12), (16,
 def poison_hydra(d):
     for x0, x1, y in ((8, 2, 6), (10, 10, 2), (12, 17, 6)):
         d.line([(10, 19), (x0, 13), (x1, y+3)], fill=P, width=3); d.rectangle((x1-2, y, x1+2, y+3), fill=PL); d.point([(x1-1, y+1), (x1+1, y+1)], fill=LIME)
-def poison_giant(d): d.rectangle((6, 1, 13, 7), fill=PL); d.rectangle((3, 8, 16, 15), fill=P); d.polygon([(6, 15), (13, 15), (10, 19)], fill=PD); d.rectangle((0, 9, 2, 16), fill=PL); d.rectangle((17, 9, 19, 16), fill=PL); d.rectangle((7, 3, 8, 4), fill=LIME); d.rectangle((11, 3, 12, 4), fill=LIME); d.line([(8, 6), (11, 6)], fill=K)
+def poison_giant(d):
+    D, M, H, V = (92, 6, 40), (150, 12, 46), (240, 44, 62), (226, 118, 172)
+    for x, y in ((3, 1), (9, 0), (15, 1)): d.rectangle((x, y, x+1, y+5), fill=M); d.point((x, y), fill=H)
+    d.rectangle((0, 6, 3, 9), fill=D); d.rectangle((16, 6, 19, 9), fill=D); d.rectangle((0, 10, 1, 13), fill=M); d.rectangle((18, 10, 19, 13), fill=M)
+    d.rectangle((4, 4, 15, 13), fill=M); d.rectangle((4, 4, 15, 4), fill=H); d.rectangle((4, 5, 4, 13), fill=H); d.rectangle((6, 6, 8, 9), fill=K); d.rectangle((11, 6, 13, 9), fill=K); d.rectangle((9, 10, 10, 11), fill=K)
+    for x, y in ((5, 16), (7, 14), (9, 16), (11, 14), (13, 17)): d.rectangle((x, 13, x, y), fill=H)
+    d.rectangle((6, 17, 12, 18), fill=D); d.rectangle((16, 14, 17, 15), fill=V); d.rectangle((17, 11, 18, 13), fill=V)
 def wax_shot(d): d.line([(2, 17), (13, 6)], fill=WD, width=2); d.polygon([(11, 3), (18, 1), (16, 8)], fill=W); d.line([(3, 12), (6, 15)], fill=WS)
 def wax_lock(d): man(d, 7, 1, G, S); d.rectangle((4, 12, 15, 18), fill=W); d.rectangle((5, 10, 14, 12), fill=WD); d.line([(6, 13), (6, 16)], fill=WD); d.line([(12, 13), (12, 15)], fill=WD)
 def wax_wall(d):

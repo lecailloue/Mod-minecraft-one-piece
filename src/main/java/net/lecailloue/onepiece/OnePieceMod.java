@@ -310,6 +310,10 @@ public class OnePieceMod {
             () -> EntityType.Builder.<SunaEntity>of(SunaEntity::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("suna"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<VenomEntity>> VENOM = ENTITIES.register("venom",
+            () -> EntityType.Builder.<VenomEntity>of(VenomEntity::new, MobCategory.MISC)
+                    .sized(0.8F, 0.8F).clientTrackingRange(10).updateInterval(1).noSave().noSummon().build("venom"));
+
     public static final DeferredHolder<EntityType<?>, EntityType<YukiEntity>> YUKI = ENTITIES.register("yuki",
             () -> EntityType.Builder.<YukiEntity>of(YukiEntity::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("yuki"));

@@ -1095,7 +1095,7 @@
   "onepiecemod.move.poison_hydra": "Hydre",
   "onepiecemod.move.poison_hydra.desc": "Trois serpents de poison jaillissent de ton dos et mordent la cible l'un après l'autre.",
   "onepiecemod.move.poison_giant": "Géant de poison",
-  "onepiecemod.move.poison_giant.desc": "Un géant de poison se dresse derrière toi 12 secondes et écrase les ennemis proches de ses poings.",
+  "onepiecemod.move.poison_giant.desc": "Un démon de poison de 20 blocs se dresse derrière toi 12 secondes. Il souffle une brume, écrase les ennemis proches de ses poings et lance des boules de poison sur ceux qui sont loin. Rappuie pour le faire charger.",
   "onepiecemod.move.wax_shot": "Harpon de cire",
   "onepiecemod.move.wax_shot.desc": "Un harpon de cire dure file droit devant et ralentit la cible.",
   "onepiecemod.move.wax_lock": "Entrave de cire",

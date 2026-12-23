@@ -345,7 +345,7 @@ public final class ClientTest {
     private static final boolean ONLY_CRAB = false;
     private static final boolean ONLY_NEKO = false;
     private static final boolean ONLY_ZOAN = false;
-    private static final boolean ONLY_TRIO = false;
+    private static final boolean ONLY_TRIO = true;
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -1306,6 +1306,7 @@ public final class ClientTest {
             p.setGameMode(GameType.SURVIVAL);
             Powers.setFruit(p, Fruit.TSUCHI);
             net.lecailloue.onepiece.EarthForm.flush();
+            net.lecailloue.onepiece.VenomEntity.dismiss(p);
             net.lecailloue.onepiece.Skills.unlockAll(p);
             java.util.Arrays.fill(Powers.session(p).readyAt, 0);
             p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 5);
@@ -1437,6 +1438,14 @@ public final class ClientTest {
                 }
                 Moves.use(p, move);
                 Powers.sync(p);
+                // le geant de vingt blocs se regarde de loin : il ne bouge plus, et on s'eloigne
+                var giant = net.lecailloue.onepiece.VenomEntity.of(p);
+                if (giant != null && name.matches("P6[abcdg].*")) {
+                    giant.still = true;
+                    if (name.startsWith("P6g")) p.teleportTo(p.serverLevel(), 15, 200, 9, 135, -18);
+                    else if (turn == 180) p.teleportTo(p.serverLevel(), 0.5, 200, 15, 180, -17);
+                    else p.teleportTo(p.serverLevel(), -23, 200, 3, -90, -10);
+                }
                 // vus de face : on passe de l'autre cote
                 if (name.startsWith("H4") || name.startsWith("H5b")) p.teleportTo(p.serverLevel(), 0.5, 200, name.startsWith("H4") ? 8.5 : 12.5, 180, 5);
             }));
@@ -1452,9 +1461,13 @@ public final class ClientTest {
         trio("P5a_hydre_dos", 15, back, 0, Move.POISONHYDRA, 8);
         trio("P5b_hydre_mord", 33, back, 0, Move.POISONHYDRA, 8);
         trio("P5c_hydre_face", 15, front, 30, Move.POISONHYDRA, 8);
-        trio("P6a_geant_face", 40, front, 0, Move.POISONGIANT, 0);
-        trio("P6b_geant_frappe", 66, back, 0, Move.POISONGIANT, 6);
-        trio("P6c_geant_yeux", 38, eye, 0, Move.POISONGIANT, 6);
+        trio("P6a_geant_rugit", 20, eye, 180, Move.POISONGIANT, 0);
+        trio("P6b_geant_repos", 70, eye, 180, Move.POISONGIANT, 0);
+        trio("P6c_geant_poing", 45, eye, -90, Move.POISONGIANT, 6);
+        trio("P6d_geant_lance", 45, eye, -90, Move.POISONGIANT, 21);
+        trio("P6e_geant_dos", 45, back, 0, Move.POISONGIANT, 6);
+        trio("P6f_geant_yeux", 45, eye, 0, Move.POISONGIANT, 6);
+        trio("P6g_geant_trois_quarts", 100, eye, 135, Move.POISONGIANT, 0);
         trio("W1_harpon", 5, eye, 0, Move.WAXSHOT, 12);
         trio("W2_entrave", 30, eye, 0, Move.WAXLOCK, 4);
         trio("W3_mur", 20, back, 0, Move.WAXWALL, 0);

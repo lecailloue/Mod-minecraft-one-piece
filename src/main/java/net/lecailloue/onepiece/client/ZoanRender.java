@@ -219,7 +219,7 @@ public final class ZoanRender {
         pose.popPose();
     }
 
-    private static void emit(float[] v, PoseStack.Pose at, VertexConsumer consumer, int overlay, int light) {
+    static void emit(float[] v, PoseStack.Pose at, VertexConsumer consumer, int overlay, int light) {
         for (int i = 0; i < v.length; i += ZoanModel.STRIDE) {
             consumer.addVertex(at, v[i], v[i + 1], v[i + 2]).setColor(255, 255, 255, 255).setUv(v[i + 3], v[i + 4])
                     .setOverlay(overlay).setLight(light).setNormal(at, v[i + 5], v[i + 6], v[i + 7]);

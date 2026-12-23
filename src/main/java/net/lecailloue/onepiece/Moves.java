@@ -65,6 +65,8 @@ public final class Moves {
         if (move.fruit == Fruit.GOMU && GumForm.release(player, move)) return true;
         if (move.fruit == Fruit.TSUCHI && EarthForm.release(player, move)) return true;
         if (move.fruit == Fruit.MORI && ForestForm.release(player, move)) return true;
+        // le geant de poison deja la : il charge
+        if (move == Move.POISONGIANT && VenomEntity.charge(player)) return true;
         if (move.fruit == Fruit.HORO) {
             if (HoroForm.release(player, move)) return true;
             // un fantome ne fait de mal a personne
