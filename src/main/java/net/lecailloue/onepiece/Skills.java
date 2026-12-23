@@ -47,6 +47,7 @@ public final class Skills {
         tree(Fruit.DOKU, Move.POISONSHOT, Move.POISONCLOUD, Move.POISONPOOL, Move.POISONSKIN, Move.POISONHYDRA, Move.POISONGIANT);
         tree(Fruit.DORU, Move.WAXSHOT, Move.WAXLOCK, Move.WAXWALL, Move.WAXTWINS, Move.WAXARMOR, Move.WAXCAKE);
         tree(Fruit.SUBE, Move.SLIPDASH, Move.SLIPSPIN, Move.SLIPHANDS, Move.SLIPFLOOR, Move.SLIPSKIN, Move.SLIPPUCK);
+        tree(Fruit.HORO, Move.HOROSHOT, Move.HOROTRIO, Move.HOROBIG, Move.HOROGIANT, Move.HOROGHOST);
         tree(Fruit.PHOENIX, Move.PHOENIXFORM);
         tree(Fruit.KITSUNE, Move.KITSUNEFORM);
         tree(Fruit.NEKO, Move.NEKOHYBRID, Move.NEKOBEAST, Move.NEKOAWAKE, Move.NEKOBITE, Move.NEKOBACHI, Move.NEKOOUREN, Move.NEKOKAMISORI, Move.NEKOHYOUBI, Move.NEKOTAIL, Move.NEKOGAICHOU, Move.NEKOTEKKAI, Move.NEKOMADARA, Move.NEKOROKUOGAN, Move.NEKOFLUID, Move.NEKOSAIDAI);
@@ -144,7 +145,7 @@ public final class Skills {
     public static final int FORCE = 0, COOLDOWN = 1;
 
     /** Ce que la branche "force" d'une technique ameliore : les degats par defaut, ou autre chose. */
-    public enum Boost { DAMAGE, BALLS, DRAGONS, ENERGY, CAGE, THREAD, HEAL, ZONE, LIFT, METEOR, CUBES, TREES }
+    public enum Boost { DAMAGE, BALLS, DRAGONS, ENERGY, CAGE, THREAD, HEAL, ZONE, LIFT, METEOR, CUBES, TREES, FEAR }
 
     private static final Map<Move, Boost> BOOSTS = new EnumMap<>(Move.class);
 
@@ -169,6 +170,8 @@ public final class Skills {
         BOOSTS.put(Move.FORESTLEAVES, Boost.ZONE);
         BOOSTS.put(Move.FORESTGROVE, Boost.ZONE);
         for (Move move : new Move[]{Move.POISONCLOUD, Move.POISONPOOL, Move.WAXWALL, Move.WAXCAKE, Move.SLIPFLOOR}) BOOSTS.put(move, Boost.ZONE);
+        BOOSTS.put(Move.HOROSHOT, Boost.FEAR);
+        BOOSTS.put(Move.HOROBIG, Boost.FEAR);
         BOOSTS.put(Move.SNOWBALLS, Boost.BALLS);
         for (Move move : new Move[]{Move.SNOWQUAKE, Move.SNOWFIELD, Move.BLIZZARD, Move.WHITEOUT}) BOOSTS.put(move, Boost.ZONE);
     }
@@ -182,7 +185,7 @@ public final class Skills {
     public static boolean hasBranch(Move move, int kind) {
         if (move == Move.PHOENIXFORM || move == Move.KITSUNEFORM) return false;
         // une protection ou un desarmement ne fait pas de degats : seule la recharge s'ameliore
-        if (kind == FORCE && (move == Move.POISONSKIN || move == Move.WAXARMOR || move == Move.SLIPSKIN || move == Move.SLIPHANDS)) return false;
+        if (kind == FORCE && (move == Move.POISONSKIN || move == Move.WAXARMOR || move == Move.SLIPSKIN || move == Move.SLIPHANDS || move == Move.HOROGHOST)) return false;
         return kind != COOLDOWN || hasCooldownBranch(move);
     }
 
@@ -192,6 +195,7 @@ public final class Skills {
             case DAMAGE -> FORCE_STEP;
             case BALLS -> 3F;
             case CUBES, TREES -> 1F;
+            case FEAR -> 0.03F;
             case DRAGONS -> 1F;
             case ENERGY -> 0.10F;
             case CAGE, THREAD, ZONE -> 0.15F;
@@ -248,7 +252,7 @@ public final class Skills {
         // le leopard, le caoutchouc et la terre appliquent eux-memes leur force : pas de double comptage
         Fruit own = session.lastMove.fruit;
         if (own == Fruit.NEKO || own == Fruit.GOMU || own == Fruit.TSUCHI || own == Fruit.MORI
-                || own == Fruit.DOKU || own == Fruit.DORU || own == Fruit.SUBE) return 1F;
+                || own == Fruit.DOKU || own == Fruit.DORU || own == Fruit.SUBE || own == Fruit.HORO) return 1F;
         return 1F + FORCE_STEP * level(player, session.lastMove, FORCE);
     }
 

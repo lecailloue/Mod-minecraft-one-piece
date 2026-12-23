@@ -223,7 +223,13 @@ public enum Move {
     SLIPHANDS(Fruit.SUBE, "slip_hands", 240),
     SLIPFLOOR(Fruit.SUBE, "slip_floor", 360),
     SLIPSKIN(Fruit.SUBE, "slip_skin", 600),
-    SLIPPUCK(Fruit.SUBE, "slip_puck", 400);
+    SLIPPUCK(Fruit.SUBE, "slip_puck", 400),
+
+    HOROSHOT(Fruit.HORO, "horo_shot", 160),
+    HOROTRIO(Fruit.HORO, "horo_trio", 160),
+    HOROBIG(Fruit.HORO, "horo_big", 500),
+    HOROGIANT(Fruit.HORO, "horo_giant", 1200),
+    HOROGHOST(Fruit.HORO, "horo_ghost", 200);
 
     public final Fruit fruit;
     public final String key;

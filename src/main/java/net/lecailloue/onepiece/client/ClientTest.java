@@ -113,6 +113,13 @@ public final class ClientTest {
                     if (wait == 12 && SCENES.get(index).name.contains("_liste")) mc.setScreen(new MoveScreen());
                     // phoenix et kitsune : avancer (et courir) comme un vrai joueur, monter, se baisser ou frapper
                     String zoan = SCENES.get(index).name;
+                    if (zoan.startsWith("H9")) {
+                        // un mur est dresse devant : le fantome doit le traverser
+                        if (wait == 50) mc.getSingleplayerServer().execute(() -> {
+                            for (int x = -4; x <= 4; x++) for (int y = 200; y <= 203; y++) mc.getSingleplayerServer().overworld().setBlockAndUpdate(new BlockPos(x, y, 5), Blocks.BRICKS.defaultBlockState());
+                        });
+                        mc.options.keyUp.setDown(wait < 40 && wait > 1);
+                    }
                     if (zoan.startsWith("Z")) {
                         mc.options.keyUp.setDown(zoan.contains("_avance") && wait < 34 && wait > 1);
                         if (zoan.contains("_court") && wait < 34) mc.player.setSprinting(true);
@@ -1422,6 +1429,7 @@ public final class ClientTest {
                     if (husk != null) {
                         husk.moveTo(0.5, 200, 0.5 + enemyZ, 180, 0);
                         husk.setNoAi(move != Move.SLIPPUCK);
+                        if (move == Move.HOROSHOT && ticks > 30) husk.setHealth(4);
                         husk.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
                         p.serverLevel().addFreshEntity(husk);
                     }
@@ -1457,6 +1465,16 @@ public final class ClientTest {
         trio("G4_sol", 40, eye, 0, Move.SLIPFLOOR, 8);
         trio("G5_peau", 40, front, 0, Move.SLIPSKIN, 0);
         trio("G6_palet", 14, eye, 0, Move.SLIPPUCK, 3);
+        trio("H1_fantome", 7, eye, 0, Move.HOROSHOT, 9);
+        trio("H2_effraye", 60, eye, 0, Move.HOROSHOT, 4);
+        trio("H3_trois_fantomes", 20, eye, 0, Move.HOROTRIO, 0);
+        trio("H4_trois_face", 14, front, 0, Move.HOROTRIO, 0);
+        trio("H5_gros", 10, eye, 0, Move.HOROBIG, 12);
+        trio("H6_geant_face", 40, front, 0, Move.HOROGIANT, 0);
+        trio("H7_geant_yeux", 40, eye, 0, Move.HOROGIANT, 6);
+        trio("H8_mode_fantome", 40, front, 0, Move.HOROGHOST, 0);
+        trio("H9_mode_avance_mur", 60, front, 0, Move.HOROGHOST, 0);
+        trio("X4_fantome_arbre", 40, back, 0, Move.HOROSHOT, 0);
         trio("X1_poison_arbre", 40, back, 0, Move.POISONSHOT, 0);
         trio("X2_cire_arbre", 40, back, 0, Move.WAXSHOT, 0);
         trio("X3_glisse_arbre", 40, back, 0, Move.SLIPDASH, 0);

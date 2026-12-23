@@ -1,4 +1,4 @@
-"""Fruits du poison, de la cire et de la glisse : textures des objets (16 x 16) et icones des techniques (20 x 20)."""
+"""Fruits du poison, de la cire, de la glisse et des fantomes : textures des objets (16 x 16) et icones des techniques (20 x 20)."""
 from PIL import Image, ImageDraw, ImageFilter
 OUT = "src/main/resources/assets/onepiecemod/textures/"
 P, PL, PD, M, LIME, K = (122, 48, 160), (176, 98, 214), (78, 26, 108), (200, 70, 180), (150, 230, 70), (24, 14, 32)
@@ -16,6 +16,9 @@ def fruit(name, c, l, dk, sw, top):
 def t1(d): d.line([(8, 4), (7, 1)], fill=(80, 60, 40)); d.polygon([(8, 2), (12, 0), (12, 3)], fill=LIME); d.point([(4, 14), (4, 15), (11, 14)], fill=PL)
 def t2(d): d.rectangle((7, 1, 8, 4), fill=WD); d.point([(7, 0), (8, 0)], fill=FL); d.point((8, 1), fill=FY); d.line([(3, 8), (3, 12)], fill=W); d.line([(12, 7), (12, 10)], fill=W)
 def t3(d): d.line([(8, 4), (8, 1)], fill=(90, 70, 50)); d.polygon([(8, 3), (12, 1), (12, 4)], fill=(120, 200, 110)); d.point([(4, 6), (5, 5), (4, 5)], fill=(255, 255, 255))
+LI, LIL, LID = (196, 170, 226), (236, 224, 250), (140, 112, 178)
+def t4(d): d.line([(8, 4), (8, 1)], fill=(90, 70, 90)); d.polygon([(8, 3), (12, 0), (13, 3)], fill=LIL); d.rectangle((5, 9, 6, 10), fill=K); d.rectangle((10, 9, 11, 10), fill=K); d.point([(8, 12), (8, 13)], fill=K)
+fruit("horo_horo_fruit", LI, LIL, LID, LIL, t4)
 fruit("doku_doku_fruit", P, PL, PD, M, t1); fruit("doru_doru_fruit", WD, W, WS, Y, t2); fruit("sube_sube_fruit", R, RL, RD, RL, t3)
 def icon(f): i, d = new(); f(d); save(i, "gui/skill/"+f.__name__+".png")
 def ball(d, x, y, r, c=P, l=PL): d.ellipse((x-r, y-r, x+r, y+r), fill=c); d.rectangle((x-r+1, y-r+1, max(x-r+1, x-1), max(y-r+1, y-1)), fill=l)
@@ -51,13 +54,24 @@ def slip_hands(d): d.polygon([(1, 13), (8, 10), (10, 13), (4, 18)], fill=SK); d.
 def slip_floor(d): d.polygon([(4, 7), (15, 7), (19, 17), (0, 17)], fill=ICE); d.line([(6, 9), (3, 15)], fill=ICEL); d.line([(9, 8), (7, 15)], fill=ICEL); d.line([(14, 10), (15, 14)], fill=ICEL); d.point([(9, 2), (9, 3), (8, 3), (10, 3), (9, 4), (15, 3)], fill=(255, 255, 255))
 def slip_skin(d): man(d, 7, 3, RL, (255, 236, 224)); d.arc((1, 1, 18, 18), 200, 340, fill=ICEL); d.arc((1, 1, 18, 18), 20, 160, fill=ICEL); d.point([(3, 4), (16, 5), (4, 15), (15, 15)], fill=(255, 255, 255))
 def slip_puck(d): d.ellipse((6, 9, 18, 16), fill=RD); d.ellipse((6, 7, 18, 13), fill=R); d.ellipse((9, 8, 14, 10), fill=RL); d.line([(0, 9), (4, 9)], fill=RL); d.line([(1, 12), (4, 12)], fill=RL); d.line([(0, 15), (5, 15)], fill=RL); d.line([(3, 18), (17, 18)], fill=ICE)
-ICONS = [poison_shot, poison_cloud, poison_pool, poison_skin, poison_hydra, poison_giant, wax_shot, wax_lock, wax_wall, wax_twins, wax_armor, wax_cake, slip_dash, slip_spin, slip_hands, slip_floor, slip_skin, slip_puck]
+def ghost(d, x, y, s, c=(255, 255, 255), e=K):
+    d.ellipse((x, y, x+s, y+s), fill=c); d.polygon([(x, y+s//2), (x+s, y+s//2), (x+s-1, y+s+s//3), (x+s*2//3, y+s), (x+s//2, y+s+s//2), (x+s//3, y+s), (x+1, y+s+s//3)], fill=c)
+    k = max(1, s//6); d.rectangle((x+s//3-k//2, y+s//3, x+s//3+k-1, y+s//3+k), fill=e); d.rectangle((x+s*2//3, y+s//3, x+s*2//3+k-1, y+s//3+k), fill=e); d.rectangle((x+s//2, y+s*2//3, x+s//2+k-1, y+s*2//3+k-1), fill=e)
+def horo_shot(d): ghost(d, 5, 3, 9); d.line([(1, 16), (4, 13)], fill=LIL); d.line([(2, 9), (4, 8)], fill=LIL)
+def horo_trio(d): ghost(d, 0, 4, 6); ghost(d, 7, 1, 6); ghost(d, 13, 4, 6); d.line([(1, 16), (18, 16)], fill=LID); d.line([(4, 18), (15, 18)], fill=LID)
+def horo_big(d): ghost(d, 2, 0, 15, (244, 238, 252))
+def horo_giant(d): man(d, 5, 0, LI, SK); d.rectangle((4, 0, 11, 5), fill=SK); d.rectangle((4, 6, 11, 13), fill=LI); d.rectangle((1, 6, 3, 12), fill=SK); d.rectangle((12, 6, 18, 8), fill=SK); d.rectangle((5, 14, 7, 19), fill=LID); d.rectangle((8, 14, 10, 19), fill=LI); d.rectangle((16, 16, 17, 19), fill=S); d.point((16, 15), fill=SK)
+def horo_ghost(d):
+    d.rectangle((9, 1, 18, 18), fill=G)
+    for y in (5, 9, 13): d.line([(9, y), (18, y)], fill=GD)
+    d.line([(13, 1), (13, 5)], fill=GD); d.line([(15, 9), (15, 13)], fill=GD); man(d, 6, 2, (190, 216, 255), (222, 236, 255))
+ICONS = [poison_shot, poison_cloud, poison_pool, poison_skin, poison_hydra, poison_giant, wax_shot, wax_lock, wax_wall, wax_twins, wax_armor, wax_cake, slip_dash, slip_spin, slip_hands, slip_floor, slip_skin, slip_puck, horo_shot, horo_trio, horo_big, horo_giant, horo_ghost]
 for f in ICONS: icon(f)
 if __name__ == "__main__":
     import sys
     if len(sys.argv) > 1:
-        c = Image.new("RGB", (7*108, 3*108), (150, 128, 96))
-        for r in range(3):
-            fr = Image.open(OUT+"item/"+("doku_doku", "doru_doru", "sube_sube")[r]+"_fruit.png").resize((96, 96), 0); c.paste(fr, (6, 6+r*108), fr)
-            for k in range(6): i = Image.open(OUT+"gui/skill/"+ICONS[r*6+k].__name__+".png").resize((100, 100), 0); c.paste(i, (108+k*108+4, 4+r*108), i)
+        c = Image.new("RGB", (7*108, 4*108), (150, 128, 96))
+        for r in range(4):
+            fr = Image.open(OUT+"item/"+("doku_doku", "doru_doru", "sube_sube", "horo_horo")[r]+"_fruit.png").resize((96, 96), 0); c.paste(fr, (6, 6+r*108), fr)
+            for k in range(min(6, len(ICONS)-r*6)): i = Image.open(OUT+"gui/skill/"+ICONS[r*6+k].__name__+".png").resize((100, 100), 0); c.paste(i, (108+k*108+4, 4+r*108), i)
         c.save(sys.argv[1])

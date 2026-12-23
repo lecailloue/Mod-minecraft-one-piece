@@ -1061,6 +1061,50 @@ public final class SelfTest {
         });
     }
 
+    private static boolean harmless(LivingEntity e) { return Powers.adjustDamage(player, level.damageSources().mobAttack(e), 10, 0.9F) == 0; }
+
+    private static double range() { return player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ENTITY_INTERACTION_RANGE); }
+
+    private static double size() { return player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.SCALE); }
+
+    private static void horo() {
+        with(Fruit.HORO, "Fantome : en pleine forme, l'ennemi blesse encore", 30, () -> { a = mob(EntityType.HUSK, 0.5, 7.5); cast(Move.HOROSHOT); }, () -> !hurt(a) && !harmless(a));
+        with(Fruit.HORO, "Fantome : sous 30 % de vie, il ne fait plus de degats", 30, () -> {
+            a = mob(EntityType.HUSK, 0.5, 7.5);
+            a.setHealth(a.getMaxHealth() * 0.28F);
+            b = mob(EntityType.HUSK, 5.5, 0.5);
+            cast(Move.HOROSHOT);
+        }, () -> harmless(a) && !harmless(b));
+        with(Fruit.HORO, "Fantome : a 45 % il faut le gros", 40, () -> {
+            a = mob(EntityType.HUSK, 0.5, 7.5);
+            a.setHealth(a.getMaxHealth() * 0.45F);
+            cast(Move.HOROSHOT);
+        }, () -> !harmless(a));
+        with(Fruit.HORO, "Fantome : le gros marche a 45 %", 40, () -> {
+            a = mob(EntityType.HUSK, 0.5, 7.5);
+            a.setHealth(a.getMaxHealth() * 0.45F);
+            cast(Move.HOROBIG);
+        }, () -> harmless(a));
+        with(Fruit.HORO, "Fantome : les trois du sol blessent et assomment", 26, () -> { a = mob(EntityType.HUSK, 0.5, 5.5); cast(Move.HOROTRIO); },
+                () -> hurt(a) && a.hasEffect(SLOW) && a.getEffect(SLOW).getAmplifier() >= 9);
+        with(Fruit.HORO, "Fantome : la forme geante porte plus loin", 4, () -> cast(Move.HOROGIANT), () -> range() >= 9 && size() == 3);
+        step("Suite : repasser la technique redonne la taille normale", 4, () -> cast(Move.HOROGIANT), () -> range() == 3 && size() == 1);
+        with(Fruit.HORO, "Fantome : le mode vole, ne subit rien et ne blesse personne", 2, () -> {
+            a = mob(EntityType.HUSK, 0.5, 2.5);
+            cast(Move.HOROGHOST);
+            HoroForm.tick(player, Powers.session(player), false);
+            a.hurt(level.damageSources().playerAttack(player), 8);
+        }, () -> Powers.session(player).phantom && player.noPhysics && flight() > 0 && harmless(a) && !hurt(a)
+                && Powers.adjustDamage(player, level.damageSources().inWall(), 5, 0.9F) == 0 && !Moves.use(player, Move.HOROTRIO));
+        with(Fruit.HORO, "Fantome : sortir du mode dans un mur ramene a l'air libre", 2, () -> {
+            cast(Move.HOROGHOST);
+            for (int x = -2; x <= 2; x++) for (int y = 200; y <= 202; y++) for (int z = 4; z <= 8; z++) level.setBlockAndUpdate(new BlockPos(x, y, z), Blocks.STONE.defaultBlockState());
+            player.moveTo(0.5, 200, 6.5, 0, 0);
+            cast(Move.HOROGHOST);
+        }, () -> !Powers.session(player).phantom && flight() == 0 && !player.noPhysics && level.noCollision(player, player.getBoundingBox()));
+        step("Recette des fantomes", 2, () -> { }, () -> level.getRecipeManager().byKey(OnePieceMod.id("horo_horo_fruit")).isPresent());
+    }
+
     private static double flight() { return player.getAttributeValue(net.neoforged.neoforge.common.NeoForgeMod.CREATIVE_FLIGHT); }
 
     /** Phoenix et kitsune : se changer, redevenir humain, et rien d'autre. */
@@ -1423,6 +1467,7 @@ public final class SelfTest {
         poison();
         wax();
         slip();
+        horo();
     }
 
 

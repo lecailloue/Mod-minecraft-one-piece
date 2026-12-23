@@ -75,6 +75,8 @@ public final class BodyRender {
             NekoRender.draw(player, ClientState.form(player.getId()), event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
             return;
         }
+        // le mode fantome : le meme corps, a demi transparent
+        if (GhostBody.draw(event, player)) return;
         // le phoenix et le kitsune
         if (!player.isInvisible() && ClientState.zoan(player.getId())) {
             event.setCanceled(true);

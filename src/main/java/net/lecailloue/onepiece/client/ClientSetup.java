@@ -92,6 +92,7 @@ public final class ClientSetup {
         NeoForge.EVENT_BUS.addListener(ClientSetup::tick);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> ClientState.clear());
         BodyRender.init();
+        NeoForge.EVENT_BUS.addListener(GhostBody::move);
         NeoForge.EVENT_BUS.addListener(SoulTarget::render);
         NeoForge.EVENT_BUS.addListener(QuakeShake::camera);
         NeoForge.EVENT_BUS.addListener(StringSwing::tick);

@@ -137,6 +137,11 @@ public final class Powers {
         public boolean tree;
         /** Poison : temps restant du corps venimeux. Glisse : temps restant de la peau parfaite. */
         public int venomTicks, slipTicks;
+        /** Fantomes : le mode fantome (et la derniere place libre), le temps de forme geante, et ceux qui n'osent plus blesser (jusqu'a quand). */
+        public boolean phantom;
+        public Vec3 phantomFree = Vec3.ZERO;
+        public int giantTicks;
+        public final Map<UUID, Long> afraid = new HashMap<>();
     }
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
@@ -186,6 +191,7 @@ public final class Powers {
         LunaEntity.cleanup(player, fruit);
         session(player).venomTicks = 0;
         session(player).slipTicks = 0;
+        HoroForm.cleanup(player);
         ZoanForm.cleanup(player);
         NekoForm.cleanup(player);
         GumForm.cleanup(player);
@@ -355,6 +361,11 @@ public final class Powers {
                     return amount * 0.3F;
                 }
             }
+            case HORO -> {
+                // en fantome rien ne blesse ; et celui qu'un fantome a decourage ne peut plus rien
+                if (s.phantom && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return 0;
+                if (player instanceof ServerPlayer haunted && HoroForm.fears(haunted, source.getEntity())) return 0;
+            }
             case SUBE -> {
                 // rien n'accroche sur cette peau
                 if (attack && !explosion && (s.slipTicks > 0 || roll < SlipForm.SLIP_CHANCE)) return 0;
@@ -398,6 +409,11 @@ public final class Powers {
     }
 
     private static void onDamage(LivingIncomingDamageEvent event) {
+        // en fantome, on ne blesse personne
+        if (event.getSource().getEntity() instanceof ServerPlayer spirit && session(spirit).phantom) {
+            event.setCanceled(true);
+            return;
+        }
         // les degats d'une technique grandissent avec ses niveaux de force
         if (event.getSource().is(net.minecraft.world.damagesource.DamageTypes.MOB_PROJECTILE)
                 && event.getSource().getEntity() instanceof ServerPlayer owner && hasFruit(owner)) {
@@ -427,6 +443,8 @@ public final class Powers {
             if (fruit(player).logia() && (event.getSource().is(DamageTypeTags.IS_FIRE)
                     || event.getSource().is(DamageTypeTags.IS_FREEZING)
                     || event.getSource().is(DamageTypeTags.IS_LIGHTNING))) return;
+            // un mur traverse ou un coup dans le vide : le fantome ne bronche pas
+            if (session(player).phantom) return;
             ServerLevel level = player.serverLevel();
             if (fruit(player).logia()) {
                 passThrough(player);
@@ -813,6 +831,7 @@ public final class Powers {
         if (fruit(server) == Fruit.GOMU) GumForm.tick(server, s, off);
         if (fruit(server) == Fruit.MORI) ForestForm.tick(server, s, off);
         if (ZoanForm.is(fruit(server))) ZoanForm.tick(server, s, off);
+        if (fruit(server) == Fruit.HORO) HoroForm.tick(server, s, off);
         if (fruit(server) == Fruit.DOKU) PoisonForm.tick(server, s, off);
         if (fruit(server) == Fruit.SUBE) SlipForm.tick(server, s, off);
         if (!off && fruit(server) == Fruit.PIKA) {
@@ -1062,7 +1081,7 @@ public final class Powers {
     private static int flags(ServerPlayer player) {
         Session s = session(player);
         boolean bones = fruit(player) == Fruit.YOMI && player.getData(OnePieceMod.SKELETON);
-        return (s.swordTicks > 0 ? ClientState.LIGHT_SWORD : 0) | (s.armorTicks > 0 ? ClientState.BISCUIT : 0) | (bones ? ClientState.SKELETON : 0) | fruit(player).ordinal() | (s.car ? ClientState.CAR : 0) | (s.floating ? ClientState.FLOAT : 0)
+        return (s.swordTicks > 0 ? ClientState.LIGHT_SWORD : 0) | (s.armorTicks > 0 ? ClientState.BISCUIT : 0) | (bones ? ClientState.SKELETON : 0) | (s.phantom ? ClientState.GHOST : 0) | (fruit(player).ordinal() & 31) | (fruit(player).ordinal() >> 5 << ClientState.FRUIT_HIGH) | (s.car ? ClientState.CAR : 0) | (s.floating ? ClientState.FLOAT : 0)
                 | (s.wingTicks > 0 ? ClientState.WING : 0) | (s.rottenTicks > 0 ? ClientState.ROTTEN : 0)
                 | (s.snowMeld ? ClientState.SNOW_MELD : 0) | (s.gearTicks > 0 ? s.gearMask << 13 : 0)
                 | (s.moonCharge << ClientState.MOON_SHIFT) | (s.growTicks > 0 ? ClientState.MOON_GROW : 0) | (s.bloodTicks > 0 ? ClientState.MOON_BLOOD : 0)
@@ -1097,6 +1116,7 @@ public final class Powers {
             YukiEntity.cleanup(player);
             LunaEntity.cleanup(player, Fruit.LUNE);
             ZoanForm.cleanup(player);
+            HoroForm.cleanup(player);
             EarthForm.cleanup(player);
             ForestForm.cleanup(player);
             SESSIONS.remove(player.getUUID());

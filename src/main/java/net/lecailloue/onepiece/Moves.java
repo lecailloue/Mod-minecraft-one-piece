@@ -65,6 +65,15 @@ public final class Moves {
         if (move.fruit == Fruit.GOMU && GumForm.release(player, move)) return true;
         if (move.fruit == Fruit.TSUCHI && EarthForm.release(player, move)) return true;
         if (move.fruit == Fruit.MORI && ForestForm.release(player, move)) return true;
+        if (move.fruit == Fruit.HORO) {
+            if (HoroForm.release(player, move)) return true;
+            // un fantome ne fait de mal a personne
+            String refusal = HoroForm.refusal(player, move);
+            if (refusal != null) {
+                player.displayClientMessage(Component.translatable(refusal), true);
+                return false;
+            }
+        }
         if (now < session.readyAt[move.ordinal()]) return false;
 
         ServerLevel level = player.serverLevel();
@@ -84,7 +93,7 @@ public final class Moves {
                 || move == Move.RAIRYU || move == Move.EARTHCRUSH || move == Move.EARTHCLAP || move == Move.EARTHMAX
                 || move == Move.FORESTROOTS || move == Move.FORESTBIND || move == Move.FORESTOAKS || move == Move.FORESTSKY
                 || move == Move.FORESTVINE || move == Move.FORESTSEED || move == Move.POISONHYDRA || move == Move.WAXLOCK
-                || move == Move.SLIPHANDS || move == Move.SLIPPUCK) {
+                || move == Move.SLIPHANDS || move == Move.SLIPPUCK || move == Move.HOROSHOT || move == Move.HOROBIG) {
             target = aimedTarget(player, move.fruit == Fruit.GORO || move == Move.FORESTSKY ? 40 : 24);
             if (target == null) {
                 player.displayClientMessage(Component.translatable("onepiecemod.no_target"), true);
@@ -278,6 +287,7 @@ public final class Moves {
                     NEKOROKUOGAN, NEKOFLUID, NEKOSAIDAI -> NekoForm.use(player, move);
             case PHOENIXFORM, KITSUNEFORM -> ZoanForm.toggle(player);
             case POISONSHOT, POISONCLOUD, POISONPOOL, POISONSKIN, POISONHYDRA, POISONGIANT -> { if (!PoisonForm.use(player, move, target)) return false; }
+            case HOROSHOT, HOROTRIO, HOROBIG, HOROGIANT, HOROGHOST -> { if (!HoroForm.use(player, move, target)) return false; }
             case WAXSHOT, WAXLOCK, WAXWALL, WAXTWINS, WAXARMOR, WAXCAKE -> { if (!WaxForm.use(player, move, target)) return false; }
             case SLIPDASH, SLIPSPIN, SLIPHANDS, SLIPFLOOR, SLIPSKIN, SLIPPUCK -> { if (!SlipForm.use(player, move, target)) return false; }
             case TSUKI -> MochiEntity.tsuki(player);
@@ -300,7 +310,7 @@ public final class Moves {
             session.moonCharge = move == Move.BLOODMOON ? 0 : Math.min(LunaEntity.FULL, session.moonCharge + 1);
             Powers.sync(player);
         }
-        if (move.fruit != Fruit.GURA && move.fruit != Fruit.ITO && move.fruit != Fruit.OPE && move.fruit != Fruit.LUNE && move.fruit != Fruit.NEKO && move.fruit != Fruit.GOMU && move.fruit != Fruit.TSUCHI && move.fruit != Fruit.MORI && !ZoanForm.is(move.fruit) && move.fruit != Fruit.DOKU && move.fruit != Fruit.DORU && move.fruit != Fruit.SUBE && !move.fruit.logia()) {
+        if (move.fruit != Fruit.GURA && move.fruit != Fruit.ITO && move.fruit != Fruit.OPE && move.fruit != Fruit.LUNE && move.fruit != Fruit.NEKO && move.fruit != Fruit.GOMU && move.fruit != Fruit.TSUCHI && move.fruit != Fruit.MORI && !ZoanForm.is(move.fruit) && move.fruit != Fruit.DOKU && move.fruit != Fruit.DORU && move.fruit != Fruit.SUBE && move.fruit != Fruit.HORO && !move.fruit.logia()) {
             level.playSound(null, player.blockPosition(), SoundEvents.SLIME_BLOCK_PLACE, SoundSource.PLAYERS, 0.8F, 1.3F);
         }
         int wait = Skills.cooldown(player, move);

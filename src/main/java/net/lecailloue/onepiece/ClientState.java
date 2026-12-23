@@ -15,6 +15,8 @@ public final class ClientState {
     public static final int FORM_SHIFT = 21;
     /** Caoutchouc : membres tendus (bits 0 a 3), scie qui tourne (4), seconde forme (5), decales de 23. */
     public static final int GUM_SHIFT = 23;
+    /** Le sixieme bit du numero du fruit, et le mode fantome. */
+    public static final int FRUIT_HIGH = 29, GHOST = 1 << 30;
     private static final Map<Integer, Integer> FLAGS = new HashMap<>();
     /** Ticks de recharge restants des techniques du joueur local. */
     public static final int[] COOLDOWNS = new int[Move.values().length];
@@ -76,7 +78,7 @@ public final class ClientState {
     public static int zoanAge(int entityId) { return clock - ZOAN_SINCE.getOrDefault(entityId, clock - 10000); }
 
     public static Fruit fruit(int entityId) {
-        int id = FLAGS.getOrDefault(entityId, 0) & 31;
+        int flags = FLAGS.getOrDefault(entityId, 0), id = (flags & 31) | ((flags >> FRUIT_HIGH & 1) << 5);
         return id < Fruit.values().length ? Fruit.values()[id] : Fruit.NONE;
     }
 
