@@ -75,6 +75,12 @@ public final class BodyRender {
             NekoRender.draw(player, ClientState.form(player.getId()), event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
             return;
         }
+        // le phoenix et le kitsune
+        if (!player.isInvisible() && ClientState.zoan(player.getId())) {
+            event.setCanceled(true);
+            ZoanRender.draw(player, ClientState.fruit(player.getId()), event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
+            return;
+        }
         if (ClientState.has(player.getId(), ClientState.CAR)) {
             event.setCanceled(true);
             car(player, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
@@ -265,7 +271,7 @@ public final class BodyRender {
             return;
         }
         // a la premiere personne, la forme de leopard cache le bras d'homme
-        if (mc.player != null && ClientState.form(mc.player.getId()) != 0 && event.getItemStack().isEmpty()) {
+        if (mc.player != null && (ClientState.form(mc.player.getId()) != 0 || ClientState.zoan(mc.player.getId())) && event.getItemStack().isEmpty()) {
             event.setCanceled(true);
             return;
         }

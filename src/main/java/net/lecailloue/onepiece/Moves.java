@@ -275,6 +275,7 @@ public final class Moves {
             case NEKOAWAKE -> NekoForm.toggle(player, NekoForm.AWAKE);
             case NEKOBITE, NEKOBACHI, NEKOOUREN, NEKOKAMISORI, NEKOHYOUBI, NEKOTAIL, NEKOGAICHOU, NEKOTEKKAI, NEKOMADARA,
                     NEKOROKUOGAN, NEKOFLUID, NEKOSAIDAI -> NekoForm.use(player, move);
+            case PHOENIXFORM, KITSUNEFORM -> ZoanForm.toggle(player);
             case TSUKI -> MochiEntity.tsuki(player);
             case YAKI -> MochiEntity.yaki(player);
             case KAKU -> MochiEntity.kaku(player);
@@ -295,7 +296,7 @@ public final class Moves {
             session.moonCharge = move == Move.BLOODMOON ? 0 : Math.min(LunaEntity.FULL, session.moonCharge + 1);
             Powers.sync(player);
         }
-        if (move.fruit != Fruit.GURA && move.fruit != Fruit.ITO && move.fruit != Fruit.OPE && move.fruit != Fruit.LUNE && move.fruit != Fruit.NEKO && move.fruit != Fruit.GOMU && move.fruit != Fruit.TSUCHI && move.fruit != Fruit.MORI && !move.fruit.logia()) {
+        if (move.fruit != Fruit.GURA && move.fruit != Fruit.ITO && move.fruit != Fruit.OPE && move.fruit != Fruit.LUNE && move.fruit != Fruit.NEKO && move.fruit != Fruit.GOMU && move.fruit != Fruit.TSUCHI && move.fruit != Fruit.MORI && !ZoanForm.is(move.fruit) && !move.fruit.logia()) {
             level.playSound(null, player.blockPosition(), SoundEvents.SLIME_BLOCK_PLACE, SoundSource.PLAYERS, 0.8F, 1.3F);
         }
         int wait = Skills.cooldown(player, move);

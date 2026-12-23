@@ -1,0 +1,204 @@
+package net.lecailloue.onepiece.client;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import net.lecailloue.onepiece.OnePieceMod;
+import net.minecraft.resources.ResourceLocation;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Un modele Blockbench anime (phoenix, kitsune), prepare par tools/phoenix.py et tools/zoanconvert.py. Reperes de
+ * Blockbench : avant = -Z, droite de la creature = +X, haut = +Y, une unite = un seizieme de bloc. Les cubes sont
+ * calcules une fois pour toutes dans le repere de leur os ; seuls les os bougent.
+ */
+final class ZoanModel {
+    private static final Map<String, ZoanModel> CACHE = new HashMap<>();
+    /** Nombres par sommet : x y z u v puis la normale. */
+    static final int STRIDE = 8;
+
+    final ResourceLocation texture;
+    final String[] name;
+    final int[] parent;
+    final float[][] pivot, rest;
+    final int[][] children;
+    /** Par os : les sommets des faces ordinaires, puis ceux des flammes (toujours eclairees). */
+    final float[][] solid, glow;
+    final Map<String, Integer> index = new HashMap<>();
+    final Map<String, Pose> poses = new HashMap<>();
+    final Map<String, Anim> anims = new HashMap<>();
+
+    /** Une pose complete : la hauteur qui met les pattes au sol, et la rotation de chaque os. */
+    record Pose(float y, Quaternionf[] turn) {}
+
+    /** Une animation de Blockbench, echantillonnee a 24 images par seconde (tableaux par os, vides si l'os ne bouge pas). */
+    static final class Anim {
+        float length;
+        boolean loop;
+        int frames;
+        float[][] turn, move, size;
+
+        /** Ajoute a "out" la valeur a cet instant (en secondes), avec ce poids ; "base" est la valeur de repos (0, ou 1 pour la taille). */
+        private void add(float[][] channel, int bone, float time, float weight, float base, float[] out) {
+            float[] v = channel[bone];
+            if (v == null) return;
+            float at = loop ? time % length : Math.min(time, length);
+            if (at < 0) at += length;
+            float f = Math.min(at / length * (frames - 1), frames - 1.001F);
+            int i = (int) f;
+            float k = f - i;
+            for (int a = 0; a < 3; a++) out[a] += weight * (v[i * 3 + a] * (1 - k) + v[(i + 1) * 3 + a] * k - base);
+        }
+
+        void apply(float time, float weight, float[][] turns, float[][] moves, float[][] sizes) {
+            if (weight <= 0.001F) return;
+            for (int b = 0; b < turns.length; b++) {
+                add(turn, b, time, weight, 0, turns[b]);
+                add(move, b, time, weight, 0, moves[b]);
+                add(size, b, time, weight, 1, sizes[b]);
+            }
+        }
+    }
+
+    static synchronized ZoanModel of(String name) { return CACHE.computeIfAbsent(name, ZoanModel::new); }
+
+    static Quaternionf euler(float x, float y, float z) {
+        return new Quaternionf().rotationZYX((float) Math.toRadians(z), (float) Math.toRadians(y), (float) Math.toRadians(x));
+    }
+
+    int bone(String bone) { return index.getOrDefault(bone, -1); }
+
+    private ZoanModel(String file) {
+        JsonObject json;
+        try (InputStream in = ZoanModel.class.getResourceAsStream("/assets/onepiecemod/zoan/" + file + ".json")) {
+            json = new Gson().fromJson(new InputStreamReader(in, StandardCharsets.UTF_8), JsonObject.class);
+        } catch (Exception e) {
+            throw new IllegalStateException("modele " + file + " illisible", e);
+        }
+        texture = OnePieceMod.id("textures/entity/zoan_" + file + ".png");
+        float width = json.get("w").getAsFloat(), height = json.get("h").getAsFloat();
+        JsonArray bones = json.getAsJsonArray("bones");
+        int n = bones.size();
+        name = new String[n];
+        parent = new int[n];
+        pivot = new float[n][];
+        rest = new float[n][];
+        List<List<Integer>> kids = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            JsonObject b = bones.get(i).getAsJsonObject();
+            name[i] = b.get("n").getAsString();
+            parent[i] = b.get("p").getAsInt();
+            pivot[i] = floats(b.get("o"));
+            rest[i] = floats(b.get("r"));
+            index.put(name[i], i);
+            kids.add(new ArrayList<>());
+            if (parent[i] >= 0) kids.get(parent[i]).add(i);
+        }
+        children = new int[n][];
+        for (int i = 0; i < n; i++) children[i] = kids.get(i).stream().mapToInt(Integer::intValue).toArray();
+
+        List<List<float[]>> plain = new ArrayList<>(), fire = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            plain.add(new ArrayList<>());
+            fire.add(new ArrayList<>());
+        }
+        for (JsonElement element : json.getAsJsonArray("cubes")) {
+            JsonObject c = element.getAsJsonObject();
+            float[] from = floats(c.get("f")), to = floats(c.get("t")), o = floats(c.get("o")), r = floats(c.get("r"));
+            Quaternionf q = euler(r[0], r[1], r[2]);
+            JsonArray faces = c.getAsJsonArray("uv");
+            List<List<float[]>> list = c.has("g") ? fire : plain;
+            for (int f = 0; f < 6; f++) {
+                if (faces.get(f).isJsonNull()) continue;
+                list.get(c.get("b").getAsInt()).add(face(f, from, to, o, q, floats(faces.get(f)), width, height));
+            }
+        }
+        solid = new float[n][];
+        glow = new float[n][];
+        for (int i = 0; i < n; i++) {
+            solid[i] = join(plain.get(i));
+            glow[i] = join(fire.get(i));
+        }
+
+        if (json.has("poses")) for (Map.Entry<String, JsonElement> e : json.getAsJsonObject("poses").entrySet()) {
+            JsonObject p = e.getValue().getAsJsonObject();
+            Quaternionf[] turn = new Quaternionf[n];
+            for (int i = 0; i < n; i++) {
+                float[] r = floats(p.getAsJsonArray("r").get(i));
+                turn[i] = euler(r[0], r[1], r[2]);
+            }
+            poses.put(e.getKey(), new Pose(p.get("y").getAsFloat(), turn));
+        }
+        if (json.has("anims")) for (Map.Entry<String, JsonElement> e : json.getAsJsonObject("anims").entrySet()) {
+            JsonObject a = e.getValue().getAsJsonObject();
+            Anim anim = new Anim();
+            anim.length = a.get("len").getAsFloat();
+            anim.loop = a.get("loop").getAsBoolean();
+            anim.frames = a.get("n").getAsInt();
+            anim.turn = new float[n][];
+            anim.move = new float[n][];
+            anim.size = new float[n][];
+            for (Map.Entry<String, JsonElement> ch : a.getAsJsonObject("ch").entrySet()) {
+                int bone = Integer.parseInt(ch.getKey());
+                JsonObject v = ch.getValue().getAsJsonObject();
+                if (v.has("r")) anim.turn[bone] = floats(v.get("r"));
+                if (v.has("p")) anim.move[bone] = floats(v.get("p"));
+                if (v.has("s")) anim.size[bone] = floats(v.get("s"));
+            }
+            anims.put(e.getKey(), anim);
+        }
+    }
+
+    /** Les quatre sommets d'une face, tournes comme leur cube, dans l'ordre de dessin. */
+    private static float[] face(int f, float[] from, float[] to, float[] o, Quaternionf q, float[] uv, float width, float height) {
+        int[][] c = LeoModel.CORNER[f];
+        int[] normal = LeoModel.normal(f);
+        Vector3f nv = q.transform(new Vector3f(normal[0], normal[1], normal[2]));
+        float[][] p = new float[4][3];
+        for (int k = 0; k < 3; k++) {
+            float size = to[k] - from[k];
+            p[0][k] = from[k] + c[0][k] * size;
+            p[1][k] = from[k] + c[1][k] * size;
+            p[3][k] = from[k] + c[2][k] * size;
+            p[2][k] = p[1][k] + p[3][k] - p[0][k];
+        }
+        float[][] t = {{uv[0], uv[1]}, {uv[2], uv[1]}, {uv[2], uv[3]}, {uv[0], uv[3]}};
+        float[] out = new float[4 * STRIDE];
+        for (int v = 0; v < 4; v++) {
+            Vector3f at = q.transform(new Vector3f(p[v][0] - o[0], p[v][1] - o[1], p[v][2] - o[2])).add(o[0], o[1], o[2]);
+            int i = v * STRIDE;
+            out[i] = at.x;
+            out[i + 1] = at.y;
+            out[i + 2] = at.z;
+            out[i + 3] = t[v][0] / width;
+            out[i + 4] = t[v][1] / height;
+            out[i + 5] = nv.x;
+            out[i + 6] = nv.y;
+            out[i + 7] = nv.z;
+        }
+        return out;
+    }
+
+    private static float[] join(List<float[]> list) {
+        float[] out = new float[list.size() * 4 * STRIDE];
+        for (int i = 0; i < list.size(); i++) System.arraycopy(list.get(i), 0, out, i * 4 * STRIDE, 4 * STRIDE);
+        return out;
+    }
+
+    private static float[] floats(JsonElement element) {
+        JsonArray array = element.getAsJsonArray();
+        float[] out = new float[array.size()];
+        for (int i = 0; i < out.length; i++) out[i] = array.get(i).getAsFloat();
+        return out;
+    }
+}

@@ -1059,5 +1059,17 @@
   "onepiecemod.move.forest_grove": "Grove",
   "onepiecemod.move.forest_grove.desc": "A circle of saplings heals allies who stay inside for 8 seconds and slows enemies.",
   "onepiecemod.skills.boost.trees": "More trees",
-  "onepiecemod.skills.boost.trees.effect": "+%s extra tree(s) in the forest"
+  "onepiecemod.skills.boost.trees.effect": "+%s extra tree(s) in the forest",
+  "item.onepiecemod.phoenix_phoenix_fruit": "Phoenix Fruit",
+  "onepiecemod.fruit.tooltip.phoenix": "Zoan fruit: turns you into a phoenix that can fly",
+  "onepiecemod.fruit.eaten.phoenix": "You ate the Phoenix Fruit! You can no longer swim.",
+  "onepiecemod.menu.title.phoenix": "Phoenix Fruit techniques",
+  "onepiecemod.move.phoenix_form": "Phoenix form",
+  "onepiecemod.move.phoenix_form.desc": "You become a phoenix: double jump to fly, and fire does nothing to you. Press again to return to human form.",
+  "item.onepiecemod.kitsune_kitsune_fruit": "Kitsune Fruit",
+  "onepiecemod.fruit.tooltip.kitsune": "Zoan fruit: turns you into a fast, leaping kitsune",
+  "onepiecemod.fruit.eaten.kitsune": "You ate the Kitsune Fruit! You can no longer swim.",
+  "onepiecemod.menu.title.kitsune": "Kitsune Fruit techniques",
+  "onepiecemod.move.kitsune_form": "Kitsune form",
+  "onepiecemod.move.kitsune_form.desc": "You become a kitsune: you run very fast and jump higher. Press again to return to human form."
 }

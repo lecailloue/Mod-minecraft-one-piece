@@ -199,7 +199,10 @@ public enum Move {
     FORESTVINE(Fruit.MORI, "forest_vine", 100),
     FORESTLEAVES(Fruit.MORI, "forest_leaves", 160),
     FORESTSEED(Fruit.MORI, "forest_seed", 260),
-    FORESTGROVE(Fruit.MORI, "forest_grove", 500);
+    FORESTGROVE(Fruit.MORI, "forest_grove", 500),
+
+    PHOENIXFORM(Fruit.PHOENIX, "phoenix_form", 40),
+    KITSUNEFORM(Fruit.KITSUNE, "kitsune_form", 40);
 
     public final Fruit fruit;
     public final String key;

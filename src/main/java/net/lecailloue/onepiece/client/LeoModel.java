@@ -20,7 +20,7 @@ import java.util.Map;
 final class LeoModel {
     private static final Map<String, LeoModel> CACHE = new HashMap<>();
     /** Pour chaque face (nord, sud, est, ouest, haut, bas) : trois coins (dx,dy,dz) = sommet 0, +s, +t, comme Blockbench. */
-    private static final int[][][] CORNER = {
+    static final int[][][] CORNER = {
             {{1, 1, 0}, {0, 1, 0}, {1, 0, 0}},
             {{0, 1, 1}, {1, 1, 1}, {0, 0, 1}},
             {{1, 1, 1}, {1, 1, 0}, {1, 0, 1}},

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CEC",
+    "EAE",
+    "CEC"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:bone"
+    },
+    "E": {
+      "item": "minecraft:soul_torch"
+    },
+    "A": {
+      "item": "minecraft:golden_apple"
+    }
+  },
+  "result": {
+    "id": "onepiecemod:kitsune_kitsune_fruit",
+    "count": 1
+  }
+}

@@ -44,6 +44,8 @@ public final class Skills {
         tree(Fruit.GOMU, Move.GUMPISTOL, Move.GUMROCKET, Move.GUMGATLING, Move.GUMWHIP, Move.GUMTORNADO, Move.GUMGEAR, Move.GUMCATAPULT, Move.GUMRAM, Move.GUMSAW, Move.GUMCLAP, Move.GUMGIANT);
         tree(Fruit.TSUCHI, Move.EARTHROCK, Move.EARTHWAVE, Move.EARTHCRUSH, Move.EARTHCLAP, Move.EARTHARENA, Move.EARTHLAND, Move.EARTHMAX);
         tree(Fruit.MORI, Move.FORESTROOTS, Move.FORESTVINE, Move.FORESTLEAVES, Move.FORESTBIND, Move.FORESTSEED, Move.FORESTGROVE, Move.FORESTTREE, Move.FORESTOAKS, Move.FORESTSKY);
+        tree(Fruit.PHOENIX, Move.PHOENIXFORM);
+        tree(Fruit.KITSUNE, Move.KITSUNEFORM);
         tree(Fruit.NEKO, Move.NEKOHYBRID, Move.NEKOBEAST, Move.NEKOAWAKE, Move.NEKOBITE, Move.NEKOBACHI, Move.NEKOOUREN, Move.NEKOKAMISORI, Move.NEKOHYOUBI, Move.NEKOTAIL, Move.NEKOGAICHOU, Move.NEKOTEKKAI, Move.NEKOMADARA, Move.NEKOROKUOGAN, Move.NEKOFLUID, Move.NEKOSAIDAI);
         tree(Fruit.YUKI, Move.SNOWBALLS, Move.SNOWSTEP, Move.SNOWQUAKE, Move.SNOWMEN, Move.SNOWGEAR, Move.BLIZZARD, Move.SNOWFIELD, Move.WHITEOUT);
     }
@@ -172,6 +174,12 @@ public final class Skills {
     /** Seule l'arche n'a pas de branche de recharge : son amelioration, c'est l'energie. */
     public static boolean hasCooldownBranch(Move move) { return move != Move.MAXIM; }
 
+    /** Se changer en phoenix ou en kitsune n'a rien a ameliorer : ni force, ni recharge. */
+    public static boolean hasBranch(Move move, int kind) {
+        if (move == Move.PHOENIXFORM || move == Move.KITSUNEFORM) return false;
+        return kind != COOLDOWN || hasCooldownBranch(move);
+    }
+
     /** Ce que chaque niveau ajoute : une part (0,15 = 15 %), ou un nombre pour les boules et les dragons. */
     public static float step(Boost boost) {
         return switch (boost) {
@@ -242,7 +250,7 @@ public final class Skills {
     /** Ameliore la force (kind 0) ou la recharge (kind 1) d'une technique du fruit du joueur. */
     public static Up upgrade(ServerPlayer player, Move move, int kind) {
         if (Powers.fruit(player) != move.fruit || move.fruit == Fruit.NONE) return Up.NO_FRUIT;
-        if (kind == COOLDOWN && !hasCooldownBranch(move)) return Up.MAX;
+        if (!hasBranch(move, kind)) return Up.MAX;
         if (!has(player, move)) {
             player.displayClientMessage(Component.translatable("onepiecemod.skill.up_locked"), true);
             return Up.LOCKED;

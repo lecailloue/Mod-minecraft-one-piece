@@ -1,0 +1,230 @@
+package net.lecailloue.onepiece.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import net.lecailloue.onepiece.ClientState;
+import net.lecailloue.onepiece.Fruit;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.util.Mth;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/** Dessine le joueur change en phoenix (trois poses melangees, ailes qui battent) ou en kitsune (animations de Blockbench). */
+public final class ZoanRender {
+    /** Blocs par unite : le phoenix fait 6 blocs d'envergure, 3,5 de long et 2 de haut ; le kitsune 2,6 blocs de haut aux oreilles. */
+    private static final float PHOENIX_UNIT = 1 / 16F, KITSUNE_UNIT = 2.6F / 64.3F;
+
+    /** Ce qui se poursuit d'une image a l'autre pour un joueur : melanges de poses, pas, battements d'ailes. */
+    private static final class State {
+        float time = Float.NaN, air, forward, walk, run, stride, flap, tilt, roll, sneak, bodyYaw, attack = 10, swing;
+    }
+
+    private static final Map<Integer, State> STATES = new HashMap<>();
+
+    public static void draw(AbstractClientPlayer player, Fruit fruit, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        boolean phoenix = fruit == Fruit.PHOENIX;
+        ZoanModel model = ZoanModel.of(phoenix ? "phoenix" : "kitsune");
+        int n = model.name.length;
+        State s = STATES.computeIfAbsent(player.getId(), id -> new State());
+        float now = player.tickCount + partialTick, dt = now - s.time;
+        boolean fresh = !(dt >= -2 && dt < 40);
+        if (fresh) dt = 0;
+        else if (dt < 0) dt = 0;
+        else s.time = now;
+        if (fresh) s.time = now;
+
+        float yaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
+        Look look = new Look(player, partialTick, yaw);
+        // un coup donne : l'attaque se joue en entier, meme si le bras est plus rapide
+        float hand = player.getAttackAnim(partialTick);
+        if (hand > 0 && (s.swing == 0 || hand < s.swing)) s.attack = 0;
+        else s.attack += dt / 20F;
+        s.swing = hand;
+
+        Quaternionf[] turn = new Quaternionf[n];
+        float[][] move = new float[n][3], size = new float[n][3];
+        for (float[] v : size) v[0] = v[1] = v[2] = 1;
+        float height = phoenix ? phoenix(model, s, player, look, now, dt, fresh, turn, size) : kitsune(model, s, player, look, now, dt, fresh, turn, move, size);
+
+        pose.pushPose();
+        // le modele regarde vers -Z : on le retourne pour qu'il regarde vers l'avant du joueur
+        pose.mulPose(Axis.YP.rotationDegrees(180F - yaw));
+        float unit = phoenix ? PHOENIX_UNIT : KITSUNE_UNIT;
+        pose.scale(unit, unit, unit);
+        if (phoenix && (Math.abs(s.tilt) > 0.1F || Math.abs(s.roll) > 0.1F)) {
+            pose.translate(0, 14, 0);
+            pose.mulPose(Axis.ZP.rotationDegrees(s.roll));
+            pose.mulPose(Axis.XP.rotationDegrees(s.tilt));
+            pose.translate(0, -14, 0);
+        }
+        pose.translate(0, height, 0);
+        VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(model.texture));
+        int overlay = LivingEntityRenderer.getOverlayCoords(player, 0);
+        for (int i = 0; i < n; i++) if (model.parent[i] < 0) bone(model, i, turn, move, size, pose, consumer, overlay, light);
+        pose.popPose();
+    }
+
+    /** La tete par rapport au corps, et la vitesse du joueur en blocs par tick. */
+    private static final class Look {
+        final float yaw, pitch, speed, climb;
+
+        Look(AbstractClientPlayer player, float partialTick, float body) {
+            yaw = Mth.clamp(Mth.wrapDegrees(Mth.rotLerp(partialTick, player.yHeadRotO, player.yHeadRot) - body), -70, 70);
+            pitch = Mth.clamp(Mth.lerp(partialTick, player.xRotO, player.getXRot()), -50, 50);
+            double dx = player.getX() - player.xo, dz = player.getZ() - player.zo;
+            speed = (float) Math.sqrt(dx * dx + dz * dz);
+            climb = (float) (player.getY() - player.yo);
+        }
+    }
+
+    /** Rapproche une valeur de son but, a la meme vitesse quel que soit le nombre d'images par seconde. */
+    private static float toward(float value, float goal, float rate, float dt, boolean snap) {
+        return snap ? goal : value + (goal - value) * (1 - (float) Math.exp(-rate * dt));
+    }
+
+    // ------------------------------------------------------------------ kitsune
+
+    private static float kitsune(ZoanModel m, State s, AbstractClientPlayer player, Look look, float now, float dt, boolean fresh,
+                                 Quaternionf[] turn, float[][] move, float[][] size) {
+        boolean ground = player.onGround() || player.isInWater() || player.getAbilities().flying;
+        s.walk = toward(s.walk, Mth.clamp(look.speed / 0.12F, 0, 1), 0.35F, dt, fresh);
+        s.run = toward(s.run, !ground || player.isSprinting() || look.speed > 0.42F ? 1 : 0, 0.3F, dt, fresh);
+        s.sneak = toward(s.sneak, player.isCrouching() ? 1 : 0, 0.3F, dt, fresh);
+        // la foulee : un tour en 1,2 s au pas, 0,6 s a la course ; elle ralentit en l'air
+        s.stride += dt / 20F / Mth.lerp(s.run, 1.2F, 0.6F) * Mth.clamp(look.speed / Mth.lerp(s.run, 0.25F, 0.5F), 0.5F, 1.3F) * (ground ? 1 : 0.35F);
+
+        float age = ClientState.zoanAge(player.getId()) / 20F;
+        ZoanModel.Anim howl = m.anims.get("howl"), attack = m.anims.get("attack");
+        // le hurlement de la transformation, coupe des qu'on bouge
+        float cry = age < howl.length ? Math.min(1, age * 5) * Math.min(1, (howl.length - age) * 2) * Math.max(0, 1 - s.walk * 3) : 0;
+        float bite = s.attack < attack.length ? Math.min(1, s.attack * 12) * Math.min(1, (attack.length - s.attack) * 6) : 0;
+        float still = (1 - s.walk) * (1 - cry), left = 1 - bite;
+
+        int n = m.name.length;
+        float[][] r = new float[n][3];
+        m.anims.get("idle").apply(now / 20F, still * (1 - s.sneak) * left, r, move, size);
+        m.anims.get("growl").apply(now / 20F, still * s.sneak * left, r, move, size);
+        howl.apply(age, cry * (1 - s.walk) * left, r, move, size);
+        m.anims.get("walk").apply(s.stride * m.anims.get("walk").length, s.walk * (1 - s.run) * left, r, move, size);
+        m.anims.get("run").apply(s.stride * m.anims.get("run").length, s.walk * s.run * left, r, move, size);
+        attack.apply(s.attack, bite, r, move, size);
+
+        float free = 1 - cry;
+        int neck = m.bone("neck"), head = m.bone("head");
+        r[neck][0] -= look.pitch * 0.3F * free;
+        r[neck][1] -= look.yaw * 0.4F * free;
+        r[head][0] -= look.pitch * 0.5F * free;
+        r[head][1] -= look.yaw * 0.6F * free;
+        for (int i = 0; i < n; i++) turn[i] = ZoanModel.euler(m.rest[i][0] + r[i][0], m.rest[i][1] + r[i][1], m.rest[i][2] + r[i][2]);
+        return 0;
+    }
+
+    // ------------------------------------------------------------------ phoenix
+
+    private static float phoenix(ZoanModel m, State s, AbstractClientPlayer player, Look look, float now, float dt, boolean fresh,
+                                 Quaternionf[] turn, float[][] size) {
+        boolean ground = player.onGround() && !player.getAbilities().flying;
+        s.air = toward(s.air, ground ? 0 : 1, 0.25F, dt, fresh);
+        s.forward = toward(s.forward, Math.max(Mth.clamp((look.speed - 0.1F) / 0.15F, 0, 1), Mth.clamp((-look.climb - 0.25F) / 0.3F, 0, 1)), 0.18F, dt, fresh);
+        s.walk = toward(s.walk, ground ? Mth.clamp(look.speed / 0.15F, 0, 1) : 0, 0.35F, dt, fresh);
+        s.stride += dt * 0.42F;
+        // en montant le nez se leve, en piquant il plonge ; en tournant l'aile interieure baisse
+        float slope = (float) Math.toDegrees(Math.atan2(look.climb, Math.max(look.speed, 0.15F)));
+        s.tilt = toward(s.tilt, s.air * s.forward * Mth.clamp(slope, -65, 40), 0.2F, dt, fresh);
+        float spin = fresh || dt <= 0 ? 0 : Mth.wrapDegrees(player.yBodyRot - player.yBodyRotO);
+        s.roll = toward(s.roll, -Mth.clamp(spin * 4, -35, 35) * s.forward * s.air, 0.12F, dt, fresh);
+
+        int n = m.name.length;
+        ZoanModel.Pose sol = m.poses.get("sol"), vol = m.poses.get("vol"), face = m.poses.get("face");
+        for (int i = 0; i < n; i++) turn[i] = new Quaternionf(sol.turn()[i]).slerp(new Quaternionf(face.turn()[i]).slerp(vol.turn()[i], s.forward), s.air);
+        float height = Mth.lerp(s.air, sol.y(), Mth.lerp(s.forward, face.y(), vol.y()));
+
+        // battements : amples sur place et en montee, presque rien en piquant ; au sol, juste un souffle
+        float dive = Mth.clamp((-look.climb - 0.15F) / 0.35F, 0, 1), rise = Mth.clamp(look.climb / 0.3F, 0, 1);
+        s.flap += dt * Mth.TWO_PI / Mth.lerp(s.forward, 15F, 22F - 8F * rise);
+        float power = s.air * (1 - 0.88F * dive);
+        float breathe = Mth.sin(now * 0.08F) * 2F * (1 - s.air);
+        for (int side = 1; side >= -1; side -= 2) {
+            String k = side > 0 ? "_d" : "_g";
+            world(m, turn, "aile1" + k, 0, 0, 1, side * (26F * power * Mth.sin(s.flap) + breathe));
+            world(m, turn, "aile2" + k, 0, 0, 1, side * 18F * power * Mth.sin(s.flap - 0.9F));
+            world(m, turn, "aile3" + k, 0, 0, 1, side * 15F * power * Mth.sin(s.flap - 1.7F));
+            // la marche : une patte apres l'autre
+            float step = Mth.sin(s.stride + (side > 0 ? 0 : Mth.PI));
+            world(m, turn, "cuisse" + k, 1, 0, 0, 30F * step * s.walk);
+            world(m, turn, "tibia" + k, 1, 0, 0, -26F * Math.max(0, Mth.cos(s.stride + (side > 0 ? 0 : Mth.PI))) * s.walk);
+        }
+        height -= Mth.sin(s.flap) * 1.6F * power;
+
+        // la tete suit le regard et reste droite quand le corps s'incline
+        world(m, turn, "cou_haut", 0, 1, 0, -look.yaw * 0.35F);
+        world(m, turn, "tete", 0, 1, 0, -look.yaw * 0.5F);
+        world(m, turn, "tete", 1, 0, 0, -look.pitch * 0.6F * (1 - 0.6F * s.forward * s.air) - s.tilt * 0.4F);
+        float peck = s.attack < 0.5F ? Mth.sin(s.attack / 0.5F * Mth.PI) : 0;
+        local(m, turn, "bec_bas", -28F * peck);
+        world(m, turn, "cou_bas", 1, 0, 0, -22F * peck);
+
+        // rubans, chaines et flammes
+        for (int i = 0; i < n; i++) {
+            String name = m.name[i];
+            boolean chain = name.startsWith("chaine");
+            if (chain || name.startsWith("queue") || name.startsWith("ruban")) {
+                int rank = Integer.parseInt(name.substring(name.lastIndexOf('_') + 1));
+                float wave = Mth.sin(now * (0.10F + 0.08F * s.forward) - rank * (chain ? 0.35F : 0.7F) + (name.contains("_g") ? 1.3F : 0));
+                turn[i].rotateX((float) Math.toRadians(wave * (chain ? 2.2F : 6F) * (0.25F + 0.75F * s.air)));
+            } else if (name.startsWith("flamme")) {
+                float beat = Mth.sin(now * 0.55F + i * 1.7F) * 0.10F + Mth.sin(now * 0.93F + i) * 0.07F;
+                size[i][1] = 1 + beat;
+                size[i][0] = size[i][2] = 1 - beat * 0.4F;
+            }
+        }
+        return height;
+    }
+
+    /** Tourne un os (et ce qu'il porte) autour d'un axe du modele entier, quelle que soit la pose de ses parents. */
+    private static void world(ZoanModel m, Quaternionf[] turn, String name, float x, float y, float z, float degrees) {
+        int i = m.bone(name);
+        if (i < 0 || degrees == 0) return;
+        Quaternionf above = new Quaternionf();
+        for (int p = m.parent[i]; p >= 0; p = m.parent[p]) above.premul(turn[p]);
+        Vector3f axis = above.conjugate().transform(new Vector3f(x, y, z));
+        turn[i].premul(new Quaternionf().rotationAxis((float) Math.toRadians(degrees), axis.x, axis.y, axis.z));
+    }
+
+    private static void local(ZoanModel m, Quaternionf[] turn, String name, float degrees) {
+        int i = m.bone(name);
+        if (i >= 0) turn[i].rotateX((float) Math.toRadians(degrees));
+    }
+
+    // ------------------------------------------------------------------ dessin
+
+    private static void bone(ZoanModel m, int i, Quaternionf[] turn, float[][] move, float[][] size, PoseStack pose, VertexConsumer consumer, int overlay, int light) {
+        pose.pushPose();
+        float[] o = m.pivot[i], d = move[i], k = size[i];
+        pose.translate(o[0] + d[0], o[1] + d[1], o[2] + d[2]);
+        pose.mulPose(turn[i]);
+        if (k[0] != 1 || k[1] != 1 || k[2] != 1) pose.scale(k[0], k[1], k[2]);
+        pose.translate(-o[0], -o[1], -o[2]);
+        emit(m.solid[i], pose.last(), consumer, overlay, light);
+        emit(m.glow[i], pose.last(), consumer, overlay, LightTexture.FULL_BRIGHT);
+        for (int child : m.children[i]) bone(m, child, turn, move, size, pose, consumer, overlay, light);
+        pose.popPose();
+    }
+
+    private static void emit(float[] v, PoseStack.Pose at, VertexConsumer consumer, int overlay, int light) {
+        for (int i = 0; i < v.length; i += ZoanModel.STRIDE) {
+            consumer.addVertex(at, v[i], v[i + 1], v[i + 2]).setColor(255, 255, 255, 255).setUv(v[i + 3], v[i + 4])
+                    .setOverlay(overlay).setLight(light).setNormal(at, v[i + 5], v[i + 6], v[i + 7]);
+        }
+    }
+
+    private ZoanRender() {}
+}

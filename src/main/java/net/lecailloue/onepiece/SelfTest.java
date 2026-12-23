@@ -986,6 +986,36 @@ public final class SelfTest {
         step("Recette Lune", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("tsuki_tsuki_fruit")).isPresent());
     }
 
+    private static double flight() { return player.getAttributeValue(net.neoforged.neoforge.common.NeoForgeMod.CREATIVE_FLIGHT); }
+
+    /** Phoenix et kitsune : se changer, redevenir humain, et rien d'autre. */
+    private static void zoan() {
+        with(Fruit.PHOENIX, "Phoenix : la forme donne le vol et protege du feu", 4, () -> cast(Move.PHOENIXFORM),
+                () -> ZoanForm.transformed(player) && flight() > 0 && player.hasEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE));
+        with(Fruit.PHOENIX, "Phoenix : repasser la technique redonne le corps d'homme", 2, () -> {
+            cast(Move.PHOENIXFORM);
+            java.util.Arrays.fill(Powers.session(player).readyAt, 0);
+            cast(Move.PHOENIXFORM);
+        }, () -> !ZoanForm.transformed(player) && flight() == 0);
+        with(Fruit.PHOENIX, "Phoenix : l'eau et le granit marin rendent humain", 2, () -> {
+            cast(Move.PHOENIXFORM);
+            ZoanForm.tick(player, Powers.session(player), true);
+        }, () -> !ZoanForm.transformed(player) && flight() == 0);
+        with(Fruit.PHOENIX, "Phoenix : perdre le fruit retire la forme et le vol", 2, () -> {
+            cast(Move.PHOENIXFORM);
+            Powers.setFruit(player, Fruit.BARA);
+        }, () -> Powers.session(player).form == 0 && flight() == 0);
+        with(Fruit.KITSUNE, "Kitsune : la forme rend rapide, sans voler", 4, () -> cast(Move.KITSUNEFORM),
+                () -> ZoanForm.transformed(player) && flight() == 0 && player.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED)
+                        && player.hasEffect(net.minecraft.world.effect.MobEffects.JUMP));
+        with(Fruit.KITSUNE, "Phoenix et kitsune : une seule technique, rien a ameliorer", 2, () -> { }, () ->
+                Skills.order(Fruit.PHOENIX).size() == 1 && Skills.order(Fruit.KITSUNE).size() == 1
+                        && Skills.upgrade(player, Move.KITSUNEFORM, Skills.FORCE) == Skills.Up.MAX
+                        && Skills.upgrade(player, Move.KITSUNEFORM, Skills.COOLDOWN) == Skills.Up.MAX);
+        step("Recettes du phoenix et du kitsune", 2, () -> { }, () -> level.getRecipeManager().byKey(OnePieceMod.id("phoenix_phoenix_fruit")).isPresent()
+                && level.getRecipeManager().byKey(OnePieceMod.id("kitsune_kitsune_fruit")).isPresent());
+    }
+
     private static void neko() {
         with(Fruit.NEKO, "Leopard : sans forme, pas de griffes", 2, () -> {}, () -> !Moves.use(player, Move.NEKOBACHI) && NekoForm.form(player) == 0);
         with(Fruit.NEKO, "Leopard : la forme hybride se prend puis se quitte", 4, () -> cast(Move.NEKOHYBRID),
@@ -1314,6 +1344,7 @@ public final class SelfTest {
         gum();
         earth();
         forest();
+        zoan();
     }
 
 

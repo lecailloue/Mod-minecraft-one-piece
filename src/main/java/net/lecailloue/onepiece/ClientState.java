@@ -45,7 +45,11 @@ public final class ClientState {
 
     public static int[] splitOf(int entityId) { return SPLITS.get(entityId); }
 
-    public static void set(int entityId, int flags) { FLAGS.put(entityId, flags); }
+    public static void set(int entityId, int flags) {
+        boolean before = zoan(entityId);
+        FLAGS.put(entityId, flags);
+        if (!before && zoan(entityId)) ZOAN_SINCE.put(entityId, clock);
+    }
 
     public static boolean has(int entityId, int flag) { return (FLAGS.getOrDefault(entityId, 0) & flag) != 0; }
 
@@ -58,18 +62,33 @@ public final class ClientState {
     /** La forme de leopard de ce joueur (0 : homme). */
     public static int form(int entityId) { return fruit(entityId) == Fruit.NEKO ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 3 : 0; }
 
+    /** Le moment (en ticks du client) ou chaque joueur a pris sa forme de phoenix ou de kitsune. */
+    private static final Map<Integer, Integer> ZOAN_SINCE = new HashMap<>();
+    private static int clock;
+
+    /** Ce joueur est-il change en phoenix ou en kitsune ? */
+    public static boolean zoan(int entityId) {
+        Fruit fruit = fruit(entityId);
+        return (fruit == Fruit.PHOENIX || fruit == Fruit.KITSUNE) && ((FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 3) != 0;
+    }
+
+    /** Depuis combien de ticks il a pris cette forme. */
+    public static int zoanAge(int entityId) { return clock - ZOAN_SINCE.getOrDefault(entityId, clock - 10000); }
+
     public static Fruit fruit(int entityId) {
         int id = FLAGS.getOrDefault(entityId, 0) & 31;
         return id < Fruit.values().length ? Fruit.values()[id] : Fruit.NONE;
     }
 
     public static void tickCooldowns() {
+        clock++;
         SPLITS.values().removeIf(split -> ++split[0] >= SPLIT_TICKS);
         for (int i = 0; i < COOLDOWNS.length; i++) if (COOLDOWNS[i] > 0) COOLDOWNS[i]--;
     }
 
     public static void clear() {
         FLAGS.clear();
+        ZOAN_SINCE.clear();
         SPLITS.clear();
         java.util.Arrays.fill(COOLDOWNS, 0);
         reset();

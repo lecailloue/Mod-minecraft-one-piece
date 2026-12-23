@@ -1059,5 +1059,17 @@
   "onepiecemod.move.forest_grove": "Bosquet",
   "onepiecemod.move.forest_grove.desc": "Un cercle de jeunes pousses soigne les alliés qui y restent pendant 8 secondes et ralentit les ennemis.",
   "onepiecemod.skills.boost.trees": "Plus d'arbres",
-  "onepiecemod.skills.boost.trees.effect": "+%s arbre(s) en plus dans la forêt"
+  "onepiecemod.skills.boost.trees.effect": "+%s arbre(s) en plus dans la forêt",
+  "item.onepiecemod.phoenix_phoenix_fruit": "Fruit du phoenix",
+  "onepiecemod.fruit.tooltip.phoenix": "Fruit Zoan : se change en phoenix et vole",
+  "onepiecemod.fruit.eaten.phoenix": "Vous avez mangé le fruit du phoenix ! Vous ne savez plus nager.",
+  "onepiecemod.menu.title.phoenix": "Techniques du fruit du phoenix",
+  "onepiecemod.move.phoenix_form": "Forme de phoenix",
+  "onepiecemod.move.phoenix_form.desc": "Tu deviens un phoenix : double saut pour voler, et le feu ne te fait rien. Repasse la technique pour redevenir humain.",
+  "item.onepiecemod.kitsune_kitsune_fruit": "Fruit du kitsune",
+  "onepiecemod.fruit.tooltip.kitsune": "Fruit Zoan : se change en kitsune, rapide et bondissant",
+  "onepiecemod.fruit.eaten.kitsune": "Vous avez mangé le fruit du kitsune ! Vous ne savez plus nager.",
+  "onepiecemod.menu.title.kitsune": "Techniques du fruit du kitsune",
+  "onepiecemod.move.kitsune_form": "Forme de kitsune",
+  "onepiecemod.move.kitsune_form.desc": "Tu deviens un kitsune : tu cours très vite et tu sautes plus haut. Repasse la technique pour redevenir humain."
 }

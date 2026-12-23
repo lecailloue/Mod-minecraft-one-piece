@@ -203,7 +203,7 @@ public class SkillScreen extends Screen {
         for (int i = 0; i < size; i++) {
             boolean open = i < have;
             for (int kind = 0; kind < 2; kind++) {
-                if (kind == Skills.COOLDOWN && !Skills.hasCooldownBranch(moves.get(i))) continue;
+                if (!Skills.hasBranch(moves.get(i), kind)) continue;
                 int lvl = open ? ClientState.upgrade(moves.get(i), kind) : 0;
                 int color = kind == Skills.COOLDOWN ? COOL : FORCE;
                 float px = nodeX(i, size), py = NODE_Y - NODE / 2f;
@@ -224,7 +224,7 @@ public class SkillScreen extends Screen {
             int x = Math.round(cx) - NODE / 2, y = NODE_Y - NODE / 2;
             boolean over = mx >= x && mx < x + NODE && my >= y && my < y + NODE;
             for (int kind = 0; kind < 2; kind++) {
-                if (kind == Skills.COOLDOWN && !Skills.hasCooldownBranch(move)) continue;
+                if (!Skills.hasBranch(move, kind)) continue;
                 int lvl = open ? ClientState.upgrade(move, kind) : 0;
                 int color = kind == Skills.COOLDOWN ? COOL : FORCE;
                 for (int l = 1; l <= Skills.MAX_UP; l++) {
@@ -404,7 +404,7 @@ public class SkillScreen extends Screen {
                 return true;
             }
             for (int kind = 0; kind < 2; kind++) {
-                if (kind == Skills.COOLDOWN && !Skills.hasCooldownBranch(moves.get(i))) continue;
+                if (!Skills.hasBranch(moves.get(i), kind)) continue;
                 for (int l = 1; l <= Skills.MAX_UP; l++) {
                     float[] p = pip(i, size, kind, l);
                     if (Math.abs(mx - p[0]) <= PIP / 2.0 + 1.5 && Math.abs(my - p[1]) <= PIP / 2.0 + 1.5) {

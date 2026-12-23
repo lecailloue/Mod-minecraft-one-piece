@@ -124,6 +124,10 @@ public class OnePieceMod {
             () -> new DevilFruitItem(Fruit.MORI, fruitProperties()));
     public static final DeferredItem<Item> TSUCHI_FRUIT = ITEMS.register("tsuchi_tsuchi_fruit",
             () -> new DevilFruitItem(Fruit.TSUCHI, fruitProperties()));
+    public static final DeferredItem<Item> PHOENIX_FRUIT = ITEMS.register("phoenix_phoenix_fruit",
+            () -> new DevilFruitItem(Fruit.PHOENIX, fruitProperties()));
+    public static final DeferredItem<Item> KITSUNE_FRUIT = ITEMS.register("kitsune_kitsune_fruit",
+            () -> new DevilFruitItem(Fruit.KITSUNE, fruitProperties()));
     /** L'epee en croissant de lune de l'utilisateur du fruit de la Lune. */
     public static final DeferredItem<Item> MOON_SWORD = ITEMS.register("moon_sword", () -> new MoonSword(
             new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant().stacksTo(1)));
@@ -339,6 +343,8 @@ public class OnePieceMod {
                 out.accept(GOMU_FRUIT.get());
                 out.accept(TSUCHI_FRUIT.get());
                 out.accept(MORI_FRUIT.get());
+                out.accept(PHOENIX_FRUIT.get());
+                out.accept(KITSUNE_FRUIT.get());
                 out.accept(MOON_SWORD.get());
                 out.accept(KAIROSEKI_ITEM.get());
                 for (SeaMonster.Kind kind : SeaMonster.Kind.values()) out.accept(SEA_EGGS.get(kind).get());

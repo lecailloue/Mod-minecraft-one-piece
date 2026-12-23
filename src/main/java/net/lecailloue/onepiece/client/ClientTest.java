@@ -111,6 +111,15 @@ public final class ClientTest {
                     if (wait == 12 && SCENES.get(index).name.contains("_arbre"))
                         mc.setScreen(SCENES.get(index).name.contains("_branche") ? new SkillScreen(0, 1) : new SkillScreen());
                     if (wait == 12 && SCENES.get(index).name.contains("_liste")) mc.setScreen(new MoveScreen());
+                    // phoenix et kitsune : avancer (et courir) comme un vrai joueur, monter, se baisser ou frapper
+                    String zoan = SCENES.get(index).name;
+                    if (zoan.startsWith("Z")) {
+                        mc.options.keyUp.setDown(zoan.contains("_avance") && wait < 34 && wait > 1);
+                        if (zoan.contains("_court") && wait < 34) mc.player.setSprinting(true);
+                        mc.options.keyJump.setDown(zoan.contains("_monte") && wait < 14 && wait > 1);
+                        mc.options.keyShift.setDown(zoan.contains("_baisse") && wait < 30 && wait > 1);
+                        if (zoan.contains("_frappe") && wait == 8) mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                    }
                     if (--wait <= 0) {
                         log("joueur : x=" + mc.player.getX() + " y=" + mc.player.getY() + " z=" + mc.player.getZ() + " vole=" + mc.player.getAbilities().flying);
                         Screenshot.grab(mc.gameDirectory, SCENES.get(index).name + ".png", mc.getMainRenderTarget(), c -> { });
@@ -327,6 +336,7 @@ public final class ClientTest {
     private static final boolean ONLY_BEACH = false;
     private static final boolean ONLY_CRAB = false;
     private static final boolean ONLY_NEKO = false;
+    private static final boolean ONLY_ZOAN = true;
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -741,6 +751,10 @@ public final class ClientTest {
         }
         if (ONLY_NEKO) {
             nekoScenes();
+            return;
+        }
+        if (ONLY_ZOAN) {
+            zoanScenes();
             return;
         }
         if (ONLY_TERRE) {
@@ -1381,6 +1395,48 @@ public final class ClientTest {
                 Moves.use(p, move);
                 Powers.sync(p);
             }));
+        }));
+    }
+
+    /** Phoenix ou kitsune : la forme prise, au sol ou en l'air. */
+    private static void zoan(String name, int ticks, CameraType camera, float turn, Fruit fruit, double z, boolean air) {
+        SCENES.add(new Scene(name, ticks, camera, turn, p -> {
+            clearSky(p);
+            clearSoldiers(p);
+            p.setGameMode(GameType.SURVIVAL);
+            Powers.setFruit(p, fruit);
+            net.lecailloue.onepiece.Skills.unlockAll(p);
+            java.util.Arrays.fill(Powers.session(p).readyAt, 0);
+            p.teleportTo(p.serverLevel(), 0.5, air ? 206 : 200, z, 0, air ? 0 : 5);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
+                Moves.use(p, fruit == Fruit.PHOENIX ? Move.PHOENIXFORM : Move.KITSUNEFORM);
+                if (air) {
+                    p.getAbilities().flying = true;
+                    p.onUpdateAbilities();
+                }
+                Powers.sync(p);
+            }));
+        }));
+    }
+
+    private static void zoanScenes() {
+        zoan("Z01_phoenix_sol_face", 50, CameraType.THIRD_PERSON_FRONT, 0, Fruit.PHOENIX, 0.5, false);
+        zoan("Z02_phoenix_sol_dos", 50, CameraType.THIRD_PERSON_BACK, 0, Fruit.PHOENIX, 0.5, false);
+        zoan("Z03_phoenix_plane_face", 50, CameraType.THIRD_PERSON_FRONT, 0, Fruit.PHOENIX, 0.5, true);
+        zoan("Z04_phoenix_avance_dos", 50, CameraType.THIRD_PERSON_BACK, 0, Fruit.PHOENIX, -14, true);
+        zoan("Z05_phoenix_avance_court_face", 46, CameraType.THIRD_PERSON_FRONT, 0, Fruit.PHOENIX, -14, true);
+        zoan("Z06_phoenix_avance_trois_quarts", 50, CameraType.THIRD_PERSON_FRONT, 50, Fruit.PHOENIX, -14, true);
+        zoan("Z07_kitsune_face", 180, CameraType.THIRD_PERSON_FRONT, 0, Fruit.KITSUNE, 0.5, false);
+        zoan("Z08_kitsune_hurle", 56, CameraType.THIRD_PERSON_FRONT, 45, Fruit.KITSUNE, 0.5, false);
+        zoan("Z09_kitsune_avance", 50, CameraType.THIRD_PERSON_FRONT, 50, Fruit.KITSUNE, -14, false);
+        zoan("Z10_kitsune_avance_court", 46, CameraType.THIRD_PERSON_FRONT, 50, Fruit.KITSUNE, -14, false);
+        zoan("Z11_kitsune_dos", 180, CameraType.THIRD_PERSON_BACK, 45, Fruit.KITSUNE, 0.5, false);
+        zoan("Z12_kitsune_frappe", 180, CameraType.THIRD_PERSON_FRONT, 45, Fruit.KITSUNE, 0.5, false);
+        zoan("Z13_phoenix_arbre", 40, CameraType.THIRD_PERSON_BACK, 0, Fruit.PHOENIX, 0.5, false);
+        zoan("Z14_kitsune_liste", 40, CameraType.THIRD_PERSON_BACK, 0, Fruit.KITSUNE, 0.5, false);
+        SCENES.add(new Scene("Z15_fruits", 40, CameraType.FIRST_PERSON, 0, p -> {
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(OnePieceMod.PHOENIX_FRUIT.get()));
+            p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(OnePieceMod.KITSUNE_FRUIT.get()));
         }));
     }
 
