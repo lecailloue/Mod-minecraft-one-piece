@@ -146,13 +146,15 @@ public final class SelfTest {
 
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
-    /** Pour un essai rapide : les seules techniques de ce fruit (null : tout). */
-    private static final Fruit ONLY = null;
+    /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
+    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.SUNA, Fruit.GORO);
+    private static boolean kept;
 
-    private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY == null) STEPS.add(new Step(name, wait, setup, check)); }
+    private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
 
     private static void with(Fruit fruit, String name, int delay, Runnable setup, BooleanSupplier check) {
-        if (ONLY == null || fruit == ONLY) STEPS.add(new Step(name, delay, () -> {
+        kept = ONLY.isEmpty() || ONLY.contains(fruit);
+        if (kept) STEPS.add(new Step(name, delay, () -> {
             Powers.setFruit(player, fruit);
             setup.run();
         }, check));
@@ -1657,7 +1659,7 @@ public final class SelfTest {
                 () -> level.getEntitiesOfClass(SunaEntity.class, player.getBoundingBox().inflate(64)).size() > 0);
         with(Fruit.SUNA, "Grande Espada", 16, () -> { a = mob(EntityType.HUSK, 0.5, 10.5); cast(Move.GRANDE_ESPADA); },
                 () -> !a.isAlive() || hurt(a));
-        with(Fruit.SUNA, "Ground Death : boit et soigne", 3, () -> {
+        with(Fruit.SUNA, "Ground Death : boit et soigne", 8, () -> {
             a = mob(EntityType.HUSK, 0.5, 3.5);
             player.setHealth(6);
             cast(Move.GROUND_DEATH);

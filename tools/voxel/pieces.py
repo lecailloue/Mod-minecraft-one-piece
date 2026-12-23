@@ -12,6 +12,7 @@ def courbe(P, n=24):
         for t in np.linspace(0, 1, n, endpoint=False): a, b, c, d = Q[i-1:i+3]; D.append(.5*((2*b)+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3))
     return np.array(D+[P[-1]])
 class P(K):
+    ECLAIR, ONDE, ETINCELLE = "bolt", "ring", "spark"
     def hexa(s, n, bone, c, F, ap=1.6, h=1.2, mat='plate', rondelle='bronze', a=0., **p):
         """tete de boulon a six pans, posee en c ; F : repere dont Z est la normale sortante"""
         c = np.array(c, float); z = F[:, 2]; L = 2*ap*math.tan(math.pi/6); e = 0.
@@ -44,15 +45,15 @@ class P(K):
         """arc electrique violet en ligne brisee"""
         pts = np.array(pts, float); b = n if bone else parent
         if bone: s.bone(n, parent, pts.mean(0))
-        for k, (a, c) in enumerate(zip(pts, pts[1:])): s.bar(f'{n}_{k+1}', b, a, c, t, t, 'bolt', ext=t*.6, up=(.13, 1, .21), lv=lv, edge=.6)
+        for k, (a, c) in enumerate(zip(pts, pts[1:])): s.bar(f'{n}_{k+1}', b, a, c, t, t, s.ECLAIR, ext=t*.6, up=(.13, 1, .21), lv=lv, edge=.6)
     def onde(s, n, parent, c, F, rad=2.6, N=20, den=12):
         """fin anneau d'onde (axe Z de F), agrandi par l'animation"""
         s.bone(n, parent, c)
-        for j in range(N): R = F@rz(360/N*j); s.box(f'{n}_{j+1}', n, (2*rad*math.tan(math.pi/N)*(1.02 if j%5 != 4 else .6), .16+.07*(j%2), .13+.05*(j%3)), np.array(c, float)+R@np.array([0, rad, 0]), R, 'ring', 'nsewud', den, lv=6.8 if j%3 else 5.2, edge=.6)
+        for j in range(N): R = F@rz(360/N*j); s.box(f'{n}_{j+1}', n, (2*rad*math.tan(math.pi/N)*(1.02 if j%5 != 4 else .6), .16+.07*(j%2), .13+.05*(j%3)), np.array(c, float)+R@np.array([0, rad, 0]), R, s.ONDE, 'nsewud', den, lv=6.8 if j%3 else 5.2, edge=.6)
     def etoile(s, n, parent, c, seedn, count=16, r0=1., l=(.5, 1.4), flat=(1, 1, 1), t=.17, warm=3):
         """gerbe d'eclats, agrandie par l'animation"""
         s.bone(n, parent, c); r = RS(seedn)
-        for j in range(count): v = norm(r.normal(size=3)*np.array(flat)); L = r.uniform(*l); s.box(f'{n}_{j+1}', n, (t, t, L), np.array(c, float)+v*(r0+L/2), frame_zy(v, (.1, 1, .2)), 'spark' if warm and j%warm == 0 else 'ring', 'nsewud', 8, lv=r.uniform(0, 2) if warm and j%warm == 0 else 7)
+        for j in range(count): v = norm(r.normal(size=3)*np.array(flat)); L = r.uniform(*l); s.box(f'{n}_{j+1}', n, (t, t, L), np.array(c, float)+v*(r0+L/2), frame_zy(v, (.1, 1, .2)), s.ETINCELLE if warm and j%warm == 0 else s.ONDE, 'nsewud', 8, lv=r.uniform(0, 2) if warm and j%warm == 0 else 7)
 # ===================================================================== ferraille volante : huit pieces, une par os
 def ferraille():
     M = P(); B = M.bone

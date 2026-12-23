@@ -17,10 +17,14 @@ import net.minecraft.world.phys.Vec3;
 public class SunaEntity extends PowerEntity {
     public enum Kind { SPADA, TORNADO, PIT, GRANDE, DRAIN }
 
-    public static final int SPADA_TIME = 18, TORNADO_TIME = 110, PIT_TIME = 120, GRANDE_TIME = 22, DRAIN_TIME = 16;
+    public static final int SPADA_TIME = 18, TORNADO_TIME = 110, PIT_TIME = 120, GRANDE_TIME = 22, DRAIN_TIME = 26;
+    /** Ground Death : la main attrape au 4e tick, a 5 blocs au plus. */
+    private static final int GRAB_AT = 4;
+    private static final double GRAB = 5;
     public static final double PIT_RADIUS = 6.5, GRANDE_LENGTH = 16;
 
     private int life;
+    private LivingEntity held;
 
     public SunaEntity(EntityType<? extends SunaEntity> type, Level level) { super(type, level); }
 
@@ -74,20 +78,44 @@ public class SunaEntity extends PowerEntity {
         blade.play(SoundEvents.SAND_PLACE, 3F, 0.4F);
     }
 
-    /** Ground Death : sa main droite boit toute l'eau de la cible et la lui rend en sante. */
+    /** Ground Death : sa main droite boit toute l'eau de la cible et la lui rend en sante. "value" : a quelle distance elle s'arrete. */
     public static void drain(Player owner) {
-        Vec3 look = owner.getLookAngle();
-        SunaEntity hand = create(owner, Kind.DRAIN, owner.getEyePosition().add(look.scale(1.5)).add(0, -0.3, 0), look);
+        SunaEntity hand = create(owner, Kind.DRAIN, owner.position(), owner.getLookAngle());
+        hand.setValue((float) hand.reach());
         owner.level().addFreshEntity(hand);
-        for (LivingEntity target : hand.crossed(owner.getEyePosition(), owner.getEyePosition().add(look.scale(5)), 0.6)) {
-            hand.strike(target, 16, 0);
-            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 160, 1, false, false), owner);
-            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 2, false, false), owner);
-            target.addEffect(new MobEffectInstance(MobEffects.HUNGER, 200, 2, false, false), owner);
-            owner.heal(8);
-            hand.dust(target.getBoundingBox().getCenter(), 40, 0.4);
-        }
         hand.play(SoundEvents.SAND_BREAK, 2F, 1.5F);
+    }
+
+    private java.util.List<LivingEntity> within() {
+        Vec3 eye = owner.getEyePosition();
+        return crossed(eye, eye.add(owner.getLookAngle().scale(GRAB)), 0.6);
+    }
+
+    private double reach() {
+        return within().stream().mapToDouble(target -> target.getBoundingBox().getCenter().distanceTo(owner.getEyePosition())).min().orElse(GRAB);
+    }
+
+    private void drain() {
+        setPos(owner.getX(), owner.getY(), owner.getZ());
+        Vec3 eye = owner.getEyePosition();
+        // elle tient sa victime, ou elle suit le regard
+        boolean holding = held != null && held.isAlive() && held.distanceTo(owner) < GRAB + 2;
+        face(holding ? held.getBoundingBox().getCenter().subtract(eye).normalize() : owner.getLookAngle());
+        if (holding) setValue((float) held.getBoundingBox().getCenter().distanceTo(eye));
+        if (life == GRAB_AT) {
+            setValue((float) reach());
+            for (LivingEntity target : within()) {
+                if (held == null || target.distanceTo(owner) < held.distanceTo(owner)) held = target;
+                strike(target, 16, 0);
+                target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 160, 1, false, false), owner);
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 2, false, false), owner);
+                target.addEffect(new MobEffectInstance(MobEffects.HUNGER, 200, 2, false, false), owner);
+                owner.heal(8);
+                dust(target.getBoundingBox().getCenter(), 40, 0.4);
+            }
+            play(SoundEvents.SAND_BREAK, 2F, 1.1F);
+        }
+        if (life > DRAIN_TIME) discard();
     }
 
     @Override
@@ -98,9 +126,7 @@ public class SunaEntity extends PowerEntity {
             case TORNADO -> tornado();
             case PIT -> pit();
             case GRANDE -> grande();
-            case DRAIN -> {
-                if (life > DRAIN_TIME) discard();
-            }
+            case DRAIN -> drain();
         }
     }
 

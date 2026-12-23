@@ -22,6 +22,8 @@ public class GoroEntity extends PowerEntity {
     public enum Kind { BOLT, VOLLEY, BALL, NOVA, CLOUD, DRAGON, RAIGO, STORM }
 
     public static final int BOLT_TIME = 8;
+    /** "aux" d'un eclair : gros, et touche le sol. */
+    public static final int BIG = 1, GROUND = 2;
     public static final int BALLS = 14, BALL_LIFE = 30;
     public static final int NOVA_TIME = 16;
     public static final double NOVA_RADIUS = 5;
@@ -55,8 +57,10 @@ public class GoroEntity extends PowerEntity {
         return goro;
     }
 
-    /** Un eclair dessine d'un point a un autre ("value" : sa longueur, "aux" a 1 : un gros). */
-    static void bolt(Player owner, Vec3 from, Vec3 to, boolean big) {
+    /** Un eclair dessine d'un point a un autre ("value" : sa longueur, "aux" : voir BIG et GROUND). */
+    static void bolt(Player owner, Vec3 from, Vec3 to, boolean big) { bolt(owner, from, to, big ? BIG : 0); }
+
+    private static void bolt(Player owner, Vec3 from, Vec3 to, int look) {
         // dessine depuis son bout le plus bas : le jeu n'affiche pas une entite placee dans un ciel jamais regarde
         if (from.y > to.y) {
             Vec3 high = from;
@@ -67,7 +71,7 @@ public class GoroEntity extends PowerEntity {
         if (way.lengthSqr() < 0.01) return;
         GoroEntity bolt = create(owner, Kind.BOLT, from, way);
         bolt.setValue((float) way.length());
-        bolt.setAux(big ? 1 : 0);
+        bolt.setAux(look);
         owner.level().addFreshEntity(bolt);
     }
 
@@ -94,7 +98,7 @@ public class GoroEntity extends PowerEntity {
             return false;
         }
         Vec3 ground = victim.position();
-        bolt(owner, ground.add(1.5, 24, -1), ground.add(0, 0.2, 0), true);
+        bolt(owner, ground.add(1.5, 24, -1), ground.add(0, 0.05, 0), BIG | GROUND);
         GoroEntity source = create(owner, Kind.BOLT, ground, new Vec3(0, -1, 0));
         source.shock(victim, 16, 40);
         source.spray(ParticleTypes.FLASH, ground.add(0, 1, 0), 2, 0.2, 0);
@@ -187,6 +191,11 @@ public class GoroEntity extends PowerEntity {
 
     private void volley() {
         setPos(owner.getX(), owner.getY(), owner.getZ());
+        // la rafale est finie : les tambours s'en vont
+        if (aux() > 0) {
+            if (tickCount - aux() >= 6) discard();
+            return;
+        }
         if (life % 2 == 1) {
             Vec3 look = owner.getLookAngle();
             Vec3 side = Vec3.directionFromRotation(0, owner.getYRot() + 90);
@@ -200,7 +209,7 @@ public class GoroEntity extends PowerEntity {
             level().playSound(null, ball.blockPosition(), SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.5F, 2F);
             shots++;
         }
-        if (shots >= BALLS + Math.round(Skills.step(Skills.Boost.BALLS) * Skills.level(owner, Move.RAIKYU, Skills.FORCE))) discard();
+        if (shots >= BALLS + Math.round(Skills.step(Skills.Boost.BALLS) * Skills.level(owner, Move.RAIKYU, Skills.FORCE))) setAux(tickCount);
     }
 
     private void ball() {
@@ -242,7 +251,7 @@ public class GoroEntity extends PowerEntity {
         Vec3 at = above(target);
         setPos(at.x, at.y, at.z);
         if (life >= CLOUD_FIRST && (life - CLOUD_FIRST) % CLOUD_EVERY == 0 && (life - CLOUD_FIRST) / CLOUD_EVERY < CLOUD_STRIKES) {
-            bolt(owner, at, target.position().add(0, 0.3, 0), false);
+            bolt(owner, at, target.position().add(0, 0.05, 0), GROUND);
             shock(target, 8, 30);
             level().playSound(null, blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 1F, 1.8F);
         }
@@ -322,7 +331,7 @@ public class GoroEntity extends PowerEntity {
                     Vec3 ground = i == 0 && !under.isEmpty() ? under.get((t / 2) % under.size()).position()
                             : position().add((random.nextDouble() * 2 - 1) * half, 0, (random.nextDouble() * 2 - 1) * half);
                     Vec3 sky = new Vec3(ground.x + random.nextDouble() * 3 - 1.5, getY() + STORM_HEIGHT, ground.z + random.nextDouble() * 3 - 1.5);
-                    bolt(owner, sky, ground, i == 0 && t % 10 == 0);
+                    bolt(owner, sky, ground.add(0, 0.05, 0), (i == 0 && t % 10 == 0 ? BIG : 0) | GROUND);
                     spray(ParticleTypes.ELECTRIC_SPARK, ground, 12, 0.4, 0.5);
                 }
                 level().playSound(null, blockPosition(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.9F, 1.3F);

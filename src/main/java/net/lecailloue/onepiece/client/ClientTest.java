@@ -341,6 +341,12 @@ public final class ClientTest {
         platform(level);
     }
 
+    /** D'ou l'on regarde certaines scenes : x, hauteur des pieds, z, inclinaison. */
+    private static final java.util.Map<String, double[]> SPOTS = java.util.Map.of("S1", new double[]{7, 199.8, 10, 4}, "S2", new double[]{30, 208, 8, -4}, "S3", new double[]{12, 207, 12, 32},
+            "S4", new double[]{16, 201, 4, -14}, "S6", new double[]{5, 199.8, 3, 4}, "V1", new double[]{12, 200, 5, -6}, "V3", new double[]{10, 201, 0.5, 8}, "V4", new double[]{6, 200.4, 5.5, -2},
+            "V5", new double[]{13, 200, 8, 0}, "V6", new double[]{26, 204, 14, -4});
+    static final double[] FAR = {26, 203, 16, 0};
+
     /** Regarde de pres, par le cote, ce qui se passe devant le joueur. */
     private static void sideCamera(Minecraft mc, String scene) {
         mc.options.setCameraType(CameraType.FIRST_PERSON);
@@ -354,10 +360,12 @@ public final class ClientTest {
             y = mc.player.getY() + speed.y * 3 - 1.3;
             z = mc.player.getZ() + speed.z * 3;
         }
-        if (scene.startsWith("K")) {
-            x = 7.5;
-            y = 199.8;
-            z = scene.startsWith("K2") ? 6 : 3.4;
+        double[] spot = SPOTS.getOrDefault(scene.substring(0, 2), scene.startsWith("V7") || scene.startsWith("V8") ? FAR : null);
+        if (spot != null) {
+            x = spot[0];
+            y = spot[1];
+            z = spot[2];
+            pitch = (float) spot[3];
         }
         var eye = new net.minecraft.world.entity.decoration.ArmorStand(mc.level, x, y, z);
         eye.setNoGravity(true);
@@ -507,7 +515,7 @@ public final class ClientTest {
     private static final boolean ONLY_ZOAN = false;
     private static final boolean ONLY_TRIO = false;
     private static final boolean ONLY_DRAGON = false;
-    private static final boolean ONLY_BISCUIT = false, QUICK = false;
+    private static final boolean ONLY_BISCUIT = true, QUICK = true;
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -1772,28 +1780,37 @@ public final class ClientTest {
         }));
     }
 
-    /** Les techniques de metal du fruit de Kidd. */
-    private static void kidd(String name, int ticks, CameraType view, Move move) {
+    /** Une technique lancee au milieu de la plateforme, avec des proies aux endroits donnes (x, z). */
+    private static void technique(String name, Fruit fruit, int ticks, CameraType view, Move move, double... prey) {
         SCENES.add(new Scene(name, ticks, view, 0, p -> {
             clearSky(p);
             clearSoldiers(p);
             p.setGameMode(GameType.SURVIVAL);
-            Powers.setFruit(p, Fruit.JIKI);
+            Powers.setFruit(p, fruit);
             net.lecailloue.onepiece.Skills.unlockAll(p);
             java.util.Arrays.fill(Powers.session(p).readyAt, 0);
-            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 4);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, move == Move.MAXIM ? -14 : 4);
+            for (int i = 0; i < prey.length; i += 2) mob(p, prey[i], prey[i + 1]);
             p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, move)));
         }));
     }
 
     private static void biscuitScenes() {
-        kidd("K1_gibson_cote", 14, CameraType.FIRST_PERSON, Move.GIBSON);
-        kidd("K2_taureau_cote", 19, CameraType.FIRST_PERSON, Move.CORNA);
-        kidd("K3_pistolets", 16, CameraType.THIRD_PERSON_FRONT, Move.PISTOLS);
-        kidd("K4_aimant", 15, CameraType.THIRD_PERSON_FRONT, Move.ATTRACT);
-        kidd("K5_couronne", 11, CameraType.THIRD_PERSON_BACK, Move.REPEL);
-        kidd("K6_pistolets_yeux", 15, CameraType.FIRST_PERSON, Move.PISTOLS);
-        kidd("K7_gibson_yeux", 13, CameraType.FIRST_PERSON, Move.GIBSON);
+        technique("S1_spada_cote", Fruit.SUNA, 12, CameraType.FIRST_PERSON, Move.SPADA);
+        technique("S2_tornade_cote", Fruit.SUNA, 45, CameraType.FIRST_PERSON, Move.SABLES);
+        technique("S3_girasole_cote", Fruit.SUNA, 40, CameraType.FIRST_PERSON, Move.GIRASOLE, 0.5, 12.5);
+        technique("S4_espada_levee_cote", Fruit.SUNA, 9, CameraType.FIRST_PERSON, Move.GRANDE_ESPADA);
+        technique("S5_espada_impact", Fruit.SUNA, 14, CameraType.THIRD_PERSON_BACK, Move.GRANDE_ESPADA);
+        technique("S6_main_cote", Fruit.SUNA, 14, CameraType.FIRST_PERSON, Move.GROUND_DEATH, 0.5, 4);
+        technique("V1_kari_cote", Fruit.GORO, 5, CameraType.FIRST_PERSON, Move.KARI, 0.5, 6.5);
+        technique("V2_tambours", Fruit.GORO, 16, CameraType.THIRD_PERSON_BACK, Move.RAIKYU, 0.5, 16.5);
+        technique("V3_hoden_cote", Fruit.GORO, 7, CameraType.FIRST_PERSON, Move.HODEN);
+        technique("V4_raiun_cote", Fruit.GORO, 14, CameraType.FIRST_PERSON, Move.RAIUN, 0.5, 6.5);
+        technique("V5_dragon_cote", Fruit.GORO, 13, CameraType.FIRST_PERSON, Move.RAIRYU, 0.5, 20.5);
+        technique("V6_raigo_cote", Fruit.GORO, 32, CameraType.FIRST_PERSON, Move.RAIGO, 0.5, 20.5);
+        technique("V7_raigo_impact_cote", Fruit.GORO, 46, CameraType.FIRST_PERSON, Move.RAIGO, 0.5, 20.5);
+        technique("V8_mamaragan_cote", Fruit.GORO, 40, CameraType.FIRST_PERSON, Move.MAMARAGAN, 0.5, 14.5);
+        technique("V9_arche", Fruit.GORO, 60, CameraType.FIRST_PERSON, Move.MAXIM);
         if (QUICK) return;
         golem("G1_golem_face", 40, 0, 8.5, 180);
         golem("G2_golem_frappe", 16, net.lecailloue.onepiece.BiscuitGolem.STRIKE, 8.5, 160);

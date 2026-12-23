@@ -2,232 +2,97 @@ package net.lecailloue.onepiece.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import net.lecailloue.onepiece.ClientState;
+import net.lecailloue.onepiece.Fruit;
 import net.lecailloue.onepiece.OnePieceMod;
 import net.lecailloue.onepiece.SunaEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import org.joml.Vector3f;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 
-import static net.lecailloue.onepiece.client.ElementModels.*;
-import static net.lecailloue.onepiece.client.Mesh.v;
-
-/** Le sable de Crocodile. */
+/**
+ * Le sable de Crocodile : une lame qui laboure le sol, une tornade, un tournesol de sables mouvants, une gueule de crocodile qui crache
+ * une epee, une main qui boit l'eau. Modeles sand_* et leurs animations : voir tools/voxel/sable.py.
+ */
 public class SunaRenderer extends EntityRenderer<SunaEntity> {
     private static final ResourceLocation SAND = OnePieceMod.id("textures/entity/sand.png");
-    private static final int WHITE = 0xFFFFFFFF;
-    /** Une lame en croissant debout, qui file vers +z, haute de 1. */
-    private static final Mesh FIN = Mesh.blade(Mesh.curve(v(0, 0, -0.55F), v(0, 0.35F, 0.55F), v(0, 1, -0.2F), 14), fin(), v(1, 0, 0), 0.14F);
-    /** La grande epee, couchee le long de +z, longue de 1. */
-    private static final Mesh GREAT = Mesh.blade(new Vector3f[]{v(0, 0, 0.02F), v(0, 0, 0.15F), v(0, 0, 0.8F), v(0, 0, 1)},
-            new float[]{0.03F, 0.11F, 0.085F, 0}, v(1, 0, 0), 0.04F);
-    /** Un ruban qui monte en s'enroulant, de rayon 1 et de hauteur 1. */
-    private static final Mesh SPIRAL = spiral();
-    /** La tornade : un entonnoir de rayon 1 et de hauteur 1, avec des cotes qui tournent. */
-    private static final Mesh[] FUNNEL = {funnel(0), funnel(2)};
-    /** Un ruban qui s'enroule autour de l'entonnoir en montant. */
-    private static final Mesh COIL = coil();
-    private static final Mesh GRAIN = Mesh.ball(1, 1, 1, 3, 0.25F, 7, true);
-    private static final Mesh WISP = Mesh.tube(Mesh.curve(v(0, 0, 0), v(0.3F, 0.15F, -0.6F), v(0, 0, -1.4F), 8),
-            Mesh.taper(9, 0.09F, 0), 6, false);
+    /** L'epee : 137 unites de la garde a la pointe, posee devant le joueur, pour finir la ou elle frappe. */
+    private static final float SWORD = 1.72F, SWORD_AHEAD = 1.9F;
 
     public SunaRenderer(EntityRendererProvider.Context context) { super(context); }
-
-    private static float[] fin() {
-        float[] width = new float[15];
-        for (int i = 0; i < width.length; i++) width[i] = 0.24F * Mth.sin(Mth.PI * (0.1F + 0.9F * i / 14F));
-        width[14] = 0;
-        return width;
-    }
-
-    static float funnelRadius(float t) { return 0.2F + 0.8F * (float) Math.pow(Mth.clamp(t, 0, 1), 1.5); }
-
-    private static Mesh funnel(int seed) {
-        int heights = 32, around = 16;
-        Vector3f[][] rings = new Vector3f[heights + 1][around];
-        for (int i = 0; i <= heights; i++) {
-            float t = i / (float) heights, r = funnelRadius(t);
-            float cx = 0.05F * Mth.sin(t * 7 + seed) * t, cz = 0.05F * Mth.cos(t * 5 + seed) * t;
-            for (int k = 0; k < around; k++) {
-                float a = -k * Mth.TWO_PI / around - t * 2.4F;
-                float ridge = 1 + 0.15F * Mth.sin(4 * a + t * 5 + seed);
-                rings[i][k] = v(cx + Mth.cos(a) * r * ridge, t, cz + Mth.sin(a) * r * ridge);
-            }
-        }
-        return Mesh.loft(rings, false, 4, 10);
-    }
-
-    private static Mesh coil() {
-        int steps = 90;
-        Vector3f[] path = new Vector3f[steps + 1];
-        float[] radius = new float[steps + 1];
-        for (int i = 0; i <= steps; i++) {
-            float t = i / (float) steps, a = t * Mth.TWO_PI * 4F, r = funnelRadius(t) * 1.04F;
-            path[i] = v(Mth.cos(a) * r, t, Mth.sin(a) * r);
-            radius[i] = 0.016F * Mth.sin(Mth.PI * Mth.clamp(t * 1.1F, 0, 1));
-        }
-        return Mesh.tube(path, radius, 5, false);
-    }
-
-    private static Mesh spiral() {
-        int steps = 60;
-        Vector3f[] path = new Vector3f[steps + 1];
-        float[] radius = new float[steps + 1];
-        for (int i = 0; i <= steps; i++) {
-            float t = i / (float) steps, a = t * Mth.TWO_PI * 2.5F, r = 0.25F + 0.75F * t;
-            path[i] = v(Mth.cos(a) * r, t, Mth.sin(a) * r);
-            radius[i] = 0.09F * Mth.sin(Mth.PI * t);
-        }
-        return Mesh.tube(path, radius, 6, false);
-    }
-
-    private static void sand(Mesh mesh, PoseStack pose, MultiBufferSource buffers, int light) {
-        Shapes.solid(mesh, pose, buffers, SAND, light);
-    }
-
-    private static void grain(PoseStack pose, MultiBufferSource buffers, int light, float x, float y, float z, float size) {
-        pose.pushPose();
-        pose.translate(x, y, z);
-        pose.scale(size, size, size);
-        sand(GRAIN, pose, buffers, light);
-        pose.popPose();
-    }
 
     @Override
     public void render(SunaEntity suna, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         float age = suna.tickCount + partialTick;
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(-suna.getYRot()));
         switch (suna.kind()) {
             case SPADA -> {
-                float high = 2.8F * Mth.clamp(age / 3, 0.2F, 1) * Mth.clamp((SunaEntity.SPADA_TIME + 1 - age) / 4, 0, 1);
-                pose.pushPose();
-                pose.scale(high * 0.8F, high, high);
-                sand(FIN, pose, buffers, light);
-                pose.scale(1.9F, 1.06F, 1.06F);
-                Shapes.shine(FIN, pose, buffers, 0x50F0D080);
-                pose.popPose();
-                for (int i = 0; i < 36; i++) {
-                    float back = hash(i) * 3.5F;
-                    grain(pose, buffers, light, (hash(i + 3) - 0.5F) * 1.3F, hash(i + 7) * 0.6F * (1 - back / 4), -0.4F - back,
-                            0.05F + 0.09F * hash(i + 11));
-                }
+                ZoanShot.face(pose, suna.getYRot(), 0);
+                float fall = age - (SunaEntity.SPADA_TIME - 6);
+                ZoanShot shot = new ZoanShot("sand_spada");
+                if (age < 6) shot.play("surgit", age, 1);
+                else if (fall > 0) shot.play("tombe", fall, 1);
+                else shot.play("file", age, 1);
+                shot.draw(pose, 1.05F, buffers, light);
             }
-            case TORNADO -> tornado(pose, buffers, light, age);
-            case PIT -> pit(pose, buffers, light, age);
+            case TORNADO -> {
+                ZoanShot.face(pose, suna.getYRot(), 0);
+                float grow = Mth.clamp(age / 24F, 0.08F, 1) * Mth.clamp((SunaEntity.TORNADO_TIME - age) / 14F, 0, 1);
+                Shapes.disc(Shapes.glow(buffers), pose.last(), 7.5F * Mth.sqrt(grow), 0.06F, 0x60C0A058, 0x00C0A058);
+                pose.scale(Mth.sqrt(grow), grow, Mth.sqrt(grow));
+                if (grow > 0.01F) new ZoanShot("sand_tornado").play("tourne", age, 1).draw(pose, 4, buffers, light);
+            }
+            case PIT -> {
+                float close = age - (SunaEntity.PIT_TIME - 12);
+                ZoanShot shot = new ZoanShot("sand_pit");
+                if (age < 12) shot.play("ouvre", age, 1);
+                else if (close > 0) shot.play("ferme", close, 1);
+                else shot.play("tourne", age - 12, 1);
+                pose.translate(0, 0.02F, 0);
+                shot.draw(pose, 4, buffers, light);
+            }
             case GRANDE -> {
-                float length = (float) SunaEntity.GRANDE_LENGTH;
-                // elle se dresse vers le ciel puis s'abat
-                float raise = age < 7 ? -100 * Mth.clamp(age / 6, 0, 1) : -100 * (1 - Mth.clamp((age - 7) / 3, 0, 1));
-                float left = Mth.clamp((SunaEntity.GRANDE_TIME - age) / 6, 0, 1);
-                pose.translate(0, 0.7F, 0.6F);
-                pose.mulPose(Axis.XP.rotationDegrees(raise));
-                pose.pushPose();
-                pose.scale(length * left, length * left, length);
-                sand(GREAT, pose, buffers, light);
-                pose.scale(2.2F, 1.12F, 1.02F);
-                Shapes.shine(GREAT, pose, buffers, 0x48F0D080);
-                pose.popPose();
-                for (int i = 0; i < 50; i++) {
-                    float z = hash(i) * length;
-                    grain(pose, buffers, light, (hash(i + 3) - 0.5F) * 1.2F, (hash(i + 7) - 0.5F) * 2.4F, z, (0.05F + 0.1F * hash(i + 11)) * left);
-                }
+                ZoanShot.face(pose, suna.getYRot(), 0);
+                pose.translate(0, 5.6F * SWORD / 16, -SWORD_AHEAD);
+                new ZoanShot("sand_sword").play("abat", age, 1).draw(pose, SWORD, buffers, light);
             }
-            case DRAIN -> {
-                pose.mulPose(Axis.XP.rotationDegrees(suna.getXRot()));
-                float left = Mth.clamp((SunaEntity.DRAIN_TIME - age) / 5, 0, 1);
-                for (int i = 0; i < 9; i++) {
-                    pose.pushPose();
-                    pose.translate(0, 0, 1.6F);
-                    pose.mulPose(Axis.ZP.rotationDegrees(i * 40 + age * 24));
-                    pose.translate(0.45F, 0, 0);
-                    pose.scale(left, left, 1.4F);
-                    sand(WISP, pose, buffers, light);
-                    pose.popPose();
-                }
-            }
+            case DRAIN -> hand(suna, age, partialTick, pose, buffers, light);
         }
         pose.popPose();
         super.render(suna, yaw, partialTick, pose, buffers, light);
     }
 
-    /** Une vraie tornade : un entonnoir haut et etroit en bas, un nuage sombre au sommet, des debris qui tournent. */
-    private static void tornado(PoseStack pose, MultiBufferSource buffers, int light, float age) {
-        float grow = Mth.clamp(age / 24F, 0.08F, 1) * Mth.clamp((SunaEntity.TORNADO_TIME - age) / 14F, 0, 1);
-        float height = (float) SunaEntity.TORNADO_HEIGHT * grow, wide = Mth.sqrt(grow);
-        float top = (float) SunaEntity.tornadoRadius(SunaEntity.TORNADO_HEIGHT) * wide;
-        // l'entonnoir : un coeur plein, deux voiles transparents qui tournent en sens inverse
-        pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(-age * 28));
-        pose.scale(top * 0.78F, height, top * 0.78F);
-        sand(FUNNEL[0], pose, buffers, light);
-        pose.popPose();
-        for (int i = 0; i < 2; i++) {
-            pose.pushPose();
-            pose.mulPose(Axis.YP.rotationDegrees((i == 0 ? 1 : -1) * age * (17 + 9 * i) + i * 40));
-            float s = top * (1.0F + 0.3F * i);
-            pose.scale(s, height, s);
-            Shapes.shine(FUNNEL[1], pose, buffers, i == 0 ? 0x70C8A060 : 0x38D8B878);
-            pose.popPose();
-        }
-        // des rubans de sable qui s'enroulent
-        for (int i = 0; i < 4; i++) {
-            pose.pushPose();
-            pose.mulPose(Axis.YP.rotationDegrees(-age * (34 + 5 * i) + i * 90));
-            pose.scale(top, height, top);
-            sand(COIL, pose, buffers, light);
-            pose.popPose();
-        }
-        // les debris : plus ils sont bas, plus ils tournent vite
-        for (int i = 0; i < 190; i++) {
-            float up = (hash(i) + age * (0.006F + 0.01F * hash(i + 4))) % 1;
-            float a = i * 2.39996F - age * (0.7F - 0.4F * up);
-            float r = funnelRadius(up) * top * (0.9F + 0.5F * hash(i + 5));
-            boolean block = i % 9 == 0;
-            grain(pose, buffers, light, Mth.cos(a) * r, up * height, Mth.sin(a) * r, (block ? 0.3F : 0.07F + 0.14F * hash(i + 9)) * wide);
-        }
-        // la poussiere au pied : un anneau qui s'etale
-        Shapes.disc(Shapes.glow(buffers), pose.last(), 7.5F * wide, 0.06F, 0x70C0A058, 0x00C0A058);
-        for (int i = 0; i < 70; i++) {
-            float a = i * 2.39996F - age * 0.5F, r = (1.5F + 6F * ((hash(i) + age * 0.02F) % 1)) * wide;
-            grain(pose, buffers, light, Mth.cos(a) * r, 0.15F + 1.6F * hash(i + 3) * (1 - r / (8 * wide + 0.01F)), Mth.sin(a) * r, 0.1F + 0.18F * hash(i + 7));
-        }
-        // le nuage sombre au sommet
-        pose.pushPose();
-        pose.translate(0, height, 0);
-        Shapes.disc(Shapes.glow(buffers), pose.last(), top * 1.8F, 0.2F, 0xC0604830, 0x00604830);
-        for (int i = 0; i < 7; i++) {
-            pose.pushPose();
-            float a = i * 2.39996F + age * 0.05F, d = top * 0.9F * (0.3F + 0.7F * hash(i + 60));
-            pose.translate(Mth.cos(a) * d, 0.5F + hash(i + 70), Mth.sin(a) * d);
-            pose.scale(top * (0.6F + 0.4F * hash(i)), top * 0.28F, top * (0.6F + 0.4F * hash(i + 2)));
-            Shapes.shine(GRAIN, pose, buffers, 0xA0705A3A);
-            pose.popPose();
-        }
-        pose.popPose();
+    /** La main part de l'epaule droite du joueur et s'arrete sur sa victime. */
+    private static void hand(SunaEntity suna, float age, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!(suna.level().getEntity(suna.ownerId()) instanceof LivingEntity owner)) return;
+        boolean eyes = owner == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();
+        float yaw = suna.getViewYRot(partialTick);
+        Vec3 way = Vec3.directionFromRotation(suna.getViewXRot(partialTick), yaw), ahead = Vec3.directionFromRotation(0, yaw), side = Vec3.directionFromRotation(0, yaw + 90);
+        Vec3 eye = owner.getEyePosition(partialTick);
+        Vec3 shoulder = eyes ? eye.add(side.scale(0.55)).add(ahead.scale(0.1)).add(0, -0.5, 0) : owner.getPosition(partialTick).add(side.scale(0.38)).add(0, owner.isCrouching() ? 1.05 : 1.3, 0);
+        Vec3 to = eye.add(way.scale(suna.value())).add(0, -0.15, 0).subtract(shoulder);
+        ZoanShot shot = new ZoanShot("sand_hand").play("saisit", age, 1);
+        // le modele est fait pour 74 unites : le bras se tasse quand la victime est plus pres
+        float reach = Mth.clamp(((float) to.length() * 16 - 4) / 74F, 0.24F, 1.1F);
+        int arm = shot.m.bone("membre");
+        for (int i = 0; i < shot.move.length; i++) if (shot.m.parent[i] == arm) shot.move[i][2] = reach * (shot.m.pivot[i][2] + shot.move[i][2]) - shot.m.pivot[i][2];
+        Vec3 from = shoulder.subtract(suna.getPosition(partialTick));
+        pose.translate(from.x, from.y, from.z);
+        ZoanShot.face(pose, (float) (Mth.atan2(-to.x, to.z) * Mth.RAD_TO_DEG), (float) -(Mth.atan2(to.y, to.horizontalDistance()) * Mth.RAD_TO_DEG));
+        shot.draw(pose, 1, buffers, light);
     }
 
-    /** Un entonnoir de sable qui tourne. */
-    private static void pit(PoseStack pose, MultiBufferSource buffers, int light, float age) {
-        float size = (float) SunaEntity.PIT_RADIUS * Mth.clamp(age / 10, 0.05F, 1) * Mth.clamp((SunaEntity.PIT_TIME - age) / 12, 0, 1);
-        var glow = Shapes.glow(buffers);
-        Shapes.disc(glow, pose.last(), size, 0.03F, 0xF0604018, 0xC0D8B868);
-        for (int i = 0; i < 6; i++) {
-            pose.pushPose();
-            pose.translate(0, 0.06F, 0);
-            pose.mulPose(Axis.YP.rotationDegrees(age * 7 + i * 60));
-            pose.scale(size, 0.14F, size);
-            // une branche de la spirale, couchee
-            pose.scale(1, 0.02F, 1);
-            sand(SPIRAL, pose, buffers, light);
-            pose.popPose();
-        }
-        for (int i = 0; i < 90; i++) {
-            float in = (hash(i) + age * 0.008F) % 1, r = (1 - in) * size, a = i * 2.39996F + age * (0.08F + 0.2F * in);
-            grain(pose, buffers, light, Mth.cos(a) * r, 0.08F + 0.25F * (1 - in) * hash(i + 2), Mth.sin(a) * r, 0.06F + 0.1F * hash(i + 9));
-        }
+    /** Le bras droit de ce joueur est-il change en sable ? */
+    static boolean armed(AbstractClientPlayer player) {
+        return ClientState.fruit(player.getId()) == Fruit.SUNA && !player.level().getEntitiesOfClass(SunaEntity.class, player.getBoundingBox().inflate(4),
+                s -> s.kind() == SunaEntity.Kind.DRAIN && s.ownerId() == player.getId()).isEmpty();
     }
 
     @Override
