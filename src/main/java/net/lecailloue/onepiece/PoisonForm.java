@@ -305,7 +305,7 @@ public final class PoisonForm {
             for (int i = 0; i < 6; i++) {
                 float w = (0.35F + 0.07F * i * i) * k;
                 int part = i < 4 ? i : 18 + i;
-                Vec3 twist = side.scale(0.22 * Math.sin(t * 0.15 + i * 0.9) * (5 - i) / 5.0);
+                Vec3 twist = side.scale((1.9 * Math.sin(Math.PI * i / 5.0) + 0.15 * Math.sin(t * 0.15 + i * 0.9)) * grow).add(dir.scale(1.2 * (5 - i) / 5.0 * grow));
                 parts[part] = j.block(parts[part], i % 2 == 0 ? VEIN : FLESH, foot.add(twist).add(0, (0.1 + i * 0.64) * grow, 0), w, 0.7F * k, w * 0.85F, yaw + t * 0.05F * (5 - i) * 0.4F);
             }
             Vec3 torso = foot.add(0, (3.8 + bob) * grow, 0);

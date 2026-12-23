@@ -1437,6 +1437,8 @@ public final class ClientTest {
                 }
                 Moves.use(p, move);
                 Powers.sync(p);
+                // vus de face : on passe de l'autre cote
+                if (name.startsWith("H4") || name.startsWith("H5b")) p.teleportTo(p.serverLevel(), 0.5, 200, name.startsWith("H4") ? 8.5 : 12.5, 180, 5);
             }));
         }));
     }
@@ -1470,8 +1472,9 @@ public final class ClientTest {
         trio("H1_fantome", 7, eye, 0, Move.HOROSHOT, 9);
         trio("H2_effraye", 60, eye, 0, Move.HOROSHOT, 4);
         trio("H3_trois_fantomes", 20, eye, 0, Move.HOROTRIO, 0);
-        trio("H4_trois_face", 14, front, 0, Move.HOROTRIO, 0);
+        trio("H4_trois_face", 14, eye, 0, Move.HOROTRIO, 0);
         trio("H5_gros", 10, eye, 0, Move.HOROBIG, 12);
+        trio("H5b_gros_face", 9, eye, 0, Move.HOROBIG, 14);
         trio("H6_geant_face", 40, front, 0, Move.HOROGIANT, 0);
         trio("H7_geant_yeux", 40, eye, 0, Move.HOROGIANT, 6);
         trio("H8_mode_fantome", 40, front, 0, Move.HOROGHOST, 0);
