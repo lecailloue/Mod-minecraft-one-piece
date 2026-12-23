@@ -23,14 +23,14 @@ import java.util.List;
 /**
  * Le fruit du poison. Passif : aucun poison ne prend, et qui frappe ce corps a mains nues ou a l'epee s'empoisonne.
  * Six techniques : crachat, nuage, maree, corps venimeux, hydre a trois tetes et geant de poison. Les formes sont des
- * blocs affiches, pilotes par les memes taches que la terre et la foret (EarthForm) ; le geant est un vrai modele (VenomEntity).
+ * blocs affiches, pilotes par les memes taches que la terre et la foret (EarthForm) ; l'hydre et le geant sont de vrais
+ * modeles (VenomEntity).
  */
 public final class PoisonForm {
     private static final BlockState FLESH = Blocks.PURPLE_CONCRETE.defaultBlockState(), VEIN = Blocks.MAGENTA_CONCRETE.defaultBlockState(),
-            GOO = Blocks.PURPLE_STAINED_GLASS.defaultBlockState(), EYE = Blocks.LIME_CONCRETE.defaultBlockState(), DARK = Blocks.BLACK_CONCRETE.defaultBlockState();
+            GOO = Blocks.PURPLE_STAINED_GLASS.defaultBlockState();
     private static final DustParticleOptions MIST = new DustParticleOptions(new Vector3f(0.55F, 0.16F, 0.72F), 2.6F),
             DROP = new DustParticleOptions(new Vector3f(0.72F, 0.25F, 0.86F), 1.3F);
-    private static final Vec3 UP = new Vec3(0, 1, 0);
 
     static boolean alive(ServerPlayer player) { return player.isAlive() && !player.isRemoved() && Powers.fruit(player) == Fruit.DOKU; }
 
@@ -73,7 +73,7 @@ public final class PoisonForm {
                 player.serverLevel().sendParticles(DROP, player.getX(), player.getY() + 1, player.getZ(), 60, 0.5, 0.8, 0.5, 0);
                 sound(player, SoundEvents.SLIME_SQUISH, 1.4F, 0.6F);
             }
-            case POISONHYDRA -> { if (target == null) return false; hydra(player, move, target); }
+            case POISONHYDRA -> { if (target == null) return false; VenomEntity.hydra(player, Skills.scale(player, move), target); }
             case POISONGIANT -> VenomEntity.summon(player, Skills.scale(player, move));
             default -> { return false; }
         }
@@ -215,67 +215,6 @@ public final class PoisonForm {
                 if (t % 20 == 5) {
                     e.invulnerableTime = 0;
                     EarthForm.hurt(player, e, 2F, Vec3.ZERO, 0);
-                }
-            }
-            return false;
-        });
-    }
-
-    // ------------------------------------------------------------------ hydre
-
-    private static final int NECK = 7;
-
-    /** Trois serpents de poison jaillissent dans le dos et mordent la cible l'un apres l'autre. */
-    private static void hydra(ServerPlayer player, Move move, LivingEntity target) {
-        ServerLevel level = player.serverLevel();
-        float power = Skills.scale(player, move);
-        int per = NECK + 6;
-        Display.BlockDisplay[] parts = new Display.BlockDisplay[3 * per];
-        boolean[] bitten = new boolean[3];
-        Vec3[] last = {target.getBoundingBox().getCenter()};
-        sound(player, SoundEvents.ENDER_DRAGON_GROWL, 0.7F, 1.4F);
-        sound(player, SoundEvents.SLIME_SQUISH, 1.5F, 0.5F);
-        EarthForm.start(level, player, (j, t) -> {
-            if (!alive(player) || t >= 62) return true;
-            if (target.isAlive()) last[0] = target.getBoundingBox().getCenter();
-            Vec3 dir = EarthForm.flat(player), side = new Vec3(-dir.z, 0, dir.x);
-            for (int h = 0; h < 3; h++) {
-                int start = 16 + h * 11;
-                Vec3 base = player.position().add(dir.scale(-0.55)).add(side.scale((h - 1) * 0.35)).add(0, 0.9, 0);
-                double sway = Math.sin(t * 0.25 + h * 2) * 0.25;
-                Vec3 hover = player.position().add(dir.scale(0.5)).add(side.scale((h - 1) * 2.0 + sway)).add(0, h == 1 ? 4.2 : 3.4, 0);
-                double grow = Math.min(1, (t + 1) / 10.0);
-                double lunge = t < start ? 0 : t < start + 5 ? (t - start + 1) / 5.0 : Math.max(0, 1 - (t - start - 5) / 9.0);
-                double fade = t > 54 ? (62 - t) / 8.0 : 1;
-                Vec3 tip = curve(base, base.add(0, 2.2, 0).add(dir.scale(-0.8)), hover, grow * fade);
-                tip = tip.add(last[0].subtract(tip).scale(lunge * lunge));
-                Vec3 bend = base.add(0, 3.0, 0).add(dir.scale(-0.9)).add(side.scale((h - 1) * 1.2)).scale(grow).add(base.scale(1 - grow));
-                Vec3 before = base;
-                for (int i = 0; i < NECK; i++) {
-                    Vec3 next = curve(base, bend, tip, (i + 1.0) / NECK), step = next.subtract(before);
-                    float w = 0.62F - 0.03F * i;
-                    parts[h * per + i] = j.dir(parts[h * per + i], i % 2 == 0 ? FLESH : VEIN, before, step, w, w, (float) step.length() + 0.12F);
-                    before = next;
-                }
-                Vec3 face = lunge > 0 || t >= start ? last[0].subtract(bend).normalize() : last[0].subtract(tip).normalize();
-                Vec3 flank = face.cross(UP).normalize(), top = flank.cross(face).normalize();
-                boolean open = t >= start - 3 && t < start + 8;
-                int k = h * per + NECK;
-                parts[k] = j.dir(parts[k], FLESH, tip.subtract(face.scale(0.3)).add(top.scale(0.12)), face, 0.95F, 0.6F, 1.0F);
-                parts[k + 1] = j.dir(parts[k + 1], FLESH, tip.add(face.scale(0.6)).add(top.scale(0.08)), face, 0.66F, 0.42F, 0.75F);
-                parts[k + 2] = j.dir(parts[k + 2], VEIN, tip.subtract(top.scale(0.25)), face.subtract(top.scale(open ? 0.75 : 0.05)), 0.6F, 0.2F, 1.2F);
-                parts[k + 3] = j.dir(parts[k + 3], EYE, tip.add(face.scale(0.35)).add(flank.scale(0.42)).add(top.scale(0.3)), face, 0.2F, 0.16F, 0.3F);
-                parts[k + 4] = j.dir(parts[k + 4], EYE, tip.add(face.scale(0.35)).subtract(flank.scale(0.42)).add(top.scale(0.3)), face, 0.2F, 0.16F, 0.3F);
-                parts[k + 5] = j.dir(parts[k + 5], DARK, tip.add(face.scale(0.3)).subtract(top.scale(0.2)), face, 0.5F, 0.06F, 0.95F);
-                if (!bitten[h] && t >= start + 4) {
-                    bitten[h] = true;
-                    for (LivingEntity e : near(player, last[0].subtract(0, 0.8, 0), 1.9)) {
-                        e.invulnerableTime = 0;
-                        EarthForm.hurt(player, e, 7F * power, dir, 0.3);
-                        venom(e, 160, 1);
-                    }
-                    level.sendParticles(DROP, last[0].x, last[0].y, last[0].z, 45, 0.7, 0.7, 0.7, 0);
-                    level.playSound(null, last[0].x, last[0].y, last[0].z, SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.PLAYERS, 1.3F, 0.8F);
                 }
             }
             return false;

@@ -32,8 +32,12 @@ def poison_cloud(d):
 def poison_pool(d): d.ellipse((1, 9, 18, 18), fill=PD); d.ellipse((3, 10, 16, 16), fill=P); d.ellipse((5, 11, 10, 13), fill=PL); ball(d, 12, 6, 1); ball(d, 7, 4, 1, M, PL); d.point([(14, 13), (12, 15), (9, 8)], fill=PL)
 def poison_skin(d): man(d, 7, 3, P, PL); d.point([(3, 5), (16, 7), (4, 12), (16, 13), (3, 16)], fill=M); d.point([(9, 4), (10, 4)], fill=LIME)
 def poison_hydra(d):
-    for x0, x1, y in ((8, 2, 6), (10, 10, 2), (12, 17, 6)):
-        d.line([(10, 19), (x0, 13), (x1, y+3)], fill=P, width=3); d.rectangle((x1-2, y, x1+2, y+3), fill=PL); d.point([(x1-1, y+1), (x1+1, y+1)], fill=LIME)
+    D, M, H = (92, 6, 40), (150, 12, 46), (240, 44, 62)
+    for x0, x1, y in ((8, 3, 7), (10, 10, 1), (12, 16, 7)):
+        d.line([(10, 19), (x0, 13), (x1, y+3)], fill=D, width=3); d.line([(10, 19), (x0, 14), (x1, y+4)], fill=M)
+        d.rectangle((x1-3, y, x1+3, y+2), fill=M); d.line([(x1-3, y), (x1+3, y)], fill=H); d.point([(x1-2, y+1), (x1+2, y+1)], fill=(255, 244, 246))
+        d.point([(x1-3, y+3), (x1-1, y+3), (x1+1, y+3), (x1+3, y+3)], fill=H); d.rectangle((x1-2, y+4, x1+2, y+5), fill=M); d.point([(x1-2, y+4), (x1, y+4), (x1+2, y+4)], fill=H)
+    d.rectangle((4, 18, 16, 19), fill=(214, 60, 96))
 def poison_giant(d):
     D, M, H, V = (92, 6, 40), (150, 12, 46), (240, 44, 62), (226, 118, 172)
     for x, y in ((3, 1), (9, 0), (15, 1)): d.rectangle((x, y, x+1, y+5), fill=M); d.point((x, y), fill=H)

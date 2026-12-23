@@ -13,12 +13,14 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
  * Le geant de poison (modele venom_giant, voir tools/venomgiant.py) : un corps gluant, puis sa pellicule transparente et
  * sa brume. Les bras visent un vrai point du monde ; comme ils sont en poison, ils s'etirent s'il est trop loin.
+ * L'hydre (modele venom_hydra, voir tools/venomhydra.py) marche pareil : ses cous suivent des courbes jusqu'a la cible.
  */
 public class VenomRenderer extends EntityRenderer<VenomEntity> {
     private static final float UNIT = 1 / 16F, UPPER = 66, LOWER = 46;
@@ -26,9 +28,9 @@ public class VenomRenderer extends EntityRenderer<VenomEntity> {
 
     public VenomRenderer(EntityRendererProvider.Context context) { super(context); }
 
-    private static ZoanModel model() { return ZoanModel.of("venom_giant"); }
+    private static ZoanModel model(VenomEntity entity) { return ZoanModel.of(entity.kindId() == VenomEntity.HYDRA ? "venom_hydra" : "venom_giant"); }
 
-    @Override public ResourceLocation getTextureLocation(VenomEntity entity) { return model().texture; }
+    @Override public ResourceLocation getTextureLocation(VenomEntity entity) { return model(entity).texture; }
 
     /** Une image du geant : rotation, deplacement et taille propre de chaque os (la taille ne passe pas aux os suivants). */
     private static final class Frame {
@@ -37,6 +39,8 @@ public class VenomRenderer extends EntityRenderer<VenomEntity> {
         final float[][] move, size;
         /** Os dont on ne dessine que la pellicule (les mains, dans les yeux de leur maitre). */
         final boolean[] film;
+        /** Os qu'on ne dessine pas (le corps, quand la camera est dedans) ; les os suivants restent. */
+        final boolean[] hide;
 
         Frame(ZoanModel m) {
             this.m = m;
@@ -45,12 +49,18 @@ public class VenomRenderer extends EntityRenderer<VenomEntity> {
             move = new float[n][3];
             size = new float[n][];
             film = new boolean[n];
+            hide = new boolean[n];
             for (int i = 0; i < n; i++) turn[i] = ZoanModel.euler(m.rest[i][0], m.rest[i][1], m.rest[i][2]);
         }
 
         void spin(String bone, float x, float y, float z) {
             int i = m.bone(bone);
             if (i >= 0) turn[i].mul(ZoanModel.euler(x, y, z));
+        }
+
+        void film(String bone) {
+            int i = m.bone(bone);
+            if (i >= 0) film[i] = true;
         }
 
         void draw(int i, PoseStack pose, VertexConsumer consumer, boolean veil, int light) {
@@ -60,11 +70,12 @@ public class VenomRenderer extends EntityRenderer<VenomEntity> {
             pose.translate(o[0] + d[0], o[1] + d[1], o[2] + d[2]);
             pose.mulPose(turn[i]);
             float[] mesh = veil ? m.veil[i] : m.solid[i];
-            if (mesh.length > 0) {
+            if (mesh.length > 0 && !hide[i]) {
                 pose.pushPose();
                 if (k != null) pose.scale(k[0], k[1], k[2]);
                 pose.translate(-o[0], -o[1], -o[2]);
                 ZoanRender.emit(mesh, pose.last(), consumer, OverlayTexture.NO_OVERLAY, light);
+                if (!veil) ZoanRender.emit(m.glow[i], pose.last(), consumer, OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT);
                 pose.popPose();
             }
             pose.translate(-o[0], -o[1], -o[2]);
@@ -85,7 +96,7 @@ public class VenomRenderer extends EntityRenderer<VenomEntity> {
 
     @Override
     public void render(VenomEntity giant, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
-        ZoanModel m = model();
+        ZoanModel m = model(giant);
         // le poison luit un peu dans le noir
         int glow = LightTexture.pack(Math.max(LightTexture.block(light), 9), LightTexture.sky(light));
         float t = giant.tickCount + partialTick;
@@ -103,21 +114,40 @@ public class VenomRenderer extends EntityRenderer<VenomEntity> {
         Quaternionf facing = Axis.YP.rotationDegrees(180F - turn);
         Vec3 at = giant.getPosition(partialTick);
         // il sort d'une flaque, et y retombe a la fin
-        float grow = Math.max(0.02F, smooth((t + 1) / 16F) * smooth((VenomEntity.LIFE - t) / 12F));
-        animate(giant, f, t, facing, at);
-        // en premiere personne, la main qui frappe laisse voir la cible
-        var game = net.minecraft.client.Minecraft.getInstance();
-        if (game.options.getCameraType().isFirstPerson() && game.getCameraEntity() != null && game.getCameraEntity().getId() == giant.ownerId()) {
-            for (int s = 0; s < 2; s++) {
-                float b = t - giant.armStart[s];
-                f.film[m.bone("main" + SIDE[s])] = giant.armAct[s] == VenomEntity.SLAM && b > 6 && b < 22;
-            }
-        }
+        boolean hydra = giant.kindId() == VenomEntity.HYDRA;
+        float grow = Math.max(0.02F, smooth((t + 1) / 16F) * smooth(((hydra ? VenomEntity.HYDRA_LIFE : VenomEntity.LIFE) - t) / 12F));
+        if (hydra) hydra(giant, f, t, facing, at, partialTick);
+        else animate(giant, f, t, facing, at);
+        see(giant, f, t, at, hydra);
         pose.mulPose(facing);
         float wide = UNIT * (0.55F + 0.45F * grow);
         pose.scale(wide, UNIT * grow, wide);
-        both(f, m.bone("geant"), pose, buffers, glow);
+        both(f, m.bone(hydra ? "hydre" : "geant"), pose, buffers, glow);
         pose.popPose();
+    }
+
+    /** Ce qui generait la vue devient transparent ou disparait : la main ou la gueule qui frappe tout pres, le corps quand la camera est dedans. */
+    private static void see(VenomEntity giant, Frame f, float t, Vec3 at, boolean hydra) {
+        var game = net.minecraft.client.Minecraft.getInstance();
+        boolean mine = game.getCameraEntity() != null && game.getCameraEntity().getId() == giant.ownerId();
+        Vec3 eye = game.gameRenderer.getMainCamera().getPosition();
+        if (mine && game.options.getCameraType().isFirstPerson()) {
+            for (int s = 0; s < 3; s++) {
+                float b = t - giant.armStart[s];
+                if (b < 6 || b > 22) continue;
+                if (giant.armAct[s] == VenomEntity.SLAM) f.film("main" + SIDE[s]);
+                if (giant.armAct[s] == VenomEntity.BITE && giant.armGoal[s].distanceTo(eye) < 9) {
+                    f.film("tete" + s);
+                    for (int i = 8; i < SEGMENTS; i++) f.film("cou" + s + "_" + i);
+                }
+            }
+        }
+        double near = mine ? 7.8 : 4.6, dx = eye.x - at.x, dz = eye.z - at.z, high = eye.y - at.y;
+        if (dx * dx + dz * dz > near * near || high < -3 || high > (hydra ? 8 : 20)) return;
+        for (int i = 0; i < f.hide.length; i++) {
+            String n = f.m.name[i];
+            f.hide[i] = n.equals("geant") || n.equals("corps") || n.equals("tete") || n.equals("machoire") || n.equals("socle") || n.startsWith("fumee") || n.startsWith("brume");
+        }
     }
 
     private static void both(Frame f, int root, PoseStack pose, MultiBufferSource buffers, int light) {
@@ -281,5 +311,123 @@ public class VenomRenderer extends EntityRenderer<VenomEntity> {
             f.move[low][1] = -UPPER * (longer - 1);
             f.move[hand][1] = -LOWER * (longer - 1);
         }
+    }
+
+    // ------------------------------------------------------------------ hydre (memes courbes que tools/venomhydra.py)
+
+    private static final int HEADS = 3, SEGMENTS = 13, TAIL = 9;
+    private static final float[][] BASE = {{0, 58, -4}, {36, 46, 2}, {-36, 46, 2}}, FIRST = {{-46, 166, 60}, {128, 112, 34}, {-118, 128, 40}},
+            SECOND = {{44, 300, 54}, {104, 290, 40}, {-122, 276, 34}}, LAST = {{4, 232, -58}, {136, 166, -62}, {-134, 176, -62}};
+    private static final float[] YAW = {0, 28, -28};
+
+    private static Vector3f vec(float[] v) { return new Vector3f(v[0], v[1], v[2]); }
+
+    private static Vector3f bezier(Vector3f a, Vector3f b, Vector3f c, Vector3f d, float u) {
+        float k = 1 - u;
+        return new Vector3f(a).mul(k * k * k).add(new Vector3f(b).mul(3 * k * k * u)).add(new Vector3f(c).mul(3 * k * u * u)).add(new Vector3f(d).mul(u * u * u));
+    }
+
+    private static Quaternionf frame(Vector3f right, Vector3f up) {
+        return new Quaternionf().setFromNormalized(new Matrix3f(right, up, new Vector3f(right).cross(up)));
+    }
+
+    /** Pose les os d'un tube le long de ces points : Y suit le tube, -Z le ventre ; "end" est la droite de la tete, rejointe peu a peu. */
+    private static void tube(Frame f, String name, Vector3f[] points, Vector3f end) {
+        int n = points.length - 1;
+        Vector3f[] way = new Vector3f[n], right = new Vector3f[n];
+        for (int i = 0; i < n; i++) way[i] = new Vector3f(points[i + 1]).sub(points[i]).normalize();
+        Vector3f r = Math.abs(way[0].x) < 0.9F ? new Vector3f(1, 0, 0) : new Vector3f(0, 0, 1);
+        for (int i = 0; i < n; i++) {
+            if (i > 0) new Quaternionf().rotationTo(way[i - 1], way[i]).transform(r);
+            r.sub(new Vector3f(way[i]).mul(r.dot(way[i]))).normalize();
+            right[i] = new Vector3f(r);
+        }
+        float twist = 0;
+        if (end != null) {
+            Vector3f t = way[n - 1], e = new Vector3f(end).sub(new Vector3f(t).mul(end.dot(t))).normalize();
+            twist = (float) Mth.atan2(t.dot(new Vector3f(right[n - 1]).cross(e)), right[n - 1].dot(e));
+        }
+        ZoanModel m = f.m;
+        for (int i = 0; i < n; i++) {
+            int bone = m.bone(name + i);
+            if (bone < 0) continue;
+            Vector3f q = new Quaternionf().rotationAxis(twist * smooth((i + 1F) / n), way[i]).transform(new Vector3f(right[i]));
+            place(f, bone, points[i], frame(q, way[i]));
+            // la longueur au repos : jusqu'a l'os suivant du modele
+            int next = m.bone(name + (i + 1)), before = m.bone(name + (i - 1));
+            if (next < 0 && end != null) next = m.bone("tete" + name.charAt(3));
+            float[] a = m.pivot[next >= 0 ? bone : before], b = m.pivot[next >= 0 ? next : bone];
+            float rest = new Vector3f(b[0] - a[0], b[1] - a[1], b[2] - a[2]).length(), longer = points[i].distance(points[i + 1]) / rest;
+            float thin = longer > 1 ? 0.45F + 0.55F / Mth.sqrt(longer) : 1;
+            f.size[bone] = new float[]{thin, longer, thin};
+        }
+    }
+
+    private static void place(Frame f, int bone, Vector3f at, Quaternionf turn) {
+        float[] o = f.m.pivot[bone];
+        f.move[bone][0] = at.x - o[0];
+        f.move[bone][1] = at.y - o[1];
+        f.move[bone][2] = at.z - o[2];
+        f.turn[bone].set(turn);
+    }
+
+    private static void hydra(VenomEntity giant, Frame f, float t, Quaternionf facing, Vec3 at, float partialTick) {
+        ZoanModel m = f.m;
+        Vector3f blown = local(giant.breathOld.lerp(giant.breathGoal, partialTick), at, facing);
+        for (int q = 0; q < HEADS; q++) {
+            Vector3f root = vec(BASE[q]), first = vec(FIRST[q]);
+            Vector3f second = vec(SECOND[q]).add(10 * Mth.sin(t * 0.04F + q * 1.7F), 0, 8 * Mth.sin(t * 0.035F + q));
+            Vector3f joint = vec(LAST[q]).add(9 * Mth.sin(t * 0.045F + q * 2.1F), 7 * Mth.sin(t * 0.06F + q * 1.3F), 6 * Mth.sin(t * 0.05F + q));
+            float yaw = (float) Math.toRadians(YAW[q] + 6 * Mth.sin(t * 0.037F + q)), pitch = (float) Math.toRadians(-9 + 4 * Mth.sin(t * 0.052F + q * 1.9F));
+            Vector3f way = new Vector3f(Mth.sin(yaw) * Mth.cos(pitch), Mth.sin(pitch), -Mth.cos(yaw) * Mth.cos(pitch));
+            float jaw = -30 - 7 * Mth.sin(t * 0.09F + q * 2);
+            float b = t - giant.armStart[q], s = t - giant.breathStart - q * 1.5F;
+            boolean spit = giant.armAct[q] == VenomEntity.SPIT;
+            if (b >= 0 && b <= 22 && giant.armAct[q] == VenomEntity.BITE) {
+                Vector3f goal = local(giant.armGoal[q], at, facing), aim = new Vector3f(goal).sub(joint).normalize();
+                Vector3f back = new Vector3f(joint).sub(new Vector3f(aim).mul(34)).add(0, 30, 0), hit = new Vector3f(goal).sub(new Vector3f(aim).mul(64));
+                float k = Mth.clamp((b - 6) / 4, 0, 1), e = b < 14 ? smooth(b / 6) : 1 - smooth((b - 14) / 8);
+                joint.lerp(back.lerp(hit, k * k), e);
+                way.lerp(aim, Math.min(1, e * 1.2F)).normalize();
+                float reach = joint.distance(root);
+                Vector3f arch = new Vector3f(joint).sub(new Vector3f(way).mul(50 + 0.22F * reach)).add(0, 26 + 0.10F * reach, 0);
+                second.lerp(arch, e * Math.max(k, 0.25F));
+                float shut = smooth((b - 9) / 2.5F);
+                jaw += b < 14 ? e * (-26 * (1 - shut) + 30 * shut) : 0;
+            } else if (spit && b >= 0 && b <= 22 || s >= 0 && s <= VenomEntity.BREATH_TIME) {
+                boolean now = spit && b >= 0 && b <= 22;
+                float c = now ? b : s, length = now ? 22 : VenomEntity.BREATH_TIME, e = smooth(c / (now ? 5 : 8)) * smooth((length - c) / 8);
+                Vector3f goal = now ? local(giant.armGoal[q], at, facing) : blown;
+                boolean open = c >= (now ? 6 : 8);
+                joint.add(0, 16 * e * (open ? 0.4F : 1), 18 * e * (open ? 0.4F : 1));
+                way.lerp(new Vector3f(goal).sub(joint).normalize(), e).normalize();
+                jaw += e * (open ? -34 : 14);
+            }
+            Vector3f right = new Vector3f(way).cross(0, 1, 0).normalize();
+            Vector3f[] points = new Vector3f[SEGMENTS + 1];
+            for (int i = 0; i <= SEGMENTS; i++) {
+                float u = i / (float) SEGMENTS, wave = i == 0 || i == SEGMENTS ? 0 : 5 * Mth.sin(Mth.PI * u) * Mth.sin(t * 0.11F - i * 0.55F + q);
+                points[i] = bezier(root, first, second, joint, u).add(wave, 0.6F * wave, 0);
+            }
+            tube(f, "cou" + q + "_", points, right);
+            place(f, m.bone("tete" + q), joint, frame(right, new Vector3f(right).cross(way)));
+            f.turn[m.bone("machoire" + q)].set(ZoanModel.euler(jaw, 0, 0));
+        }
+        for (int q = 0; q < 2; q++) {
+            float side = q == 0 ? 1 : -1, heading = (float) Math.toRadians(-14);
+            Vector3f[] points = new Vector3f[TAIL + 1];
+            points[0] = new Vector3f(side * 52, 13, 14);
+            for (int i = 0; i < TAIL; i++) {
+                heading += (float) Math.toRadians(15 + i * 2.6F + 6 * Mth.sin(t * 0.06F - i * 0.5F + q * 2));
+                float u = (i + 1F) / TAIL, step = 27 - 1.2F * i;
+                float y = (q == 0 ? 22 : 64) * Mth.sin(Mth.PI * Math.min(1, u * 1.12F)) * (u < 0.9F ? 1 : 0.8F) + 10 + 4 * Mth.sin(t * 0.08F - i * 0.6F);
+                points[i + 1] = new Vector3f(points[i].x + side * Mth.cos(heading) * step, y, points[i].z - Mth.sin(heading) * step);
+            }
+            tube(f, "queue" + q + "_", points, null);
+        }
+        for (int i = 0; i < m.name.length; i++) if (m.name[i].startsWith("flamme")) {
+            f.turn[i].mul(ZoanModel.euler(11 * Mth.sin(t * 0.16F + i * 1.3F), 0, 8 * Mth.sin(t * 0.13F + i * 0.9F)));
+        }
+        fog(f, t, 0);
     }
 }

@@ -26,36 +26,44 @@ import java.util.UUID;
 /**
  * Le geant de poison : un demon rouge et gluant de vingt blocs, dresse derriere son maitre douze secondes. Il ecrase du
  * poing ce qui est proche, lance des boules de poison sur ce qui est loin, souffle une brume, et charge quand on relance
- * la technique. L'autre forme (BLOB) est la boule qu'il lance. Le dessin est dans VenomRenderer.
+ * la technique. BLOB est la boule qu'il lance. HYDRA est l'hydre a trois tetes : ses cous s'etirent jusqu'a la cible,
+ * chaque tete mord (ou crache si c'est loin), puis les trois soufflent ensemble. Le dessin est dans VenomRenderer.
  */
 public class VenomEntity extends PowerEntity {
-    public static final int GIANT = 0, BLOB = 1;
-    /** Actions envoyees au client : un poing, un lancer, la brume, la charge. */
-    public static final int SLAM = 1, THROW = 2, MIST = 3, CHARGE = 4;
+    public static final int GIANT = 0, BLOB = 1, HYDRA = 2;
+    /** Actions envoyees au client : un poing, un lancer, la brume, la charge ; pour l'hydre, morsure, crachat, souffle. */
+    public static final int SLAM = 1, THROW = 2, MIST = 3, CHARGE = 4, BITE = 5, SPIT = 6, BREATH = 7;
     public static final int LIFE = 240, BEAT = 14, HIT = 10, RELEASE = 8, MIST_TIME = 26, CHARGE_TIME = 24;
+    public static final int HYDRA_LIFE = 112, BREATH_AT = 58, BREATH_TIME = 36;
     /** A quelle distance derriere le maitre il se tient. */
-    public static final double BACK = 7.5;
+    public static final double BACK = 9, HYDRA_BACK = 10;
+    /** Les trois gueules, en blocs : vers la droite, vers le haut, vers l'avant. */
+    public static final double[][] MOUTH = {{0.2, 14, 9}, {11, 9.6, 8}, {-11, 10.2, 8}};
 
     private static final EntityDataAccessor<Vector3f> GOAL = SynchedEntityData.defineId(VenomEntity.class, EntityDataSerializers.VECTOR3);
-    /** numero d'ordre * 16 + bras * 8 + action : tout changement lance l'animation. */
+    /** numero d'ordre * 64 + bras (ou tete) * 8 + action : tout changement lance l'animation. */
     private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(VenomEntity.class, EntityDataSerializers.INT);
 
     private static final DustParticleOptions FOG = new DustParticleOptions(new Vector3f(0.82F, 0.32F, 0.56F), 3.6F),
-            DROP = new DustParticleOptions(new Vector3f(0.85F, 0.06F, 0.16F), 1.7F);
+            DROP = new DustParticleOptions(new Vector3f(0.85F, 0.06F, 0.16F), 1.7F),
+            RED_FOG = new DustParticleOptions(new Vector3f(0.86F, 0.16F, 0.32F), 3.4F);
     private static final Map<UUID, VenomEntity> GIANTS = new HashMap<>();
 
     /** Pour les photos de test : il reste ou il est, meme si son maitre s'eloigne. */
     public boolean still;
     private float power = 1;
     private int sequence, arm, charging = -1, misting = -1, chargeReady;
-    private final int[] action = new int[2], since = {-99, -99};
-    private final Vec3[] goal = new Vec3[2];
+    private final int[] action = new int[3], since = {-99, -99, -99};
+    private final Vec3[] goal = new Vec3[3];
+    private LivingEntity prey;
+    private double aside;
     private Vec3 from = Vec3.ZERO, to = Vec3.ZERO, bend = Vec3.ZERO;
 
     /** Cote client : quand chaque bras, la brume et la charge ont commence. */
-    public final int[] armAct = new int[2], armStart = {-999, -999};
-    public final Vec3[] armGoal = {Vec3.ZERO, Vec3.ZERO};
-    public int mistStart = -999, chargeStart = -999;
+    public final int[] armAct = new int[3], armStart = {-999, -999, -999};
+    public final Vec3[] armGoal = {Vec3.ZERO, Vec3.ZERO, Vec3.ZERO};
+    public int mistStart = -999, chargeStart = -999, breathStart = -999;
+    public Vec3 breathGoal = Vec3.ZERO, breathOld = Vec3.ZERO;
 
     public VenomEntity(EntityType<? extends VenomEntity> type, Level level) { super(type, level); }
 
@@ -69,19 +77,44 @@ public class VenomEntity extends PowerEntity {
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (!ACT.equals(key) || !level().isClientSide) return;
-        int act = entityData.get(ACT), kind = act & 7, side = act >> 3 & 1;
+        int act = entityData.get(ACT), kind = act & 7, side = Math.min(2, act >> 3 & 7);
         Vector3f g = entityData.get(GOAL);
-        if (kind == SLAM || kind == THROW) {
+        if (kind == SLAM || kind == THROW || kind == BITE || kind == SPIT) {
             armAct[side] = kind;
             armStart[side] = tickCount;
             armGoal[side] = new Vec3(g.x, g.y, g.z);
         } else if (kind == MIST) mistStart = tickCount;
         else if (kind == CHARGE) chargeStart = tickCount;
+        else if (kind == BREATH) {
+            breathStart = tickCount;
+            breathGoal = breathOld = new Vec3(g.x, g.y, g.z);
+        }
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide || kindId() != HYDRA) return;
+        // le souffle suit la cible, et se voit : trois jets de poison
+        int s = tickCount - breathStart;
+        if (s < 0 || s > BREATH_TIME) return;
+        Vector3f g = entityData.get(GOAL);
+        breathOld = breathGoal;
+        breathGoal = breathGoal.lerp(new Vec3(g.x, g.y, g.z), 0.35);
+        if (s < 9 || s > 29) return;
+        for (double[] m : MOUTH) {
+            Vec3 way = Vec3.directionFromRotation(0, getYRot()), mouth = position().add(-way.z * m[0] + way.x * m[2], m[1], way.x * m[0] + way.z * m[2]);
+            for (int i = 0; i < 16; i++) {
+                double k = random.nextDouble(), wide = 0.15 + 1.1 * k;
+                Vec3 at = mouth.lerp(breathGoal, k).add((random.nextDouble() - 0.5) * wide, (random.nextDouble() - 0.5) * wide, (random.nextDouble() - 0.5) * wide);
+                level().addAlwaysVisibleParticle(i % 3 == 0 ? DROP : RED_FOG, true, at.x, at.y, at.z, 0, 0, 0);
+            }
+        }
     }
 
     private void send(int kind, int side, Vec3 at) {
         entityData.set(GOAL, new Vector3f((float) at.x, (float) at.y, (float) at.z));
-        entityData.set(ACT, ++sequence * 16 + side * 8 + kind);
+        entityData.set(ACT, ++sequence * 64 + side * 8 + kind);
     }
 
     // ------------------------------------------------------------------ appels
@@ -101,6 +134,24 @@ public class VenomEntity extends PowerEntity {
         player.level().addFreshEntity(giant);
         giant.sound(player.position(), SoundEvents.WARDEN_ROAR, 1.4F, 0.7F);
         giant.sound(player.position(), SoundEvents.SLIME_SQUISH, 1.8F, 0.4F);
+    }
+
+    /** L'hydre se dresse derriere son maitre, ou a cote du geant s'il est deja la. */
+    public static void hydra(ServerPlayer player, float power, LivingEntity target) {
+        VenomEntity hydra = new VenomEntity(OnePieceMod.VENOM.get(), player.level());
+        Vec3 dir = EarthForm.flat(player);
+        hydra.aside = of(player) == null ? 0 : 15;
+        hydra.init(player, HYDRA, hydra.floor(hydra.post(player.position(), dir, HYDRA_BACK), player.getY()), dir);
+        hydra.power = power;
+        hydra.prey = target;
+        player.level().addFreshEntity(hydra);
+        hydra.sound(player.position(), SoundEvents.ENDER_DRAGON_GROWL, 1.1F, 1.2F);
+        hydra.sound(player.position(), SoundEvents.SLIME_SQUISH, 1.8F, 0.5F);
+    }
+
+    /** L'endroit ou se tenir : derriere le maitre, et decale sur le cote si la place est prise. */
+    private Vec3 post(Vec3 master, Vec3 dir, double back) {
+        return master.subtract(dir.scale(back)).add(-dir.z * aside, 0, dir.x * aside);
     }
 
     /** Rappuyer pendant que le geant est la : il charge droit devant. Vrai si la touche est prise. */
@@ -129,7 +180,7 @@ public class VenomEntity extends PowerEntity {
 
     // ------------------------------------------------------------------ vie
 
-    @Override protected int lifetime() { return kindId() == BLOB ? 60 : LIFE; }
+    @Override protected int lifetime() { return kindId() == BLOB ? 60 : kindId() == HYDRA ? HYDRA_LIFE : LIFE; }
 
     /** Le sol sous ce point, ou la hauteur du maitre s'il n'y en a pas. */
     private Vec3 floor(Vec3 at, double y) {
@@ -146,19 +197,14 @@ public class VenomEntity extends PowerEntity {
         }
         age++;
         if (kindId() == BLOB) blob(master);
+        else if (kindId() == HYDRA) hydra(master);
         else giant(master);
     }
 
     private void giant(ServerPlayer master) {
         Vec3 dir = EarthForm.flat(master);
         if (charging >= 0) charging(master);
-        else if (!still) {
-            // il suit son maitre en glissant
-            Vec3 want = floor(master.position().subtract(dir.scale(BACK)), master.getY()), gap = want.subtract(position());
-            Vec3 step = gap.length() > 40 ? gap : gap.scale(Math.min(0.22, 1.6 / Math.max(1e-3, gap.length())));
-            setPos(getX() + step.x, getY() + step.y, getZ() + step.z);
-            setYRot(getYRot() + Mth.clamp(Mth.wrapDegrees(master.getYRot() - getYRot()) * 0.25F, -14, 14));
-        }
+        else follow(master, dir, BACK);
         if (age % 10 == 1) {
             master.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20, 0, true, false, false));
             master.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 20, 0, true, false, false));
@@ -181,6 +227,71 @@ public class VenomEntity extends PowerEntity {
             if (action[s] == SLAM && beat == HIT) slam(master, goal[s], dir);
             if (action[s] == THROW && beat == RELEASE) launch(goal[s], s);
         }
+    }
+
+    /** Il suit son maitre en glissant. */
+    private void follow(ServerPlayer master, Vec3 dir, double back) {
+        if (still) return;
+        Vec3 gap = floor(post(master.position(), dir, back), master.getY()).subtract(position());
+        Vec3 step = gap.length() > 40 ? gap : gap.scale(Math.min(0.22, 1.6 / Math.max(1e-3, gap.length())));
+        setPos(getX() + step.x, getY() + step.y, getZ() + step.z);
+        setYRot(getYRot() + Mth.clamp(Mth.wrapDegrees(master.getYRot() - getYRot()) * 0.25F, -14, 14));
+    }
+
+    /** Trois tetes : chacune mord a son tour, ou crache si la cible est loin, puis elles soufflent toutes ensemble. */
+    private void hydra(ServerPlayer master) {
+        Vec3 dir = still ? Vec3.directionFromRotation(0, getYRot()) : EarthForm.flat(master);
+        follow(master, dir, HYDRA_BACK);
+        Vec3 front = position().add(dir.scale(HYDRA_BACK));
+        if (prey == null || !prey.isAlive() || prey.isRemoved() || prey.position().distanceTo(front) > 40) prey = PoisonForm.nearest(master, front.add(dir.scale(8)), 14);
+        if (age % 2 == 0) spray(RED_FOG, position().add(0, 0.6, 0), 5, 4, 0);
+        for (int h = 0; h < 3; h++) {
+            if (age == 14 + h * 10 && prey != null) {
+                boolean far = prey.position().distanceTo(front) > 15;
+                action[h] = far ? SPIT : BITE;
+                since[h] = age;
+                goal[h] = prey.position().add(0, Math.min(1.2, prey.getBbHeight() / 2), 0);
+                send(action[h], h, goal[h]);
+                sound(position().add(0, 9, 0), SoundEvents.RAVAGER_ATTACK, 1.5F, 0.7F + h * 0.12F);
+            }
+            if (goal[h] == null) continue;
+            int beat = age - since[h];
+            if (action[h] == BITE && beat == HIT) bite(master, goal[h], dir);
+            if (action[h] == SPIT && beat == RELEASE) {
+                double[] m = MOUTH[h];
+                spit(position().add(-dir.z * m[0] + dir.x * m[2], m[1], dir.x * m[0] + dir.z * m[2]), goal[h]);
+            }
+        }
+        int s = age - BREATH_AT;
+        if (s == 0 && prey != null) {
+            send(BREATH, 0, prey.position().add(0, 0.8, 0));
+            sound(position(), SoundEvents.ENDER_DRAGON_GROWL, 1.4F, 0.7F);
+        }
+        if (s < 0 || s > BREATH_TIME || prey == null) return;
+        Vec3 at = prey.position().add(0, 0.8, 0);
+        if (s % 3 == 0) entityData.set(GOAL, new Vector3f((float) at.x, (float) at.y, (float) at.z));
+        if (s == 10) sound(at, SoundEvents.FIRE_EXTINGUISH, 1.4F, 0.5F);
+        if (s == 13 || s == 20 || s == 27) {
+            for (LivingEntity e : PoisonForm.near(master, prey.position(), 3)) {
+                e.invulnerableTime = 0;
+                EarthForm.hurt(master, e, 3F * power, Vec3.ZERO, 0);
+                PoisonForm.venom(e, 160, 1);
+            }
+            spray(RED_FOG, at, 26, 1.8, 0);
+        }
+    }
+
+    /** Une gueule se referme sur la cible. */
+    private void bite(ServerPlayer master, Vec3 at, Vec3 dir) {
+        for (LivingEntity e : PoisonForm.near(master, at.subtract(0, 0.8, 0), 2.6)) {
+            e.invulnerableTime = 0;
+            EarthForm.hurt(master, e, 7F * power, dir, 0.3);
+            PoisonForm.venom(e, 160, 1);
+        }
+        spray(DROP, at, 50, 0.9, 0);
+        spray(RED_FOG, at, 14, 1.2, 0);
+        sound(at, SoundEvents.EVOKER_FANGS_ATTACK, 1.5F, 0.7F);
+        sound(at, SoundEvents.SLIME_BLOCK_BREAK, 1.3F, 0.7F);
     }
 
     /** Choisit le bras et sa cible : un poing pour ce qui est proche, une boule pour ce qui est loin. */
@@ -217,7 +328,10 @@ public class VenomEntity extends PowerEntity {
     /** La boule part de la main tendue et retombe sur la cible. */
     private void launch(Vec3 at, int s) {
         Vec3 way = Vec3.directionFromRotation(0, getYRot()), out = new Vec3(-way.z, 0, way.x).scale(s == 0 ? 5 : -5);
-        Vec3 hand = position().add(way.scale(6)).add(out).add(0, 13, 0), aim = at.add(0, 0.8, 0);
+        spit(position().add(way.scale(6)).add(out).add(0, 13, 0), at.add(0, 0.8, 0));
+    }
+
+    private void spit(Vec3 hand, Vec3 aim) {
         int time = Mth.clamp((int) (hand.distanceTo(aim) / 1.5), 6, 26);
         VenomEntity ball = new VenomEntity(OnePieceMod.VENOM.get(), level());
         ball.init(owner, BLOB, hand, aim.subtract(hand));

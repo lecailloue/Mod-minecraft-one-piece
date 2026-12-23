@@ -1010,6 +1010,8 @@ public final class SelfTest {
         }, () -> Powers.session(player).venomTicks > 200 && a.hasEffect(WITHER) && player.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST));
         with(Fruit.DOKU, "Poison : l'hydre mord trois fois", 60, () -> { a = mob(EntityType.IRON_GOLEM, 0.5, 9.5); cast(Move.POISONHYDRA); },
                 () -> a.getHealth() <= a.getMaxHealth() - 20);
+        with(Fruit.DOKU, "Poison : l'hydre souffle a la fin", 92, () -> { a = mob(EntityType.IRON_GOLEM, 0.5, 9.5); cast(Move.POISONHYDRA); },
+                () -> a.getHealth() <= a.getMaxHealth() - 28);
         with(Fruit.DOKU, "Poison : le geant frappe devant", 70, () -> { a = mob(EntityType.IRON_GOLEM, 0.5, 5.5); cast(Move.POISONGIANT); },
                 () -> a.getHealth() <= a.getMaxHealth() - 17);
         with(Fruit.DOKU, "Poison : le geant lance une boule au loin", 72, () -> { a = mob(EntityType.IRON_GOLEM, 0.5, 15.0); cast(Move.POISONGIANT); },

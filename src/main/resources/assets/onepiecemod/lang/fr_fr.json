@@ -1093,7 +1093,7 @@
   "onepiecemod.move.poison_skin": "Corps venimeux",
   "onepiecemod.move.poison_skin.desc": "Pendant 12 secondes tu frappes plus fort, tu résistes mieux, et tout ce qui t'approche s'empoisonne.",
   "onepiecemod.move.poison_hydra": "Hydre",
-  "onepiecemod.move.poison_hydra.desc": "Trois serpents de poison jaillissent de ton dos et mordent la cible l'un après l'autre.",
+  "onepiecemod.move.poison_hydra.desc": "Une hydre de poison à trois têtes se dresse derrière toi. Ses cous s'étirent jusqu'à la cible : chaque tête mord à son tour, ou crache si l'ennemi est loin, puis les trois soufflent ensemble.",
   "onepiecemod.move.poison_giant": "Géant de poison",
   "onepiecemod.move.poison_giant.desc": "Un démon de poison de 20 blocs se dresse derrière toi 12 secondes. Il souffle une brume, écrase les ennemis proches de ses poings et lance des boules de poison sur ceux qui sont loin. Rappuie pour le faire charger.",
   "onepiecemod.move.wax_shot": "Harpon de cire",
