@@ -100,10 +100,14 @@ public class SkillScreen extends Screen {
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
         g.pose().scale(size, size, 1f);
-        int line = 0;
-        for (FormattedCharSequence part : font.split(Component.literal(text), Math.round(width / size))) {
+        int line = 0, room = Math.round(width / size);
+        var parts = font.getSplitter().splitLines(text, room, net.minecraft.network.chat.Style.EMPTY);
+        for (var part : parts) {
             if (line >= maxLines) break;
-            g.drawString(font, part, 0, line++ * 9, color, false);
+            String words = part.getString();
+            // le texte continue : il se lit en entier en passant la souris dessus
+            if (line == maxLines - 1 && parts.size() > maxLines) words = font.plainSubstrByWidth(words, room - font.width("...")).stripTrailing() + "...";
+            g.drawString(font, words, 0, line++ * 9, color, false);
         }
         g.pose().popPose();
         return y + Math.round(line * 9 * size);
@@ -270,6 +274,14 @@ public class SkillScreen extends Screen {
 
         renderDetails(g, mx, my, moves, have);
         g.pose().popPose();
+        // la souris sur une technique, ou sur sa description : le texte en entier
+        int read = selKind == 0 && mx >= 92 && mx < 214 && my >= 157 && my < 206 ? selIndex : -1;
+        for (int i = 0; i < size; i++) if (Math.abs(mx - nodeX(i, size)) <= NODE / 2.0 && Math.abs(my - NODE_Y) <= NODE / 2.0) read = i;
+        if (read < 0) return;
+        String key = moves.get(read).translationKey();
+        List<FormattedCharSequence> lines = new java.util.ArrayList<>(font.split(Component.translatable(key).withStyle(net.minecraft.ChatFormatting.GOLD), 200));
+        if (I18n.exists(key + ".desc")) lines.addAll(font.split(Component.translatable(key + ".desc"), 200));
+        g.renderTooltip(font, lines, mouseX, mouseY);
     }
 
     /** Ce qu'on a choisi, en bas : sa description a gauche, son prix et le bouton a droite. */

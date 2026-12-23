@@ -38,6 +38,8 @@ public class StormDragonRenderer extends EntityRenderer<StormDragon> {
         float since, act;
         /** Le corps : cap et assiette ; la tete, par rapport au corps : tournee, baissee (en degres). */
         float yaw, pitch, look, nod;
+        /** Un coup de dents (0 a 1) : il se jette en avant, la gueule ouverte. */
+        float bite;
         float dying, size = 1, partialTick;
         boolean hurt;
         StormDragon.Trail trail;
@@ -50,7 +52,7 @@ public class StormDragonRenderer extends EntityRenderer<StormDragon> {
     /** Les numeros des os du cou, du dos et de la gueule, cherches une seule fois. */
     private static final class Bones {
         static final ZoanModel M = ZoanModel.of("storm_dragon");
-        static final int BODY = M.bone("body"), HEAD = M.bone("head"), FIRE = M.bone("fx_breath");
+        static final int BODY = M.bone("body"), HEAD = M.bone("head"), JAW = M.bone("jaw"), FIRE = M.bone("fx_breath");
         static final int[] NECK = new int[11], SPINE = new int[80];
         /** Ce que le souffle (ou le rugissement) anime meme en plein vol : la gueule et son feu. */
         static final boolean[] MOUTH = new boolean[M.name.length], BACK = new boolean[M.name.length];
@@ -110,7 +112,8 @@ public class StormDragonRenderer extends EntityRenderer<StormDragon> {
         if (s.act > 0) m.anims.get(s.action == StormDragon.BREATH ? "fire_breath" : "lightning").apply(s.since / 20F, still * s.act, s.act, Bones.MOUTH, r, move, size);
         Quaternionf[] turn = new Quaternionf[n];
         for (int i = 0; i < n; i++) turn[i] = ZoanModel.euler(m.rest[i][0] + r[i][0], m.rest[i][1] + r[i][1], m.rest[i][2] + r[i][2]);
-        neck(m, turn, s.look, s.nod);
+        neck(m, turn, s.look, s.nod + 10 * s.bite);
+        turn[Bones.JAW].rotateX(-22 * s.bite * Mth.DEG_TO_RAD);
         if (fly > 0.02F && !s.trail.empty()) follow(m, turn, s);
 
         float white = s.dying > 0 ? 0.55F * Math.max(0, Mth.sin(s.time * 0.78F)) : 0;
@@ -122,7 +125,7 @@ public class StormDragonRenderer extends EntityRenderer<StormDragon> {
         pose.mulPose(Axis.YP.rotationDegrees(180F - s.yaw));
         pose.scale(UNIT * s.size, UNIT * s.size, UNIT * s.size);
         // l'animation de vol leve le corps : on le redescend pour que le poitrail reste au milieu de sa boite, un peu moins pres du sol
-        pose.translate(0, CHEST_Y + 13 * s.near * fly, CHEST_Z);
+        pose.translate(0, CHEST_Y + 13 * s.near * fly, CHEST_Z - 15 * s.bite);
         pose.mulPose(Axis.XP.rotationDegrees(-s.pitch));
         pose.translate(0, -CHEST_Y - 18 * fly, -CHEST_Z);
         for (int pass = 0; pass < 2; pass++) {

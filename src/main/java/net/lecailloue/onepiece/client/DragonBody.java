@@ -68,7 +68,8 @@ final class DragonBody {
 
         Vec3 step = player.position().subtract(player.xo, player.yo, player.zo);
         double flat = step.horizontalDistance();
-        still = flat > 0.07 || Math.abs(step.y) > 0.12 ? 0 : still + 1;
+        // monter ou descendre tout droit ne le deroule pas, sauf en pique
+        still = flat > 0.07 || Math.abs(step.y) > 0.9 ? 0 : still + 1;
         // le corps va dans le sens de la marche ; en reculant, il garde la tete devant
         float gaze = player.getYRot(), want = gaze;
         if (flat > 0.07) {
@@ -124,6 +125,7 @@ final class DragonBody {
         float aim = Mth.lerp(partialTick, player.xRotO, player.getXRot()) - s.pitch;
         s.look = Mth.clamp(Mth.wrapDegrees(Mth.rotLerp(partialTick, player.yHeadRotO, player.yHeadRot) - s.yaw), -75, 75) * (1 - roar);
         s.nod = Mth.clamp(aim - Mth.lerp(fire, 4 + 8 * (1 - s.fly), StormDragonRenderer.JET_SLOPE), -70, 60) * (1 - roar);
+        s.bite = Mth.sin(player.getAttackAnim(partialTick) * Mth.PI) * (1 - s.act);
         s.dying = player.deathTime > 0 ? Math.min(1, (player.deathTime + partialTick) / 20F) : 0;
         s.hurt = player.hurtTime > 0;
         s.trail = b.trail;

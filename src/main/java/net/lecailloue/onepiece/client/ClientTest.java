@@ -122,6 +122,8 @@ public final class ClientTest {
                     // l'ecran s'ouvre quand le serveur a fini d'envoyer le fruit et les techniques
                     if (wait == 12 && SCENES.get(index).name.contains("_arbre"))
                         mc.setScreen(SCENES.get(index).name.contains("_branche") ? new SkillScreen(0, 1) : new SkillScreen());
+                    // la souris se pose sur une technique
+                    if (wait == 9 && SCENES.get(index).name.endsWith("_info")) org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), 672, 401);
                     if (wait == 12 && SCENES.get(index).name.contains("_liste")) mc.setScreen(new MoveScreen());
                     // phoenix et kitsune : avancer (et courir) comme un vrai joueur, monter, se baisser ou frapper
                     String zoan = SCENES.get(index).name;
@@ -137,6 +139,7 @@ public final class ClientTest {
                         if (zoan.contains("_court") && wait < 34) mc.player.setSprinting(true);
                         mc.options.keyJump.setDown(zoan.contains("_monte") && wait < 14 && wait > 1);
                         mc.options.keyShift.setDown(zoan.contains("_baisse") && wait < 30 && wait > 1);
+                        if (zoan.contains("_morsure") && wait == 3) mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
                         if (zoan.contains("_frappe") && wait == 8) mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
                     }
                     if (--wait <= 0) {
@@ -150,6 +153,7 @@ public final class ClientTest {
                             log("film a " + mc.getFps() + " images par seconde");
                             rate(mc, 20);
                             tripod = null;
+                            mc.options.fov().set(70);
                             mc.setCameraEntity(mc.player);
                         }
                         index++;
@@ -248,6 +252,7 @@ public final class ClientTest {
             tripod.moveTo(eye[0], eye[1], eye[2], 0, 0);
             gaze = target;
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            mc.options.fov().set(48);
             mc.setCameraEntity(tripod);
         }
         gaze = gaze.lerp(target, 0.12);
@@ -271,6 +276,13 @@ public final class ClientTest {
     private static void fruitFilm(Minecraft mc, Scene scene, int age) {
         var player = mc.player;
         double[] eye = FILMS.get(scene.name);
+        if (scene.name.contains("pique")) {
+            // de haut, il fond sur les cibles
+            if (age == 3) press(mc, Move.DRAGONFORM);
+            if (age == 30) press(mc, Move.DRAGONDIVE);
+            player.setXRot(age < 20 ? 0 : age < 46 ? 25 : Math.max(0, 25 - (age - 46) * 3));
+            return;
+        }
         if (eye.length == 0) {
             if (age == 4) press(mc, Move.DRAGONFORM);
             boolean go = age > 16 && wait > 2;
@@ -1616,6 +1628,7 @@ public final class ClientTest {
             clearSoldiers(p);
             ServerLevel level = p.serverLevel();
             for (var old : level.getEntitiesOfClass(net.lecailloue.onepiece.StormDragon.class, p.getBoundingBox().inflate(300))) old.discard();
+            sweep(p);
             level.setDayTime(name.contains("nuit") ? 18000 : 6000);
             p.removeAllEffects();
             p.setGameMode(GameType.CREATIVE);
@@ -1639,6 +1652,12 @@ public final class ClientTest {
         p.setGameMode(GameType.SURVIVAL);
         p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 2000, 4, false, false));
         p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 2000, 0, false, false));
+    }
+
+    /** Ce que les scenes d'avant ont laisse par terre. */
+    private static void sweep(ServerPlayer p) {
+        for (var e : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, p.getBoundingBox().inflate(60),
+                e -> e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.ExperienceOrb)) e.discard();
     }
 
     /** Un combat filme : le joueur est arme, et le dragon part de la. */
@@ -1665,6 +1684,7 @@ public final class ClientTest {
             clearSky(p);
             clearSoldiers(p);
             for (var old : p.serverLevel().getEntitiesOfClass(net.lecailloue.onepiece.StormDragon.class, p.getBoundingBox().inflate(300))) old.discard();
+            sweep(p);
             p.serverLevel().setDayTime(name.contains("nuit") ? 18000 : 6000);
             p.removeAllEffects();
             p.setGameMode(GameType.SURVIVAL);
@@ -1680,7 +1700,7 @@ public final class ClientTest {
     }
 
     private static void ryuScenes() {
-        FILMS.put("FILM6_fruit_dragon", new double[]{-12, 201.5, -9, 4});
+        FILMS.put("FILM6_fruit_dragon", new double[]{-10, 201.6, -5, 3});
         ryu("FILM6_fruit_dragon", 205, CameraType.FIRST_PERSON, 0, 0.5, 200, 0.5, 0, 0, false, p -> {
             mob(p, 3.5, 9.5);
             mob(p, -3.5, 11.5);
@@ -1690,6 +1710,11 @@ public final class ClientTest {
         ryu("FILM7_fruit_vol", 170, CameraType.THIRD_PERSON_BACK, 0, 21.5, 206, 0.5, 0, 0, false, p -> {
             p.getAbilities().flying = false;
             p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 40, 0, false, false));
+        });
+        FILMS.put("FILM8_fruit_pique", new double[0]);
+        ryu("FILM8_fruit_pique", 70, CameraType.THIRD_PERSON_BACK, 0, 0.5, 211, -26, 0, 0, false, p -> {
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 40, 0, false, false));
+            for (int i = 0; i < 6; i++) mob(p, -2.5 + i % 3 * 2.5, -4.5 + i / 3 * 3);
         });
         ryu("Z20_dragon_forme_face", 70, CameraType.THIRD_PERSON_FRONT, 0, 0.5, 200, 0.5, 0, 0, true, p -> {});
         ryu("Z21_dragon_forme_dos", 70, CameraType.THIRD_PERSON_BACK, 0, 0.5, 200, 0.5, 0, 0, true, p -> {});
@@ -1710,7 +1735,9 @@ public final class ClientTest {
             mob(p, -5.5, 2.5);
             Moves.use(p, Move.DRAGONSTORM);
         });
+        ryu("Z26b_dragon_morsure", 70, CameraType.THIRD_PERSON_FRONT, 0, 0.5, 200, 0.5, 0, 10, true, p -> {});
         ryu("Z27_dragon_arbre", 40, CameraType.THIRD_PERSON_BACK, 0, 0.5, 200, 0.5, 0, 0, false, p -> {});
+        ryu("Z27b_dragon_arbre_info", 40, CameraType.THIRD_PERSON_BACK, 0, 0.5, 200, 0.5, 0, 0, false, p -> {});
         ryu("Z28_dragon_liste", 40, CameraType.THIRD_PERSON_BACK, 0, 0.5, 200, 0.5, 0, 0, false, p -> {});
         ryu("Z29_dragon_fruit", 40, CameraType.FIRST_PERSON, 0, 0.5, 200, 0.5, 0, 0, false, p -> {
             Powers.setFruit(p, Fruit.NONE);
@@ -1722,7 +1749,7 @@ public final class ClientTest {
 
     private static void dragonScenes() {
         ryuScenes();
-        film("FILM1_arrivee", 185, 0.5, 215, 24, 180, d -> {}, -20, 203, -20, 0.6);
+        film("FILM1_arrivee", 185, 0.5, 212, 17, 180, d -> {}, -15, 202, -15, 0.7);
         film("FILM2_pique", 90, 24, 212, 26, 137, d -> {
             d.pose(true);
             d.pounce();
@@ -1734,7 +1761,7 @@ public final class ClientTest {
         film("FILM4_foudre", 175, 12, 210, 26, 150, d -> {
             d.pose(true);
             d.come(net.lecailloue.onepiece.StormDragon.STORM);
-        }, -9, 202, -12, 0.6);
+        }, -8, 202.5, -11, 0.65);
         film("FILM5_mort", 135, 0.5, 200, 10, 180, d -> {
             d.setHealth(1);
             d.setNoAi(true);
