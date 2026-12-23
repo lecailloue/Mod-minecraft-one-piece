@@ -336,7 +336,8 @@ public final class ClientTest {
     private static final boolean ONLY_BEACH = false;
     private static final boolean ONLY_CRAB = false;
     private static final boolean ONLY_NEKO = false;
-    private static final boolean ONLY_ZOAN = true;
+    private static final boolean ONLY_ZOAN = false;
+    private static final boolean ONLY_TRIO = true;
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -755,6 +756,10 @@ public final class ClientTest {
         }
         if (ONLY_ZOAN) {
             zoanScenes();
+            return;
+        }
+        if (ONLY_TRIO) {
+            trioScenes();
             return;
         }
         if (ONLY_TERRE) {
@@ -1396,6 +1401,65 @@ public final class ClientTest {
                 Powers.sync(p);
             }));
         }));
+    }
+
+    /** Une technique de poison, de cire ou de glisse, avec un ennemi plante devant (il tient une epee). */
+    private static void trio(String name, int ticks, CameraType camera, float turn, Move move, double enemyZ) {
+        SCENES.add(new Scene(name, ticks, camera, turn, p -> {
+            clearSky(p);
+            clearSoldiers(p);
+            p.removeAllEffects();
+            p.setGameMode(GameType.SURVIVAL);
+            Powers.setFruit(p, move.fruit);
+            net.lecailloue.onepiece.EarthForm.flush();
+            net.lecailloue.onepiece.Skills.unlockAll(p);
+            java.util.Arrays.fill(Powers.session(p).readyAt, 0);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 5);
+            for (var old : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, p.getBoundingBox().inflate(40))) old.discard();
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
+                if (enemyZ > 0) {
+                    var husk = EntityType.HUSK.create(p.serverLevel());
+                    if (husk != null) {
+                        husk.moveTo(0.5, 200, 0.5 + enemyZ, 180, 0);
+                        husk.setNoAi(move != Move.SLIPPUCK);
+                        husk.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+                        p.serverLevel().addFreshEntity(husk);
+                    }
+                }
+                Moves.use(p, move);
+                Powers.sync(p);
+            }));
+        }));
+    }
+
+    private static void trioScenes() {
+        CameraType eye = CameraType.FIRST_PERSON, back = CameraType.THIRD_PERSON_BACK, front = CameraType.THIRD_PERSON_FRONT;
+        trio("P1_crachat", 6, eye, 0, Move.POISONSHOT, 10);
+        trio("P2_nuage", 40, eye, 0, Move.POISONCLOUD, 9);
+        trio("P3_maree", 40, back, 0, Move.POISONPOOL, 5);
+        trio("P4_corps_venimeux", 30, front, 0, Move.POISONSKIN, 0);
+        trio("P5a_hydre_dos", 15, back, 0, Move.POISONHYDRA, 8);
+        trio("P5b_hydre_mord", 33, back, 0, Move.POISONHYDRA, 8);
+        trio("P5c_hydre_face", 15, front, 30, Move.POISONHYDRA, 8);
+        trio("P6a_geant_face", 40, front, 0, Move.POISONGIANT, 0);
+        trio("P6b_geant_frappe", 66, back, 0, Move.POISONGIANT, 6);
+        trio("W1_harpon", 5, eye, 0, Move.WAXSHOT, 12);
+        trio("W2_entrave", 30, eye, 0, Move.WAXLOCK, 4);
+        trio("W3_mur", 20, back, 0, Move.WAXWALL, 0);
+        trio("W4_doubles", 24, back, 30, Move.WAXTWINS, 0);
+        trio("W5a_armure_face", 30, front, 0, Move.WAXARMOR, 0);
+        trio("W5b_armure_main", 30, eye, 0, Move.WAXARMOR, 0);
+        trio("W6a_gateau", 50, eye, 0, Move.WAXCAKE, 9);
+        trio("W6b_statue", 100, eye, 0, Move.WAXCAKE, 6);
+        trio("G1_glissade", 8, back, 0, Move.SLIPDASH, 0);
+        trio("G2_toupie", 9, front, 0, Move.SLIPSPIN, 0);
+        trio("G3_mains", 8, eye, 0, Move.SLIPHANDS, 4);
+        trio("G4_sol", 40, eye, 0, Move.SLIPFLOOR, 8);
+        trio("G5_peau", 40, front, 0, Move.SLIPSKIN, 0);
+        trio("G6_palet", 14, eye, 0, Move.SLIPPUCK, 3);
+        trio("X1_poison_arbre", 40, back, 0, Move.POISONSHOT, 0);
+        trio("X2_cire_arbre", 40, back, 0, Move.WAXSHOT, 0);
+        trio("X3_glisse_arbre", 40, back, 0, Move.SLIPDASH, 0);
     }
 
     /** Phoenix ou kitsune : la forme prise, au sol ou en l'air. */

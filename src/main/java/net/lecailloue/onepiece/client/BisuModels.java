@@ -240,7 +240,7 @@ final class BisuModels {
         pose.popPose();
     }
 
-    private static void onto(PoseStack pose, ModelPart part) {
+    static void onto(PoseStack pose, ModelPart part) {
         pose.pushPose();
         part.translateAndRotate(pose);
         pose.mulPose(Axis.XP.rotationDegrees(180));
@@ -255,6 +255,10 @@ final class BisuModels {
                            float limbSwingAmount, float partialTick, float age, float headYaw, float headPitch) {
             if (player.isInvisible() || !ClientState.has(player.getId(), ClientState.BISCUIT)) return;
             PlayerModel<AbstractClientPlayer> model = getParentModel();
+            if (ClientState.fruit(player.getId()) == net.lecailloue.onepiece.Fruit.DORU) {
+                WaxArmor.draw(pose, buffers, light, model);
+                return;
+            }
             onto(pose, model.body);
             // plastron et dossiere
             biscuit(pose, buffers, light, 0, -0.33F, 0.19F, 0.36F, 0.14F);

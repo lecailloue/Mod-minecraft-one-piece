@@ -154,7 +154,7 @@ public final class ZoanRender {
         float breathe = Mth.sin(now * 0.08F) * 2F * (1 - s.air);
         for (int side = 1; side >= -1; side -= 2) {
             String k = side > 0 ? "_d" : "_g";
-            world(m, turn, "aile1" + k, 0, 0, 1, side * (26F * power * Mth.sin(s.flap) + breathe));
+            world(m, turn, "aile1" + k, 0, 0, 1, side * ((26F - 8F * s.forward) * power * Mth.sin(s.flap) - 8F * s.forward * power + breathe));
             world(m, turn, "aile2" + k, 0, 0, 1, side * 18F * power * Mth.sin(s.flap - 0.9F));
             world(m, turn, "aile3" + k, 0, 0, 1, side * 15F * power * Mth.sin(s.flap - 1.7F));
             // la marche : une patte apres l'autre

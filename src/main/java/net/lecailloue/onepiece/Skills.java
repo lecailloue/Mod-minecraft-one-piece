@@ -44,6 +44,9 @@ public final class Skills {
         tree(Fruit.GOMU, Move.GUMPISTOL, Move.GUMROCKET, Move.GUMGATLING, Move.GUMWHIP, Move.GUMTORNADO, Move.GUMGEAR, Move.GUMCATAPULT, Move.GUMRAM, Move.GUMSAW, Move.GUMCLAP, Move.GUMGIANT);
         tree(Fruit.TSUCHI, Move.EARTHROCK, Move.EARTHWAVE, Move.EARTHCRUSH, Move.EARTHCLAP, Move.EARTHARENA, Move.EARTHLAND, Move.EARTHMAX);
         tree(Fruit.MORI, Move.FORESTROOTS, Move.FORESTVINE, Move.FORESTLEAVES, Move.FORESTBIND, Move.FORESTSEED, Move.FORESTGROVE, Move.FORESTTREE, Move.FORESTOAKS, Move.FORESTSKY);
+        tree(Fruit.DOKU, Move.POISONSHOT, Move.POISONCLOUD, Move.POISONPOOL, Move.POISONSKIN, Move.POISONHYDRA, Move.POISONGIANT);
+        tree(Fruit.DORU, Move.WAXSHOT, Move.WAXLOCK, Move.WAXWALL, Move.WAXTWINS, Move.WAXARMOR, Move.WAXCAKE);
+        tree(Fruit.SUBE, Move.SLIPDASH, Move.SLIPSPIN, Move.SLIPHANDS, Move.SLIPFLOOR, Move.SLIPSKIN, Move.SLIPPUCK);
         tree(Fruit.PHOENIX, Move.PHOENIXFORM);
         tree(Fruit.KITSUNE, Move.KITSUNEFORM);
         tree(Fruit.NEKO, Move.NEKOHYBRID, Move.NEKOBEAST, Move.NEKOAWAKE, Move.NEKOBITE, Move.NEKOBACHI, Move.NEKOOUREN, Move.NEKOKAMISORI, Move.NEKOHYOUBI, Move.NEKOTAIL, Move.NEKOGAICHOU, Move.NEKOTEKKAI, Move.NEKOMADARA, Move.NEKOROKUOGAN, Move.NEKOFLUID, Move.NEKOSAIDAI);
@@ -165,6 +168,7 @@ public final class Skills {
         BOOSTS.put(Move.FORESTOAKS, Boost.TREES);
         BOOSTS.put(Move.FORESTLEAVES, Boost.ZONE);
         BOOSTS.put(Move.FORESTGROVE, Boost.ZONE);
+        for (Move move : new Move[]{Move.POISONCLOUD, Move.POISONPOOL, Move.WAXWALL, Move.WAXCAKE, Move.SLIPFLOOR}) BOOSTS.put(move, Boost.ZONE);
         BOOSTS.put(Move.SNOWBALLS, Boost.BALLS);
         for (Move move : new Move[]{Move.SNOWQUAKE, Move.SNOWFIELD, Move.BLIZZARD, Move.WHITEOUT}) BOOSTS.put(move, Boost.ZONE);
     }
@@ -174,9 +178,11 @@ public final class Skills {
     /** Seule l'arche n'a pas de branche de recharge : son amelioration, c'est l'energie. */
     public static boolean hasCooldownBranch(Move move) { return move != Move.MAXIM; }
 
-    /** Se changer en phoenix ou en kitsune n'a rien a ameliorer : ni force, ni recharge. */
+    /** Les branches de cette technique : se changer en phoenix ou en kitsune n'a rien a ameliorer, ni force, ni recharge. */
     public static boolean hasBranch(Move move, int kind) {
         if (move == Move.PHOENIXFORM || move == Move.KITSUNEFORM) return false;
+        // une protection ou un desarmement ne fait pas de degats : seule la recharge s'ameliore
+        if (kind == FORCE && (move == Move.POISONSKIN || move == Move.WAXARMOR || move == Move.SLIPSKIN || move == Move.SLIPHANDS)) return false;
         return kind != COOLDOWN || hasCooldownBranch(move);
     }
 
@@ -241,7 +247,8 @@ public final class Skills {
         if (boost(session.lastMove) != Boost.DAMAGE) return 1F;
         // le leopard, le caoutchouc et la terre appliquent eux-memes leur force : pas de double comptage
         Fruit own = session.lastMove.fruit;
-        if (own == Fruit.NEKO || own == Fruit.GOMU || own == Fruit.TSUCHI || own == Fruit.MORI) return 1F;
+        if (own == Fruit.NEKO || own == Fruit.GOMU || own == Fruit.TSUCHI || own == Fruit.MORI
+                || own == Fruit.DOKU || own == Fruit.DORU || own == Fruit.SUBE) return 1F;
         return 1F + FORCE_STEP * level(player, session.lastMove, FORCE);
     }
 

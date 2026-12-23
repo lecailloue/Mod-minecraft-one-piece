@@ -29,7 +29,10 @@ public enum Fruit {
     TSUCHI("tsuchi"),
     MORI("mori"),
     PHOENIX("phoenix"),
-    KITSUNE("kitsune");
+    KITSUNE("kitsune"),
+    DOKU("doku"),
+    DORU("doru"),
+    SUBE("sube");
 
     public final String key;
 

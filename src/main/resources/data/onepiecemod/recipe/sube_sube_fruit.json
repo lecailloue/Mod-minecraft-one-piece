@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CEC",
+    "EAE",
+    "CEC"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:packed_ice"
+    },
+    "E": {
+      "item": "minecraft:pink_dye"
+    },
+    "A": {
+      "item": "minecraft:golden_apple"
+    }
+  },
+  "result": {
+    "id": "onepiecemod:sube_sube_fruit",
+    "count": 1
+  }
+}

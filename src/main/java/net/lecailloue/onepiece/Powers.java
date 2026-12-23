@@ -135,6 +135,8 @@ public final class Powers {
         public Vec3 stillAt = Vec3.ZERO;
         public int still;
         public boolean tree;
+        /** Poison : temps restant du corps venimeux. Glisse : temps restant de la peau parfaite. */
+        public int venomTicks, slipTicks;
     }
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
@@ -182,6 +184,8 @@ public final class Powers {
         stopRoom(player);
         YukiEntity.cleanup(player);
         LunaEntity.cleanup(player, fruit);
+        session(player).venomTicks = 0;
+        session(player).slipTicks = 0;
         ZoanForm.cleanup(player);
         NekoForm.cleanup(player);
         GumForm.cleanup(player);
@@ -330,6 +334,30 @@ public final class Powers {
                     if (s.armorHealth <= 0 && player instanceof ServerPlayer wearer) stopArmor(wearer);
                     return amount * 0.3F;
                 }
+            }
+            case DOKU -> {
+                // frapper ce corps de pres empoisonne
+                if (attack && source.getDirectEntity() == source.getEntity() && source.getEntity() instanceof LivingEntity striker
+                        && striker != player && player instanceof ServerPlayer owner) PoisonForm.touched(owner, striker);
+            }
+            case DORU -> {
+                // la cire fond au feu, armure comprise
+                if (source.is(DamageTypeTags.IS_FIRE)) {
+                    if (s.armorTicks > 0) {
+                        s.armorHealth -= amount * 6;
+                        if (s.armorHealth <= 0 && player instanceof ServerPlayer wearer) stopArmor(wearer);
+                    }
+                    return amount * 1.5F;
+                }
+                if (s.armorTicks > 0 && (attack || explosion)) {
+                    s.armorHealth -= amount;
+                    if (s.armorHealth <= 0 && player instanceof ServerPlayer wearer) stopArmor(wearer);
+                    return amount * 0.3F;
+                }
+            }
+            case SUBE -> {
+                // rien n'accroche sur cette peau
+                if (attack && !explosion && (s.slipTicks > 0 || roll < SlipForm.SLIP_CHANCE)) return 0;
             }
             case MERA, MAGU -> {
                 if (source.is(DamageTypeTags.IS_FIRE)) return 0;
@@ -690,7 +718,7 @@ public final class Powers {
         remove(player.getAttribute(Attributes.ARMOR_TOUGHNESS), BISCUIT_TOUGH);
         remove(player.getAttribute(Attributes.KNOCKBACK_RESISTANCE), BISCUIT_WEIGHT);
         remove(player.getAttribute(Attributes.ATTACK_DAMAGE), BISCUIT_FIST);
-        player.serverLevel().sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.COOKIE)),
+        player.serverLevel().sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(fruit(player) == Fruit.DORU ? Items.WHITE_CONCRETE : Items.COOKIE)),
                 player.getX(), player.getY() + 1, player.getZ(), 40, 0.4, 0.6, 0.4, 0.1);
         player.level().playSound(null, player.blockPosition(), SoundEvents.ROOTED_DIRT_BREAK, SoundSource.PLAYERS, 1.5F, 1F);
         sync(player);
@@ -785,6 +813,8 @@ public final class Powers {
         if (fruit(server) == Fruit.GOMU) GumForm.tick(server, s, off);
         if (fruit(server) == Fruit.MORI) ForestForm.tick(server, s, off);
         if (ZoanForm.is(fruit(server))) ZoanForm.tick(server, s, off);
+        if (fruit(server) == Fruit.DOKU) PoisonForm.tick(server, s, off);
+        if (fruit(server) == Fruit.SUBE) SlipForm.tick(server, s, off);
         if (!off && fruit(server) == Fruit.PIKA) {
             // vif comme la lumiere
             modifier(server.getAttribute(Attributes.MOVEMENT_SPEED),
@@ -807,7 +837,7 @@ public final class Powers {
         }
         if (s.armorTicks > 0) {
             // la pluie ramollit le biscuit
-            if (server.tickCount % 10 == 0 && server.level().isRainingAt(server.blockPosition())) s.armorHealth -= 2;
+            if (fruit(server) == Fruit.BISU && server.tickCount % 10 == 0 && server.level().isRainingAt(server.blockPosition())) s.armorHealth -= 2;
             if (s.armorTicks == 1 || s.armorHealth <= 0) stopArmor(server);
             else s.armorTicks--;
         }

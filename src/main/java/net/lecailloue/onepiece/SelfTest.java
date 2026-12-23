@@ -986,6 +986,81 @@ public final class SelfTest {
         step("Recette Lune", 2, () -> {}, () -> level.getRecipeManager().byKey(OnePieceMod.id("tsuki_tsuki_fruit")).isPresent());
     }
 
+    private static final net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> SLOW = net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN,
+            WITHER = net.minecraft.world.effect.MobEffects.WITHER;
+
+    private static void poison() {
+        with(Fruit.DOKU, "Poison : aucun poison ne prend, et frapper ce corps empoisonne", 2, () -> {
+            a = mob(EntityType.HUSK, 0.5, 2.5);
+            player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, 100, 0));
+            PoisonForm.tick(player, Powers.session(player), false);
+            Powers.adjustDamage(player, level.damageSources().mobAttack(a), 2, 0.9F);
+        }, () -> !player.hasEffect(net.minecraft.world.effect.MobEffects.POISON) && a.hasEffect(WITHER));
+        with(Fruit.DOKU, "Poison : le crachat touche et empoisonne", 14, () -> { a = mob(EntityType.HUSK, 0.5, 7.5); cast(Move.POISONSHOT); }, () -> hurt(a) && a.hasEffect(WITHER));
+        with(Fruit.DOKU, "Poison : le nuage ronge ceux qui y restent", 40, () -> { a = mob(EntityType.HUSK, 0.5, 9.5); cast(Move.POISONCLOUD); }, () -> hurt(a) && a.hasEffect(WITHER));
+        with(Fruit.DOKU, "Poison : la maree ralentit tout autour", 40, () -> {
+            a = mob(EntityType.HUSK, 0.5, 5.5);
+            b = mob(EntityType.HUSK, 0.5, -4.5);
+            cast(Move.POISONPOOL);
+        }, () -> hurt(a) && hurt(b) && a.hasEffect(SLOW));
+        with(Fruit.DOKU, "Poison : le corps venimeux", 2, () -> {
+            cast(Move.POISONSKIN);
+            a = mob(EntityType.HUSK, 0.5, 2.0);
+            for (int i = 0; i < 12; i++) PoisonForm.tick(player, Powers.session(player), false);
+        }, () -> Powers.session(player).venomTicks > 200 && a.hasEffect(WITHER) && player.hasEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST));
+        with(Fruit.DOKU, "Poison : l'hydre mord trois fois", 60, () -> { a = mob(EntityType.IRON_GOLEM, 0.5, 9.5); cast(Move.POISONHYDRA); },
+                () -> a.getHealth() <= a.getMaxHealth() - 20);
+        with(Fruit.DOKU, "Poison : le geant frappe devant", 70, () -> { a = mob(EntityType.IRON_GOLEM, 0.5, 5.5); cast(Move.POISONGIANT); },
+                () -> a.getHealth() <= a.getMaxHealth() - 17);
+    }
+
+    private static void wax() {
+        with(Fruit.DORU, "Cire : le harpon", 14, () -> { a = mob(EntityType.HUSK, 0.5, 9.5); cast(Move.WAXSHOT); }, () -> hurt(a) && a.hasEffect(SLOW));
+        with(Fruit.DORU, "Cire : l'entrave cloue sur place", 30, () -> { a = mob(EntityType.HUSK, 0.5, 7.5); cast(Move.WAXLOCK); },
+                () -> hurt(a) && a.hasEffect(SLOW) && a.getEffect(SLOW).getAmplifier() >= 6);
+        with(Fruit.DORU, "Cire : le mur fait quatre blocs de haut", 12, () -> cast(Move.WAXWALL), () -> {
+            for (int y = 200; y < 204; y++) if (!level.getBlockState(new BlockPos(0, y, 3)).is(Blocks.WHITE_CONCRETE)) return false;
+            return level.getBlockState(new BlockPos(0, 204, 3)).isAir();
+        });
+        step("Suite : le mur de cire disparait", 1, EarthForm::flush, () -> level.getBlockState(new BlockPos(0, 200, 3)).isAir());
+        with(Fruit.DORU, "Cire : un double eclate sur l'ennemi proche", 24, () -> { a = mob(EntityType.HUSK, 0.5, 3.2); cast(Move.WAXTWINS); },
+                () -> hurt(a) && player.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY));
+        with(Fruit.DORU, "Cire : l'armure encaisse, le feu la fait fondre", 2, () -> { a = mob(EntityType.HUSK, 0.5, 4.5); cast(Move.WAXARMOR); }, () -> {
+            boolean hard = Powers.session(player).armorTicks > 0 && Powers.adjustDamage(player, level.damageSources().mobAttack(a), 10, 0.9F) < 3.1F;
+            boolean burns = Powers.adjustDamage(player, level.damageSources().lava(), 10, 0.9F) > 14F;
+            return hard && burns && Powers.session(player).armorTicks == 0;
+        });
+        with(Fruit.DORU, "Cire : le gateau change en statue", 110, () -> { a = mob(EntityType.IRON_GOLEM, 0.5, 9.5); cast(Move.WAXCAKE); },
+                () -> hurt(a) && a.hasEffect(SLOW) && a.getEffect(SLOW).getAmplifier() >= 6);
+    }
+
+    private static void slip() {
+        with(Fruit.SUBE, "Glisse : une attaque sur trois ne prend pas", 2, () -> a = mob(EntityType.HUSK, 0.5, 4.5),
+                () -> Powers.adjustDamage(player, level.damageSources().mobAttack(a), 10, 0.1F) == 0
+                        && Powers.adjustDamage(player, level.damageSources().mobAttack(a), 10, 0.9F) == 10);
+        with(Fruit.SUBE, "Glisse : la glissade fauche", 6, () -> { a = mob(EntityType.HUSK, 0.5, 1.8); cast(Move.SLIPDASH); }, () -> hurt(a));
+        with(Fruit.SUBE, "Glisse : la toupie repousse tout autour", 20, () -> {
+            a = mob(EntityType.HUSK, 0.5, 3.5);
+            b = mob(EntityType.HUSK, 0.5, -2.5);
+            cast(Move.SLIPSPIN);
+        }, () -> hurt(a) && hurt(b));
+        with(Fruit.SUBE, "Glisse : l'arme tombe des mains", 2, () -> {
+            a = mob(EntityType.HUSK, 0.5, 6.5);
+            a.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+            cast(Move.SLIPHANDS);
+        }, () -> a.getMainHandItem().isEmpty() && !level.getEntitiesOfClass(ItemEntity.class, a.getBoundingBox().inflate(8), i -> i.getItem().is(Items.IRON_SWORD)).isEmpty());
+        with(Fruit.SUBE, "Glisse : le sol devient lisse", 20, () -> { a = mob(EntityType.HUSK, 0.5, 8.5); cast(Move.SLIPFLOOR); },
+                () -> level.getBlockState(new BlockPos(0, 199, 8)).is(Blocks.BLUE_ICE) && a.hasEffect(SLOW));
+        step("Suite : le sol revient", 1, EarthForm::flush, () -> level.getBlockState(new BlockPos(0, 199, 8)).is(Blocks.STONE));
+        with(Fruit.SUBE, "Glisse : la peau parfaite arrete tout", 2, () -> { a = mob(EntityType.HUSK, 0.5, 4.5); cast(Move.SLIPSKIN); },
+                () -> Powers.adjustDamage(player, level.damageSources().mobAttack(a), 10, 0.9F) == 0);
+        with(Fruit.SUBE, "Glisse : le palet", 20, () -> { a = mob(EntityType.HUSK, 0.5, 4.5); cast(Move.SLIPPUCK); }, () -> hurt(a));
+        step("Recettes du poison, de la cire et de la glisse", 2, () -> { }, () -> {
+            for (String fruit : new String[]{"doku", "doru", "sube"}) if (level.getRecipeManager().byKey(OnePieceMod.id(fruit + "_" + fruit + "_fruit")).isEmpty()) return false;
+            return true;
+        });
+    }
+
     private static double flight() { return player.getAttributeValue(net.neoforged.neoforge.common.NeoForgeMod.CREATIVE_FLIGHT); }
 
     /** Phoenix et kitsune : se changer, redevenir humain, et rien d'autre. */
@@ -1345,6 +1420,9 @@ public final class SelfTest {
         earth();
         forest();
         zoan();
+        poison();
+        wax();
+        slip();
     }
 
 

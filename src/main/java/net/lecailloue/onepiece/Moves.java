@@ -83,7 +83,8 @@ public final class Moves {
                 || move == Move.PARASITE || move == Move.ICE_TIME || move == Move.LIGHT_KICK || move == Move.RAIUN
                 || move == Move.RAIRYU || move == Move.EARTHCRUSH || move == Move.EARTHCLAP || move == Move.EARTHMAX
                 || move == Move.FORESTROOTS || move == Move.FORESTBIND || move == Move.FORESTOAKS || move == Move.FORESTSKY
-                || move == Move.FORESTVINE || move == Move.FORESTSEED) {
+                || move == Move.FORESTVINE || move == Move.FORESTSEED || move == Move.POISONHYDRA || move == Move.WAXLOCK
+                || move == Move.SLIPHANDS || move == Move.SLIPPUCK) {
             target = aimedTarget(player, move.fruit == Fruit.GORO || move == Move.FORESTSKY ? 40 : 24);
             if (target == null) {
                 player.displayClientMessage(Component.translatable("onepiecemod.no_target"), true);
@@ -276,6 +277,9 @@ public final class Moves {
             case NEKOBITE, NEKOBACHI, NEKOOUREN, NEKOKAMISORI, NEKOHYOUBI, NEKOTAIL, NEKOGAICHOU, NEKOTEKKAI, NEKOMADARA,
                     NEKOROKUOGAN, NEKOFLUID, NEKOSAIDAI -> NekoForm.use(player, move);
             case PHOENIXFORM, KITSUNEFORM -> ZoanForm.toggle(player);
+            case POISONSHOT, POISONCLOUD, POISONPOOL, POISONSKIN, POISONHYDRA, POISONGIANT -> { if (!PoisonForm.use(player, move, target)) return false; }
+            case WAXSHOT, WAXLOCK, WAXWALL, WAXTWINS, WAXARMOR, WAXCAKE -> { if (!WaxForm.use(player, move, target)) return false; }
+            case SLIPDASH, SLIPSPIN, SLIPHANDS, SLIPFLOOR, SLIPSKIN, SLIPPUCK -> { if (!SlipForm.use(player, move, target)) return false; }
             case TSUKI -> MochiEntity.tsuki(player);
             case YAKI -> MochiEntity.yaki(player);
             case KAKU -> MochiEntity.kaku(player);
@@ -296,7 +300,7 @@ public final class Moves {
             session.moonCharge = move == Move.BLOODMOON ? 0 : Math.min(LunaEntity.FULL, session.moonCharge + 1);
             Powers.sync(player);
         }
-        if (move.fruit != Fruit.GURA && move.fruit != Fruit.ITO && move.fruit != Fruit.OPE && move.fruit != Fruit.LUNE && move.fruit != Fruit.NEKO && move.fruit != Fruit.GOMU && move.fruit != Fruit.TSUCHI && move.fruit != Fruit.MORI && !ZoanForm.is(move.fruit) && !move.fruit.logia()) {
+        if (move.fruit != Fruit.GURA && move.fruit != Fruit.ITO && move.fruit != Fruit.OPE && move.fruit != Fruit.LUNE && move.fruit != Fruit.NEKO && move.fruit != Fruit.GOMU && move.fruit != Fruit.TSUCHI && move.fruit != Fruit.MORI && !ZoanForm.is(move.fruit) && move.fruit != Fruit.DOKU && move.fruit != Fruit.DORU && move.fruit != Fruit.SUBE && !move.fruit.logia()) {
             level.playSound(null, player.blockPosition(), SoundEvents.SLIME_BLOCK_PLACE, SoundSource.PLAYERS, 0.8F, 1.3F);
         }
         int wait = Skills.cooldown(player, move);

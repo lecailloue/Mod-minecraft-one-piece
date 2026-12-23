@@ -202,7 +202,28 @@ public enum Move {
     FORESTGROVE(Fruit.MORI, "forest_grove", 500),
 
     PHOENIXFORM(Fruit.PHOENIX, "phoenix_form", 40),
-    KITSUNEFORM(Fruit.KITSUNE, "kitsune_form", 40);
+    KITSUNEFORM(Fruit.KITSUNE, "kitsune_form", 40),
+
+    POISONSHOT(Fruit.DOKU, "poison_shot", 50),
+    POISONCLOUD(Fruit.DOKU, "poison_cloud", 240),
+    POISONPOOL(Fruit.DOKU, "poison_pool", 300),
+    POISONSKIN(Fruit.DOKU, "poison_skin", 500),
+    POISONHYDRA(Fruit.DOKU, "poison_hydra", 400),
+    POISONGIANT(Fruit.DOKU, "poison_giant", 1000),
+
+    WAXSHOT(Fruit.DORU, "wax_shot", 50),
+    WAXLOCK(Fruit.DORU, "wax_lock", 180),
+    WAXWALL(Fruit.DORU, "wax_wall", 240),
+    WAXTWINS(Fruit.DORU, "wax_twins", 400),
+    WAXARMOR(Fruit.DORU, "wax_armor", 900),
+    WAXCAKE(Fruit.DORU, "wax_cake", 900),
+
+    SLIPDASH(Fruit.SUBE, "slip_dash", 60),
+    SLIPSPIN(Fruit.SUBE, "slip_spin", 140),
+    SLIPHANDS(Fruit.SUBE, "slip_hands", 240),
+    SLIPFLOOR(Fruit.SUBE, "slip_floor", 360),
+    SLIPSKIN(Fruit.SUBE, "slip_skin", 600),
+    SLIPPUCK(Fruit.SUBE, "slip_puck", 400);
 
     public final Fruit fruit;
     public final String key;
