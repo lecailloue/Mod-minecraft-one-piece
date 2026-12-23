@@ -34,7 +34,8 @@ public enum Fruit {
     DORU("doru"),
     SUBE("sube"),
     HORO("horo"),
-    DRAGON("dragon");
+    DRAGON("dragon"),
+    PTERO("ptero");
 
     public final String key;
 

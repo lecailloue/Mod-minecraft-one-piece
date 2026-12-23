@@ -237,7 +237,11 @@ public enum Move {
     DRAGONSTORM(Fruit.DRAGON, "dragon_storm", 440),
 
     TITANSTRIKE(Fruit.JIKI, "titan_strike", 70),
-    TITANWAVE(Fruit.JIKI, "titan_wave", 180);
+    TITANWAVE(Fruit.JIKI, "titan_wave", 180),
+
+    PTEROFORM(Fruit.PTERO, "ptero_form", 60),
+    PTEROBREATH(Fruit.PTERO, "ptero_breath", 160),
+    PTERODIVE(Fruit.PTERO, "ptero_dive", 140);
 
     public final Fruit fruit;
     public final String key;

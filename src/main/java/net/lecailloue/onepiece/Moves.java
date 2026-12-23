@@ -294,6 +294,7 @@ public final class Moves {
             case NEKOBITE, NEKOBACHI, NEKOOUREN, NEKOKAMISORI, NEKOHYOUBI, NEKOTAIL, NEKOGAICHOU, NEKOTEKKAI, NEKOMADARA,
                     NEKOROKUOGAN, NEKOFLUID, NEKOSAIDAI -> NekoForm.use(player, move);
             case PHOENIXFORM, KITSUNEFORM -> ZoanForm.toggle(player);
+            case PTEROFORM, PTEROBREATH, PTERODIVE -> { if (!PteroForm.use(player, move)) return false; }
             case DRAGONFORM, DRAGONBREATH, DRAGONDIVE, DRAGONSTORM -> { if (!DragonForm.use(player, move)) return false; }
             case POISONSHOT, POISONCLOUD, POISONPOOL, POISONSKIN, POISONHYDRA, POISONGIANT -> { if (!PoisonForm.use(player, move, target)) return false; }
             case HOROSHOT, HOROTRIO, HOROBIG, HOROGIANT, HOROGHOST -> { if (!HoroForm.use(player, move, target)) return false; }

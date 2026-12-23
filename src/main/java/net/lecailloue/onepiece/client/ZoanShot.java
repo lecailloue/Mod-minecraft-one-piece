@@ -1,8 +1,10 @@
 package net.lecailloue.onepiece.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.joml.Quaternionf;
 
@@ -32,13 +34,33 @@ final class ZoanShot {
         return this;
     }
 
-    void draw(PoseStack pose, float scale, MultiBufferSource buffers, int light) {
-        Quaternionf[] turn = new Quaternionf[m.name.length];
-        for (int i = 0; i < turn.length; i++) turn[i] = ZoanModel.euler(m.rest[i][0] + turns[i][0], m.rest[i][1] + turns[i][1], m.rest[i][2] + turns[i][2]);
+    void draw(PoseStack pose, float scale, MultiBufferSource buffers, int light) { draw(pose, scale, buffers, light, OverlayTexture.NO_OVERLAY); }
+
+    void draw(PoseStack pose, float scale, MultiBufferSource buffers, int light, int overlay) {
         pose.pushPose();
         pose.scale(scale / 16F, scale / 16F, scale / 16F);
-        ZoanRender.lit(m, turn, move, size, pose, buffers, OverlayTexture.NO_OVERLAY, light);
+        ZoanRender.lit(m, turned(), move, size, pose, buffers, overlay, light);
         pose.popPose();
+    }
+
+    /** Seulement ces os et ce qu'ils portent, a leur place dans le modele. */
+    void draw(PoseStack pose, float scale, MultiBufferSource buffers, int light, String... parts) {
+        Quaternionf[] turn = turned();
+        VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(m.texture));
+        for (String part : parts) {
+            int i = m.bone(part);
+            pose.pushPose();
+            pose.scale(scale / 16F, scale / 16F, scale / 16F);
+            if (m.parent[i] >= 0) ZoanRender.to(m, m.parent[i], turn, move, size, pose);
+            ZoanRender.bone(m, m.solid, i, turn, move, size, pose, consumer, OverlayTexture.NO_OVERLAY, light);
+            pose.popPose();
+        }
+    }
+
+    private Quaternionf[] turned() {
+        Quaternionf[] turn = new Quaternionf[m.name.length];
+        for (int i = 0; i < turn.length; i++) turn[i] = ZoanModel.euler(m.rest[i][0] + turns[i][0], m.rest[i][1] + turns[i][1], m.rest[i][2] + turns[i][2]);
+        return turn;
     }
 
     /** Tourne le modele dans cette direction. */

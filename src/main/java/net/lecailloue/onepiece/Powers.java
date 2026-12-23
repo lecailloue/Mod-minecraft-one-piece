@@ -384,6 +384,10 @@ public final class Powers {
                 // le feu et la foudre sont a lui
                 if (s.form != DragonForm.HUMAN && (source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypeTags.IS_LIGHTNING))) return 0;
             }
+            case PTERO -> {
+                // des braises plein le dos : le feu ne lui fait rien
+                if (s.form != PteroForm.HUMAN && source.is(DamageTypeTags.IS_FIRE)) return 0;
+            }
             case GORO -> {
                 if (source.is(DamageTypeTags.IS_LIGHTNING)) return 0;
                 if (attack && !explosion && roll < LOGIA_DODGE_CHANCE) return 0;
@@ -448,7 +452,7 @@ public final class Powers {
         if (result <= 0) {
             event.setCanceled(true);
             // le feu, le froid ou la foudre qui ne font rien a un Logia : ni bruit ni fumee a chaque fois
-            if ((fruit(player).logia() || fruit(player) == Fruit.DRAGON) && (event.getSource().is(DamageTypeTags.IS_FIRE)
+            if ((fruit(player).logia() || fruit(player) == Fruit.DRAGON || fruit(player) == Fruit.PTERO) && (event.getSource().is(DamageTypeTags.IS_FIRE)
                     || event.getSource().is(DamageTypeTags.IS_FREEZING)
                     || event.getSource().is(DamageTypeTags.IS_LIGHTNING))) return;
             // un mur traverse ou un coup dans le vide : le fantome ne bronche pas

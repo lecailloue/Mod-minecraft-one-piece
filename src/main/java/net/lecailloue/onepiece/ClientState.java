@@ -80,6 +80,9 @@ public final class ClientState {
     /** La forme de dragon de ce joueur (0 : homme), avec l'attaque en cours : voir DragonForm. */
     public static int dragon(int entityId) { return fruit(entityId) == Fruit.DRAGON ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 3 : 0; }
 
+    /** La forme de pterosaure de ce joueur (0 : homme), avec l'attaque en cours : voir PteroForm. */
+    public static int ptero(int entityId) { return fruit(entityId) == Fruit.PTERO ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 3 : 0; }
+
     /** Le Titan magnetique de ce joueur (0 : a pied), avec l'attaque en cours : voir TitanForm. */
     public static int titan(int entityId) { return fruit(entityId) == Fruit.JIKI ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 3 : 0; }
 

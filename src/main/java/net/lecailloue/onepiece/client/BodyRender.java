@@ -85,7 +85,17 @@ public final class BodyRender {
         // le mode fantome : le meme corps, a demi transparent
         if (GhostBody.draw(event, player)) return;
         // le phoenix, le kitsune et le dragon
-        if (!player.isInvisible() && ClientState.zoan(player.getId())) {
+        // le pterosaure : tant que le tourbillon de feu monte, on voit encore l'homme dedans
+        boolean hatching = false;
+        if (!player.isInvisible() && ClientState.ptero(player.getId()) != 0) {
+            PteroBody.draw(player, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(), false);
+            hatching = ClientState.zoanAge(player.getId()) + event.getPartialTick() < net.lecailloue.onepiece.PteroForm.SHOWN;
+            if (!hatching) {
+                event.setCanceled(true);
+                return;
+            }
+        }
+        if (!player.isInvisible() && ClientState.zoan(player.getId()) && !hatching) {
             event.setCanceled(true);
             if (ClientState.fruit(player.getId()) == net.lecailloue.onepiece.Fruit.DRAGON) {
                 DragonBody.draw(player, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());

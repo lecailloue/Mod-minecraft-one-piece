@@ -347,7 +347,7 @@ public final class ClientTest {
     private static final java.util.Map<String, double[]> SPOTS = java.util.Map.of("S1", new double[]{7, 199.8, 10, 4}, "S2", new double[]{36, 205, 8, -12}, "S3", new double[]{12, 207, 12, 32},
             "S4", new double[]{13, 200, 2.5, -22}, "S6", new double[]{5, 199.8, 3, 4}, "V1", new double[]{9, 200, 6, -14}, "V3", new double[]{10, 201, 0.5, 8}, "V4", new double[]{6, 200.4, 5.5, -2},
             "V5", new double[]{9, 200, 7, 0}, "V6", new double[]{22, 204, 17, -10});
-    static final double[] FAR = {26, 203, 16, 0}, ARK = {-46, 230, 88, 8, -135};
+    static final double[] FAR = {26, 203, 16, 0}, ARK = {-46, 230, 88, 8, -135}, PTERO = {11.5, 201, 4, 2};
 
     /** Regarde de pres, par le cote, ce qui se passe devant le joueur. */
     private static void sideCamera(Minecraft mc, String scene) {
@@ -362,7 +362,7 @@ public final class ClientTest {
             y = mc.player.getY() + speed.y * 3 - 1.3;
             z = mc.player.getZ() + speed.z * 3;
         }
-        double[] spot = SPOTS.getOrDefault(scene.substring(0, 2), scene.startsWith("V9") ? ARK : scene.startsWith("V7") || scene.startsWith("V8") ? FAR : null);
+        double[] spot = SPOTS.getOrDefault(scene.substring(0, 2), scene.startsWith("V9") ? ARK : scene.startsWith("Z3") ? PTERO : scene.startsWith("V7") || scene.startsWith("V8") ? FAR : null);
         float turn = spot != null && spot.length > 4 ? (float) spot[4] : 90;
         if (spot != null) {
             x = spot[0];
@@ -518,7 +518,7 @@ public final class ClientTest {
     private static final boolean ONLY_ZOAN = false;
     private static final boolean ONLY_TRIO = false;
     private static final boolean ONLY_DRAGON = false;
-    private static final boolean ONLY_BISCUIT = false, QUICK = false;
+    private static final boolean ONLY_BISCUIT = true, QUICK = true;
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -1798,10 +1798,40 @@ public final class ClientTest {
         }));
     }
 
+    /** Le fruit du pterosaure : la creature est sortie du tourbillon depuis longtemps quand la suite commence. */
+    private static void ptero(String name, int ticks, CameraType camera, float turn, double z, float pitch, Consumer<ServerPlayer> after, double... prey) {
+        SCENES.add(new Scene(name, ticks, camera, turn, p -> {
+            clearSky(p);
+            clearSoldiers(p);
+            p.setGameMode(GameType.SURVIVAL);
+            Powers.setFruit(p, Fruit.PTERO);
+            net.lecailloue.onepiece.Skills.unlockAll(p);
+            java.util.Arrays.fill(Powers.session(p).readyAt, 0);
+            p.teleportTo(p.serverLevel(), 0.5, 200, z, 0, pitch);
+            for (int i = 0; i < prey.length; i += 2) mob(p, prey[i], prey[i + 1]);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, Move.PTEROFORM)));
+            if (after != null) p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 48, () -> after.accept(p)));
+        }));
+    }
+
+    private static void pteroScenes() {
+        ptero("Z30_ptero_tourbillon", 17, CameraType.THIRD_PERSON_FRONT, 25, 0.5, 5, null);
+        ptero("Z31_ptero_sur_place", 78, CameraType.THIRD_PERSON_FRONT, 32, 0.5, 0, null, 2.5, 0.5);
+        ptero("Z32_ptero_avance_court", 92, CameraType.THIRD_PERSON_BACK, 0, -17.5, -6, null);
+        ptero("Z33_ptero_rafale_cote", 78, CameraType.FIRST_PERSON, 0, 0.5, 12, p -> Moves.use(p, Move.PTEROBREATH), 0.5, 8.5);
+        ptero("Z34_ptero_impact_cote", 78, CameraType.FIRST_PERSON, 0, 0.5, 60, p -> Moves.use(p, Move.PTERODIVE), 4.5, 4.5);
+        ptero("Z35_ptero_yeux", 78, CameraType.FIRST_PERSON, 0, 0.5, 12, p -> Moves.use(p, Move.PTEROBREATH), 0.5, 8.5);
+        ptero("Z36_ptero_pose", 90, CameraType.THIRD_PERSON_FRONT, 40, 0.5, 0, p -> {
+            p.getAbilities().flying = false;
+            p.onUpdateAbilities();
+        });
+    }
+
     private static void biscuitScenes() {
-        technique("V9_arche_cote", Fruit.GORO, 60, CameraType.FIRST_PERSON, Move.MAXIM);
-        technique("VA_arche_pont", Fruit.GORO, 60, CameraType.FIRST_PERSON, Move.MAXIM);
-        technique("VB_arche_dessous", Fruit.GORO, 60, CameraType.FIRST_PERSON, Move.MAXIM);
+        pteroScenes();
+        if (!QUICK) technique("V9_arche_cote", Fruit.GORO, 60, CameraType.FIRST_PERSON, Move.MAXIM);
+        if (!QUICK) technique("VA_arche_pont", Fruit.GORO, 60, CameraType.FIRST_PERSON, Move.MAXIM);
+        if (!QUICK) technique("VB_arche_dessous", Fruit.GORO, 60, CameraType.FIRST_PERSON, Move.MAXIM);
         if (!QUICK) technique("S1_spada_cote", Fruit.SUNA, 12, CameraType.FIRST_PERSON, Move.SPADA);
         if (!QUICK) technique("S2_tornade_cote", Fruit.SUNA, 45, CameraType.FIRST_PERSON, Move.SABLES);
         if (!QUICK) technique("S3_girasole_cote", Fruit.SUNA, 40, CameraType.FIRST_PERSON, Move.GIRASOLE, 0.5, 12.5);

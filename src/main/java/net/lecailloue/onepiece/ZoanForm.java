@@ -16,12 +16,12 @@ import net.neoforged.neoforge.common.NeoForgeMod;
 /**
  * Les fruits du phoenix et du kitsune : une seule technique, prendre ou quitter la forme animale. Pas d'attaque : le
  * phoenix vole et ne craint pas le feu, le kitsune court vite et saute haut. Le dessin est cote client (ZoanRender).
- * Le dragon suit les memes regles, mais il a ses attaques : voir DragonForm.
+ * Le dragon et le pterosaure suivent les memes regles, mais ils ont leurs attaques : voir DragonForm et PteroForm.
  */
 public final class ZoanForm {
     private static final ResourceLocation FLIGHT = OnePieceMod.id("phoenix_flight");
 
-    public static boolean is(Fruit fruit) { return fruit == Fruit.PHOENIX || fruit == Fruit.KITSUNE || fruit == Fruit.DRAGON; }
+    public static boolean is(Fruit fruit) { return fruit == Fruit.PHOENIX || fruit == Fruit.KITSUNE || fruit == Fruit.DRAGON || fruit == Fruit.PTERO; }
 
     /** Le joueur est-il sous sa forme animale ? */
     public static boolean transformed(Player player) { return is(Powers.fruit(player)) && Powers.session(player).form != 0; }
@@ -55,6 +55,10 @@ public final class ZoanForm {
             DragonForm.tick(player, off);
             return;
         }
+        if (Powers.fruit(player) == Fruit.PTERO) {
+            PteroForm.tick(player, off);
+            return;
+        }
         if (off) {
             toggle(player);
             return;
@@ -81,6 +85,7 @@ public final class ZoanForm {
         Powers.Session s = Powers.session(player);
         if (is(Powers.fruit(player))) s.form = 0;
         DragonForm.shrink(player);
+        PteroForm.shrink(player);
         AttributeInstance flight = player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT);
         if (flight == null || !flight.hasModifier(FLIGHT)) return;
         flight.removeModifier(FLIGHT);

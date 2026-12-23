@@ -147,7 +147,7 @@ public final class SelfTest {
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
-    private static final java.util.Set<Fruit> ONLY = java.util.Set.of();
+    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.PTERO);
     private static boolean kept;
 
     private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
@@ -1566,6 +1566,68 @@ public final class SelfTest {
         step("Suite : sauvage et sans joueur, il s'en va", 45, () -> {}, () -> dragon.isRemoved());
     }
 
+    /** Quelque chose qui n'arrive que quelques ticks plus tard. */
+    private static void later(int ticks, Runnable what) {
+        EarthForm.start(level, player, (job, t) -> {
+            if (t < ticks) return false;
+            what.run();
+            return true;
+        });
+    }
+
+    /** Le fruit du pterosaure : il sort d'un tourbillon de feu, crache et pique. */
+    private static void pteroFruit() {
+        BooleanSupplier human = () -> !ZoanForm.transformed(player) && flight() == 0 && player.getMaxHealth() == 20 && player.getScale() == 1;
+        with(Fruit.PTERO, "Fruit du pterosaure : il sort du tourbillon avec sa taille, ses ailes et cinq coeurs", 32, () -> cast(Move.PTEROFORM),
+                () -> PteroForm.is(player) && flight() > 0 && player.getAbilities().flying && player.getMaxHealth() == 30 && player.getHealth() == 30
+                        && Math.abs(player.getScale() - 1.8F) < 0.01F && player.hasEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE));
+        with(Fruit.PTERO, "Fruit du pterosaure : dans le tourbillon, pas encore d'attaque", 8, () -> cast(Move.PTEROFORM),
+                () -> PteroForm.is(player) && player.getScale() == 1 && !Moves.use(player, Move.PTEROBREATH) && !Moves.use(player, Move.PTERODIVE));
+        with(Fruit.PTERO, "Fruit du pterosaure : sans la forme, pas d'attaque", 2, () -> { },
+                () -> !Moves.use(player, Move.PTEROBREATH) && !Moves.use(player, Move.PTERODIVE));
+        with(Fruit.PTERO, "Fruit du pterosaure : repasser la technique redonne le corps d'homme, avec la meme part de vie", 34, () -> {
+            cast(Move.PTEROFORM);
+            later(30, () -> {
+                player.setHealth(15);
+                java.util.Arrays.fill(Powers.session(player).readyAt, 0);
+                cast(Move.PTEROFORM);
+            });
+        }, () -> human.getAsBoolean() && player.getHealth() == 10);
+        with(Fruit.PTERO, "Fruit du pterosaure : quitter la forme en plein tourbillon ne laisse rien", 34, () -> {
+            cast(Move.PTEROFORM);
+            later(8, () -> {
+                java.util.Arrays.fill(Powers.session(player).readyAt, 0);
+                cast(Move.PTEROFORM);
+            });
+        }, () -> human.getAsBoolean() && player.getHealth() == 20);
+        with(Fruit.PTERO, "Fruit du pterosaure : l'eau et le granit marin rendent humain", 34, () -> {
+            cast(Move.PTEROFORM);
+            later(30, () -> ZoanForm.tick(player, Powers.session(player), true));
+        }, human);
+        with(Fruit.PTERO, "Fruit du pterosaure : pas la place, pas de pterosaure", 2, () -> level.setBlockAndUpdate(new BlockPos(0, 202, 0), Blocks.STONE.defaultBlockState()), () -> {
+            boolean refused = !Moves.use(player, Move.PTEROFORM) && !PteroForm.is(player);
+            level.setBlockAndUpdate(new BlockPos(0, 202, 0), Blocks.AIR.defaultBlockState());
+            return refused;
+        });
+        with(Fruit.PTERO, "Fruit du pterosaure : la rafale brule devant, pas derriere", 86, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 6.5);
+            b = mob(EntityType.HUSK, 0.5, -5.5);
+            cast(Move.PTEROFORM);
+            later(28, () -> cast(Move.PTEROBREATH));
+        }, () -> a.getHealth() <= a.getMaxHealth() - 25 && a.isOnFire() && !hurt(b) && Powers.session(player).form == PteroForm.PTERO);
+        with(Fruit.PTERO, "Fruit du pterosaure : le pique finit en gerbe de feu, tout autour", 58, () -> {
+            a = mob(EntityType.IRON_GOLEM, 3.5, 0.5);
+            b = mob(EntityType.HUSK, 0.5, -7.5);
+            cast(Move.PTEROFORM);
+            later(28, () -> cast(Move.PTERODIVE));
+        }, () -> a.getHealth() <= a.getMaxHealth() - 14 && a.isOnFire() && !hurt(b) && Powers.session(player).form == PteroForm.PTERO);
+        step("Suite : fruit du pterosaure, recette et numero compris par les clients", 2, () -> {
+            int id = Fruit.PTERO.ordinal();
+            ClientState.set(-78, id & 31 | id >> 5 << ClientState.FRUIT_HIGH | PteroForm.DIVE << ClientState.FORM_SHIFT);
+        }, () -> level.getRecipeManager().byKey(OnePieceMod.id("ptero_ptero_fruit")).isPresent()
+                && ClientState.fruit(-78) == Fruit.PTERO && ClientState.ptero(-78) == PteroForm.DIVE && ClientState.zoan(-78) && !ClientState.has(-78, ClientState.GHOST));
+    }
+
     /** Le fruit du dragon : la forme animale est le boss, avec ses attaques. */
     private static void dragonFruit() {
         with(Fruit.DRAGON, "Fruit du dragon : la forme donne le vol, la taille et dix coeurs", 6, () -> cast(Move.DRAGONFORM),
@@ -1679,6 +1741,7 @@ public final class SelfTest {
         horo();
         stormDragon();
         dragonFruit();
+        pteroFruit();
         lasting();
     }
 
