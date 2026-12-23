@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CEC",
+    "EAE",
+    "CEC"
+  ],
+  "key": {
+    "C": {
+      "item": "onepiecemod:azure_scale"
+    },
+    "E": {
+      "item": "minecraft:gold_ingot"
+    },
+    "A": {
+      "item": "onepiecemod:storm_heart"
+    }
+  },
+  "result": {
+    "id": "onepiecemod:dragon_dragon_fruit",
+    "count": 1
+  }
+}

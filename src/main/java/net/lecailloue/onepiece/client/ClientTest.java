@@ -45,6 +45,10 @@ public final class ClientTest {
     public static void init() {
         NeoForge.EVENT_BUS.addListener(ClientTest::tick);
         NeoForge.EVENT_BUS.addListener(ClientTest::frame);
+        // sur un film, la barre du boss et rien d'autre
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre event) -> {
+            if (tripod != null && !event.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.BOSS_OVERLAY)) event.setCanceled(true);
+        });
     }
 
     private static void log(String s) { OnePieceMod.LOGGER.info("[CLIENTTEST] {}", s); }
@@ -203,6 +207,11 @@ public final class ClientTest {
     private static void aim(Minecraft mc, Scene scene) {
         var player = mc.player;
         int age = scene.ticks - wait;
+        mc.getToasts().clear();
+        if (scene.name.contains("fruit")) {
+            fruitFilm(mc, scene, age);
+            return;
+        }
         net.lecailloue.onepiece.StormDragon dragon = null;
         for (var e : mc.level.entitiesForRendering()) if (e instanceof net.lecailloue.onepiece.StormDragon d) dragon = d;
         var beast = dragon == null ? player.position().add(0, 6, 14) : dragon.position().add(0, 2.2, 0);
@@ -227,16 +236,22 @@ public final class ClientTest {
         if (scene.name.contains("foudre")) player.setDeltaMovement(-Math.sin(age * 0.055) * 0.24, player.getDeltaMovement().y, Math.cos(age * 0.055) * 0.24);
         double[] eye = FILMS.get(scene.name);
         if (eye.length == 0) return;
-        var target = player.position().add(0, 1.2, 0).lerp(beast, eye[3]);
+        shoot(mc, age, eye, player.position().add(0, 1.2, 0).lerp(beast, eye[3]));
+    }
+
+    /** La camera sur pied se tourne doucement vers ce point. */
+    private static void shoot(Minecraft mc, int age, double[] eye, net.minecraft.world.phys.Vec3 target) {
+        var player = mc.player;
         if (tripod == null) {
             tripod = new net.minecraft.world.entity.decoration.ArmorStand(mc.level, eye[0], eye[1], eye[2]);
             tripod.setNoGravity(true);
+            tripod.moveTo(eye[0], eye[1], eye[2], 0, 0);
             gaze = target;
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             mc.setCameraEntity(tripod);
         }
         gaze = gaze.lerp(target, 0.12);
-        way = angles(gaze.subtract(tripod.getEyePosition()));
+        float[] way = angles(gaze.subtract(tripod.getEyePosition()));
         tripod.xRotO = age < 3 ? way[1] : tripod.getXRot();
         tripod.yRotO = tripod.yHeadRotO = age < 3 ? way[0] : tripod.yHeadRot;
         tripod.setXRot(way[1]);
@@ -244,6 +259,36 @@ public final class ClientTest {
         tripod.yHeadRot = way[0];
         // sans la camera sur lui, le client n'envoie plus la place du joueur : on le fait a la main
         player.connection.send(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot(), player.onGround()));
+    }
+
+    /** Une technique du joueur, lancee par le serveur comme s'il avait appuye sur la touche. */
+    private static void press(Minecraft mc, Move move) {
+        MinecraftServer server = mc.getSingleplayerServer();
+        server.execute(() -> log(move + " : " + Moves.use(server.getPlayerList().getPlayers().get(0), move)));
+    }
+
+    /** Le fruit du dragon : la transformation, le souffle et la foudre sur pied ; ou un vrai vol, touches enfoncees, vu de derriere. */
+    private static void fruitFilm(Minecraft mc, Scene scene, int age) {
+        var player = mc.player;
+        double[] eye = FILMS.get(scene.name);
+        if (eye.length == 0) {
+            if (age == 4) press(mc, Move.DRAGONFORM);
+            boolean go = age > 16 && wait > 2;
+            mc.options.keyUp.setDown(go);
+            if (go) {
+                player.setSprinting(true);
+                player.setYRot(player.getYRot() + 2.9F);
+                player.setXRot(6 + 12 * net.minecraft.util.Mth.sin(age * 0.06F));
+            }
+            if (age == 90) press(mc, Move.DRAGONBREATH);
+            return;
+        }
+        if (age == 14) press(mc, Move.DRAGONFORM);
+        if (age == 62) press(mc, Move.DRAGONBREATH);
+        if (age == 134) press(mc, Move.DRAGONSTORM);
+        player.setYRot(age < 134 ? 14 * net.minecraft.util.Mth.sin((age - 62) * 0.06F) : 0);
+        player.setXRot(age < 40 ? 0 : 24);
+        shoot(mc, age, eye, player.position().add(0, age < 16 ? 1.4 : 2.6, eye[3]));
     }
 
     private static float[] angles(net.minecraft.world.phys.Vec3 to) {
@@ -312,6 +357,7 @@ public final class ClientTest {
         level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
         level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
         level.getGameRules().getRule(GameRules.RULE_WEATHER_CYCLE).set(false, server);
+        level.getGameRules().getRule(GameRules.RULE_ANNOUNCE_ADVANCEMENTS).set(false, server);
         platform(level);
     }
 
@@ -1613,7 +1659,69 @@ public final class ClientTest {
         });
     }
 
+    /** Le fruit du dragon : la forme animale prise par le joueur, puis une technique. */
+    private static void ryu(String name, int ticks, CameraType camera, float turn, double x, double y, double z, float yaw, float pitch, boolean air, Consumer<ServerPlayer> after) {
+        SCENES.add(new Scene(name, ticks, camera, turn, p -> {
+            clearSky(p);
+            clearSoldiers(p);
+            for (var old : p.serverLevel().getEntitiesOfClass(net.lecailloue.onepiece.StormDragon.class, p.getBoundingBox().inflate(300))) old.discard();
+            p.serverLevel().setDayTime(name.contains("nuit") ? 18000 : 6000);
+            p.removeAllEffects();
+            p.setGameMode(GameType.SURVIVAL);
+            Powers.setFruit(p, Fruit.DRAGON);
+            net.lecailloue.onepiece.Skills.unlockAll(p);
+            java.util.Arrays.fill(Powers.session(p).readyAt, 0);
+            p.teleportTo(p.serverLevel(), x, y, z, yaw, pitch);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
+                if (air) Moves.use(p, Move.DRAGONFORM);
+                after.accept(p);
+            }));
+        }));
+    }
+
+    private static void ryuScenes() {
+        FILMS.put("FILM6_fruit_dragon", new double[]{-12, 201.5, -9, 4});
+        ryu("FILM6_fruit_dragon", 205, CameraType.FIRST_PERSON, 0, 0.5, 200, 0.5, 0, 0, false, p -> {
+            mob(p, 3.5, 9.5);
+            mob(p, -3.5, 11.5);
+            mob(p, 0.5, 13.5);
+        });
+        FILMS.put("FILM7_fruit_vol", new double[0]);
+        ryu("FILM7_fruit_vol", 170, CameraType.THIRD_PERSON_BACK, 0, 21.5, 206, 0.5, 0, 0, false, p -> {
+            p.getAbilities().flying = false;
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 40, 0, false, false));
+        });
+        ryu("Z20_dragon_forme_face", 70, CameraType.THIRD_PERSON_FRONT, 0, 0.5, 200, 0.5, 0, 0, true, p -> {});
+        ryu("Z21_dragon_forme_dos", 70, CameraType.THIRD_PERSON_BACK, 0, 0.5, 200, 0.5, 0, 0, true, p -> {});
+        ryu("Z22_dragon_avance_dos", 60, CameraType.THIRD_PERSON_BACK, 0, 0.5, 206, -18, 0, 0, true, p -> {});
+        ryu("Z23_dragon_avance_cote", 60, CameraType.THIRD_PERSON_BACK, 1, -18, 204, 12, -90, 0, true, p -> {});
+        ryu("Z24_dragon_souffle_dos", 34, CameraType.THIRD_PERSON_BACK, 0, 0.5, 200, 0.5, 0, 18, true, p -> {
+            mob(p, 2.5, 11.5);
+            mob(p, -1.5, 12.5);
+            Moves.use(p, Move.DRAGONBREATH);
+        });
+        ryu("Z25_dragon_souffle_yeux", 34, CameraType.FIRST_PERSON, 0, 0.5, 200, 0.5, 0, 18, true, p -> {
+            mob(p, 2.5, 11.5);
+            mob(p, -1.5, 12.5);
+            Moves.use(p, Move.DRAGONBREATH);
+        });
+        ryu("Z26_dragon_foudre_face_nuit", 30, CameraType.THIRD_PERSON_FRONT, 0, 0.5, 200, 0.5, 0, 0, true, p -> {
+            mob(p, 5.5, 3.5);
+            mob(p, -5.5, 2.5);
+            Moves.use(p, Move.DRAGONSTORM);
+        });
+        ryu("Z27_dragon_arbre", 40, CameraType.THIRD_PERSON_BACK, 0, 0.5, 200, 0.5, 0, 0, false, p -> {});
+        ryu("Z28_dragon_liste", 40, CameraType.THIRD_PERSON_BACK, 0, 0.5, 200, 0.5, 0, 0, false, p -> {});
+        ryu("Z29_dragon_fruit", 40, CameraType.FIRST_PERSON, 0, 0.5, 200, 0.5, 0, 0, false, p -> {
+            Powers.setFruit(p, Fruit.NONE);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.lecailloue.onepiece.OnePieceMod.DRAGON_FRUIT.get()));
+            p.getInventory().setItem(1, new ItemStack(net.lecailloue.onepiece.OnePieceMod.STORM_HEART.get()));
+            p.getInventory().setItem(2, new ItemStack(net.lecailloue.onepiece.OnePieceMod.AZURE_SCALE.get(), 4));
+        });
+    }
+
     private static void dragonScenes() {
+        ryuScenes();
         film("FILM1_arrivee", 185, 0.5, 215, 24, 180, d -> {}, -20, 203, -20, 0.6);
         film("FILM2_pique", 90, 24, 212, 26, 137, d -> {
             d.pose(true);

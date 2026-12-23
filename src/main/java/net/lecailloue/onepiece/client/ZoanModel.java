@@ -83,12 +83,17 @@ final class ZoanModel {
             for (int a = 1; a <= 3; a++) out[a - 1] += weight * (k[lo * 4 + a] * (1 - f) + k[hi * 4 + a] * f - base);
         }
 
-        void apply(float time, float weight, float[][] turns, float[][] moves, float[][] sizes) {
-            if (weight <= 0.001F) return;
+        void apply(float time, float weight, float[][] turns, float[][] moves, float[][] sizes) { apply(time, weight, weight, null, turns, moves, sizes); }
+
+        /** La meme chose, mais les os "apart" ont leur propre poids. */
+        void apply(float time, float weight, float other, boolean[] apart, float[][] turns, float[][] moves, float[][] sizes) {
+            if (weight <= 0.001F && other <= 0.001F) return;
             for (int b = 0; b < turns.length; b++) {
-                add(turn, b, time, weight, 0, turns[b]);
-                add(move, b, time, weight, 0, moves[b]);
-                add(size, b, time, weight, 1, sizes[b]);
+                float w = apart != null && apart[b] ? other : weight;
+                if (w <= 0.001F) continue;
+                add(turn, b, time, w, 0, turns[b]);
+                add(move, b, time, w, 0, moves[b]);
+                add(size, b, time, w, 1, sizes[b]);
             }
         }
     }

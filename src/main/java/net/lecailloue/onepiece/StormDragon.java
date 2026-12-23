@@ -92,6 +92,8 @@ public class StormDragon extends Mob implements Enemy {
     /** Ne au-dessus de l'ile de la foudre ou dans un orage : il ne reste pas dans la sauvegarde (voir StormLair). */
     public boolean wild;
 
+    /** Cote client : 1 quand le sol est tout pres ; le corps ondule alors moins, pour ne pas passer dessous. */
+    public float near, nearO;
     /** 0 : enroule sur place, 1 : etire en plein vol ; et la meme chose au tick d'avant. */
     private float fly, flyO;
     /** Cote client : l'attaque en cours, le tick ou elle a commence, et l'avance de l'ondulation. */
@@ -655,7 +657,7 @@ public class StormDragon extends Mob implements Enemy {
     }
 
     /** Un eclair qui se voit et s'entend, mais n'allume rien : les constructions ne risquent rien. */
-    private static void bolt(ServerLevel level, Vec3 at) {
+    static void bolt(ServerLevel level, Vec3 at) {
         LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
         if (bolt == null) return;
         bolt.moveTo(at);
@@ -697,27 +699,54 @@ public class StormDragon extends Mob implements Enemy {
 
     // ------------------------------------------------------------------ cote client
 
+    /** De 0 (le sol est loin) a 1 (les pieds y touchent). */
+    public static float nearGround(Level level, Entity body) {
+        Vec3 feet = body.position();
+        HitResult hit = level.clip(new ClipContext(feet.add(0, 1.5, 0), feet.add(0, -3.5, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, body));
+        return hit.getType() == HitResult.Type.MISS ? 0 : (float) Mth.clamp((3.2 - (feet.y - hit.getLocation().y)) / 2.7, 0, 1);
+    }
+
+    /** Un tick de flammes, de la gueule vers ce point ; "carry" est l'elan du dragon, "power" allonge le jet. */
+    public static void flames(Level level, Vec3 mouth, Vec3 way, Vec3 carry, float power, int age) {
+        net.minecraft.util.RandomSource random = level.random;
+        for (int i = 0; i < 18; i++) {
+            double v = (0.5 + random.nextDouble() * 0.45) * power, s = 0.09;
+            Vec3 go = way.add(random.nextGaussian() * s, random.nextGaussian() * s * 0.7 + 0.05, random.nextGaussian() * s).scale(v).add(carry.scale(0.8)), at = mouth.add(way.scale(1 + random.nextDouble() * 3));
+            level.addParticle(i == 17 && age % 4 == 0 ? ParticleTypes.LAVA : i == 16 ? ParticleTypes.SMOKE : ParticleTypes.FLAME, true, at.x, at.y, at.z, go.x, go.y, go.z);
+        }
+    }
+
+    /** Un tick d'etincelles autour du dragon qui appelle la foudre. */
+    public static void sparks(Level level, Vec3 feet) {
+        net.minecraft.util.RandomSource random = level.random;
+        for (int i = 0; i < 5; i++) {
+            level.addParticle(ParticleTypes.ELECTRIC_SPARK, true, feet.x + (random.nextDouble() - 0.5) * 7, feet.y + random.nextDouble() * 6, feet.z + (random.nextDouble() - 0.5) * 7,
+                    random.nextGaussian() * 0.4, random.nextGaussian() * 0.4, random.nextGaussian() * 0.4);
+        }
+    }
+
+    /** Une bouffee de nuage quelque part le long du corps en vol. */
+    public static void wisp(Level level, Trail trail) {
+        net.minecraft.util.RandomSource random = level.random;
+        Vec3 at = trail.at(4 + random.nextFloat() * (TAIL - 6), 1);
+        level.addParticle(ParticleTypes.CLOUD, true, at.x + random.nextGaussian(), at.y + 1.5 + random.nextGaussian(), at.z + random.nextGaussian(), 0, 0, 0);
+    }
+
+    /** La hauteur du sol sous ce point. */
+    static double floor(ServerLevel level, Vec3 at) {
+        return level.clip(new ClipContext(at.add(0, 3, 0), at.add(0, -24, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, net.minecraft.world.phys.shapes.CollisionContext.empty())).getLocation().y;
+    }
+
     /** Avance de l'ondulation, flammes du souffle, etincelles de l'orage. */
     private void sparkle() {
         strideO = stride;
         double speed = Math.sqrt(distanceToSqr(xo, yo, zo));
         stride += (0.55F + 0.9F * (float) Math.min(speed, 1.6)) / 20F;
+        nearO = near;
+        near += (nearGround(level(), this) - near) * 0.2F;
         int age = tickCount - actionStart;
-        if (action == BREATH && age >= FIRE_FROM && age <= FIRE_TO) {
-            Vec3 mouth = mouth(), way = Vec3.directionFromRotation(24, getYRot() + sweep(age));
-            for (int i = 0; i < 18; i++) {
-                double v = 0.5 + random.nextDouble() * 0.45, s = 0.09;
-                Vec3 go = way.add(random.nextGaussian() * s, random.nextGaussian() * s * 0.7 + 0.05, random.nextGaussian() * s).scale(v), at = mouth.add(way.scale(1 + random.nextDouble() * 3));
-                level().addParticle(i == 17 && age % 4 == 0 ? ParticleTypes.LAVA : i == 16 ? ParticleTypes.SMOKE : ParticleTypes.FLAME, true, at.x, at.y, at.z, go.x, go.y, go.z);
-            }
-        }
-        if (action == STORM && age > 8 && age < 74) for (int i = 0; i < 5; i++) {
-            level().addParticle(ParticleTypes.ELECTRIC_SPARK, true, getX() + (random.nextDouble() - 0.5) * 7, getY() + random.nextDouble() * 6, getZ() + (random.nextDouble() - 0.5) * 7,
-                    random.nextGaussian() * 0.4, random.nextGaussian() * 0.4, random.nextGaussian() * 0.4);
-        }
-        if (fly > 0.6F && !trail.empty()) {
-            Vec3 at = trail.at(4 + random.nextFloat() * (TAIL - 6), 1);
-            level().addParticle(ParticleTypes.CLOUD, true, at.x + random.nextGaussian(), at.y + 1.5 + random.nextGaussian(), at.z + random.nextGaussian(), 0, 0, 0);
-        }
+        if (action == BREATH && age >= FIRE_FROM && age <= FIRE_TO) flames(level(), mouth(), Vec3.directionFromRotation(24, getYRot() + sweep(age)), Vec3.ZERO, 1, age);
+        if (action == STORM && age > 8 && age < 74) sparks(level(), position());
+        if (fly > 0.6F && !trail.empty()) wisp(level(), trail);
     }
 }

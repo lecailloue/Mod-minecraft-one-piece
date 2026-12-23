@@ -211,7 +211,8 @@ public final class Powers {
     /** Eau profonde ou granit marin : les pouvoirs ne marchent plus. */
     public static boolean disabled(Player player) {
         if (!player.level().isClientSide && session(player).sealedTicks > 0) return true;
-        if (player.isInWater() && player.getFluidHeight(FluidTags.WATER) > 0.6) return true;
+        // un geant ou un dragon a pied : il faut de l'eau bien plus haute
+        if (player.isInWater() && player.getFluidHeight(FluidTags.WATER) > 0.6 * Math.max(1, player.getScale())) return true;
         return nearKairoseki(player);
     }
 
@@ -377,6 +378,10 @@ public final class Powers {
                 if (fruit(player) == Fruit.MERA && source.getDirectEntity() instanceof MaguEntity) return amount * 1.5F;
                 if (attack && !explosion && roll < LOGIA_DODGE_CHANCE) return 0;
             }
+            case DRAGON -> {
+                // le feu et la foudre sont a lui
+                if (s.form != DragonForm.HUMAN && (source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypeTags.IS_LIGHTNING))) return 0;
+            }
             case GORO -> {
                 if (source.is(DamageTypeTags.IS_LIGHTNING)) return 0;
                 if (attack && !explosion && roll < LOGIA_DODGE_CHANCE) return 0;
@@ -441,7 +446,7 @@ public final class Powers {
         if (result <= 0) {
             event.setCanceled(true);
             // le feu, le froid ou la foudre qui ne font rien a un Logia : ni bruit ni fumee a chaque fois
-            if (fruit(player).logia() && (event.getSource().is(DamageTypeTags.IS_FIRE)
+            if ((fruit(player).logia() || fruit(player) == Fruit.DRAGON) && (event.getSource().is(DamageTypeTags.IS_FIRE)
                     || event.getSource().is(DamageTypeTags.IS_FREEZING)
                     || event.getSource().is(DamageTypeTags.IS_LIGHTNING))) return;
             // un mur traverse ou un coup dans le vide : le fantome ne bronche pas

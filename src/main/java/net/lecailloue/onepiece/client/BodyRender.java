@@ -77,9 +77,13 @@ public final class BodyRender {
         }
         // le mode fantome : le meme corps, a demi transparent
         if (GhostBody.draw(event, player)) return;
-        // le phoenix et le kitsune
+        // le phoenix, le kitsune et le dragon
         if (!player.isInvisible() && ClientState.zoan(player.getId())) {
             event.setCanceled(true);
+            if (ClientState.fruit(player.getId()) == net.lecailloue.onepiece.Fruit.DRAGON) {
+                DragonBody.draw(player, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
+                return;
+            }
             ZoanRender.draw(player, ClientState.fruit(player.getId()), event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
             return;
         }

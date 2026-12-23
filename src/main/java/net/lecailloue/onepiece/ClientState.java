@@ -65,15 +65,18 @@ public final class ClientState {
     /** La forme de leopard de ce joueur (0 : homme). */
     public static int form(int entityId) { return fruit(entityId) == Fruit.NEKO ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 3 : 0; }
 
-    /** Le moment (en ticks du client) ou chaque joueur a pris sa forme de phoenix ou de kitsune. */
+    /** Le moment (en ticks du client) ou chaque joueur a pris sa forme de phoenix, de kitsune ou de dragon. */
     private static final Map<Integer, Integer> ZOAN_SINCE = new HashMap<>();
     private static int clock;
 
-    /** Ce joueur est-il change en phoenix ou en kitsune ? */
+    /** Ce joueur est-il change en phoenix, en kitsune ou en dragon ? */
     public static boolean zoan(int entityId) {
         Fruit fruit = fruit(entityId);
-        return (fruit == Fruit.PHOENIX || fruit == Fruit.KITSUNE) && ((FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 3) != 0;
+        return ZoanForm.is(fruit) && ((FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 3) != 0;
     }
+
+    /** La forme de dragon de ce joueur (0 : homme), avec l'attaque en cours : voir DragonForm. */
+    public static int dragon(int entityId) { return fruit(entityId) == Fruit.DRAGON ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 3 : 0; }
 
     /** Le moment ou chaque joueur s'est couvert de poison. */
     private static final Map<Integer, Integer> VENOM_SINCE = new HashMap<>();

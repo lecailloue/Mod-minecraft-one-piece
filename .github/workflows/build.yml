@@ -44,6 +44,8 @@ jobs:
           rm -rf run/saves run/screenshots run/film
           mkdir -p run
           printf "lang:fr_fr\nonboardAccessibility:false\ntutorialStep:none\nrenderDistance:12\nsimulationDistance:5\nnarrator:0\nsoundCategory_master:0.0\njoinedFirstServer:true\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nmaxFps:60\ngraphicsMode:0\nenableVsync:false\nguiScale:2\nfullscreen:false\noverrideWidth:1280\noverrideHeight:720\n" > run/options.txt
+          mkdir -p run/config
+          printf "earlyWindowWidth = 1280\nearlyWindowHeight = 720\n" > run/config/fml.toml
           export LIBGL_ALWAYS_SOFTWARE=1
           set -o pipefail
           timeout 35m xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient -Pclienttest 2>&1 | tail -n 400 | tee clienttest.log || true

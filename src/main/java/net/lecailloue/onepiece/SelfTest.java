@@ -1485,6 +1485,64 @@ public final class SelfTest {
         step("Suite : sauvage et sans joueur, il s'en va", 45, () -> {}, () -> dragon.isRemoved());
     }
 
+    /** Le fruit du dragon : la forme animale est le boss, avec ses attaques. */
+    private static void dragonFruit() {
+        with(Fruit.DRAGON, "Fruit du dragon : la forme donne le vol, la taille et dix coeurs", 6, () -> cast(Move.DRAGONFORM),
+                () -> DragonForm.is(player) && flight() > 0 && player.getMaxHealth() == 40 && player.getHealth() == 40 && player.getScale() == 3
+                        && player.hasEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE));
+        with(Fruit.DRAGON, "Fruit du dragon : sans la forme, pas d'attaque", 2, () -> { },
+                () -> !Moves.use(player, Move.DRAGONBREATH) && !Moves.use(player, Move.DRAGONDIVE) && !Moves.use(player, Move.DRAGONSTORM));
+        with(Fruit.DRAGON, "Fruit du dragon : repasser la technique redonne le corps d'homme, avec la meme part de vie", 2, () -> {
+            cast(Move.DRAGONFORM);
+            player.setHealth(20);
+            java.util.Arrays.fill(Powers.session(player).readyAt, 0);
+            cast(Move.DRAGONFORM);
+        }, () -> !ZoanForm.transformed(player) && flight() == 0 && player.getMaxHealth() == 20 && player.getHealth() == 10 && player.getScale() == 1);
+        with(Fruit.DRAGON, "Fruit du dragon : l'eau et le granit marin rendent humain", 2, () -> {
+            cast(Move.DRAGONFORM);
+            ZoanForm.tick(player, Powers.session(player), true);
+        }, () -> !ZoanForm.transformed(player) && flight() == 0 && player.getMaxHealth() == 20);
+        with(Fruit.DRAGON, "Fruit du dragon : perdre le fruit retire tout", 2, () -> {
+            cast(Move.DRAGONFORM);
+            Powers.setFruit(player, Fruit.BARA);
+        }, () -> Powers.session(player).form == 0 && flight() == 0 && player.getMaxHealth() == 20 && player.getScale() == 1);
+        with(Fruit.DRAGON, "Fruit du dragon : pas la place, pas de dragon", 2, () -> level.setBlockAndUpdate(new BlockPos(0, 204, 0), Blocks.STONE.defaultBlockState()), () -> {
+            boolean refused = !Moves.use(player, Move.DRAGONFORM) && !DragonForm.is(player);
+            level.setBlockAndUpdate(new BlockPos(0, 204, 0), Blocks.AIR.defaultBlockState());
+            return refused;
+        });
+        with(Fruit.DRAGON, "Fruit du dragon : le souffle brule devant, pas derriere", 64, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 9.5);
+            b = mob(EntityType.HUSK, 0.5, -7.5);
+            cast(Move.DRAGONFORM);
+            cast(Move.DRAGONBREATH);
+        }, () -> a.getHealth() <= a.getMaxHealth() - 20 && a.isOnFire() && !hurt(b) && Powers.session(player).form == DragonForm.DRAGON);
+        with(Fruit.DRAGON, "Fruit du dragon : la foudre cherche les ennemis, sans rien allumer", 64, () -> {
+            a = mob(EntityType.IRON_GOLEM, 8.5, 6.5);
+            b = mob(EntityType.IRON_GOLEM, -7.5, -9.5);
+            cast(Move.DRAGONFORM);
+            cast(Move.DRAGONSTORM);
+        }, () -> a.getHealth() <= a.getMaxHealth() - 24 && b.getHealth() <= b.getMaxHealth() - 24
+                && BlockPos.betweenClosedStream(-15, 200, -15, 15, 203, 15).noneMatch(p -> level.getBlockState(p).is(Blocks.FIRE)));
+        with(Fruit.DRAGON, "Fruit du dragon : le pique file et renverse", 6, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 3.5);
+            cast(Move.DRAGONFORM);
+            cast(Move.DRAGONDIVE);
+        }, () -> a.getHealth() <= a.getMaxHealth() - 11 && player.getDeltaMovement().z > 1.5);
+        with(Fruit.DRAGON, "Fruit du dragon : redevenir humain arrete l'attaque", 30, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 9.5);
+            cast(Move.DRAGONFORM);
+            cast(Move.DRAGONBREATH);
+            Powers.session(player).form = DragonForm.HUMAN;
+            ZoanForm.cleanup(player);
+        }, () -> !hurt(a) && Powers.session(player).form == DragonForm.HUMAN);
+        step("Fruit du dragon : recette, et numero compris par les clients", 2, () -> {
+            int id = Fruit.DRAGON.ordinal();
+            ClientState.set(-77, id & 31 | id >> 5 << ClientState.FRUIT_HIGH | DragonForm.STORM << ClientState.FORM_SHIFT);
+        }, () -> level.getRecipeManager().byKey(OnePieceMod.id("dragon_dragon_fruit")).isPresent()
+                && ClientState.fruit(-77) == Fruit.DRAGON && ClientState.dragon(-77) == DragonForm.STORM && ClientState.zoan(-77) && !ClientState.has(-77, ClientState.GHOST));
+    }
+
     private static void surgery() {
         with(Fruit.OPE, "Sans Room, pas d'operation", 2, () -> a = mob(EntityType.HUSK, 0.5, 4.5),
                 () -> !Moves.use(player, Move.GAMMA_KNIFE));
@@ -1539,6 +1597,7 @@ public final class SelfTest {
         slip();
         horo();
         stormDragon();
+        dragonFruit();
     }
 
 

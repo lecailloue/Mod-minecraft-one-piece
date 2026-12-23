@@ -229,7 +229,12 @@ public enum Move {
     HOROTRIO(Fruit.HORO, "horo_trio", 160),
     HOROBIG(Fruit.HORO, "horo_big", 500),
     HOROGIANT(Fruit.HORO, "horo_giant", 1200),
-    HOROGHOST(Fruit.HORO, "horo_ghost", 200);
+    HOROGHOST(Fruit.HORO, "horo_ghost", 200),
+
+    DRAGONFORM(Fruit.DRAGON, "dragon_form", 60),
+    DRAGONBREATH(Fruit.DRAGON, "dragon_breath", 200),
+    DRAGONDIVE(Fruit.DRAGON, "dragon_dive", 140),
+    DRAGONSTORM(Fruit.DRAGON, "dragon_storm", 440);
 
     public final Fruit fruit;
     public final String key;
