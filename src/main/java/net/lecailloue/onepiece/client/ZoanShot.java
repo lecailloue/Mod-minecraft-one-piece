@@ -45,6 +45,15 @@ final class ZoanShot {
         return this;
     }
 
+    /** Retaille un os, en plus de ce que fait son animation. */
+    ZoanShot resize(String bone, float k) {
+        float[] v = size[m.bone(bone)];
+        v[0] *= k;
+        v[1] *= k;
+        v[2] *= k;
+        return this;
+    }
+
     /** Ne garde que cet os et ce qu'il porte (parmi les os sans parent). */
     ZoanShot only(String root) {
         int kept = m.bone(root);
@@ -135,6 +144,13 @@ final class ZoanShot {
     static boolean eyes(net.lecailloue.onepiece.PowerEntity made) {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         return mc.player != null && mc.player.getId() == made.ownerId() && mc.options.getCameraType().isFirstPerson() && mc.getCameraEntity() == mc.player;
+    }
+
+    /** Plusieurs listes d'os bout a bout. */
+    static String[] join(String[]... lists) {
+        java.util.List<String> all = new java.util.ArrayList<>();
+        for (String[] list : lists) all.addAll(java.util.List.of(list));
+        return all.toArray(new String[0]);
     }
 
     /** Une liste d'os : ceux de "alone", puis prefixe_1, prefixe_2... jusqu'a "count". */

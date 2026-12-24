@@ -367,6 +367,7 @@ public final class ClientTest {
             java.util.Map.entry("y3", new double[]{3.0, 200.2, 6.6, 0, 150}), java.util.Map.entry("y4", new double[]{7.5, 200.4, 5, 2, 90}), java.util.Map.entry("y8", new double[]{15, 206, 0, 12, 47}), java.util.Map.entry("y9", new double[]{6, 200, 3.5, -14, 29}),
             java.util.Map.entry("a1", new double[]{3.4, 200.2, 3.8, 6, 138}), java.util.Map.entry("a2", new double[]{5.4, 200.2, 6, 2, 90}), java.util.Map.entry("a3", new double[]{2.6, 200, 3.4, 8, 145}), java.util.Map.entry("a4", new double[]{4.6, 200, 7.5, 6, 105}), java.util.Map.entry("a5", new double[]{4.6, 200.4, 11, 2, 140}), java.util.Map.entry("g1", new double[]{8.5, 201, 9, 4, 92}), java.util.Map.entry("g2", new double[]{10, 206, 3, 28, 52}), java.util.Map.entry("g3", new double[]{15, 209, -9, 28, 48}), java.util.Map.entry("g4", new double[]{-19, 206, -13, 8, -58}), java.util.Map.entry("g5", new double[]{4, 200.4, 10, 0, 120}), java.util.Map.entry("g6", new double[]{11, 201, 11.5, 2, 92}), java.util.Map.entry("i1", new double[]{3.2, 200.3, 6, 2, 118}), java.util.Map.entry("i2", new double[]{8, 204, 9, 20, 128}), java.util.Map.entry("i3", new double[]{6, 200.5, 7.5, 2, 95}), java.util.Map.entry("i4", new double[]{5, 200.4, 5.5, -2, 95}), java.util.Map.entry("i5", new double[]{34, 213, -22, 12, 55}), java.util.Map.entry("i7", new double[]{6.5, 201, 11, 4, 95}),
             java.util.Map.entry("b1", new double[]{6.5, 200, 4.8, 2, 90}), java.util.Map.entry("b2", new double[]{11, 206, -7, 27, 51}), java.util.Map.entry("b3", new double[]{8, 201.2, 0.5, 6, 90}), java.util.Map.entry("b5", new double[]{4.6, 200.2, 2.6, 4, 90}), java.util.Map.entry("c1", new double[]{5, 200.4, 7, 2, 90}), java.util.Map.entry("c2", new double[]{6, 200.4, 9, 2, 90}), java.util.Map.entry("c3", new double[]{9, 201, 27.5, 4, 90}), java.util.Map.entry("f6", new double[]{2.6, 200, 2.6, 4, 135}), java.util.Map.entry("c4", new double[]{6, 200.6, 9.5, 4, 90}), java.util.Map.entry("c5", new double[]{10, 201, 9.5, 4, 90}), java.util.Map.entry("c6", new double[]{13, 202, 0.5, -4, 90}), java.util.Map.entry("c8", new double[]{9, 201.5, 0.5, -12, 90}), java.util.Map.entry("c9", new double[]{11, 203, 8, -2, 90}), java.util.Map.entry("cA", new double[]{18, 204, 14.5, 6, 90}), java.util.Map.entry("d1", new double[]{4.6, 200.3, 8.5, 4, 100}), java.util.Map.entry("d2", new double[]{5.5, 200.6, 11.5, 2, 112}), java.util.Map.entry("d3", new double[]{4, 200.2, 5.2, 6, 57}), java.util.Map.entry("d4", new double[]{13, 207, -10, 28, 50}), java.util.Map.entry("d6", new double[]{13, 207, -10, 28, 50}), java.util.Map.entry("e1", new double[]{7, 200.6, 11, 2, 106}), java.util.Map.entry("e2", new double[]{4.2, 200.2, 2.5, 4, 90}), java.util.Map.entry("e3", new double[]{5, 200.4, 9.5, 2, 112}), java.util.Map.entry("e4", new double[]{15, 203, 0, 2, 45}), java.util.Map.entry("e6", new double[]{10, 201, 9.5, 4, 90}), java.util.Map.entry("e7", new double[]{8, 206, 6, 36, 47}), java.util.Map.entry("f1", new double[]{8.5, 200.6, 8, 2, 90}), java.util.Map.entry("f2", new double[]{3.4, 200.4, 6, 0, 152}), java.util.Map.entry("f3", new double[]{5, 200.4, 6, 2, 90}), java.util.Map.entry("f4", new double[]{3.2, 200, 4.6, 2, 147}), java.util.Map.entry("f5", new double[]{5, 200.3, 9.6, 2, 90}),
+            java.util.Map.entry("p1", new double[]{3.2, 200.2, 8.6, 4, 120}), java.util.Map.entry("p2", new double[]{2.6, 200.4, 6.2, 2, 130}), java.util.Map.entry("p3", new double[]{3.4, 200.6, 7.6, 12, 137}), java.util.Map.entry("p4", new double[]{4.6, 200.4, 9.6, 0, 116}), java.util.Map.entry("p7", new double[]{2.6, 200.4, 4.4, 2, 130}), java.util.Map.entry("s2", new double[]{5.6, 202, -3, 24, 56}), java.util.Map.entry("s3", new double[]{2.4, 200.2, 2, 2, 54}), java.util.Map.entry("s4", new double[]{7, 205, 2, 34, 45}), java.util.Map.entry("s6", new double[]{4.6, 200.6, 11, 8, 105}), java.util.Map.entry("l2", new double[]{7.5, 201.5, 8, 4, 70}), java.util.Map.entry("l3", new double[]{9, 201, 5.5, 2, 90}), java.util.Map.entry("l5", new double[]{8, 201, 7, 2, 90}), java.util.Map.entry("l6", new double[]{9, 205, -9, 22, 42}), java.util.Map.entry("l7", new double[]{9, 202, 5.5, 4, 90}), java.util.Map.entry("o1", new double[]{24, 206, -14, 10, 58}), java.util.Map.entry("o3", new double[]{7, 201.6, 3, 2, 58}), java.util.Map.entry("o4", new double[]{7, 201.6, 3, 6, 58}), java.util.Map.entry("o5", new double[]{10, 206, -6, 20, 36}), java.util.Map.entry("o8", new double[]{4.6, 200.3, 2.6, 2, 90}), java.util.Map.entry("oA", new double[]{8.5, 201, 4.5, 2, 90}), java.util.Map.entry("t1", new double[]{8, 202, 3, 4, 85}), java.util.Map.entry("t2", new double[]{9, 203, 10, 4, 90}), java.util.Map.entry("t3", new double[]{8, 203, 12, 12, 75}), java.util.Map.entry("t4", new double[]{8, 203, 2, 8, 58}), java.util.Map.entry("t5", new double[]{8, 203, 2, 14, 58}), java.util.Map.entry("t6", new double[]{5, 205, 14, 24, 145}), java.util.Map.entry("t7", new double[]{5, 205, 14, 24, 145}), java.util.Map.entry("t8", new double[]{7, 206, 16, 24, 141}), java.util.Map.entry("t9", new double[]{7, 206, 16, 24, 141}), java.util.Map.entry("tA", new double[]{4, 216, -16, 40, 12}), java.util.Map.entry("tC", new double[]{12, 202, -6, -4, 60}), java.util.Map.entry("tD", new double[]{13, 203, 8, 0, 80}), java.util.Map.entry("u1", new double[]{5.5, 200.6, 4, 2, 90}), java.util.Map.entry("u3", new double[]{3.4, 200.4, 8.6, 4, 126}), java.util.Map.entry("u5", new double[]{14, 204, -8, 6, 57}), java.util.Map.entry("u6", new double[]{13, 204, 8, 0, 80}), java.util.Map.entry("u7", new double[]{10, 202, 12.5, 4, 90}), java.util.Map.entry("u8", new double[]{30, 204, -12, -30, 53}), java.util.Map.entry("u9", new double[]{30, 204, -12, -30, 53}), java.util.Map.entry("uA", new double[]{16, 204, 0, 0, 60}), java.util.Map.entry("uB", new double[]{6, 201, 8, 2, 90}), java.util.Map.entry("uC", new double[]{6.4, 202, -3.4, 18, 56}), java.util.Map.entry("uD", new double[]{6, 202, 3, 6, 58}), java.util.Map.entry("uE", new double[]{9, 205, -7, 24, 50}),
             java.util.Map.entry("j4", new double[]{6.5, 203, 6, 24, 133}), java.util.Map.entry("j5", new double[]{7, 200.2, -1, 2, 92}), java.util.Map.entry("j6", new double[]{7, 200.4, 1, 2, 90}));
 
     /** Combien de ticks avant la photo part la suite de ces scenes. */
@@ -541,7 +542,7 @@ public final class ClientTest {
     private static final boolean ONLY_ZOAN = false;
     private static final boolean ONLY_TRIO = false;
     private static final boolean ONLY_DRAGON = false;
-    private static final boolean ONLY_BISCUIT = false, QUICK = false;
+    private static final boolean ONLY_BISCUIT = true, QUICK = true;
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -2045,8 +2046,116 @@ public final class ClientTest {
         technique("f9_yata_yeux", Fruit.PIKA, 5, eyes, Move.YATA);
     }
 
+    /** Une scene des six fruits de decembre : de nuit et l'epee en main pour la Lune ; "after" lance la technique. */
+    private static void six(String name, Fruit fruit, int ticks, CameraType view, float pitch, Consumer<ServerPlayer> after, double... prey) {
+        SCENES.add(new Scene(name, ticks, view, 0, p -> {
+            clearSky(p);
+            clearSoldiers(p);
+            p.setGameMode(GameType.SURVIVAL);
+            Powers.setFruit(p, fruit);
+            net.lecailloue.onepiece.Skills.unlockAll(p);
+            java.util.Arrays.fill(Powers.session(p).readyAt, 0);
+            p.server.overworld().setDayTime(fruit == Fruit.LUNE && !name.startsWith("l1") ? 15000 : 6000);
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, fruit == Fruit.LUNE ? new net.minecraft.world.item.ItemStack(OnePieceMod.MOON_SWORD.get()) : net.minecraft.world.item.ItemStack.EMPTY);
+            Powers.session(p).moonCharge = 7;
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, pitch);
+            for (int i = 0; i < prey.length; i += 2) mob(p, prey[i], prey[i + 1]);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
+                Powers.sync(p);
+                after.accept(p);
+            }));
+        }));
+    }
+
+    private static Consumer<ServerPlayer> cast(Move... moves) {
+        return p -> {
+            for (Move move : moves) Moves.use(p, move);
+        };
+    }
+
+    /** Perona, la glisse, la Lune, Law, la terre et la foret. */
+    private static void sixScenes() {
+        CameraType eyes = CameraType.FIRST_PERSON, front = CameraType.THIRD_PERSON_FRONT, back = CameraType.THIRD_PERSON_BACK;
+        six("p1_fantome_cote", Fruit.HORO, 10, eyes, 4, cast(Move.HOROSHOT), 0.5, 9.5);
+        six("p2_deprime_cote", Fruit.HORO, 28, eyes, 4, p -> {
+            for (var weak : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(12))) weak.setHealth(4);
+            Moves.use(p, Move.HOROSHOT);
+        }, 0.5, 4.5);
+        six("p3_trio_cote", Fruit.HORO, 16, eyes, 4, cast(Move.HOROTRIO));
+        six("p4_gros_cote", Fruit.HORO, 12, eyes, 4, cast(Move.HOROBIG), 0.5, 10.5);
+        six("p5_forme_geante", Fruit.HORO, 24, front, 4, cast(Move.HOROGIANT));
+        six("p6_mode_fantome", Fruit.HORO, 24, front, 4, cast(Move.HOROGHOST));
+        six("p7_assomme_cote", Fruit.HORO, 18, eyes, 4, cast(Move.HOROTRIO), 0.5, 2.8);
+        six("s1_glissade", Fruit.SUBE, 8, front, 4, cast(Move.SLIPDASH));
+        six("s2_toupie_cote", Fruit.SUBE, 10, eyes, 4, cast(Move.SLIPSPIN));
+        six("s3_mains_cote", Fruit.SUBE, 8, eyes, 4, cast(Move.SLIPHANDS), 0.5, 3.5);
+        six("s4_sol_cote", Fruit.SUBE, 40, eyes, 4, cast(Move.SLIPFLOOR), 0.5, 8.5);
+        six("s5_peau", Fruit.SUBE, 24, front, 4, cast(Move.SLIPSKIN));
+        six("s7_peau_yeux", Fruit.SUBE, 24, eyes, 4, cast(Move.SLIPSKIN));
+        six("s6_palet_cote", Fruit.SUBE, 8, eyes, 4, cast(Move.SLIPPUCK), 0.5, 3.5);
+        six("l1_dechirure", Fruit.LUNE, 45, eyes, -55, cast(Move.MOONRIFT));
+        six("l2_croissant_cote", Fruit.LUNE, 7, eyes, 0, cast(Move.MOONSLASH));
+        six("l3_grande_lame_cote", Fruit.LUNE, 16, eyes, 5, cast(Move.MOONGROW));
+        six("l4_grande_lame_yeux", Fruit.LUNE, 16, eyes, 5, cast(Move.MOONGROW));
+        six("l5_percee_cote", Fruit.LUNE, 7, eyes, 0, cast(Move.MOONPIERCE), 0.5, 10.5);
+        six("l6_lames_cote", Fruit.LUNE, 9, eyes, 5, cast(Move.MOONBLADES));
+        six("l7_dash_cote", Fruit.LUNE, 12, eyes, 0, cast(Move.MOONDASH));
+        six("l8_lune_tombe", Fruit.LUNE, 38, eyes, 4, p -> {
+            Moves.use(p, Move.MOONFALL);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 2, () -> p.setXRot(-30)));
+        });
+        six("l9_impact", Fruit.LUNE, 62, back, 50, p -> {
+            Moves.use(p, Move.MOONFALL);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 2, () -> p.setXRot(55)));
+        });
+        six("lA_lune_rouge", Fruit.LUNE, 110, eyes, -8, cast(Move.BLOODMOON), 6.5, 12.5);
+        six("lB_sceau_rouge", Fruit.LUNE, 100, back, 45, cast(Move.BLOODMOON), 6.5, 12.5);
+        six("o1_room_cote", Fruit.OPE, 40, eyes, 5, cast(Move.ROOM));
+        six("o2_room_yeux", Fruit.OPE, 40, eyes, 0, cast(Move.ROOM));
+        six("o3_takt_cote", Fruit.OPE, 18, eyes, 5, cast(Move.ROOM, Move.TAKT), 2.5, 6.5, -2.5, 7.5);
+        six("o4_takt_ecrase_cote", Fruit.OPE, 33, eyes, 5, cast(Move.ROOM, Move.TAKT), 2.5, 6.5, -2.5, 7.5);
+        six("o5_amputate_cote", Fruit.OPE, 9, eyes, 5, cast(Move.ROOM, Move.AMPUTATE), 2.5, 8.5);
+        six("o6_coeur", Fruit.OPE, 24, front, 5, cast(Move.ROOM, Move.MES), 0.5, 5.5);
+        six("o7_coeur_yeux", Fruit.OPE, 40, eyes, 5, cast(Move.ROOM, Move.MES), 0.5, 5.5);
+        six("o8_gamma_cote", Fruit.OPE, 7, eyes, 5, cast(Move.ROOM, Move.GAMMA_KNIFE), 0.5, 3.5);
+        six("o9_gamma_yeux", Fruit.OPE, 5, eyes, 5, cast(Move.ROOM, Move.GAMMA_KNIFE), 0.5, 3.5);
+        six("oA_shambles_cote", Fruit.OPE, 7, eyes, 5, cast(Move.ROOM, Move.SHAMBLES), 0.5, 8.5);
+        six("t1_rocher_cote", Fruit.TSUCHI, 45, eyes, 4, cast(Move.EARTHROCK));
+        six("t2_rocher_vole_cote", Fruit.TSUCHI, 46, eyes, 0, p -> {
+            Moves.use(p, Move.EARTHROCK);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 40, () -> Moves.use(p, Move.EARTHROCK)));
+        });
+        six("t3_vague_cote", Fruit.TSUCHI, 14, eyes, 4, cast(Move.EARTHWAVE));
+        six("t4_couvercle_cote", Fruit.TSUCHI, 10, eyes, 4, cast(Move.EARTHCRUSH), 0.5, 6.5);
+        six("t5_ecrase_cote", Fruit.TSUCHI, 18, eyes, 4, cast(Move.EARTHCRUSH), 0.5, 6.5);
+        six("t6_clap_cote", Fruit.TSUCHI, 14, eyes, 4, cast(Move.EARTHCLAP), 0.5, 7.5);
+        six("t7_clap_ferme_cote", Fruit.TSUCHI, 24, eyes, 4, cast(Move.EARTHCLAP), 0.5, 7.5);
+        six("t8_max_cote", Fruit.TSUCHI, 16, eyes, 4, cast(Move.EARTHMAX), 0.5, 8.5);
+        six("t9_max_fin_cote", Fruit.TSUCHI, 34, eyes, 4, cast(Move.EARTHMAX), 0.5, 8.5);
+        six("tA_arene_cote", Fruit.TSUCHI, 40, eyes, 4, cast(Move.EARTHARENA));
+        six("tB_arene_yeux", Fruit.TSUCHI, 60, eyes, -6, cast(Move.EARTHARENA));
+        six("tC_cubes_cote", Fruit.TSUCHI, 24, eyes, 4, cast(Move.EARTHLAND), 0.5, 14.5);
+        six("tD_cubes_lances_cote", Fruit.TSUCHI, 40, eyes, 4, cast(Move.EARTHLAND), 0.5, 20.5);
+        six("u1_racines_cote", Fruit.MORI, 16, eyes, 4, cast(Move.FORESTROOTS), 0.5, 7.5);
+        six("u2_racines_yeux", Fruit.MORI, 16, eyes, 4, cast(Move.FORESTROOTS), 0.5, 7.5);
+        six("u3_cage_cote", Fruit.MORI, 24, eyes, 4, cast(Move.FORESTBIND), 0.5, 6.5);
+        six("u4_geant", Fruit.MORI, 30, front, 4, cast(Move.FORESTTREE));
+        six("u5_chenes_cote", Fruit.MORI, 24, eyes, 4, cast(Move.FORESTOAKS), 0.5, 14.5);
+        six("u6_chene_vole_cote", Fruit.MORI, 41, eyes, 4, cast(Move.FORESTOAKS), 0.5, 22.5);
+        six("u7_chene_frappe_cote", Fruit.MORI, 42, eyes, 4, cast(Move.FORESTOAKS), 0.5, 12.5);
+        six("u8_sceau_ciel_cote", Fruit.MORI, 22, eyes, 4, cast(Move.FORESTSKY), 0.5, 9.5);
+        six("u9_chute_cote", Fruit.MORI, 32, eyes, 4, cast(Move.FORESTSKY), 0.5, 9.5);
+        six("uA_ciel_frappe_cote", Fruit.MORI, 39, eyes, 4, cast(Move.FORESTSKY), 0.5, 9.5);
+        six("uB_liane_cote", Fruit.MORI, 7, eyes, 4, cast(Move.FORESTVINE), 0.5, 13.5);
+        six("uC_feuilles_cote", Fruit.MORI, 22, eyes, 4, cast(Move.FORESTLEAVES));
+        six("uD_graine_cote", Fruit.MORI, 45, eyes, 4, cast(Move.FORESTSEED), 0.5, 6.5);
+        six("uE_bosquet_cote", Fruit.MORI, 40, eyes, 4, cast(Move.FORESTGROVE));
+        six("uF_geant_yeux", Fruit.MORI, 30, eyes, 4, cast(Move.FORESTTREE));
+    }
+
     private static void biscuitScenes() {
-        elementScenes();
+        sixScenes();
+        if (!QUICK) elementScenes();
         if (!QUICK) captainScenes();
         if (!QUICK) zoan("P0_phoenix_nuit_face", 50, CameraType.THIRD_PERSON_FRONT, 25, Fruit.PHOENIX, 0.5, false);
         if (!QUICK) zoan("P1_phoenix_nuit_vol", 50, CameraType.THIRD_PERSON_FRONT, 40, Fruit.PHOENIX, -14, true);

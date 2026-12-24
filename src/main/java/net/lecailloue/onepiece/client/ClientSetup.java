@@ -62,6 +62,7 @@ public final class ClientSetup {
             e.registerEntityRenderer(OnePieceMod.SUNA.get(), SunaRenderer::new);
             e.registerEntityRenderer(OnePieceMod.YUKI.get(), YukiRenderer::new);
             e.registerEntityRenderer(OnePieceMod.WAX.get(), WaxRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.SHOW.get(), ShowRenderer::new);
             e.registerEntityRenderer(OnePieceMod.LUNA.get(), LunaRenderer::new);
             e.registerEntityRenderer(OnePieceMod.VENOM.get(), VenomRenderer::new);
             e.registerEntityRenderer(OnePieceMod.STORM_DRAGON.get(), StormDragonRenderer::new);
@@ -76,7 +77,10 @@ public final class ClientSetup {
                         "blade_claws", "blade_cross", "blade_drill", "blade_skates", "blade_daisy", "blade_armor", "quake_crack", "quake_orb", "quake_wave", "quake_rift", "quake_crest",
                         "string_bullet", "string_claw", "string_lance", "string_puppet", "string_cage", "string_bits", "homie_fire", "homie_storm", "homie_blade", "homie_guard",
                         "dark_vortex", "dark_hole", "dark_comets", "dark_burst", "dark_fist", "fire_bullet", "fire_fist", "fire_fly", "fire_pillar", "fire_sun", "fire_blast", "ice_lance", "ice_pheasant", "ice_prison", "ice_age",
-                        "magma_fist", "magma_hound", "magma_blast", "light_beam", "light_jewel", "light_mirror", "light_sword"}) ZoanModel.of(name);
+                        "magma_fist", "magma_hound", "magma_blast", "light_beam", "light_jewel", "light_mirror", "light_sword",
+                        "ghost_small", "ghost_big", "ghost_fx", "slip_wave", "slip_spin", "slip_floor", "slip_pearl", "slip_fx", "ope_room", "ope_lift", "ope_slash", "ope_heart", "ope_gamma", "ope_swap",
+                        "moon_slash", "moon_mini", "moon_blade", "moon_rift", "moon_full", "moon_impact", "blood_moon", "blood_seal", "earth_boulder", "earth_crack", "earth_shock", "earth_crest", "earth_obelisk", "earth_seal", "earth_slab",
+                        "forest_root", "forest_cage", "forest_spirit", "forest_burst", "forest_leaves", "forest_seed", "forest_grove", "forest_seal"}) ZoanModel.of(name);
             });
             e.registerEntityRenderer(OnePieceMod.SNOWMAN.get(), SnowSoldierRenderer::new);
             e.registerEntityRenderer(net.minecraft.world.entity.EntityType.BLOCK_DISPLAY, EvenDisplay::new);

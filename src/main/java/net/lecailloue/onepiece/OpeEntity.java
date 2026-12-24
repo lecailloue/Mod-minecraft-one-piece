@@ -18,7 +18,7 @@ import java.util.List;
 
 /** Le Ope Ope no Mi : la Room, et ce qu'on peut y faire. */
 public class OpeEntity extends PowerEntity {
-    public enum Kind { ROOM, TACT, SLASH, HEART, KNIFE, SWAP }
+    public enum Kind { ROOM, TACT, SLASH, HEART, KNIFE, SWAP, LIFT }
 
     public static final double RADIUS = 14;
     public static final int ROOM_TIME = 600, TACT_TIME = 34, SLASH_TIME = 14, HEART_TIME = 70, KNIFE_TIME = 14, SWAP_TIME = 12;
@@ -108,6 +108,13 @@ public class OpeEntity extends PowerEntity {
         // les tres gros monstres sont trop lourds
         for (LivingEntity target : targets) if (target.getMaxHealth() <= 100) tact.lifted.add(target);
         owner.level().addFreshEntity(tact);
+        // sous chacun, le plateau qui le souleve
+        for (LivingEntity target : tact.lifted) {
+            OpeEntity lift = create(owner, Kind.LIFT, target.position(), owner.getLookAngle());
+            lift.setAux(target.getId());
+            lift.patient = target;
+            owner.level().addFreshEntity(lift);
+        }
         tact.play(SoundEvents.ILLUSIONER_CAST_SPELL, 2F, 1.2F);
         return true;
     }
@@ -150,7 +157,7 @@ public class OpeEntity extends PowerEntity {
         owner.level().addFreshEntity(knife);
         for (LivingEntity target : knife.crossed(owner.getEyePosition(), owner.getEyePosition().add(look.scale(4.5)), 0.6)) {
             knife.strike(target, 28, 0.5);
-            knife.spray(ParticleTypes.GLOW, target.getBoundingBox().getCenter(), 20, 0.3, 0.1);
+            knife.spray(ParticleTypes.GLOW, target.getBoundingBox().getCenter(), 8, 0.3, 0.1);
         }
         knife.play(SoundEvents.BEACON_POWER_SELECT, 1.5F, 1.8F);
         return true;
@@ -180,6 +187,10 @@ public class OpeEntity extends PowerEntity {
             case SWAP -> {
                 if (life > SWAP_TIME) discard();
             }
+            case LIFT -> {
+                if (patient != null && !patient.isRemoved()) setPos(patient.getX(), patient.getY(), patient.getZ());
+                if (life > TACT_TIME + 4) discard();
+            }
         }
     }
 
@@ -190,13 +201,11 @@ public class OpeEntity extends PowerEntity {
                 target.setDeltaMovement(0, life < 16 ? 0.28 : 0.01, 0);
                 target.hurtMarked = true;
                 target.fallDistance = 0;
-                if (life % 3 == 0) spray(ParticleTypes.GLOW, target.position(), 4, 0.3, 0);
             } else if (life == 24) {
                 target.setDeltaMovement(0, -1.8, 0);
                 target.hurtMarked = true;
             } else if (life == 29) {
                 strike(target, 14, 0);
-                spray(ParticleTypes.EXPLOSION, target.position(), 1, 0, 0);
             }
         }
         if (life == 29) play(SoundEvents.GENERIC_EXPLODE.value(), 1F, 1.4F);

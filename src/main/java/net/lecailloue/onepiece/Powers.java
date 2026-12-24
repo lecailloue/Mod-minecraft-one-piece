@@ -73,6 +73,8 @@ public final class Powers {
     /** Etat temporaire cote serveur (oublie a la deconnexion et a la mort). */
     public static final class Session {
         public final long[] readyAt = new long[Move.values().length];
+        /** Ce que le joueur porte sur lui (voile, bulle, esprit de l'arbre...) : voir ShowEntity.wear. */
+        final java.util.Map<ShowEntity.Kind, ShowEntity> shows = new java.util.EnumMap<>(ShowEntity.Kind.class);
         /** La derniere technique lancee, pour la force de ses degats. */
         public Move lastMove;
         public long lastMoveAt;
@@ -195,6 +197,7 @@ public final class Powers {
         VenomEntity.dismiss(player);
         session(player).slipTicks = 0;
         HoroForm.cleanup(player);
+        ShowEntity.clear(player);
         ZoanForm.cleanup(player);
         NekoForm.cleanup(player);
         GumForm.cleanup(player);
@@ -1095,6 +1098,7 @@ public final class Powers {
             LunaEntity.cleanup(player, Fruit.LUNE);
             ZoanForm.cleanup(player);
             HoroForm.cleanup(player);
+            ShowEntity.clear(player);
             VenomEntity.dismiss(player);
             EarthForm.cleanup(player);
             ForestForm.cleanup(player);

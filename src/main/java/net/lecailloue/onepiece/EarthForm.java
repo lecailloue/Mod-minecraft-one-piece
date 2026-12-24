@@ -115,15 +115,16 @@ public final class EarthForm {
 
     /** Un bloc de terre en vol : un rocher, ou l'un des six cubes. */
     private static final class Flying {
-        Display.BlockDisplay show;
+        /** Le bloc, ses eclats, ses fissures d'ambre et sa trainee de poussiere : voir ShowRenderer. */
+        ShowEntity dress;
         final BlockState state;
         Vec3 pos;
         final Vec3 vel;
         final float size, damage;
         int ttl;
 
-        Flying(Display.BlockDisplay show, BlockState state, Vec3 pos, Vec3 vel, float size, float damage, int ttl) {
-            this.show = show;
+        Flying(ShowEntity dress, BlockState state, Vec3 pos, Vec3 vel, float size, float damage, int ttl) {
+            this.dress = dress;
             this.state = state;
             this.pos = pos;
             this.vel = vel;
@@ -139,7 +140,7 @@ public final class EarthForm {
         final double angle;
         final int index;
         Vec3 base;
-        Display.BlockDisplay show;
+        ShowEntity dress;
         Flying fly;
         boolean done;
 
@@ -263,7 +264,8 @@ public final class EarthForm {
         float power = Skills.scale(player, move);
         BlockState state = rockState(level, player);
         Flying[] fly = new Flying[1];
-        Display.BlockDisplay[] show = new Display.BlockDisplay[1];
+        ShowEntity dress = ShowEntity.show(player, ShowEntity.Kind.BOULDER, player.position().add(flat(player).scale(1.3)), flat(player), 0.4, id(state), 170);
+        ShowEntity crack = crack(player, player.position().add(flat(player).scale(1.8)), 1.7, 110);
         Job job = start(level, player, (j, t) -> {
             if (fly[0] != null) return fly(j, player, fly[0]);
             if (!alive(player)) return true;
@@ -272,7 +274,8 @@ public final class EarthForm {
             Vec3 look = flat(player);
             double ahead = 0.8 + size * 0.5;
             Vec3 base = new Vec3(player.getX() + look.x * ahead, player.getY() + 0.4 + k * 1.2 - (1 - k) * size, player.getZ() + look.z * ahead);
-            show[0] = j.block(show[0], state, base, size, size, size, 0F);
+            dress.at(base.add(0, size / 2, 0), look);
+            dress.size(size);
             if (t % 5 == 0) {
                 level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), base.x, player.getY() + 0.2, base.z, 6, size * 0.3, 0.1, size * 0.3, 0.05);
             }
@@ -283,11 +286,16 @@ public final class EarthForm {
                 LivingEntity target = Moves.aimedTarget(player, 60);
                 Vec3 dir = target != null ? target.getBoundingBox().getCenter().subtract(center).normalize() : player.getLookAngle();
                 float damage = (3F + 3.2F * size) * power;
-                fly[0] = new Flying(show[0], state, center, dir.scale(1.5), size, damage, 50);
+                fly[0] = new Flying(dress, state, center, dir.scale(1.5), size, damage, 50);
+                crack.leave(12);
                 level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.6F, 1.4F);
             }
             return false;
         });
+        job.onEnd = () -> {
+            dress.discard();
+            crack.leave(10);
+        };
         CHARGING.put(player.getUUID(), job);
     }
 
@@ -301,8 +309,8 @@ public final class EarthForm {
         ServerLevel level = job.level;
         f.pos = f.pos.add(f.vel);
         f.ttl--;
-        f.show = job.block(f.show, f.state, f.pos.subtract(0, f.size / 2, 0), f.size, f.size, f.size, 0F);
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, f.state), f.pos.x, f.pos.y, f.pos.z, 3, f.size * 0.3, f.size * 0.3, f.size * 0.3, 0.02);
+        f.dress.at(f.pos, f.vel);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, f.state), f.pos.x, f.pos.y, f.pos.z, 2, f.size * 0.3, f.size * 0.3, f.size * 0.3, 0.02);
         AABB box = AABB.ofSize(f.pos, f.size, f.size, f.size).inflate(0.25);
         boolean hit = !level.getEntitiesOfClass(LivingEntity.class, box, e -> Moves.canHit(owner, e)).isEmpty();
         if (!hit && f.vel.lengthSqr() > 1e-4) {
@@ -310,7 +318,7 @@ public final class EarthForm {
         }
         if (hit || f.ttl <= 0) {
             impact(level, owner, f);
-            job.drop(f.show);
+            f.dress.discard();
             return true;
         }
         return false;
@@ -322,8 +330,8 @@ public final class EarthForm {
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(f.pos, r * 2, r * 2, r * 2), x -> Moves.canHit(owner, x))) {
             hurt(owner, e, f.damage, way, 0.6 + f.size * 0.2);
         }
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, f.state), f.pos.x, f.pos.y, f.pos.z, (int) (30 + 20 * f.size), r * 0.5, r * 0.5, r * 0.5, 0.1);
-        level.sendParticles(ParticleTypes.EXPLOSION, f.pos.x, f.pos.y, f.pos.z, 1, 0, 0, 0, 0);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, f.state), f.pos.x, f.pos.y, f.pos.z, (int) (12 + 8 * f.size), r * 0.5, r * 0.5, r * 0.5, 0.1);
+        shock(owner, new Vec3(f.pos.x, f.pos.y - f.size * 0.35, f.pos.z), 1.2 + f.size * 0.75, f.state);
         level.playSound(null, BlockPos.containing(f.pos), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1F, 0.8F);
     }
 
@@ -342,8 +350,12 @@ public final class EarthForm {
         int half = zone >= 1.45F ? 2 : 1;
         int[] ref = {Mth.floor(player.getY())};
         level.playSound(null, player.blockPosition(), SoundEvents.GRAVEL_BREAK, SoundSource.PLAYERS, 1.2F, 0.5F);
+        ShowEntity crest = ShowEntity.show(player, ShowEntity.Kind.CREST, start, dir, half == 2 ? 1.6 : 1, id(rockState(level, player)), steps + 12);
         start(level, player, (j, t) -> {
-            if (t >= steps) return true;
+            if (t >= steps) {
+                crest.leave(8);
+                return true;
+            }
             int h = 1 + t * 4 / steps;
             Vec3 center = start.add(dir.scale(t));
             for (int side = -half; side <= half; side++) {
@@ -368,9 +380,11 @@ public final class EarthForm {
                     if (level.getBlockState(pos).canBeReplaced()) place(level, pos, mat, 60);
                 }
             }
+            // la poussiere roule en tete, au pied des marches qui se dressent
+            crest.at(new Vec3(center.x + dir.x * 0.7, ref[0] + h * 0.35, center.z + dir.z * 0.7), dir);
             if (t % 4 == 0) level.playSound(null, BlockPos.containing(center), SoundEvents.STONE_BREAK, SoundSource.PLAYERS, 1F, 0.7F);
             return false;
-        });
+        }).onEnd = () -> crest.leave(8);
     }
 
     // ------------------------------------------------------------------ ecrasement
@@ -383,30 +397,33 @@ public final class EarthForm {
         int g0 = ground(level, target.getX(), target.getY(), target.getZ(), 3);
         int G = g0 == NONE ? Mth.floor(target.getY()) - 1 : g0;
         BlockState mat = earthBlock(level.getBlockState(new BlockPos(cx, G, cz)));
-        Display.BlockDisplay[] lid = new Display.BlockDisplay[1];
+        // le couvercle de 5 x 5 et le sceau qui descend avec lui
+        ShowEntity seal = ShowEntity.show(player, ShowEntity.Kind.SEAL, new Vec3(cx + 0.5, G + 9, cz + 0.5), Vec3.directionFromRotation(0, 0), 2.4, id(mat) + 2, 20);
         start(level, player, (j, t) -> {
             if (!alive(player)) return true;
             if (t == 0) {
+                crack(player, new Vec3(cx + 0.5, G + 1, cz + 0.5), 3.6, 16);
                 pit(level, cx, G, cz, 120);
                 level.playSound(null, BlockPos.containing(cx, G, cz), SoundEvents.GRAVEL_BREAK, SoundSource.PLAYERS, 1.4F, 0.5F);
-                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, mat), cx + 0.5, G + 1.0, cz + 0.5, 60, 1.2, 0.3, 1.2, 0.1);
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, mat), cx + 0.5, G + 1.0, cz + 0.5, 25, 1.2, 0.3, 1.2, 0.1);
             }
             if (t < 12) pull(target, cx, cz, G);
             if (t >= 4 && t < 12) {
                 double y = G + 9 - (t - 3) * 1.125;
-                lid[0] = j.block(lid[0], mat, new Vec3(cx + 0.5, y, cz + 0.5), 5F, 1F, 5F, 0F);
+                seal.at(new Vec3(cx + 0.5, y, cz + 0.5));
             }
             if (t == 12) {
-                j.drop(lid[0]);
+                seal.discard();
                 pin(target, cx, cz, G);
                 squeeze(level, player, new AABB(cx - 1, G - 4, cz - 1, cx + 2, G + 1, cz + 2), 9F * power);
                 lid(level, cx, G, cz, mat, 80);
                 level.playSound(null, BlockPos.containing(cx, G, cz), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.2F, 0.7F);
-                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, mat), cx + 0.5, G + 1.0, cz + 0.5, 80, 1.8, 0.3, 1.8, 0.1);
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, mat), cx + 0.5, G + 1.0, cz + 0.5, 25, 1.8, 0.3, 1.8, 0.1);
+                shock(player, new Vec3(cx + 0.5, G + 1.02, cz + 0.5), 4.6, mat);
                 return true;
             }
             return false;
-        });
+        }).onEnd = () -> seal.leave(7);
     }
 
     /** La fosse : une cuvette de 5 x 5 en haut, un puits de 3 x 3 dessous, un fond de terre. */
@@ -475,11 +492,13 @@ public final class EarthForm {
         int rise = 8, hold = big ? 4 : 6, close = 6;
         int hit = rise + hold + close;
         BlockState mat = earthBlock(level.getBlockState(new BlockPos(cx, G, cz)));
-        float yaw = (float) Math.atan2(-right.z, right.x);
-        Display.BlockDisplay[] shows = new Display.BlockDisplay[2];
+        // chaque dalle porte une main sculptee tournee vers la cible
+        ShowEntity[] carved = new ShowEntity[2];
+        for (int s = 0; s < 2; s++) carved[s] = ShowEntity.show(player, ShowEntity.Kind.SLAB, c.add(right.scale((s == 0 ? -1 : 1) * far)).add(0, 1 - ht, 0), right.scale(s == 0 ? 1 : -1), wd, id(mat) * 2 + (big ? 1 : 0), 90);
         start(level, player, (j, t) -> {
             if (!alive(player)) return true;
             if (t == 0) {
+                crack(player, c.add(0, 1, 0), big ? 5.5 : 3.4, hit + 4);
                 for (int s = -1; s <= 1; s += 2) holes(level, c.add(right.scale(s * far)), right, dir, th / 2, wd / 2, G, 120);
                 level.playSound(null, BlockPos.containing(c), SoundEvents.GRAVEL_BREAK, SoundSource.PLAYERS, 1.4F, 0.5F);
             }
@@ -497,7 +516,7 @@ public final class EarthForm {
             }
             for (int s = 0; s < 2; s++) {
                 Vec3 p = c.add(right.scale((s == 0 ? -1 : 1) * lat));
-                shows[s] = j.block(shows[s], mat, new Vec3(p.x, y, p.z), th, ht, wd, yaw);
+                carved[s].at(new Vec3(p.x, y, p.z), right.scale(s == 0 ? 1 : -1));
             }
             if (t < rise && t % 2 == 0) {
                 for (int s = -1; s <= 1; s += 2) {
@@ -514,8 +533,8 @@ public final class EarthForm {
                     }
                 }
                 level.playSound(null, BlockPos.containing(c), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.4F, 0.6F);
-                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, mat), c.x, G + 1.5, c.z, 80, 1.0, 1.0, 1.0, 0.15);
-                level.sendParticles(ParticleTypes.EXPLOSION, c.x, G + 1.5, c.z, 2, 0.5, 0.5, 0.5, 0);
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, mat), c.x, G + 1.5, c.z, 30, 1.0, 1.0, 1.0, 0.15);
+                shock(player, new Vec3(c.x, G + 1.02, c.z), big ? 6.5 : 4.2, mat);
             }
             if (!big) return t >= hit + 8;
             if (t == hit + 1) pit(level, cx, G, cz, 160);
@@ -525,11 +544,15 @@ public final class EarthForm {
                 squeeze(level, player, new AABB(cx - 1, G - 4, cz - 1, cx + 2, G + 1, cz + 2), 14F * power);
                 lid(level, cx, G, cz, mat, 100);
                 level.playSound(null, BlockPos.containing(c), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.6F, 0.5F);
-                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, mat), c.x, G + 1.0, c.z, 120, 2.0, 0.3, 2.0, 0.12);
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, mat), c.x, G + 1.0, c.z, 40, 2.0, 0.3, 2.0, 0.12);
+                shock(player, new Vec3(c.x, G + 1.02, c.z), 9, mat);
+                crack(player, new Vec3(c.x, G + 1, c.z), 6.5, 40);
                 return true;
             }
             return false;
-        });
+        }).onEnd = () -> {
+            for (ShowEntity hand : carved) hand.leave(4);
+        };
     }
 
     /** Les trous laisses au sol par une dalle qui sort : la terre est "prise" a cet endroit. */
@@ -567,7 +590,19 @@ public final class EarthForm {
             }
         }
         level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.2F, 0.5F);
+        BlockState under = rockState(level, player);
+        Vec3 middle = new Vec3(player.getX(), baseY, player.getZ());
+        ShowEntity.show(player, ShowEntity.Kind.SEAL, middle.add(0, 0.03, 0), flat(player), radius - 3, 0, 90).leave(90);
+        shock(player, middle.add(0, 0.02, 0), 5, under);
         start(level, player, (j, t) -> {
+            if (t == 9) for (int i = 0; i < 8; i++) {
+                // huit obelisques sur la crete du mur
+                double a = i * Math.PI / 4;
+                double ox = px + 0.5 + Math.cos(a) * (radius - 1), oz = pz + 0.5 + Math.sin(a) * (radius - 1);
+                int best = NONE;
+                for (int[] col : columns) if (col[0] == Mth.floor(ox) && col[2] == Mth.floor(oz)) best = col[1];
+                if (best != NONE) ShowEntity.show(player, ShowEntity.Kind.OBELISK, new Vec3(ox, best + 5, oz), new Vec3(px + 0.5 - ox, 0, pz + 0.5 - oz), 1, i, 588);
+            }
             if (t % 3 == 0 && t <= 9) {
                 int h = t / 3 + 1;
                 int n = 0;
@@ -608,12 +643,16 @@ public final class EarthForm {
         }
         if (cubes.isEmpty()) return false;
         level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.2F, 0.6F);
+        ShowEntity seal = ShowEntity.wear(player, ShowEntity.Kind.SEAL, ring, 1, 200);
+        shock(player, player.position().add(0, 0.05, 0), 5, cubes.get(0).state);
+        for (Cube cube : cubes) cube.dress = ShowEntity.show(player, ShowEntity.Kind.BOULDER, cube.from.add(0, 1.5, 0), flat(player), 3, id(cube.state), 200);
         start(level, player, (j, t) -> {
             if (!alive(player)) return true;
-            boolean busy = false;
+            boolean busy = false, waiting = false;
             for (Cube cube : cubes) {
                 if (cube.done) continue;
                 busy = true;
+                if (cube.fly == null) waiting = true;
                 if (cube.fly != null) {
                     if (fly(j, player, cube.fly)) cube.done = true;
                     continue;
@@ -624,7 +663,7 @@ public final class EarthForm {
                 Vec3 hover = new Vec3(player.getX() + Math.cos(spin) * ring, player.getY() + 4.2 + (cube.index % 2) * 1.3 + Math.sin(t * 0.2 + cube.index) * 0.15,
                         player.getZ() + Math.sin(spin) * ring);
                 cube.base = cube.from.lerp(hover, ease);
-                cube.show = j.block(cube.show, cube.state, cube.base, 3F, 3F, 3F, 0F);
+                cube.dress.at(cube.base.add(0, 1.5, 0));
                 if (t % 6 == cube.index % 6 && t < 20) {
                     level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, cube.state), cube.base.x, cube.base.y, cube.base.z, 4, 1, 0.3, 1, 0.05);
                 }
@@ -632,16 +671,37 @@ public final class EarthForm {
                     Vec3 center = cube.base.add(0, 1.5, 0);
                     LivingEntity target = Moves.aimedTarget(player, 60);
                     Vec3 dir = target != null ? target.getBoundingBox().getCenter().subtract(center).normalize() : player.getLookAngle();
-                    cube.fly = new Flying(cube.show, cube.state, center, dir.scale(1.7), 3F, 8F, 45);
+                    cube.fly = new Flying(cube.dress, cube.state, center, dir.scale(1.7), 3F, 8F, 45);
                     level.playSound(null, player.blockPosition(), SoundEvents.STONE_BREAK, SoundSource.PLAYERS, 1F, 0.5F);
                 }
             }
+            if (!waiting) seal.leave(12);
             return !busy;
-        });
+        }).onEnd = () -> {
+            seal.leave(8);
+            for (Cube cube : cubes) if (!cube.done) cube.dress.discard();
+        };
         return true;
     }
 
     // ------------------------------------------------------------------ aides
+
+    private static int id(BlockState state) { return net.minecraft.world.level.block.Block.getId(state); }
+
+    /** Le sol qui se fend en etoile, l'ambre qui luit dans les fissures. */
+    private static ShowEntity crack(ServerPlayer owner, Vec3 at, double radius, int time) {
+        int g = ground(owner.serverLevel(), at.x, at.y, at.z, 2);
+        ShowEntity crack = ShowEntity.show(owner, ShowEntity.Kind.CRACK, new Vec3(at.x, g == NONE || Math.abs(g + 1 - at.y) > 3 ? at.y : g + 1.02, at.z), flat(owner), radius, 0, time + 10);
+        start(owner.serverLevel(), owner, (j, t) -> {
+            if (t < time) return crack.isRemoved();
+            crack.leave(10);
+            return true;
+        });
+        return crack;
+    }
+
+    /** Un grand coup sur la terre : sceau, poussiere et morceaux du sol qui sautent. */
+    private static void shock(ServerPlayer owner, Vec3 at, double radius, BlockState state) { ShowEntity.show(owner, ShowEntity.Kind.SHOCK, at, flat(owner), radius, id(state), 15); }
 
     static Vec3 flat(ServerPlayer player) { return Vec3.directionFromRotation(0, player.getYRot()); }
 

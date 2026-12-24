@@ -343,6 +343,10 @@ public class OnePieceMod {
             () -> EntityType.Builder.<WaxEntity>of(WaxEntity::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F).clientTrackingRange(10).updateInterval(1).noSave().noSummon().build("wax"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<ShowEntity>> SHOW = ENTITIES.register("show",
+            () -> EntityType.Builder.<ShowEntity>of(ShowEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F).clientTrackingRange(12).updateInterval(1).noSave().noSummon().build("show"));
+
     public static final DeferredHolder<EntityType<?>, EntityType<YukiEntity>> YUKI = ENTITIES.register("yuki",
             () -> EntityType.Builder.<YukiEntity>of(YukiEntity::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("yuki"));

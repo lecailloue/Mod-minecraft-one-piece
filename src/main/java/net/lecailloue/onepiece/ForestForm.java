@@ -35,7 +35,6 @@ import java.util.List;
  */
 public final class ForestForm {
     private static final ResourceLocation TREE_SCALE = OnePieceMod.id("forest_tree_scale");
-    private static final BlockState ROOT = Blocks.MANGROVE_ROOTS.defaultBlockState();
     private static final BlockState LOG = Blocks.OAK_LOG.defaultBlockState();
     private static final BlockState LEAVES = Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
 
@@ -159,30 +158,21 @@ public final class ForestForm {
     private static void roots(ServerPlayer player, Move move, LivingEntity target) {
         ServerLevel level = player.serverLevel();
         float power = power(player, move);
-        Display.BlockDisplay[] arms = new Display.BlockDisplay[2];
+        ShowEntity arms = ShowEntity.wear(player, ShowEntity.Kind.ROOTS, 1, target.getId(), 60);
         level.playSound(null, player.blockPosition(), SoundEvents.GRASS_BREAK, SoundSource.PLAYERS, 1.2F, 0.6F);
         EarthForm.start(level, player, (j, t) -> {
             if (!alive(player) || t >= 40 || !target.isAlive()) return true;
-            Vec3 look = player.getLookAngle();
-            Vec3 right = Vec3.directionFromRotation(0, player.getYRot() + 90);
             Vec3 aim = target.getBoundingBox().getCenter();
             if (aim.distanceToSqr(player.getEyePosition()) > 24 * 24) return true;
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 5, 1, true, false, false));
-            for (int s = 0; s < 2; s++) {
-                Vec3 hand = player.getEyePosition().add(0, -0.55, 0).add(look.scale(0.5)).add(right.scale(s == 0 ? -0.45 : 0.45));
-                // les racines ondulent autour de la cible
-                Vec3 end = aim.add(right.scale(Math.sin(t * 0.9 + s * 3) * 0.35)).add(0, Math.cos(t * 0.7 + s) * 0.2, 0);
-                Vec3 way = end.subtract(hand);
-                arms[s] = j.dir(arms[s], ROOT, hand, way, 0.22F, 0.22F, (float) way.length());
-            }
             if (t % 5 == 2) {
                 target.invulnerableTime = 0;
                 EarthForm.hurt(player, target, 2.5F * power, aim.subtract(player.getEyePosition()).normalize(), 0.15);
-                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), aim.x, aim.y, aim.z, 8, 0.3, 0.3, 0.3, 0.05);
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), aim.x, aim.y, aim.z, 5, 0.3, 0.3, 0.3, 0.05);
                 level.playSound(null, target.blockPosition(), SoundEvents.GRASS_BREAK, SoundSource.PLAYERS, 0.8F, 1.2F);
             }
             return false;
-        });
+        }).onEnd = () -> arms.leave(7);
     }
 
     // ------------------------------------------------------------------ racines qui retiennent
@@ -193,19 +183,12 @@ public final class ForestForm {
         float power = power(player, move);
         int g0 = EarthForm.ground(level, target.getX(), target.getY(), target.getZ(), 3);
         double floor = g0 == EarthForm.NONE ? target.getY() : g0 + 1;
-        int n = 8;
-        Display.BlockDisplay[] columns = new Display.BlockDisplay[n];
+        // la cage reste la ou la cible a ete prise
         Vec3 anchor = target.position();
+        ShowEntity cage = ShowEntity.show(player, ShowEntity.Kind.CAGE, new Vec3(anchor.x, floor + 0.02, anchor.z), EarthForm.flat(player), 1, target.getId(), 120);
         level.playSound(null, target.blockPosition(), SoundEvents.GRASS_BREAK, SoundSource.PLAYERS, 1.4F, 0.5F);
         EarthForm.start(level, player, (j, t) -> {
             if (!alive(player) || t >= 100 || !target.isAlive()) return true;
-            double grow = Math.min(1.0, (t + 1) / 8.0);
-            for (int i = 0; i < n; i++) {
-                double a = i * 2 * Math.PI / n;
-                double r = 0.8 + (i % 2) * 0.15;
-                float height = (float) ((1.4 + (i % 3) * 0.35) * grow * Math.max(target.getBbHeight() / 1.8, 1.0));
-                columns[i] = j.block(columns[i], ROOT, new Vec3(anchor.x + Math.cos(a) * r, floor, anchor.z + Math.sin(a) * r), 0.4F, height, 0.4F, 0F);
-            }
             if (t % 4 == 0) {
                 target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, 6, true, false, false));
                 target.addEffect(new MobEffectInstance(MobEffects.JUMP, 10, 200, true, false, false));
@@ -217,7 +200,7 @@ public final class ForestForm {
             }
             if (t % 20 == 10) EarthForm.hurt(player, target, 1.5F * power, Vec3.ZERO, 0);
             return false;
-        });
+        }).onEnd = () -> cage.leave(9);
     }
 
     // ------------------------------------------------------------------ arbre geant
@@ -232,12 +215,16 @@ public final class ForestForm {
         }
         int strength = 3 + Skills.level(player, move, Skills.FORCE) / 2;
         level.playSound(null, player.blockPosition(), SoundEvents.GRASS_BREAK, SoundSource.PLAYERS, 1.5F, 0.4F);
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), player.getX(), player.getY() + 1.5, player.getZ(), 60, 0.8, 1.2, 0.8, 0.1);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), player.getX(), player.getY() + 1.5, player.getZ(), 25, 0.8, 1.2, 0.8, 0.1);
+        // l'esprit de l'arbre : son masque, ses bras, ses pieds de racines
+        ShowEntity.wear(player, ShowEntity.Kind.SPIRIT, 1, 0, 72000);
+        burst(player, player.position().add(0, 3, 0), 2.6);
         Display.BlockDisplay[] parts = new Display.BlockDisplay[TREE_BLOCKS];
         EarthForm.Job job = EarthForm.start(level, player, (j, t) -> {
             if (!alive(player) || !s.tree) return true;
             Vec3 p = player.position();
             drawTree(j, parts, p, new Vec3(0, 1, 0), 1.6F);
+            if (t % 20 == 19) ShowEntity.keep(player, ShowEntity.Kind.SPIRIT, 1, 72000);
             if (t % 10 == 0) {
                 player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 30, 0, true, false, false));
                 player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 30, strength, true, false, false));
@@ -257,6 +244,8 @@ public final class ForestForm {
         AttributeInstance scale = player.getAttribute(Attributes.SCALE);
         if (scale != null && scale.getModifier(TREE_SCALE) != null) scale.removeModifier(TREE_SCALE);
         if (was) {
+            ShowEntity.drop(player, ShowEntity.Kind.SPIRIT, 8);
+            burst(player, player.position().add(0, 2, 0), 2.2);
             player.removeEffect(MobEffects.INVISIBILITY);
             player.removeEffect(MobEffects.DAMAGE_BOOST);
             player.removeEffect(MobEffects.DAMAGE_RESISTANCE);
@@ -271,6 +260,8 @@ public final class ForestForm {
         final Vec3 base;
         final Display.BlockDisplay[] parts = new Display.BlockDisplay[TREE_BLOCKS];
         boolean flying, done;
+        /** Le sceau d'ou il pousse, puis le vent qui le suit. */
+        ShowEntity show;
         Vec3 pos = Vec3.ZERO, dir = new Vec3(0, 1, 0);
         int ttl;
 
@@ -292,7 +283,9 @@ public final class ForestForm {
             double x = player.getX() + Math.cos(a) * ring, z = player.getZ() + Math.sin(a) * ring;
             int g = EarthForm.ground(level, x, player.getY(), z, 3);
             double y = g == EarthForm.NONE ? player.getY() : g + 1;
-            oaks.add(new Oak(i, new Vec3(x, y, z)));
+            Oak oak = new Oak(i, new Vec3(x, y, z));
+            oak.show = ShowEntity.show(player, ShowEntity.Kind.SPROUT, oak.base.add(0, 0.02, 0), EarthForm.flat(player), 1.2, -1, 60);
+            oaks.add(oak);
         }
         level.playSound(null, player.blockPosition(), SoundEvents.GRASS_BREAK, SoundSource.PLAYERS, 1.5F, 0.5F);
         EarthForm.start(level, player, (j, t) -> {
@@ -322,12 +315,19 @@ public final class ForestForm {
                     o.pos = center;
                     o.dir = toward;
                     o.ttl = 45;
+                    o.show.leave(5);
+                    o.show = ShowEntity.show(player, ShowEntity.Kind.GUST, center, toward, 1, 0, 60);
                     level.playSound(null, player.blockPosition(), SoundEvents.GRASS_BREAK, SoundSource.PLAYERS, 1F, 0.5F);
                 }
             }
             return !busy;
-        });
+        }).onEnd = () -> {
+            for (Oak o : oaks) o.show.leave(5);
+        };
     }
+
+    /** Les feuilles et les echardes volent. */
+    private static void burst(ServerPlayer owner, Vec3 at, double size) { ShowEntity.show(owner, ShowEntity.Kind.BURST, at, EarthForm.flat(owner), size, 0, 16); }
 
     /** Un chene autour de son centre (6 blocs de long), la couronne devant. */
     private static void drawOak(EarthForm.Job job, Oak o, Vec3 center, Vec3 axis, float grow) {
@@ -341,7 +341,8 @@ public final class ForestForm {
         o.pos = o.pos.add(o.dir.scale(1.8));
         o.ttl--;
         drawOak(job, o, o.pos, o.dir, 1F);
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), o.pos.x, o.pos.y, o.pos.z, 3, 1, 1, 1, 0.02);
+        o.show.at(o.pos, o.dir);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), o.pos.x, o.pos.y, o.pos.z, 2, 1, 1, 1, 0.02);
         Vec3 front = o.pos.add(o.dir.scale(3.2));
         boolean hit = !level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(front, 5, 5, 5), e -> Moves.canHit(owner, e)).isEmpty()
                 || EarthForm.solid(level, BlockPos.containing(front.add(o.dir)));
@@ -349,8 +350,10 @@ public final class ForestForm {
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(front, 9, 9, 9), x -> Moves.canHit(owner, x))) {
                 EarthForm.hurt(owner, e, 9F * power, o.dir, 1.0);
             }
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), front.x, front.y, front.z, 50, 1.5, 1.5, 1.5, 0.12);
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LOG), front.x, front.y, front.z, 25, 1, 1, 1, 0.1);
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), front.x, front.y, front.z, 22, 1.5, 1.5, 1.5, 0.12);
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LOG), front.x, front.y, front.z, 12, 1, 1, 1, 0.1);
+            burst(owner, front, 2.2);
+            o.show.leave(4);
             level.playSound(null, BlockPos.containing(front), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1F, 1.2F);
             for (Display.BlockDisplay part : o.parts) job.drop(part);
             return true;
@@ -365,15 +368,12 @@ public final class ForestForm {
     private static void vine(ServerPlayer player, Move move, LivingEntity target) {
         ServerLevel level = player.serverLevel();
         float power = power(player, move);
-        Display.BlockDisplay[] rope = new Display.BlockDisplay[1];
+        ShowEntity rope = ShowEntity.wear(player, ShowEntity.Kind.VINE, 1, target.getId(), 40);
         level.playSound(null, player.blockPosition(), SoundEvents.GRASS_BREAK, SoundSource.PLAYERS, 1.3F, 0.8F);
         EarthForm.start(level, player, (j, t) -> {
             if (!alive(player) || !target.isAlive()) return true;
-            Vec3 hand = player.getEyePosition().add(0, -0.5, 0).add(player.getLookAngle().scale(0.5));
             Vec3 aim = target.getBoundingBox().getCenter();
-            Vec3 way = aim.subtract(hand);
             double dist = player.position().distanceTo(target.position());
-            rope[0] = j.dir(rope[0], ROOT, hand, way, 0.16F, 0.16F, (float) way.length());
             if (t < 14 && dist > 2.4) {
                 Vec3 pull = aim.subtract(player.getEyePosition()).normalize().scale(1.5);
                 player.setDeltaMovement(pull.x, Math.max(pull.y, 0.12), pull.z);
@@ -383,12 +383,13 @@ public final class ForestForm {
             }
             if (dist < 5) {
                 EarthForm.hurt(player, target, 7F * power, aim.subtract(player.getEyePosition()).normalize(), 0.8);
-                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), aim.x, aim.y, aim.z, 25, 0.5, 0.5, 0.5, 0.1);
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), aim.x, aim.y, aim.z, 10, 0.5, 0.5, 0.5, 0.1);
+                burst(player, aim, 0.9);
                 level.playSound(null, target.blockPosition(), SoundEvents.GRASS_BREAK, SoundSource.PLAYERS, 1.2F, 0.7F);
             }
             player.fallDistance = 0;
             return true;
-        });
+        }).onEnd = () -> rope.leave(5);
     }
 
     // ------------------------------------------------------------------ tempete de feuilles
@@ -399,12 +400,13 @@ public final class ForestForm {
         float zone = Skills.scale(player, move);
         float dmg = 2.5F * (Powers.session(player).tree ? 1.5F : 1F);
         level.playSound(null, player.blockPosition(), SoundEvents.GRASS_BREAK, SoundSource.PLAYERS, 1.5F, 1.4F);
+        ShowEntity storm = ShowEntity.wear(player, ShowEntity.Kind.LEAVES, 3.5 * zone, 0, 100);
         EarthForm.start(level, player, (j, t) -> {
             if (!alive(player) || t >= 80) return true;
             double radius = 3.5 * zone;
             double a = t * 0.55;
-            for (int i = 0; i < 12; i++) {
-                double ang = a + i * Math.PI / 6;
+            for (int i = 0; i < 3; i++) {
+                double ang = a + i * Math.PI * 2 / 3;
                 double r = radius * (0.5 + 0.5 * ((i * 5 + t) % 12) / 12.0);
                 double y = player.getY() + 0.3 + ((i * 7 + t * 2) % 20) / 10.0;
                 level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), player.getX() + Math.cos(ang) * r, y, player.getZ() + Math.sin(ang) * r, 1, 0, 0, 0, 0);
@@ -419,7 +421,7 @@ public final class ForestForm {
                 }
             }
             return false;
-        });
+        }).onEnd = () -> storm.leave(8);
     }
 
     // ------------------------------------------------------------------ graine
@@ -430,10 +432,11 @@ public final class ForestForm {
     private static void seed(ServerPlayer player, Move move, LivingEntity target) {
         ServerLevel level = player.serverLevel();
         float power = power(player, move);
-        Display.BlockDisplay[] shown = new Display.BlockDisplay[1];
         Display.BlockDisplay[] oak = new Display.BlockDisplay[TREE_BLOCKS];
         Vec3[] seedAt = {player.getEyePosition().add(player.getLookAngle().scale(0.8))};
         int[] planted = {-1};
+        ShowEntity acorn = ShowEntity.show(player, ShowEntity.Kind.SEED, seedAt[0], player.getLookAngle(), 1, 0, 40);
+        ShowEntity[] sprout = new ShowEntity[1];
         level.playSound(null, player.blockPosition(), SoundEvents.GRASS_BREAK, SoundSource.PLAYERS, 1.2F, 1.3F);
         EarthForm.start(level, player, (j, t) -> {
             if (!alive(player) || !target.isAlive()) return true;
@@ -442,12 +445,13 @@ public final class ForestForm {
                 Vec3 way = aim.subtract(seedAt[0]);
                 if (way.length() < 1.6 || t > 30) {
                     planted[0] = t;
-                    level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), aim.x, aim.y, aim.z, 12, 0.3, 0.4, 0.3, 0.05);
-                    j.drop(shown[0]);
+                    level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), aim.x, aim.y, aim.z, 8, 0.3, 0.4, 0.3, 0.05);
+                    acorn.discard();
+                    sprout[0] = ShowEntity.on(player, ShowEntity.Kind.SPROUT, target, 1, 70);
                     return false;
                 }
                 seedAt[0] = seedAt[0].add(way.normalize().scale(2.0));
-                shown[0] = j.block(shown[0], SAPLING, seedAt[0].add(0, -0.25, 0), 0.5F, 0.5F, 0.5F, 0F);
+                acorn.at(seedAt[0], way);
                 return false;
             }
             int age = t - planted[0];
@@ -459,13 +463,17 @@ public final class ForestForm {
                 EarthForm.hurt(player, target, 14F * power, new Vec3(0, 1, 0), 0.2);
                 target.setDeltaMovement(target.getDeltaMovement().x, 1.2, target.getDeltaMovement().z);
                 target.hurtMarked = true;
-                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), target.getX(), target.getY() + 1, target.getZ(), 80, 1.5, 1.5, 1.5, 0.15);
-                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LOG), target.getX(), target.getY() + 0.5, target.getZ(), 30, 0.6, 0.6, 0.6, 0.12);
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), target.getX(), target.getY() + 1, target.getZ(), 30, 1.5, 1.5, 1.5, 0.15);
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LOG), target.getX(), target.getY() + 0.5, target.getZ(), 12, 0.6, 0.6, 0.6, 0.12);
+                burst(player, target.position().add(0, 2, 0), 2.4);
                 level.playSound(null, target.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.2F, 1.3F);
                 return true;
             }
             return false;
-        });
+        }).onEnd = () -> {
+            acorn.discard();
+            if (sprout[0] != null) sprout[0].leave(6);
+        };
     }
 
     // ------------------------------------------------------------------ bosquet
@@ -481,6 +489,7 @@ public final class ForestForm {
         int g0 = EarthForm.ground(level, centre.x, centre.y, centre.z, 3);
         double floor = g0 == EarthForm.NONE ? centre.y : g0 + 1;
         level.playSound(null, player.blockPosition(), SoundEvents.GRASS_BREAK, SoundSource.PLAYERS, 1.5F, 0.6F);
+        ShowEntity circle = ShowEntity.show(player, ShowEntity.Kind.GROVE, new Vec3(centre.x, floor + 0.02, centre.z), EarthForm.flat(player), radius, 0, 190);
         EarthForm.start(level, player, (j, t) -> {
             if (!alive(player) || t >= 160) return true;
             float size = (float) (0.3 + 1.0 * Math.min(1.0, (t + 1) / 20.0));
@@ -512,7 +521,7 @@ public final class ForestForm {
                 }
             }
             return false;
-        });
+        }).onEnd = () -> circle.leave(12);
     }
 
     // ------------------------------------------------------------------ arbre du ciel
@@ -527,6 +536,9 @@ public final class ForestForm {
         Display.BlockDisplay[] shows = new Display.BlockDisplay[TREE_BLOCKS];
         double[] at = {target.getX(), top, target.getZ(), 0};
         int[] hitAt = {-1};
+        // un sceau s'ouvre dans le ciel, un autre marque le sol ; puis le vent de la chute
+        ShowEntity seal = ShowEntity.show(player, ShowEntity.Kind.SKY, new Vec3(target.getX(), G + 1.03, target.getZ()), EarthForm.flat(player), 37, 0, 90);
+        ShowEntity[] wind = new ShowEntity[1];
         level.playSound(null, target.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.8F, 0.5F);
         EarthForm.start(level, player, (j, t) -> {
             if (!alive(player)) return true;
@@ -534,19 +546,26 @@ public final class ForestForm {
             if (t < 24) {
                 at[0] = target.getX();
                 at[2] = target.getZ();
-                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LOG), at[0], G + 1.1, at[2], 6, 2.5, 0.1, 2.5, 0.02);
+                seal.at(new Vec3(at[0], G + 1.03, at[2]));
             } else if (hitAt[0] < 0) {
+                if (wind[0] == null) wind[0] = ShowEntity.show(player, ShowEntity.Kind.FALL, new Vec3(at[0], at[1], at[2]), EarthForm.flat(player), 1, 0, 60);
                 at[3] = Math.min(4.5, at[3] + 0.3 + (t == 24 ? 0.7 : 0));
                 at[1] -= at[3];
                 if (at[1] <= G + 1) {
                     at[1] = G + 1;
                     hitAt[0] = t;
+                    wind[0].leave(5);
+                    seal.leave(8);
                     impact(level, player, target, at[0], G, at[2], power);
                 }
             }
+            if (wind[0] != null && hitAt[0] < 0) wind[0].at(new Vec3(at[0], at[1], at[2]));
             drawTree(j, shows, new Vec3(at[0], at[1], at[2]), new Vec3(0, 1, 0), 3F * k);
             return hitAt[0] >= 0 && t >= hitAt[0] + 6;
-        });
+        }).onEnd = () -> {
+            seal.leave(6);
+            if (wind[0] != null) wind[0].leave(5);
+        };
     }
 
     private static void impact(ServerLevel level, ServerPlayer owner, LivingEntity target, double x, int G, double z, float power) {
@@ -557,9 +576,10 @@ public final class ForestForm {
             EarthForm.hurt(owner, e, (e == target ? 30F : 12F) * power, way, 1.2);
         }
         level.playSound(null, BlockPos.containing(center), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 2F, 0.5F);
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), x, G + 2, z, 150, 4, 1.5, 4, 0.2);
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LOG), x, G + 1.5, z, 60, 2, 1, 2, 0.15);
-        level.sendParticles(ParticleTypes.EXPLOSION, x, G + 2, z, 3, 1.5, 0.5, 1.5, 0);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), x, G + 2, z, 60, 4, 1.5, 4, 0.2);
+        burst(owner, new Vec3(x, G + 3, z), 4.6);
+        ShowEntity.show(owner, ShowEntity.Kind.SHOCK, new Vec3(x, G + 1.03, z), EarthForm.flat(owner), 8, net.minecraft.world.level.block.Block.getId(LOG), 15);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LOG), x, G + 1.5, z, 25, 2, 1, 2, 0.15);
         if (target.isAlive()) cage(level, target);
     }
 

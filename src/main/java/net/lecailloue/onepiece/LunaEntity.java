@@ -394,8 +394,7 @@ public class LunaEntity extends PowerEntity {
         }
         setPos(to.x, to.y, to.z);
         travelled += 1.8;
-        spray(ParticleTypes.END_ROD, to, 3, 0.7, 0.02);
-        if (tickCount % 3 == 0) spray(ParticleTypes.GLOW, to, 3, 1.2, 0.02);
+        if (tickCount % 2 == 0) spray(ParticleTypes.END_ROD, to, 1, 0.9, 0.02);
         if (travelled > SLASH_RANGE || inWall()) {
             spray(ParticleTypes.END_ROD, to, 20, 1.2, 0.2);
             discard();
@@ -423,7 +422,7 @@ public class LunaEntity extends PowerEntity {
                 if (to.length() <= 16 && to.normalize().dot(look) > 0.75) strike(target, 16F, 1.4);
             }
             play(SoundEvents.PLAYER_ATTACK_SWEEP, 2F, 0.5F);
-            spray(ParticleTypes.END_ROD, at.add(look.scale(6)), 20, 3, 0.1);
+            spray(ParticleTypes.END_ROD, at.add(look.scale(6)), 8, 3, 0.1);
         }
     }
 
@@ -504,8 +503,7 @@ public class LunaEntity extends PowerEntity {
         }
         if (t >= FALL_DROP_FROM && t < FALL_IMPACT) {
             Vec3 moon = origin.add(0, moonHeight(t), 0);
-            spray(ParticleTypes.END_ROD, moon, 20, FALL_MOON_RADIUS * 0.6, 0.05);
-            spray(ParticleTypes.FLAME, moon.add(0, -FALL_MOON_RADIUS * 0.7, 0), 12, FALL_MOON_RADIUS * 0.4, 0.2);
+            spray(ParticleTypes.END_ROD, moon, 6, FALL_MOON_RADIUS * 0.6, 0.05);
             if (t % 8 == 0) level().playSound(null, origin.x, origin.y, origin.z, SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 6F, 0.5F);
         }
         if (t == FALL_IMPACT) impact();
@@ -530,8 +528,7 @@ public class LunaEntity extends PowerEntity {
         }
         server.playSound(null, origin.x, origin.y, origin.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 12F, 0.4F);
         server.playSound(null, origin.x, origin.y, origin.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 12F, 0.5F);
-        server.sendParticles(ParticleTypes.EXPLOSION_EMITTER, origin.x, origin.y + 2, origin.z, 6, radius * 0.3, 1, radius * 0.3, 0);
-        server.sendParticles(ParticleTypes.END_ROD, origin.x, origin.y + 3, origin.z, 200, radius * 0.5, 4, radius * 0.5, 0.4);
+        server.sendParticles(ParticleTypes.END_ROD, origin.x, origin.y + 3, origin.z, 90, radius * 0.5, 4, radius * 0.5, 0.4);
         // le cratere : un bol de trente blocs de rayon, creuse de l'interieur vers l'exterieur
         columns = new ArrayList<>();
         int r = (int) radius, cy = (int) Math.floor(origin.y), cx = (int) Math.floor(origin.x), cz = (int) Math.floor(origin.z);

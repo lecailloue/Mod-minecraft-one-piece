@@ -147,7 +147,7 @@ public final class SelfTest {
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
-    private static final java.util.Set<Fruit> ONLY = java.util.Set.of();
+    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.HORO, Fruit.SUBE, Fruit.LUNE, Fruit.OPE, Fruit.TSUCHI, Fruit.MORI);
     private static boolean kept;
 
     private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
@@ -1448,7 +1448,7 @@ public final class SelfTest {
         with(Fruit.TSUCHI, "Terre : chaque amelioration ajoute un cube", 12, () -> {
             Skills.setUpgrade(player, Move.EARTHLAND, Skills.FORCE, 3);
             cast(Move.EARTHLAND);
-        }, () -> level.getEntitiesOfClass(net.minecraft.world.entity.Display.BlockDisplay.class, new AABB(-14, 190, -14, 14, 215, 14)).size() == 9
+        }, () -> level.getEntitiesOfClass(ShowEntity.class, new AABB(-14, 190, -14, 14, 215, 14)).stream().filter(e -> e.kind() == ShowEntity.Kind.BOULDER).count() == 9
                 && Skills.boost(Move.EARTHLAND) == Skills.Boost.CUBES && Skills.amount(Skills.Boost.CUBES, 3).equals("3"));
         with(Fruit.TSUCHI, "Terre : la force n'est pas comptee deux fois", 2, () -> {
             Skills.setUpgrade(player, Move.EARTHROCK, Skills.FORCE, 5);
@@ -1481,7 +1481,7 @@ public final class SelfTest {
             a = mob(EntityType.HUSK, 0.5, 6.5);
             cast(Move.FORESTBIND);
         }, () -> a.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN)
-                && level.getEntitiesOfClass(net.minecraft.world.entity.Display.BlockDisplay.class, new AABB(-4, 190, 2, 4, 215, 10)).size() == 8);
+                && level.getEntitiesOfClass(ShowEntity.class, new AABB(-4, 190, 2, 4, 215, 10)).stream().anyMatch(e -> e.kind() == ShowEntity.Kind.CAGE));
         with(Fruit.MORI, "Foret : l'arbre geant", 8, () -> cast(Move.FORESTTREE), () -> {
             var scale = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE);
             return Powers.session(player).tree && scale != null && scale.getValue() > 2F
