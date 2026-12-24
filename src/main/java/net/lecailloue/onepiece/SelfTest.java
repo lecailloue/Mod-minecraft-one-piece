@@ -147,7 +147,7 @@ public final class SelfTest {
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
-    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.HORO, Fruit.SUBE, Fruit.LUNE, Fruit.OPE, Fruit.TSUCHI, Fruit.MORI);
+    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.LUNE);
     private static boolean kept;
 
     private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
@@ -1042,9 +1042,28 @@ public final class SelfTest {
             SPOT[0] = spot.x;
             SPOT[1] = spot.y;
             SPOT[2] = spot.z;
+            // un arbre et de l'herbe tout autour : rien ne doit rester suspendu
+            BlockPos root = BlockPos.containing(spot.x + 7, spot.y + 0.5, spot.z + 3);
+            for (int i = 0; i < 5; i++) level.setBlock(root.above(i), Blocks.OAK_LOG.defaultBlockState(), 2);
+            for (BlockPos leaf : BlockPos.betweenClosed(root.offset(-2, 5, -2), root.offset(2, 6, 2))) level.setBlock(leaf, Blocks.OAK_LEAVES.defaultBlockState(), 2);
+            for (int i = 2; i < 25; i++) level.setBlock(BlockPos.containing(spot.x - 5, spot.y + 0.5, spot.z + i), Blocks.SHORT_GRASS.defaultBlockState(), 2);
             cast(Move.MOONFALL);
-        }, () -> hurt(a) && level.getBlockState(BlockPos.containing(SPOT[0], SPOT[1] - 0.5, SPOT[2])).isAir()
-                && player.getY() > 190);
+        }, () -> {
+            if (!hurt(a) || player.getY() <= 190) return false;
+            BlockPos centre = BlockPos.containing(SPOT[0], SPOT[1] + 0.5, SPOT[2]);
+            for (BlockPos pos : BlockPos.betweenClosed(centre.offset(-12, -1, -12), centre.offset(12, 20, 24))) {
+                if (!level.getBlockState(pos).isAir() && pos.distSqr(centre) < 28 * 28) return false;
+            }
+            return true;
+        });
+        with(Fruit.LUNE, "Lune : visee sur un adversaire en l'air, la lune creuse quand meme le sol", 90, () -> {
+            night(true);
+            a = mob(EntityType.HUSK, 0.5, 12.5);
+            a.setNoGravity(true);
+            a.teleportTo(0.5, 214, 12.5);
+            lookAt(new net.minecraft.world.phys.Vec3(0.5, 215, 12.5));
+            cast(Move.MOONFALL);
+        }, () -> level.getBlockState(new BlockPos(0, 199, 12)).isAir());
         with(Fruit.LUNE, "Lune : la lune rouge refuse tant que la lune n'est pas pleine", 2, () -> { night(true); Powers.session(player).moonCharge = 6; },
                 () -> !Moves.use(player, Move.BLOODMOON));
         with(Fruit.LUNE, "Lune : la lune rouge tue tous les adversaires", 150, () -> {

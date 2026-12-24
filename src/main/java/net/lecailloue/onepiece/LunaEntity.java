@@ -52,6 +52,8 @@ public class LunaEntity extends PowerEntity {
     public static final int RIFT_TIME = 120, GROW_TIME = 200, BLADE_TIME = 22, RAIN_TIME = 50, DASH_TIME = 20, TRAIL_TIME = 14;
     public static final int FALL_RISE = 15, FALL_DROP_FROM = 20, FALL_IMPACT = 52, FALL_TIME = 100;
     public static final int BLOOD_RISE = 20, BLOOD_MARK = 26, BLOOD_KILL = 132, BLOOD_TIME = 196;
+    /** Au-dela du rayon, les bords du cratere remontent en pente sur quelques blocs. */
+    private static final int SLOPE = 9;
     public static final double SLASH_RANGE = 64, BLADE_RANGE = 20, CRATER = 30, PIERCE_RANGE = 30, BLOOD_RADIUS = 100;
     /** La lune qui tombe : hauteur de depart au-dessus du point d'impact, et son rayon. */
     public static final float MOON_HEIGHT = 95, FALL_MOON_RADIUS = 14;
@@ -68,9 +70,11 @@ public class LunaEntity extends PowerEntity {
     /** Les adversaires soumis par la lune rouge, et ceux dont l'IA a ete coupee par elle. */
     private final List<LivingEntity> victims = new ArrayList<>();
     private final Set<Integer> frozen = new HashSet<>();
-    /** Le cratere : colonnes {x, z, haut, bas} a creuser, et la colonne en cours. */
+    /** Le cratere : colonnes {x, z, haut, bas, distance au centre} a creuser, et la colonne en cours. */
     private List<int[]> columns;
     private int dug;
+    /** Tombee au fond de l'eau : le cratere reste rempli. */
+    private boolean drowned;
 
     public LunaEntity(EntityType<? extends LunaEntity> type, Level level) { super(type, level); }
 
@@ -333,11 +337,18 @@ public class LunaEntity extends PowerEntity {
 
     /** Il s'envole a trente blocs et fait tomber une lune geante sur l'endroit vise. */
     public static void fall(ServerPlayer owner) {
-        Vec3 aim = aimPoint(owner, 140);
+        Vec3 aim = under(owner, aimPoint(owner, 140));
         Vec3 away = owner.position().subtract(aim);
         LunaEntity moon = create(owner, Kind.MOON, aim, away.lengthSqr() < 1 ? owner.getLookAngle() : away, Skills.scale(owner, Move.MOONFALL));
         owner.level().addFreshEntity(moon);
         moon.play(SoundEvents.BEACON_POWER_SELECT, 3F, 0.5F);
+    }
+
+    /** Le sol sous le point vise : visee dans le vide, ou sur un adversaire en l'air, la lune tombe quand meme jusqu'en bas. */
+    private static Vec3 under(Player owner, Vec3 aim) {
+        Vec3 from = aim.subtract(owner.getLookAngle().scale(0.3)).add(0, 0.3, 0);
+        var floor = owner.level().clip(new ClipContext(from, from.add(0, -300, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
+        return floor.getType() == net.minecraft.world.phys.HitResult.Type.MISS || floor.isInside() ? aim : floor.getLocation();
     }
 
     /** La lune pleine devient rouge : tous les adversaires de l'ile sont soumis puis tues. */
@@ -529,18 +540,21 @@ public class LunaEntity extends PowerEntity {
         server.playSound(null, origin.x, origin.y, origin.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 12F, 0.4F);
         server.playSound(null, origin.x, origin.y, origin.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 12F, 0.5F);
         server.sendParticles(ParticleTypes.END_ROD, origin.x, origin.y + 3, origin.z, 90, radius * 0.5, 4, radius * 0.5, 0.4);
-        // le cratere : un bol de trente blocs de rayon, creuse de l'interieur vers l'exterieur
+        // le cratere : un bol de trente blocs de rayon, creuse de l'interieur vers l'exterieur ; tout ce qui est au-dessus part avec
+        // (arbres, herbe, colline), et la ou le terrain est plus haut les bords s'evasent au lieu de tomber a pic
         columns = new ArrayList<>();
-        int r = (int) radius, cy = (int) Math.floor(origin.y), cx = (int) Math.floor(origin.x), cz = (int) Math.floor(origin.z);
+        int r = (int) radius + SLOPE, cy = (int) Math.floor(origin.y + 0.01), cx = (int) Math.floor(origin.x), cz = (int) Math.floor(origin.z);
         int bottomLimit = server.getMinBuildHeight() + 1;
+        drowned = !server.getFluidState(new BlockPos(cx, cy, cz)).isEmpty();
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
                 double d = Math.sqrt(dx * dx + dz * dz);
-                if (d > radius) continue;
-                int depth = (int) (radius * 0.43 * Math.sqrt(1 - (d / radius) * (d / radius)));
-                if (depth < 1) continue;
-                int surface = server.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, cx + dx, cz + dz) - 1;
-                int top = Math.min(surface, cy + 24), bottom = Math.max(bottomLimit, cy - depth);
+                if (d > r) continue;
+                double floor = d < radius ? -radius * 0.43 * Math.sqrt(1 - (d / radius) * (d / radius)) : (d - radius) * 2.4;
+                // un fond un peu bossele, comme un vrai sol
+                floor += 0.8 * Math.sin(dx * 0.43 + 1.3) * Math.cos(dz * 0.37 - 0.6) + random.nextDouble() * 0.6 - 0.3;
+                int bottom = Math.max(bottomLimit, cy + (int) Math.round(floor));
+                int top = Math.min(server.getHeight(Heightmap.Types.WORLD_SURFACE, cx + dx, cz + dz) - 1, cy + 60);
                 if (top >= bottom) columns.add(new int[]{cx + dx, cz + dz, top, bottom, (int) d});
             }
         }
@@ -550,26 +564,27 @@ public class LunaEntity extends PowerEntity {
     private void dig() {
         if (columns == null) return;
         ServerLevel server = (ServerLevel) level();
-        BlockState air = Blocks.AIR.defaultBlockState();
+        BlockState air = Blocks.AIR.defaultBlockState(), water = Blocks.WATER.defaultBlockState();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int n = 0; n < 480 && dug < columns.size(); n++, dug++) {
+        double rim = CRATER * Math.max(1F, value()) - 3;
+        for (int left = 12000; left > 0 && dug < columns.size(); dug++) {
             int[] c = columns.get(dug);
-            for (int y = c[2]; y >= c[3]; y--) {
+            // au bord, ce qui reste reagit : l'eau coule, les plantes et les feuilles qui ne tiennent plus a rien disparaissent
+            boolean edge = c[4] >= rim, wet = false;
+            for (int y = c[2]; y >= c[3]; y--, left--) {
                 pos.set(c[0], y, c[1]);
                 BlockState state = server.getBlockState(pos);
-                if (state.isAir() || !state.getFluidState().isEmpty() || state.getDestroySpeed(server, pos) < 0) continue;
-                server.setBlock(pos, air, 2 | 16);
-            }
-            // la roche de la lune tapisse le fond
-            pos.set(c[0], c[3] - 1, c[1]);
-            BlockState floor = server.getBlockState(pos);
-            if (!floor.isAir() && floor.getFluidState().isEmpty() && floor.getDestroySpeed(server, pos) >= 0) {
-                int k = (c[0] * 31 + c[1] * 17) & 3;
-                server.setBlock(pos, (k == 0 ? Blocks.CALCITE : k == 1 ? Blocks.TUFF : k == 2 ? Blocks.ANDESITE : Blocks.SMOOTH_BASALT).defaultBlockState(), 2 | 16);
+                if (state.isAir() || state.getDestroySpeed(server, pos) < 0) continue;
+                if (drowned && !state.getFluidState().isEmpty()) {
+                    wet = true;
+                    if (state.is(Blocks.WATER)) continue;
+                }
+                server.setBlock(pos, wet ? water : air, edge ? 3 : 2 | 16);
+                left -= edge ? 4 : 1;
             }
         }
-        if (dug % 60 == 0 && dug < columns.size()) {
-            int[] c = columns.get(Math.min(dug, columns.size() - 1));
+        if (dug < columns.size()) {
+            int[] c = columns.get(dug);
             server.sendParticles(ParticleTypes.EXPLOSION, c[0], c[3] + 1, c[1], 2, 1, 1, 1, 0);
         }
         if (dug >= columns.size()) columns = null;

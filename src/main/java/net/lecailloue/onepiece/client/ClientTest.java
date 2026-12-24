@@ -116,6 +116,9 @@ public final class ClientTest {
                     // le soleil est haut : on leve les yeux
                     if (wait == 3 && SCENES.get(index).name.startsWith("E5")) mc.player.setXRot(-22);
                     if (wait <= 6 && SCENES.get(index).name.startsWith("l8")) mc.player.setXRot(-24);
+                    // le cratere se regarde de la-haut, en plein jour
+                    if (wait <= 8 && SCENES.get(index).name.startsWith("lC")) mc.player.setXRot(62);
+                    if (wait == 25 && SCENES.get(index).name.startsWith("lC")) mc.getSingleplayerServer().execute(() -> mc.getSingleplayerServer().overworld().setDayTime(6000));
                     if (wait == 3 && SCENES.get(index).name.startsWith("P6a")) mc.player.setXRot(38);
                     if (wait == 3 && (SCENES.get(index).name.startsWith("F7") || SCENES.get(index).name.startsWith("F8"))) mc.player.setXRot(-32);
                     if (FILMS.containsKey(SCENES.get(index).name)) aim(mc, SCENES.get(index));
@@ -376,7 +379,8 @@ public final class ClientTest {
             java.util.Map.entry("j4", new double[]{6.5, 203, 6, 24, 133}), java.util.Map.entry("j5", new double[]{7, 200.2, -1, 2, 92}), java.util.Map.entry("j6", new double[]{7, 200.4, 1, 2, 90}));
 
     /** Combien de ticks avant la photo part la suite de ces scenes. */
-    private static final java.util.Map<String, Integer> WHEN = java.util.Map.of("t2", 6, "l8", 38, "O4", 21, "O8", 21, "j3", 9, "j4", 11, "j5", 15, "j7", 8, "j8", 10, "j9", 13);
+    private static final java.util.Map<String, Integer> WHEN = new java.util.HashMap<>(java.util.Map.of("t2", 6, "l8", 38, "O4", 21, "O8", 21, "j3", 9, "j4", 11, "j5", 15, "j7", 8, "j8", 10, "j9", 13));
+    static { WHEN.put("lC", 106); }
 
     /** Regarde de pres, par le cote, ce qui se passe devant le joueur. */
     private static void sideCamera(Minecraft mc, String scene) {
@@ -548,6 +552,8 @@ public final class ClientTest {
     private static final boolean ONLY_TRIO = false;
     private static final boolean ONLY_DRAGON = false;
     private static final boolean ONLY_BISCUIT = true, QUICK = true;
+    /** Vide : toutes les scenes choisies ; sinon, seulement celles dont le nom commence ainsi. */
+    private static final java.util.Set<String> FEW = java.util.Set.of("l8", "l9", "lC", "lD");
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -968,7 +974,10 @@ public final class ClientTest {
             // de jour, et quelques-unes de nuit aussi
             List<Scene> all = new ArrayList<>(List.of(SCENES.get(0)));
             for (Scene s : SCENES) if (!s.name.startsWith("00")) {
-                all.add(s);
+                all.add(new Scene(s.name, s.ticks, s.camera, s.turn, p -> {
+                    s.setup.accept(p);
+                    p.server.overworld().setDayTime(6000);
+                }));
                 if (java.util.Set.of("d3", "e7", "c8").contains(s.name.substring(0, 2))) all.add(new Scene(s.name.replaceFirst("_", "_nuit_"), s.ticks, s.camera, s.turn, p -> {
                     s.setup.accept(p);
                     p.server.overworld().setDayTime(18000);
@@ -998,6 +1007,7 @@ public final class ClientTest {
         }
         if (ONLY_BISCUIT) {
             biscuitScenes();
+            if (!FEW.isEmpty()) SCENES.removeIf(s -> !s.name.startsWith("00") && !FEW.contains(s.name.substring(0, 2)));
             return;
         }
         if (ONLY_DRAGON) {
@@ -2096,6 +2106,23 @@ public final class ClientTest {
         }));
     }
 
+    /** Sur un vrai terrain, dans la foret la plus proche du depart : ce qu'une technique en laisse. */
+    private static void natural(ServerPlayer p, int behind, int above, float pitch, boolean day) {
+        ServerLevel level = p.server.overworld();
+        var found = level.findClosestBiome3d(biome -> biome.is(net.minecraft.tags.BiomeTags.IS_FOREST), level.getSharedSpawnPos(), 3000, 32, 64);
+        BlockPos at = (found == null ? level.getSharedSpawnPos() : found.getFirst()).offset(0, 0, behind);
+        level.getChunk(at.getX() >> 4, at.getZ() >> 4);
+        Powers.setFruit(p, Fruit.LUNE);
+        net.lecailloue.onepiece.Skills.unlockAll(p);
+        java.util.Arrays.fill(Powers.session(p).readyAt, 0);
+        level.setDayTime(day ? 6000 : 15000);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, day ? net.minecraft.world.item.ItemStack.EMPTY : new net.minecraft.world.item.ItemStack(OnePieceMod.MOON_SWORD.get()));
+        p.getAbilities().flying = day;
+        p.onUpdateAbilities();
+        p.teleportTo(level, at.getX() + 0.5, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ()) + above, at.getZ() + 0.5, 0, pitch);
+        p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Powers.sync(p)));
+    }
+
     private static Consumer<ServerPlayer> cast(Move... moves) {
         return p -> {
             for (Move move : moves) Moves.use(p, move);
@@ -2135,6 +2162,9 @@ public final class ClientTest {
             Moves.use(p, Move.MOONFALL);
             p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 2, () -> p.setXRot(55)));
         });
+        SCENES.add(new Scene("lC_cratere_foret", 180, eyes, 0, p -> natural(p, 0, 0, 14, false)));
+        LATER.put("lC_cratere_foret", cast(Move.MOONFALL));
+        SCENES.add(new Scene("lD_cratere_bord", 90, eyes, 0, p -> natural(p, -36, 9, 22, true)));
         six("lA_lune_rouge", Fruit.LUNE, 110, eyes, -8, cast(Move.BLOODMOON), 6.5, 12.5);
         six("lB_sceau_rouge", Fruit.LUNE, 100, back, 45, cast(Move.BLOODMOON), 6.5, 12.5);
         six("o1_room_cote", Fruit.OPE, 40, eyes, 5, cast(Move.ROOM));
