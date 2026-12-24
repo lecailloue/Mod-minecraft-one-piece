@@ -23,7 +23,7 @@ def paint(b, f, X):
     if g == 'cristal':                                                  # glace : faces a facettes, biseaux blancs, reflets et veines
         re = np.abs((U*.9+W*.6+sd % 11) % 9.-2.4) < .75; ve = np.abs(vn(U*.5, W*.28, 1., sd+8)-.5) < .035; s = M_*.56+t+1.1*max(n[1], 0)-1.*max(-n[1], 0)-.5*abs(n[0])+(.5-k)*1.0+1.0*n2; s = np.where(re, s+1.2, s); s = np.where(ve, s+1.4, s); s = s if petit else np.where(d < px, s+1.9, s)
         if A_ < 1: al = np.where(re | ve, A_+.22, al*(1+.35*n2)); al = np.where(d < px, min(.92, A_+.44), al)
-        return rampe(R, np.clip(s, 0, M_)), al, np.full(sh, 1. if A_ < 1 else 0.)
+        return rampe(R, np.clip(s, 0, M_)), al, gl
     if g == 'nuit':                                                     # tenebres : noir profond, reflets violets sur les aretes, volutes
         v = vn(U*.7+sd % 40, W*.45, 1., sd)-.5; s = 1.3+t+1.2*max(n[1], 0)+1.6*np.clip(v*2.2, 0, 1)+.6*n2; s = np.where(d < px, s+(1.9 if not petit else 1.1), s); return rampe(R, np.clip(s*(.7+.3*aot), 0, M_)), al, gl
     if g == 'givre': x, y = (2*U-w)/w, (2*W-h)/h; r_ = np.hypot(x, y); an = np.arctan2(x, y); D_, N_ = cellules(np.stack([X['lx'], X['ly'], X['lx']*0], -1), 9., .2); br = np.abs(((np.degrees(an)+360) % 30)-15)*r_*w/115; et = (br < .55+.35*np.sin(r_*34)) & (r_ < .97); s = M_*(.46+.18*N_)+.8*n2; al = np.where(r_ < 1-.10*N_, .34+.22*N_, 0); s = np.where(D_ < .8, M_*.95, np.where(et, M_*.92, s)); al = np.where((D_ < .8) & (al > 0), .86, np.where(et & (al > 0), .80, al)); return rampe(R, np.clip(s, 0, M_)), np.where(al < .11, 0, al), gl

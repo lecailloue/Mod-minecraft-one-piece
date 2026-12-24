@@ -124,12 +124,17 @@ final class ZoanShot {
 
     /** Ce que porte le lanceur le suit image par image, sans attendre le serveur ; rend vrai s'il le voit par ses propres yeux. */
     static boolean carry(net.lecailloue.onepiece.PowerEntity made, float partialTick, PoseStack pose) {
-        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         net.minecraft.world.entity.Entity owner = made.level().getEntity(made.ownerId());
         if (owner == null) return false;
         Vec3 way = owner.getPosition(partialTick).subtract(made.getPosition(partialTick));
         pose.translate(way.x, way.y, way.z);
-        return owner == mc.player && mc.options.getCameraType().isFirstPerson() && mc.getCameraEntity() == owner;
+        return eyes(made);
+    }
+
+    /** Vrai si celui qui regarde est le lanceur, par ses propres yeux : on degage alors sa vue. */
+    static boolean eyes(net.lecailloue.onepiece.PowerEntity made) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        return mc.player != null && mc.player.getId() == made.ownerId() && mc.options.getCameraType().isFirstPerson() && mc.getCameraEntity() == mc.player;
     }
 
     /** Une liste d'os : ceux de "alone", puis prefixe_1, prefixe_2... jusqu'a "count". */

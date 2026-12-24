@@ -91,9 +91,9 @@ public class MaguEntity extends PowerEntity {
     private void explode(Vec3 at, double radius, float amount, double knockback) {
         setPos(at.x, at.y, at.z);
         blast(at, radius, amount, knockback, 5);
-        spray(ParticleTypes.EXPLOSION, at, (int) radius, radius * 0.4, 0);
-        spray(ParticleTypes.LAVA, at, (int) (radius * 12), radius * 0.35, 0);
-        spray(ParticleTypes.LARGE_SMOKE, at, (int) (radius * 8), radius * 0.35, 0.05);
+        // l'eruption est un modele : quelques gouttes suffisent autour
+        spray(ParticleTypes.LAVA, at, (int) (radius * 4), radius * 0.35, 0);
+        spray(ParticleTypes.SMOKE, at, (int) (radius * 3), radius * 0.35, 0.05);
         play(SoundEvents.GENERIC_EXPLODE.value(), 1.5F, 0.7F);
         play(SoundEvents.LAVA_EXTINGUISH, 1F, 0.6F);
         setValue(tickCount);
@@ -137,8 +137,8 @@ public class MaguEntity extends PowerEntity {
         if (life == 4) {
             direction = look.normalize();
             blast(at, 2.4, 28, 1.6, 6);
-            spray(ParticleTypes.LAVA, at, 30, 0.5, 0);
-            spray(ParticleTypes.LARGE_SMOKE, at, 15, 0.5, 0.08);
+            spray(ParticleTypes.LAVA, at, 8, 0.6, 0);
+            spray(ParticleTypes.SMOKE, at, 6, 0.6, 0.08);
             play(SoundEvents.GENERIC_EXPLODE.value(), 1F, 1.3F);
             play(SoundEvents.LAVA_EXTINGUISH, 1.5F, 0.8F);
         }

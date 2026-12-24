@@ -56,8 +56,7 @@ public class PikaEntity extends PowerEntity {
             light.hit.add(target.getId());
         }
         light.blast(to, 3, 8, 0.8, 0);
-        light.spray(ParticleTypes.EXPLOSION, to, 2, 0.5, 0);
-        light.spray(ParticleTypes.END_ROD, to, 30, 0.3, 0.25);
+        light.spray(ParticleTypes.END_ROD, to, 14, 0.3, 0.25);
     }
 
     /** Yata no Kagami : il rebondit sur un miroir et reapparait tres loin. */
@@ -90,7 +89,6 @@ public class PikaEntity extends PowerEntity {
         owner.level().addFreshEntity(hit);
         light.strike(target, 18, 0);
         target.knockback(2.5, -flat.x, -flat.z);
-        light.spray(ParticleTypes.FLASH, target.getBoundingBox().getCenter(), 1, 0, 0);
         light.play(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 2F, 1.2F);
     }
 

@@ -13,7 +13,7 @@ import net.minecraft.util.Mth;
 /** La lumiere de Kizaru : laser, joyaux, miroir et impact du coup de pied. Modeles light_* : voir tools/voxel/lumieres.py. */
 public class PikaRenderer extends EntityRenderer<PikaEntity> {
     private static final int BRIGHT = LightTexture.FULL_BRIGHT;
-    private static final String[] IMPACT = ZoanShot.parts("prisme", 16, "impact", "cercle"), MIRROR = ZoanShot.parts("eclat", 14, "miroir", "cadre", "halo", "cercle");
+    private static final String[] IMPACT = ZoanShot.parts("prisme", 16, "impact", "cercle"), MIRROR = ZoanShot.parts("eclat", 14, "miroir", "cadre", "halo", "cercle"), SHARDS = ZoanShot.parts("eclat", 14);
 
     public PikaRenderer(EntityRendererProvider.Context context) { super(context); }
 
@@ -24,7 +24,7 @@ public class PikaRenderer extends EntityRenderer<PikaEntity> {
         ZoanShot.face(pose, light_.getYRot(), light_.getXRot());
         switch (light_.kind()) {
             case BEAM -> {
-                float left = Mth.clamp((PikaEntity.BEAM_TIME + 1 - age) / 6, 0, 1), length = light_.value(), thick = 0.25F + 0.75F * left;
+                float left = Mth.clamp((PikaEntity.BEAM_TIME + 1 - age) / 6, 0, 1), length = light_.value(), thick = (0.25F + 0.75F * left) * 1.35F;
                 ZoanShot beam = new ZoanShot("light_beam").play("brille", age, 1);
                 int count = Mth.clamp(Math.round(length), 1, 48);
                 for (int n = 0; n < 2 * count && left > 0.02F; n++) {
@@ -35,7 +35,7 @@ public class PikaRenderer extends EntityRenderer<PikaEntity> {
                     beam.draw(pose, 1, buffers, BRIGHT, "troncon");
                     pose.popPose();
                 }
-                if (left > 0.02F) beam.pass(0).draw(pose, 0.75F * left, buffers, BRIGHT, "depart", "bague", "bague_b");
+                if (left > 0.02F) beam.pass(0).draw(pose, (ZoanShot.eyes(light_) ? 0.28F : 0.8F) * left, buffers, BRIGHT, "depart", "bague", "bague_b");
                 pose.translate(0, 0, -length);
                 new ZoanShot("light_beam").play("frappe", age, 1).draw(pose, 0.95F, buffers, BRIGHT, IMPACT);
             }
@@ -47,7 +47,10 @@ public class PikaRenderer extends EntityRenderer<PikaEntity> {
             }
             case MIRROR -> {
                 ZoanShot mirror = new ZoanShot("light_mirror").play("reflete", age, 1);
-                if (light_.aux() == 0) mirror.draw(pose, 1.05F, buffers, BRIGHT, MIRROR);
+                // le miroir d'arrivee est pose sur lui : ses propres yeux n'en voient que les eclats
+                boolean inside = ZoanShot.eyes(light_) && net.minecraft.client.Minecraft.getInstance().player.position().add(0, 1, 0).distanceTo(light_.position()) < 2.5;
+                if (inside) mirror.draw(pose, 1.3F, buffers, BRIGHT, SHARDS);
+                else if (light_.aux() == 0) mirror.draw(pose, 1.05F, buffers, BRIGHT, MIRROR);
                 else {
                     // le coup de pied : un croissant de lumiere, puis l'eclat
                     pose.translate(0, 0, 0.4F);

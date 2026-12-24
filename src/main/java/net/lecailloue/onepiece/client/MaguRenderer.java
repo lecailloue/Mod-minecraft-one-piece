@@ -55,17 +55,18 @@ public class MaguRenderer extends EntityRenderer<MaguEntity> {
                     new ZoanShot("magma_fist").play("file", age, 1).sky().draw(pose, 2.2F * Mth.clamp(age / 5, 0.3F, 1), buffers, lit);
                 }
                 case MEIGO -> {
-                    ZoanShot.carry(magma, partialTick, pose);
+                    boolean eyes = ZoanShot.carry(magma, partialTick, pose);
                     Entity owner = magma.level().getEntity(magma.ownerId());
                     boolean alive = owner instanceof LivingEntity;
                     pose.translate(0, alive ? ((LivingEntity) owner).getEyeHeight() - 0.35F : 1.3F, 0);
                     ZoanShot.face(pose, alive ? owner.getViewYRot(partialTick) : magma.getYRot(), alive ? owner.getViewXRot(partialTick) : magma.getXRot());
                     // le poing part en avant d'un coup sec
-                    pose.translate(0.1F, 0, -0.9F - 1.35F * Mth.clamp(age / 4, 0, 1));
-                    new ZoanShot("magma_fist").play("file", age, 1).sky().draw(pose, 1.35F * Mth.clamp((12 - age) / 3, 0.1F, 1), buffers, lit);
+                    if (eyes) pose.translate(0.45F, -0.45F, -1.6F - 1.6F * Mth.clamp(age / 4, 0, 1));
+                    else pose.translate(0.1F, 0, -0.9F - 1.35F * Mth.clamp(age / 4, 0, 1));
+                    new ZoanShot("magma_fist").play("file", age, 1).sky().draw(pose, (eyes ? 0.65F : 1.35F) * Mth.clamp((12 - age) / 3, 0.1F, 1), buffers, lit);
                     if (age > 4) {
                         pose.translate(0, 0, -0.9F);
-                        new ZoanShot("magma_blast").play("creve", (age - 4) * 1.4F, 1).draw(pose, 0.8F, buffers, lit, BURST);
+                        new ZoanShot("magma_blast").play("creve", (age - 4) * 1.4F, 1).draw(pose, eyes ? 0.42F : 0.8F, buffers, lit, BURST);
                     }
                 }
                 case HOUND -> {

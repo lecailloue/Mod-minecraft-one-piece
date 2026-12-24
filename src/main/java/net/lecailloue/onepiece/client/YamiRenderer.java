@@ -38,8 +38,7 @@ public class YamiRenderer extends EntityRenderer<YamiEntity> {
         pose.pushPose();
         switch (yami.kind()) {
             case VORTEX -> {
-                ZoanShot.carry(yami, partialTick, pose);
-                vortex(yami, owner, facing, age, partialTick, pose, buffers);
+                vortex(yami, owner, facing, age, partialTick, ZoanShot.carry(yami, partialTick, pose), pose, buffers);
             }
             case HOLE -> hole(yami, age, pose, buffers);
             case SHIELD -> {
@@ -62,12 +61,13 @@ public class YamiRenderer extends EntityRenderer<YamiEntity> {
                 }
             }
             case FIST -> {
-                ZoanShot.carry(yami, partialTick, pose);
+                boolean eyes = ZoanShot.carry(yami, partialTick, pose);
                 ZoanShot.face(pose, facing, 0);
                 // le poing part de l'epaule et s'ecrase deux blocs devant
                 float reach = Mth.clamp(age / 5, 0, 1);
-                pose.translate(0.15F, 1.25F, -0.9F - 1.25F * reach * reach);
-                new ZoanShot("dark_fist").play("frappe", age, 1).draw(pose, 1.1F * Mth.clamp(age / 3, 0.3F, 1) * Mth.clamp((11 - age) / 3, 0.1F, 1), buffers, BRIGHT);
+                if (eyes) pose.translate(0.3F, 1.1F, -1.5F - 1.6F * reach * reach);
+                else pose.translate(0.15F, 1.25F, -0.9F - 1.25F * reach * reach);
+                new ZoanShot("dark_fist").play("frappe", age, 1).draw(pose, (eyes ? 0.6F : 1.1F) * Mth.clamp(age / 3, 0.3F, 1) * Mth.clamp((11 - age) / 3, 0.1F, 1), buffers, BRIGHT);
             }
         }
         pose.popPose();
@@ -75,14 +75,15 @@ public class YamiRenderer extends EntityRenderer<YamiEntity> {
     }
 
     /** Un trou noir au bout de la main, et le flux de tenebres qui en tire la cible. */
-    private static void vortex(YamiEntity yami, Entity owner, float facing, float age, float partialTick, PoseStack pose, MultiBufferSource buffers) {
+    private static void vortex(YamiEntity yami, Entity owner, float facing, float age, float partialTick, boolean eyes, PoseStack pose, MultiBufferSource buffers) {
         ZoanShot shot = new ZoanShot("dark_vortex").play("aspire", age, 1);
         Vec3 front = Vec3.directionFromRotation(0, facing), side = Vec3.directionFromRotation(0, facing + 90);
-        Vec3 palm = front.scale(1.05).add(side.scale(0.3)).add(0, 1.15, 0);
+        // vu par ses propres yeux, il est plus petit et plus bas : la cible reste visible
+        Vec3 palm = front.scale(eyes ? 1.3 : 1.05).add(side.scale(eyes ? 0.55 : 0.3)).add(0, eyes ? 0.95 : 1.15, 0);
         pose.pushPose();
         pose.translate(palm.x, palm.y, palm.z);
         ZoanShot.face(pose, facing, 0);
-        shot.draw(pose, 0.85F * Mth.clamp(age / 3, 0.2F, 1), buffers, BRIGHT, PALM);
+        shot.draw(pose, (eyes ? 0.45F : 0.85F) * Mth.clamp(age / 3, 0.2F, 1), buffers, BRIGHT, PALM);
         pose.popPose();
         Entity target = yami.level().getEntity(yami.aux());
         if (target == null || owner == null) return;
@@ -95,7 +96,7 @@ public class YamiRenderer extends EntityRenderer<YamiEntity> {
             shot.pass(1 + n / links);
             double t = i / (double) links, sway = 0.3 * Math.sin(Math.PI * t);
             Vec3 next = palm.add(way.scale(t)).add(side.scale(Math.sin(t * 7 - age * 0.5) * sway)).add(0, Math.cos(t * 6 - age * 0.4) * sway, 0);
-            shot.span(pose, last, next, (float) (0.55 + 0.6 * t), buffers, BRIGHT, "flux");
+            shot.span(pose, last, next, (float) (eyes ? 0.4 + 1.3 * t : 1.0 + 0.7 * t), buffers, BRIGHT, "flux");
             last = next;
         }
         for (int i = 0; i < 5; i++) {

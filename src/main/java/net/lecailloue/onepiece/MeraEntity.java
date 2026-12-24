@@ -98,9 +98,9 @@ public class MeraEntity extends PowerEntity {
     private void explode(Vec3 at, double radius, float amount, double knockback, float fire) {
         setPos(at.x, at.y, at.z);
         blast(at, radius, amount, knockback, fire);
-        spray(ParticleTypes.EXPLOSION, at, (int) radius, radius * 0.4, 0);
-        spray(ParticleTypes.FLAME, at, (int) (radius * 20), radius * 0.35, 0.12);
-        spray(ParticleTypes.LARGE_SMOKE, at, (int) (radius * 6), radius * 0.35, 0.04);
+        // l'explosion est un modele : quelques etincelles suffisent autour
+        spray(ParticleTypes.FLAME, at, (int) (radius * 9), radius * 0.35, 0.12);
+        spray(ParticleTypes.SMOKE, at, (int) (radius * 3), radius * 0.35, 0.04);
         play(SoundEvents.GENERIC_EXPLODE.value(), 1.5F, 1F);
         setValue(tickCount);
     }

@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 /** Le feu d'Ace : balles, poing de feu, lucioles, colonne et soleil. Modeles fire_* : voir tools/voxel/flammes.py. */
 public class MeraRenderer extends EntityRenderer<MeraEntity> {
     private static final int BRIGHT = LightTexture.FULL_BRIGHT;
-    /** La colonne sans son coeur : vue de l'interieur, il boucherait tout. */
+    /** La colonne vue de l'interieur : ni coeur ni anneaux de feu, ils boucheraient tout. */
     private static final String[] AROUND = pillarParts();
 
     public MeraRenderer(EntityRendererProvider.Context context) { super(context); }
@@ -24,8 +24,6 @@ public class MeraRenderer extends EntityRenderer<MeraEntity> {
     private static String[] pillarParts() {
         java.util.List<String> names = new java.util.ArrayList<>(java.util.List.of("sol"));
         for (int i = 1; i <= 18; i++) {
-            if (i <= 4) names.add("helice_" + i);
-            if (i <= 3) names.add("anse_" + i);
             if (i <= 16) names.add("flamme_" + i);
             names.add("braise_" + i);
         }
@@ -65,7 +63,11 @@ public class MeraRenderer extends EntityRenderer<MeraEntity> {
                     float rise = Mth.clamp(age / 7, 0.05F, 1), left = Mth.clamp((MeraEntity.PILLAR_TIME - age) / 8, 0.05F, 1);
                     pose.scale(0.4F + 0.6F * left, rise * (0.3F + 0.7F * left), 0.4F + 0.6F * left);
                     ZoanShot shot = new ZoanShot("fire_pillar").play("monte", age, 1);
-                    if (eyes) shot.draw(pose, 1, buffers, BRIGHT, AROUND);
+                    if (eyes) {
+                        // des flammes basses : on voit par-dessus
+                        pose.scale(1, 0.42F, 1);
+                        shot.draw(pose, 1, buffers, BRIGHT, AROUND);
+                    }
                     else shot.draw(pose, 1, buffers, BRIGHT);
                 }
                 case SUN -> sun(fire, age, pose, buffers);

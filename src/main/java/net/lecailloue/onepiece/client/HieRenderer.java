@@ -42,7 +42,7 @@ public class HieRenderer extends EntityRenderer<HieEntity> {
                 Vec3 at = target.getPosition(partialTick).subtract(ice.getPosition(partialTick));
                 pose.translate(at.x, at.y, at.z);
                 // la prison est faite pour un etre d'un bloc de large et deux de haut
-                float wide = Math.max(0.5F, target.getBbWidth() * 1.35F), high = Math.max(0.35F, target.getBbHeight() / 2);
+                float wide = Math.max(0.5F, target.getBbWidth() * 1.5F), high = Math.max(0.35F, target.getBbHeight() / 2);
                 pose.scale(wide, high, wide);
                 ZoanShot shot = new ZoanShot("ice_prison");
                 (age < 8 ? shot.play("prend", age, 1) : shot.play("scintille", age, 1)).draw(pose, 1, buffers, lit);

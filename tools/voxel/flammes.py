@@ -7,7 +7,7 @@ AVANT_M = pm.paint
 def paint(b, f, X):
     if b.mat not in Y or Y[b.mat][2] != 'braise': return AVANT_M(b, f, X)
     # chair de feu : filets clairs qui montent, creux orange fonce
-    R, A_, _ = Y[b.mat]; U, W, w, h = X['U'], X['V'], X['w'], X['h']; sd = seed(b.name)+ord(f); n = X['n']; P = X['P']; px = 1/b.den+.02; aot = np.clip((X['ao']-.14)/.64, 0, 1); c = vn(P[..., 0]*.8+P[..., 1]*.5+60, P[..., 2]*.35+P[..., 1]*.3+60, 1., 5)-.5; s = 2.9+b.p.get('t', 0.)+4.2*c+1.*max(n[1], 0)-1.2*max(-n[1], 0)+.7*(vn(U, W, 1.4, sd)-.5); d = np.minimum(np.minimum(U, w-U), np.minimum(W, h-W)); s = np.where(d < px, s+.7, s); return rampe(R, np.clip(s*(.42+.58*aot), .8, 6)), np.ones(U.shape), np.ones(U.shape)
+    R, A_, _ = Y[b.mat]; U, W, w, h = X['U'], X['V'], X['w'], X['h']; sd = seed(b.name)+ord(f); n = X['n']; P = X['P']; px = 1/b.den+.02; aot = np.clip((X['ao']-.14)/.64, 0, 1); c = vn(P[..., 0]*.8+P[..., 1]*.5+60, P[..., 2]*.35+P[..., 1]*.3+60, 1., 5)-.5; s = 3.1+b.p.get('t', 0.)+5.*c+1.*max(n[1], 0)-1.2*max(-n[1], 0)+.7*(vn(U, W, 1.4, sd)-.5); d = np.minimum(np.minimum(U, w-U), np.minimum(W, h-W)); s = np.where(d < px, s-1.9, s); return rampe(R, np.clip(s*(.42+.58*aot), .8, 6)), np.ones(U.shape), np.ones(U.shape)
 pm.paint = paint
 def balle():
     M = E(); B = M.bone; B('balle', None, (0, 0, 0)); M.rond('noyau', 'balle', (0, 0, -1), (4., 4., 7), rz(20), 'm_vif', .27, 1, t=.8); M.box('pointe', 'balle', (1.8, 1.8, 3), (0, 0, -5.6), rz(45), 'm_vif', 'nsewud', 4, t=1.4); M.rond('gaine', 'balle', (0, 0, 0), (7, 7, 11), I3, 'h_coque', .27, 1); M.box('lueur', 'balle', (20, 20, 0), (0, 0, 1), I3, 'h_lueur', 'n', 2)

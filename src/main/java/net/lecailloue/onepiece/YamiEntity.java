@@ -1,6 +1,5 @@
 package net.lecailloue.onepiece;
 
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,6 +23,8 @@ public class YamiEntity extends PowerEntity {
 
     public static final double HOLE_RADIUS = 8;
     public static final int MAX_CHARGE = 20;
+    /** De fines poussieres violettes : les gros nuages d'encre cachaient les modeles. */
+    private static final net.minecraft.core.particles.DustParticleOptions DUST = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.32F, 0.1F, 0.52F), 0.9F);
 
     private LivingEntity target;
 
@@ -70,7 +71,6 @@ public class YamiEntity extends PowerEntity {
             burst.direction = target.position().subtract(owner.position()).normalize();
             burst.strike(target, 8 + charge, 1.8);
         }
-        owner.serverLevel().sendParticles(ParticleTypes.EXPLOSION, owner.getX(), owner.getY() + 1, owner.getZ(), 8, 3, 0.5, 3, 0);
         owner.level().playSound(null, owner.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1F, 0.6F);
     }
 
@@ -97,7 +97,7 @@ public class YamiEntity extends PowerEntity {
         for (Projectile projectile : level().getEntitiesOfClass(Projectile.class, box)) {
             if (projectile.getOwner() == owner || projectile instanceof ThrownTrident || projectile instanceof FishingHook) continue;
             if (projectile.getDeltaMovement().lengthSqr() < 0.04) continue;
-            particles(ParticleTypes.SQUID_INK, projectile.position(), 6, 0.2);
+            particles(DUST, projectile.position(), 6, 0.2);
             projectile.discard();
             swallow();
         }
@@ -139,7 +139,7 @@ public class YamiEntity extends PowerEntity {
             }
             target.setDeltaMovement(Vec3.ZERO);
             target.fallDistance = 0;
-            particles(ParticleTypes.SQUID_INK, target.position().add(0, 1, 0), 4, 0.3);
+            particles(DUST, target.position().add(0, 1, 0), 3, 0.3);
             return;
         }
         direction = Vec3.directionFromRotation(0, owner.getYRot());
@@ -165,7 +165,7 @@ public class YamiEntity extends PowerEntity {
             direction = Vec3.ZERO;
             if (age % 20 == 0) strike(enemy, age >= 100 ? 8 : 3, 0);
         }
-        if (age % 3 == 0) particles(ParticleTypes.SQUID_INK, position().add(0, 0.2, 0), 8, radius * 0.45);
+        if (age % 3 == 0) particles(DUST, position().add(0, 0.3, 0), 6, radius * 0.45);
         if (age >= 100) discard();
     }
 
@@ -180,7 +180,7 @@ public class YamiEntity extends PowerEntity {
                 strike(enemy, 12, 1.4);
                 Powers.seal(enemy, 100);
             }
-            particles(ParticleTypes.SQUID_INK, front, 25, 0.6);
+            particles(DUST, front, 12, 0.7);
             level().playSound(null, blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 1F, 0.5F);
         }
         if (age > 9) discard();
