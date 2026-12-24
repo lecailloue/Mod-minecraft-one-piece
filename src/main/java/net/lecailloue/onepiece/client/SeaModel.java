@@ -172,10 +172,12 @@ final class SeaModel {
                     int base = count * 12;
                     int[] origin = {cube[0], cube[1], cube[2]};
                     if (nrm[axis] > 0) origin[axis] += s;
+                    // toujours dans le sens direct vu du dehors
+                    int one = nrm[axis] > 0 ? u : v, two = nrm[axis] > 0 ? v : u;
                     for (int k = 0; k < 4; k++) {
                         int[] p = origin.clone();
-                        if (k == 1 || k == 2) p[u] += s;
-                        if (k == 2 || k == 3) p[v] += s;
+                        if (k == 1 || k == 2) p[one] += s;
+                        if (k == 2 || k == 3) p[two] += s;
                         corners[base + k * 3] = p[0] / 2F;
                         corners[base + k * 3 + 1] = p[1] / 2F;
                         corners[base + k * 3 + 2] = p[2] / 2F;

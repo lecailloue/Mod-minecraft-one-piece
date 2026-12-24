@@ -86,7 +86,7 @@ final class ZoanShot {
             pose.popPose();
         }
         if (!m.mist || pass == 1 || Glow.shadow()) return;
-        consumer = Glow.veil(buffers, m.texture);
+        consumer = buffers.getBuffer(Glow.veil(m.texture));
         for (String part : parts) {
             int i = m.bone(part);
             pose.pushPose();

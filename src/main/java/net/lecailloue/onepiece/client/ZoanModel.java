@@ -236,7 +236,8 @@ final class ZoanModel {
         float[] out = new float[4 * STRIDE];
         for (int v = 0; v < 4; v++) {
             Vector3f at = q.transform(new Vector3f(p[v][0] - o[0], p[v][1] - o[1], p[v][2] - o[2])).add(o[0], o[1], o[2]);
-            int i = v * STRIDE;
+            // dans le sens direct vu du dehors : un shader retourne la lumiere des faces dessinees a l'envers
+            int i = (4 - v) % 4 * STRIDE;
             out[i] = at.x;
             out[i + 1] = at.y;
             out[i + 2] = at.z;

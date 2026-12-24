@@ -88,7 +88,8 @@ public final class ClientTest {
                     log("scene " + scene.name);
                     if (SHADER != null) {
                         int force = scene.name.indexOf("_f");
-                        if (force == 2) Glow.strength = Integer.parseInt(scene.name.substring(4, 6)) / 100F;
+                        if (force == 2) Glow.torch = scene.name.charAt(4) == 'A' ? 12 : 15;
+                        if (force == 2) Glow.white = scene.name.charAt(4) == 'A' ? 205 : 255;
                         log("shader actif : " + Glow.shaders() + ", " + mc.getFps() + " images par seconde");
                         rate(mc, 3);
                     }
@@ -969,8 +970,8 @@ public final class ClientTest {
             SCENES.removeIf(s -> !SHADER_SCENES.contains(s.name.substring(0, 2)));
             // chaque scene avec plusieurs forces de lumiere, pour choisir
             List<Scene> all = new ArrayList<>(List.of(SCENES.get(0)));
-            for (Scene s : SCENES) if (java.util.Set.of("d3", "e7", "o1", "s2", "c8", "b2").contains(s.name.substring(0, 2)))
-                for (String force : List.of("30", "45", "60")) all.add(new Scene(s.name.replaceFirst("_", "_f" + force + "_"), s.ticks, s.camera, s.turn, s.setup));
+            for (Scene s : SCENES) if (!s.name.startsWith("00") && !s.name.startsWith("b2") && !s.name.startsWith("f4"))
+                for (String force : List.of("A", "B")) all.add(new Scene(s.name.replaceFirst("_", "_f" + force + "_"), s.ticks, s.camera, s.turn, s.setup));
             SCENES.clear();
             SCENES.addAll(all);
             return;

@@ -49,10 +49,12 @@ final class FishModel {
                 int axis = nrm[0] != 0 ? 0 : nrm[1] != 0 ? 1 : 2, u = (axis + 1) % 3, w = (axis + 2) % 3;
                 int[] origin = {p[0], p[1], p[2]};
                 if (nrm[axis] > 0) origin[axis]++;
+                // toujours dans le sens direct vu du dehors
+                int one = nrm[axis] > 0 ? u : w, two = nrm[axis] > 0 ? w : u;
                 for (int k = 0; k < 4; k++) {
                     int[] q = origin.clone();
-                    if (k == 1 || k == 2) q[u]++;
-                    if (k == 2 || k == 3) q[w]++;
+                    if (k == 1 || k == 2) q[one]++;
+                    if (k == 2 || k == 3) q[two]++;
                     c[n * 12 + k * 3] = q[0];
                     c[n * 12 + k * 3 + 1] = q[1];
                     c[n * 12 + k * 3 + 2] = q[2];

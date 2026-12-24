@@ -215,7 +215,7 @@ public final class MeteorModel {
             // la face avant chauffe en traversant l'air
             Vector3f ahead = direction.toVector3f();
             turn.conjugate(new Quaternionf()).transform(ahead);
-            VertexConsumer consumer = Glow.veil(buffers, FLAME);
+            VertexConsumer consumer = buffers.getBuffer(Glow.veil(FLAME));
             for (int i = 0; i < BOULDER.position.length; i += 3) {
                 for (int k = 0; k < 4; k++) {
                     int c = i + Math.min(k, 2);
@@ -237,7 +237,7 @@ public final class MeteorModel {
         Vector3f back = direction.toVector3f().negate().normalize();
         Vector3f side = Math.abs(back.y) < 0.9F ? new Vector3f(0, 1, 0).cross(back).normalize() : new Vector3f(1, 0, 0).cross(back).normalize();
         Vector3f up = new Vector3f(back).cross(side);
-        VertexConsumer consumer = Glow.veil(buffers, FLAME);
+        VertexConsumer consumer = buffers.getBuffer(Glow.veil(FLAME));
         int around = 20, along = 10;
         for (int layer = 0; layer < 2; layer++) {
             float width = layer == 0 ? 1.2F : 0.85F;

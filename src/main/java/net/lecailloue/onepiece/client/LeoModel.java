@@ -129,8 +129,8 @@ final class LeoModel {
         }
         // sommet 0 en (x1,y1), +s en (x2,y1), +t en (x1,y2), le dernier en (x2,y2)
         float[][] t = {{r[0], r[1]}, {r[2], r[1]}, {r[0], r[3]}, {r[2], r[3]}};
-        // ordre de dessin : 0, 1, 3, 2
-        int[] order = {0, 1, 3, 2};
+        // ordre de dessin : dans le sens direct vu du dehors (un shader retourne la lumiere des faces dessinees a l'envers)
+        int[] order = {0, 2, 3, 1};
         for (int k = 0; k < 4; k++) {
             int v = order[k];
             out[k * 5] = p[v][0];

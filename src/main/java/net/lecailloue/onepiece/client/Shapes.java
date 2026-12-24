@@ -89,7 +89,7 @@ public final class Shapes {
 
     /** Surface lumineuse, qui garde sa couleur meme sur un ciel clair. */
     static VertexConsumer glow(MultiBufferSource buffers) {
-        return Glow.veil(buffers, PLAIN);
+        return buffers.getBuffer(Glow.veil(PLAIN));
     }
 
     static void vertex(VertexConsumer consumer, PoseStack.Pose pose, float x, float y, float z, int argb,
@@ -158,8 +158,8 @@ public final class Shapes {
         for (int i = 0; i < pieces; i++) {
             float a = i * Mth.TWO_PI / pieces, b = (i + 1) * Mth.TWO_PI / pieces;
             corner(consumer, pose, new Vector3f(0, y, 0), centre);
-            corner(consumer, pose, new Vector3f(Mth.cos(a) * radius, y, Mth.sin(a) * radius), edge);
             corner(consumer, pose, new Vector3f(Mth.cos(b) * radius, y, Mth.sin(b) * radius), edge);
+            corner(consumer, pose, new Vector3f(Mth.cos(a) * radius, y, Mth.sin(a) * radius), edge);
             corner(consumer, pose, new Vector3f(0, y, 0), centre);
         }
     }
