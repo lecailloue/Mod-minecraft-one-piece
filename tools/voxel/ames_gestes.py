@@ -49,7 +49,7 @@ def invoque(t):
 def balaie(t):
     g = G(t); u = t/.5; g.tourne('balayage', 0, -64*(1-snap(t/.22))+14*u, 0)
     for i in range(5): a = .012*i; k = max(.02, (.72+.28*snap((t-a)/.14))*(1-sm(.30+.02*i, .5, t))) if t > a else .02; g.taille(f'griffe_{i+1}', k, 1, k)
-    for i in range(12): n = f'copeau_{i+1}'; a = math.radians(84-11.6*i); g.bouge(n, 26*u*sin(a), 9*u-22*u*u, -26*u*cos(a)); g.taille(n, max(.02, snap(t/.08)*(1-sm(.22, .48, t))))
+    for i in range(16): n = f'copeau_{i+1}'; a = math.radians(88-9.4*i); g.bouge(n, 12*u*sin(a), 9*u-22*u*u, -12*u*cos(a)); g.taille(n, max(.02, snap(t/.08)*(1-sm(.22, .48, t))))
     return g.fin()
 def flambe(t): g = G(t); langues(g, [f'flamme_{i+1}' for i in range(5)], t, .8, 5, 13, .16, 1); return g.fin()
 # ------------------------------------------------------------------ le titan

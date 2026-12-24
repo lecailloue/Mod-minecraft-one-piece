@@ -364,7 +364,7 @@ public final class ClientTest {
             java.util.Map.entry("n9", new double[]{4.2, 200.4, 4, 10, 133}),
             java.util.Map.entry("j0", new double[]{2.6, 199.8, 3.6, 4, 146}), java.util.Map.entry("j1", new double[]{2.6, 199.8, 3.6, 4, 146}), java.util.Map.entry("j2", new double[]{4.4, 199.4, 6.6, -6, 148}), java.util.Map.entry("j3", new double[]{6.6, 200.4, 2.6, 4, 90}),
             java.util.Map.entry("y0", new double[]{2.0, 199.9, 6.0, 0, 154}), java.util.Map.entry("y1", new double[]{6.6, 200.6, 4, 4, 90}), java.util.Map.entry("y2", new double[]{4.4, 200.4, 2, 6, 100}),
-            java.util.Map.entry("y3", new double[]{5.5, 200, 6, 2, 90}), java.util.Map.entry("y4", new double[]{5.6, 200, 5, 2, 90}), java.util.Map.entry("y8", new double[]{16, 207, -4, 14, 47}), java.util.Map.entry("y9", new double[]{6, 200, 0.5, -14, 29}),
+            java.util.Map.entry("y3", new double[]{3.0, 200.2, 6.6, 0, 150}), java.util.Map.entry("y4", new double[]{7.5, 200.4, 5, 2, 90}), java.util.Map.entry("y8", new double[]{15, 206, 0, 12, 47}), java.util.Map.entry("y9", new double[]{6, 200, 3.5, -14, 29}),
             java.util.Map.entry("j4", new double[]{6.5, 203, 6, 24, 133}), java.util.Map.entry("j5", new double[]{7, 200.2, -1, 2, 92}), java.util.Map.entry("j6", new double[]{7, 200.4, 1, 2, 90}));
 
     /** Combien de ticks avant la photo part la suite de ces scenes. */
@@ -1939,13 +1939,16 @@ public final class ClientTest {
         soul("y0_ame_face_cote", 40, 0.5, 200, 3, 0);
         soul("y1_ame_lien_cote", 40, 0.5, 201.2, 6.5, -60);
         soul("y2_ame_part_cote", 9, 0.5, 200.6, 3.4, -40);
-        technique("y3_hitodama_cote", Fruit.YOMI, 13, CameraType.FIRST_PERSON, Move.HITODAMA, 0.5, 14.5, 3.5, 13.5);
+        technique("y3_hitodama_cote", Fruit.YOMI, 9, CameraType.FIRST_PERSON, Move.HITODAMA, 0.5, 14.5, 3.5, 13.5);
         technique("y4_coup_glace_cote", Fruit.YOMI, 19, CameraType.FIRST_PERSON, Move.SLASH, 0.5, 5.5);
         technique("y5_berceuse", Fruit.YOMI, 38, CameraType.THIRD_PERSON_BACK, Move.LULLABY, 0.5, 6.5, 3.5, 7.5);
         technique("y6_titan_crie_yeux", Fruit.YOMI, 24, CameraType.FIRST_PERSON, Move.PARADE, -3.5, 7.5);
         technique("y7_titan_griffe_yeux", Fruit.YOMI, 57, CameraType.FIRST_PERSON, Move.PARADE, 0.5, 4.5);
         technique("y8_titan_deferlante_cote", Fruit.YOMI, 95, CameraType.FIRST_PERSON, Move.PARADE);
         technique("y9_titan_cote", Fruit.YOMI, 36, CameraType.FIRST_PERSON, Move.PARADE);
+        if (QUICK) zoan("Z01_phoenix_sol_face", 50, CameraType.THIRD_PERSON_FRONT, 0, Fruit.PHOENIX, 0.5, false);
+        if (QUICK) zoan("Z05_phoenix_avance_court_face", 46, CameraType.THIRD_PERSON_FRONT, 0, Fruit.PHOENIX, -14, true);
+        if (QUICK) zoan("Z06_phoenix_avance_trois_quarts", 50, CameraType.THIRD_PERSON_FRONT, 50, Fruit.PHOENIX, -14, true);
     }
 
     /** L'ame sort du corps laisse en (0.5, 200, 0.5) et se place ici, tournee par la. */
@@ -1954,6 +1957,8 @@ public final class ClientTest {
             clearSky(p);
             Powers.endSoul(p);
             Powers.setFruit(p, Fruit.YOMI);
+            net.lecailloue.onepiece.Skills.unlockAll(p);
+            java.util.Arrays.fill(Powers.session(p).readyAt, 0);
             p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 0);
             p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
                 Moves.use(p, Move.SOUL);

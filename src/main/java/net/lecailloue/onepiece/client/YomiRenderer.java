@@ -29,8 +29,8 @@ import java.util.UUID;
 /** Les ames de Brook : feux follets, coup glace, berceuse, titan spectral, ame errante et son lien. Modeles soul_*, wandering_soul et spectral_* : voir tools/voxel/ames.py. */
 public class YomiRenderer extends EntityRenderer<YomiEntity> {
     private static final int BRIGHT = LightTexture.FULL_BRIGHT;
-    /** Le titan mesure 82 pixels : a cette echelle, neuf blocs de haut. */
-    private static final float TITAN = 1.75F;
+    /** Le titan mesure 82 pixels : a cette echelle, plus de huit blocs de haut. */
+    private static final float TITAN = 1.62F;
     private static final String[] CIRCLE = new String[31];
 
     static {
@@ -167,14 +167,18 @@ public class YomiRenderer extends EntityRenderer<YomiEntity> {
         Vec3 way = Vec3.directionFromRotation(0, soul.getYRot());
         double x = way.x * YomiEntity.PARADE_AHEAD, z = way.z * YomiEntity.PARADE_AHEAD;
         pose.translate(x, soul.value(), z);
-        // il regarde son maitre ; pour griffer, il se tourne vers l'ennemi
+        // il regarde son maitre ; pour griffer, il se tourne vers l'ennemi et fond sur lui
         float home = soul.getYRot() + 180, facing = home;
+        Vec3 lunge = Vec3.ZERO;
         float turn = ease(YomiEntity.CLAW - 20, YomiEntity.CLAW - 7, age) * (1 - ease(YomiEntity.CLAW + 3, YomiEntity.SLAM - 16, age));
         if (turn > 0) {
             Vec3 foe = soul.anchor().equals(Vec3.ZERO) ? here.add(way.scale(40)) : soul.anchor();
-            facing = home + Mth.wrapDegrees(yaw(foe.x - here.x - x, foe.z - here.z - z) - home) * turn;
+            Vec3 there = new Vec3(foe.x - here.x - x, 0, foe.z - here.z - z);
+            facing = home + Mth.wrapDegrees(yaw(there.x, there.z) - home) * turn;
+            lunge = there.normalize().scale(Mth.clamp(there.length() - 5.5, 0, 6) * turn);
         }
         pose.pushPose();
+        pose.translate(lunge.x, 0, lunge.z);
         ZoanShot.face(pose, facing, 0);
         ZoanShot titan = new ZoanShot("spectral_titan").play("flotte", age, 1);
         float claw = age - (YomiEntity.CLAW - 18), slam = age - (YomiEntity.SLAM - 20), leave = age - (YomiEntity.PARADE_TIME - 12);
@@ -185,7 +189,10 @@ public class YomiRenderer extends EntityRenderer<YomiEntity> {
         titan.draw(pose, TITAN, buffers, BRIGHT);
         float swipe = age - (YomiEntity.CLAW - 3);
         if (swipe >= 0 && swipe < 10) {
-            pose.translate(0, 14 * TITAN / 16, -6 * TITAN / 16);
+            // de haut a droite vers le bas a gauche, le devant pres du sol
+            pose.translate(0, 18 * TITAN / 16, -6 * TITAN / 16);
+            pose.mulPose(Axis.ZP.rotationDegrees(20));
+            pose.mulPose(Axis.XP.rotationDegrees(-12));
             new ZoanShot("spectral_fx").play("balaie", swipe, 1).draw(pose, TITAN, buffers, BRIGHT, "balayage");
         }
         pose.popPose();

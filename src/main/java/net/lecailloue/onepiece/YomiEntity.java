@@ -36,7 +36,7 @@ public class YomiEntity extends PowerEntity {
     /** Le titan spectral : combien de temps il reste, puis l'instant de son cri, de sa griffe et de sa deferlante. */
     public static final int PARADE_TIME = 120, ROAR = 22, CLAW = 56, SLAM = 88;
     /** Il se dresse a cette distance devant son maitre. */
-    public static final double PARADE_AHEAD = 10;
+    public static final double PARADE_AHEAD = 13;
     public static final double SLASH_RANGE = 9;
 
     private static final EntityDataAccessor<Vector3f> ANCHOR = SynchedEntityData.defineId(YomiEntity.class, EntityDataSerializers.VECTOR3);
@@ -354,7 +354,7 @@ public class YomiEntity extends PowerEntity {
                 if (!marked.contains(target)) marked.add(target);
             }
             if (level() instanceof ServerLevel server) {
-                server.sendParticles(ParticleTypes.SOUL, getX(), getY() + 1, getZ(), 50, 7, 1.5, 7, 0.08);
+                server.sendParticles(ParticleTypes.SCULK_SOUL, getX(), getY() + 1, getZ(), 50, 7, 1.5, 7, 0.08);
                 Vec3 titan = position().add(direction.scale(PARADE_AHEAD)).add(0, value() + 1, 0);
                 server.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, titan.x, titan.y, titan.z, 40, 3, 0.8, 3, 0.12);
             }
