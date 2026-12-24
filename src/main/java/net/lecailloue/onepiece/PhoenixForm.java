@@ -28,6 +28,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.IntPredicate;
+import java.util.function.Predicate;
 
 /**
  * Les attaques du phenix : une volee de plumes de feu, un pique, des chaines d'or, une tornade, un cercle de flammes qui soignent, et la
@@ -328,8 +329,10 @@ public final class PhoenixForm {
         sound(player, at, SoundEvents.FIRECHARGE_USE, 0.8F, 1.3F);
         EarthForm.start(level, player, (j, t) -> {
             if (t % 20 == 10) {
-                for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(CIRCLE + 1, 5, CIRCLE + 1), e -> !(e instanceof Enemy) && !e.isDeadOrDying()
-                        && Math.hypot(e.getX() - at.x, e.getZ() - at.z) <= CIRCLE)) {
+                Predicate<LivingEntity> inside = e -> !(e instanceof Enemy) && !e.isDeadOrDying() && Math.hypot(e.getX() - at.x, e.getZ() - at.z) <= CIRCLE;
+                Set<LivingEntity> blessed = new HashSet<>(level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(CIRCLE + 1, 5, CIRCLE + 1), inside));
+                if (inside.test(player) && Math.abs(player.getY() - at.y) < 6) blessed.add(player);
+                for (LivingEntity e : blessed) {
                     e.heal(heal);
                     e.clearFire();
                     e.removeEffect(MobEffects.POISON);
