@@ -23,6 +23,10 @@ def eul(v):
     return np.array([[cz,-sz,0],[sz,cz,0],[0,0,1]])@np.array([[cy,0,sy],[0,1,0],[-sy,0,cy]])@np.array([[1,0,0],[0,cx,-sx],[0,sx,cx]])
 CORNER = np.array([[[1,1,0],[0,1,0],[0,0,0],[1,0,0]],[[0,1,1],[1,1,1],[1,0,1],[0,0,1]],[[1,1,1],[1,1,0],[1,0,0],[1,0,1]],[[0,1,0],[0,1,1],[0,0,1],[0,0,0]],[[0,1,0],[1,1,0],[1,1,1],[0,1,1]],[[0,0,1],[1,0,1],[1,0,0],[0,0,0]]], float)
 NOR = np.array([[0,0,-1],[0,0,1],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0]], float)
+LUM = [np.array(v)/np.linalg.norm(v) for v in ((.2, 1, -.7), (-.2, 1, .7))]
+def eclaire(N, lift):
+    """les deux lumieres du jeu ; "lift" penche les faces vers le haut (voir ZoanModel.lift)"""
+    n = N/np.maximum(np.linalg.norm(N, axis=1), 1e-9)[:,None]+[0, lift, 0]; n /= np.maximum(np.linalg.norm(n, axis=1), 1e-9)[:,None]; return np.minimum(1, .4+.6*sum(np.maximum(0, n@l) for l in LUM))
 class Zoan:
     def __init__(s, name):
         s.m = m = json.load(open(RES+"zoan/"+name+".json")); s.B = m["bones"]; s.names = [b["n"] for b in s.B]; s.par = [b["p"] for b in s.B]; s.piv = np.array([b["o"] for b in s.B], float); s.rest = np.array([b["r"] for b in s.B], float)
@@ -58,10 +62,10 @@ def vue(items, yaw=30, pitch=14, at=(0,14,0), dist=90, fov=38, size=(560,420), b
     """items : liste de (modele, animation, temps, os gardes ou None, matrice de placement)"""
     W, H = size; img = np.zeros((H, W, 3), np.uint8); img[:] = bg; Z = np.zeros((H, W), np.float32); f = H/2/math.tan(math.radians(fov/2)); a, p = math.radians(yaw), math.radians(pitch)
     fw = -np.array([math.sin(a)*math.cos(p), math.sin(p), -math.cos(a)*math.cos(p)]); ri = np.cross(fw, [0,1,0]); ri /= np.linalg.norm(ri); up = np.cross(ri, fw); eye = np.array(at, float)-fw*dist
-    def draw(P, U, N, T, G, flat=False):
-        d = P-eye; w = d@fw; iw = 1/np.maximum(w, 1e-3); iw[w < 1] = -1; X = W/2+f*(d@ri)*iw; Y = H/2-f*(d@up)*iw; V = np.stack([X, Y, iw, U[...,0]*iw, U[...,1]*iw], -1).astype(np.float32); n = np.abs(N); sh = (n[:,1]*np.where(N[:,1] > 0, 1, .55)+n[:,2]*.82+n[:,0]*.66)/np.maximum(n.sum(1), 1e-6); sh = np.ascontiguousarray(sh, np.float32); V = np.ascontiguousarray(V); T, G = np.ascontiguousarray(T), np.ascontiguousarray(G)
+    def draw(P, U, N, T, G, lift=0.):
+        d = P-eye; w = d@fw; iw = 1/np.maximum(w, 1e-3); iw[w < 1] = -1; X = W/2+f*(d@ri)*iw; Y = H/2-f*(d@up)*iw; V = np.stack([X, Y, iw, U[...,0]*iw, U[...,1]*iw], -1).astype(np.float32); sh = eclaire(N, lift); sh = np.ascontiguousarray(sh, np.float32); V = np.ascontiguousarray(V); T, G = np.ascontiguousarray(T), np.ascontiguousarray(G)
         q = lambda z, t: z.ctypes.data_as(ctypes.POINTER(t)); LIB.quads(len(V), q(V, ctypes.c_float), q(sh, ctypes.c_float), q(T, ctypes.c_ubyte), q(G, ctypes.c_ubyte), T.shape[1], T.shape[0], W, H, q(img, ctypes.c_ubyte), q(Z, ctypes.c_float))
-    for z, anim, t, only, place in items: P, U, N = z.quads(anim, t, only, np.eye(4) if place is None else place); draw(P, U, N, z.tex, z.glow)
+    for z, anim, t, only, place in items: P, U, N = z.quads(anim, t, only, np.eye(4) if place is None else place); draw(P, U, N, z.tex, z.glow, z.m.get('lift', 0))
     if sol:
         g = [((x*16+8, -.2, y*16+8), (16, .2, 16), (206,190,140) if (x+y)%2 else (198,182,132)) for x in range(-7, 7) for y in range(-9, 9)]; boites = list(boites)+g
     for c, t, k in boites:
