@@ -1547,6 +1547,8 @@ public final class SelfTest {
     }
 
     private static void stormDragon() {
+        // rien a voir avec le dernier fruit : ces "Suite" ne vont pas avec un essai reduit
+        kept = ONLY.isEmpty();
         step("Dragon : 500 points de vie, et frapper son corps le blesse", 4, () -> {
             dragon(200, 8.5, null).setNoAi(true);
             dragon.getParts()[3].hurt(level.damageSources().playerAttack(player), 20);
