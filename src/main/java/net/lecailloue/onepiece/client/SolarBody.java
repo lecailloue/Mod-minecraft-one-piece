@@ -183,7 +183,13 @@ final class SolarBody {
                 pose.translate(0, high, 0);
                 pose.mulPose(Axis.YP.rotationDegrees(180F - head));
                 pose.mulPose(Axis.XP.rotationDegrees(-xRot));
-                pose.translate(palm ? 1.5F : 0.1F, (palm ? 0.5F : 0.1F) - high, palm ? -2.6F : -0.6F);
+                // il vient du bas de l'ecran, et la main reste a sa place
+                float x = palm ? -2.6F : 0, y = -0.6F, z = palm ? -5.2F : -8;
+                pose.translate(x, y, z);
+                pose.mulPose(Axis.XP.rotationDegrees(palm ? 18 : 20));
+                pose.mulPose(Axis.YP.rotationDegrees(palm ? -8 : -16));
+                pose.translate(-x, -y, -z);
+                pose.translate(palm ? 1.2F : 0.8F, (palm ? 0.3F : 0.5F) - high, palm ? -2.6F : -1.6F);
                 s.draw(pose, 1, buffers, light, "bras_left");
             }
         } else {

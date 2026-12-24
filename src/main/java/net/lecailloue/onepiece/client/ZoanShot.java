@@ -47,6 +47,7 @@ final class ZoanShot {
     void draw(PoseStack pose, float scale, MultiBufferSource buffers, int light, String... parts) {
         Quaternionf[] turn = turned();
         VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(m.texture));
+        ZoanRender.upright(m, pose);
         for (String part : parts) {
             int i = m.bone(part);
             pose.pushPose();

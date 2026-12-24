@@ -28,6 +28,10 @@ final class ZoanModel {
     static final int STRIDE = 8;
 
     final ResourceLocation texture, glowTexture;
+    /** Pour un modele dont les ombres sont deja peintes : ses faces se tournent d'autant vers le haut, et le jeu ne l'assombrit pas deux fois. */
+    final float lift;
+    /** Le haut de la creature qu'on est en train de dessiner. */
+    final Vector3f up = new Vector3f(0, 1, 0);
     final String[] name;
     final int[] parent;
     final float[][] pivot, rest;
@@ -118,6 +122,7 @@ final class ZoanModel {
         texture = OnePieceMod.id("textures/entity/zoan_" + file + ".png");
         glowTexture = OnePieceMod.id("textures/entity/zoan_" + file + "_glow.png");
         float width = json.get("w").getAsFloat(), height = json.get("h").getAsFloat();
+        lift = json.has("lift") ? json.get("lift").getAsFloat() : 0;
         JsonArray bones = json.getAsJsonArray("bones");
         int n = bones.size();
         name = new String[n];

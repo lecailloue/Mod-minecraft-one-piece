@@ -1,6 +1,6 @@
 """Convertit le dragon des tempetes, le golem croustillant et son armure (.bbmodel de Blockbench, format Bedrock) en JSON lu par client/ZoanModel.
 
-Usage : python3 -I tools/dragonconvert.py <modele.bbmodel> <texture.png> <glowmask.png> [nom] (storm_dragon, biscuit_golem, biscuit_armor, biscuit_lance ou biscuit_cookie ; sans lueur : un masque vide)
+Usage : python3 -I tools/dragonconvert.py <modele.bbmodel> <texture.png> <glowmask.png> [nom] [part de lumiere du haut, si les ombres sont deja peintes] (storm_dragon, biscuit_golem, biscuit_armor, biscuit_lance ou biscuit_cookie ; sans lueur : un masque vide)
 Le modele, la texture et les animations sont repris tels quels. Les images cles sont gardees (tout est lineaire) ; leurs signes sont ceux
 que Blockbench applique lui-meme a l'affichage : rotation (-x, -y, z), deplacement (-x, y, z), verifies sur ses propres matrices.
 """
@@ -42,6 +42,6 @@ for a in d["animations"]:
             if ks: out[short] = [x for t, v in ks for x in (round(t, 4), *(round(y, 3)+0. for y in v))]
         if out: ch[str(names.index(an["name"]))] = out
     anims[a["name"].split(".")[-1]] = {"len": a["length"], "loop": a["loop"] == "loop", "n": 0, "ch": ch}
-json.dump({"w": d["resolution"]["width"], "h": d["resolution"]["height"], "bones": bones, "cubes": cubes, "anims": anims}, open(RES+"zoan/"+NAME+".json", "w"), separators=(",", ":"))
+json.dump({**({"lift": float(sys.argv[5])} if len(sys.argv) > 5 else {}), "w": d["resolution"]["width"], "h": d["resolution"]["height"], "bones": bones, "cubes": cubes, "anims": anims}, open(RES+"zoan/"+NAME+".json", "w"), separators=(",", ":"))
 Image.fromarray(tex).save(RES+"textures/entity/zoan_"+NAME+".png"); g = tex.copy(); g[~lit] = 0; Image.fromarray(g).save(RES+"textures/entity/zoan_"+NAME+"_glow.png")
 print(len(bones), "os", len(cubes), "cubes", sum(1 for c in cubes for u in c["uv"] if u), "faces", stats)

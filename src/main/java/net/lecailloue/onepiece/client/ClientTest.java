@@ -105,7 +105,7 @@ public final class ClientTest {
                     if (FILMS.containsKey(scene.name)) rate(mc, 5);
                 }
                 case 3 -> {
-                    if (wait == 3 && SCENES.get(index).name.endsWith("_cote")) sideCamera(mc, SCENES.get(index).name);
+                    if (wait == (SCENES.get(index).name.contains("_solar_") ? 14 : 3) && SCENES.get(index).name.endsWith("_cote")) sideCamera(mc, SCENES.get(index).name);
                     // tourne la camera apres le lancement pour voir la technique de cote
                     if (wait == 3 && SCENES.get(index).turn != 0) mc.player.setYRot(SCENES.get(index).turn);
                     if (wait == 3 && SCENES.get(index).name.startsWith("I5b")) mc.options.setCameraType(CameraType.FIRST_PERSON);
@@ -1844,16 +1844,16 @@ public final class ClientTest {
     }
 
     private static void solarScenes() {
-        beast(Fruit.SOLAR, Move.SOLARFORM, "O0_solar_colonne_cote", 18, CameraType.FIRST_PERSON, 0, 0.5, 0, null);
-        beast(Fruit.SOLAR, Move.SOLARFORM, "O1_solar_jaillit_cote", 37, CameraType.FIRST_PERSON, 0, 0.5, 0, null);
+        if (!QUICK) beast(Fruit.SOLAR, Move.SOLARFORM, "O0_solar_colonne_cote", 18, CameraType.FIRST_PERSON, 0, 0.5, 0, null);
+        if (!QUICK) beast(Fruit.SOLAR, Move.SOLARFORM, "O1_solar_jaillit_cote", 37, CameraType.FIRST_PERSON, 0, 0.5, 0, null);
         solar("O2_solar_paume_cote", CameraType.FIRST_PERSON, 0, 0.5, 10, Move.SOLARPALM, -5.5, 6.5);
-        solar("O3_solar_onde_cote", CameraType.FIRST_PERSON, 0, 0.5, 0, Move.SOLARWAVE, 5.5, 5.5);
+        if (!QUICK) solar("O3_solar_onde_cote", CameraType.FIRST_PERSON, 0, 0.5, 0, Move.SOLARWAVE, 5.5, 5.5);
         solar("O4_solar_frappe_cote", CameraType.FIRST_PERSON, 0, 0.5, 32, Move.SOLARPUNCH, 0.5, 8.5);
-        solar("O5_solar_garde_cote", CameraType.FIRST_PERSON, 0, 0.5, 0, Move.SOLARGUARD, 0.5, 7.5);
+        if (!QUICK) solar("O5_solar_garde_cote", CameraType.FIRST_PERSON, 0, 0.5, 0, Move.SOLARGUARD, 0.5, 7.5);
         solar("O6_solar_debout_cote", CameraType.FIRST_PERSON, 0, 0.5, 0, null, 3.5, 3.5);
         solar("O7_solar_yeux_paume", CameraType.FIRST_PERSON, 0, 0.5, 22, Move.SOLARPALM, 0.5, 11.5);
         solar("O8_solar_yeux_poing", CameraType.FIRST_PERSON, 0, 0.5, 38, Move.SOLARPUNCH, 0.5, 8.5);
-        beast(Fruit.SOLAR, Move.SOLARFORM, "Z40_solar_avance_court", 110, CameraType.THIRD_PERSON_BACK, 0, -20.5, 6, null);
+        beast(Fruit.SOLAR, Move.SOLARFORM, "Z40_solar_avance_court", 110, CameraType.THIRD_PERSON_BACK, 0, -17.5, 6, null);
     }
 
     private static void biscuitScenes() {

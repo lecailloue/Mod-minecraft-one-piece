@@ -208,6 +208,7 @@ public final class ZoanRender {
 
     /** Un modele complet dont quelques faces ne brillent qu'en partie : elles se redessinent avec la texture de lueur. */
     static void lit(ZoanModel m, Quaternionf[] turn, float[][] move, float[][] size, PoseStack pose, MultiBufferSource buffers, int overlay, int light) {
+        upright(m, pose);
         VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(m.texture));
         for (int i = 0; i < m.name.length; i++) if (m.parent[i] < 0) bone(m, m.solid, i, turn, move, size, pose, consumer, overlay, light);
         consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(m.glowTexture));
@@ -254,7 +255,8 @@ public final class ZoanRender {
         pose.mulPose(turn[i]);
         if (k[0] != 1 || k[1] != 1 || k[2] != 1) pose.scale(k[0], k[1], k[2]);
         pose.translate(-o[0], -o[1], -o[2]);
-        emit(plain[i], pose.last(), consumer, overlay, light);
+        if (m.lift > 0) lifted(plain[i], pose.last(), consumer, overlay, light, m.up);
+        else emit(plain[i], pose.last(), consumer, overlay, light);
         shine(m.glow[i], pose.last(), consumer, overlay);
         for (int child : m.children[i]) bone(m, plain, child, turn, move, size, pose, consumer, overlay, light);
         pose.popPose();
@@ -265,6 +267,22 @@ public final class ZoanRender {
         for (int i = 0; i < v.length; i += ZoanModel.STRIDE) {
             consumer.addVertex(at, v[i], v[i + 1], v[i + 2]).setColor(255, 255, 255, 255).setUv(v[i + 3], v[i + 4])
                     .setOverlay(overlay).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
+        }
+    }
+
+    /** Retient ou est le haut, avant de descendre dans les os. */
+    static void upright(ZoanModel m, PoseStack pose) {
+        if (m.lift > 0) pose.last().transformNormal(0, 1, 0, m.up).normalize().mul(m.lift);
+    }
+
+    /** Comme "emit", mais les faces penchent vers le haut : voir ZoanModel.lift. */
+    private static void lifted(float[] v, PoseStack.Pose at, VertexConsumer consumer, int overlay, int light, Vector3f up) {
+        Vector3f n = new Vector3f();
+        for (int i = 0; i < v.length; i += ZoanModel.STRIDE) {
+            // les quatre sommets d'une face ont la meme normale
+            if (i % (4 * ZoanModel.STRIDE) == 0) at.transformNormal(v[i + 5], v[i + 6], v[i + 7], n).normalize().add(up).normalize();
+            consumer.addVertex(at, v[i], v[i + 1], v[i + 2]).setColor(255, 255, 255, 255).setUv(v[i + 3], v[i + 4])
+                    .setOverlay(overlay).setLight(light).setNormal(n.x, n.y, n.z);
         }
     }
 
