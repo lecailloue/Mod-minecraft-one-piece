@@ -68,12 +68,14 @@ jobs:
           mkdir -p shots run/config
           for pack in $(python3 tools/shadertest.py run 2>> shadertest.log); do
             rm -rf run/saves run/screenshots
-            printf "lang:fr_fr\nonboardAccessibility:false\ntutorialStep:none\nrenderDistance:6\nsimulationDistance:5\nnarrator:0\nsoundCategory_master:0.0\njoinedFirstServer:true\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nmaxFps:60\ngraphicsMode:1\nenableVsync:false\nguiScale:2\nfullscreen:false\noverrideWidth:960\noverrideHeight:540\n" > run/options.txt
-            printf "earlyWindowWidth = 960\nearlyWindowHeight = 540\n" > run/config/fml.toml
+            printf "lang:fr_fr\nonboardAccessibility:false\ntutorialStep:none\nrenderDistance:4\nsimulationDistance:5\nnarrator:0\nsoundCategory_master:0.0\njoinedFirstServer:true\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nmaxFps:60\ngraphicsMode:1\nenableVsync:false\nguiScale:2\nfullscreen:false\noverrideWidth:800\noverrideHeight:450\n" > run/options.txt
+            printf "earlyWindowWidth = 800\nearlyWindowHeight = 450\n" > run/config/fml.toml
             printf "enableShaders=true\nshaderPack=${pack}\n" > run/config/iris.properties
             nom=$(echo "$pack" | cut -c1-3 | tr 'A-Z' 'a-z')
-            SHADERTEST=$nom timeout 30m xvfb-run -a -s "-screen 0 960x540x24" gradle runClient -Pclienttest 2>&1 | tail -n 300 >> clienttest.log || true
-            grep -iE "shader|iris|sodium" run/logs/latest.log 2>/dev/null | head -60 >> shadertest.log || true
+            rm -f run/logs/latest.log
+            ( for i in $(seq 1 60); do sleep 5; if grep -q "Error during pre-loading" run/logs/latest.log 2>/dev/null; then sleep 5; pkill java; break; fi; done ) &
+            SHADERTEST=$nom timeout 16m xvfb-run -a -s "-screen 0 800x450x24" gradle runClient -Pclienttest 2>&1 | tail -n 300 >> clienttest.log || true
+            grep -iE "shader|iris|sodium|CLIENTTEST" run/logs/latest.log 2>/dev/null | head -120 >> shadertest.log || true
             for f in run/screenshots/*.png; do [ -f "$f" ] && convert "$f" -resize 960x540 -quality 84 "shots/$(basename "${f%.png}").jpg"; done
           done
           ls shots

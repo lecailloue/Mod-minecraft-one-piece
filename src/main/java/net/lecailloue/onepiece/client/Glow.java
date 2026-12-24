@@ -21,9 +21,12 @@ final class Glow {
     private static boolean searched, shaders;
     private static long asked = Long.MIN_VALUE;
     private static int near = LightTexture.FULL_BRIGHT;
+    /** Pour l'essai en images : comme s'il y avait un shader, ou comme s'il n'y en avait pas. */
+    static Boolean forced;
 
     /** Un shader est-il allume en ce moment ? Demande deux fois par seconde, il peut changer en jeu. */
     static boolean shaders() {
+        if (forced != null) return forced;
         long now = System.nanoTime() / 500_000_000L;
         if (now != asked) {
             asked = now;

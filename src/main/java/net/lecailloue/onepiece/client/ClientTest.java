@@ -87,6 +87,7 @@ public final class ClientTest {
                     Scene scene = SCENES.get(index);
                     log("scene " + scene.name);
                     if (SHADER != null) {
+                        Glow.forced = scene.name.contains("_avant_") ? Boolean.FALSE : null;
                         log("shader actif : " + Glow.shaders() + ", " + mc.getFps() + " images par seconde");
                         rate(mc, 3);
                     }
@@ -956,7 +957,7 @@ public final class ClientTest {
 
     /** Essai avec un shader (variable SHADERTEST : le nom du pack) : quelques scenes seulement, au ralenti, l'ordinateur d'essai n'a pas de carte graphique. */
     private static final String SHADER = System.getenv("SHADERTEST");
-    private static final java.util.Set<String> SHADER_SCENES = java.util.Set.of("00", "d3", "d4", "e1", "e7", "c8", "b2", "f4", "l3", "o1", "t1", "u4", "p1", "s5", "a2");
+    private static final java.util.Set<String> SHADER_SCENES = java.util.Set.of("00", "d3", "d4", "e1", "e7", "c8", "b2", "f4", "l3", "o1", "p4", "s2");
 
     private static void scenes() {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
@@ -965,6 +966,14 @@ public final class ClientTest {
             sixScenes();
             captainScenes();
             SCENES.removeIf(s -> !SHADER_SCENES.contains(s.name.substring(0, 2)));
+            // d'abord la glace et la lave, avec la correction puis comme avant
+            List<Scene> first = new ArrayList<>(List.of(SCENES.get(0)));
+            for (Scene s : SCENES) if (s.name.startsWith("d3") || s.name.startsWith("e1") || s.name.startsWith("e7")) {
+                first.add(s);
+                first.add(new Scene(s.name.replaceFirst("_", "_avant_"), s.ticks, s.camera, s.turn, s.setup));
+            }
+            SCENES.removeIf(first::contains);
+            SCENES.addAll(0, first);
             return;
         }
         if (ONLY_GUM) {
