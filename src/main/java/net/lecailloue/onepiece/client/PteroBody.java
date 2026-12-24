@@ -6,7 +6,6 @@ import net.lecailloue.onepiece.ClientState;
 import net.lecailloue.onepiece.PteroForm;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -144,7 +143,7 @@ final class PteroBody {
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         pose.pushPose();
         pose.translate(at.x, at.y, at.z);
-        draw(mc.player, partial, pose, buffers, LightTexture.FULL_BRIGHT, true);
+        draw(mc.player, partial, pose, buffers, Glow.light(), true);
         pose.popPose();
         buffers.endBatch(RenderType.entityCutoutNoCull(ZoanModel.of("pterosaur").texture));
     }

@@ -6,7 +6,6 @@ import com.mojang.math.Axis;
 import net.lecailloue.onepiece.ClientState;
 import net.lecailloue.onepiece.Fruit;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -69,12 +68,12 @@ public final class ZoanRender {
         VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(model.texture));
         int overlay = LivingEntityRenderer.getOverlayCoords(player, 0);
         // le phoenix est fait de feu : il brille de lui-meme, et ses flammes defilent image par image
-        if (phoenix) light = LightTexture.FULL_BRIGHT;
+        if (phoenix) light = Glow.light();
         if (model.frames > 0) model.frame = (int) (now * 0.6F);
         upright(model, pose);
         for (int i = 0; i < n; i++) if (model.parent[i] < 0) bone(model, model.solid, i, turn, move, size, pose, consumer, overlay, light);
-        if (model.mist) {
-            consumer = buffers.getBuffer(RenderType.entityTranslucentEmissive(model.texture));
+        if (model.mist && !Glow.shadow()) {
+            consumer = buffers.getBuffer(Glow.veil(model.texture));
             for (int i = 0; i < n; i++) if (model.parent[i] < 0) mist(model, i, turn, move, size, pose, consumer, overlay);
         }
         pose.popPose();
@@ -217,6 +216,7 @@ public final class ZoanRender {
 
     /** Un modele complet dont quelques faces ne brillent qu'en partie : elles se redessinent avec la texture de lueur. */
     static void lit(ZoanModel m, Quaternionf[] turn, float[][] move, float[][] size, PoseStack pose, MultiBufferSource buffers, int overlay, int light) {
+        light = Glow.tame(light);
         upright(m, pose);
         VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(m.texture));
         for (int i = 0; i < m.name.length; i++) if (m.parent[i] < 0) bone(m, m.solid, i, turn, move, size, pose, consumer, overlay, light);
@@ -228,8 +228,8 @@ public final class ZoanRender {
             shine(m.partial[i], pose.last(), consumer, overlay);
             pose.popPose();
         }
-        if (!m.mist) return;
-        consumer = buffers.getBuffer(RenderType.entityTranslucentEmissive(m.texture));
+        if (!m.mist || Glow.shadow()) return;
+        consumer = buffers.getBuffer(Glow.veil(m.texture));
         for (int i = 0; i < m.name.length; i++) if (m.parent[i] < 0) mist(m, i, turn, move, size, pose, consumer, overlay);
     }
 
@@ -294,18 +294,21 @@ public final class ZoanRender {
             shine(v, at, consumer, overlay);
             return;
         }
+        int light = Glow.light(), tint = Glow.tint();
         for (int i = 0; i < v.length; i += ZoanModel.STRIDE) {
             float down = Math.floorMod(m.frame + (int) v[i + 5], m.frames) * m.band;
-            consumer.addVertex(at, v[i], v[i + 1], v[i + 2]).setColor(255, 255, 255, 255).setUv(v[i + 3], v[i + 4] + down)
-                    .setOverlay(overlay).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
+            consumer.addVertex(at, v[i], v[i + 1], v[i + 2]).setColor(tint, tint, tint, 255).setUv(v[i + 3], v[i + 4] + down)
+                    .setOverlay(overlay).setLight(light).setNormal(0, 1, 0);
         }
     }
 
     /** Une face qui brille : pleine lumiere, sans l'ombre que donne son orientation. */
     static void shine(float[] v, PoseStack.Pose at, VertexConsumer consumer, int overlay) {
+        if (v.length == 0) return;
+        int light = Glow.light(), tint = Glow.tint();
         for (int i = 0; i < v.length; i += ZoanModel.STRIDE) {
-            consumer.addVertex(at, v[i], v[i + 1], v[i + 2]).setColor(255, 255, 255, 255).setUv(v[i + 3], v[i + 4])
-                    .setOverlay(overlay).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
+            consumer.addVertex(at, v[i], v[i + 1], v[i + 2]).setColor(tint, tint, tint, 255).setUv(v[i + 3], v[i + 4])
+                    .setOverlay(overlay).setLight(light).setNormal(0, 1, 0);
         }
     }
 

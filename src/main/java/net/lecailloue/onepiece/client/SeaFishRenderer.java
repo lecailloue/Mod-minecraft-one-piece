@@ -74,7 +74,7 @@ public class SeaFishRenderer extends EntityRenderer<SeaFish> {
                 red = (int) (red * twinkle);
                 green = (int) (green * twinkle);
                 blue = (int) (blue * twinkle);
-                l = LightTexture.FULL_BRIGHT;
+                l = Glow.light();
             }
             for (int k = 0; k < 4; k++) {
                 float x = c[b + k * 3], y = c[b + k * 3 + 1], z = c[b + k * 3 + 2];

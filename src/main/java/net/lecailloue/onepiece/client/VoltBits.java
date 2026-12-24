@@ -3,7 +3,6 @@ package net.lecailloue.onepiece.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.lecailloue.onepiece.OnePieceMod;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -87,7 +86,7 @@ final class VoltBits {
 
     private static void corner(VertexConsumer out, PoseStack.Pose at, Vector3f o, Vector3f x, Vector3f y, float i, float j, float u, float v) {
         out.addVertex(at, o.x + x.x * i + y.x * j, o.y + x.y * i + y.y * j, o.z + x.z * i + y.z * j).setColor(255, 255, 255, 255).setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(Glow.light()).setNormal(0, 1, 0);
     }
 
     private VoltBits() {}

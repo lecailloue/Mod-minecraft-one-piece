@@ -210,12 +210,12 @@ public final class MeteorModel {
         emit(BOULDER, pose.last(), buffers.getBuffer(RenderType.entitySolid(ROCK)), light, radius, 1F);
         float pulse = 0.75F + 0.25F * Mth.sin(age * 0.3F);
         emit(BOULDER, pose.last(), buffers.getBuffer(RenderType.eyes(GLOW)), LightTexture.FULL_BRIGHT, radius * 1.002F,
-                falling ? 1.2F : pulse);
+                (falling ? 1.2F : pulse) * (Glow.shaders() ? 0.35F : 1));
         if (falling) {
             // la face avant chauffe en traversant l'air
             Vector3f ahead = direction.toVector3f();
             turn.conjugate(new Quaternionf()).transform(ahead);
-            VertexConsumer consumer = buffers.getBuffer(RenderType.entityTranslucentEmissive(FLAME));
+            VertexConsumer consumer = buffers.getBuffer(Glow.veil(FLAME));
             for (int i = 0; i < BOULDER.position.length; i += 3) {
                 for (int k = 0; k < 4; k++) {
                     int c = i + Math.min(k, 2);
@@ -224,7 +224,7 @@ public final class MeteorModel {
                     front *= front;
                     vertex(consumer, pose.last(), p.x * radius * 1.05F, p.y * radius * 1.05F, p.z * radius * 1.05F,
                             255, (int) (90 + 110 * front), 20, (int) (200 * front),
-                            BOULDER.u[c], BOULDER.v[c] - age * 0.08F, LightTexture.FULL_BRIGHT, 0, 1, 0);
+                            BOULDER.u[c], BOULDER.v[c] - age * 0.08F, Glow.light(), 0, 1, 0);
                 }
             }
         }
@@ -237,7 +237,7 @@ public final class MeteorModel {
         Vector3f back = direction.toVector3f().negate().normalize();
         Vector3f side = Math.abs(back.y) < 0.9F ? new Vector3f(0, 1, 0).cross(back).normalize() : new Vector3f(1, 0, 0).cross(back).normalize();
         Vector3f up = new Vector3f(back).cross(side);
-        VertexConsumer consumer = buffers.getBuffer(RenderType.entityTranslucentEmissive(FLAME));
+        VertexConsumer consumer = buffers.getBuffer(Glow.veil(FLAME));
         int around = 20, along = 10;
         for (int layer = 0; layer < 2; layer++) {
             float width = layer == 0 ? 1.2F : 0.85F;
@@ -261,7 +261,7 @@ public final class MeteorModel {
                         int alpha = (int) ((layer == 0 ? 200 : 235) * fade);
                         vertex(consumer, pose, p.x, p.y, p.z, red, green, blue, alpha,
                                 at[0] * 3F / around + layer * 0.37F, t * 1.6F - age * (0.11F + layer * 0.05F),
-                                LightTexture.FULL_BRIGHT, 0, 1, 0);
+                                Glow.light(), 0, 1, 0);
                     }
                 }
             }

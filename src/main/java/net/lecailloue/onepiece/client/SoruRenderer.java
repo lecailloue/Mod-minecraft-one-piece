@@ -3,7 +3,6 @@ package net.lecailloue.onepiece.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.lecailloue.onepiece.SoruEntity;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -17,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Un bloc avec un visage (+z dans son repere), et ce que son ame lui donne : flammes, orage, sabres ou ailes. Modeles homie_* : voir tools/voxel/homies.py. */
 public class SoruRenderer extends EntityRenderer<SoruEntity> {
-    private static final int BRIGHT = LightTexture.FULL_BRIGHT;
+    private static final int BRIGHT = net.minecraft.client.renderer.LightTexture.FULL_BRIGHT;
     private static final String[] FIRE = names("couronne", "braise_", 9), IMPACT = {"impact"}, STORM = storm(), GUARD = names("aureole", "eclat_", 8);
 
     public SoruRenderer(EntityRendererProvider.Context context) { super(context); }
@@ -54,7 +53,7 @@ public class SoruRenderer extends EntityRenderer<SoruEntity> {
 
     /** Promethee : arrogant et furieux, la gueule pleine de crocs et de braises. */
     private static void prometheusFace(PoseStack pose, MultiBufferSource buffers, int light, boolean blink, boolean attacking) {
-        int glow = LightTexture.FULL_BRIGHT;
+        int glow = Glow.light();
         for (int side = -1; side <= 1; side += 2) {
             if (!blink) {
                 part(pose, buffers, glow, Blocks.YELLOW_CONCRETE, side * 0.2F, 0.565F, 0.24F, 0.1F, side * 15, 0);
@@ -80,7 +79,7 @@ public class SoruRenderer extends EntityRenderer<SoruEntity> {
 
     /** Zeus : vieux grincheux, gros sourcils de nuage, moustache et moue. */
     private static void zeusFace(PoseStack pose, MultiBufferSource buffers, int light, boolean blink, boolean attacking) {
-        int glow = LightTexture.FULL_BRIGHT;
+        int glow = Glow.light();
         for (int side = -1; side <= 1; side += 2) {
             if (!blink) {
                 part(pose, buffers, glow, Blocks.YELLOW_CONCRETE, side * 0.19F, 0.555F, 0.15F, 0.075F, 0, 0);
@@ -107,7 +106,7 @@ public class SoruRenderer extends EntityRenderer<SoruEntity> {
     private static void napoleonFace(PoseStack pose, MultiBufferSource buffers, int light, boolean blink) {
         for (int side = -1; side <= 1; side += 2) {
             if (!blink) {
-                part(pose, buffers, LightTexture.FULL_BRIGHT, Blocks.WHITE_CONCRETE, side * 0.19F, 0.56F, 0.19F, 0.09F, side * 8, 0);
+                part(pose, buffers, Glow.light(), Blocks.WHITE_CONCRETE, side * 0.19F, 0.56F, 0.19F, 0.09F, side * 8, 0);
                 part(pose, buffers, light, Blocks.BLACK_CONCRETE, side * 0.17F, 0.557F, 0.06F, 0.08F, 0, 1);
             }
             part(pose, buffers, light, Blocks.BLACK_CONCRETE, side * 0.2F, 0.655F, 0.34F, 0.08F, side * 19, 2);
@@ -125,7 +124,7 @@ public class SoruRenderer extends EntityRenderer<SoruEntity> {
 
     /** Le gardien : un ancien, impassible, yeux mi-clos lumineux et longue barbe. */
     private static void guardianFace(PoseStack pose, MultiBufferSource buffers, int light, boolean blink) {
-        int glow = LightTexture.FULL_BRIGHT;
+        int glow = Glow.light();
         for (int side = -1; side <= 1; side += 2) {
             if (!blink) part(pose, buffers, glow, Blocks.SEA_LANTERN, side * 0.19F, 0.555F, 0.2F, 0.055F, side * 7, 0);
             part(pose, buffers, light, Blocks.BLACK_CONCRETE, side * 0.19F, 0.6F, 0.25F, 0.045F, side * 7, 1);

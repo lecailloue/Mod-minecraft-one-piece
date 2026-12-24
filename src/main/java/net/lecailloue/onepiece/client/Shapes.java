@@ -3,7 +3,6 @@ package net.lecailloue.onepiece.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.lecailloue.onepiece.OnePieceMod;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -53,7 +52,7 @@ public final class Shapes {
 
     /** Lumiere, flammes, tenebres : la couleur ne depend pas de l'eclairage, l'alpha rend transparent. */
     static void shine(Mesh mesh, PoseStack pose, MultiBufferSource buffers, int argb) {
-        emit(mesh, pose.last(), glow(buffers), LightTexture.FULL_BRIGHT, argb);
+        emit(mesh, pose.last(), glow(buffers), Glow.light(), argb);
     }
 
     /** Comme "shine", sans aucune ombre : la normale regarde toujours le ciel. Pour la foudre. */
@@ -65,7 +64,7 @@ public final class Shapes {
                 int c = i + Math.min(k, 2) * 8;
                 consumer.addVertex(pose.last(), d[c], d[c + 1], d[c + 2])
                         .setColor((argb >> 16) & 255, (argb >> 8) & 255, argb & 255, argb >>> 24)
-                        .setUv(d[c + 6], d[c + 7]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT)
+                        .setUv(d[c + 6], d[c + 7]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(Glow.light())
                         .setNormal(0, 1, 0);
             }
         }
@@ -90,7 +89,7 @@ public final class Shapes {
 
     /** Surface lumineuse, qui garde sa couleur meme sur un ciel clair. */
     static VertexConsumer glow(MultiBufferSource buffers) {
-        return buffers.getBuffer(RenderType.entityTranslucentEmissive(PLAIN));
+        return buffers.getBuffer(Glow.veil(PLAIN));
     }
 
     static void vertex(VertexConsumer consumer, PoseStack.Pose pose, float x, float y, float z, int argb,
@@ -101,7 +100,7 @@ public final class Shapes {
     }
 
     private static void corner(VertexConsumer consumer, PoseStack.Pose pose, Vector3f p, int argb) {
-        vertex(consumer, pose, p.x, p.y, p.z, argb, 0.5F, 0.5F, LightTexture.FULL_BRIGHT, 0, 1, 0);
+        vertex(consumer, pose, p.x, p.y, p.z, argb, 0.5F, 0.5F, Glow.light(), 0, 1, 0);
     }
 
     private static int fade(int argb, float amount) {

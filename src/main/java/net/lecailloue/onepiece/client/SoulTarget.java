@@ -7,7 +7,6 @@ import net.lecailloue.onepiece.Fruit;
 import net.lecailloue.onepiece.Move;
 import net.lecailloue.onepiece.SoruEntity;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
@@ -54,7 +53,7 @@ public final class SoulTarget {
         pose.pushPose();
         pose.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        RenderType type = RenderType.entityTranslucentEmissive(Shapes.PLAIN);
+        RenderType type = Glow.veil(Shapes.PLAIN);
         VertexConsumer consumer = buffers.getBuffer(type);
 
         cuboid(consumer, pose.last(), box, (int) ((55 + 55 * beat) * strength) << 24 | colour);
@@ -84,7 +83,7 @@ public final class SoulTarget {
         for (float[] face : faces) {
             for (int i = 0; i < 12; i += 3) {
                 Shapes.vertex(consumer, pose, face[i], face[i + 1], face[i + 2], argb, 0.5F, 0.5F,
-                        LightTexture.FULL_BRIGHT, 0, 1, 0);
+                        Glow.light(), 0, 1, 0);
             }
         }
     }

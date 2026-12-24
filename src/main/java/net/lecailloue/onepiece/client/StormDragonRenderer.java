@@ -189,8 +189,8 @@ public class StormDragonRenderer extends EntityRenderer<StormDragon> {
         if (!hidden) {
             if (pass == 0) {
                 emit(m.solid[i], pose.last(), consumer, overlay, light, alpha, null);
-                emit(m.glow[i], pose.last(), consumer, overlay, LightTexture.FULL_BRIGHT, alpha, bright);
-            } else emit(m.partial[i], pose.last(), consumer, overlay, LightTexture.FULL_BRIGHT, alpha, bright);
+                emit(m.glow[i], pose.last(), consumer, overlay, Glow.light(), alpha, bright);
+            } else emit(m.partial[i], pose.last(), consumer, overlay, Glow.light(), alpha, bright);
         }
         for (int child : m.children[i]) bone(m, child, turn, move, size, pose, consumer, pass, overlay, light, alpha, bright, s);
         pose.popPose();

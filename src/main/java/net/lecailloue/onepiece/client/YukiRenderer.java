@@ -6,7 +6,6 @@ import net.lecailloue.onepiece.OnePieceMod;
 import net.lecailloue.onepiece.YukiEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -144,7 +143,7 @@ public class YukiRenderer extends EntityRenderer<YukiEntity> {
         float grow = Mth.clamp(age / 12, 0.05F, 1) * Mth.clamp((time - age) / 12, 0, 1);
         for (int i = 0; i < count; i++) {
             float up = (hash(i) + age * 0.02F * (0.5F + hash(i + 9))) % 1F, a = i * 2.39996F - age * (0.12F + 0.14F * hash(i + 4)), r = radius * grow * (0.25F + 0.7F * hash(i + 7)), s = (0.08F + 0.14F * hash(i + 11)) * size;
-            Boxes.draw(pose, buffers, LightTexture.FULL_BRIGHT, FLAKE, Mth.cos(a) * r, up * height * grow, Mth.sin(a) * r, s, s, s);
+            Boxes.draw(pose, buffers, Glow.light(), FLAKE, Mth.cos(a) * r, up * height * grow, Mth.sin(a) * r, s, s, s);
         }
     }
 

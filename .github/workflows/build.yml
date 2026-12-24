@@ -28,7 +28,7 @@ jobs:
           gradle build --stacktrace 2>&1 | tee build.log
       - name: Test automatique (serveur)
         id: selftest
-        if: steps.build.outcome == 'success' && !contains(github.event.head_commit.message, '[jar]') && !contains(github.event.head_commit.message, '[photos]')
+        if: steps.build.outcome == 'success' && !contains(github.event.head_commit.message, '[jar]') && !contains(github.event.head_commit.message, '[photos]') && !contains(github.event.head_commit.message, '[shader]')
         run: |
           set -o pipefail
           mkdir -p run && echo "eula=true" > run/eula.txt
@@ -37,7 +37,7 @@ jobs:
           grep -q "RESULTAT: OK" selftest.log
       - name: Test client (captures d'ecran)
         id: clienttest
-        if: steps.build.outcome == 'success' && !contains(github.event.head_commit.message, '[jar]') && !contains(github.event.head_commit.message, '[serveur]')
+        if: steps.build.outcome == 'success' && !contains(github.event.head_commit.message, '[jar]') && !contains(github.event.head_commit.message, '[serveur]') && !contains(github.event.head_commit.message, '[shader]')
         continue-on-error: true
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb imagemagick libgl1-mesa-dri > /dev/null
@@ -58,6 +58,25 @@ jobs:
             for d in run/film/*/; do ffmpeg -loglevel error -y -framerate 20 -pattern_type glob -i "${d}*.png" -c:v libx264 -crf 19 -preset medium -pix_fmt yuv420p "shots/$(basename "$d").mp4"; done
           fi
           ls shots
+      - name: Essai avec des shaders (captures d'ecran)
+        id: shadertest
+        if: steps.build.outcome == 'success' && contains(github.event.head_commit.message, '[shader]')
+        continue-on-error: true
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb imagemagick libgl1-mesa-dri > /dev/null
+          export LIBGL_ALWAYS_SOFTWARE=1
+          mkdir -p shots run/config
+          for pack in $(python3 tools/shadertest.py run 2>> shadertest.log); do
+            rm -rf run/saves run/screenshots
+            printf "lang:fr_fr\nonboardAccessibility:false\ntutorialStep:none\nrenderDistance:6\nsimulationDistance:5\nnarrator:0\nsoundCategory_master:0.0\njoinedFirstServer:true\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nmaxFps:60\ngraphicsMode:1\nenableVsync:false\nguiScale:2\nfullscreen:false\noverrideWidth:960\noverrideHeight:540\n" > run/options.txt
+            printf "earlyWindowWidth = 960\nearlyWindowHeight = 540\n" > run/config/fml.toml
+            printf "enableShaders=true\nshaderPack=${pack}\n" > run/config/iris.properties
+            nom=$(echo "$pack" | cut -c1-3 | tr 'A-Z' 'a-z')
+            SHADERTEST=$nom timeout 30m xvfb-run -a -s "-screen 0 960x540x24" gradle runClient -Pclienttest 2>&1 | tail -n 300 >> clienttest.log || true
+            grep -iE "shader|iris|sodium" run/logs/latest.log 2>/dev/null | head -60 >> shadertest.log || true
+            for f in run/screenshots/*.png; do [ -f "$f" ] && convert "$f" -resize 960x540 -quality 84 "shots/$(basename "${f%.png}").jpg"; done
+          done
+          ls shots
       - name: Publier les resultats (branche ci-results)
         if: always()
         run: |
@@ -69,6 +88,7 @@ jobs:
           cp run/carte.png /tmp/out/ 2>/dev/null || true
           grep -E "CLIENTTEST|ERROR|Exception" run/logs/latest.log 2>/dev/null | head -c 200000 > /tmp/out/client.log || true
           cp clienttest.log /tmp/out/ 2>/dev/null || true
+          cp shadertest.log /tmp/out/ 2>/dev/null || true
           echo "${{ github.sha }}" > /tmp/out/COMMIT
           echo "build=${{ steps.build.outcome }} selftest=${{ steps.selftest.outcome }}" > /tmp/out/STATUS
           cd /tmp/out

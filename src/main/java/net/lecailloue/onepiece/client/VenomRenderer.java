@@ -91,7 +91,7 @@ public class VenomRenderer extends EntityRenderer<VenomEntity> {
         private void shine(float[] v, PoseStack.Pose at, VertexConsumer consumer) {
             for (int i = 0; i < v.length; i += ZoanModel.STRIDE) {
                 consumer.addVertex(at, v[i], v[i + 1], v[i + 2]).setColor(255, 255, 255, 255).setUv(v[i + 3], v[i + 4])
-                        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(bright.x, bright.y, bright.z);
+                        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(Glow.light()).setNormal(bright.x, bright.y, bright.z);
             }
         }
     }

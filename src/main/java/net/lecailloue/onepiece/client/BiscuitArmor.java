@@ -7,7 +7,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -87,7 +86,7 @@ final class BiscuitArmor extends Model {
         pose.mulPose(q);
         pose.translate(-o[0], -o[1], -o[2]);
         emit(m.solid[i], pose.last(), consumer, light, overlay, color);
-        emit(m.glow[i], pose.last(), consumer, LightTexture.FULL_BRIGHT, overlay, color);
+        emit(m.glow[i], pose.last(), consumer, Glow.light(), overlay, color);
         for (int child : m.children[i]) bone(m, child, pose, consumer, light, overlay, color);
         pose.popPose();
     }

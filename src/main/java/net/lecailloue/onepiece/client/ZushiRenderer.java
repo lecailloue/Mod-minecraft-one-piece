@@ -5,7 +5,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.lecailloue.onepiece.Powers;
 import net.lecailloue.onepiece.ZushiEntity;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -216,7 +215,7 @@ public class ZushiRenderer extends EntityRenderer<ZushiEntity> {
 
     @Override
     public void render(ZushiEntity gravity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
-        int bright = LightTexture.FULL_BRIGHT;
+        int bright = Glow.light();
         float age = gravity.tickCount + partialTick;
         Vec3 here = gravity.getPosition(partialTick);
         pose.pushPose();

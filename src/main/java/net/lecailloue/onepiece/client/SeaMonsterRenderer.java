@@ -160,7 +160,7 @@ public class SeaMonsterRenderer extends EntityRenderer<SeaMonster> {
             // prudent : la bete se deforme, une face un peu de travers peut encore se voir (on ne retire que celles bien de dos)
             if (dot < -0.5F * Mth.sqrt(vx * vx + vy * vy + vz * vz)) continue;
             int argb = model.argb[f];
-            int l = model.glow[f] ? LightTexture.FULL_BRIGHT : lit;
+            int l = model.glow[f] ? Glow.light() : lit;
             for (int k = 0; k < 4; k++) {
                 float x = c[b + k * 3], y = c[b + k * 3 + 1], z = c[b + k * 3 + 2];
                 int index = Mth.clamp(Math.round(z * 2) - model.zMin, 0, span);

@@ -72,6 +72,7 @@ final class ZoanShot {
 
     /** Seulement ces os et ce qu'ils portent, a leur place dans le modele. */
     void draw(PoseStack pose, float scale, MultiBufferSource buffers, int light, String... parts) {
+        light = Glow.tame(light);
         Quaternionf[] turn = turned();
         VertexConsumer consumer = pass == 2 ? null : buffers.getBuffer(RenderType.entityCutoutNoCull(m.texture));
         ZoanRender.upright(m, pose);
@@ -84,8 +85,8 @@ final class ZoanShot {
             ZoanRender.bone(m, m.solid, i, turn, move, size, pose, consumer, OverlayTexture.NO_OVERLAY, light);
             pose.popPose();
         }
-        if (!m.mist || pass == 1) return;
-        consumer = buffers.getBuffer(RenderType.entityTranslucentEmissive(m.texture));
+        if (!m.mist || pass == 1 || Glow.shadow()) return;
+        consumer = buffers.getBuffer(Glow.veil(m.texture));
         for (String part : parts) {
             int i = m.bone(part);
             pose.pushPose();

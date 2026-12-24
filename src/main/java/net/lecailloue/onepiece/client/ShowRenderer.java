@@ -81,7 +81,7 @@ public class ShowRenderer extends EntityRenderer<ShowEntity> {
         pose.pushPose();
         pose.scale(size, size, size);
         pose.translate(-0.5F, -0.5F, -0.5F);
-        Minecraft.getInstance().getBlockRenderer().renderSingleBlock(state, pose, buffers, light, OverlayTexture.NO_OVERLAY);
+        Minecraft.getInstance().getBlockRenderer().renderSingleBlock(state, pose, buffers, Glow.tame(light), OverlayTexture.NO_OVERLAY);
         pose.popPose();
     }
 

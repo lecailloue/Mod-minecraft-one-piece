@@ -86,6 +86,10 @@ public final class ClientTest {
                     }
                     Scene scene = SCENES.get(index);
                     log("scene " + scene.name);
+                    if (SHADER != null) {
+                        log("shader actif : " + Glow.shaders() + ", " + mc.getFps() + " images par seconde");
+                        rate(mc, 3);
+                    }
                     mc.setScreen(null);
                     mc.options.setCameraType(scene.camera);
                     MinecraftServer server = mc.getSingleplayerServer();
@@ -151,7 +155,7 @@ public final class ClientTest {
                     }
                     if (--wait <= 0) {
                         log("joueur : x=" + mc.player.getX() + " y=" + mc.player.getY() + " z=" + mc.player.getZ() + " vole=" + mc.player.getAbilities().flying);
-                        Screenshot.grab(mc.gameDirectory, SCENES.get(index).name + ".png", mc.getMainRenderTarget(), c -> { });
+                        Screenshot.grab(mc.gameDirectory, (SHADER == null ? "" : SHADER + "_") + SCENES.get(index).name + ".png", mc.getMainRenderTarget(), c -> { });
                         if (SCENES.get(index).name.endsWith("_cote")) {
                             mc.options.hideGui = false;
                             mc.setCameraEntity(mc.player);
@@ -165,7 +169,7 @@ public final class ClientTest {
                         }
                         index++;
                         state = 2;
-                        wait = 100;
+                        wait = SHADER == null ? 100 : 24;
                     }
                 }
                 default -> {
@@ -950,8 +954,19 @@ public final class ClientTest {
         }
     }
 
+    /** Essai avec un shader (variable SHADERTEST : le nom du pack) : quelques scenes seulement, au ralenti, l'ordinateur d'essai n'a pas de carte graphique. */
+    private static final String SHADER = System.getenv("SHADERTEST");
+    private static final java.util.Set<String> SHADER_SCENES = java.util.Set.of("00", "d3", "d4", "e1", "e7", "c8", "b2", "f4", "l3", "o1", "t1", "u4", "p1", "s5", "a2");
+
     private static void scenes() {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
+        if (SHADER != null) {
+            elementScenes();
+            sixScenes();
+            captainScenes();
+            SCENES.removeIf(s -> !SHADER_SCENES.contains(s.name.substring(0, 2)));
+            return;
+        }
         if (ONLY_GUM) {
             gumScenes();
             return;
