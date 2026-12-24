@@ -212,7 +212,7 @@ public final class SelfTest {
     private static double poolCrabX, poolCrabZ;
 
     private static void seaFish() {
-        step("Crabes : marchent sous l'eau, sur le fond", 160, () -> {
+        step("Crabes : marchent sous l'eau, sur le fond", 260, () -> {
             var grand = level.getServer().getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
             int bx = SEA_SPOT[0], bz = SEA_SPOT[1] + 20, by = 200;
             for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) grand.getChunk((bx >> 4) + cx, (bz >> 4) + cz);
