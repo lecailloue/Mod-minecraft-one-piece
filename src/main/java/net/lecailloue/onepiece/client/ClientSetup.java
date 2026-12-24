@@ -81,7 +81,8 @@ public final class ClientSetup {
                         "ghost_small", "ghost_big", "ghost_fx", "slip_wave", "slip_spin", "slip_floor", "slip_pearl", "slip_fx", "ope_room", "ope_lift", "ope_slash", "ope_heart", "ope_gamma", "ope_swap",
                         "moon_slash", "moon_mini", "moon_blade", "moon_rift", "moon_full", "moon_impact", "blood_moon", "blood_seal", "earth_boulder", "earth_crack", "earth_shock", "earth_crest", "earth_obelisk", "earth_seal", "earth_slab",
                         "forest_root", "forest_cage", "forest_spirit", "forest_burst", "forest_leaves", "forest_seed", "forest_grove", "forest_seal",
-                        "gum_fist", "gum_cannon", "gum_burst", "gum_quake", "gum_leg", "gum_balloon", "gum_blast", "colosse"}) ZoanModel.of(name);
+                        "gum_fist", "gum_cannon", "gum_burst", "gum_quake", "gum_leg", "gum_balloon", "gum_blast", "colosse", "phoenix_feather", "phoenix_dive", "phoenix_chains", "phoenix_twister", "phoenix_life",
+                    "phoenix_egg", "phoenix_nova", "phoenix_bird"}) ZoanModel.of(name);
             });
             e.registerEntityRenderer(OnePieceMod.SNOWMAN.get(), SnowSoldierRenderer::new);
             e.registerEntityRenderer(net.minecraft.world.entity.EntityType.BLOCK_DISPLAY, EvenDisplay::new);

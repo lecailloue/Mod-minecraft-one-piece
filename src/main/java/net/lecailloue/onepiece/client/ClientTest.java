@@ -155,6 +155,10 @@ public final class ClientTest {
                         mc.options.keyShift.setDown(zoan.contains("_garde") && wait < 24 && wait > 1);
                         if (zoan.contains("_frappe") && wait == 4) mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
                     }
+                    // les attaques du phoenix
+                    Cast cast = CASTS.get(zoan);
+                    if (cast != null && wait == cast.before && mc.getSingleplayerServer() != null) mc.getSingleplayerServer().execute(() ->
+                            mc.getSingleplayerServer().getPlayerList().getPlayers().forEach(p -> Moves.use(p, cast.move)));
                     // le Titan de Kidd : un premier coup, et un deuxieme douze ticks plus tard
                     if (zoan.contains("_robot_") && (zoan.contains("_poing") && wait == (zoan.contains("_tot") ? 10 : 8) || zoan.contains("_deuxieme") && wait == 21 || zoan.contains("_arme") && wait == 5))
                         net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey());
@@ -393,7 +397,9 @@ public final class ClientTest {
             java.util.Map.entry("rB", new double[]{5.2, 200.4, 4.2, 5, 128}),
             java.util.Map.entry("rC", new double[]{5.6, 200.6, 4.6, 3, 129}),
             java.util.Map.entry("rD", new double[]{36, 214, -28, 14, 51}),
-            java.util.Map.entry("rL", new double[]{5, 200.6, 4.4, 10, 131}), java.util.Map.entry("kA", new double[]{11.5, 203, 4.5, 8, 97}), java.util.Map.entry("rS", new double[]{4.4, 200.4, 3.8, 8, 131}), java.util.Map.entry("r0", new double[]{6, 200.8, 6.5, 6, 125}),
+            java.util.Map.entry("rL", new double[]{5, 200.6, 4.4, 10, 131}), java.util.Map.entry("kA", new double[]{11.5, 203, 4.5, 8, 97}),
+            java.util.Map.entry("q1", new double[]{9.5, 202.5, 6, 8, 100}), java.util.Map.entry("q3", new double[]{11, 204.5, 1, 8, 92}), java.util.Map.entry("q4", new double[]{12, 204, 2, 10, 92}), java.util.Map.entry("q5", new double[]{8.5, 203.5, 3, 16, 75}), java.util.Map.entry("q6", new double[]{19, 205, 10, 4, 92}), java.util.Map.entry("q8", new double[]{5.5, 201.8, 2.6, 2, 115}), 
+            java.util.Map.entry("q9", new double[]{22, 206, 6, 4, 100}), java.util.Map.entry("qF", new double[]{19, 205, 10, 4, 92}), java.util.Map.entry("rS", new double[]{4.4, 200.4, 3.8, 8, 131}), java.util.Map.entry("r0", new double[]{6, 200.8, 6.5, 6, 125}),
             java.util.Map.entry("rU", new double[]{4.6, 200.4, 3.8, 4, 128}), java.util.Map.entry("rH", new double[]{3.4, 200.6, 4.2, 14, 140}), java.util.Map.entry("rZ", new double[]{-3.4, 200.8, 3.6, 12, -135}), java.util.Map.entry("rV", new double[]{4.6, 216, 3.8, 0, 128}),
             java.util.Map.entry("a1", new double[]{3.4, 200.2, 3.8, 6, 138}), java.util.Map.entry("a2", new double[]{5.4, 200.2, 6, 2, 90}), java.util.Map.entry("a3", new double[]{2.6, 200, 3.4, 8, 145}), java.util.Map.entry("a4", new double[]{4.6, 200, 7.5, 6, 105}), java.util.Map.entry("a5", new double[]{4.6, 200.4, 11, 2, 140}), java.util.Map.entry("g1", new double[]{8.5, 201, 9, 4, 92}), java.util.Map.entry("g2", new double[]{10, 206, 3, 28, 52}), java.util.Map.entry("g3", new double[]{15, 209, -9, 28, 48}), java.util.Map.entry("g4", new double[]{-19, 206, -13, 8, -58}), java.util.Map.entry("g5", new double[]{4, 200.4, 10, 0, 120}), java.util.Map.entry("g6", new double[]{11, 201, 11.5, 2, 92}), java.util.Map.entry("i1", new double[]{3.2, 200.3, 6, 2, 118}), java.util.Map.entry("i2", new double[]{8, 204, 9, 20, 128}), java.util.Map.entry("i3", new double[]{6, 200.5, 7.5, 2, 95}), java.util.Map.entry("i4", new double[]{5, 200.4, 5.5, -2, 95}), java.util.Map.entry("i5", new double[]{34, 213, -22, 12, 55}), java.util.Map.entry("i7", new double[]{6.5, 201, 11, 4, 95}),
             java.util.Map.entry("b1", new double[]{6.5, 200, 4.8, 2, 90}), java.util.Map.entry("b2", new double[]{11, 206, -7, 27, 51}), java.util.Map.entry("b3", new double[]{8, 201.2, 0.5, 6, 90}), java.util.Map.entry("b5", new double[]{4.6, 200.2, 2.6, 4, 90}), java.util.Map.entry("c1", new double[]{5, 200.4, 7, 2, 90}), java.util.Map.entry("c2", new double[]{6, 200.4, 9, 2, 90}), java.util.Map.entry("c3", new double[]{9, 201, 27.5, 4, 90}), java.util.Map.entry("f6", new double[]{2.6, 200, 2.6, 4, 135}), java.util.Map.entry("c4", new double[]{6, 200.6, 9.5, 4, 90}), java.util.Map.entry("c5", new double[]{10, 201, 9.5, 4, 90}), java.util.Map.entry("c6", new double[]{13, 202, 0.5, -4, 90}), java.util.Map.entry("c8", new double[]{9, 201.5, 0.5, -12, 90}), java.util.Map.entry("c9", new double[]{11, 203, 8, -2, 90}), java.util.Map.entry("cA", new double[]{18, 204, 14.5, 6, 90}), java.util.Map.entry("d1", new double[]{4.6, 200.3, 8.5, 4, 100}), java.util.Map.entry("d2", new double[]{5.5, 200.6, 11.5, 2, 112}), java.util.Map.entry("d3", new double[]{4, 200.2, 5.2, 6, 57}), java.util.Map.entry("d4", new double[]{13, 207, -10, 28, 50}), java.util.Map.entry("d6", new double[]{13, 207, -10, 28, 50}), java.util.Map.entry("e1", new double[]{7, 200.6, 11, 2, 106}), java.util.Map.entry("e2", new double[]{4.2, 200.2, 2.5, 4, 90}), java.util.Map.entry("e3", new double[]{5, 200.4, 9.5, 2, 112}), java.util.Map.entry("e4", new double[]{15, 203, 0, 2, 45}), java.util.Map.entry("e6", new double[]{10, 201, 9.5, 4, 90}), java.util.Map.entry("e7", new double[]{8, 206, 6, 36, 47}), java.util.Map.entry("f1", new double[]{8.5, 200.6, 8, 2, 90}), java.util.Map.entry("f2", new double[]{3.4, 200.4, 6, 0, 152}), java.util.Map.entry("f3", new double[]{5, 200.4, 6, 2, 90}), java.util.Map.entry("f4", new double[]{3.2, 200, 4.6, 2, 147}), java.util.Map.entry("f5", new double[]{5, 200.3, 9.6, 2, 90}),
@@ -579,9 +585,9 @@ public final class ClientTest {
     private static final boolean ONLY_ZOAN = false;
     private static final boolean ONLY_TRIO = false;
     private static final boolean ONLY_DRAGON = false;
-    private static final boolean ONLY_BISCUIT = false, QUICK = false;
+    private static final boolean ONLY_BISCUIT = true, QUICK = true;
     /** Vide : toutes les scenes choisies ; sinon, seulement celles dont le nom commence ainsi. */
-    private static final java.util.Set<String> FEW = java.util.Set.of();
+    private static final java.util.Set<String> FEW = java.util.Set.of("q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8", "q9", "qA", "qB", "qC", "qD", "qE", "qF", "qG", "qH", "qI");
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -2260,6 +2266,56 @@ public final class ClientTest {
         }));
     }
 
+    /** Une attaque du phoenix : quand elle part, en ticks avant la photo. */
+    private record Cast(Move move, int before) {}
+
+    private static final java.util.Map<String, Cast> CASTS = new java.util.HashMap<>();
+
+    private static void bird(String name, CameraType view, float pitch, double y, double z, Move move, int before, double... prey) {
+        if (move != null) CASTS.put(name, new Cast(move, before));
+        SCENES.add(new Scene(name, before + 24, view, 0, p -> {
+            clearSky(p);
+            clearSoldiers(p);
+            p.setGameMode(GameType.SURVIVAL);
+            Powers.setFruit(p, Fruit.PHOENIX);
+            net.lecailloue.onepiece.Skills.unlockAll(p);
+            java.util.Arrays.fill(Powers.session(p).readyAt, 0);
+            p.server.overworld().setDayTime(name.contains("nuit") ? 18000 : 6000);
+            p.teleportTo(p.serverLevel(), 0.5, y, z, 0, pitch);
+            for (int i = 0; i < prey.length; i += 2) mob(p, prey[i], prey[i + 1]);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
+                Moves.use(p, Move.PHOENIXFORM);
+                if (y > 200) {
+                    p.getAbilities().flying = true;
+                    p.onUpdateAbilities();
+                }
+                Powers.sync(p);
+            }));
+        }));
+    }
+
+    private static void birdScenes() {
+        CameraType eyes = CameraType.FIRST_PERSON, front = CameraType.THIRD_PERSON_FRONT;
+        bird("q1_plumes_cote", eyes, 8, 200, 0.5, Move.PHOENIXFEATHERS, 15, 0.5, 11.5);
+        bird("q2_plumes_vol_face", front, 5, 206, 0.5, Move.PHOENIXFEATHERS, 14);
+        bird("q3_pique_cote", eyes, 38, 207, -6, Move.PHOENIXDIVE, 11);
+        bird("q4_pique_impact_cote", eyes, 42, 206, -6, Move.PHOENIXDIVE, 18, 1.5, 2.5);
+        bird("q5_chaines_cote", eyes, 8, 200, 0.5, Move.PHOENIXCHAINS, 24, 0.5, 6.5, 3.5, 7.5, -2.5, 8);
+        bird("q6_tornade_cote", eyes, 5, 200, 0.5, Move.PHOENIXTWISTER, 30, 0.5, 11.5);
+        bird("q7_vie_face", front, 28, 200, 0.5, Move.PHOENIXLIFE, 34);
+        bird("q8_cocon_cote", eyes, 5, 200, 0.5, Move.PHOENIXREBIRTH, 27);
+        bird("q9_renaissance_cote", eyes, 5, 200, 0.5, Move.PHOENIXREBIRTH, 51, 4.5, 6.5);
+        bird("qA_renaissance_face", front, 8, 200, 0.5, Move.PHOENIXREBIRTH, 54);
+        bird("qB_plumes_yeux", eyes, 5, 200, 0.5, Move.PHOENIXFEATHERS, 16, 0.5, 9.5);
+        bird("qC_pique_yeux", eyes, 30, 210, -10, Move.PHOENIXDIVE, 13);
+        bird("qD_cocon_yeux", eyes, 5, 200, 0.5, Move.PHOENIXREBIRTH, 27, 0.5, 9.5);
+        bird("qE_renaissance_yeux", eyes, 5, 200, 0.5, Move.PHOENIXREBIRTH, 48, 0.5, 9.5);
+        bird("qF_tornade_nuit_cote", eyes, 5, 200, 0.5, Move.PHOENIXTWISTER, 26, 0.5, 11.5);
+        bird("qG_plumes_face", front, 5, 200, 0.5, Move.PHOENIXFEATHERS, 10);
+        bird("qH_menu", eyes, 5, 200, 0.5, null, 20);
+        bird("qI_arbre", eyes, 5, 200, 0.5, null, 20);
+    }
+
     /** Le Titan de Kidd : le pilote donne des coups de la main, le Titan frappe du poing. */
     private static void robot(String name, int ticks, CameraType view, float pitch, double... prey) {
         SCENES.add(new Scene(name, ticks, view, 0, p -> {
@@ -2349,6 +2405,7 @@ public final class ClientTest {
     private static void biscuitScenes() {
         gearScenes();
         robotScenes();
+        birdScenes();
         sixScenes();
         if (!QUICK) elementScenes();
         if (!QUICK) captainScenes();

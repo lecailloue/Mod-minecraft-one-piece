@@ -25,7 +25,9 @@ public class ShowEntity extends PowerEntity {
         // la foret
         ROOTS, CAGE, VINE, SPIRIT, GUST, BURST, LEAVES, SEED, SPROUT, GROVE, SKY, FALL,
         // le caoutchouc, troisieme forme : un poing, le poing charge, un choc, l'anneau d'un bond, l'ecrasement, la jambe, l'explosion, les etoiles
-        FIST, CANNON, BLOW, RING, LAND, KICK, BOOM, DAZE
+        FIST, CANNON, BLOW, RING, LAND, KICK, BOOM, DAZE,
+        // le phenix : une plume, son impact, l'enveloppe du pique, les chaines, la tornade, le cercle de vie, le cocon, l'explosion, l'oiseau de flammes
+        FEATHER, FLARE, PLUNGE, BIND, WHIRL, LIFE, EGG, NOVA, WINGS
     }
 
     /** En combien de ticks il s'efface ; 0 tant qu'il reste. */
@@ -132,5 +134,5 @@ public class ShowEntity extends PowerEntity {
 
     /** Le dessin est bien plus grand que la creation. */
     @Override
-    public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(kind() == Kind.SKY || kind() == Kind.FALL ? 60 : 6 + 3 * Math.max(1, value())); }
+    public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(kind() == Kind.SKY || kind() == Kind.FALL ? 60 : kind() == Kind.WHIRL || kind() == Kind.WINGS ? 16 : 6 + 3 * Math.max(1, value())); }
 }

@@ -147,7 +147,7 @@ public final class SelfTest {
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
-    private static final java.util.Set<Fruit> ONLY = java.util.Set.of();
+    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.PHOENIX);
     private static boolean kept;
 
     private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
@@ -1256,7 +1256,7 @@ public final class SelfTest {
 
     private static double flight() { return player.getAttributeValue(net.neoforged.neoforge.common.NeoForgeMod.CREATIVE_FLIGHT); }
 
-    /** Phoenix et kitsune : se changer, redevenir humain, et rien d'autre. */
+    /** Phoenix et kitsune : se changer, redevenir humain ; puis les attaques du phoenix. */
     private static void zoan() {
         with(Fruit.PHOENIX, "Phoenix : la forme donne le vol et protege du feu", 4, () -> cast(Move.PHOENIXFORM),
                 () -> ZoanForm.transformed(player) && flight() > 0 && player.hasEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE));
@@ -1271,6 +1271,68 @@ public final class SelfTest {
             java.util.Arrays.fill(Powers.session(player).readyAt, 0);
             cast(Move.PHOENIXFORM);
         }, () -> level.getBlockState(player.blockPosition().above()).isAir());
+        with(Fruit.PHOENIX, "Phoenix : sans sa forme, pas d'attaque ; avec elle, un bec plus fort", 2, () -> {
+            chargedArms = !Moves.use(player, Move.PHOENIXFEATHERS);
+            cast(Move.PHOENIXFORM);
+        }, () -> chargedArms && player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) > 5.5);
+        with(Fruit.PHOENIX, "Phoenix : ses plumes touchent devant lui et enflamment", 36, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 7.5);
+            b = mob(EntityType.IRON_GOLEM, 0.5, -5.5);
+            cast(Move.PHOENIXFORM);
+            cast(Move.PHOENIXFEATHERS);
+        }, () -> hurt(a) && a.getRemainingFireTicks() > 0 && !hurt(b) && Powers.session(player).form == PhoenixForm.BIRD);
+        with(Fruit.PHOENIX, "Phoenix : le pique renverse ce qu'il traverse", 38, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 2.8);
+            cast(Move.PHOENIXFORM);
+            cast(Move.PHOENIXDIVE);
+        }, () -> hurt(a) && Powers.session(player).form == PhoenixForm.BIRD);
+        with(Fruit.PHOENIX, "Phoenix : contre un mur, le pique explose", 16, () -> {
+            for (int y = 200; y < 203; y++) level.setBlockAndUpdate(new BlockPos(0, y, 2), net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState());
+            a = mob(EntityType.IRON_GOLEM, 3.5, 1.5);
+            cast(Move.PHOENIXFORM);
+            cast(Move.PHOENIXDIVE);
+        }, () -> {
+            boolean whole = true;
+            for (int y = 200; y < 203; y++) {
+                whole &= level.getBlockState(new BlockPos(0, y, 2)).is(net.minecraft.world.level.block.Blocks.OBSIDIAN);
+                level.setBlockAndUpdate(new BlockPos(0, y, 2), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            }
+            return whole && hurt(a) && Powers.session(player).form == PhoenixForm.BIRD;
+        });
+        with(Fruit.PHOENIX, "Phoenix : trois ennemis enchaines, pas quatre", 22, () -> {
+            a = mob(EntityType.HUSK, 0.5, 4.5);
+            b = mob(EntityType.HUSK, 1.8, 6.5);
+            mob(EntityType.HUSK, -1.2, 8.5);
+            mob(EntityType.HUSK, 0.5, 11.5);
+            cast(Move.PHOENIXFORM);
+            cast(Move.PHOENIXCHAINS);
+        }, () -> hurt(a) && hurt(b) && level.getEntitiesOfClass(Mob.class, new net.minecraft.world.phys.AABB(player.blockPosition()).inflate(16), e -> e.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN)).size() == 3);
+        with(Fruit.PHOENIX, "Phoenix : la tornade avance et brule", 40, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 9.5);
+            b = mob(EntityType.IRON_GOLEM, 0.5, -6.5);
+            cast(Move.PHOENIXFORM);
+            cast(Move.PHOENIXTWISTER);
+        }, () -> hurt(a) && !hurt(b));
+        with(Fruit.PHOENIX, "Phoenix : le cercle soigne les betes et le joueur, pas les monstres", 62, () -> {
+            a = mob(EntityType.COW, 2.5, 2.5);
+            b = mob(EntityType.HUSK, -2.5, 2.5);
+            a.setHealth(2);
+            b.setHealth(2);
+            player.setHealth(8);
+            cast(Move.PHOENIXFORM);
+            cast(Move.PHOENIXLIFE);
+        }, () -> a.getHealth() >= 5.9F && b.getHealth() < 2.5F && player.getHealth() >= 11.9F);
+        with(Fruit.PHOENIX, "Phoenix : dans son cocon, rien ne l'atteint", 20, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 7.5);
+            player.setHealth(5);
+            cast(Move.PHOENIXFORM);
+            cast(Move.PHOENIXREBIRTH);
+        }, () -> PhoenixForm.safe(player) && !hurt(a) && Powers.adjustDamage(player, bladeOf(a), 10, 0.9F) == 0);
+        step("Suite : il renait avec toute sa vie et tout explose autour", 28, () -> { }, () -> hurt(a) && !PhoenixForm.safe(player) && player.getHealth() >= player.getMaxHealth());
+        with(Fruit.PHOENIX, "Phoenix : la renaissance le sauve de la mort, une fois", 50, () -> {
+            cast(Move.PHOENIXFORM);
+            chargedArms = PhoenixForm.reborn(player) && PhoenixForm.safe(player);
+        }, () -> chargedArms && !PhoenixForm.safe(player) && !PhoenixForm.reborn(player) && player.getHealth() >= player.getMaxHealth() / 2);
         with(Fruit.PHOENIX, "Phoenix : repasser la technique redonne le corps d'homme", 2, () -> {
             cast(Move.PHOENIXFORM);
             java.util.Arrays.fill(Powers.session(player).readyAt, 0);
@@ -1288,7 +1350,7 @@ public final class SelfTest {
                 () -> ZoanForm.transformed(player) && flight() == 0 && player.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED)
                         && player.hasEffect(net.minecraft.world.effect.MobEffects.JUMP));
         with(Fruit.KITSUNE, "Phoenix et kitsune : une seule technique, rien a ameliorer", 2, () -> { }, () ->
-                Skills.order(Fruit.PHOENIX).size() == 1 && Skills.order(Fruit.KITSUNE).size() == 1
+                Skills.order(Fruit.PHOENIX).size() == 7 && Skills.order(Fruit.KITSUNE).size() == 1
                         && Skills.upgrade(player, Move.KITSUNEFORM, Skills.FORCE) == Skills.Up.MAX
                         && Skills.upgrade(player, Move.KITSUNEFORM, Skills.COOLDOWN) == Skills.Up.MAX);
         step("Recettes du phoenix et du kitsune", 2, () -> { }, () -> level.getRecipeManager().byKey(OnePieceMod.id("phoenix_phoenix_fruit")).isPresent()

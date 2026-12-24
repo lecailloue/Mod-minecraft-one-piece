@@ -14,8 +14,8 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.NeoForgeMod;
 
 /**
- * Les fruits du phoenix et du kitsune : une seule technique, prendre ou quitter la forme animale. Pas d'attaque : le
- * phoenix vole, ne craint pas le feu et eclaire autour de lui, le kitsune court vite et saute haut. Le dessin est cote client (ZoanRender).
+ * Les fruits du phoenix et du kitsune : prendre ou quitter la forme animale. Le phoenix vole, ne craint pas le feu et eclaire autour de lui
+ * (ses attaques : voir PhoenixForm), le kitsune court vite et saute haut, sans attaque. Le dessin est cote client (ZoanRender).
  * Le dragon, le pterosaure, le titan solaire et le predateur jurassique suivent les memes regles, avec leurs attaques : voir DragonForm, PteroForm, SolarForm et JuraForm.
  */
 public final class ZoanForm {
@@ -35,6 +35,7 @@ public final class ZoanForm {
         } else {
             s.form = 1;
             if (phoenix) Powers.modifier(player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT), new AttributeModifier(FLIGHT, 1, AttributeModifier.Operation.ADD_VALUE));
+            if (phoenix) PhoenixForm.claws(player, true);
             effects(player, phoenix);
         }
         boolean on = s.form != 0;
@@ -98,6 +99,7 @@ public final class ZoanForm {
         Powers.Session s = Powers.session(player);
         if (is(Powers.fruit(player))) s.form = 0;
         EmberLight.out(player);
+        PhoenixForm.claws(player, false);
         DragonForm.shrink(player);
         PteroForm.shrink(player);
         SolarForm.shrink(player);

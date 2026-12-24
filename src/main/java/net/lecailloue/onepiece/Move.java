@@ -209,6 +209,12 @@ public enum Move {
     FORESTGROVE(Fruit.MORI, "forest_grove", 500),
 
     PHOENIXFORM(Fruit.PHOENIX, "phoenix_form", 40),
+    PHOENIXFEATHERS(Fruit.PHOENIX, "phoenix_feathers", 110),
+    PHOENIXDIVE(Fruit.PHOENIX, "phoenix_dive", 140),
+    PHOENIXCHAINS(Fruit.PHOENIX, "phoenix_chains", 260),
+    PHOENIXTWISTER(Fruit.PHOENIX, "phoenix_twister", 340),
+    PHOENIXLIFE(Fruit.PHOENIX, "phoenix_life", 600),
+    PHOENIXREBIRTH(Fruit.PHOENIX, "phoenix_rebirth", 2400),
     KITSUNEFORM(Fruit.KITSUNE, "kitsune_form", 40),
 
     POISONSHOT(Fruit.DOKU, "poison_shot", 50),

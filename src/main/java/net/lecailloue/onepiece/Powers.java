@@ -391,6 +391,11 @@ public final class Powers {
                 if (fruit(player) == Fruit.MERA && source.getDirectEntity() instanceof MaguEntity) return amount * 1.5F;
                 if (attack && !explosion && roll < LOGIA_DODGE_CHANCE) return 0;
             }
+            case PHOENIX -> {
+                // il est fait de feu ; et dans son cocon, rien ne l'atteint
+                if (s.form != PhoenixForm.HUMAN && source.is(DamageTypeTags.IS_FIRE)) return 0;
+                if (PhoenixForm.safe(player) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return 0;
+            }
             case DRAGON -> {
                 // le feu et la foudre sont a lui
                 if (s.form != DragonForm.HUMAN && (source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypeTags.IS_LIGHTNING))) return 0;
@@ -457,6 +462,10 @@ public final class Powers {
             LivingEntity target = event.getEntity();
             target.knockback(1.2, attacker.getX() - target.getX(), attacker.getZ() - target.getZ());
             GuraEntity.punch(attacker, target);
+        }
+        // le bec et les serres du phenix enflamment ce qu'ils touchent
+        if (event.getSource().getDirectEntity() instanceof ServerPlayer attacker && attacker == event.getSource().getEntity() && PhoenixForm.is(attacker) && !disabled(attacker)) {
+            event.getEntity().igniteForSeconds(3);
         }
         // un coup de poing ou d'arme d'un utilisateur des tenebres coupe les pouvoirs
         if (event.getEntity() instanceof ServerPlayer victim && event.getSource().getDirectEntity() instanceof ServerPlayer attacker
@@ -532,7 +541,7 @@ public final class Powers {
 
     private static void onDeath(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !hasFruit(player)) return;
-        if (!event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) && revive(player)) {
+        if (!event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) && (revive(player) || PhoenixForm.reborn(player))) {
             event.setCanceled(true);
             return;
         }

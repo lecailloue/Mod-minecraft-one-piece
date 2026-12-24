@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Ce que montrent Perona, la glisse, la terre et la foret. Modeles ghost_*, slip_*, earth_* et forest_* : voir tools/voxel (spectres, glisse,
  * terre, foret). La terre garde les vrais blocs du sol : le modele n'y ajoute que la lumiere, la poussiere et le relief.
- * La troisieme forme du caoutchouc est dessinee par GearShow.
+ * La troisieme forme du caoutchouc est dessinee par GearShow, le phenix par PhoenixShow.
  */
 public class ShowRenderer extends EntityRenderer<ShowEntity> {
     private static final int BRIGHT = LightTexture.FULL_BRIGHT;
@@ -53,6 +53,7 @@ public class ShowRenderer extends EntityRenderer<ShowEntity> {
                 case GHOST, HAUNT, POP, STUN, CLOAK, MIST -> ghost(show, age, left, partialTick, pose, buffers, lit);
                 case SLIDE, SPIN, SOAP, FLOOR, PEARL, PUCK, BUMP -> slip(show, age, left, partialTick, pose, buffers);
                 case FIST, CANNON, BLOW, RING, LAND, KICK, BOOM, DAZE -> GearShow.draw(show, age, left, partialTick, pose, buffers, lit);
+                case FEATHER, FLARE, PLUNGE, BIND, WHIRL, LIFE, EGG, NOVA, WINGS -> PhoenixShow.draw(show, age, left, partialTick, pose, buffers);
                 case BOULDER, CRACK, SHOCK, CREST, SLAB, OBELISK, SEAL -> earth(show, age, left, partialTick, pose, buffers, lit);
                 default -> forest(show, age, left, partialTick, pose, buffers, lit);
             }

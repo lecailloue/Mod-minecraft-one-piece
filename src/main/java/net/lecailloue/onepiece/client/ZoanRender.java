@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.lecailloue.onepiece.ClientState;
 import net.lecailloue.onepiece.Fruit;
+import net.lecailloue.onepiece.PhoenixForm;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -24,6 +25,9 @@ public final class ZoanRender {
     /** Ce qui se poursuit d'une image a l'autre pour un joueur : melanges de poses, pas, battements d'ailes. */
     private static final class State {
         float time = Float.NaN, air, forward, walk, run, stride, flap, tilt, roll, sneak, bodyYaw, attack = 10, swing;
+        /** L'attaque du phenix (voir PhoenixForm), celle d'avant, et quand elle a commence. */
+        int act, before;
+        float since;
     }
 
     private static final Map<Integer, State> STATES = new HashMap<>();
@@ -53,15 +57,19 @@ public final class ZoanRender {
         for (float[] v : size) v[0] = v[1] = v[2] = 1;
         float height = phoenix ? phoenix(model, s, player, look, now, dt, fresh, turn, size) : kitsune(model, s, player, look, now, dt, fresh, turn, move, size);
 
+        // dans son cocon, on ne le voit plus
+        if (phoenix && s.act == PhoenixForm.EGG && now - s.since > 7) return;
         pose.pushPose();
         // le modele regarde vers -Z : on le retourne pour qu'il regarde vers l'avant du joueur
         pose.mulPose(Axis.YP.rotationDegrees(180F - yaw));
         float unit = phoenix ? PHOENIX_UNIT : KITSUNE_UNIT;
         pose.scale(unit, unit, unit);
-        if (phoenix && (Math.abs(s.tilt) > 0.1F || Math.abs(s.roll) > 0.1F)) {
+        float spin = phoenix && s.act == PhoenixForm.DIVE ? 24 * Mth.clamp(now - s.since - PhoenixForm.DIVE_FROM, 0, 30) : 0;
+        if (phoenix && (Math.abs(s.tilt) > 0.1F || Math.abs(s.roll) > 0.1F || spin > 0)) {
             pose.translate(0, 14, 0);
             pose.mulPose(Axis.ZP.rotationDegrees(s.roll));
             pose.mulPose(Axis.XP.rotationDegrees(s.tilt));
+            pose.mulPose(Axis.ZP.rotationDegrees(spin));
             pose.translate(0, -14, 0);
         }
         pose.translate(0, height, 0);
@@ -143,27 +151,38 @@ public final class ZoanRender {
         s.forward = toward(s.forward, Math.max(Mth.clamp((look.speed - 0.1F) / 0.15F, 0, 1), Mth.clamp((-look.climb - 0.25F) / 0.3F, 0, 1)), 0.18F, dt, fresh);
         s.walk = toward(s.walk, ground ? Mth.clamp(look.speed / 0.15F, 0, 1) : 0, 0.35F, dt, fresh);
         s.stride += dt * 0.42F;
+        Act a = act(s, player, now);
         // en montant le nez se leve, en piquant il plonge ; en tournant l'aile interieure baisse
         float slope = (float) Math.toDegrees(Math.atan2(look.climb, Math.max(look.speed, 0.15F)));
-        s.tilt = toward(s.tilt, s.air * s.forward * Mth.clamp(slope, -65, 40), 0.2F, dt, fresh);
+        s.tilt = a.fold > 0.3F ? toward(s.tilt, Mth.clamp(slope, -88, 80), 0.6F, dt, fresh) : toward(s.tilt, s.air * s.forward * Mth.clamp(slope, -65, 40), 0.2F, dt, fresh);
         float spin = fresh || dt <= 0 ? 0 : Mth.wrapDegrees(player.yBodyRot - player.yBodyRotO);
         s.roll = toward(s.roll, -Mth.clamp(spin * 4, -35, 35) * s.forward * s.air, 0.12F, dt, fresh);
 
         int n = m.name.length;
         ZoanModel.Pose sol = m.poses.get("sol"), vol = m.poses.get("vol"), face = m.poses.get("face");
-        for (int i = 0; i < n; i++) turn[i] = new Quaternionf(sol.turn()[i]).slerp(new Quaternionf(face.turn()[i]).slerp(vol.turn()[i], s.forward), s.air);
-        float height = Mth.lerp(s.air, sol.y(), Mth.lerp(s.forward, face.y(), vol.y()));
+        float air = Math.max(s.air, a.fold), forward = Math.max(s.forward, a.fold);
+        for (int i = 0; i < n; i++) {
+            boolean wing = wing(m, i);
+            // une attaque ouvre les ailes meme au sol ; en piquant, il les replie a moitie
+            turn[i] = new Quaternionf(sol.turn()[i]).slerp(new Quaternionf(face.turn()[i]).slerp(vol.turn()[i], forward), wing ? Math.max(air, a.open) : air);
+            if (wing && a.fold > 0) turn[i].slerp(sol.turn()[i], 0.62F * a.fold);
+        }
+        float height = Mth.lerp(air, sol.y(), Mth.lerp(forward, face.y(), vol.y()));
 
         // battements : amples sur place et en montee, presque rien en piquant ; au sol, juste un souffle
         float dive = Mth.clamp((-look.climb - 0.15F) / 0.35F, 0, 1), rise = Mth.clamp(look.climb / 0.3F, 0, 1);
         s.flap += dt * Mth.TWO_PI / Mth.lerp(s.forward, 15F, 22F - 8F * rise);
-        float power = s.air * (1 - 0.88F * dive);
+        float power = s.air * (1 - 0.88F * dive) * (1 - Math.max(a.open, a.fold));
         float breathe = Mth.sin(now * 0.08F) * 2F * (1 - s.air);
         for (int side = 1; side >= -1; side -= 2) {
             String k = side > 0 ? "_d" : "_g";
             world(m, turn, "aile1" + k, 0, 0, 1, side * ((26F - 8F * s.forward) * power * Mth.sin(s.flap) - 8F * s.forward * power + breathe));
             world(m, turn, "aile2" + k, 0, 0, 1, side * 18F * power * Mth.sin(s.flap - 0.9F));
             world(m, turn, "aile3" + k, 0, 0, 1, side * 15F * power * Mth.sin(s.flap - 1.7F));
+            world(m, turn, "aile1" + k, 0, 0, 1, side * a.lift);
+            world(m, turn, "aile1" + k, 0, 1, 0, side * a.sweep);
+            world(m, turn, "aile2" + k, 0, 0, 1, side * a.bend);
+            world(m, turn, "aile3" + k, 0, 0, 1, side * a.bend * 0.8F);
             // la marche : une patte apres l'autre
             float step = Mth.sin(s.stride + (side > 0 ? 0 : Mth.PI));
             world(m, turn, "cuisse" + k, 1, 0, 0, 30F * step * s.walk);
@@ -176,8 +195,10 @@ public final class ZoanRender {
         world(m, turn, "tete", 0, 1, 0, -look.yaw * 0.5F);
         world(m, turn, "tete", 1, 0, 0, -look.pitch * 0.6F * (1 - 0.6F * s.forward * s.air) - s.tilt * 0.4F);
         float peck = s.attack < 0.5F ? Mth.sin(s.attack / 0.5F * Mth.PI) : 0;
-        local(m, turn, "bec_bas", -28F * peck);
-        world(m, turn, "cou_bas", 1, 0, 0, -22F * peck);
+        local(m, turn, "bec_bas", -28F * Math.max(peck, a.beak));
+        world(m, turn, "cou_bas", 1, 0, 0, -34F * peck + a.neck);
+        world(m, turn, "tete", 1, 0, 0, 14F * peck + a.head);
+        world(m, turn, "corps", 1, 0, 0, a.body - 8F * peck);
 
         // rubans, chaines et flammes
         for (int i = 0; i < n; i++) {
@@ -195,6 +216,80 @@ public final class ZoanRender {
             }
         }
         return height;
+    }
+
+    /** Ce que demande le geste d'une attaque, en degres : ailes ouvertes (part), levees, avancees, pliees ; buste, cou, tete, bec ; et ailes repliees pour piquer (part). */
+    private static final class Act { float open, lift, sweep, bend, body, neck, head, beak, fold; }
+
+    /** Les gestes suivent les durees de PhoenixForm : les plumes partent quand les ailes s'abattent, la tornade au grand battement. */
+    private static Act act(State s, AbstractClientPlayer player, float now) {
+        int act = ClientState.phoenix(player.getId());
+        if (act != s.act) {
+            s.before = s.act;
+            s.act = act;
+            s.since = now;
+        }
+        Act a = new Act();
+        float t = now - s.since, w, c;
+        switch (act) {
+            case PhoenixForm.FEATHERS -> {
+                w = VenomBits.smooth(t / 3) * VenomBits.smooth((PhoenixForm.FEATHERS_TIME - t) / 4);
+                c = Mth.cos(Mth.TWO_PI * (t - 3) / PhoenixForm.SALVO);
+                set(a, w, w * (6 + 34 * c), w * (10 - 26 * c), w * 14 * c, w * (4 + 7 * c), -6 * w, 0, 0);
+            }
+            case PhoenixForm.TWISTER -> {
+                w = VenomBits.smooth(t / 3) * VenomBits.smooth((PhoenixForm.TWISTER_TIME - t) / 4);
+                c = keys(t, 0, 0, 5, 1, PhoenixForm.TWISTER_AT, -1, 12, 0.7F, 15, -0.7F, PhoenixForm.TWISTER_TIME, 0);
+                set(a, w, 44 * c, -36 * c, 16 * c, 13 * c, -14 * w, 8 * w, w);
+            }
+            case PhoenixForm.CHAINS -> {
+                w = VenomBits.smooth(t / 4) * VenomBits.smooth((PhoenixForm.CHAINS_TIME - t) / 4);
+                set(a, w, w * (28 + 2 * Mth.sin(t * 2.2F)), 14 * w, 8 * w, -8 * w, -26 * w, 16 * w, w);
+            }
+            case PhoenixForm.LIFE -> {
+                w = VenomBits.smooth(t / 8) * VenomBits.smooth((PhoenixForm.LIFE_TIME - t) / 8);
+                set(a, w, w * (7 * Mth.sin(t * 0.35F) - 4), 30 * w, -8 * w, -6 * w, -20 * w, -14 * w, 0);
+            }
+            case PhoenixForm.DIVE -> {
+                a.fold = VenomBits.smooth((t - PhoenixForm.DIVE_FROM) / 3) * VenomBits.smooth((PhoenixForm.DIVE_TIME - t) / 4);
+                w = VenomBits.smooth(t / 4) * (1 - a.fold);
+                set(a, Math.max(w, a.fold), 46 * w, -14 * w, 14 * w, 16 * w, -10 * w, 0, 0);
+            }
+            case PhoenixForm.EGG -> {
+                w = VenomBits.smooth(t / 7);
+                set(a, 1 - w, -10 * w, 50 * w * (1 - w), 0, 0, -16 * w, -20 * w, 0);
+            }
+            default -> {
+                // il vient d'eclore : les ailes grandes ouvertes
+                if (s.before != PhoenixForm.EGG || t > 24 || act != PhoenixForm.BIRD) return a;
+                w = 1 - VenomBits.smooth((t - 6) / 18);
+                set(a, w, 44 * w, 6 * w, 12 * w, 14 * w, 8 * w, 20 * w, w);
+            }
+        }
+        return a;
+    }
+
+    private static void set(Act a, float open, float lift, float sweep, float bend, float body, float neck, float head, float beak) {
+        a.open = open;
+        a.lift = lift;
+        a.sweep = sweep;
+        a.bend = bend;
+        a.body = body;
+        a.neck = neck;
+        a.head = head;
+        a.beak = beak;
+    }
+
+    /** Une valeur qui passe par ces points (temps, valeur, temps, valeur...), sans a-coups. */
+    private static float keys(float t, float... k) {
+        for (int i = 2; i < k.length; i += 2) if (t <= k[i]) return Mth.lerp(VenomBits.smooth((t - k[i - 2]) / (k[i] - k[i - 2])), k[i - 1], k[i + 1]);
+        return k[k.length - 1];
+    }
+
+    /** Cet os est-il dans une aile ? */
+    private static boolean wing(ZoanModel m, int i) {
+        for (; i >= 0; i = m.parent[i]) if (m.name[i].startsWith("aile1")) return true;
+        return false;
     }
 
     /** Tourne un os (et ce qu'il porte) autour d'un axe du modele entier, quelle que soit la pose de ses parents. */

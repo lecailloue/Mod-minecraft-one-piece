@@ -557,13 +557,13 @@ public final class GearForm {
     private static Vec3 side(ServerPlayer player) { return Vec3.directionFromRotation(0, player.getYRot() + 90); }
 
     /** Ou s'arrete ce trajet : a son bout, ou au premier mur. */
-    private static Vec3 stop(ServerPlayer player, Vec3 from, Vec3 to) {
+    static Vec3 stop(ServerPlayer player, Vec3 from, Vec3 to) {
         HitResult wall = player.serverLevel().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         return wall.getType() == HitResult.Type.MISS ? to : wall.getLocation();
     }
 
     /** Le premier ennemi touche entre ces deux points par quelque chose de cette largeur. */
-    private static LivingEntity touched(ServerPlayer player, Vec3 from, Vec3 to, double width) {
+    static LivingEntity touched(ServerPlayer player, Vec3 from, Vec3 to, double width) {
         LivingEntity best = null;
         double least = Double.MAX_VALUE;
         for (LivingEntity e : player.serverLevel().getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(width + 1), e -> Moves.canHit(player, e))) {
@@ -584,7 +584,7 @@ public final class GearForm {
         return best;
     }
 
-    private static List<LivingEntity> around(ServerPlayer player, Vec3 at, double radius, double high) {
+    static List<LivingEntity> around(ServerPlayer player, Vec3 at, double radius, double high) {
         return player.serverLevel().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(radius + 1, high, radius + 1),
                 e -> Moves.canHit(player, e) && Math.hypot(e.getX() - at.x, e.getZ() - at.z) <= radius);
     }
@@ -595,7 +595,7 @@ public final class GearForm {
     }
 
     /** Le point du corps le plus proche d'ici : l'eclat se voit devant lui, pas dedans. */
-    private static Vec3 near(LivingEntity e, Vec3 at) {
+    static Vec3 near(LivingEntity e, Vec3 at) {
         AABB box = e.getBoundingBox();
         return new Vec3(Mth.clamp(at.x, box.minX, box.maxX), Mth.clamp(at.y, box.minY, box.maxY), Mth.clamp(at.z, box.minZ, box.maxZ));
     }

@@ -101,7 +101,7 @@ public final class Moves {
                 || move == Move.FORESTROOTS || move == Move.FORESTBIND || move == Move.FORESTOAKS || move == Move.FORESTSKY
                 || move == Move.FORESTVINE || move == Move.FORESTSEED || move == Move.POISONHYDRA || move == Move.WAXLOCK
                 || move == Move.SLIPHANDS || move == Move.SLIPPUCK || move == Move.HOROSHOT || move == Move.HOROBIG
-                || move == Move.GUMHUNT && session.gear == 2) {
+                || move == Move.GUMHUNT && session.gear == 2 || move == Move.PHOENIXCHAINS) {
             target = aimedTarget(player, move.fruit == Fruit.GORO || move == Move.FORESTSKY || move == Move.GUMHUNT ? 40 : 24);
             if (target == null) {
                 player.displayClientMessage(Component.translatable("onepiecemod.no_target"), true);
@@ -295,7 +295,8 @@ public final class Moves {
             case NEKOAWAKE -> NekoForm.toggle(player, NekoForm.AWAKE);
             case NEKOBITE, NEKOBACHI, NEKOOUREN, NEKOKAMISORI, NEKOHYOUBI, NEKOTAIL, NEKOGAICHOU, NEKOTEKKAI, NEKOMADARA,
                     NEKOROKUOGAN, NEKOFLUID, NEKOSAIDAI -> NekoForm.use(player, move);
-            case PHOENIXFORM, KITSUNEFORM -> ZoanForm.toggle(player);
+            case KITSUNEFORM -> ZoanForm.toggle(player);
+            case PHOENIXFORM, PHOENIXFEATHERS, PHOENIXDIVE, PHOENIXCHAINS, PHOENIXTWISTER, PHOENIXLIFE, PHOENIXREBIRTH -> { if (!PhoenixForm.use(player, move, target)) return false; }
             case SOLARFORM, SOLARPALM, SOLARPUNCH, SOLARWAVE, SOLARGUARD -> { if (!SolarForm.use(player, move)) return false; }
             case JURAFORM, JURABITE, JURATAIL, JURACHARGE -> { if (!JuraForm.use(player, move)) return false; }
             case PTEROFORM, PTEROBREATH, PTERODIVE -> { if (!PteroForm.use(player, move)) return false; }

@@ -49,7 +49,7 @@ public final class Skills {
         tree(Fruit.DORU, Move.WAXSHOT, Move.WAXLOCK, Move.WAXWALL, Move.WAXTWINS, Move.WAXARMOR, Move.WAXCAKE);
         tree(Fruit.SUBE, Move.SLIPDASH, Move.SLIPSPIN, Move.SLIPHANDS, Move.SLIPFLOOR, Move.SLIPSKIN, Move.SLIPPUCK);
         tree(Fruit.HORO, Move.HOROSHOT, Move.HOROTRIO, Move.HOROBIG, Move.HOROGIANT, Move.HOROGHOST);
-        tree(Fruit.PHOENIX, Move.PHOENIXFORM);
+        tree(Fruit.PHOENIX, Move.PHOENIXFORM, Move.PHOENIXFEATHERS, Move.PHOENIXDIVE, Move.PHOENIXCHAINS, Move.PHOENIXTWISTER, Move.PHOENIXLIFE, Move.PHOENIXREBIRTH);
         tree(Fruit.KITSUNE, Move.KITSUNEFORM);
         tree(Fruit.DRAGON, Move.DRAGONFORM, Move.DRAGONBREATH, Move.DRAGONDIVE, Move.DRAGONSTORM);
         tree(Fruit.PTERO, Move.PTEROFORM, Move.PTEROBREATH, Move.PTERODIVE);
@@ -161,6 +161,7 @@ public final class Skills {
         BOOSTS.put(Move.BIRDCAGE, Boost.CAGE);
         BOOSTS.put(Move.SWING, Boost.THREAD);
         BOOSTS.put(Move.SEW, Boost.HEAL);
+        BOOSTS.put(Move.PHOENIXLIFE, Boost.HEAL);
         BOOSTS.put(Move.JIGOKU, Boost.ZONE);
         BOOSTS.put(Move.MOKO, Boost.ZONE);
         BOOSTS.put(Move.METEOR, Boost.ZONE);
@@ -267,7 +268,7 @@ public final class Skills {
         // le leopard, le caoutchouc et la terre appliquent eux-memes leur force : pas de double comptage
         Fruit own = session.lastMove.fruit;
         if (own == Fruit.NEKO || own == Fruit.GOMU || own == Fruit.TSUCHI || own == Fruit.MORI
-                || own == Fruit.DOKU || own == Fruit.DORU || own == Fruit.SUBE || own == Fruit.HORO || own == Fruit.DRAGON || own == Fruit.PTERO || own == Fruit.SOLAR || own == Fruit.JURA) return 1F;
+                || own == Fruit.PHOENIX || own == Fruit.DOKU || own == Fruit.DORU || own == Fruit.SUBE || own == Fruit.HORO || own == Fruit.DRAGON || own == Fruit.PTERO || own == Fruit.SOLAR || own == Fruit.JURA) return 1F;
         return 1F + FORCE_STEP * level(player, session.lastMove, FORCE);
     }
 
