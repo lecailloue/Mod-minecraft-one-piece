@@ -16,7 +16,6 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
@@ -62,6 +61,11 @@ public class SoruEntity extends PowerEntity {
     private BlockPos home = BlockPos.ZERO;
     private int recharge, attackAge;
     private LivingEntity victim;
+    /** Vu du client : quand et ou son dernier coup a porte, et la taille de sa cible. */
+    public int struck = -100;
+    public Vec3 where = Vec3.ZERO;
+    public float tall;
+    private float seen;
 
     public SoruEntity(EntityType<? extends SoruEntity> type, Level level) { super(type, level); }
 
@@ -69,6 +73,21 @@ public class SoruEntity extends PowerEntity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(BLOCK, Blocks.STONE.defaultBlockState());
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide) return;
+        net.minecraft.world.entity.Entity target = aux() == 0 ? null : level().getEntity(aux());
+        if (target != null) {
+            where = target.position();
+            tall = target.getBbHeight();
+        }
+        if (value() == seen) return;
+        // de loin, la valeur retombe a zero quand le coup part ; de pres, elle change a chaque coup
+        if (value() == 0 || soul() == Soul.NAPOLEON || soul() == Soul.GUARDIAN) struck = tickCount;
+        seen = value();
     }
 
     public Soul soul() { return Soul.values()[kindId()]; }
@@ -248,12 +267,10 @@ public class SoruEntity extends PowerEntity {
         if (attackAge < delay) return;
         if (victim.isAlive()) {
             if (soul() == Soul.ZEUS) {
-                LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level());
-                if (bolt != null) {
-                    bolt.moveTo(victim.position());
-                    bolt.setVisualOnly(true);
-                    level().addFreshEntity(bolt);
-                }
+                // l'eclair est dessine par SoruRenderer
+                level().playSound(null, victim.blockPosition(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 2F, 1F);
+                level().playSound(null, victim.blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 1.2F, 1.2F);
+                particles(ParticleTypes.ELECTRIC_SPARK, victim.position().add(0, victim.getBbHeight() / 2, 0), 25, 0.5);
                 hit(victim, 10, 0);
             } else {
                 particles(ParticleTypes.FLAME, victim.position().add(0, victim.getBbHeight() / 2, 0), 20, 0.3);
@@ -280,6 +297,7 @@ public class SoruEntity extends PowerEntity {
             particles(ParticleTypes.SWEEP_ATTACK, goal.add(0, 0.5, 0), 1, 0);
             sound(SoundEvents.PLAYER_ATTACK_SWEEP, 1F, 1.1F);
             hit(target, 7, 0.5);
+            setValue(age);
             recharge = 16;
         }
     }
@@ -294,6 +312,7 @@ public class SoruEntity extends PowerEntity {
             projectile.discard();
         }
         if (age % 40 != 0) return;
+        setValue(age);
         if (owner.getHealth() < owner.getMaxHealth()) {
             owner.heal(2);
             particles(ParticleTypes.HEART, owner.position().add(0, 2.1, 0), 3, 0.3);

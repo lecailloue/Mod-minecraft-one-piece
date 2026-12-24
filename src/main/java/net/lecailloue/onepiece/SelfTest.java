@@ -147,7 +147,7 @@ public final class SelfTest {
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
-    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.PHOENIX);
+    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.SUPA, Fruit.SORU, Fruit.GURA, Fruit.ITO);
     private static boolean kept;
 
     private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }

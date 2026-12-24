@@ -365,6 +365,7 @@ public final class ClientTest {
             java.util.Map.entry("j0", new double[]{2.6, 199.8, 3.6, 4, 146}), java.util.Map.entry("j1", new double[]{2.6, 199.8, 3.6, 4, 146}), java.util.Map.entry("j2", new double[]{4.4, 199.4, 6.6, -6, 148}), java.util.Map.entry("j3", new double[]{6.6, 200.4, 2.6, 4, 90}),
             java.util.Map.entry("y0", new double[]{2.0, 199.9, 6.0, 0, 154}), java.util.Map.entry("y1", new double[]{6.6, 200.6, 4, 4, 90}), java.util.Map.entry("y2", new double[]{6.4, 200.6, 1.6, 4, 90}),
             java.util.Map.entry("y3", new double[]{3.0, 200.2, 6.6, 0, 150}), java.util.Map.entry("y4", new double[]{7.5, 200.4, 5, 2, 90}), java.util.Map.entry("y8", new double[]{15, 206, 0, 12, 47}), java.util.Map.entry("y9", new double[]{6, 200, 3.5, -14, 29}),
+            java.util.Map.entry("a1", new double[]{3.4, 200.2, 3.8, 6, 138}), java.util.Map.entry("a2", new double[]{5.4, 200.2, 6, 2, 90}), java.util.Map.entry("a3", new double[]{2.6, 200, 3.4, 8, 145}), java.util.Map.entry("a4", new double[]{4.6, 200, 7.5, 6, 105}), java.util.Map.entry("a5", new double[]{4.6, 200.4, 11, 2, 140}), java.util.Map.entry("g1", new double[]{8.5, 201, 9, 4, 92}), java.util.Map.entry("g2", new double[]{10, 206, 3, 28, 52}), java.util.Map.entry("g3", new double[]{15, 209, -9, 28, 48}), java.util.Map.entry("g4", new double[]{-19, 206, -13, 8, -58}), java.util.Map.entry("g5", new double[]{4, 200.4, 10, 0, 120}), java.util.Map.entry("g6", new double[]{11, 201, 11.5, 2, 92}), java.util.Map.entry("i1", new double[]{3.2, 200.3, 6, 2, 118}), java.util.Map.entry("i2", new double[]{8, 204, 9, 20, 128}), java.util.Map.entry("i3", new double[]{6, 200.5, 7.5, 2, 95}), java.util.Map.entry("i4", new double[]{5, 200.4, 5.5, -2, 95}), java.util.Map.entry("i5", new double[]{34, 213, -22, 12, 55}), java.util.Map.entry("i7", new double[]{6.5, 201, 11, 4, 95}),
             java.util.Map.entry("j4", new double[]{6.5, 203, 6, 24, 133}), java.util.Map.entry("j5", new double[]{7, 200.2, -1, 2, 92}), java.util.Map.entry("j6", new double[]{7, 200.4, 1, 2, 90}));
 
     /** Combien de ticks avant la photo part la suite de ces scenes. */
@@ -1964,12 +1965,46 @@ public final class ClientTest {
         });
     }
 
+    /** Mr. 1, Barbe Blanche, Doflamingo et Big Mom en modeles 3D. */
+    private static void captainScenes() {
+        technique("a1_griffes_cote", Fruit.SUPA, 4, CameraType.FIRST_PERSON, Move.SPAR_CLAW, 0.5, 2.5);
+        technique("a2_grand_x_cote", Fruit.SUPA, 7, CameraType.FIRST_PERSON, Move.ATOMIC_SPAR);
+        technique("a3_forets_cote", Fruit.SUPA, 12, CameraType.FIRST_PERSON, Move.SPIRAL_HOLLOW);
+        technique("a4_patins_cote", Fruit.SUPA, 7, CameraType.FIRST_PERSON, Move.ATOMIC_SPURT);
+        technique("a5_fleur_cote", Fruit.SUPA, 12, CameraType.FIRST_PERSON, Move.DAISY);
+        technique("a6_corps_acier", Fruit.SUPA, 30, CameraType.THIRD_PERSON_FRONT, Move.SPIDER);
+        technique("a7_forets_yeux", Fruit.SUPA, 12, CameraType.FIRST_PERSON, Move.SPIRAL_HOLLOW);
+        technique("g1_kaishin_cote", Fruit.GURA, 10, CameraType.FIRST_PERSON, Move.KAISHIN);
+        technique("gA_kaishin_yeux", Fruit.GURA, 7, CameraType.FIRST_PERSON, Move.KAISHIN);
+        technique("g2_crevasses_cote", Fruit.GURA, 13, CameraType.FIRST_PERSON, Move.FISSURE);
+        technique("g3_tremblement_cote", Fruit.GURA, 26, CameraType.FIRST_PERSON, Move.QUAKE);
+        technique("g4_tsunami_cote", Fruit.GURA, 42, CameraType.FIRST_PERSON, Move.TILT);
+        technique("g5_bulle_cote", Fruit.GURA, 7, CameraType.FIRST_PERSON, Move.BUBBLE);
+        technique("g6_bulle_eclate_cote", Fruit.GURA, 14, CameraType.FIRST_PERSON, Move.BUBBLE, 0.5, 12.5);
+        technique("i1_balles_cote", Fruit.ITO, 7, CameraType.FIRST_PERSON, Move.TAMAITO);
+        technique("i2_cinq_fils_cote", Fruit.ITO, 5, CameraType.FIRST_PERSON, Move.GOSHIKI);
+        technique("iA_cinq_fils_yeux", Fruit.ITO, 5, CameraType.FIRST_PERSON, Move.GOSHIKI, 0.5, 5.5);
+        technique("i3_lance_cote", Fruit.ITO, 6, CameraType.FIRST_PERSON, Move.OVERHEAT);
+        technique("i7_lance_eclate_cote", Fruit.ITO, 8, CameraType.FIRST_PERSON, Move.OVERHEAT, 0.5, 10.5);
+        technique("i4_marionnette_cote", Fruit.ITO, 30, CameraType.FIRST_PERSON, Move.PARASITE, 0.5, 5.5, 2.5, 7.5);
+        technique("i5_cage_cote", Fruit.ITO, 60, CameraType.FIRST_PERSON, Move.BIRDCAGE);
+        technique("i6_recoudre", Fruit.ITO, 34, CameraType.THIRD_PERSON_FRONT, Move.SEW);
+        homie("h1_feu_face", 35, CameraType.THIRD_PERSON_FRONT, Blocks.MAGMA_BLOCK, Move.PROMETHEUS, 0);
+        homie("h2_orage_face", 35, CameraType.THIRD_PERSON_FRONT, Blocks.LIGHT_GRAY_CONCRETE, Move.ZEUS, 0);
+        homie("h3_sabres_face", 35, CameraType.THIRD_PERSON_FRONT, Blocks.IRON_BLOCK, Move.NAPOLEON, 0);
+        homie("h4_gardien_face", 35, CameraType.THIRD_PERSON_FRONT, Blocks.SMOOTH_QUARTZ, Move.GUARDIAN, 0);
+        homie("h5_boule_de_feu", 36, CameraType.THIRD_PERSON_BACK, Blocks.MAGMA_BLOCK, Move.PROMETHEUS, 9.5);
+        homie("h6_foudre", 14, CameraType.THIRD_PERSON_BACK, Blocks.LIGHT_GRAY_CONCRETE, Move.ZEUS, 9.5);
+        homie("h7_sabre_tranche", 14, CameraType.THIRD_PERSON_BACK, Blocks.IRON_BLOCK, Move.NAPOLEON, 6.5);
+    }
+
     private static void biscuitScenes() {
-        zoan("P0_phoenix_nuit_face", 50, CameraType.THIRD_PERSON_FRONT, 25, Fruit.PHOENIX, 0.5, false);
-        zoan("P1_phoenix_nuit_vol", 50, CameraType.THIRD_PERSON_FRONT, 40, Fruit.PHOENIX, -14, true);
-        zoan("P2_phoenix_vol", 54, CameraType.THIRD_PERSON_FRONT, 50, Fruit.PHOENIX, -14, true);
-        zoan("P3_phoenix_nuit_yeux", 50, CameraType.FIRST_PERSON, 0, Fruit.PHOENIX, 0.5, false);
-        zoan("P4_phoenix_sol", 53, CameraType.THIRD_PERSON_FRONT, 0, Fruit.PHOENIX, 0.5, false);
+        captainScenes();
+        if (!QUICK) zoan("P0_phoenix_nuit_face", 50, CameraType.THIRD_PERSON_FRONT, 25, Fruit.PHOENIX, 0.5, false);
+        if (!QUICK) zoan("P1_phoenix_nuit_vol", 50, CameraType.THIRD_PERSON_FRONT, 40, Fruit.PHOENIX, -14, true);
+        if (!QUICK) zoan("P2_phoenix_vol", 54, CameraType.THIRD_PERSON_FRONT, 50, Fruit.PHOENIX, -14, true);
+        if (!QUICK) zoan("P3_phoenix_nuit_yeux", 50, CameraType.FIRST_PERSON, 0, Fruit.PHOENIX, 0.5, false);
+        if (!QUICK) zoan("P4_phoenix_sol", 53, CameraType.THIRD_PERSON_FRONT, 0, Fruit.PHOENIX, 0.5, false);
         if (!QUICK) brookScenes();
         if (!QUICK) juraScenes();
         if (!QUICK) pateScenes();

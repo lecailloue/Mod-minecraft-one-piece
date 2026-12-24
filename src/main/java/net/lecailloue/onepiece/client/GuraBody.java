@@ -52,7 +52,7 @@ public final class GuraBody {
         if (strength <= 0) return;
         pose.pushPose();
         pose.translate((right ? -1 : 1) * P, 9 * P, 0);
-        GuraRenderer.orb(buffers, pose, 0.25F + 0.015F * Mth.sin(age * 2.3F), strength);
+        GuraRenderer.orb(pose, buffers, (0.27F + 0.015F * Mth.sin(age * 2.3F)) * Math.min(1, strength), age);
         pose.popPose();
     }
 

@@ -7,6 +7,8 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
 /** Un modele de zoan/ (voir tools/voxel) fige a un instant de ses animations, pret a etre dessine ou retouche. L'avant du modele est -Z. */
@@ -98,6 +100,22 @@ final class ZoanShot {
         for (int i = 0; i < turn.length; i++) turn[i] = ZoanModel.euler(m.rest[i][0] + turns[i][0], m.rest[i][1] + turns[i][1], m.rest[i][2] + turns[i][2]);
         return turn;
     }
+
+    /** Tend une piece d'un bloc de long (faite vers -Z) entre deux points du repere courant. */
+    void span(PoseStack pose, Vec3 from, Vec3 to, float thick, MultiBufferSource buffers, int light, String part) {
+        Vec3 way = to.subtract(from);
+        double length = way.length();
+        if (length < 0.01) return;
+        pose.pushPose();
+        pose.translate(from.x, from.y, from.z);
+        face(pose, yaw(way.x, way.z), (float) (Mth.atan2(-way.y, way.horizontalDistance()) * Mth.RAD_TO_DEG));
+        pose.scale(thick, thick, (float) length);
+        draw(pose, 1, buffers, light, part);
+        pose.popPose();
+    }
+
+    /** L'angle d'une direction horizontale. */
+    static float yaw(double x, double z) { return (float) (Mth.atan2(-x, z) * Mth.RAD_TO_DEG); }
 
     /** Tourne le modele dans cette direction. */
     static void face(PoseStack pose, float yaw, float pitch) {

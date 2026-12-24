@@ -174,8 +174,15 @@ public final class BodyRender {
         limb(PartEntity.Limb.LEFT_ARM, -0.375, 1.125, skin, metal, pose, buffers, light);
         limb(PartEntity.Limb.RIGHT_LEG, 0.125, 0.375, skin, metal, pose, buffers, light);
         limb(PartEntity.Limb.LEFT_LEG, -0.125, 0.375, skin, metal, pose, buffers, light);
+        // les plaques et les lames qui sortent du corps d'acier
+        ZoanShot armor = new ZoanShot("blade_armor");
+        armor.draw(pose, 1, buffers, light, "torse", "bras_right", "bras_left", "jambe_right", "jambe_left");
         pose.translate(0, 1.5, 0);
         pose.mulPose(Axis.YP.rotationDegrees(-Mth.wrapDegrees(headYaw - yaw)));
+        pose.pushPose();
+        pose.translate(0, -1.5, 0);
+        armor.draw(pose, 1, buffers, light, "tete");
+        pose.popPose();
         pose.translate(0, 0.25, 0);
         Limbs.head(skin, metal, pose, buffers, light);
         pose.popPose();

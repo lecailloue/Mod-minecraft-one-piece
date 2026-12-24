@@ -72,7 +72,9 @@ public final class ClientSetup {
                         "sand_spada", "sand_tornado", "sand_pit", "sand_sword", "sand_hand", "volt_ball", "volt_drums", "volt_nova", "volt_impact", "volt_cloud", "volt_dragon", "volt_raigo", "volt_storm", "maxim_ark", "pterosaur", "solar_titan", "jurassic_beast", "jurassic_fx", "jurassic_hybrid",
                         "mochi_fist", "mochi_haki", "mochi_arm", "mochi_trident", "mochi_leg", "mochi_wave", "mochi_donut", "mochi_spin", "mochi_body", "wax_harpoon", "wax_lock", "wax_wall", "wax_twin", "wax_armor", "wax_cake", "wax_statue", "wax_splash",
                         "snow_ball", "snow_quake", "snow_field", "snow_soldier", "snow_gear", "snow_storm", "snow_tempest", "snow_burst",
-                        "wandering_soul", "soul_wisp", "soul_slash", "soul_fx", "spectral_titan", "spectral_fx"}) ZoanModel.of(name);
+                        "wandering_soul", "soul_wisp", "soul_slash", "soul_fx", "spectral_titan", "spectral_fx",
+                        "blade_claws", "blade_cross", "blade_drill", "blade_skates", "blade_daisy", "blade_armor", "quake_crack", "quake_orb", "quake_wave", "quake_rift", "quake_crest",
+                        "string_bullet", "string_claw", "string_lance", "string_puppet", "string_cage", "string_bits", "homie_fire", "homie_storm", "homie_blade", "homie_guard"}) ZoanModel.of(name);
             });
             e.registerEntityRenderer(OnePieceMod.SNOWMAN.get(), SnowSoldierRenderer::new);
             e.registerEntityRenderer(net.minecraft.world.entity.EntityType.BLOCK_DISPLAY, EvenDisplay::new);

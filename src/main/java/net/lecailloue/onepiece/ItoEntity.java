@@ -50,10 +50,21 @@ public class ItoEntity extends PowerEntity {
     private int life;
     private LivingEntity puppet;
     private final List<LivingEntity> trapped = new ArrayList<>();
+    /** Vu du client : tick auquel la lance a eclate. */
+    private int clientBurst = -1;
 
     public ItoEntity(EntityType<? extends ItoEntity> type, Level level) { super(type, level); }
 
     public Kind kind() { return Kind.values()[kindId()]; }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide && kind() == Kind.WHIP && aux() == 1 && clientBurst < 0) clientBurst = tickCount;
+    }
+
+    /** Depuis combien de ticks la lance a eclate, vu du client. */
+    public float burstAge(float partialTick) { return clientBurst < 0 ? 0 : tickCount - clientBurst + partialTick; }
 
     /** Ces fils-la tranchent. */
     public boolean cuts() { return kind() == Kind.CLAW || kind() == Kind.CAGE || kind() == Kind.BULLET; }
