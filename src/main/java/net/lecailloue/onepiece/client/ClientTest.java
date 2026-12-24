@@ -395,6 +395,7 @@ public final class ClientTest {
         WHEN.put("lC", 106);
         WHEN.put("rC", 8);
         WHEN.put("rD", 19);
+        WHEN.put("rN", 17);
         WHEN.put("rI", 26);
     }
 
@@ -569,7 +570,7 @@ public final class ClientTest {
     private static final boolean ONLY_DRAGON = false;
     private static final boolean ONLY_BISCUIT = true, QUICK = true;
     /** Vide : toutes les scenes choisies ; sinon, seulement celles dont le nom commence ainsi. */
-    private static final java.util.Set<String> FEW = java.util.Set.of("r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "rA", "rB", "rC", "rD", "rE", "rF", "rG", "rI", "rJ", "rK", "rL");
+    private static final java.util.Set<String> FEW = java.util.Set.of("rF", "rI", "rJ", "rK", "rM", "rN");
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -2239,6 +2240,7 @@ public final class ClientTest {
             p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, pitch);
             for (int i = 0; i < prey.length; i += 2) mob(p, prey[i], prey[i + 1]);
             Powers.session(p).gear = 2;
+            Powers.session(p).airLeft = net.lecailloue.onepiece.GearForm.AIR;
             p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
                 after.accept(p);
                 Powers.sync(p);
@@ -2270,6 +2272,9 @@ public final class ClientTest {
         gear("rE_poing_yeux", 26, eyes, 2, cast(Move.GUMCANNON), 0.5, 14.5);
         gear("rF_salve_yeux", 32, eyes, 2, cast(Move.GUMVOLLEY), 0.5, 20.5);
         gear("rG_jambe_yeux", 6, eyes, 6, cast(Move.GUMSWEEP), 0.5, 9.5);
+        gear("rM_chute_yeux", 24, eyes, 12, cast(Move.GUMSTOMP), 0.5, 9.5);
+        gear("rN_explosion_yeux", 60, eyes, 8, cast(Move.GUMBALLOON), 0.5, 14.5);
+        LATER.put("rN_explosion_yeux", again);
         gear("rI_vol", 46, back, 12, p -> { });
         LATER.put("rI_vol", p -> {
             p.teleportTo(0.5, 203, 0.5);

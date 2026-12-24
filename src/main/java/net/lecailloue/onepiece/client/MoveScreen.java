@@ -28,10 +28,8 @@ public class MoveScreen extends Screen {
     @Override
     protected void init() {
         List<Move> moves = Skills.order(fruit);
-        // une longue liste se range en colonnes, pour tenir dans l'ecran
-        int rows = Math.max(6, (height - 60) / 20), columns = (moves.size() + rows - 1) / rows;
-        if (columns > 1) rows = columns == 3 && moves.size() == 18 ? 6 : (moves.size() + columns - 1) / columns;
-        rows = Math.min(rows, moves.size());
+        // une longue liste se range en colonnes de six : une par forme pour le caoutchouc
+        int rows = moves.size() > 11 ? 6 : moves.size(), columns = (moves.size() + rows - 1) / Math.max(1, rows);
         int wide = columns == 1 ? 260 : Math.min(200, (width - 12) / columns - 4), first = columns == 1 ? height / 2 - 100 : height / 2 - rows * 10 - 8;
         top = first;
         for (int i = 0; i < moves.size(); i++) {

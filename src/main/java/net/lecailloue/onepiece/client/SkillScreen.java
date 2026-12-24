@@ -321,7 +321,7 @@ public class SkillScreen extends Screen {
                 if (k > 0) g.fill(at, NODE_Y - k - 1, at + 1, NODE_Y + k + 1, color);
             }
         }
-        text(g, (first / PAGE + 1) + " / " + pages, FRUIT_X + 34, FRUIT_TOP - 6 + 0, 0xFF3C220C, 40, 0.9f, false);
+        text(g, (first / PAGE + 1) + " / " + pages, 334, 40, 0xFF3C220C, 40, 1f, false);
     }
 
     /** Ce qu'on a choisi, en bas : sa description a gauche, son prix et le bouton a droite. */

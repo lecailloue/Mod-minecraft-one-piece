@@ -14,12 +14,18 @@ final class GearShow {
     private static final int BRIGHT = LightTexture.FULL_BRIGHT;
     private static final String[] BLOW = ZoanShot.join(ZoanShot.parts("miette", 12, "flash", "cercle", "cercle_b", "dome", "jets"), ZoanShot.parts("bouffee", 7)), RING = ZoanShot.parts("souffle", 8, "bond", "bond_b"),
             FOOT = ZoanShot.parts("vent", 5, "pied", "halo");
+    /** Vu du milieu, par ses propres yeux : sans l'eclair ni la coque d'air, qui bouchent tout. */
+    private static final String[] LAND = ZoanShot.join(ZoanShot.parts("fente", 9, "sceau"), ZoanShot.parts("mur", 3), ZoanShot.parts("gerbe", 16), ZoanShot.parts("vapeur", 14), ZoanShot.parts("eclat", 14)),
+            BOOM = ZoanShot.join(ZoanShot.parts("mur", 3, "sceau"), ZoanShot.parts("langue", 24), ZoanShot.parts("lambeau", 18), ZoanShot.parts("vapeur", 14));
 
     static void draw(ShowEntity show, float age, float left, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         switch (show.kind()) {
             case FIST -> {
                 aim(show, partialTick, pose);
-                new ZoanShot("gum_fist").play("file", age, 1).draw(pose, show.value() * ShowRenderer.in(age, 2) * left, buffers, light);
+                ZoanShot fist = new ZoanShot("gum_fist").play("file", age, 1);
+                // il part tout pres des yeux du lanceur : d'abord le poing seul, petit, puis son sillage
+                if (age < 6 && ZoanShot.eyes(show)) fist.draw(pose, show.value() * Mth.clamp(0.25F + age / 7, 0.25F, 1) * left, buffers, light, "poing", "ressort");
+                else fist.draw(pose, show.value() * ShowRenderer.in(age, 2) * left, buffers, light);
             }
             case CANNON -> {
                 if (show.aux() == 0) {
@@ -35,8 +41,12 @@ final class GearShow {
             }
             case RING -> new ZoanShot("gum_burst").play("saute", age, 1).draw(pose, show.value(), buffers, BRIGHT, RING);
             // ces deux modeles ont sept blocs et demi de rayon
-            case LAND -> new ZoanShot("gum_quake").play("ecrase", age, 1).draw(pose, show.value() / 7.5F, buffers, light);
-            case BOOM -> new ZoanShot("gum_blast").play("eclate", age, 1).draw(pose, show.value() / 7.5F, buffers, light);
+            case LAND, BOOM -> {
+                boolean land = show.kind() == ShowEntity.Kind.LAND;
+                ZoanShot shot = land ? new ZoanShot("gum_quake").play("ecrase", age, 1) : new ZoanShot("gum_blast").play("eclate", age, 1);
+                if (ZoanShot.eyes(show)) shot.draw(pose, show.value() / 7.5F, buffers, light, land ? LAND : BOOM);
+                else shot.draw(pose, show.value() / 7.5F, buffers, light);
+            }
             case KICK -> kick(show, age, left, partialTick, pose, buffers, light);
             default -> {
                 LivingEntity target = ShowRenderer.onto(show, partialTick, pose);
