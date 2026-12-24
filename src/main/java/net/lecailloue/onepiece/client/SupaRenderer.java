@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 
 /** Les lames de Mr. 1 : griffes, grand X, forets, patins et fleur d'acier. Modeles blade_* : voir tools/voxel/acier.py. */
 public class SupaRenderer extends EntityRenderer<SupaEntity> {
@@ -18,7 +19,10 @@ public class SupaRenderer extends EntityRenderer<SupaEntity> {
     public void render(SupaEntity blades, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         float age = blades.tickCount + partialTick;
         pose.pushPose();
-        ZoanShot.face(pose, blades.getYRot(), 0);
+        // seul le grand X part de son cote ; le reste tient au corps de Mr. 1
+        boolean worn = blades.kind() != SupaEntity.Kind.SPAR, eyes = worn && ZoanShot.carry(blades, partialTick, pose);
+        boolean aims = blades.kind() == SupaEntity.Kind.CLAW || blades.kind() == SupaEntity.Kind.SPIRAL;
+        ZoanShot.face(pose, aims && blades.level().getEntity(blades.ownerId()) instanceof LivingEntity owner ? owner.getViewYRot(partialTick) : blades.getYRot(), 0);
         switch (blades.kind()) {
             case CLAW -> new ZoanShot("blade_claws").play("griffe", age, 1).sky().draw(pose, 1.08F, buffers, light);
             case SPAR -> new ZoanShot("blade_cross").play("file", age, 1).sky().draw(pose, 1.05F * Mth.clamp(age / 2.5F, 0.35F, 1), buffers, light);
@@ -27,9 +31,11 @@ public class SupaRenderer extends EntityRenderer<SupaEntity> {
                 float grow = Mth.clamp(age / 4, 0.1F, 1) * Mth.clamp((32 - age) / 4, 0.1F, 1);
                 for (int side = -1; side <= 1; side += 2) {
                     pose.pushPose();
-                    pose.translate(side * 0.42F, 1.14F, -0.42F - 0.1F * Mth.sin(age * 1.3F + side));
+                    // par ses propres yeux, ils restent en bas de l'image
+                    float size = eyes ? 0.5F : 0.66F;
+                    pose.translate(side * (eyes ? 0.52F : 0.42F), eyes ? 1.02F : 1.14F, (eyes ? -0.75F : -0.42F) - 0.1F * Mth.sin(age * 1.3F + side));
                     pose.mulPose(Axis.YP.rotationDegrees(side * 4));
-                    pose.scale(0.66F, 0.66F, 0.66F * grow);
+                    pose.scale(size, size, size * grow);
                     new ZoanShot("blade_drill").play("fore", age + side * 2, 1).sky().draw(pose, 1, buffers, light);
                     pose.popPose();
                 }

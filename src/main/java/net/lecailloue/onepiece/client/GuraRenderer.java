@@ -87,7 +87,10 @@ public class GuraRenderer extends EntityRenderer<GuraEntity> {
             }
             case SHOCK -> {
                 ZoanShot.face(pose, quake.getYRot(), quake.getXRot());
-                crack(pose, buffers, 4, age, 3, 0);
+                // par ses propres yeux, la premiere cassure ne cache pas l'onde
+                Minecraft mc = Minecraft.getInstance();
+                boolean eyes = mc.player != null && quake.ownerId() == mc.player.getId() && mc.options.getCameraType().isFirstPerson() && mc.getCameraEntity() == mc.player;
+                crack(pose, buffers, eyes ? 2.1F : 4, age, eyes ? 0 : 3, 0);
                 float distance = (age - GuraEntity.SHOCK_START) * GuraEntity.SHOCK_SPEED;
                 for (int i = 0; i < 3; i++) {
                     float d = distance - i * 2.4F;

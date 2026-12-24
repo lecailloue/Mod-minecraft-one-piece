@@ -32,6 +32,9 @@ public abstract class PowerEntity extends Entity {
     protected Vec3 origin = Vec3.ZERO;
     protected int age;
     protected final Set<Integer> hit = new HashSet<>();
+    /** Vu du client : la derniere place envoyee par le serveur. */
+    private Vec3 goal;
+    private float goalYaw, goalPitch;
 
     protected PowerEntity(EntityType<?> type, Level level) {
         super(type, level);
@@ -76,8 +79,25 @@ public abstract class PowerEntity extends Entity {
         setXRot((float) (Mth.atan2(-v.y, v.horizontalDistance()) * Mth.RAD_TO_DEG));
     }
 
+    /** Entre deux envois du serveur, la creation glisse au lieu de sauter. */
+    @Override
+    public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
+        goal = new Vec3(x, y, z);
+        goalYaw = yaw;
+        goalPitch = pitch;
+    }
+
     @Override
     public void tick() {
+        if (goal != null) {
+            boolean jump = goal.distanceToSqr(position()) > 64;
+            setPos(goal);
+            setYRot(goalYaw);
+            setXRot(goalPitch);
+            // trop loin : ce n'est pas un vol, elle y est deja
+            if (jump) setOldPosAndRot();
+            goal = null;
+        }
         super.tick();
         if (level().isClientSide) return;
         if (owner == null || !owner.isAlive() || owner.isRemoved() || owner.level() != level() || (!detached() && Powers.disabled(owner)) || (!detached() && tickCount > lifetime())) {

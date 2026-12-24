@@ -46,9 +46,7 @@ public class YomiEntity extends PowerEntity {
     private int life;
     private LivingEntity quarry;
     private final List<LivingEntity> marked = new ArrayList<>();
-    /** Cote client : la derniere position recue, et la vitesse de l'ame, lissee (0 : immobile, 1 : elle file). */
-    private Vec3 goal;
-    private float goalYaw, goalPitch;
+    /** Vu du client : la vitesse de l'ame, lissee (0 : immobile, 1 : elle file). */
     public float flow, flowO;
 
     public YomiEntity(EntityType<? extends YomiEntity> type, Level level) { super(type, level); }
@@ -72,28 +70,12 @@ public class YomiEntity extends PowerEntity {
     @Override
     protected boolean detached() { return kind() == Kind.GHOST || kind() == Kind.BODY || kind() == Kind.BURST; }
 
-    /** Entre deux envois du serveur, l'ame glisse au lieu de sauter. */
-    @Override
-    public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
-        goal = new Vec3(x, y, z);
-        goalYaw = yaw;
-        goalPitch = pitch;
-    }
-
     @Override
     public void tick() {
-        if (level().isClientSide) {
-            double run = goal == null ? 0 : goal.subtract(position()).horizontalDistance();
-            flowO = flow;
-            flow += ((float) Math.min(1, run / 0.4) - flow) * 0.25F;
-            if (goal != null) {
-                setPos(goal);
-                setYRot(goalYaw);
-                setXRot(goalPitch);
-                goal = null;
-            }
-        }
         super.tick();
+        if (!level().isClientSide) return;
+        flowO = flow;
+        flow += ((float) Math.min(1, Math.hypot(getX() - xo, getZ() - zo) / 0.4) - flow) * 0.25F;
     }
 
     private static YomiEntity create(Player owner, Kind kind, Vec3 pos, Vec3 direction) {

@@ -1967,7 +1967,7 @@ public final class ClientTest {
 
     /** Mr. 1, Barbe Blanche, Doflamingo et Big Mom en modeles 3D. */
     private static void captainScenes() {
-        technique("a1_griffes_cote", Fruit.SUPA, 4, CameraType.FIRST_PERSON, Move.SPAR_CLAW, 0.5, 2.5);
+        technique("a1_griffes_cote", Fruit.SUPA, 7, CameraType.FIRST_PERSON, Move.SPAR_CLAW, 0.5, 2.5);
         technique("a2_grand_x_cote", Fruit.SUPA, 7, CameraType.FIRST_PERSON, Move.ATOMIC_SPAR);
         technique("a3_forets_cote", Fruit.SUPA, 12, CameraType.FIRST_PERSON, Move.SPIRAL_HOLLOW);
         technique("a4_patins_cote", Fruit.SUPA, 7, CameraType.FIRST_PERSON, Move.ATOMIC_SPURT);
@@ -1981,8 +1981,8 @@ public final class ClientTest {
         technique("g4_tsunami_cote", Fruit.GURA, 42, CameraType.FIRST_PERSON, Move.TILT);
         technique("g5_bulle_cote", Fruit.GURA, 7, CameraType.FIRST_PERSON, Move.BUBBLE);
         technique("g6_bulle_eclate_cote", Fruit.GURA, 14, CameraType.FIRST_PERSON, Move.BUBBLE, 0.5, 12.5);
-        technique("i1_balles_cote", Fruit.ITO, 7, CameraType.FIRST_PERSON, Move.TAMAITO);
-        technique("i2_cinq_fils_cote", Fruit.ITO, 5, CameraType.FIRST_PERSON, Move.GOSHIKI);
+        technique("i1_balles_cote", Fruit.ITO, 8, CameraType.FIRST_PERSON, Move.TAMAITO);
+        technique("i2_cinq_fils_cote", Fruit.ITO, 8, CameraType.FIRST_PERSON, Move.GOSHIKI);
         technique("iA_cinq_fils_yeux", Fruit.ITO, 5, CameraType.FIRST_PERSON, Move.GOSHIKI, 0.5, 5.5);
         technique("i3_lance_cote", Fruit.ITO, 6, CameraType.FIRST_PERSON, Move.OVERHEAT);
         technique("i7_lance_eclate_cote", Fruit.ITO, 8, CameraType.FIRST_PERSON, Move.OVERHEAT, 0.5, 10.5);

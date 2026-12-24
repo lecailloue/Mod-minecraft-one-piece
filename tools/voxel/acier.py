@@ -92,9 +92,9 @@ def armure():
     return M
 # ===================================================================== gestes
 def griffe(t):
-    g = G(t); u = t/.4; g.tourne('griffes', 0, -76+150*snap(u*1.25), 0); k = max(.02, snap(t/.05)*(1-sm(.28, .4, t)))
+    g = G(t); u = t/.45; g.tourne('griffes', 0, -76+150*snap(u*1.25), 0); k = max(.02, snap(t/.05)*(1-sm(.33, .45, t)))
     for i in range(5): o = f'doigt_{i+1}'; g.taille(o, k)
-    for i in range(9): o = f'eclat_{i+1}'; a = math.radians(70-10*i); g.bouge(o, 16*u*sin(a), 5*u-14*u*u, -16*u*cos(a)); g.taille(o, max(.02, snap(t/.08)*(1-sm(.2, .38, t))))
+    for i in range(9): o = f'eclat_{i+1}'; a = math.radians(70-10*i); g.bouge(o, 16*u*sin(a), 5*u-14*u*u, -16*u*cos(a)); g.taille(o, max(.02, snap(t/.08)*(1-sm(.24, .44, t))))
     return g.fin()
 def x_file(t):
     g = G(t); L_ = .4
@@ -117,4 +117,4 @@ def eclot(t):
     for i in range(14): v = R_.uniform(-1, 1, 3); n = f'eclat_{i+1}'; a = 26*i; q = 1-(1-min(1, u/.5))**2; g.bouge(n, 44*q*sin(math.radians(a)), 44*q*cos(math.radians(a))-24*u*u, -10*q*(1+v[2])); g.tourne(n, *(v*700*u)); g.taille(n, max(.02, 1-sm(.6, .9, t)) if u > 0 else .02)
     return g.fin()
 anim = lambda **k: (lambda: {n: anime(*v) for n, v in k.items()})
-MODELES = dict(blade_claws=(griffes, 512, anim(griffe=(.4, False, griffe, 20)), CLAIR), blade_cross=(grand_x, 512, anim(file=(.4, True, x_file, 15)), CLAIR), blade_drill=(foret, 512, anim(fore=(.4, True, fore, 20)), CLAIR), blade_skates=(patin, 256, anim(glisse=(.3, True, glisse, 20)), CLAIR), blade_daisy=(fleur, 512, anim(eclot=(.9, False, eclot, 20)), CLAIR), blade_armor=(armure, 512, lambda: {}, CLAIR))
+MODELES = dict(blade_claws=(griffes, 512, anim(griffe=(.45, False, griffe, 20)), CLAIR), blade_cross=(grand_x, 512, anim(file=(.4, True, x_file, 15)), CLAIR), blade_drill=(foret, 512, anim(fore=(.4, True, fore, 20)), CLAIR), blade_skates=(patin, 256, anim(glisse=(.3, True, glisse, 20)), CLAIR), blade_daisy=(fleur, 512, anim(eclot=(.9, False, eclot, 20)), CLAIR), blade_armor=(armure, 512, lambda: {}, CLAIR))

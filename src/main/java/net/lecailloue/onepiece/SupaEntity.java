@@ -61,7 +61,7 @@ public class SupaEntity extends PowerEntity {
                     strikeBox(new AABB(front(1.8), front(1.8)).inflate(1.6, 1.2, 1.6), 9, 0.5);
                     slash(front(1.8));
                 }
-                if (age > 7) discard();
+                if (age > 9) discard();
             }
             case SPAR -> {
                 Vec3 next = position().add(direction.scale(0.65));

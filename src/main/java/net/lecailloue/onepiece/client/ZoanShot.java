@@ -114,6 +114,16 @@ final class ZoanShot {
         pose.popPose();
     }
 
+    /** Ce que porte le lanceur le suit image par image, sans attendre le serveur ; rend vrai s'il le voit par ses propres yeux. */
+    static boolean carry(net.lecailloue.onepiece.PowerEntity made, float partialTick, PoseStack pose) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        net.minecraft.world.entity.Entity owner = made.level().getEntity(made.ownerId());
+        if (owner == null) return false;
+        Vec3 way = owner.getPosition(partialTick).subtract(made.getPosition(partialTick));
+        pose.translate(way.x, way.y, way.z);
+        return owner == mc.player && mc.options.getCameraType().isFirstPerson() && mc.getCameraEntity() == owner;
+    }
+
     /** L'angle d'une direction horizontale. */
     static float yaw(double x, double z) { return (float) (Mth.atan2(-x, z) * Mth.RAD_TO_DEG); }
 
