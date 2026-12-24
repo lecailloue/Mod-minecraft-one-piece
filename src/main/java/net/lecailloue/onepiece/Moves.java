@@ -312,7 +312,8 @@ public final class Moves {
                 MochiEntity.zangiri(player);
             }
             case BODY -> {
-                session.mochiBodyTicks = 80;
+                session.mochiBodyTicks = MochiEntity.BODY_TIME;
+                MochiEntity.body(player);
                 level.sendParticles(ParticleTypes.ITEM_SNOWBALL, player.getX(), player.getY() + 1, player.getZ(), 40, 0.5, 0.8, 0.5, 0.05);
             }
         }

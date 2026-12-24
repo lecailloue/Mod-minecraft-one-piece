@@ -166,6 +166,13 @@ public class SnowSoldier extends PathfinderMob implements OwnableEntity {
         if (age % 10 == 0) chooseTarget();
     }
 
+    /** Sans cela, le geste du coup ne se joue pas (seuls les monstres du jeu le font d'eux-memes). */
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        updateSwingTime();
+    }
+
     /** D'abord ce que la maitresse combat, sinon le monstre le plus proche. */
     private void chooseTarget() {
         LivingEntity wanted = master.getLastHurtByMob();

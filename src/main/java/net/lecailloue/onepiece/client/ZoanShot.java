@@ -3,6 +3,7 @@ package net.lecailloue.onepiece.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -56,6 +57,22 @@ final class ZoanShot {
             ZoanRender.bone(m, m.solid, i, turn, move, size, pose, consumer, OverlayTexture.NO_OVERLAY, light);
             pose.popPose();
         }
+    }
+
+    /**
+     * Pose cet os sur un membre du joueur. Le modele est fait sur un joueur debout, 1 unite par pixel, sa droite vers +X ;
+     * sans membre, on est deja dans le repere du bras (premiere personne).
+     */
+    void on(PoseStack pose, ModelPart limb, MultiBufferSource buffers, int light, String bone) {
+        int root = m.bone(bone);
+        while (m.parent[root] >= 0) root = m.parent[root];
+        float[] o = m.pivot[root];
+        pose.pushPose();
+        if (limb != null) limb.translateAndRotate(pose);
+        pose.mulPose(Axis.ZP.rotationDegrees(180));
+        pose.translate(-o[0] / 16F, -o[1] / 16F, -o[2] / 16F);
+        draw(pose, 1, buffers, light, bone);
+        pose.popPose();
     }
 
     private Quaternionf[] turned() {

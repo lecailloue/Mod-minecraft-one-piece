@@ -25,9 +25,13 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Set;
 
-/** Une forme de mochi qui attaque : poing, trident, tentacule, vague, donut ou toupie. */
+/** Une forme de mochi : poing, trident, jambe geante, vague, donut, toupie, ou le corps qui se fait mou. */
 public class MochiEntity extends Entity {
-    public enum Kind { TSUKI, FIST, STOMP, WAVE, DONUT, ZANGIRI }
+    public enum Kind { TSUKI, FIST, STOMP, WAVE, DONUT, ZANGIRI, BODY }
+
+    /** En ticks : la chute d'une jambe, le moment ou un donut tire, la charge en toupie, et le corps en mochi. */
+    public static final int FALL = 6, SHOT = 12, SPIN = 16, BODY_TIME = 80;
+    public static final double WAVE_SPEED = 0.7, WAVE_RANGE = 14;
 
     private static final EntityDataAccessor<Integer> OWNER = SynchedEntityData.defineId(MochiEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(MochiEntity.class, EntityDataSerializers.INT);
@@ -42,6 +46,8 @@ public class MochiEntity extends Entity {
     private float damage;
     private int age, landed;
     private final Set<Integer> hit = new HashSet<>();
+    /** Cote client : la ou il est apparu (un poing geant sort de son donut). */
+    public Vec3 born;
 
     public MochiEntity(EntityType<? extends MochiEntity> type, Level level) {
         super(type, level);
@@ -127,7 +133,7 @@ public class MochiEntity extends Entity {
     /** Vague de mochi au sol qui englue tout ce qu'elle touche. */
     public static void nagare(Player owner) {
         Vec3 flat = Vec3.directionFromRotation(0, owner.getYRot());
-        MochiEntity wave = create(owner, Kind.WAVE, owner.position().add(flat), flat, 4).flight(0.7, 14).look(1.0F, false, 0);
+        MochiEntity wave = create(owner, Kind.WAVE, owner.position().add(flat), flat, 4).flight(WAVE_SPEED, WAVE_RANGE).look(1.0F, false, 0);
         wave.ground = owner.getY();
         wave.add();
     }
@@ -148,6 +154,11 @@ public class MochiEntity extends Entity {
         create(owner, Kind.ZANGIRI, owner.position().add(0, 1, 0), flat, 16).look(1.0F, true, 0).add();
     }
 
+    /** Le corps en mochi : il ne blesse personne, il montre que les coups traversent. */
+    public static void body(Player owner) {
+        create(owner, Kind.BODY, owner.position(), Vec3.directionFromRotation(0, owner.getYRot()), 0).look(1.0F, false, 0).add();
+    }
+
     // ---------------------------------------------------------------- etat
 
     public int ownerId() { return entityData.get(OWNER); }
@@ -157,6 +168,8 @@ public class MochiEntity extends Entity {
     public float scale() { return entityData.get(SCALE); }
 
     public boolean haki() { return entityData.get(HAKI); }
+
+    public int delay() { return entityData.get(DELAY); }
 
     /** Vrai tant que la forme attend son tour (invisible). */
     public boolean waiting() { return tickCount <= entityData.get(DELAY); }
@@ -180,7 +193,10 @@ public class MochiEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide) return;
+        if (level().isClientSide) {
+            if (born == null) born = position();
+            return;
+        }
         if (owner == null || !owner.isAlive() || owner.isRemoved() || owner.level() != level() || Powers.disabled(owner) || tickCount > 160) {
             discard();
             return;
@@ -193,6 +209,10 @@ public class MochiEntity extends Entity {
             case WAVE -> wave();
             case DONUT -> donut();
             case ZANGIRI -> spin();
+            case BODY -> {
+                setPos(owner.getX(), owner.getY(), owner.getZ());
+                if (age >= BODY_TIME) discard();
+            }
         }
     }
 
@@ -270,7 +290,7 @@ public class MochiEntity extends Entity {
     }
 
     private void donut() {
-        if (age == 12) {
+        if (age == SHOT) {
             LivingEntity target = level().getEntitiesOfClass(LivingEntity.class, owner.getBoundingBox().inflate(16),
                             t -> Moves.canHit(owner, t) && owner.hasLineOfSight(t)).stream()
                     .min(Comparator.comparingDouble(t -> t.distanceToSqr(this))).orElse(null);
@@ -292,7 +312,7 @@ public class MochiEntity extends Entity {
         Vec3 front = position().add(direction.scale(1.2));
         strikeBox(new AABB(front, front).inflate(1.8, 1.4, 1.8), damage, 1.6);
         if (level() instanceof ServerLevel server) server.sendParticles(ParticleTypes.SWEEP_ATTACK, front.x, front.y, front.z, 1, 0.3, 0.3, 0.3, 0);
-        if (age > 16) discard();
+        if (age > SPIN) discard();
     }
 
     @Override

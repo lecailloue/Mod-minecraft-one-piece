@@ -10,12 +10,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.CandleBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
@@ -32,8 +30,8 @@ import java.util.Set;
  */
 public final class WaxForm {
     static final BlockState WAX = Blocks.SMOOTH_QUARTZ.defaultBlockState();
-    private static final BlockState SOFT = Blocks.BONE_BLOCK.defaultBlockState(), CREAM = Blocks.PINK_CONCRETE.defaultBlockState(), SHELL = Blocks.WHITE_STAINED_GLASS.defaultBlockState();
-    static final BlockState CANDLE = Blocks.WHITE_CANDLE.defaultBlockState().setValue(CandleBlock.LIT, true);
+    /** A quelle distance devant soi se dresse le mur. */
+    static final double WALL_AHEAD = 3.2;
     private static final BlockParticleOption CRUMB = new BlockParticleOption(ParticleTypes.BLOCK, WAX);
 
     static boolean alive(ServerPlayer player) { return player.isAlive() && !player.isRemoved() && Powers.fruit(player) == Fruit.DORU; }
@@ -69,9 +67,10 @@ public final class WaxForm {
         float power = Skills.scale(player, move);
         Vec3 look = player.getLookAngle();
         Vec3[] at = {player.getEyePosition().add(look.scale(0.6)).add(0, -0.3, 0)};
-        Display.BlockDisplay[] parts = new Display.BlockDisplay[4];
         PoisonForm.sound(player, SoundEvents.TRIDENT_THROW.value(), 1.0F, 1.3F);
+        WaxEntity show = WaxEntity.show(player, WaxEntity.Kind.HARPOON, at[0], look, 1, 0, 40);
         EarthForm.start(level, player, (j, t) -> {
+            if (t == 0) j.tracked.add(show);
             if (!alive(player) || t > 28) return true;
             Vec3 next = at[0].add(look.scale(1.7));
             boolean wall = level.clip(new ClipContext(at[0], next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getType() != HitResult.Type.MISS;
@@ -84,13 +83,11 @@ public final class WaxForm {
             if (wall || hit != null) {
                 level.sendParticles(CRUMB, next.x, next.y, next.z, 25, 0.3, 0.3, 0.3, 0.1);
                 level.playSound(null, next.x, next.y, next.z, SoundEvents.CALCITE_BREAK, SoundSource.PLAYERS, 1.2F, 1.2F);
+                Vec3 from = next.subtract(look.scale(0.9));
+                WaxEntity.splash(player, hit != null ? hit.position().add(0, hit.getBbHeight() * 0.3, 0) : new Vec3(from.x, from.y - 0.5, from.z), 0.7F);
                 return true;
             }
-            Vec3 tail = next.subtract(look.scale(2.0));
-            parts[0] = j.dir(parts[0], WAX, tail, look, 0.18F, 0.18F, 1.9F);
-            parts[1] = j.dir(parts[1], SOFT, tail.add(look.scale(1.7)), look, 0.42F, 0.42F, 0.3F);
-            parts[2] = j.dir(parts[2], WAX, tail.add(look.scale(1.95)), look, 0.28F, 0.28F, 0.3F);
-            parts[3] = j.dir(parts[3], WAX, tail.add(look.scale(2.2)), look, 0.13F, 0.13F, 0.35F);
+            show.at(next);
             return false;
         });
     }
@@ -102,28 +99,22 @@ public final class WaxForm {
         ServerLevel level = player.serverLevel();
         float power = Skills.scale(player, move);
         Vec3 from = player.getEyePosition().add(player.getLookAngle().scale(0.7)).add(0, -0.3, 0);
-        Display.BlockDisplay[] parts = new Display.BlockDisplay[5];
         PoisonForm.sound(player, SoundEvents.HONEY_BLOCK_SLIDE, 1.6F, 1.2F);
+        WaxEntity show = WaxEntity.show(player, WaxEntity.Kind.LOCK, from, EarthForm.flat(player), 1, target.getId(), WaxEntity.LOCK_TIME + 4);
         EarthForm.start(level, player, (j, t) -> {
-            if (!alive(player) || !target.isAlive() || t >= 88) return true;
+            if (t == 0) j.tracked.add(show);
+            if (!alive(player) || !target.isAlive() || t >= WaxEntity.LOCK_TIME) return true;
             Vec3 feet = target.position();
-            float w = target.getBbWidth();
-            if (t < 6) {
-                Vec3 at = from.lerp(feet.add(0, 0.5, 0), (t + 1) / 6.0);
-                parts[0] = j.block(parts[0], SOFT, at.add(0, -0.25, 0), 0.5F, 0.5F, 0.5F, t * 0.5F);
+            if (t < WaxEntity.FLY) {
+                show.at(from.lerp(feet.add(0, 0.5, 0), (t + 1.0) / WaxEntity.FLY));
                 return false;
             }
-            if (t == 6) {
-                j.drop(parts[0]);
-                parts[0] = null;
+            show.at(feet);
+            if (t == WaxEntity.FLY) {
                 EarthForm.hurt(player, target, 3F * power, Vec3.ZERO, 0);
                 level.sendParticles(CRUMB, feet.x, feet.y + 0.4, feet.z, 25, 0.4, 0.3, 0.4, 0.05);
                 level.playSound(null, target.blockPosition(), SoundEvents.CALCITE_PLACE, SoundSource.PLAYERS, 1.4F, 0.7F);
             }
-            float k = Math.min(1, (t - 5) / 5F), high = target.getBbHeight() * 0.42F;
-            parts[1] = j.block(parts[1], WAX, feet, (w + 0.75F) * k, high * 0.45F * k, (w + 0.75F) * k, 0.3F);
-            parts[2] = j.block(parts[2], SOFT, feet, (w + 0.45F) * k, high * 0.8F * k, (w + 0.45F) * k, 0.9F);
-            parts[3] = j.block(parts[3], WAX, feet, (w + 0.22F) * k, high * 1.1F * k, (w + 0.22F) * k, 0F);
             hold(target);
             if (t % 20 == 0) {
                 target.invulnerableTime = 0;
@@ -142,10 +133,12 @@ public final class WaxForm {
         int half = Math.round(3 * Skills.scale(player, move));
         Set<Long> columns = new HashSet<>();
         for (double u = -half; u <= half; u += 0.5) {
-            Vec3 p = player.position().add(dir.scale(3.2)).add(side.scale(u));
+            Vec3 p = player.position().add(dir.scale(WALL_AHEAD)).add(side.scale(u));
             columns.add(new BlockPos(Mth.floor(p.x), 0, Mth.floor(p.z)).asLong());
         }
         PoisonForm.sound(player, SoundEvents.HONEY_BLOCK_PLACE, 1.6F, 0.7F);
+        // les blocs arretent les coups, le modele les habille : voir WaxEntity.watch
+        WaxEntity.show(player, WaxEntity.Kind.WALL, player.position(), dir, half, Math.round(Mth.wrapDegrees(player.getYRot()) * 1000), WaxEntity.WALL_TIME + 12);
         EarthForm.start(level, player, (j, t) -> {
             if (t % 2 == 0) {
                 int up = t / 2 + 1;
@@ -156,7 +149,7 @@ public final class WaxForm {
                     BlockPos pos = new BlockPos(column.getX(), up == 1 ? g + 1 : g + 1, column.getZ());
                     if (up > 1 && !level.getBlockState(pos.below()).is(WAX.getBlock())) continue;
                     if (!level.getBlockState(pos).canBeReplaced() || !level.getEntitiesOfClass(LivingEntity.class, new AABB(pos)).isEmpty()) continue;
-                    EarthForm.place(level, pos, WAX, 300 - t);
+                    EarthForm.place(level, pos, WAX, WaxEntity.WALL_TIME - t);
                     level.sendParticles(CRUMB, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 3, 0.4, 0.4, 0.4, 0.02);
                 }
                 level.playSound(null, player.blockPosition(), SoundEvents.CALCITE_PLACE, SoundSource.PLAYERS, 1.2F, 0.8F);
@@ -166,18 +159,6 @@ public final class WaxForm {
     }
 
     // ------------------------------------------------------------------ doubles
-
-    /** Une silhouette de cire : tete, corps, bras et jambes (six pieces). */
-    private static void figure(EarthForm.Job j, Display.BlockDisplay[] p, int i, Vec3 at, Vec3 dir, float k) {
-        float yaw = (float) Math.atan2(dir.x, dir.z);
-        Vec3 side = new Vec3(-dir.z, 0, dir.x);
-        p[i] = j.block(p[i], WAX, at.add(0, 1.4 * k, 0), 0.5F * k, 0.5F * k, 0.5F * k, yaw);
-        p[i + 1] = j.block(p[i + 1], SOFT, at.add(0, 0.72 * k, 0), 0.52F * k, 0.7F * k, 0.28F * k, yaw);
-        for (int s = -1; s <= 1; s += 2) {
-            p[i + 3 + s] = j.block(p[i + 3 + s], WAX, at.add(side.scale(0.38 * s * k)).add(0, 0.72 * k, 0), 0.24F * k, 0.7F * k, 0.26F * k, yaw);
-            p[i + 4 + s] = j.block(p[i + 4 + s], WAX, at.add(side.scale(0.13 * s * k)), 0.24F * k, 0.73F * k, 0.26F * k, yaw);
-        }
-    }
 
     /** Trois doubles de cire apparaissent, on disparait cinq secondes ; un double eclate sur l'ennemi qui l'approche. */
     private static void twins(ServerPlayer player, Move move) {
@@ -190,14 +171,15 @@ public final class WaxForm {
             if (g != EarthForm.NONE) at[i] = new Vec3(at[i].x, g + 1, at[i].z);
         }
         boolean[] gone = new boolean[3];
-        Display.BlockDisplay[] parts = new Display.BlockDisplay[18];
+        WaxEntity[] twin = new WaxEntity[3];
+        for (int i = 0; i < 3; i++) twin[i] = WaxEntity.show(player, WaxEntity.Kind.TWIN, at[i], dir, 1, 0, WaxEntity.TWIN_TIME + 20);
         player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 100, 0, false, false, true));
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, 1, false, false, true));
         for (Mob mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(24))) if (mob.getTarget() == player) mob.setTarget(null);
         level.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 1, player.getZ(), 40, 0.6, 0.7, 0.6, 0.04);
         PoisonForm.sound(player, SoundEvents.CANDLE_EXTINGUISH, 1.6F, 0.8F);
-        EarthForm.start(level, player, (j, t) -> {
-            if (!alive(player) || t >= 200) return true;
+        EarthForm.Job job = EarthForm.start(level, player, (j, t) -> {
+            if (!alive(player) || t >= WaxEntity.TWIN_TIME) return true;
             int left = 0;
             for (int i = 0; i < 3; i++) {
                 if (gone[i]) continue;
@@ -212,14 +194,16 @@ public final class WaxForm {
                     }
                     level.sendParticles(CRUMB, at[i].x, at[i].y + 1, at[i].z, 70, 0.6, 0.8, 0.6, 0.15);
                     level.playSound(null, at[i].x, at[i].y, at[i].z, SoundEvents.CALCITE_BREAK, SoundSource.PLAYERS, 1.6F, 0.6F);
-                    for (int k = 0; k < 6; k++) j.drop(parts[i * 6 + k]);
+                    twin[i].burst();
+                    WaxEntity.splash(player, at[i], 1.5F);
                     continue;
                 }
                 left++;
-                figure(j, parts, i * 6, at[i], dir, Math.min(1, (t + 2) / 6F));
             }
             return left == 0;
         });
+        // ceux qui restent fondent a la fin
+        job.onEnd = () -> { for (int i = 0; i < 3; i++) if (!gone[i]) twin[i].burst(); };
     }
 
     // ------------------------------------------------------------------ gateau
@@ -237,48 +221,22 @@ public final class WaxForm {
             if (g != EarthForm.NONE) aimed = new Vec3(aimed.x, g + 1, aimed.z);
         }
         Vec3 at = aimed;
-        Display.BlockDisplay[] parts = new Display.BlockDisplay[24];
         Map<LivingEntity, Integer> soaked = new HashMap<>();
-        Map<LivingEntity, Display.BlockDisplay> statues = new HashMap<>();
+        Map<LivingEntity, WaxEntity> statues = new HashMap<>();
+        WaxEntity show = WaxEntity.show(player, WaxEntity.Kind.CAKE, at, EarthForm.flat(player), (float) radius, 0, WaxEntity.CAKE_TIME + 4);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.CALCITE_PLACE, SoundSource.PLAYERS, 2F, 0.5F);
-        int life = 170;
         EarthForm.start(level, player, (j, t) -> {
-            if (!alive(player) || t >= life) {
+            if (t == 0) j.tracked.add(show);
+            if (!alive(player) || t >= WaxEntity.CAKE_TIME) {
                 // les statues eclatent
                 for (LivingEntity e : statues.keySet()) if (e.isAlive()) {
                     e.invulnerableTime = 0;
                     EarthForm.hurt(player, e, 8F, Vec3.ZERO, 0);
                     level.sendParticles(CRUMB, e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 50, 0.5, 0.7, 0.5, 0.12);
                     level.playSound(null, e.blockPosition(), SoundEvents.CALCITE_BREAK, SoundSource.PLAYERS, 1.4F, 0.7F);
+                    WaxEntity.splash(player, e.position(), 0.8F + 0.5F * e.getBbWidth());
                 }
                 return true;
-            }
-            float k = Math.min(1, (t + 1) / 14F) * Math.min(1, (life - t) / 8F), turn = t * 0.03F;
-            for (int i = 0; i < 3; i++) {
-                double r = (2.5 - 0.75 * i) * k;
-                Vec3 floor = at.add(0, i * 0.95 * k, 0);
-                PoisonForm.disc(j, parts, i * 3, WAX, floor, r, 0.86F * k, turn * (i % 2 == 0 ? 1 : -1));
-                parts[9 + i] = j.block(parts[9 + i], CREAM, floor.add(0, 0.80 * k, 0), (float) r * 1.62F, 0.14F * k, (float) r * 1.62F, turn * (i % 2 == 0 ? 1 : -1) + 0.26F);
-            }
-            for (int i = 0; i < 8; i++) {
-                double a = turn + i * Math.PI / 4;
-                parts[12 + i] = j.block(parts[12 + i], CANDLE, at.add(Math.cos(a) * 1.85 * k, 0.92 * k, Math.sin(a) * 1.85 * k), 2.6F * k, 2.6F * k, 2.6F * k, (float) -a);
-            }
-            for (int i = 0; i < 3; i++) {
-                double a = -turn + i * Math.PI * 2 / 3;
-                parts[20 + i] = j.block(parts[20 + i], CANDLE, at.add(Math.cos(a) * 1.05 * k, 1.87 * k, Math.sin(a) * 1.05 * k), 2.6F * k, 2.6F * k, 2.6F * k, (float) -a);
-            }
-            parts[23] = j.block(parts[23], CANDLE, at.add(0, 2.82 * k, 0), 6F * k, 6F * k, 6F * k, turn);
-            if (k >= 1 && t % 3 == 0) {
-                for (int i = 0; i < 8; i++) {
-                    double a = turn + i * Math.PI / 4;
-                    level.sendParticles(ParticleTypes.SMALL_FLAME, at.x + Math.cos(a) * 1.85, at.y + 0.92 + 1.25, at.z + Math.sin(a) * 1.85, 1, 0, 0.02, 0, 0);
-                }
-                for (int i = 0; i < 3; i++) {
-                    double a = -turn + i * Math.PI * 2 / 3;
-                    level.sendParticles(ParticleTypes.SMALL_FLAME, at.x + Math.cos(a) * 1.05, at.y + 1.87 + 1.25, at.z + Math.sin(a) * 1.05, 1, 0, 0.02, 0, 0);
-                }
-                level.sendParticles(ParticleTypes.FLAME, at.x, at.y + 2.82 + 2.85, at.z, 2, 0.06, 0.08, 0.06, 0.005);
             }
             for (int i = 0; i < 6; i++) {
                 double a = level.random.nextDouble() * Math.PI * 2, d = radius * Math.sqrt(level.random.nextDouble());
@@ -293,7 +251,12 @@ public final class WaxForm {
                 }
                 if (time == 60) level.playSound(null, e.blockPosition(), SoundEvents.CALCITE_PLACE, SoundSource.PLAYERS, 1.4F, 0.9F);
                 hold(e);
-                statues.put(e, j.block(statues.get(e), SHELL, e.position(), e.getBbWidth() + 0.25F, e.getBbHeight() * 1.06F, e.getBbWidth() + 0.25F, 0F));
+WaxEntity statue = statues.get(e);
+                if (statue == null) {
+                    statues.put(e, statue = WaxEntity.show(player, WaxEntity.Kind.STATUE, e.position(), new Vec3(0, 0, 1), 1, e.getId(), WaxEntity.CAKE_TIME));
+                    j.tracked.add(statue);
+                }
+                statue.at(e.position());
                 if (time % 20 == 0) {
                     e.invulnerableTime = 0;
                     EarthForm.hurt(player, e, 2F, Vec3.ZERO, 0);

@@ -147,7 +147,7 @@ public final class SelfTest {
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
-    private static final java.util.Set<Fruit> ONLY = java.util.Set.of();
+    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.MOCHI, Fruit.DORU, Fruit.YUKI);
     private static boolean kept;
 
     private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
@@ -1111,6 +1111,15 @@ public final class SelfTest {
     }
 
     private static void wax() {
+        with(Fruit.MOCHI, "Mochi : le trident transperce", 14, () -> { a = mob(EntityType.HUSK, 0.5, 9.5); b = mob(EntityType.HUSK, 0.5, 13.5); cast(Move.TSUKI); }, () -> hurt(a) && hurt(b));
+        with(Fruit.MOCHI, "Mochi : le poing enflamme brule", 14, () -> { a = mob(EntityType.HUSK, 0.5, 9.5); cast(Move.YAKI); }, () -> hurt(a) && a.isOnFire());
+        with(Fruit.MOCHI, "Mochi : la rafale de poings", 26, () -> { a = mob(EntityType.HUSK, 0.5, 6.5); cast(Move.KAKU); }, () -> hurt(a));
+        with(Fruit.MOCHI, "Mochi : les jambes ecrasent", 26, () -> { a = mob(EntityType.HUSK, 0.5, 8.5); cast(Move.YANAGI); }, () -> hurt(a));
+        with(Fruit.MOCHI, "Mochi : la vague englue", 24, () -> { a = mob(EntityType.HUSK, 0.5, 8.5); cast(Move.NAGARE); }, () -> hurt(a) && a.hasEffect(SLOW));
+        with(Fruit.MOCHI, "Mochi : les donuts tirent", 40, () -> { a = mob(EntityType.HUSK, 0.5, 9.5); cast(Move.DONUTS); }, () -> hurt(a));
+        with(Fruit.MOCHI, "Mochi : la toupie frappe devant", 12, () -> { a = mob(EntityType.HUSK, 0.5, 2.5); cast(Move.ZANGIRI); }, () -> hurt(a));
+        with(Fruit.MOCHI, "Mochi : les coups traversent le corps, et il se montre", 6, () -> { a = mob(EntityType.HUSK, 0.5, 2.5); cast(Move.BODY); }, () -> Powers.session(player).mochiBodyTicks > 0
+                && !level.getEntitiesOfClass(MochiEntity.class, player.getBoundingBox().inflate(3), m -> m.kind() == MochiEntity.Kind.BODY).isEmpty());
         with(Fruit.DORU, "Cire : le harpon", 14, () -> { a = mob(EntityType.HUSK, 0.5, 9.5); cast(Move.WAXSHOT); }, () -> hurt(a) && a.hasEffect(SLOW));
         with(Fruit.DORU, "Cire : l'entrave cloue sur place", 30, () -> { a = mob(EntityType.HUSK, 0.5, 7.5); cast(Move.WAXLOCK); },
                 () -> hurt(a) && a.hasEffect(SLOW) && a.getEffect(SLOW).getAmplifier() >= 6);

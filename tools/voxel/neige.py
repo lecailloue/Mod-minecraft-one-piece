@@ -14,7 +14,7 @@ def boule_file(t):
 # ===================================================================== seisme : le front d'avalanche (48 de large) et cinq blocs qui surgissent derriere lui
 def seisme():
     M = D(); B = M.bone; r = RS(12); B('front', None, (0, 0, 0))
-    for i in range(3): c = V(-15+15*i, 9-(i%2), 1.5*(i%2)); o = f'rouleau_{i+1}'; B(o, 'front', c); M.tas(o, o, c, (15.5, 14-i%2, 14), 20+i, 'neige', 3); [M.glacon(f'{o}_g{k+1}', o, c+R_@V(0, 5.4, 0), R_, 3.4, 8, 15*k) for k, R_ in enumerate((rx(-50)@rz(30), rx(70)@rz(-20), rx(200)@rz(15)))]
+    for i in range(3): c = V(-15+15*i, 9-(i%2), 1.5*(i%2)); o = f'rouleau_{i+1}'; B(o, 'front', c); M.tas(o, o, c, (15.5, 14-i%2, 14), 20+i, 'neige', 3, den=3); [M.glacon(f'{o}_g{k+1}', o, c+R_@V(0, 5.4, 0), R_, 3.4, 8, 15*k) for k, R_ in enumerate((rx(-50)@rz(30), rx(70)@rz(-20), rx(200)@rz(15)))]
     for i in range(9):                                                  # langues de neige qui deferlent
         x = -21+5.3*i; o = f'langue_{i+1}'; c = V(x, 9+4*math.sin(1.7*i), -3); B(o, 'front', c); h = r.uniform(7, 12); M.boudin(o, o, [c, c+V(r.uniform(-1, 1), h*.7, -3.4), c+V(r.uniform(-1, 1), h, -9), c+V(r.uniform(-1, 1), h*.7, -13.4)], [4.2, 3.2, 2.2, 1.2], 'neige', 2.8, 3, up=(1, 0, .1)); M.box(o+'_b', o, 2.4, c+V(0, h*.55, -15), fromE((30, 20, 40)), 'neige', 'nsewud', 4, lt=.5) if 0 else M.rond(o+'_b', o, c+V(0, h*.5, -15), 2.6, fromE((30, 20, 40)), 'neige', .24, lt=.5)
     for i in range(7): M.glacon(f'dent_{i+1}', 'front', (-20+6.7*i, 1, -5+1.5*(i%2)), rx(-58+9*(i%3))@rz(r.uniform(-14, 14)), 4.6, r.uniform(9, 14), 12*i)
@@ -108,15 +108,15 @@ def equipement():
 def tempete(grand):
     M = D(); B = M.bone; r = RS(70+grand); R_, H, nb, ng, nv, nn = (53, 42, 26, 18, 6, 18) if grand else (35, 34, 16, 11, 4, 14)
     B('base', None, (0, 0, 0))
-    for i in range(nb): a = 360/nb*i; t = r.uniform(.85, 1.2); M.tas(f'base_{i+1}', 'base', pol(a, 2.4, R_+r.uniform(-1.5, 1.5)), V(12, 8, 10.5)*t*(1.1 if grand else .92), 200+i, 'neige', 2)
+    for i in range(nb): a = 360/nb*i; t = r.uniform(.85, 1.2); M.tas(f'base_{i+1}', 'base', pol(a, 2.4, R_+r.uniform(-1.5, 1.5)), V(12, 8, 10.5)*t*(1.1 if grand else .92), 200+i, 'neige', 2, den=2 if grand else 3)
     for i in range(ng): a = 360/ng*(i+.5); h = r.uniform(9, 17); M.glacon(f'pique_{i+1}', 'base', pol(a, 1, R_), ry(-a)@rz(28)@rx(r.uniform(-14, 14)), h*.34, h, 10*i)
     for k in range(nv): o = f'vent_{k+1}'; y = 5+(H-6)*k/(nv-1); B(o, None, (0, y, 0)); M.vent(o, o, R_+(1.6*math.sin(2*k)+(3 if k == nv-1 else 0)), y, nn, 2*math.pi*R_/nn*1.7, 11 if not grand else 10, 'vent_n', .54, 13*k, 0, 12)
-    for j in range(3): o = f'ruban_{j+1}'; B(o, None, (0, 0, 0)); M.boudin(o, o, [pol(120*j+(290 if grand else 330)*u, 3+(H-6)*u, R_+.8*math.sin(9*u)) for u in np.linspace(0, 1, 26)], lambda u: (.35+1.15*math.sin(math.pi*u)**.7)*(1.25 if grand else 1.), 'neige', 5.6 if grand else 4.6, 2, lt=.5)
+    for j in range(3): o = f'ruban_{j+1}'; B(o, None, (0, 0, 0)); M.boudin(o, o, [pol(120*j+(290 if grand else 330)*u, 3+(H-6)*u, R_+.8*math.sin(9*u)) for u in np.linspace(0, 1, 26)], lambda u: (.35+1.15*math.sin(math.pi*u)**.7)*(1.25 if grand else 1.), 'neige', 5.6 if grand else 4.6, 2, den=3, lt=.5)
     B('eclats', None, (0, 0, 0))
     for i in range(14 if grand else 10): a = 137.5*i; y = r.uniform(8, H-6); c = pol(a, y, R_-1.6*(i%3)); T_ = ry(-a)@rz(-90+r.uniform(-16, 16)); h = r.uniform(5, 9); M.glacon(f'eclat_{i+1}a', 'eclats', c, T_, h*.42, h, 0); M.glacon(f'eclat_{i+1}b', 'eclats', c, T_@rx(180), h*.42, h*.7, 0)
     for i in range(8 if grand else 6): a = 360/(8 if grand else 6)*i+20; o = f'flocon_{i+1}'; c = pol(a, (10, 22, 15, 28)[i%4]*(1.15 if grand else 1), R_-3.5); B(o, None, (0, 0, 0)); B(o+'_t', o, c); M.flocon(o, o+'_t', c, ry(-a), 4.6 if grand else 4., .8, 'givre' if i%2 else 'glace', 1, lt=.5)
     if grand:
-        B('nuages', None, (0, 0, 0)); [M.tas(f'nuage_{i+1}', 'nuages', pol(360/15*i, H+2+2*(i%2), R_-2-7*(i%2)), V(21, 9, 16)*r.uniform(.9, 1.15), 300+i, 'neige', 2, dk=.9) for i in range(15)]
+        B('nuages', None, (0, 0, 0)); [M.tas(f'nuage_{i+1}', 'nuages', pol(360/15*i, H+2+2*(i%2), R_-2-7*(i%2)), V(21, 9, 16)*r.uniform(.9, 1.15), 300+i, 'neige', 2, den=2, dk=.9) for i in range(15)]
     return M
 def tempete_tourne(grand):
     nv, nf = (6, 8) if grand else (4, 6); L = 4. if grand else 2.; T_ = (1, 2, 1, 2, 1, 2) if grand else (2, 1, 2, 1)
@@ -164,4 +164,4 @@ def fonte_jaillit(t):
 MODELES = dict(snow_ball=(boule, 512, lambda: dict(file=anime(.4, True, boule_file, 40)), CLAIR), snow_quake=(seisme, 1024, lambda: dict(front=anime(.5, True, seisme_front, 32)), CLAIR), snow_field=(terre, 1024, lambda: dict(eclot=anime(.7, False, terre_eclot, 40)), CLAIR),
     snow_soldier=(soldat, 1024, lambda: dict(repos=anime(2., True, soldat_repos, 20), marche=anime(1., True, soldat_marche, 24), frappe=anime(.5, False, soldat_frappe, 40), nait=anime(.6, False, soldat_nait, 40)), CLAIR), snow_gear=(equipement, 1024, lambda: dict(porte=anime(1., True, lambda t: ({}, {}, {}), 4)), CLAIR),
     snow_storm=(lambda: tempete(0), 1024, lambda: dict(nait=anime(.65, False, tempete_nait(0), 40), tourne=anime(2., True, tempete_tourne(0), 24), fond=anime(.65, False, tempete_fond(0), 40)), CLAIR), snow_tempest=(lambda: tempete(1), 1024, lambda: dict(nait=anime(.75, False, tempete_nait(1), 40), tourne=anime(4., True, tempete_tourne(1), 16), fond=anime(.65, False, tempete_fond(1), 40)), CLAIR),
-    snow_burst=(fonte, 512, lambda: dict(jaillit=anime(.6, False, fonte_jaillit, 40)), CLAIR))
+    snow_burst=(fonte, 1024, lambda: dict(jaillit=anime(.6, False, fonte_jaillit, 40)), CLAIR))

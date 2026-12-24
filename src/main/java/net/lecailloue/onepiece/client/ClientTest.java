@@ -105,7 +105,7 @@ public final class ClientTest {
                     if (FILMS.containsKey(scene.name)) rate(mc, 5);
                 }
                 case 3 -> {
-                    if (wait == (SCENES.get(index).name.contains("_solar_") ? 14 : 3) && SCENES.get(index).name.endsWith("_cote")) sideCamera(mc, SCENES.get(index).name);
+                    if (wait == (SCENES.get(index).name.contains("_solar_") ? 14 : PATES.containsKey(SCENES.get(index).name.substring(0, 2)) ? 6 : 3) && SCENES.get(index).name.endsWith("_cote")) sideCamera(mc, SCENES.get(index).name);
                     // tourne la camera apres le lancement pour voir la technique de cote
                     if (wait == 3 && SCENES.get(index).turn != 0) mc.player.setYRot(SCENES.get(index).turn);
                     if (wait == 3 && SCENES.get(index).name.startsWith("I5b")) mc.options.setCameraType(CameraType.FIRST_PERSON);
@@ -355,6 +355,14 @@ public final class ClientTest {
     private static final java.util.Map<String, double[]> SOLAR = java.util.Map.of("O0", new double[]{3, 199.6, 9, -4, 166}, "O1", new double[]{4, 199.6, 13, -14, 164}, "O2", new double[]{3.5, 199.4, 14, -14, 168},
             "O3", new double[]{13, 207, 17, 24, 142}, "O4", new double[]{-9.5, 201, 15, -4, -140}, "O5", new double[]{4, 201, 19, -9, 169}, "O6", new double[]{12, 200, 10, -10, 130});
 
+    /** Mochi, cire et neige : x, hauteur des pieds, z, inclinaison, angle. */
+    private static final java.util.Map<String, double[]> PATES = java.util.Map.ofEntries(java.util.Map.entry("m1", new double[]{6.5, 200, 6, 4, 90}), java.util.Map.entry("m2", new double[]{6, 200, 6, 4, 90}),
+            java.util.Map.entry("m3", new double[]{5.5, 200, 5, 4, 90}), java.util.Map.entry("m4", new double[]{9, 202, 13, 12, 125}), java.util.Map.entry("m5", new double[]{3.5, 199.8, 17, 4, 163}), java.util.Map.entry("m6", new double[]{7.5, 200.6, 9, -4, 131}),
+            java.util.Map.entry("m7", new double[]{4.5, 200, 8.5, 4, 122}), java.util.Map.entry("w1", new double[]{5, 200, 6.5, 2, 90}), java.util.Map.entry("w2", new double[]{2.6, 199.6, 1.8, 14, 38}), java.util.Map.entry("w3", new double[]{6, 200.6, -4.5, 0, 36}),
+            java.util.Map.entry("w4", new double[]{3.2, 200, 6.6, 6, 151}), java.util.Map.entry("w6", new double[]{8, 202, 4.5, 8, 50}), java.util.Map.entry("n1", new double[]{4.6, 200, 5, 2, 90}), java.util.Map.entry("n2", new double[]{8, 202, 18, 16, 138}),
+            java.util.Map.entry("n3", new double[]{13, 207, -10, 28, 50}), java.util.Map.entry("n4", new double[]{2.6, 199.8, 7.6, 4, 160}), java.util.Map.entry("n7", new double[]{8, 203, -6.5, 16, 47}), java.util.Map.entry("n8", new double[]{34, 213, -30, 15, 48}),
+            java.util.Map.entry("n9", new double[]{4.2, 200.4, 4, 10, 133}));
+
     /** Regarde de pres, par le cote, ce qui se passe devant le joueur. */
     private static void sideCamera(Minecraft mc, String scene) {
         mc.options.setCameraType(CameraType.FIRST_PERSON);
@@ -368,7 +376,7 @@ public final class ClientTest {
             y = mc.player.getY() + speed.y * 3 - 1.3;
             z = mc.player.getZ() + speed.z * 3;
         }
-        double[] spot = SPOTS.getOrDefault(scene.substring(0, 2), scene.startsWith("V9") ? ARK : scene.startsWith("Z3") ? PTERO : scene.contains("_solar_") ? SOLAR.get(scene.substring(0, 2)) : scene.startsWith("V7") || scene.startsWith("V8") ? FAR : null);
+        double[] spot = PATES.containsKey(scene.substring(0, 2)) ? PATES.get(scene.substring(0, 2)) : SPOTS.getOrDefault(scene.substring(0, 2), scene.startsWith("V9") ? ARK : scene.startsWith("Z3") ? PTERO : scene.contains("_solar_") ? SOLAR.get(scene.substring(0, 2)) : scene.startsWith("V7") || scene.startsWith("V8") ? FAR : null);
         float turn = spot != null && spot.length > 4 ? (float) spot[4] : 90;
         if (spot != null) {
             x = spot[0];
@@ -524,7 +532,7 @@ public final class ClientTest {
     private static final boolean ONLY_ZOAN = false;
     private static final boolean ONLY_TRIO = false;
     private static final boolean ONLY_DRAGON = false;
-    private static final boolean ONLY_BISCUIT = false, QUICK = false;
+    private static final boolean ONLY_BISCUIT = true, QUICK = true;
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -1858,8 +1866,41 @@ public final class ClientTest {
         beast(Fruit.SOLAR, Move.SOLARFORM, "Z40_solar_avance_court", 110, CameraType.THIRD_PERSON_BACK, 0, -17.5, 6, null);
     }
 
+    /** Les attaques de Katakuri, de Mr. 3 et de Monet en modeles 3D. */
+    private static void pateScenes() {
+        technique("m1_tsuki_cote", Fruit.MOCHI, 8, CameraType.FIRST_PERSON, Move.TSUKI);
+        technique("m2_yaki_cote", Fruit.MOCHI, 9, CameraType.FIRST_PERSON, Move.YAKI);
+        technique("m3_kaku_cote", Fruit.MOCHI, 14, CameraType.FIRST_PERSON, Move.KAKU);
+        technique("m4_yanagi_cote", Fruit.MOCHI, 16, CameraType.FIRST_PERSON, Move.YANAGI, 0.5, 8.5);
+        technique("m5_nagare_cote", Fruit.MOCHI, 14, CameraType.FIRST_PERSON, Move.NAGARE);
+        technique("m6_donuts_cote", Fruit.MOCHI, 24, CameraType.FIRST_PERSON, Move.DONUTS, 0.5, 14.5);
+        technique("m7_zangiri_cote", Fruit.MOCHI, 9, CameraType.FIRST_PERSON, Move.ZANGIRI);
+        technique("m8_corps", Fruit.MOCHI, 34, CameraType.THIRD_PERSON_FRONT, Move.BODY);
+        technique("m9_yaki_yeux", Fruit.MOCHI, 7, CameraType.FIRST_PERSON, Move.YAKI);
+        technique("w1_harpon_cote", Fruit.DORU, 7, CameraType.FIRST_PERSON, Move.WAXSHOT);
+        technique("w2_entrave_cote", Fruit.DORU, 34, CameraType.FIRST_PERSON, Move.WAXLOCK, 0.5, 4.5);
+        technique("w3_mur_cote", Fruit.DORU, 34, CameraType.FIRST_PERSON, Move.WAXWALL);
+        technique("w4_doubles_cote", Fruit.DORU, 34, CameraType.FIRST_PERSON, Move.WAXTWINS);
+        technique("w5_armure", Fruit.DORU, 34, CameraType.THIRD_PERSON_FRONT, Move.WAXARMOR);
+        technique("w6_gateau_cote", Fruit.DORU, 92, CameraType.FIRST_PERSON, Move.WAXCAKE, 0.5, 8.5);
+        technique("w7_gant_yeux", Fruit.DORU, 34, CameraType.FIRST_PERSON, Move.WAXARMOR);
+        yuki("n1_boules_cote", 14, CameraType.FIRST_PERSON, 0, 14, p -> Moves.use(p, Move.SNOWBALLS));
+        yuki("n2_seisme_cote", 14, CameraType.FIRST_PERSON, 0, 22, p -> Moves.use(p, Move.SNOWQUAKE));
+        yuki("n3_terre_cote", 16, CameraType.FIRST_PERSON, 0, 7, p -> Moves.use(p, Move.SNOWFIELD));
+        yuki("n4_soldats_cote", 44, CameraType.FIRST_PERSON, 0, 14, p -> {
+            net.lecailloue.onepiece.SnowSoldier.summon(p, true);
+            Powers.session(p).snowmen.get(0).give(7);
+        });
+        yuki("n5_equipement", 30, CameraType.THIRD_PERSON_FRONT, 0, 7, p -> net.lecailloue.onepiece.YukiEntity.startGear(p, 7));
+        yuki("n6_epee_yeux", 30, CameraType.FIRST_PERSON, 0, 7, p -> net.lecailloue.onepiece.YukiEntity.startGear(p, 7));
+        yuki("n7_mini_blizzard_cote", 44, CameraType.FIRST_PERSON, 0, 7, p -> Moves.use(p, Move.BLIZZARD));
+        yuki("n8_grand_blizzard_cote", 60, CameraType.FIRST_PERSON, 0, 7, p -> Moves.use(p, Move.WHITEOUT));
+        yuki("n9_fonte_cote", 7, CameraType.FIRST_PERSON, 0, 7, p -> Moves.use(p, Move.SNOWSTEP));
+    }
+
     private static void biscuitScenes() {
-        solarScenes();
+        pateScenes();
+        if (!QUICK) solarScenes();
         if (!QUICK) pteroScenes();
         if (!QUICK) technique("V9_arche_cote", Fruit.GORO, 60, CameraType.FIRST_PERSON, Move.MAXIM);
         if (!QUICK) technique("VA_arche_pont", Fruit.GORO, 60, CameraType.FIRST_PERSON, Move.MAXIM);

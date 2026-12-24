@@ -34,9 +34,9 @@ import java.util.List;
  * et tout ce qui touche a son corps de neige (fondre dans la neige, equipement).
  */
 public class YukiEntity extends PowerEntity {
-    public enum Kind { BALL, QUAKE, FIELD, MINI, BIG }
+    public enum Kind { BALL, QUAKE, FIELD, MINI, BIG, BURST }
 
-    public static final int QUAKE_TIME = 36, MINI_TIME = 200, BIG_TIME = 400, FIELD_SPREAD = 50, FIELD_TIME = 1800, GEAR_TIME = 1800;
+    public static final int QUAKE_TIME = 36, MINI_TIME = 200, BIG_TIME = 400, FIELD_SPREAD = 50, FIELD_TIME = 1800, GEAR_TIME = 1800, BURST_TIME = 12;
     public static final double QUAKE_LENGTH = 22, MINI_RADIUS = 4.5, BIG_RADIUS = 20, FIELD_RADIUS = 50;
 
     private static final net.minecraft.resources.ResourceLocation EDGE = OnePieceMod.id("snow_edge");
@@ -110,6 +110,7 @@ public class YukiEntity extends PowerEntity {
             return false;
         }
         flakes(player.serverLevel(), player.position().add(0, 1, 0), 30, 0.4);
+        burst(player);
         player.teleportTo(player.serverLevel(), dest.x, dest.y, dest.z, player.getYRot(), player.getXRot());
         player.fallDistance = 0;
         unmeld(player);
@@ -136,11 +137,17 @@ public class YukiEntity extends PowerEntity {
         return null;
     }
 
+    /** La neige jaillit la ou il disparait, et la ou il revient. */
+    private static void burst(ServerPlayer player) {
+        if (player.isAlive() && !player.isRemoved()) player.level().addFreshEntity(create(player, Kind.BURST, player.position(), Vec3.directionFromRotation(0, player.getYRot()), 1));
+    }
+
     public static void meld(ServerPlayer player) {
         Powers.Session s = Powers.session(player);
         s.snowMeld = true;
         player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 10, 0, false, false, false));
         flakes(player.serverLevel(), player.position().add(0, 1, 0), 40, 0.4);
+        burst(player);
         player.level().playSound(null, player.blockPosition(), SoundEvents.SNOW_BREAK, SoundSource.PLAYERS, 1.2F, 0.7F);
         Powers.sync(player);
     }
@@ -152,6 +159,7 @@ public class YukiEntity extends PowerEntity {
         s.snowMeld = false;
         player.removeEffect(MobEffects.INVISIBILITY);
         flakes(player.serverLevel(), player.position().add(0, 1, 0), 40, 0.4);
+        burst(player);
         player.level().playSound(null, player.blockPosition(), SoundEvents.SNOW_PLACE, SoundSource.PLAYERS, 1.2F, 1.1F);
         Powers.sync(player);
     }
@@ -313,6 +321,7 @@ public class YukiEntity extends PowerEntity {
             case FIELD -> 2600;
             case MINI -> MINI_TIME + 60;
             case BIG -> BIG_TIME + 60;
+            case BURST -> 60;
         };
     }
 
@@ -335,6 +344,7 @@ public class YukiEntity extends PowerEntity {
             case FIELD -> fieldStep();
             case MINI -> miniStep();
             case BIG -> bigStep();
+            case BURST -> { if (life > BURST_TIME) discard(); }
         }
     }
 

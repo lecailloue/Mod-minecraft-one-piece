@@ -37,7 +37,7 @@ def bras():
         for j in range(2):                                              # deux cordons de pate torsades tout le long
             P = [V(q(k/K)*.98*math.cos(a), q(k/K)*.98*math.sin(a), z-8*k/K) for k in range(K+1) for a in [math.radians(180*j+62*(i+k/K))]]
             for k, (a, c) in enumerate(zip(P, P[1:])): M.bar(f'cordon_{i+1}{"ab"[j]}{k+1}', b, a, c, 1.5, 1.3, 'mochi', ext=.7, up=(0, 1, 0), lt=.7)
-    M.rond('epaule', 'bras_1', (0, 0, 1.2), (9.6, 9.6, 5), I3, 'mochi', .26, 2); return M
+    B('epaule', 'bras', (0, 0, 0)); M.rond('epaule', 'epaule', (0, 0, .4), (9.6, 9.6, 5), I3, 'mochi', .26, 2); return M
 def bras_ondule(t):
     g = G(t); w = pi2*t
     for i in range(8): g.bouge(f'bras_{i+1}', .8*sin(w*2-.8*i)*sin(math.pi*(i+.5)/8), .9*cos(w*2-.8*i)*sin(math.pi*(i+.5)/8), 0); k = 1+.07*sin(2*w-1.5*i); g.taille(f'bras_{i+1}', k, k, 1)
@@ -99,12 +99,12 @@ def vague():
     os_ = lambda x: f'vague_{int(min(N, max(1, 1+(x+46.4)//11.6)))}'
     for k in range(N):
         x = -40.6+11.6*k; f, e = lieu(x); o = f'vague_{k+1}'; B(o, 'vague', (x, 0, 4)); L_ = 12.7-.05*(k%2)
-        for i, (a, c) in enumerate(zip(PR, PR[1:])): M.bar(f'dos_{k+1}_{i+1}', o, f(a), f(c), L_, EP[i]*(.5+.5*e), 'mochi', ext=2.6, lt=.06*((i+k)%2))
-        for i, (a, c) in enumerate(zip(CR, CR[1:])): M.bar(f'creux_{k+1}_{i+1}', o, f(a), f(c), L_-.1, 3., 'mochi', ext=1.8, dk=1.9-.3*i)
+        for i, (a, c) in enumerate(zip(PR, PR[1:])): M.bar(f'dos_{k+1}_{i+1}', o, f(a), f(c), L_, EP[i]*(.5+.5*e), 'mochi', ext=2.6, den=3, lt=.06*((i+k)%2))
+        for i, (a, c) in enumerate(zip(CR, CR[1:])): M.bar(f'creux_{k+1}_{i+1}', o, f(a), f(c), L_-.1, 3., 'mochi', ext=1.8, den=3, dk=1.9-.3*i)
     X = np.linspace(-45, 45, 19)                                        # la levre et la crete : deux gros rouleaux d'un seul tenant
-    M.boudin('levre', lambda u: os_(-45+90*u), [lieu(x)[0]((-19.2, 20.6)) for x in X], lambda u: (3.4+.9*math.sin(17*u))*(.45+.55*lieu(-45+90*u)[1]), 'mochi', 3.6, 4, up=(0, 1, 0), lt=.25); M.boudin('crete', lambda u: os_(-45+90*u), [lieu(x)[0]((-8, 27.4)) for x in X], lambda u: (3.0+1.0*math.sin(23*u+1))*(.4+.6*lieu(-45+90*u)[1]), 'mochi', 3.8, 3, up=(0, 1, 0), lt=.2)
+    M.boudin('levre', lambda u: os_(-45+90*u), [lieu(x)[0]((-19.2, 20.6)) for x in X], lambda u: (3.4+.9*math.sin(17*u))*(.45+.55*lieu(-45+90*u)[1]), 'mochi', 3.6, 4, up=(0, 1, 0), den=3, lt=.25); M.boudin('crete', lambda u: os_(-45+90*u), [lieu(x)[0]((-8, 27.4)) for x in X], lambda u: (3.0+1.0*math.sin(23*u+1))*(.4+.6*lieu(-45+90*u)[1]), 'mochi', 3.8, 3, up=(0, 1, 0), den=3, lt=.2)
     for j in range(9):                                                  # coulees de pate en biais sur le dos
-        x0, dx = -40+10*j, (13, -9, 11)[j%3]; P = [lieu(max(-45, min(45, x0+dx*i/6)))[0](PR[i+1], 2.6*min(1, .4+.15*i)) for i in range(7)]; M.boudin(f'coulee_{j+1}', os_(x0+dx/2), P, [.7, 1.5, 2.1, 2.3, 2.0, 1.6, 1.0], 'mochi', 3.6, 3, lt=.15)
+        x0, dx = -40+10*j, (13, -9, 11)[j%3]; P = [lieu(max(-45, min(45, x0+dx*i/6)))[0](PR[i+1], 2.6*min(1, .4+.15*i)) for i in range(7)]; M.boudin(f'coulee_{j+1}', os_(x0+dx/2), P, [.7, 1.5, 2.1, 2.3, 2.0, 1.6, 1.0], 'mochi', 3.6, 3, den=3, lt=.15)
     for k in range(N):
         for j, c_ in enumerate('ab'):                                   # doigts de pate lances en avant, et longues gouttes sous la levre
             x = -43+11.6*k+6*j+r.uniform(-1, 1); f, e = lieu(x); c = f((-20.4, 21.6)); n = f'griffe_{k+1}{c_}'; o = f'vague_{k+1}'; B(n, o, c); g = r.uniform(.7, 1.35)*(.3+.7*e); haut = (k+j)%3 == 0
@@ -112,7 +112,7 @@ def vague():
             n = f'goutte_{k+1}{c_}'; c = f((-17.6, 18.6))+V(2.6, 0, 0); B(n, o, c); M.goutte(n, n, c, r.uniform(4, 9)*(.4+.6*e), 1.3)
     for i in range(8): c = V(-36+10.4*i, 2.2, -17-3*(i%2)+12*(abs(i-3.5)/4)**2); B(f'bulle_{i+1}', None, c); M.rond(f'bulle_{i+1}', f'bulle_{i+1}', c, (3.4, 4.2, 5.)[i%3], fromE((20*i, 33*i, 0)), 'mochi', .26, 2, lt=.4)
     B('traine', 'vague', (0, 0, 28))
-    for i in range(12): M.rond(f'traine_{i+1}', 'traine', (-38+7*i+r.uniform(-1, 1), .9, 31+r.uniform(0, 9)-6*(abs(i-5.5)/6)**2), (r.uniform(9, 13), 1.8, r.uniform(9, 16)), ry(r.uniform(-20, 20)), 'mochi', .3)
+    for i in range(12): M.rond(f'traine_{i+1}', 'traine', (-38+7*i+r.uniform(-1, 1), .9, 31+r.uniform(0, 9)-6*(abs(i-5.5)/6)**2), (r.uniform(9, 13), 1.8, r.uniform(9, 16)), ry(r.uniform(-20, 20)), 'mochi', .3, den=3)
     for i in range(6): a = V(-32+13*i, 13*(1-(abs(i-2.5)/3.6)**2)+1, 10); M.boudin(f'fil_{i+1}', 'traine', [a, a+V(1, -6., 10), a+V(2, -a[1]+1, 24)], [1.4, .6, 1.1], 'mochi', 2.4, 2, lt=.4)
     return M
 def vague_roule(t):
