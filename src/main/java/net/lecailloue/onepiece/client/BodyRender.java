@@ -292,8 +292,8 @@ public final class BodyRender {
             event.setCanceled(true);
             return;
         }
-        // a la premiere personne, la forme de leopard cache le bras d'homme
-        if (mc.player != null && (ClientState.form(mc.player.getId()) != 0 || ClientState.zoan(mc.player.getId())) && event.getItemStack().isEmpty()) {
+        // a la premiere personne, la forme de leopard cache le bras d'homme ; dans le Titan, ce sont ses poings qu'on voit
+        if (mc.player != null && (ClientState.form(mc.player.getId()) != 0 || ClientState.zoan(mc.player.getId()) || ClientState.titan(mc.player.getId()) != 0) && event.getItemStack().isEmpty()) {
             event.setCanceled(true);
             return;
         }

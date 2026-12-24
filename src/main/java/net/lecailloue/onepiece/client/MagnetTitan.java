@@ -33,9 +33,13 @@ final class MagnetTitan {
     private static final Map<Integer, MagnetTitan> ALL = new HashMap<>();
     /** Vrai pendant qu'on dessine le pilote : son corps d'homme se dessine alors normalement. */
     static boolean piloting;
+    /** De combien de pixels on baisse le Titan sous les yeux de son pilote. */
+    private static final float SEAT = 6;
 
-    private int clock, last = TitanForm.TITAN, action, begun;
+    private int clock, last = TitanForm.TITAN, action, begun, punched = -1000;
     private float pace, paceO;
+    /** Le bras du coup de poing en cours, et si un autre doit suivre. */
+    private boolean left = true, again;
 
     static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
@@ -58,11 +62,51 @@ final class MagnetTitan {
                 t.begun = t.clock;
             }
             t.last = form;
+            t.swing(player, form);
             t.paceO = t.pace;
             double x = player.getX() - player.xo, z = player.getZ() - player.zo;
             t.pace = Mth.clamp(t.pace + (x * x + z * z > 0.0009 ? 0.15F : -0.12F), 0, 1);
         }
         ALL.keySet().removeIf(id -> mc.level.getEntity(id) == null);
+    }
+
+    /** Le pilote donne un coup de la main : le Titan donne un coup de poing, un bras puis l'autre (voir TitanForm.click, au meme rythme). */
+    private void swing(AbstractClientPlayer player, int form) {
+        int since = clock - punched;
+        boolean ready = form == TitanForm.TITAN && clock >= TitanForm.ASSEMBLY;
+        if (ready && player.swinging && player.swingTime == 0 && since >= TitanForm.PUNCH_HIT) again = true;
+        if (!ready) again = false;
+        if (!again || since < TitanForm.PUNCH) return;
+        again = false;
+        punched = clock;
+        left = !left;
+    }
+
+    /** Le bras s'arme, part tout droit vers ce que regarde le pilote, puis revient ; "sway" : de combien le corps accompagne (moins pour ses propres yeux). */
+    private void punch(ZoanModel m, float b, float up, float sway, float[][] r, float[][] move) {
+        float hit = VenomBits.smooth((b - 2) / 2), arm = VenomBits.smooth(b / 2) * (1 - hit), low = Math.min(0, up), more = 1 - sway;
+        hit *= VenomBits.smooth((TitanForm.PUNCH_TIME - b) / 5);
+        if (arm + hit <= 0) return;
+        bend(m, "corps", arm, hit, r, move, 3 * sway, -16 * sway, 0, 0, 1, 3 * sway, (-12 + 0.3F * low) * sway, 24 * sway, 0, 0, -2, -8 * sway);
+        bend(m, "masque", arm, hit, r, move, -2, 11 * sway, 0, 0, 0, 0, (7 - 0.15F * low) * sway, -17 * sway, 0, 0, 0, 0);
+        bend(m, "machoire", 0, hit, r, move, 0, 0, 0, 0, 0, 0, -6, 0, 0, 0, 0, 0);
+        bend(m, "ventre", 0, hit, r, move, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0);
+        bend(m, "epaule_right", arm, hit, r, move, -10, 0, 6, 0, 0, 0, 12, 0, -3, 0, 0, 0);
+        bend(m, "bras_right", arm, hit, r, move, -42, 20, 18, 0, 0, 0, 74 + 0.75F * up, 14 + 14 * more, 0, 0, 0, 0);
+        // l'aimant pousse l'avant-bras et le poing un peu plus loin que le bras ne va
+        bend(m, "avant_bras_right", arm, hit, r, move, 38, 0, 0, 0, 0, 0, 0, 0, 0, 0, -5 - 4 * more, 0);
+        bend(m, "poing_right", arm, hit, r, move, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, -8 - 6 * more, 0);
+        bend(m, "levier_right", arm, hit, r, move, 22, 0, 0, 0, 0, 0, -24, 0, 0, 0, 0, 0);
+    }
+
+    /** Mene un os de sa pose vers la pose armee (poids "arm") et la pose du coup (poids "hit") : trois angles et trois decalages chacune. A gauche, en miroir. */
+    private void bend(ZoanModel m, String bone, float arm, float hit, float[][] r, float[][] move, float... v) {
+        int i = m.bone(left ? bone.replace("_right", "_left") : bone);
+        for (int k = 0; k < 3; k++) {
+            float turn = left && k > 0 ? -1 : 1, slide = left && k == 0 ? -1 : 1;
+            r[i][k] = r[i][k] * (1 - arm - hit) + (arm * v[k] + hit * v[k + 6]) * turn;
+            move[i][k] = move[i][k] * (1 - arm - hit) + (arm * v[k + 3] + hit * v[k + 9]) * slide;
+        }
     }
 
     /**
@@ -84,6 +128,8 @@ final class MagnetTitan {
         m.anims.get("move").apply(now / 20F, rest * go, r, move, size);
         m.anims.get("assemble").apply(built / 20F, raw, r, move, size);
         if (w > 0) m.anims.get(t.action == TitanForm.STRIKE ? "strike" : "magnetic_wave").apply(b / 20F, w * (1 - raw), r, move, size);
+        float since = now - t.punched;
+        if (since < TitanForm.PUNCH_TIME && w < 0.01F) t.punch(m, since, Mth.clamp(-player.getViewXRot(partialTick), -60, 40), renderer == null ? 0.4F : 1, r, move);
         Quaternionf[] turn = new Quaternionf[n];
         for (int i = 0; i < n; i++) turn[i] = ZoanModel.euler(m.rest[i][0] + r[i][0], m.rest[i][1] + r[i][1], m.rest[i][2] + r[i][2]);
 
@@ -100,7 +146,8 @@ final class MagnetTitan {
         if (renderer == null) {
             // la camera est la tete du pilote : le Titan bouge autour d'elle, sinon il passe devant les yeux quand il se penche ou se leve
             Vector3f head = spot.last().pose().transformPosition(chair[0], chair[1] + 1.62F * 16, chair[2], new Vector3f());
-            pose.translate(-head.x * in, (eye * 16 - head.y) * in, -head.z * in);
+            // un peu plus bas que nature : le poste de pilotage ne cache plus ce qu'on frappe, et on voit partir les poings
+            pose.translate(-head.x * in, (eye * 16 - head.y - SEAT) * in, -head.z * in);
         }
         ZoanRender.lit(m, turn, move, size, pose, buffers, OverlayTexture.pack(0, OverlayTexture.v(player.hurtTime > 0)), light);
         if (renderer != null) {

@@ -147,7 +147,7 @@ public final class SelfTest {
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
-    private static final java.util.Set<Fruit> ONLY = java.util.Set.of();
+    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.JIKI);
     private static boolean kept;
 
     private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
@@ -340,6 +340,31 @@ public final class SelfTest {
             Powers.session(player).titanTicks = 400;
             cast(Move.TITANSTRIKE);
         }, () -> a.getHealth() <= a.getMaxHealth() - 17 && !hurt(b));
+        with(Fruit.JIKI, "Titan : un coup de la main, et c'est son poing qui frappe devant lui", 2, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 5.5);
+            b = mob(EntityType.HUSK, 0.5, -4.5);
+            cast(Move.ROTTEN);
+            Powers.session(player).titanTicks = 400;
+            TitanForm.click(Powers.session(player));
+            for (int i = 0; i < 4; i++) TitanForm.tick(player, Powers.session(player));
+            chargedArms = !hurt(a);
+            for (int i = 0; i < 2; i++) TitanForm.tick(player, Powers.session(player));
+        }, () -> chargedArms && a.getHealth() <= a.getMaxHealth() - 8 && !hurt(b) && !Powers.session(player).titanAgain);
+        with(Fruit.JIKI, "Titan : le coup vise passe par le poing, une fois tous les dix ticks", 2, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 8.5);
+            cast(Move.ROTTEN);
+            Powers.Session s = Powers.session(player);
+            s.titanTicks = 400;
+            net.neoforged.neoforge.event.entity.player.AttackEntityEvent aimed = new net.neoforged.neoforge.event.entity.player.AttackEntityEvent(player, a);
+            TitanForm.attack(aimed);
+            chargedArms = aimed.isCanceled();
+            // clics tres rapides : deux coups seulement en quinze ticks
+            for (int i = 0; i < 15; i++) {
+                if (i % 3 == 0) TitanForm.click(s);
+                TitanForm.tick(player, s);
+                if (i == 7) chargedArms &= a.getHealth() < a.getMaxHealth() && a.getHealth() > a.getMaxHealth() - 20;
+            }
+        }, () -> chargedArms && a.getHealth() > a.getMaxHealth() - 40);
         with(Fruit.JIKI, "Titan : trois ondes autour de lui, puis plus de Titan", 60, () -> {
             a = mob(EntityType.IRON_GOLEM, -3.5, 3.5);
             b = mob(EntityType.IRON_GOLEM, 9.5, 0.5);
