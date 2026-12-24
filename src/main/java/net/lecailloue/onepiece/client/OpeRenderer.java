@@ -60,7 +60,7 @@ public class OpeRenderer extends EntityRenderer<OpeEntity> {
                 ZoanShot.face(pose, owner == null ? ope.getYRot() : owner.getViewYRot(partialTick) + 180, 0);
                 ZoanShot heart = new ZoanShot("ope_heart");
                 float crush = age - (OpeEntity.HEART_TIME - 10);
-                (crush < 0 ? heart.play("bat", age, 1) : heart.play("serre", crush, 1)).draw(pose, 0.55F * Mth.clamp(age / 5, 0.1F, 1), buffers, BRIGHT);
+                (crush < 0 ? heart.play("bat", age, 1) : heart.play("serre", crush, 1)).draw(pose, (ZoanShot.eyes(ope) ? 0.38F : 0.55F) * Mth.clamp(age / 5, 0.1F, 1), buffers, BRIGHT);
             }
             case KNIFE -> {
                 ZoanShot.face(pose, ope.getYRot(), ope.getXRot());

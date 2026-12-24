@@ -2,6 +2,7 @@ package net.lecailloue.onepiece.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import net.lecailloue.onepiece.ForestForm;
 import net.lecailloue.onepiece.ShowEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
@@ -15,6 +16,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -109,10 +111,11 @@ public class ShowRenderer extends EntityRenderer<ShowEntity> {
                 if (target == null) return;
                 pose.translate(0, target.getBbHeight() + 0.12F, 0);
                 float size = in(age, 8) * left;
-                fx.play("deprime", age, 1).draw(pose, 0.52F * Math.max(0.9F, target.getBbWidth() * 1.3F) * size, buffers, light, GLOOM);
+                pose.translate(0, 0.16F, 0);
+                fx.play("deprime", age, 1).draw(pose, 0.58F * Math.max(0.9F, target.getBbWidth() * 1.3F) * size, buffers, light, GLOOM);
                 // le petit fantome tourne au-dessus du nuage
-                float a = age * 0.12F, r = 0.5F + 0.4F * target.getBbWidth();
-                pose.translate(Mth.cos(a) * r, 0.95F, Mth.sin(a) * r);
+                float a = age * 0.12F, r = 0.55F + 0.45F * target.getBbWidth();
+                pose.translate(Mth.cos(a) * r, 0.55F, Mth.sin(a) * r);
                 ZoanShot.face(pose, ZoanShot.yaw(-Mth.sin(a), Mth.cos(a)), 0);
                 new ZoanShot("ghost_small").play("vole", age, 1).draw(pose, show.value() * size, buffers, light);
             }
@@ -221,7 +224,7 @@ public class ShowRenderer extends EntityRenderer<ShowEntity> {
             case CREST -> {
                 BlockState state = Block.stateById(show.aux());
                 ZoanShot.face(pose, show.getYRot(), 0);
-                pose.scale(show.value(), left, left);
+                pose.scale(show.value() * 1.15F, 1.45F * left, 1.2F * left);
                 new ZoanShot("earth_crest").play("roule", age, 1).draw(pose, in(age, 4), buffers, light);
                 for (int i = 0; i < 9 && !state.isAir(); i++) {
                     float t = Mth.frac(age * 0.09F + hash(i)), x = (hash(i + 3) - 0.5F) * 3;
@@ -340,14 +343,21 @@ public class ShowRenderer extends EntityRenderer<ShowEntity> {
                 }
                 float size = in(age, 10) * left;
                 pose.scale(0.4F + 0.6F * size, size, 0.4F + 0.6F * size);
+                // par ses propres yeux, ni tronc ni feuillage : on voit devant soi, entre ses deux bras
                 if (eyes) spirit.draw(pose, 1, buffers, light, LIMBS);
-                else spirit.draw(pose, 1, buffers, light);
+                else {
+                    spirit.draw(pose, 1, buffers, light);
+                    tree(pose, buffers, 1.6F);
+                }
             }
             case GUST -> {
                 ZoanShot.face(pose, show.getYRot(), show.getXRot());
-                // le chene affiche a un temps de retard : le vent le suit
-                pose.translate(0, 0, 2);
                 new ZoanShot("forest_burst").play("file", age, 1).draw(pose, 1.35F * in(age, 3) * left, buffers, light, GUST);
+                // le chene lui-meme, la couronne devant
+                pose.mulPose(Axis.XP.rotationDegrees(-90));
+                pose.mulPose(Axis.YP.rotationDegrees(age * 9));
+                pose.translate(0, -3, 0);
+                tree(pose, buffers, 1);
             }
             case BURST -> {
                 ZoanShot.face(pose, show.getYRot(), 0);
@@ -387,9 +397,25 @@ public class ShowRenderer extends EntityRenderer<ShowEntity> {
                 seal.draw(pose, 2.6F * in(age, 18) * left, buffers, BRIGHT, SKY);
             }
             default -> {
+                // l'arbre qui s'abat ; le vent de la chute s'arrete quand il touche le sol
+                pose.pushPose();
+                pose.scale(1, left, 1);
+                tree(pose, buffers, show.value());
+                pose.popPose();
                 pose.translate(0, 2, 0);
-                new ZoanShot("forest_seal").play("tourne", age, 1).draw(pose, 3 * in(age, 4) * left, buffers, light, FALL);
+                if (show.aux() == 0) new ZoanShot("forest_seal").play("tourne", age, 1).draw(pose, 3 * in(age, 4) * left, buffers, light, FALL);
             }
+        }
+    }
+
+    /** Un chene du jeu, bloc par bloc, debout sur ce point. */
+    private static void tree(PoseStack pose, MultiBufferSource buffers, float size) {
+        BlockState log = Blocks.OAK_LOG.defaultBlockState(), leaves = Blocks.OAK_LEAVES.defaultBlockState();
+        for (int[] cell : ForestForm.cells()) {
+            pose.pushPose();
+            pose.translate(cell[0] * size, (cell[1] + 0.5F) * size, cell[2] * size);
+            block(cell[3] == 1 ? log : leaves, pose, buffers, size, BRIGHT);
+            pose.popPose();
         }
     }
 

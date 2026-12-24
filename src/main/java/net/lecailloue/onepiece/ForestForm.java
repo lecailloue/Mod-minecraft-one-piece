@@ -114,6 +114,9 @@ public final class ForestForm {
     private static final int[][] TREE = treeCells();
     static final int TREE_BLOCKS = TREE.length;
 
+    /** Pour ShowRenderer : les memes blocs, dessines cote client (l'arbre porte, celui qui vole, celui qui tombe). */
+    public static int[][] cells() { return TREE; }
+
     private static int[][] treeCells() {
         List<int[]> cells = new ArrayList<>();
         for (int k = 0; k < 5; k++) cells.add(new int[]{0, k, 0, 1});
@@ -219,11 +222,8 @@ public final class ForestForm {
         // l'esprit de l'arbre : son masque, ses bras, ses pieds de racines
         ShowEntity.wear(player, ShowEntity.Kind.SPIRIT, 1, 0, 72000);
         burst(player, player.position().add(0, 3, 0), 2.6);
-        Display.BlockDisplay[] parts = new Display.BlockDisplay[TREE_BLOCKS];
         EarthForm.Job job = EarthForm.start(level, player, (j, t) -> {
             if (!alive(player) || !s.tree) return true;
-            Vec3 p = player.position();
-            drawTree(j, parts, p, new Vec3(0, 1, 0), 1.6F);
             if (t % 20 == 19) ShowEntity.keep(player, ShowEntity.Kind.SPIRIT, 1, 72000);
             if (t % 10 == 0) {
                 player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 30, 0, true, false, false));
@@ -316,6 +316,8 @@ public final class ForestForm {
                     o.dir = toward;
                     o.ttl = 45;
                     o.show.leave(5);
+                    // en vol, le chene et son vent sont dessines ensemble, sans retard
+                    for (Display.BlockDisplay part : o.parts) j.drop(part);
                     o.show = ShowEntity.show(player, ShowEntity.Kind.GUST, center, toward, 1, 0, 60);
                     level.playSound(null, player.blockPosition(), SoundEvents.GRASS_BREAK, SoundSource.PLAYERS, 1F, 0.5F);
                 }
@@ -340,7 +342,6 @@ public final class ForestForm {
         ServerLevel level = job.level;
         o.pos = o.pos.add(o.dir.scale(1.8));
         o.ttl--;
-        drawOak(job, o, o.pos, o.dir, 1F);
         o.show.at(o.pos, o.dir);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), o.pos.x, o.pos.y, o.pos.z, 2, 1, 1, 1, 0.02);
         Vec3 front = o.pos.add(o.dir.scale(3.2));
@@ -353,9 +354,8 @@ public final class ForestForm {
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LEAVES), front.x, front.y, front.z, 22, 1.5, 1.5, 1.5, 0.12);
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, LOG), front.x, front.y, front.z, 12, 1, 1, 1, 0.1);
             burst(owner, front, 2.2);
-            o.show.leave(4);
+            o.show.discard();
             level.playSound(null, BlockPos.containing(front), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1F, 1.2F);
-            for (Display.BlockDisplay part : o.parts) job.drop(part);
             return true;
         }
         return false;
@@ -548,19 +548,22 @@ public final class ForestForm {
                 at[2] = target.getZ();
                 seal.at(new Vec3(at[0], G + 1.03, at[2]));
             } else if (hitAt[0] < 0) {
-                if (wind[0] == null) wind[0] = ShowEntity.show(player, ShowEntity.Kind.FALL, new Vec3(at[0], at[1], at[2]), EarthForm.flat(player), 1, 0, 60);
+                if (wind[0] == null) {
+                    for (Display.BlockDisplay part : shows) j.drop(part);
+                    wind[0] = ShowEntity.show(player, ShowEntity.Kind.FALL, new Vec3(at[0], at[1], at[2]), EarthForm.flat(player), 3, 0, 60);
+                }
                 at[3] = Math.min(4.5, at[3] + 0.3 + (t == 24 ? 0.7 : 0));
                 at[1] -= at[3];
                 if (at[1] <= G + 1) {
                     at[1] = G + 1;
                     hitAt[0] = t;
-                    wind[0].leave(5);
+                    wind[0].setAux(1);
                     seal.leave(8);
                     impact(level, player, target, at[0], G, at[2], power);
                 }
             }
-            if (wind[0] != null && hitAt[0] < 0) wind[0].at(new Vec3(at[0], at[1], at[2]));
-            drawTree(j, shows, new Vec3(at[0], at[1], at[2]), new Vec3(0, 1, 0), 3F * k);
+            if (wind[0] != null) wind[0].at(new Vec3(at[0], at[1], at[2]));
+            else drawTree(j, shows, new Vec3(at[0], at[1], at[2]), new Vec3(0, 1, 0), 3F * k);
             return hitAt[0] >= 0 && t >= hitAt[0] + 6;
         }).onEnd = () -> {
             seal.leave(6);

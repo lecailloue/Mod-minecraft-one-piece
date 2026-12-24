@@ -111,6 +111,7 @@ public final class ClientTest {
                     if (wait == 3 && SCENES.get(index).name.startsWith("I5b")) mc.options.setCameraType(CameraType.FIRST_PERSON);
                     // le soleil est haut : on leve les yeux
                     if (wait == 3 && SCENES.get(index).name.startsWith("E5")) mc.player.setXRot(-22);
+                    if (wait <= 6 && SCENES.get(index).name.startsWith("l8")) mc.player.setXRot(-24);
                     if (wait == 3 && SCENES.get(index).name.startsWith("P6a")) mc.player.setXRot(38);
                     if (wait == 3 && (SCENES.get(index).name.startsWith("F7") || SCENES.get(index).name.startsWith("F8"))) mc.player.setXRot(-32);
                     if (FILMS.containsKey(SCENES.get(index).name)) aim(mc, SCENES.get(index));
@@ -371,7 +372,7 @@ public final class ClientTest {
             java.util.Map.entry("j4", new double[]{6.5, 203, 6, 24, 133}), java.util.Map.entry("j5", new double[]{7, 200.2, -1, 2, 92}), java.util.Map.entry("j6", new double[]{7, 200.4, 1, 2, 90}));
 
     /** Combien de ticks avant la photo part la suite de ces scenes. */
-    private static final java.util.Map<String, Integer> WHEN = java.util.Map.of("O4", 21, "O8", 21, "j3", 9, "j4", 11, "j5", 15, "j7", 8, "j8", 10, "j9", 13);
+    private static final java.util.Map<String, Integer> WHEN = java.util.Map.of("t2", 6, "l8", 38, "O4", 21, "O8", 21, "j3", 9, "j4", 11, "j5", 15, "j7", 8, "j8", 10, "j9", 13);
 
     /** Regarde de pres, par le cote, ce qui se passe devant le joueur. */
     private static void sideCamera(Minecraft mc, String scene) {
@@ -2100,10 +2101,8 @@ public final class ClientTest {
         six("l5_percee_cote", Fruit.LUNE, 7, eyes, 0, cast(Move.MOONPIERCE), 0.5, 10.5);
         six("l6_lames_cote", Fruit.LUNE, 9, eyes, 5, cast(Move.MOONBLADES));
         six("l7_dash_cote", Fruit.LUNE, 12, eyes, 0, cast(Move.MOONDASH));
-        six("l8_lune_tombe", Fruit.LUNE, 38, eyes, 4, p -> {
-            Moves.use(p, Move.MOONFALL);
-            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 2, () -> p.setXRot(-30)));
-        });
+        six("l8_lune_tombe", Fruit.LUNE, 46, eyes, 4, p -> { });
+        LATER.put("l8_lune_tombe", cast(Move.MOONFALL));
         six("l9_impact", Fruit.LUNE, 62, back, 50, p -> {
             Moves.use(p, Move.MOONFALL);
             p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 2, () -> p.setXRot(55)));
@@ -2121,10 +2120,8 @@ public final class ClientTest {
         six("o9_gamma_yeux", Fruit.OPE, 5, eyes, 5, cast(Move.ROOM, Move.GAMMA_KNIFE), 0.5, 3.5);
         six("oA_shambles_cote", Fruit.OPE, 7, eyes, 5, cast(Move.ROOM, Move.SHAMBLES), 0.5, 8.5);
         six("t1_rocher_cote", Fruit.TSUCHI, 45, eyes, 4, cast(Move.EARTHROCK));
-        six("t2_rocher_vole_cote", Fruit.TSUCHI, 46, eyes, 0, p -> {
-            Moves.use(p, Move.EARTHROCK);
-            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 40, () -> Moves.use(p, Move.EARTHROCK)));
-        });
+        six("t2_rocher_vole_cote", Fruit.TSUCHI, 44, eyes, 0, cast(Move.EARTHROCK));
+        LATER.put("t2_rocher_vole_cote", cast(Move.EARTHROCK));
         six("t3_vague_cote", Fruit.TSUCHI, 14, eyes, 4, cast(Move.EARTHWAVE));
         six("t4_couvercle_cote", Fruit.TSUCHI, 10, eyes, 4, cast(Move.EARTHCRUSH), 0.5, 6.5);
         six("t5_ecrase_cote", Fruit.TSUCHI, 18, eyes, 4, cast(Move.EARTHCRUSH), 0.5, 6.5);

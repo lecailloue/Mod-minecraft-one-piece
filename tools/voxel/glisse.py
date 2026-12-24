@@ -6,9 +6,10 @@ NAC2.update({m: BLS for m in ('g_nacre', 'g_vague', 'g_sol', 'g_film', 'g_bulle'
 def vague():
     """la glissade : une nappe de nacre sous les pieds (l'avant est -Z), sa levre qui s'enroule, des gerbes, deux rubans, des bulles"""
     M = N(); B = M.bone; r = RS(4); B('nappe', None, (0, 0, 0)); M.box('nappe', 'nappe', (26, 44, 0), (0, .6, 6), rx(90), 'g_sol', 'n', 3, ray=3.4); M.box('nappe_b', 'nappe', (18, 32, 0), (0, 1.3, 4), rx(90), 'g_sol', 'n', 3, ray=4.6)
-    B('levre', None, (0, 0, -14))
-    for i in range(7):                                                  # la levre : des lames de nacre qui remontent et se recourbent
-        x = -11.4+3.8*i; q = 1-(x/14)**2*.60; o = f'lame_{i+1}'; z = -15.4+x*x*.036; B(o, 'levre', (x, .6, z)); [M.box(f'{o}_{j}', o, (3.86, l*q, .9), (x, y*q, z+dz*q), ry(-x*2.2)@rx(e), 'g_vague', 'nsewud', 4, bord=2 if j == 3 else 0, t=.25*j) for j, (l, y, dz, e) in enumerate(((5., 2.4, -.8, 24), (4.8, 6.4, -.6, -20), (4.4, 9.3, 1.8, -62), (3.4, 9.9, 5., -104)))]
+    B('levre', None, (0, 0, -12))
+    for j, (R, y, z0, l, m) in enumerate(((20, 1.8, 3, 5.2, 'g_filetb'), (19.4, 5.2, 2.6, 5.2, 'g_filet'), (17.6, 8.4, 2.4, 4.6, 'g_filetb'), (14.4, 10.6, 2.6, 4.2, 'g_filet'))):
+        o = f'lame_{j+1}'; B(o, 'levre', (0, y, z0-R)); k = 1-.10*j; M.cercle(o, o, R, y, [.3, l*.8, l, l*1.1, l, l*.8, .3], m, -66*k, 66*k, 4.6, 'cote' if j < 3 else 'haut', 3, c=(0, 0, z0), noyau=.6)
+    for i in range(9): a_ = -52+13*i; c = pol(a_, 11.2-.0016*a_*a_, 13.2)+V(0, 0, 2.6); t = 2.6+1.2*(i%3); M.rond(f'ecume_{i+1}', 'levre', c, t, ry(20*i), 'g_nacre', .28, 1, t=.8, bord=0)
     for i in range(8): l = 1 if i%2 else -1; z = -8+6.4*(i//2); o = f'gerbe_{i+1}'; M.langue(o, None, [(8*l, .4, z), (12.4*l, 4.4, z+3), (17*l, 6.4-.7*(i//2), z+9), (19.6*l, 2.4, z+15)], [7, 8, 5.4, .4], (0, .5, 1), 'g_plan' if (i//2)%2 else 'g_planb', croix=.6, den=2, ep=.7)
     for l in (1, -1): o = f'ruban_{"d" if l > 0 else "g"}'; B(o, None, (6*l, 3, 14)); M.filet(o, o, [(5*l, 2, 8), (8*l, 5, 20), (4.6*l, 7.4, 32), (8.6*l, 4.6, 45), (5*l, 6, 60)], [5, 7, 5.6, 3.6, .3], (0, 1, .1), 'g_filet' if l > 0 else 'g_filetb', 3.6, 2)
     for i in range(12): c = (r.uniform(-10, 10), r.uniform(1, 8), r.uniform(4, 26)); o = f'bulle_{i+1}'; B(o, None, c); M.bulle(o, o, c, r.uniform(2.2, 5.), 'g_bulle')
@@ -47,7 +48,7 @@ def bouts():
     for i in range(14): a = 137.5*i; y = 1-2*(i+.5)/14; q = math.sqrt(1-y*y); c = pol(a, 7*y, 7*q); o = f'goutte_{i+1}'; B(o, None, c); (M.bulle(o, o, c, r.uniform(2.4, 5), 'g_bulle') if i%2 else M.rond(o, o, c, r.uniform(1.4, 2.8), fromE(r.uniform(-40, 40, 3)), 'g_nacre', .28, 1, t=.4))
     B('mousse', None, (0, 0, 0)); [M.rond(f'mousse_{i}', 'mousse', pol(45*i, 1.6*(i%2), 5.4), (4.4, 3.4, 4.4), ry(20*i), 'g_nacre', .28, 1, t=.7) for i in range(8)]; return M
 def glisse_v(t):
-    g = G(t); L_ = .5; g.taille('nappe', 1+.04*S_(t, L_, 2), 1, 1+.03*S_(t, L_, 1)); [(g.tourne(f'lame_{i+1}', 8*S_(t, L_, 1, .8*i), 0, 0), g.taille(f'lame_{i+1}', 1, 1+.12*S_(t, L_, 2, .7*i), 1)) for i in range(7)]; flamboie(g, [f'gerbe_{i+1}' for i in range(8)], t, L_, 5, 12, .16, 1); g.tourne('ruban_d', 0, 6*S_(t, L_, 1), 8*S_(t, L_, 1, 1)); g.tourne('ruban_g', 0, 6*S_(t, L_, 1, 3), 8*S_(t, L_, 1, 4))
+    g = G(t); L_ = .5; g.taille('nappe', 1+.04*S_(t, L_, 2), 1, 1+.03*S_(t, L_, 1)); [(g.bouge(f'lame_{i+1}', 0, .7*S_(t, L_, 1, .9*i), .8*S_(t, L_, 1, .9*i+1)), g.taille(f'lame_{i+1}', 1+.03*S_(t, L_, 2, i), 1, 1)) for i in range(4)]; flamboie(g, [f'gerbe_{i+1}' for i in range(8)], t, L_, 5, 12, .16, 1); g.tourne('ruban_d', 0, 6*S_(t, L_, 1), 8*S_(t, L_, 1, 1)); g.tourne('ruban_g', 0, 6*S_(t, L_, 1, 3), 8*S_(t, L_, 1, 4))
     for i in range(12): v = (t/L_+.618*i)%1; g.bouge(f'bulle_{i+1}', 2*S_(t, L_, 1, i), 9*v, 26*v); g.taille(f'bulle_{i+1}', max(.02, min(1, 5*v, 4*(1-v))))
     for i in range(6): v = (t/L_+.618*i)%1; g.taille(f'eclat_{i+1}', max(.02, sin(math.pi*v)**2)); g.bouge(f'eclat_{i+1}', 0, 0, 14*v)
     return g.fin()
