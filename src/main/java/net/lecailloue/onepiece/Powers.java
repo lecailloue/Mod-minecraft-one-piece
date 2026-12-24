@@ -330,7 +330,7 @@ public final class Powers {
                 // le caoutchouc ne craint que les lames ; le vide, la noyade et les commandes passent toujours
                 if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || source.is(net.minecraft.world.damagesource.DamageTypes.DROWN)) return amount;
                 // gonfle, la lame glisse ; juste apres avoir eclate, elle entre deux fois plus
-                return isSlashing(source) ? amount * (s.big > 0 ? GearForm.BIG_GUARD : s.gumWeak > 0 ? 2F : 1F) : 0;
+                return isSlashing(source) ? amount * (s.big > 0 ? GearForm.BIG_GUARD : s.gumWeak > 0 ? 2F : 1F) * (GearForm.guarding(player, s) ? GearForm.GUARD : 1F) : 0;
             }
             case ZUSHI -> {
                 // la gravite plaque les projectiles au sol avant qu'ils arrivent

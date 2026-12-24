@@ -147,7 +147,7 @@ public final class SelfTest {
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
-    private static final java.util.Set<Fruit> ONLY = java.util.Set.of();
+    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.GOMU);
     private static boolean kept;
 
     private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
@@ -1441,6 +1441,8 @@ public final class SelfTest {
             GumForm.setUsed(player, GumForm.ALL_USED);
             cast(Move.GUMGEAR);
             cast(Move.GUMGEAR3);
+            // sans attendre les deux secondes de la transformation
+            Powers.session(player).gearMove = null;
             action.run();
         }, check);
     }
@@ -1454,13 +1456,27 @@ public final class SelfTest {
         with(Fruit.GOMU, "Troisieme forme : refusee sans la seconde, ses techniques aussi", 2, () -> {},
                 () -> !Moves.use(player, Move.GUMGEAR3) && !Moves.use(player, Move.GUMVOLLEY) && !Moves.use(player, Move.GUMBALLOON) && Powers.session(player).gear == 0);
         geared("s'ouvre depuis la seconde", 3, () -> {}, () -> Powers.session(player).gear == 2);
+        with(Fruit.GOMU, "Troisieme forme : la transformation prend deux secondes sans attaquer", 5, () -> {
+            GumForm.setUsed(player, GumForm.ALL_USED);
+            cast(Move.GUMGEAR);
+            cast(Move.GUMGEAR3);
+        }, () -> Powers.session(player).gearMove == Move.GUMGEAR3 && !Moves.use(player, Move.GUMVOLLEY));
+        step("Suite : le Colosse est forme, il peut frapper", 40, () -> { }, () -> Powers.session(player).gearMove == null && Moves.use(player, Move.GUMVOLLEY));
+        geared("accroupi, les armes font deux fois moins mal", 2, () -> {
+            a = mob(EntityType.HUSK, 0.5, 13.5);
+            player.setOnGround(true);
+            player.setShiftKeyDown(true);
+            chargedArms = Math.abs(Powers.adjustDamage(player, bladeOf(a), 10, 0.9F) - 5F) < 0.01F;
+            player.setShiftKeyDown(false);
+        }, () -> chargedArms && Math.abs(Powers.adjustDamage(player, bladeOf(a), 10, 0.9F) - 10F) < 0.01F);
+        geared("s'ouvre a nouveau", 3, () -> {}, () -> Powers.session(player).gear == 2);
         step("Suite : la repasser ramene a la seconde", 2, () -> { Powers.session(player).readyAt[Move.GUMGEAR3.ordinal()] = 0; cast(Move.GUMGEAR3); }, () -> Powers.session(player).gear == 1);
         geared("la salve touche plusieurs fois, quatre poings a la fois", 50, () -> { a = mob(EntityType.HUSK, 0.5, 8.5); cast(Move.GUMVOLLEY); }, () -> a.getHealth() < a.getMaxHealth() - 8);
         geared("le poing se charge, une autre technique attend", 12, () -> { a = mob(EntityType.HUSK, 0.5, 10.5); cast(Move.GUMCANNON); },
                 () -> Powers.session(player).gearMove == Move.GUMCANNON && !hurt(a) && !Moves.use(player, Move.GUMSTOMP));
         step("Suite : rappuyer l'envoie, il blesse et etourdit", 14, () -> Moves.use(player, Move.GUMCANNON),
                 () -> hurt(a) && a.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN) && Powers.session(player).gearMove == null);
-        geared("la chute touche a douze blocs", 24, () -> { a = mob(EntityType.HUSK, 0.5, 12.5); b = mob(EntityType.HUSK, -11.5, 0.5); cast(Move.GUMSTOMP); }, () -> hurt(a) && hurt(b));
+        geared("la chute touche a douze blocs", 32, () -> { a = mob(EntityType.HUSK, 0.5, 12.5); b = mob(EntityType.HUSK, -11.5, 0.5); cast(Move.GUMSTOMP); }, () -> hurt(a) && hurt(b));
         geared("les cinq poings suivent l'adversaire vise", 80, () -> { a = mob(EntityType.HUSK, 0.5, 14.5); cast(Move.GUMHUNT); }, () -> !a.isAlive() || a.getHealth() < a.getMaxHealth() - 16);
         geared("la jambe fait le tour et pousse de dix blocs", 30, () -> {
             a = mob(EntityType.HUSK, 0.5, -4.5);

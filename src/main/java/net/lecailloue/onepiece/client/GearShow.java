@@ -14,6 +14,7 @@ final class GearShow {
     private static final int BRIGHT = LightTexture.FULL_BRIGHT;
     private static final String[] BLOW = ZoanShot.join(ZoanShot.parts("miette", 12, "flash", "cercle", "cercle_b", "dome", "jets"), ZoanShot.parts("bouffee", 7)), RING = ZoanShot.parts("souffle", 8, "bond", "bond_b"),
             FOOT = ZoanShot.parts("vent", 5, "pied", "halo");
+    private static final String[] CHARGE = ZoanShot.join(ZoanShot.parts("anneau", 4), ZoanShot.parts("vapeur", 8));
     /** Vu du milieu, par ses propres yeux : sans l'eclair ni la coque d'air, qui bouchent tout. */
     private static final String[] LAND = ZoanShot.join(ZoanShot.parts("fente", 9, "sceau"), ZoanShot.parts("mur", 3), ZoanShot.parts("gerbe", 16), ZoanShot.parts("vapeur", 14), ZoanShot.parts("eclat", 14)),
             BOOM = ZoanShot.join(ZoanShot.parts("mur", 3, "sceau"), ZoanShot.parts("langue", 24), ZoanShot.parts("lambeau", 18), ZoanShot.parts("vapeur", 14));
@@ -62,17 +63,26 @@ final class GearShow {
         ZoanShot.face(pose, Mth.rotLerp(partialTick, show.yRotO, show.getYRot()), Mth.rotLerp(partialTick, show.xRotO, show.getXRot()));
     }
 
-    /** Le poing se charge contre l'epaule droite et suit le regard ; par ses propres yeux, il est plus bas et sur le cote. */
+    /** Le poing qui se charge : par ses propres yeux, on le voit grandir en bas a droite ; pour les autres, l'air tourne autour du poing du Colosse. */
     private static void charge(ShowEntity show, float age, float left, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         boolean eyes = ZoanShot.carry(show, partialTick, pose);
         LivingEntity owner = ShowRenderer.owner(show);
         if (owner == null) return;
         float yaw = owner.getViewYRot(partialTick), pitch = owner.getViewXRot(partialTick), tall = owner.getScale();
+        ZoanShot fist = new ZoanShot("gum_cannon").play("charge", Math.min(age, GearForm.CHARGE - 0.1F), 1);
+        if (!eyes && owner instanceof net.minecraft.client.player.AbstractClientPlayer player) {
+            org.joml.Vector3f at = ColosseBody.fist(player, partialTick);
+            if (at == null) return;
+            pose.translate(at.x, at.y, at.z);
+            ZoanShot.face(pose, yaw, pitch);
+            fist.draw(pose, 0.55F * tall * ShowRenderer.in(age, 4) * left, buffers, light, CHARGE);
+            return;
+        }
         Vec3 look = Vec3.directionFromRotation(pitch, yaw), right = Vec3.directionFromRotation(0, yaw + 90);
-        Vec3 at = new Vec3(0, owner.getEyeHeight() - (eyes ? 0.62 : 0.34) * tall, 0).add(right.scale((eyes ? 0.62 : 0.56) * tall)).add(look.scale((eyes ? 1.35 : 0.75) * tall));
+        Vec3 at = new Vec3(0, owner.getEyeHeight() - 0.62 * tall, 0).add(right.scale(0.62 * tall)).add(look.scale(1.35 * tall));
         pose.translate(at.x, at.y, at.z);
         ZoanShot.face(pose, yaw, pitch);
-        new ZoanShot("gum_cannon").play("charge", Math.min(age, GearForm.CHARGE - 0.1F), 1).draw(pose, (eyes ? 0.38F : 0.5F) * tall * ShowRenderer.in(age, 4) * left, buffers, light);
+        fist.draw(pose, 0.38F * tall * ShowRenderer.in(age, 4) * left, buffers, light);
     }
 
     /** La jambe : des maillons a ressort de la hanche jusqu'au bout, une botte, et l'arc de vent qu'elle laisse derriere elle. */

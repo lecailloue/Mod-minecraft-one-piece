@@ -78,6 +78,14 @@ public final class Net {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Serveur vers client : le geste que fait le Colosse de ce joueur (voir GearForm.Pose). */
+    public record GearPose(int entity, int pose) implements CustomPacketPayload {
+        public static final Type<GearPose> TYPE = new Type<>(OnePieceMod.id("gear_pose"));
+        public static final StreamCodec<ByteBuf, GearPose> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, GearPose::entity, ByteBufCodecs.VAR_INT, GearPose::pose, GearPose::new);
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToServer(UseMove.TYPE, UseMove.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
@@ -103,6 +111,7 @@ public final class Net {
             for (int i = 0; i < payload.counts().size() && i < ClientState.SKILLS.length; i++) ClientState.SKILLS[i] = payload.counts().get(i);
         }));
         registrar.playToClient(State.TYPE, State.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> ClientState.set(payload.entity(), payload.flags())));
+        registrar.playToClient(GearPose.TYPE, GearPose.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> ClientState.gearPose(payload.entity(), payload.pose())));
         registrar.playToClient(Split.TYPE, Split.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> ClientState.split(payload.entity(), payload.cut())));
         registrar.playToClient(Cooldown.TYPE, Cooldown.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
             if (payload.move() >= 0 && payload.move() < ClientState.COOLDOWNS.length) ClientState.COOLDOWNS[payload.move()] = payload.ticks();

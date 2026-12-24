@@ -88,6 +88,12 @@ public final class BodyRender {
             GearBody.balloon(player, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
             return;
         }
+        // la troisieme forme du caoutchouc : le Colosse, au skin du joueur
+        if (!player.isInvisible() && ColosseBody.shown(player)) {
+            event.setCanceled(true);
+            ColosseBody.draw(player, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
+            return;
+        }
         // le mode fantome : le meme corps, a demi transparent
         if (GhostBody.draw(event, player)) return;
         // le phoenix, le kitsune et le dragon
@@ -323,11 +329,11 @@ public final class BodyRender {
             event.setCanceled(true);
             return;
         }
-        // le gantelet a ressort de la troisieme forme
-        if (ClientState.gear(mc.player.getId()) > 0 && !mc.player.isInvisible()
-                && BladeHand.bareHand(event, pose -> GearBody.gauntlet(pose, event.getMultiBufferSource(), event.getPackedLight(),
-                mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT))) {
+        // l'avant-bras de cristal du Colosse ; pendant ses attaques, ses deux bras sont dessines a part
+        if (ClientState.gear(mc.player.getId()) > 0 && !mc.player.isInvisible()) {
             event.setCanceled(true);
+            if (!ColosseBody.busy(mc.player)) BladeHand.otherHand(event, pose -> ColosseBody.arm(pose, event.getMultiBufferSource(), event.getPackedLight(),
+                    mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT, mc.player));
             return;
         }
         // le gantelet de cire

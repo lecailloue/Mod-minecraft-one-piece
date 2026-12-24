@@ -74,6 +74,18 @@ public final class ClientState {
 
     public static int gearAge(int entityId) { return clock - GEAR_SINCE.getOrDefault(entityId, clock - 10000); }
 
+    /** Le geste du Colosse de chaque joueur : son numero (voir GearForm.Pose), et quand il a commence. */
+    private static final Map<Integer, int[]> GEAR_POSES = new HashMap<>();
+
+    public static void gearPose(int entityId, int pose) { GEAR_POSES.put(entityId, new int[]{pose, clock}); }
+
+    public static GearForm.Pose gearPose(int entityId) {
+        int[] made = GEAR_POSES.get(entityId);
+        return made == null || made[0] < 0 || made[0] >= GearForm.Pose.values().length ? GearForm.Pose.REST : GearForm.Pose.values()[made[0]];
+    }
+
+    public static int gearPoseAge(int entityId) { return GEAR_POSES.containsKey(entityId) ? clock - GEAR_POSES.get(entityId)[1] : 10000; }
+
     /** La forme de leopard de ce joueur (0 : homme). */
     public static int form(int entityId) { return fruit(entityId) == Fruit.NEKO ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 3 : 0; }
 
@@ -134,6 +146,7 @@ public final class ClientState {
         FLAGS.clear();
         ZOAN_SINCE.clear();
         GEAR_SINCE.clear();
+        GEAR_POSES.clear();
         VENOM_SINCE.clear();
         VENOM_END.clear();
         SPLITS.clear();

@@ -21,6 +21,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.HashSet;
 import java.util.List;
@@ -29,7 +30,8 @@ import java.util.Set;
 /**
  * La troisieme forme du caoutchouc. On y entre depuis la seconde, si le haki suffit. Elle vole trois secondes (puis il faut retoucher le
  * sol et attendre), et elle a six techniques : la salve, le poing charge, la chute, les poings traqueurs, le tour de jambe et le ballon qui
- * eclate. Ce qu'on voit est fait de ShowEntity : modeles gum_*, sculptes dans tools/voxel/ressorts.py.
+ * eclate. Le corps du joueur devient le Colosse elastique (client/GearBody), avec son skin : chaque technique a son geste, et les coups
+ * partent au moment ou l'animation frappe. Le reste est fait de ShowEntity : modeles gum_*, sculptes dans tools/voxel/ressorts.py.
  */
 public final class GearForm {
     /** Le niveau de haki qu'il faut avoir atteint. Il n'est pas encore choisi : 0 laisse passer tout le monde. */
@@ -46,6 +48,25 @@ public final class GearForm {
     public static final int REACH = 2, TURN = 12;
     /** Le poing se charge en une seconde et demie. */
     public static final int CHARGE = 30;
+    /** Se transformer : deux secondes sans attaquer, le temps que le cristal prenne. */
+    public static final int CHANGE = 40;
+    /** Le bond : il se ramasse, s'envole, leve les poings, et l'impact de l'animation tombe quand il touche le sol. */
+    private static final int CROUCH = 7, RISE = CROUCH + 8, RAISE = RISE + 7;
+    /** En garde (accroupi), une lame fait deux fois moins mal. */
+    public static final float GUARD = 0.5F;
+
+    /**
+     * Les gestes du Colosse, et leur duree quand ils finissent seuls (0 : tant qu'on n'en envoie pas un autre). Les trois derniers ne sont
+     * jamais envoyes : le client les trouve lui-meme.
+     */
+    public enum Pose {
+        REST(0), TRANSFORM(56), LEAP(0), SLAM(0), IMPACT(25), CHARGE(0), PUNCH(19), BARRAGE(0), DODGE(18), SPIN(0), AIR(0), GUARD(0), REVERT(0);
+
+        public final int time;
+
+        Pose(int time) { this.time = time; }
+    }
+
     private static final ResourceLocation FLIGHT = OnePieceMod.id("gear_flight"), BIG = OnePieceMod.id("gear_big");
 
     // ------------------------------------------------------------------ regles
@@ -109,11 +130,37 @@ public final class GearForm {
             s.airUsed = false;
             if (s.airWait == 0) s.airLeft = AIR;
             ring(player, player.position(), 1.7);
-            blow(player, player.position().add(0, 1, 0), new Vec3(0, 1, 0), 1.1);
             sound(player, SoundEvents.PISTON_EXTEND, 1.4F, 0.6F);
-            sound(player, SoundEvents.FIREWORK_ROCKET_BLAST, 1.4F, 0.5F);
+            pose(player, Pose.TRANSFORM);
+            // le corps gonfle, puis le cristal prend les bras
+            begin(player, Move.GUMGEAR3, (j, t) -> {
+                still(player);
+                if (t == 9) sound(player, SoundEvents.PUFFER_FISH_BLOW_UP, 1.6F, 0.6F);
+                if (t == 30) {
+                    ring(player, player.position(), 2);
+                    sound(player, SoundEvents.AMETHYST_BLOCK_RESONATE, 2F, 0.5F);
+                    sound(player, SoundEvents.FIREWORK_ROCKET_BLAST, 1.4F, 0.5F);
+                }
+                return t >= CHANGE || s.gearMove != Move.GUMGEAR3;
+            });
         }
         Powers.sync(player);
+    }
+
+    /** Il reste sur place, sans quitter le sol des yeux. */
+    private static void still(ServerPlayer player) {
+        if (player.getAbilities().flying) return;
+        player.setDeltaMovement(0, Math.min(0, player.getDeltaMovement().y), 0);
+        player.hurtMarked = true;
+    }
+
+    static void pose(ServerPlayer player, Pose pose) {
+        if (!(player instanceof FakePlayer)) PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new Net.GearPose(player.getId(), pose.ordinal()));
+    }
+
+    /** Accroupi au sol, sans rien lancer : les bras de cristal croises devant lui. */
+    static boolean guarding(net.minecraft.world.entity.player.Player player, Powers.Session s) {
+        return s.gear == 2 && s.big == 0 && s.gearMove == null && player.isShiftKeyDown() && player.onGround();
     }
 
     /** Quitte la troisieme forme pour celle-ci : plus de vol, plus de ballon. */
@@ -164,7 +211,10 @@ public final class GearForm {
         air(player, !off && s.airWait == 0 && s.airLeft > 0);
         boolean flying = player.getAbilities().flying;
         if (s.airOn && flying) {
-            if (!s.airUsed) sound(player, SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.2F, 0.7F);
+            if (!s.airUsed) {
+                sound(player, SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.2F, 0.7F);
+                if (s.gearMove == null) pose(player, Pose.DODGE);
+            }
             if (s.airLeft % 8 == 4 || !s.airUsed) ring(player, player.position().add(0, -0.1, 0), 0.9 * player.getScale());
             s.airUsed = true;
             player.fallDistance = 0;
@@ -188,6 +238,7 @@ public final class GearForm {
 
     /** Salve : quatre poings a la fois, toutes les cinq ticks, pendant trois secondes. */
     private static void volley(ServerPlayer player, Move move) {
+        pose(player, Pose.BARRAGE);
         begin(player, move, (j, t) -> {
             if (t >= 60) return true;
             if (t % 5 != 0) return false;
@@ -201,7 +252,7 @@ public final class GearForm {
             sound(player, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.9F, 0.8F + 0.1F * (t / 5 % 3));
             sound(player, SoundEvents.PISTON_EXTEND, 0.5F, 1.6F);
             return false;
-        });
+        }, () -> pose(player, Pose.REST));
     }
 
     /** Un poing de la salve : tout droit, vingt-six blocs. */
@@ -230,6 +281,8 @@ public final class GearForm {
         Powers.Session s = Powers.session(player);
         s.gumFire = false;
         ShowEntity.wear(player, ShowEntity.Kind.CANNON, 1, 0, 400);
+        pose(player, Pose.CHARGE);
+        int[] sent = {-1};
         begin(player, move, (j, t) -> {
             Vec3 v = player.getDeltaMovement();
             if (!player.getAbilities().flying) {
@@ -237,10 +290,20 @@ public final class GearForm {
                 player.hurtMarked = true;
             }
             if (t % 6 == 0) sound(player, SoundEvents.PISTON_CONTRACT, 0.8F, 0.6F + 0.9F * t / CHARGE);
-            if (t < CHARGE && !(s.gumFire && t >= 6)) return false;
-            shoot(player, move, Math.min(1F, t / (float) CHARGE));
+            if (sent[0] < 0) {
+                if (t < CHARGE && !(s.gumFire && t >= 6)) return false;
+                sent[0] = t;
+                pose(player, Pose.PUNCH);
+                ShowEntity.drop(player, ShowEntity.Kind.CANNON, 1);
+            }
+            // le bras met deux ticks a se detendre
+            if (t < sent[0] + 2) return false;
+            shoot(player, move, Math.min(1F, sent[0] / (float) CHARGE));
             return true;
-        }, () -> ShowEntity.drop(player, ShowEntity.Kind.CANNON, 1));
+        }, () -> {
+            ShowEntity.drop(player, ShowEntity.Kind.CANNON, 1);
+            if (sent[0] < 0) pose(player, Pose.REST);
+        });
     }
 
     private static void shoot(ServerPlayer player, Move move, float charge) {
@@ -311,36 +374,49 @@ public final class GearForm {
             }).onEnd = () -> { if (show[0] != null) show[0].leave(4); };
         }
         sound(player, SoundEvents.PISTON_EXTEND, 1.4F, 0.8F);
+        pose(player, Pose.BARRAGE);
+        begin(player, move, (j, t) -> t >= 12, () -> pose(player, Pose.REST));
     }
 
     // ------------------------------------------------------------------ la chute
 
-    /** Un bond de quinze blocs, le temps de se ramasser, et droit vers le bas : l'onde frappe a quinze blocs a la ronde. */
+    /** Il se ramasse, bondit de quinze blocs, leve les poings et tombe droit vers le bas : l'onde frappe a quinze blocs a la ronde. */
     private static void stomp(ServerPlayer player, Move move) {
+        boolean[] down = new boolean[1];
+        pose(player, Pose.LEAP);
         begin(player, move, (j, t) -> {
             player.fallDistance = 0;
             if (t == 0) {
-                ring(player, player.position(), 1.6);
-                sound(player, SoundEvents.PISTON_EXTEND, 1.5F, 0.5F);
-                sound(player, SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.4F, 0.6F);
+                sound(player, SoundEvents.PISTON_CONTRACT, 1.5F, 0.5F);
                 if (player.getAbilities().flying && !player.isCreative()) {
                     player.getAbilities().flying = false;
                     player.onUpdateAbilities();
                 }
             }
-            if (t < 8) GumForm.boost(player, new Vec3(0, 1.9, 0));
-            else if (t < 12) GumForm.boost(player, new Vec3(0, 0.04, 0));
+            if (t == CROUCH) {
+                ring(player, player.position(), 1.8);
+                sound(player, SoundEvents.PISTON_EXTEND, 1.5F, 0.5F);
+                sound(player, SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.4F, 0.6F);
+            }
+            if (t == RISE) pose(player, Pose.SLAM);
+            if (t < CROUCH) still(player);
+            else if (t < RISE) GumForm.boost(player, new Vec3(0, 1.9, 0));
+            else if (t < RAISE) GumForm.boost(player, new Vec3(0, 0.04, 0));
             else {
-                boolean down = player.onGround() || player.isInWater() || player instanceof FakePlayer;
-                if (!down && t < 80) {
+                boolean there = player.onGround() || player.isInWater() || player instanceof FakePlayer;
+                if (!there && t < 100) {
                     GumForm.boost(player, new Vec3(0, -3.4, 0));
-                    if (t == 12) ring(player, player.position().add(0, 1, 0), 1.3);
+                    if (t == RAISE) ring(player, player.position().add(0, 1, 0), 1.3);
                     return false;
                 }
+                down[0] = true;
+                pose(player, Pose.IMPACT);
                 land(player, move);
                 return true;
             }
             return false;
+        }, () -> {
+            if (!down[0]) pose(player, Pose.REST);
         });
     }
 
@@ -368,6 +444,7 @@ public final class GearForm {
         ServerLevel level = player.serverLevel();
         float start = player.getYRot(), damage = 8F * GumForm.power(player, move);
         ShowEntity.wear(player, ShowEntity.Kind.KICK, SWEEP, 0, 40);
+        pose(player, Pose.SPIN);
         Set<Integer> hit = new HashSet<>();
         begin(player, move, (j, t) -> {
             float a = swept(t), b = swept(t + 1);
@@ -385,7 +462,10 @@ public final class GearForm {
                 daze(player, e, 20, 8);
             }
             return t > REACH + TURN + 3;
-        }, () -> ShowEntity.drop(player, ShowEntity.Kind.KICK, 3));
+        }, () -> {
+            ShowEntity.drop(player, ShowEntity.Kind.KICK, 3);
+            pose(player, Pose.REST);
+        });
     }
 
     /** Projete a plat, de tant de blocs en huit ticks ; un mur l'arrete. */

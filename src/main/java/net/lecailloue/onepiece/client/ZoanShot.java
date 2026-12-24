@@ -19,6 +19,8 @@ final class ZoanShot {
     private boolean sky;
     /** 0 : tout ; 1 : le solide seulement ; 2 : le transparent seulement. */
     private int pass;
+    /** Une autre texture que celle du modele, avec les memes places (le Colosse, au skin de chaque joueur). */
+    private net.minecraft.resources.ResourceLocation cloth;
 
     ZoanShot(String model) {
         m = ZoanModel.of(model);
@@ -32,6 +34,21 @@ final class ZoanShot {
     ZoanShot play(String anim, float ticks, float weight) {
         m.anims.get(anim).apply(Math.max(0, ticks) / 20F, weight, turns, move, size);
         return this;
+    }
+
+    ZoanShot dress(net.minecraft.resources.ResourceLocation texture) {
+        cloth = texture;
+        return this;
+    }
+
+    private net.minecraft.resources.ResourceLocation cloth() { return cloth == null ? m.texture : cloth; }
+
+    /** Ou se trouve ce point du modele, porte par cet os, dans le repere ou on le dessine a cette echelle. */
+    org.joml.Vector3f where(String bone, float x, float y, float z, float scale) {
+        PoseStack probe = new PoseStack();
+        probe.scale(scale / 16F, scale / 16F, scale / 16F);
+        ZoanRender.to(m, m.bone(bone), turned(), move, size, probe);
+        return probe.last().pose().transformPosition(x, y, z, new org.joml.Vector3f());
     }
 
     ZoanShot sky() {
@@ -66,7 +83,7 @@ final class ZoanShot {
     void draw(PoseStack pose, float scale, MultiBufferSource buffers, int light, int overlay) {
         pose.pushPose();
         pose.scale(scale / 16F, scale / 16F, scale / 16F);
-        ZoanRender.lit(m, turned(), move, size, pose, buffers, overlay, light);
+        ZoanRender.lit(m, cloth(), turned(), move, size, pose, buffers, overlay, light);
         pose.popPose();
     }
 
@@ -74,7 +91,7 @@ final class ZoanShot {
     void draw(PoseStack pose, float scale, MultiBufferSource buffers, int light, String... parts) {
         light = Glow.tame(light);
         Quaternionf[] turn = turned();
-        VertexConsumer consumer = pass == 2 ? null : buffers.getBuffer(RenderType.entityCutoutNoCull(m.texture));
+        VertexConsumer consumer = pass == 2 ? null : buffers.getBuffer(RenderType.entityCutoutNoCull(cloth()));
         ZoanRender.upright(m, pose);
         if (sky && m.lift > 0) m.up.set(0, m.lift, 0);
         if (consumer != null) for (String part : parts) {
@@ -85,8 +102,13 @@ final class ZoanShot {
             ZoanRender.bone(m, m.solid, i, turn, move, size, pose, consumer, OverlayTexture.NO_OVERLAY, light);
             pose.popPose();
         }
+        // la lueur du cristal : seulement pour un modele habille, les autres n'en ont pas besoin ici
+        if (cloth != null) {
+            VertexConsumer shine = buffers.getBuffer(RenderType.entityCutoutNoCull(m.glowTexture));
+            for (String part : parts) glow(pose, scale, shine, turn, m.bone(part));
+        }
         if (!m.mist || pass == 1 || Glow.shadow()) return;
-        consumer = buffers.getBuffer(Glow.veil(m.texture));
+        consumer = buffers.getBuffer(Glow.veil(cloth()));
         for (String part : parts) {
             int i = m.bone(part);
             pose.pushPose();
@@ -95,6 +117,18 @@ final class ZoanShot {
             ZoanRender.mist(m, i, turn, move, size, pose, consumer, OverlayTexture.NO_OVERLAY);
             pose.popPose();
         }
+    }
+
+    private void glow(PoseStack pose, float scale, VertexConsumer consumer, Quaternionf[] turn, int i) {
+        if (size[i][0] < 0.05F) return;
+        if (m.partial[i].length > 0) {
+            pose.pushPose();
+            pose.scale(scale / 16F, scale / 16F, scale / 16F);
+            ZoanRender.to(m, i, turn, move, size, pose);
+            ZoanRender.shine(m.partial[i], pose.last(), consumer, OverlayTexture.NO_OVERLAY);
+            pose.popPose();
+        }
+        for (int child : m.children[i]) glow(pose, scale, consumer, turn, child);
     }
 
     /**

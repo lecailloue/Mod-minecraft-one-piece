@@ -120,12 +120,38 @@ public final class BladeHand {
         AbstractClientPlayer player = mc.player;
         if (!(mc.getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer renderer)) return false;
         boolean right = player.getMainArm() == HumanoidArm.RIGHT;
+        PoseStack pose = event.getPoseStack();
+        pose.pushPose();
+        reach(event, right);
+        MultiBufferSource buffers = event.getMultiBufferSource();
+        if (ClientState.has(player.getId(), ClientState.SKELETON)) SkeletonBody.arm(pose, buffers, event.getPackedLight(), right);
+        else if (right) renderer.renderRightHand(pose, buffers, event.getPackedLight(), player);
+        else renderer.renderLeftHand(pose, buffers, event.getPackedLight(), player);
+        var arm = right ? renderer.getModel().rightArm : renderer.getModel().leftArm;
+        arm.translateAndRotate(pose);
+        extra.accept(pose);
+        pose.popPose();
+        return true;
+    }
+
+    /** Un autre bras a la place de celui du joueur, dans le meme repere : l'epaule a l'origine, la main vers +Y. */
+    static void otherHand(RenderHandEvent event, Consumer<PoseStack> arm) {
+        boolean right = Minecraft.getInstance().player.getMainArm() == HumanoidArm.RIGHT;
+        PoseStack pose = event.getPoseStack();
+        pose.pushPose();
+        reach(event, right);
+        pose.translate((right ? -5 : 5) / 16F, 2 / 16F, 0);
+        pose.mulPose(Axis.ZP.rotation(right ? 0.1F : -0.1F));
+        arm.accept(pose);
+        pose.popPose();
+    }
+
+    /** Amene le repere la ou le jeu tient la main nue, avec les memes mouvements. */
+    private static void reach(RenderHandEvent event, boolean right) {
         float side = right ? 1 : -1;
         float swing = event.getSwingProgress();
         float root = Mth.sqrt(swing);
         PoseStack pose = event.getPoseStack();
-        pose.pushPose();
-        // les memes mouvements que la main nue du jeu
         pose.translate(side * (-0.3F * Mth.sin(root * Mth.PI) + 0.64000005F),
                 0.4F * Mth.sin(root * Mth.TWO_PI) - 0.6F + event.getEquipProgress() * -0.6F,
                 -0.4F * Mth.sin(swing * Mth.PI) - 0.71999997F);
@@ -137,15 +163,6 @@ public final class BladeHand {
         pose.mulPose(Axis.XP.rotationDegrees(200));
         pose.mulPose(Axis.YP.rotationDegrees(side * -135));
         pose.translate(side * 5.6F, 0, 0);
-        MultiBufferSource buffers = event.getMultiBufferSource();
-        if (ClientState.has(player.getId(), ClientState.SKELETON)) SkeletonBody.arm(pose, buffers, event.getPackedLight(), right);
-        else if (right) renderer.renderRightHand(pose, buffers, event.getPackedLight(), player);
-        else renderer.renderLeftHand(pose, buffers, event.getPackedLight(), player);
-        var arm = right ? renderer.getModel().rightArm : renderer.getModel().leftArm;
-        arm.translateAndRotate(pose);
-        extra.accept(pose);
-        pose.popPose();
-        return true;
     }
 
     private BladeHand() {}

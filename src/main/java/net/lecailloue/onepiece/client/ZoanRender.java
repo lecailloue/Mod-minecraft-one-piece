@@ -216,9 +216,14 @@ public final class ZoanRender {
 
     /** Un modele complet dont quelques faces ne brillent qu'en partie : elles se redessinent avec la texture de lueur. */
     static void lit(ZoanModel m, Quaternionf[] turn, float[][] move, float[][] size, PoseStack pose, MultiBufferSource buffers, int overlay, int light) {
+        lit(m, m.texture, turn, move, size, pose, buffers, overlay, light);
+    }
+
+    /** La meme chose, avec une autre texture rangee comme celle du modele. */
+    static void lit(ZoanModel m, net.minecraft.resources.ResourceLocation texture, Quaternionf[] turn, float[][] move, float[][] size, PoseStack pose, MultiBufferSource buffers, int overlay, int light) {
         light = Glow.tame(light);
         upright(m, pose);
-        VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(m.texture));
+        VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(texture));
         for (int i = 0; i < m.name.length; i++) if (m.parent[i] < 0) bone(m, m.solid, i, turn, move, size, pose, consumer, overlay, light);
         consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(m.glowTexture));
         for (int i = 0; i < m.name.length; i++) {
@@ -229,7 +234,7 @@ public final class ZoanRender {
             pose.popPose();
         }
         if (!m.mist || Glow.shadow()) return;
-        consumer = buffers.getBuffer(Glow.veil(m.texture));
+        consumer = buffers.getBuffer(Glow.veil(texture));
         for (int i = 0; i < m.name.length; i++) if (m.parent[i] < 0) mist(m, i, turn, move, size, pose, consumer, overlay);
     }
 
