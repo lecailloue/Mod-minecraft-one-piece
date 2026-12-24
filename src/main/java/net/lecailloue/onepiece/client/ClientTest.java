@@ -587,7 +587,7 @@ public final class ClientTest {
     private static final boolean ONLY_DRAGON = false;
     private static final boolean ONLY_BISCUIT = true, QUICK = true;
     /** Vide : toutes les scenes choisies ; sinon, seulement celles dont le nom commence ainsi. */
-    private static final java.util.Set<String> FEW = java.util.Set.of("q1", "q4", "q5", "q7", "q9", "qC", "qD", "qE");
+    private static final java.util.Set<String> FEW = java.util.Set.of("q4", "q2");
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -2299,7 +2299,7 @@ public final class ClientTest {
         bird("q1_plumes_cote", eyes, 8, 200, 0.5, Move.PHOENIXFEATHERS, 16, 0.5, 9.5);
         bird("q2_plumes_vol_face", front, 5, 206, 0.5, Move.PHOENIXFEATHERS, 14);
         bird("q3_pique_cote", eyes, 38, 207, -6, Move.PHOENIXDIVE, 11);
-        bird("q4_pique_impact_cote", eyes, 42, 206, -6, Move.PHOENIXDIVE, 23, 2.5, 3.5);
+        bird("q4_pique_impact_cote", eyes, 42, 206, -6, Move.PHOENIXDIVE, 30, 2.5, 5.5);
         bird("q5_chaines_cote", eyes, 8, 200, 0.5, Move.PHOENIXCHAINS, 24, 0.5, 6.5, 3.5, 7.5, -2.5, 8);
         bird("q6_tornade_cote", eyes, 5, 200, 0.5, Move.PHOENIXTWISTER, 30, 0.5, 11.5);
         bird("q7_vie_cote", eyes, 8, 200, 0.5, Move.PHOENIXLIFE, 28);

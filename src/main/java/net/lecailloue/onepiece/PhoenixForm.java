@@ -208,8 +208,10 @@ public final class PhoenixForm {
                 if (hit.add(e.getId()) && strike(player, e, damage, way[0], 1, 5)) sound(player, e.position(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1F, 0.8F);
             }
             Vec3 wall = GearForm.stop(player, heart, heart.add(speed.scale(1.15)));
-            if (t < DIVE_FROM + 2 || wall.distanceToSqr(heart) > speed.scale(1.1).lengthSqr()) return false;
-            blast(player, wall, CRASH, 10 * Skills.scale(player, move), 0.9);
+            // en piquant vers le bas, toucher le sol suffit ; au ras du sol, il file
+            boolean landed = player.onGround() && way[0].y < -0.35;
+            if (t < DIVE_FROM + 2 || !landed && wall.distanceToSqr(heart) > speed.scale(1.1).lengthSqr()) return false;
+            blast(player, landed ? player.position() : wall, CRASH, 10 * Skills.scale(player, move), 0.9);
             sound(player, SoundEvents.GENERIC_EXPLODE.value(), 1.2F, 1.1F);
             GumForm.boost(player, way[0].multiply(-0.35, 0, -0.35).add(0, 0.42, 0));
             return true;
