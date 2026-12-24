@@ -74,7 +74,9 @@ public final class ClientSetup {
                         "snow_ball", "snow_quake", "snow_field", "snow_soldier", "snow_gear", "snow_storm", "snow_tempest", "snow_burst",
                         "wandering_soul", "soul_wisp", "soul_slash", "soul_fx", "spectral_titan", "spectral_fx",
                         "blade_claws", "blade_cross", "blade_drill", "blade_skates", "blade_daisy", "blade_armor", "quake_crack", "quake_orb", "quake_wave", "quake_rift", "quake_crest",
-                        "string_bullet", "string_claw", "string_lance", "string_puppet", "string_cage", "string_bits", "homie_fire", "homie_storm", "homie_blade", "homie_guard"}) ZoanModel.of(name);
+                        "string_bullet", "string_claw", "string_lance", "string_puppet", "string_cage", "string_bits", "homie_fire", "homie_storm", "homie_blade", "homie_guard",
+                        "dark_vortex", "dark_hole", "dark_comets", "dark_burst", "dark_fist", "fire_bullet", "fire_fist", "fire_fly", "fire_pillar", "fire_sun", "fire_blast", "ice_lance", "ice_pheasant", "ice_prison", "ice_age",
+                        "magma_fist", "magma_hound", "magma_blast", "light_beam", "light_jewel", "light_mirror", "light_sword"}) ZoanModel.of(name);
             });
             e.registerEntityRenderer(OnePieceMod.SNOWMAN.get(), SnowSoldierRenderer::new);
             e.registerEntityRenderer(net.minecraft.world.entity.EntityType.BLOCK_DISPLAY, EvenDisplay::new);

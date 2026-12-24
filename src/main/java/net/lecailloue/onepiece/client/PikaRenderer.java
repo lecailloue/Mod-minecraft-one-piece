@@ -1,89 +1,58 @@
 package net.lecailloue.onepiece.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import net.lecailloue.onepiece.PikaEntity;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-import static net.lecailloue.onepiece.client.ElementModels.*;
-import static net.lecailloue.onepiece.client.Mesh.v;
-
-/** La lumiere de Kizaru. */
+/** La lumiere de Kizaru : laser, joyaux, miroir et impact du coup de pied. Modeles light_* : voir tools/voxel/lumieres.py. */
 public class PikaRenderer extends EntityRenderer<PikaEntity> {
-    private static final Mesh ROD = Mesh.cone(v(0, 0, 0), v(0, 0, 1), 1, 1, 12, false);
-    private static final Mesh MIRROR_EDGE = Mesh.torus(1, 0.07F, 32, 6);
+    private static final int BRIGHT = LightTexture.FULL_BRIGHT;
+    private static final String[] IMPACT = ZoanShot.parts("prisme", 16, "impact", "cercle"), MIRROR = ZoanShot.parts("eclat", 14, "miroir", "cadre", "halo", "cercle");
 
     public PikaRenderer(EntityRendererProvider.Context context) { super(context); }
-
-    private static void rod(PoseStack pose, MultiBufferSource buffers, float radius, float length, int argb) {
-        pose.pushPose();
-        pose.scale(radius, radius, length);
-        Shapes.shine(ROD, pose, buffers, argb);
-        pose.popPose();
-    }
 
     @Override
     public void render(PikaEntity light_, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         float age = light_.tickCount + partialTick;
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(-light_.getYRot()));
-        pose.mulPose(Axis.XP.rotationDegrees(light_.getXRot()));
+        ZoanShot.face(pose, light_.getYRot(), light_.getXRot());
         switch (light_.kind()) {
             case BEAM -> {
-                float left = Mth.clamp((PikaEntity.BEAM_TIME + 1 - age) / 6, 0, 1), length = light_.value();
-                float wide = 0.6F + 0.4F * left;
-                rod(pose, buffers, 0.09F * wide, length, fade(0xFFFFFFF0, left * 2));
-                rod(pose, buffers, 0.2F * wide, length, fade(0xA8FFF070, left));
-                rod(pose, buffers, 0.38F * wide, length, fade(0x58FFC800, left));
-                orb(pose, buffers, 0, 0, 0, 0.3F * left, 0xD0FFFFC0);
-                orb(pose, buffers, 0, 0, length, 0.9F * wide, fade(0xA0FFF090, left));
-                var glow = Shapes.glow(buffers);
-                for (int i = 0; i < 7; i++) {
-                    float a = i * Mth.TWO_PI / 7;
-                    Shapes.stroke(glow, pose.last(), v(0, 0, length), v(Mth.cos(a) * 2.2F, Mth.sin(a) * 2.2F, length), 0.12F * left, 0xE0FFF8B0);
+                float left = Mth.clamp((PikaEntity.BEAM_TIME + 1 - age) / 6, 0, 1), length = light_.value(), thick = 0.25F + 0.75F * left;
+                ZoanShot beam = new ZoanShot("light_beam").play("brille", age, 1);
+                int count = Mth.clamp(Math.round(length), 1, 48);
+                for (int n = 0; n < 2 * count && left > 0.02F; n++) {
+                    beam.pass(1 + n / count);
+                    pose.pushPose();
+                    pose.translate(0, 0, -length * (n % count) / count);
+                    pose.scale(thick, thick, length / count);
+                    beam.draw(pose, 1, buffers, BRIGHT, "troncon");
+                    pose.popPose();
                 }
+                if (left > 0.02F) beam.pass(0).draw(pose, 0.75F * left, buffers, BRIGHT, "depart", "bague", "bague_b");
+                pose.translate(0, 0, -length);
+                new ZoanShot("light_beam").play("frappe", age, 1).draw(pose, 0.95F, buffers, BRIGHT, IMPACT);
             }
             case BULLET -> {
-                if (age < light_.aux()) {
-                    // le joyau se forme avant de partir
-                    // une petite etoile qui scintille
-                    float grow = Mth.clamp(age / 4, 0.2F, 1);
-                    float twinkle = 0.8F + 0.2F * Mth.sin(age * 1.7F + light_.getId());
-                    orb(pose, buffers, 0, 0, 0, 0.08F * grow, 0xFFFFFFF0);
-                    orb(pose, buffers, 0, 0, 0, 0.17F * grow, 0x48FFE850);
-                    var glow = Shapes.glow(buffers);
-                    for (int i = 0; i < 4; i++) {
-                        float a = i * Mth.HALF_PI + age * 0.15F, far = 0.5F * grow * twinkle;
-                        Shapes.stroke(glow, pose.last(), v(0, 0, 0), v(Mth.cos(a) * far, Mth.sin(a) * far, 0), 0.07F * grow, 0xF0FFFFD0);
-                    }
-                } else {
-                    pose.pushPose();
-                    pose.scale(0.13F, 0.13F, 0.45F);
-                    Shapes.shine(ORB, pose, buffers, 0xFFFFFFD0);
-                    pose.popPose();
-                    orb(pose, buffers, 0, 0, 0, 0.19F, 0x60FFD820);
-                    var glow = Shapes.glow(buffers);
-                    Shapes.stroke(glow, pose.last(), v(0, 0, -2.4F), v(0, 0, 0), 0.16F, 0x90FFE860);
-                }
+                ZoanShot jewel = new ZoanShot("light_jewel").play("luit", age + light_.getId() * 3, 1);
+                // une petite etoile scintille, puis le joyau part
+                if (age < light_.aux()) jewel.draw(pose, 0.75F * Mth.clamp(age / 4, 0.2F, 1), buffers, BRIGHT, "etoile");
+                else jewel.draw(pose, 0.7F, buffers, BRIGHT, "joyau", "trainee");
             }
             case MIRROR -> {
-                float done = age / PikaEntity.MIRROR_TIME, left = Mth.clamp((1 - done) * 1.6F, 0, 1);
-                float size = 0.6F + 1.2F * Mth.sqrt(Mth.clamp(done, 0, 1));
-                pose.pushPose();
-                pose.mulPose(Axis.ZP.rotationDegrees(age * 12));
-                pose.scale(size, size, size);
-                Shapes.shine(MIRROR_EDGE, pose, buffers, fade(0xF0FFF4A0, left));
-                pose.scale(0.93F, 0.93F, 0.04F);
-                Shapes.shine(ORB, pose, buffers, fade(0x58FFFFD8, left));
-                pose.popPose();
-                var glow = Shapes.glow(buffers);
-                for (int i = 0; i < 8; i++) {
-                    float a = i * Mth.TWO_PI / 8 + 0.3F, far = size * (i % 2 == 0 ? 2 : 1.35F);
-                    Shapes.stroke(glow, pose.last(), v(0, 0, 0), v(Mth.cos(a) * far, Mth.sin(a) * far, 0), 0.14F * left, fade(0xD0FFFFE0, left));
+                ZoanShot mirror = new ZoanShot("light_mirror").play("reflete", age, 1);
+                if (light_.aux() == 0) mirror.draw(pose, 1.05F, buffers, BRIGHT, MIRROR);
+                else {
+                    // le coup de pied : un croissant de lumiere, puis l'eclat
+                    pose.translate(0, 0, 0.4F);
+                    mirror.draw(pose, 0.9F, buffers, BRIGHT, "croissant");
+                    new ZoanShot("light_beam").play("frappe", age, 1).draw(pose, 1.05F, buffers, BRIGHT, IMPACT);
                 }
             }
         }
@@ -92,5 +61,6 @@ public class PikaRenderer extends EntityRenderer<PikaEntity> {
     }
 
     @Override
-    public ResourceLocation getTextureLocation(PikaEntity light_) { return Shapes.PLAIN; }
+    @SuppressWarnings("deprecation")
+    public ResourceLocation getTextureLocation(PikaEntity light_) { return TextureAtlas.LOCATION_BLOCKS; }
 }

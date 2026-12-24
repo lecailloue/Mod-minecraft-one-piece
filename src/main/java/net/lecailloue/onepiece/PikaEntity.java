@@ -84,7 +84,10 @@ public class PikaEntity extends PowerEntity {
             owner.teleportTo(to.x, to.y, to.z);
             owner.fallDistance = 0;
         }
-        mirror(owner, target.getBoundingBox().getCenter(), flat);
+        // "aux" : ce n'est pas un miroir, c'est l'eclat du coup
+        PikaEntity hit = create(owner, Kind.MIRROR, target.getBoundingBox().getCenter(), flat);
+        hit.setAux(1);
+        owner.level().addFreshEntity(hit);
         light.strike(target, 18, 0);
         target.knockback(2.5, -flat.x, -flat.z);
         light.spray(ParticleTypes.FLASH, target.getBoundingBox().getCenter(), 1, 0, 0);

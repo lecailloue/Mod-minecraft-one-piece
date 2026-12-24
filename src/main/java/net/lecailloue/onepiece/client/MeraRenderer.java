@@ -3,23 +3,36 @@ package net.lecailloue.onepiece.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.lecailloue.onepiece.MeraEntity;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
-import static net.lecailloue.onepiece.client.ElementModels.*;
-import static net.lecailloue.onepiece.client.Mesh.v;
-
-/** Le feu d'Ace. */
+/** Le feu d'Ace : balles, poing de feu, lucioles, colonne et soleil. Modeles fire_* : voir tools/voxel/flammes.py. */
 public class MeraRenderer extends EntityRenderer<MeraEntity> {
-    private static final int OUTER = 0x70F03000, MIDDLE = 0x98FF8A10, CORE = 0xE8FFE070;
+    private static final int BRIGHT = LightTexture.FULL_BRIGHT;
+    /** La colonne sans son coeur : vue de l'interieur, il boucherait tout. */
+    private static final String[] AROUND = pillarParts();
 
     public MeraRenderer(EntityRendererProvider.Context context) { super(context); }
+
+    private static String[] pillarParts() {
+        java.util.List<String> names = new java.util.ArrayList<>(java.util.List.of("sol"));
+        for (int i = 1; i <= 18; i++) {
+            if (i <= 4) names.add("helice_" + i);
+            if (i <= 3) names.add("anse_" + i);
+            if (i <= 16) names.add("flamme_" + i);
+            names.add("braise_" + i);
+        }
+        return names.toArray(new String[0]);
+    }
+
+    private static float hash(int i) { return Mth.frac(Mth.sin(i * 12.9898F + 5.1F) * 43758.547F); }
 
     @Override
     public void render(MeraEntity fire, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
@@ -31,32 +44,30 @@ public class MeraRenderer extends EntityRenderer<MeraEntity> {
                 case FIREFLIES -> 4.5F;
                 default -> 3;
             };
-            burst(pose, buffers, radius, (age - fire.value()) / MeraEntity.BURST, OUTER, MIDDLE, CORE);
+            // le souffle est fait avec deux blocs de rayon
+            new ZoanShot("fire_blast").play("explose", age - fire.value(), 1).draw(pose, radius / 2, buffers, BRIGHT);
         } else {
             switch (fire.kind()) {
                 case BULLET -> {
                     // pas encore tiree
                     if (age >= fire.aux()) {
-                        orient(fire, pose);
-                        pose.pushPose();
-                        pose.scale(0.15F, 0.15F, 0.34F);
-                        Shapes.shine(ORB, pose, buffers, 0xFFFFF0A0);
-                        pose.popPose();
-                        orb(pose, buffers, 0, 0, 0, 0.29F, 0x80FF7010);
-                        trail(pose, buffers, 0.13F, 1.1F, 6, age, OUTER, MIDDLE, CORE);
+                        ZoanShot.face(pose, fire.getYRot(), fire.getXRot());
+                        new ZoanShot("fire_bullet").play("file", age, 1).draw(pose, 0.8F, buffers, BRIGHT);
                     }
                 }
                 case FIST -> {
-                    orient(fire, pose);
-                    float grow = Mth.clamp(age / 4, 0.35F, 1) * 2.3F;
-                    pose.scale(grow, grow, grow);
-                    fistModel(pose, buffers, FIRE);
-                    fistGlow(pose, buffers, 0x60FF6A00);
-                    pose.translate(0, 0, -0.72F);
-                    trail(pose, buffers, 0.3F, 1.7F, 20, age, OUTER, MIDDLE, 0xC0FFC840);
+                    ZoanShot.face(pose, fire.getYRot(), fire.getXRot());
+                    new ZoanShot("fire_fist").play("file", age, 1).draw(pose, 1.9F * Mth.clamp(age / 4, 0.3F, 1), buffers, BRIGHT);
                 }
                 case FIREFLIES -> fireflies(fire, age, pose, buffers);
-                case PILLAR -> pillar(age, pose, buffers);
+                case PILLAR -> {
+                    boolean eyes = ZoanShot.carry(fire, partialTick, pose);
+                    float rise = Mth.clamp(age / 7, 0.05F, 1), left = Mth.clamp((MeraEntity.PILLAR_TIME - age) / 8, 0.05F, 1);
+                    pose.scale(0.4F + 0.6F * left, rise * (0.3F + 0.7F * left), 0.4F + 0.6F * left);
+                    ZoanShot shot = new ZoanShot("fire_pillar").play("monte", age, 1);
+                    if (eyes) shot.draw(pose, 1, buffers, BRIGHT, AROUND);
+                    else shot.draw(pose, 1, buffers, BRIGHT);
+                }
                 case SUN -> sun(fire, age, pose, buffers);
             }
         }
@@ -64,73 +75,47 @@ public class MeraRenderer extends EntityRenderer<MeraEntity> {
         super.render(fire, yaw, partialTick, pose, buffers, light);
     }
 
-    private static void orient(MeraEntity fire, PoseStack pose) {
-        pose.mulPose(Axis.YP.rotationDegrees(-fire.getYRot()));
-        pose.mulPose(Axis.XP.rotationDegrees(fire.getXRot()));
-    }
-
     /** Elles sortent de ses mains et vont se placer autour de la cible. */
     private static void fireflies(MeraEntity fire, float age, PoseStack pose, MultiBufferSource buffers) {
         Entity owner = fire.level().getEntity(fire.ownerId());
         Vec3 from = owner == null ? Vec3.ZERO : owner.position().add(0, 1.3, 0).subtract(fire.position());
-        for (int i = 0; i < 22; i++) {
-            Vector3f spot = around(i, 22).mul(0.9F + 2.2F * hash(i));
+        ZoanShot[] swarm = new ZoanShot[4];
+        for (int i = 0; i < 4; i++) swarm[i] = new ZoanShot("fire_fly").play("vole", age + i, 1);
+        for (int n = 0; n < 44; n++) {
+            int i = n % 22;
+            float y0 = 1 - 2 * (i + 0.5F) / 22, a = i * 2.39996F, q = Mth.sqrt(1 - y0 * y0), far = 0.9F + 2.2F * hash(i);
             float t = Mth.clamp(age / 16 - 0.3F * hash(i + 40), 0, 1);
             t = t * t * (3 - 2 * t);
-            float x = Mth.lerp(t, (float) from.x, spot.x) + 0.18F * Mth.sin(age * 0.3F + i);
-            float y = Mth.lerp(t, (float) from.y, spot.y) + 0.18F * Mth.sin(age * 0.23F + i * 2);
-            float z = Mth.lerp(t, (float) from.z, spot.z) + 0.18F * Mth.cos(age * 0.27F + i);
+            float x = Mth.lerp(t, (float) from.x, Mth.cos(a) * q * far) + 0.22F * Mth.sin(age * 0.3F + i);
+            float y = Mth.lerp(t, (float) from.y, y0 * far) + 0.22F * Mth.sin(age * 0.23F + i * 2);
+            float z = Mth.lerp(t, (float) from.z, Mth.sin(a) * q * far) + 0.22F * Mth.cos(age * 0.27F + i);
             // elles gonflent juste avant d'eclater
-            float swell = 1 + 1.6F * Mth.clamp((age - MeraEntity.FIREFLY_FUSE + 8) / 8, 0, 1);
-            orb(pose, buffers, x, y, z, 0.13F * swell, 0xFFF4FF60);
-            orb(pose, buffers, x, y, z, 0.3F * swell, 0x8070E010);
-        }
-    }
-
-    private static void pillar(float age, PoseStack pose, MultiBufferSource buffers) {
-        float rise = Mth.clamp(age / 7, 0, 1), left = Mth.clamp((MeraEntity.PILLAR_TIME - age) / 8, 0, 1);
-        float[][] shells = {{3.1F, 6}, {2.2F, 8}, {1.3F, 9.5F}};
-        int[] colors = {0x20F03000, 0x2CFF8A10, 0x40FFD050};
-        for (int i = 0; i < shells.length; i++) {
+            float swell = 1 + 1.4F * Mth.clamp((age - MeraEntity.FIREFLY_FUSE + 8) / 8, 0, 1);
             pose.pushPose();
-            float breathe = 1 + 0.06F * Mth.sin(age * 0.8F + i * 2);
-            pose.scale(shells[i][0] * breathe, shells[i][1] * rise, shells[i][0] * breathe);
-            Shapes.shine(COLUMN, pose, buffers, fade(colors[i], left));
+            pose.translate(x, y, z);
+            pose.mulPose(Axis.YP.rotationDegrees(age * 5 + i * 60));
+            swarm[i % 4].pass(1 + n / 22).draw(pose, 0.95F * swell, buffers, BRIGHT, "luciole");
             pose.popPose();
         }
-        for (int i = 0; i < 84; i++) {
-            float a = i * 2.39996F + age * 0.22F, r = 0.9F + 2.9F * hash(i);
-            float up = (hash(i + 7) + age * 0.07F) % 1;
-            Vector3f at = v(Mth.cos(a) * r, up * 7 * rise, Mth.sin(a) * r);
-            Vector3f way = v(-Mth.sin(a) * 0.5F, 1, Mth.cos(a) * 0.5F);
-            flame(pose, buffers, at, way, (1.9F + 1.9F * hash(i + 3)) * rise, 0.8F * (1 - up * 0.4F),
-                    fade(i % 4 == 0 ? CORE : i % 2 == 0 ? MIDDLE : OUTER, left * (1 - up * 0.6F)), age, i);
-        }
-        Shapes.ring(Shapes.glow(buffers), pose.last(), 4.1F * rise, 0.5F, 0.6F, 0.05F, fade(MIDDLE, left));
     }
 
+    /** Le soleil grossit au-dessus de sa tete ; une fois lance, d'autres plus petits le suivent en queue de comete. */
     private static void sun(MeraEntity fire, float age, PoseStack pose, MultiBufferSource buffers) {
-        float radius = 0.3F + 1.9F * Mth.clamp(age / MeraEntity.SUN_CHARGE, 0, 1);
-        pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(age * 7));
-        pose.scale(radius, radius, radius);
-        Shapes.tinted(ORB, pose, buffers, FIRE, BRIGHT, 0xFFFFFFFF);
-        pose.popPose();
-        orb(pose, buffers, 0, 0, 0, radius * 1.16F, 0x80FFA010);
-        orb(pose, buffers, 0, 0, 0, radius * 1.34F, 0x48FF4800);
-        for (int i = 0; i < 46; i++) {
-            Vector3f way = around(i, 46);
-            // les flammes tournent autour du soleil
-            Vector3f lean = new Vector3f(way).add(-way.z * 0.7F, 0.25F, way.x * 0.7F);
-            flame(pose, buffers, new Vector3f(way).mul(radius * 0.95F), lean, radius * (0.35F + 0.35F * hash(i)),
-                    radius * 0.8F, i % 3 == 0 ? MIDDLE : OUTER, age, i);
-        }
-        if (fire.aux() == 1) {
-            orient(fire, pose);
-            trail(pose, buffers, radius * 0.8F, radius * 2.4F, 30, age, OUTER, OUTER, MIDDLE);
+        float size = (0.3F + 1.9F * Mth.clamp(age / MeraEntity.SUN_CHARGE, 0, 1)) / 0.95F;
+        ZoanShot shot = new ZoanShot("fire_sun").play("brule", age, 1);
+        shot.draw(pose, size, buffers, BRIGHT);
+        if (fire.aux() != 1) return;
+        ZoanShot.face(pose, fire.getYRot(), fire.getXRot());
+        float since = Mth.clamp((age - MeraEntity.SUN_CHARGE) / 6, 0, 1);
+        for (int i = 1; i <= 3; i++) {
+            pose.pushPose();
+            pose.translate(0.25F * Mth.sin(age * 0.6F + 2 * i), 0.25F * Mth.cos(age * 0.5F + i), size * (0.55F + 0.75F * i) * since);
+            shot.draw(pose, size * (0.92F - 0.24F * i), buffers, BRIGHT, "soleil", "couronne");
+            pose.popPose();
         }
     }
 
     @Override
-    public ResourceLocation getTextureLocation(MeraEntity fire) { return FIRE; }
+    @SuppressWarnings("deprecation")
+    public ResourceLocation getTextureLocation(MeraEntity fire) { return TextureAtlas.LOCATION_BLOCKS; }
 }

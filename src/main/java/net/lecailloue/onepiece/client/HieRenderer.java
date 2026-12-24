@@ -3,172 +3,103 @@ package net.lecailloue.onepiece.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.lecailloue.onepiece.HieEntity;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import org.joml.Vector3f;
+import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import static net.lecailloue.onepiece.client.ElementModels.*;
-import static net.lecailloue.onepiece.client.Mesh.v;
-
-/** La glace d'Aokiji. */
+/** La glace d'Aokiji : lances, grand faisan, prison et ere glaciaire. Modeles ice_* : voir tools/voxel/glaces.py. */
 public class HieRenderer extends EntityRenderer<HieEntity> {
-    private static final int WHITE = 0xFFFFFFFF;
-    private static final Mesh BLOCK = Mesh.ball(1, 1, 1, 5, 0.1F, 11, true);
-    private static final Mesh BODY = Mesh.ball(0.38F, 0.36F, 0.8F, 8, 0.05F, 5, true);
-    private static final Mesh NECK = Mesh.tube(Mesh.curve(v(0, 0.08F, 0.55F), v(0, 0.12F, 1.05F), v(0, 0.55F, 1.22F), 8),
-            Mesh.taper(9, 0.24F, 0.13F), 7, true);
-    private static final Mesh HEAD = Mesh.ball(0.2F, 0.2F, 0.27F, 6, 0, 0, true).moved(0, 0.6F, 1.32F);
-    private static final Mesh BEAK = Mesh.cone(v(0, 0.6F, 1.52F), v(0, 0.46F, 2.25F), 0.12F, 0, 6, true);
-    private static final Mesh EYE = Mesh.ball(0.05F, 0.05F, 0.05F, 5, 0, 0, false);
-    private static final Mesh CREST = Mesh.leaf(v(0, 0.75F, 1.3F), v(0, 1.15F, 1.0F), v(0, 1.05F, 0.4F), 0.12F, v(1, 0, 0), 0.04F);
-    private static final List<Mesh> RIGHT_WING = wing(-1), LEFT_WING = wing(1), TAIL = tail();
+    private static final int BRIGHT = LightTexture.FULL_BRIGHT;
 
     public HieRenderer(EntityRendererProvider.Context context) { super(context); }
 
-    private static List<Mesh> wing(int side) {
-        List<Mesh> feathers = new ArrayList<>();
-        for (int k = 0; k < 7; k++) {
-            float back = k * 0.17F;
-            feathers.add(Mesh.leaf(v(0, 0, 0.35F - back * 0.7F), v(side * (1.2F - back * 0.3F), 0.16F, 0.35F - back),
-                    v(side * (2.3F - back * 1.3F), 0, -0.15F - back * 1.5F), 0.17F, v(0, 1, 0), 0.05F));
-        }
-        return feathers;
-    }
-
-    private static List<Mesh> tail() {
-        List<Mesh> feathers = new ArrayList<>();
-        for (int i = -3; i <= 3; i++) {
-            feathers.add(Mesh.leaf(v(0, 0.05F, -0.65F), v(i * 0.18F, 0.45F, -1.7F),
-                    v(i * 0.36F, 0.1F, -3.1F + Math.abs(i) * 0.28F), 0.15F, v(0, 1, 0), 0.04F));
-        }
-        return feathers;
-    }
-
-    private static void ice(Mesh mesh, PoseStack pose, MultiBufferSource buffers) {
-        Shapes.glass(mesh, pose, buffers, ICE, BRIGHT, WHITE);
-    }
-
-    /** Un cristal pose en "at", pointe vers "way". */
-    private static void shard(PoseStack pose, MultiBufferSource buffers, Vector3f at, Vector3f way, float length, float width) {
-        pose.pushPose();
-        pose.translate(at.x, at.y, at.z);
-        pose.mulPose(new org.joml.Quaternionf().rotationTo(0, 1, 0, way.x, way.y, way.z));
-        pose.scale(width, length, width);
-        ice(SHARD, pose, buffers);
-        pose.popPose();
-    }
+    private static float hash(int i) { return Mth.frac(Mth.sin(i * 12.9898F + 6.3F) * 43758.547F); }
 
     @Override
     public void render(HieEntity ice, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         float age = ice.tickCount + partialTick;
+        // la glace prend la lumiere du lieu, sans jamais etre sombre
+        int lit = LightTexture.pack(Math.max(9, LightTexture.block(light)), LightTexture.sky(light));
         pose.pushPose();
         switch (ice.kind()) {
             case SPEAR -> {
-                orient(ice, pose);
-                pose.mulPose(Axis.ZP.rotationDegrees(age * 30));
-                shard(pose, buffers, v(0, 0, -0.8F), v(0, 0, 1), 2.8F, 1.6F);
-                shard(pose, buffers, v(0, 0, -0.75F), v(0, 0, -1), 0.6F, 1.4F);
-                for (int i = 0; i < 4; i++) {
-                    float a = i * Mth.HALF_PI;
-                    shard(pose, buffers, v(0, 0, -0.45F), v(Mth.cos(a) * 0.6F, Mth.sin(a) * 0.6F, -1), 0.85F, 0.75F);
-                }
-                sparkle(pose, buffers, age, 0.2F, 1.8F);
+                ZoanShot.face(pose, ice.getYRot(), ice.getXRot());
+                new ZoanShot("ice_lance").play("vrille", age, 1).sky().draw(pose, 0.95F, buffers, lit);
             }
             case PHEASANT -> {
-                orient(ice, pose);
-                float grow = Mth.clamp(age / 5, 0.3F, 1) * 1.8F;
-                pose.scale(grow, grow, grow);
-                pheasant(pose, buffers, age);
-                sparkle(pose, buffers, age, 0.7F, 4);
+                ZoanShot.face(pose, ice.getYRot(), ice.getXRot());
+                new ZoanShot("ice_pheasant").play("vole", age, 1).sky().draw(pose, 1.4F * Mth.clamp(age / 5, 0.3F, 1), buffers, lit);
             }
-            case FROZEN -> frozen(ice, age, pose, buffers);
-            case AGE -> iceAge(age, pose, buffers);
+            case FROZEN -> {
+                Entity target = ice.level().getEntity(ice.aux());
+                if (target == null) break;
+                Vec3 at = target.getPosition(partialTick).subtract(ice.getPosition(partialTick));
+                pose.translate(at.x, at.y, at.z);
+                // la prison est faite pour un etre d'un bloc de large et deux de haut
+                float wide = Math.max(0.5F, target.getBbWidth() * 1.35F), high = Math.max(0.35F, target.getBbHeight() / 2);
+                pose.scale(wide, high, wide);
+                ZoanShot shot = new ZoanShot("ice_prison");
+                (age < 8 ? shot.play("prend", age, 1) : shot.play("scintille", age, 1)).draw(pose, 1, buffers, lit);
+            }
+            case AGE -> iceAge(age, pose, buffers, lit);
         }
         pose.popPose();
         super.render(ice, yaw, partialTick, pose, buffers, light);
     }
 
-    private static void orient(HieEntity ice, PoseStack pose) {
-        pose.mulPose(Axis.YP.rotationDegrees(-ice.getYRot()));
-        pose.mulPose(Axis.XP.rotationDegrees(ice.getXRot()));
-    }
-
-    private static void sparkle(PoseStack pose, MultiBufferSource buffers, float age, float spread, float length) {
-        var glow = Shapes.glow(buffers);
-        for (int i = 0; i < 8; i++) {
-            float a = i * 2.39996F + age * 0.2F, r = spread * (0.6F + hash(i));
-            float z = -0.5F - ((age * 0.3F + hash(i + 9)) % 1) * length;
-            Shapes.stroke(glow, pose.last(), v(Mth.cos(a) * r, Mth.sin(a) * r, z), v(Mth.cos(a) * r, Mth.sin(a) * r, z - 0.5F),
-                    0.06F, 0xD0E8FBFF);
-        }
-    }
-
-    private static void pheasant(PoseStack pose, MultiBufferSource buffers, float age) {
-        ice(BODY, pose, buffers);
-        ice(NECK, pose, buffers);
-        ice(HEAD, pose, buffers);
-        ice(BEAK, pose, buffers);
-        ice(CREST, pose, buffers);
-        for (int side = -1; side <= 1; side += 2) {
+    /** Le givre gagne le sol derriere une onde de glace, et une foret de cristaux jaillit sur son passage. */
+    private static void iceAge(float age, PoseStack pose, MultiBufferSource buffers, int light) {
+        float full = (float) HieEntity.AGE_RADIUS, reach = full * Mth.clamp(age / HieEntity.AGE_SPREAD, 0, 1), left = Mth.clamp((HieEntity.AGE_TIME - age) / 14, 0, 1);
+        ZoanShot shot = new ZoanShot("ice_age").play("avance", age, 1);
+        if (reach > 0.2F && left > 0.02F) {
             pose.pushPose();
-            pose.translate(side * 0.15F, 0.66F, 1.42F);
-            Shapes.shine(EYE, pose, buffers, 0xFF2060D0);
+            pose.scale(reach / 4 * (0.6F + 0.4F * left), 1, reach / 4 * (0.6F + 0.4F * left));
+            shot.draw(pose, 1, buffers, light, "sol");
             pose.popPose();
         }
-        for (Mesh feather : TAIL) ice(feather, pose, buffers);
-        float flap = Mth.sin(age * 0.6F) * 30 + 6;
-        for (int side = -1; side <= 1; side += 2) {
-            pose.pushPose();
-            pose.translate(side * 0.28F, 0.12F, 0.15F);
-            pose.mulPose(Axis.ZP.rotationDegrees(side * flap));
-            for (Mesh feather : side < 0 ? RIGHT_WING : LEFT_WING) ice(feather, pose, buffers);
-            pose.popPose();
+        float crest = Mth.clamp((HieEntity.AGE_SPREAD + 5 - age) / 5, 0, 1);
+        if (crest > 0.05F && reach > 0.8F) {
+            int count = Mth.clamp(Math.round(Mth.TWO_PI * reach / 1.5F), 8, 48);
+            for (int n = 0; n < 2 * count; n++) {
+                // le solide de toute l'onde, puis son transparent
+                int i = n % count;
+                shot.pass(1 + n / count);
+                pose.pushPose();
+                pose.mulPose(Axis.YP.rotationDegrees(360F * i / count));
+                pose.translate(0, 0, -reach);
+                pose.scale(Mth.TWO_PI * reach / count, 1.5F * crest * (0.75F + 0.5F * hash(i)), 1.3F);
+                shot.draw(pose, 1, buffers, light, "front");
+                pose.popPose();
+            }
         }
-    }
-
-    private static void frozen(HieEntity ice, float age, PoseStack pose, MultiBufferSource buffers) {
-        Entity target = ice.level().getEntity(ice.aux());
-        if (target == null) return;
-        float wide = target.getBbWidth(), high = target.getBbHeight(), grow = Mth.clamp(age / 4, 0.2F, 1);
-        for (int i = 0; i < 9; i++) {
-            float a = i * Mth.TWO_PI / 9 + 0.4F;
-            shard(pose, buffers, v(Mth.cos(a) * wide * 0.75F, 0, Mth.sin(a) * wide * 0.75F),
-                    v(Mth.cos(a) * 0.45F, 1, Mth.sin(a) * 0.45F), high * (0.3F + 0.45F * hash(i)) * grow, 0.5F + wide * 0.6F);
-        }
-        pose.pushPose();
-        pose.translate(0, high * 0.52F, 0);
-        pose.scale(wide * 0.98F * grow, high * 0.64F * grow, wide * 0.98F * grow);
-        Shapes.glass(BLOCK, pose, buffers, ICE, BRIGHT, 0xD0FFFFFF);
-        pose.popPose();
-    }
-
-    private static void iceAge(float age, PoseStack pose, MultiBufferSource buffers) {
-        float reach = (float) HieEntity.AGE_RADIUS * Mth.clamp(age / HieEntity.AGE_SPREAD, 0, 1);
-        float left = Mth.clamp((HieEntity.AGE_TIME - age) / 14, 0, 1);
-        var glow = Shapes.glow(buffers);
-        Shapes.disc(glow, pose.last(), reach, 0.03F, fade(0xB0F0FCFF, left), fade(0x60A8E0FF, left));
-        Shapes.ring(glow, pose.last(), reach, 0.35F, 0.7F, 0.05F, fade(0xD0E8FBFF, left));
-        int spikes = 130;
-        for (int i = 0; i < spikes; i++) {
-            float r = (float) HieEntity.AGE_RADIUS * Mth.sqrt((i + 0.5F) / spikes), a = i * 2.39996F;
+        int spikes = 96;
+        for (int n = 0; n < 2 * spikes; n++) {
+            int i = n % spikes;
+            shot.pass(1 + n / spikes);
+            float far = full * Mth.sqrt((i + 0.5F) / spikes), a = i * 2.39996F;
             // rien sous ses pieds
-            if (r < 1.4F || r > reach) continue;
-            float grown = Mth.clamp((age - r / (float) HieEntity.AGE_RADIUS * HieEntity.AGE_SPREAD) / 3, 0, 1);
-            float high = (0.4F + 1.5F * hash(i) * hash(i)) * (0.55F + r / (float) HieEntity.AGE_RADIUS) * grown * left;
-            if (high < 0.05F) continue;
-            float lean = 0.25F + 0.4F * hash(i + 5);
-            shard(pose, buffers, v(Mth.cos(a) * r, 0, Mth.sin(a) * r), v(Mth.cos(a) * lean, 1, Mth.sin(a) * lean),
-                    high, 0.7F + high * 0.6F);
+            if (far < 1.6F || far > reach) continue;
+            float grown = Mth.clamp((age - far / full * HieEntity.AGE_SPREAD) / 3, 0, 1) * left, high = (0.45F + 1.0F * hash(i) * hash(i + 3)) * (0.6F + 0.9F * far / full);
+            if (grown < 0.05F) continue;
+            boolean flower = i % 17 == 5;
+            pose.pushPose();
+            pose.translate(Mth.cos(a) * far, 0, Mth.sin(a) * far);
+            pose.mulPose(Axis.YP.rotationDegrees(360 * hash(i + 7)));
+            // les pics penchent vers l'exterieur
+            pose.mulPose(Axis.ZP.rotationDegrees(18 * (hash(i + 11) - 0.5F)));
+            pose.scale(high * (0.4F + 0.6F * grown), high * grown, high * (0.4F + 0.6F * grown));
+            shot.draw(pose, flower ? 1.2F : 1, buffers, light, flower ? "fleur" : "pic_" + (i % 6 + 1));
+            pose.popPose();
         }
     }
 
     @Override
-    public ResourceLocation getTextureLocation(HieEntity ice) { return ICE; }
+    @SuppressWarnings("deprecation")
+    public ResourceLocation getTextureLocation(HieEntity ice) { return TextureAtlas.LOCATION_BLOCKS; }
 }

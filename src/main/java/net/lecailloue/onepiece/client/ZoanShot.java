@@ -17,6 +17,8 @@ final class ZoanShot {
     final float[][] turns, move, size;
     /** Un objet tenu de travers est quand meme eclaire par le ciel, pas par son propre haut. */
     private boolean sky;
+    /** 0 : tout ; 1 : le solide seulement ; 2 : le transparent seulement. */
+    private int pass;
 
     ZoanShot(String model) {
         m = ZoanModel.of(model);
@@ -34,6 +36,12 @@ final class ZoanShot {
 
     ZoanShot sky() {
         sky = true;
+        return this;
+    }
+
+    /** Pour dessiner beaucoup de pieces d'affilee : tout le solide (1), puis tout le transparent (2), en deux lots au lieu de deux par piece. */
+    ZoanShot pass(int which) {
+        pass = which;
         return this;
     }
 
@@ -56,10 +64,10 @@ final class ZoanShot {
     /** Seulement ces os et ce qu'ils portent, a leur place dans le modele. */
     void draw(PoseStack pose, float scale, MultiBufferSource buffers, int light, String... parts) {
         Quaternionf[] turn = turned();
-        VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(m.texture));
+        VertexConsumer consumer = pass == 2 ? null : buffers.getBuffer(RenderType.entityCutoutNoCull(m.texture));
         ZoanRender.upright(m, pose);
         if (sky && m.lift > 0) m.up.set(0, m.lift, 0);
-        for (String part : parts) {
+        if (consumer != null) for (String part : parts) {
             int i = m.bone(part);
             pose.pushPose();
             pose.scale(scale / 16F, scale / 16F, scale / 16F);
@@ -67,7 +75,7 @@ final class ZoanShot {
             ZoanRender.bone(m, m.solid, i, turn, move, size, pose, consumer, OverlayTexture.NO_OVERLAY, light);
             pose.popPose();
         }
-        if (!m.mist) return;
+        if (!m.mist || pass == 1) return;
         consumer = buffers.getBuffer(RenderType.entityTranslucentEmissive(m.texture));
         for (String part : parts) {
             int i = m.bone(part);
@@ -122,6 +130,13 @@ final class ZoanShot {
         Vec3 way = owner.getPosition(partialTick).subtract(made.getPosition(partialTick));
         pose.translate(way.x, way.y, way.z);
         return owner == mc.player && mc.options.getCameraType().isFirstPerson() && mc.getCameraEntity() == owner;
+    }
+
+    /** Une liste d'os : ceux de "alone", puis prefixe_1, prefixe_2... jusqu'a "count". */
+    static String[] parts(String prefix, int count, String... alone) {
+        String[] names = java.util.Arrays.copyOf(alone, alone.length + count);
+        for (int i = 1; i <= count; i++) names[alone.length + i - 1] = prefix + "_" + i;
+        return names;
     }
 
     /** L'angle d'une direction horizontale. */
