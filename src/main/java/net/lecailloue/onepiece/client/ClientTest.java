@@ -116,7 +116,7 @@ public final class ClientTest {
                     if (FILMS.containsKey(SCENES.get(index).name)) aim(mc, SCENES.get(index));
                     // il monte a bord
                     if (SCENES.get(index).name.startsWith("VA") && wait == 25) mc.getSingleplayerServer().execute(() -> Moves.use(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0), Move.MAXIM));
-                    if (wait == 30 && LATER.containsKey(SCENES.get(index).name)) {
+                    if (wait == (SCENES.get(index).name.startsWith("O4") || SCENES.get(index).name.startsWith("O8") ? 21 : 30) && LATER.containsKey(SCENES.get(index).name)) {
                         MinecraftServer server = mc.getSingleplayerServer();
                         server.execute(() -> LATER.get(SCENES.get(index).name).accept(server.getPlayerList().getPlayers().get(0)));
                     }
@@ -352,6 +352,8 @@ public final class ClientTest {
             "S4", new double[]{13, 200, 2.5, -22}, "S6", new double[]{5, 199.8, 3, 4}, "V1", new double[]{9, 200, 6, -14}, "V3", new double[]{10, 201, 0.5, 8}, "V4", new double[]{6, 200.4, 5.5, -2},
             "V5", new double[]{9, 200, 7, 0}, "V6", new double[]{22, 204, 17, -10});
     static final double[] FAR = {26, 203, 16, 0}, ARK = {-46, 230, 88, 8, -135}, PTERO = {11.5, 201, 4, 2};
+    private static final java.util.Map<String, double[]> SOLAR = java.util.Map.of("O0", new double[]{3, 199.6, 9, -4, 166}, "O1", new double[]{4, 199.6, 13, -14, 164}, "O2", new double[]{3.5, 199.4, 14, -14, 168},
+            "O3", new double[]{13, 207, 17, 24, 142}, "O4", new double[]{-9.5, 201, 15, -4, -140}, "O5", new double[]{4, 201, 19, -9, 169}, "O6", new double[]{12, 200, 10, -10, 130});
 
     /** Regarde de pres, par le cote, ce qui se passe devant le joueur. */
     private static void sideCamera(Minecraft mc, String scene) {
@@ -366,7 +368,7 @@ public final class ClientTest {
             y = mc.player.getY() + speed.y * 3 - 1.3;
             z = mc.player.getZ() + speed.z * 3;
         }
-        double[] spot = SPOTS.getOrDefault(scene.substring(0, 2), scene.startsWith("V9") ? ARK : scene.startsWith("Z3") ? PTERO : scene.startsWith("V7") || scene.startsWith("V8") ? FAR : null);
+        double[] spot = SPOTS.getOrDefault(scene.substring(0, 2), scene.startsWith("V9") ? ARK : scene.startsWith("Z3") ? PTERO : scene.contains("_solar_") ? SOLAR.get(scene.substring(0, 2)) : scene.startsWith("V7") || scene.startsWith("V8") ? FAR : null);
         float turn = spot != null && spot.length > 4 ? (float) spot[4] : 90;
         if (spot != null) {
             x = spot[0];
@@ -522,7 +524,7 @@ public final class ClientTest {
     private static final boolean ONLY_ZOAN = false;
     private static final boolean ONLY_TRIO = false;
     private static final boolean ONLY_DRAGON = false;
-    private static final boolean ONLY_BISCUIT = false, QUICK = false;
+    private static final boolean ONLY_BISCUIT = true, QUICK = true;
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -1806,17 +1808,19 @@ public final class ClientTest {
     private static final java.util.Map<String, Consumer<ServerPlayer>> LATER = new java.util.HashMap<>();
 
     /** Le fruit du pterosaure : la creature est sortie du tourbillon depuis longtemps quand la suite commence. */
-    private static void ptero(String name, int ticks, CameraType camera, float turn, double z, float pitch, Consumer<ServerPlayer> after, double... prey) {
+    private static void ptero(String name, int ticks, CameraType camera, float turn, double z, float pitch, Consumer<ServerPlayer> after, double... prey) { beast(Fruit.PTERO, Move.PTEROFORM, name, ticks, camera, turn, z, pitch, after, prey); }
+
+    private static void beast(Fruit fruit, Move form, String name, int ticks, CameraType camera, float turn, double z, float pitch, Consumer<ServerPlayer> after, double... prey) {
         SCENES.add(new Scene(name, ticks, camera, turn, p -> {
             clearSky(p);
             clearSoldiers(p);
             p.setGameMode(GameType.SURVIVAL);
-            Powers.setFruit(p, Fruit.PTERO);
+            Powers.setFruit(p, fruit);
             net.lecailloue.onepiece.Skills.unlockAll(p);
             java.util.Arrays.fill(Powers.session(p).readyAt, 0);
             p.teleportTo(p.serverLevel(), 0.5, 200, z, 0, pitch);
             for (int i = 0; i < prey.length; i += 2) mob(p, prey[i], prey[i + 1]);
-            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, Move.PTEROFORM)));
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> Moves.use(p, form)));
         }));
         if (after != null) LATER.put(name, after);
     }
@@ -1834,8 +1838,27 @@ public final class ClientTest {
         });
     }
 
+    /** Le titan solaire : quatre-vingt-seize ticks, le temps de se changer puis d'attaquer. */
+    private static void solar(String name, CameraType camera, float turn, double z, float pitch, Move attack, double... prey) {
+        beast(Fruit.SOLAR, Move.SOLARFORM, name, 98, camera, turn, z, pitch, attack == null ? null : p -> Moves.use(p, attack), prey);
+    }
+
+    private static void solarScenes() {
+        beast(Fruit.SOLAR, Move.SOLARFORM, "O0_solar_colonne_cote", 18, CameraType.FIRST_PERSON, 0, 0.5, 0, null);
+        beast(Fruit.SOLAR, Move.SOLARFORM, "O1_solar_jaillit_cote", 37, CameraType.FIRST_PERSON, 0, 0.5, 0, null);
+        solar("O2_solar_paume_cote", CameraType.FIRST_PERSON, 0, 0.5, 10, Move.SOLARPALM, -5.5, 6.5);
+        solar("O3_solar_onde_cote", CameraType.FIRST_PERSON, 0, 0.5, 0, Move.SOLARWAVE, 5.5, 5.5);
+        solar("O4_solar_frappe_cote", CameraType.FIRST_PERSON, 0, 0.5, 32, Move.SOLARPUNCH, 0.5, 8.5);
+        solar("O5_solar_garde_cote", CameraType.FIRST_PERSON, 0, 0.5, 0, Move.SOLARGUARD, 0.5, 7.5);
+        solar("O6_solar_debout_cote", CameraType.FIRST_PERSON, 0, 0.5, 0, null, 3.5, 3.5);
+        solar("O7_solar_yeux_paume", CameraType.FIRST_PERSON, 0, 0.5, 22, Move.SOLARPALM, 0.5, 11.5);
+        solar("O8_solar_yeux_poing", CameraType.FIRST_PERSON, 0, 0.5, 38, Move.SOLARPUNCH, 0.5, 8.5);
+        beast(Fruit.SOLAR, Move.SOLARFORM, "Z40_solar_avance_court", 110, CameraType.THIRD_PERSON_BACK, 0, -20.5, 6, null);
+    }
+
     private static void biscuitScenes() {
-        pteroScenes();
+        solarScenes();
+        if (!QUICK) pteroScenes();
         if (!QUICK) technique("V9_arche_cote", Fruit.GORO, 60, CameraType.FIRST_PERSON, Move.MAXIM);
         if (!QUICK) technique("VA_arche_pont", Fruit.GORO, 60, CameraType.FIRST_PERSON, Move.MAXIM);
         if (!QUICK) technique("VB_arche_dessous", Fruit.GORO, 60, CameraType.FIRST_PERSON, Move.MAXIM);

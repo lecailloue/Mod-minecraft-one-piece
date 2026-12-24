@@ -52,6 +52,7 @@ public final class Skills {
         tree(Fruit.KITSUNE, Move.KITSUNEFORM);
         tree(Fruit.DRAGON, Move.DRAGONFORM, Move.DRAGONBREATH, Move.DRAGONDIVE, Move.DRAGONSTORM);
         tree(Fruit.PTERO, Move.PTEROFORM, Move.PTEROBREATH, Move.PTERODIVE);
+        tree(Fruit.SOLAR, Move.SOLARFORM, Move.SOLARPALM, Move.SOLARPUNCH, Move.SOLARWAVE, Move.SOLARGUARD);
         tree(Fruit.NEKO, Move.NEKOHYBRID, Move.NEKOBEAST, Move.NEKOAWAKE, Move.NEKOBITE, Move.NEKOBACHI, Move.NEKOOUREN, Move.NEKOKAMISORI, Move.NEKOHYOUBI, Move.NEKOTAIL, Move.NEKOGAICHOU, Move.NEKOTEKKAI, Move.NEKOMADARA, Move.NEKOROKUOGAN, Move.NEKOFLUID, Move.NEKOSAIDAI);
         tree(Fruit.YUKI, Move.SNOWBALLS, Move.SNOWSTEP, Move.SNOWQUAKE, Move.SNOWMEN, Move.SNOWGEAR, Move.BLIZZARD, Move.SNOWFIELD, Move.WHITEOUT);
     }
@@ -185,7 +186,7 @@ public final class Skills {
 
     /** Les branches de cette technique : se changer en phoenix, en kitsune ou en dragon n'a rien a ameliorer, ni force, ni recharge. */
     public static boolean hasBranch(Move move, int kind) {
-        if (move == Move.PHOENIXFORM || move == Move.KITSUNEFORM || move == Move.DRAGONFORM || move == Move.PTEROFORM) return false;
+        if (move == Move.PHOENIXFORM || move == Move.KITSUNEFORM || move == Move.DRAGONFORM || move == Move.PTEROFORM || move == Move.SOLARFORM || move == Move.SOLARGUARD) return false;
         // une protection ou un desarmement ne fait pas de degats : seule la recharge s'ameliore
         if (kind == FORCE && (move == Move.POISONSKIN || move == Move.WAXARMOR || move == Move.SLIPSKIN || move == Move.SLIPHANDS || move == Move.HOROGHOST || move == Move.ARMOR || move == Move.ROTTEN)) return false;
         return kind != COOLDOWN || hasCooldownBranch(move);
@@ -264,7 +265,7 @@ public final class Skills {
         // le leopard, le caoutchouc et la terre appliquent eux-memes leur force : pas de double comptage
         Fruit own = session.lastMove.fruit;
         if (own == Fruit.NEKO || own == Fruit.GOMU || own == Fruit.TSUCHI || own == Fruit.MORI
-                || own == Fruit.DOKU || own == Fruit.DORU || own == Fruit.SUBE || own == Fruit.HORO || own == Fruit.DRAGON || own == Fruit.PTERO) return 1F;
+                || own == Fruit.DOKU || own == Fruit.DORU || own == Fruit.SUBE || own == Fruit.HORO || own == Fruit.DRAGON || own == Fruit.PTERO || own == Fruit.SOLAR) return 1F;
         return 1F + FORCE_STEP * level(player, session.lastMove, FORCE);
     }
 

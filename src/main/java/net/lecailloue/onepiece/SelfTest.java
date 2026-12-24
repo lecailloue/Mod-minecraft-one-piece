@@ -147,7 +147,7 @@ public final class SelfTest {
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
-    private static final java.util.Set<Fruit> ONLY = java.util.Set.of();
+    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.SOLAR);
     private static boolean kept;
 
     private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
@@ -1628,6 +1628,92 @@ public final class SelfTest {
                 && ClientState.fruit(-78) == Fruit.PTERO && ClientState.ptero(-78) == PteroForm.DIVE && ClientState.zoan(-78) && !ClientState.has(-78, ClientState.GHOST));
     }
 
+    /** Le fruit du titan solaire : la colonne de lumiere, le colosse, et ses quatre attaques. */
+    private static void solarFruit() {
+        BooleanSupplier human = () -> !ZoanForm.transformed(player) && player.getMaxHealth() == 20 && player.getScale() == 1 && player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT) < 1;
+        Runnable again = () -> {
+            java.util.Arrays.fill(Powers.session(player).readyAt, 0);
+            cast(Move.SOLARFORM);
+        };
+        with(Fruit.SOLAR, "Fruit du titan solaire : un colosse 4,6 fois plus grand, avec vingt coeurs de plus", 66, () -> cast(Move.SOLARFORM),
+                () -> SolarForm.is(player) && Math.abs(player.getScale() - 4.6F) < 0.01F && player.getMaxHealth() == 60 && player.getHealth() == 60 && player.getArmorValue() >= 14
+                        && Math.abs(player.getEyeHeight() - 7.45) < 0.1 && player.hasEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE));
+        with(Fruit.SOLAR, "Fruit du titan solaire : dans la colonne de lumiere, encore un homme et pas d'attaque", 8, () -> cast(Move.SOLARFORM),
+                () -> SolarForm.is(player) && player.getScale() == 1 && !Moves.use(player, Move.SOLARPALM) && !Moves.use(player, Move.SOLARGUARD));
+        with(Fruit.SOLAR, "Fruit du titan solaire : sans la forme, pas d'attaque", 2, () -> { },
+                () -> !Moves.use(player, Move.SOLARPALM) && !Moves.use(player, Move.SOLARWAVE) && !Moves.use(player, Move.SOLARPUNCH) && !Moves.use(player, Move.SOLARGUARD));
+        with(Fruit.SOLAR, "Fruit du titan solaire : repasser la technique redonne le corps d'homme, avec la meme part de vie", 50, () -> {
+            cast(Move.SOLARFORM);
+            later(44, () -> {
+                player.setHealth(30);
+                again.run();
+            });
+        }, () -> human.getAsBoolean() && player.getHealth() == 10);
+        with(Fruit.SOLAR, "Fruit du titan solaire : quitter la forme dans la colonne ne laisse rien", 44, () -> {
+            cast(Move.SOLARFORM);
+            later(8, again);
+        }, () -> human.getAsBoolean() && player.getHealth() == 20);
+        with(Fruit.SOLAR, "Fruit du titan solaire : quitter la forme pendant qu'il grandit ne laisse rien", 48, () -> {
+            cast(Move.SOLARFORM);
+            later(32, again);
+        }, () -> human.getAsBoolean() && player.getHealth() == 20);
+        with(Fruit.SOLAR, "Fruit du titan solaire : l'eau profonde et le granit marin rendent humain", 50, () -> {
+            cast(Move.SOLARFORM);
+            later(44, () -> ZoanForm.tick(player, Powers.session(player), true));
+        }, human);
+        with(Fruit.SOLAR, "Fruit du titan solaire : pas la place, pas de titan", 2, () -> level.setBlockAndUpdate(new BlockPos(0, 207, 0), Blocks.STONE.defaultBlockState()), () -> {
+            boolean refused = !Moves.use(player, Move.SOLARFORM) && !SolarForm.is(player);
+            level.setBlockAndUpdate(new BlockPos(0, 207, 0), Blocks.AIR.defaultBlockState());
+            return refused;
+        });
+        with(Fruit.SOLAR, "Fruit du titan solaire : la paume repousse et brule devant, pas derriere", 104, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 8.5);
+            b = mob(EntityType.HUSK, 0.5, -6.5);
+            cast(Move.SOLARFORM);
+            later(42, () -> cast(Move.SOLARPALM));
+        }, () -> a.getHealth() <= a.getMaxHealth() - 16 && a.getDeltaMovement().z > 0.1 && !hurt(b) && Powers.session(player).form == SolarForm.TITAN);
+        with(Fruit.SOLAR, "Fruit du titan solaire : la frappe tombe la ou il regarde", 92, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 6.5);
+            b = mob(EntityType.HUSK, 0.5, -6.5);
+            cast(Move.SOLARFORM);
+            later(42, () -> {
+                player.setXRot(45);
+                cast(Move.SOLARPUNCH);
+            });
+        }, () -> a.getHealth() <= a.getMaxHealth() - 26 && !hurt(b) && Powers.session(player).form == SolarForm.TITAN);
+        with(Fruit.SOLAR, "Fruit du titan solaire : l'onde de choc touche tout autour, une seule fois", 100, () -> {
+            a = mob(EntityType.IRON_GOLEM, 5.5, -4.5);
+            b = mob(EntityType.HUSK, 0.5, 14.5);
+            cast(Move.SOLARFORM);
+            later(42, () -> cast(Move.SOLARWAVE));
+        }, () -> a.getHealth() <= a.getMaxHealth() - 14 && a.getHealth() > a.getMaxHealth() - 28 && !hurt(b) && Powers.session(player).form == SolarForm.TITAN);
+        boolean[] seen = new boolean[3];
+        with(Fruit.SOLAR, "Fruit du titan solaire : sous le dome, rien ne blesse, les monstres sont repousses et les fleches repartent", 190, () -> {
+            java.util.Arrays.fill(seen, false);
+            b = mob(EntityType.HUSK, 3.5, 0.5);
+            cast(Move.SOLARFORM);
+            later(42, () -> cast(Move.SOLARGUARD));
+            later(64, () -> {
+                a = mob(EntityType.ZOMBIE, 0.5, 14.5);
+                var arrow = new net.minecraft.world.entity.projectile.Arrow(level, a, new ItemStack(Items.ARROW), null);
+                arrow.setPos(0.5, 203, 6);
+                arrow.setNoGravity(true);
+                arrow.setDeltaMovement(0, 0, -0.6);
+                level.addFreshEntity(arrow);
+                later(4, () -> {
+                    seen[0] = arrow.getDeltaMovement().z > 0;
+                    seen[1] = Powers.adjustDamage(player, level.damageSources().mobAttack(a), 10, 0.5F) == 0 && Powers.adjustDamage(player, level.damageSources().fellOutOfWorld(), 10, 0.5F) == 10;
+                    seen[2] = b.getDeltaMovement().x > 0.3 && !hurt(b);
+                });
+            });
+        }, () -> seen[0] && seen[1] && seen[2] && Powers.session(player).form == SolarForm.TITAN && Powers.adjustDamage(player, level.damageSources().mobAttack(b), 10, 0.5F) == 10);
+        step("Suite : fruit du titan solaire, recette et numero compris par les clients", 2, () -> {
+            int id = Fruit.SOLAR.ordinal();
+            ClientState.set(-79, id & 31 | id >> 5 << ClientState.FRUIT_HIGH | SolarForm.GUARD << ClientState.FORM_SHIFT);
+        }, () -> level.getRecipeManager().byKey(OnePieceMod.id("solar_solar_fruit")).isPresent()
+                && ClientState.fruit(-79) == Fruit.SOLAR && ClientState.solar(-79) == SolarForm.GUARD && ClientState.zoan(-79) && ClientState.gum(-79) == 0 && !ClientState.has(-79, ClientState.GHOST));
+    }
+
     /** Le fruit du dragon : la forme animale est le boss, avec ses attaques. */
     private static void dragonFruit() {
         with(Fruit.DRAGON, "Fruit du dragon : la forme donne le vol, la taille et dix coeurs", 6, () -> cast(Move.DRAGONFORM),
@@ -1742,6 +1828,7 @@ public final class SelfTest {
         stormDragon();
         dragonFruit();
         pteroFruit();
+        solarFruit();
         lasting();
     }
 

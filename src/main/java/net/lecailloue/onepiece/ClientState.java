@@ -74,7 +74,7 @@ public final class ClientState {
     /** Ce joueur est-il change en phoenix, en kitsune ou en dragon ? */
     public static boolean zoan(int entityId) {
         Fruit fruit = fruit(entityId);
-        return ZoanForm.is(fruit) && ((FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 3) != 0;
+        return ZoanForm.is(fruit) && ((FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 7) != 0;
     }
 
     /** La forme de dragon de ce joueur (0 : homme), avec l'attaque en cours : voir DragonForm. */
@@ -82,6 +82,9 @@ public final class ClientState {
 
     /** La forme de pterosaure de ce joueur (0 : homme), avec l'attaque en cours : voir PteroForm. */
     public static int ptero(int entityId) { return fruit(entityId) == Fruit.PTERO ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 3 : 0; }
+
+    /** La forme de titan solaire de ce joueur (0 : homme), avec l'attaque en cours : voir SolarForm. Trois bits : seul le caoutchouc se sert aussi du dernier. */
+    public static int solar(int entityId) { return fruit(entityId) == Fruit.SOLAR ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 7 : 0; }
 
     /** Le Titan magnetique de ce joueur (0 : a pied), avec l'attaque en cours : voir TitanForm. */
     public static int titan(int entityId) { return fruit(entityId) == Fruit.JIKI ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 3 : 0; }

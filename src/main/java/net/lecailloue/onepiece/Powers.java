@@ -384,6 +384,11 @@ public final class Powers {
                 // le feu et la foudre sont a lui
                 if (s.form != DragonForm.HUMAN && (source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypeTags.IS_LIGHTNING))) return 0;
             }
+            case SOLAR -> {
+                // un corps de soleil : le feu ne lui fait rien ; et sous son dome, rien ne passe
+                if (s.form != SolarForm.HUMAN && source.is(DamageTypeTags.IS_FIRE)) return 0;
+                if (SolarForm.guarded(player) && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return 0;
+            }
             case PTERO -> {
                 // des braises plein le dos : le feu ne lui fait rien
                 if (s.form != PteroForm.HUMAN && source.is(DamageTypeTags.IS_FIRE)) return 0;
@@ -452,7 +457,7 @@ public final class Powers {
         if (result <= 0) {
             event.setCanceled(true);
             // le feu, le froid ou la foudre qui ne font rien a un Logia : ni bruit ni fumee a chaque fois
-            if ((fruit(player).logia() || fruit(player) == Fruit.DRAGON || fruit(player) == Fruit.PTERO) && (event.getSource().is(DamageTypeTags.IS_FIRE)
+            if ((fruit(player).logia() || fruit(player) == Fruit.DRAGON || fruit(player) == Fruit.PTERO || fruit(player) == Fruit.SOLAR) && (event.getSource().is(DamageTypeTags.IS_FIRE)
                     || event.getSource().is(DamageTypeTags.IS_FREEZING)
                     || event.getSource().is(DamageTypeTags.IS_LIGHTNING))) return;
             // un mur traverse ou un coup dans le vide : le fantome ne bronche pas
@@ -466,6 +471,10 @@ public final class Powers {
                 // tranche pour de faux : coupe a la taille, a la tete ou au bras, puis tout se recolle
                 split(player, player.getRandom().nextInt(3));
                 level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1F, 1.2F);
+            } else if (fruit(player) == Fruit.SOLAR) {
+                // le coup s'arrete sur le dome dore
+                level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 4, player.getZ(), 14, 2.4, 2, 2.4, 0.05);
+                level.playSound(null, player.blockPosition(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 1.2F, 1.2F);
             } else if (fruit(player) == Fruit.SUPA) {
                 // la lame rebondit sur l'acier
                 level.sendParticles(ParticleTypes.CRIT, player.getX(), player.getY() + 1, player.getZ(), 16, 0.3, 0.4, 0.3, 0.3);

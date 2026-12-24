@@ -95,6 +95,15 @@ public final class BodyRender {
                 return;
             }
         }
+        // le titan solaire : pareil, l'homme se voit dans la colonne de lumiere avant que le titan jaillisse
+        if (!player.isInvisible() && ClientState.solar(player.getId()) != 0) {
+            SolarBody.draw(player, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(), false);
+            hatching = ClientState.zoanAge(player.getId()) + event.getPartialTick() < net.lecailloue.onepiece.SolarForm.SHOWN;
+            if (!hatching) {
+                event.setCanceled(true);
+                return;
+            }
+        }
         if (!player.isInvisible() && ClientState.zoan(player.getId()) && !hatching) {
             event.setCanceled(true);
             if (ClientState.fruit(player.getId()) == net.lecailloue.onepiece.Fruit.DRAGON) {
@@ -130,9 +139,9 @@ public final class BodyRender {
         if ((ClientState.gum(player.getId()) & 16) != 0) spin(player, event.getPartialTick(), event.getPoseStack(), 1);
     }
 
-    /** La lenteur du corps d'acier ne doit pas zoomer la camera. */
+    /** La lenteur du corps d'acier ou du titan solaire ne doit pas zoomer la camera. */
     private static void fov(ComputeFovModifierEvent event) {
-        if (steelBody(event.getPlayer())) event.setNewFovModifier(1F);
+        if (steelBody(event.getPlayer()) || ClientState.solar(event.getPlayer().getId()) != 0) event.setNewFovModifier(1F);
     }
 
     private static boolean steelBody(Entity player) {

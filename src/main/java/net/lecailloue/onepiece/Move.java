@@ -241,7 +241,13 @@ public enum Move {
 
     PTEROFORM(Fruit.PTERO, "ptero_form", 60),
     PTEROBREATH(Fruit.PTERO, "ptero_breath", 160),
-    PTERODIVE(Fruit.PTERO, "ptero_dive", 140);
+    PTERODIVE(Fruit.PTERO, "ptero_dive", 140),
+
+    SOLARFORM(Fruit.SOLAR, "solar_form", 80),
+    SOLARPALM(Fruit.SOLAR, "solar_palm", 160),
+    SOLARPUNCH(Fruit.SOLAR, "solar_punch", 140),
+    SOLARWAVE(Fruit.SOLAR, "solar_wave", 200),
+    SOLARGUARD(Fruit.SOLAR, "solar_guard", 400);
 
     public final Fruit fruit;
     public final String key;
