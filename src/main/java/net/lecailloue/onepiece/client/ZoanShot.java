@@ -13,6 +13,8 @@ import org.joml.Quaternionf;
 final class ZoanShot {
     final ZoanModel m;
     final float[][] turns, move, size;
+    /** Un objet tenu de travers est quand meme eclaire par le ciel, pas par son propre haut. */
+    private boolean sky;
 
     ZoanShot(String model) {
         m = ZoanModel.of(model);
@@ -25,6 +27,11 @@ final class ZoanShot {
 
     ZoanShot play(String anim, float ticks, float weight) {
         m.anims.get(anim).apply(Math.max(0, ticks) / 20F, weight, turns, move, size);
+        return this;
+    }
+
+    ZoanShot sky() {
+        sky = true;
         return this;
     }
 
@@ -49,6 +56,7 @@ final class ZoanShot {
         Quaternionf[] turn = turned();
         VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(m.texture));
         ZoanRender.upright(m, pose);
+        if (sky && m.lift > 0) m.up.set(0, m.lift, 0);
         for (String part : parts) {
             int i = m.bone(part);
             pose.pushPose();

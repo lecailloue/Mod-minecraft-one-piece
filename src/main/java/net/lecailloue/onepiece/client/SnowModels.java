@@ -25,7 +25,7 @@ final class SnowModels {
         }
         // le fil vers l'avant
         pose.mulPose(Axis.YP.rotationDegrees(180));
-        new ZoanShot("snow_gear").draw(pose, 1, buffers, light, "epee");
+        new ZoanShot("snow_gear").sky().draw(pose, 1, buffers, light, "epee");
         pose.popPose();
     }
 

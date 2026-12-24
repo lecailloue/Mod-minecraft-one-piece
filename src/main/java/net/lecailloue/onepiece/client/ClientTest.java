@@ -1868,6 +1868,20 @@ public final class ClientTest {
 
     /** Les attaques de Katakuri, de Mr. 3 et de Monet en modeles 3D. */
     private static void pateScenes() {
+        technique("m1b_tsuki_yeux", Fruit.MOCHI, 6, CameraType.FIRST_PERSON, Move.TSUKI);
+        technique("m3b_kaku_yeux", Fruit.MOCHI, 12, CameraType.FIRST_PERSON, Move.KAKU, 0.5, 9.5);
+        technique("m6b_donuts_yeux", Fruit.MOCHI, 24, CameraType.FIRST_PERSON, Move.DONUTS, 0.5, 14.5);
+        technique("m7b_zangiri_yeux", Fruit.MOCHI, 9, CameraType.FIRST_PERSON, Move.ZANGIRI);
+        technique("m8b_corps_yeux", Fruit.MOCHI, 34, CameraType.FIRST_PERSON, Move.BODY);
+        technique("w1b_harpon_yeux", Fruit.DORU, 5, CameraType.FIRST_PERSON, Move.WAXSHOT);
+        technique("w4b_doubles_yeux", Fruit.DORU, 34, CameraType.FIRST_PERSON, Move.WAXTWINS, 0.5, 9.5);
+        technique("w6b_gateau_yeux", Fruit.DORU, 100, CameraType.FIRST_PERSON, Move.WAXCAKE, 0.5, 8.5);
+        yuki("n2b_seisme_yeux", 11, CameraType.FIRST_PERSON, 0, 22, p -> Moves.use(p, Move.SNOWQUAKE));
+        yuki("n3b_terre_yeux", 16, CameraType.FIRST_PERSON, 0, 7, p -> Moves.use(p, Move.SNOWFIELD));
+        yuki("n5b_equipement", 30, CameraType.THIRD_PERSON_FRONT, 0, 7, p -> net.lecailloue.onepiece.YukiEntity.startGear(p, 7));
+        yuki("n7b_mini_yeux", 44, CameraType.FIRST_PERSON, 0, 7, p -> Moves.use(p, Move.BLIZZARD));
+        yuki("n8b_grand_yeux", 60, CameraType.FIRST_PERSON, 0, 7, p -> Moves.use(p, Move.WHITEOUT));
+        if (QUICK) return;
         technique("m1_tsuki_cote", Fruit.MOCHI, 8, CameraType.FIRST_PERSON, Move.TSUKI);
         technique("m2_yaki_cote", Fruit.MOCHI, 9, CameraType.FIRST_PERSON, Move.YAKI);
         technique("m3_kaku_cote", Fruit.MOCHI, 14, CameraType.FIRST_PERSON, Move.KAKU);
