@@ -89,7 +89,7 @@ public final class Shapes {
 
     /** Surface lumineuse, qui garde sa couleur meme sur un ciel clair. */
     static VertexConsumer glow(MultiBufferSource buffers) {
-        return buffers.getBuffer(Glow.veil(PLAIN));
+        return Glow.veil(buffers, PLAIN);
     }
 
     static void vertex(VertexConsumer consumer, PoseStack.Pose pose, float x, float y, float z, int argb,

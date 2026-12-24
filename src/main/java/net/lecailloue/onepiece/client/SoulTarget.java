@@ -53,8 +53,8 @@ public final class SoulTarget {
         pose.pushPose();
         pose.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        RenderType type = Glow.veil(Shapes.PLAIN);
-        VertexConsumer consumer = buffers.getBuffer(type);
+        RenderType type = RenderType.entityTranslucentEmissive(Shapes.PLAIN);
+        VertexConsumer consumer = Glow.veil(buffers.getBuffer(type));
 
         cuboid(consumer, pose.last(), box, (int) ((55 + 55 * beat) * strength) << 24 | colour);
         int line = (int) (245 * strength) << 24 | colour;

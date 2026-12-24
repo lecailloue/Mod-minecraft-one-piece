@@ -87,7 +87,8 @@ public final class ClientTest {
                     Scene scene = SCENES.get(index);
                     log("scene " + scene.name);
                     if (SHADER != null) {
-                        Glow.forced = scene.name.contains("_avant_") ? Boolean.FALSE : null;
+                        int force = scene.name.indexOf("_f");
+                        if (force == 2) Glow.strength = Integer.parseInt(scene.name.substring(4, 6)) / 100F;
                         log("shader actif : " + Glow.shaders() + ", " + mc.getFps() + " images par seconde");
                         rate(mc, 3);
                     }
@@ -966,14 +967,12 @@ public final class ClientTest {
             sixScenes();
             captainScenes();
             SCENES.removeIf(s -> !SHADER_SCENES.contains(s.name.substring(0, 2)));
-            // d'abord la glace et la lave, avec la correction puis comme avant
-            List<Scene> first = new ArrayList<>(List.of(SCENES.get(0)));
-            for (Scene s : SCENES) if (s.name.startsWith("d3") || s.name.startsWith("e1") || s.name.startsWith("e7")) {
-                first.add(s);
-                first.add(new Scene(s.name.replaceFirst("_", "_avant_"), s.ticks, s.camera, s.turn, s.setup));
-            }
-            SCENES.removeIf(first::contains);
-            SCENES.addAll(0, first);
+            // chaque scene avec plusieurs forces de lumiere, pour choisir
+            List<Scene> all = new ArrayList<>(List.of(SCENES.get(0)));
+            for (Scene s : SCENES) if (java.util.Set.of("d3", "e7", "o1", "s2", "c8", "b2").contains(s.name.substring(0, 2)))
+                for (String force : List.of("30", "45", "60")) all.add(new Scene(s.name.replaceFirst("_", "_f" + force + "_"), s.ticks, s.camera, s.turn, s.setup));
+            SCENES.clear();
+            SCENES.addAll(all);
             return;
         }
         if (ONLY_GUM) {

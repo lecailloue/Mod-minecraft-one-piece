@@ -73,7 +73,7 @@ public final class ZoanRender {
         upright(model, pose);
         for (int i = 0; i < n; i++) if (model.parent[i] < 0) bone(model, model.solid, i, turn, move, size, pose, consumer, overlay, light);
         if (model.mist && !Glow.shadow()) {
-            consumer = buffers.getBuffer(Glow.veil(model.texture));
+            consumer = Glow.veil(buffers, model.texture);
             for (int i = 0; i < n; i++) if (model.parent[i] < 0) mist(model, i, turn, move, size, pose, consumer, overlay);
         }
         pose.popPose();
@@ -229,7 +229,7 @@ public final class ZoanRender {
             pose.popPose();
         }
         if (!m.mist || Glow.shadow()) return;
-        consumer = buffers.getBuffer(Glow.veil(m.texture));
+        consumer = Glow.veil(buffers, m.texture);
         for (int i = 0; i < m.name.length; i++) if (m.parent[i] < 0) mist(m, i, turn, move, size, pose, consumer, overlay);
     }
 

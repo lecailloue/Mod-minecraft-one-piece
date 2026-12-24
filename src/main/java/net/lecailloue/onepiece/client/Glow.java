@@ -1,7 +1,9 @@
 package net.lecailloue.onepiece.client;
 
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -11,8 +13,8 @@ import java.lang.reflect.Method;
 
 /**
  * La lumiere propre des modeles. Sans shader, une face qui brille est dessinee en pleine lumiere. Avec un shader, cette facon de dessiner est
- * prise pour une lampe : le halo devient tout blanc. On passe alors par un dessin transparent ordinaire, eclaire comme pres d'une torche,
- * et c'est le shader qui fait le reste.
+ * prise pour une lampe : le halo devient tout blanc. Les faces pleines sont alors eclairees comme pres d'une torche, et les voiles
+ * gardent leur lumiere, mais avec des couleurs retenues : c'est le shader qui fait le reste.
  */
 final class Glow {
     /** Iris et Oculus ont la meme porte d'entree ; "null" si aucun n'est installe. */
@@ -79,8 +81,52 @@ final class Glow {
     /** Un blanc un peu retenu : au soleil d'un shader, le blanc pur deborde. */
     static int tint() { return shaders() ? 205 : 255; }
 
-    /** Les parties a demi transparentes. */
-    static RenderType veil(ResourceLocation texture) { return shaders() ? RenderType.entityTranslucent(texture) : RenderType.entityTranslucentEmissive(texture); }
+    /** Ce qui reste de la couleur d'un voile quand un shader est allume : il la multiplie fort, a pleine couleur tout devient blanc. */
+    static float strength = 0.45F;
+
+    /** Ou dessiner les parties a demi transparentes, qui eclairent d'elles-memes. */
+    static VertexConsumer veil(MultiBufferSource buffers, ResourceLocation texture) { return veil(buffers.getBuffer(RenderType.entityTranslucentEmissive(texture))); }
+
+    static VertexConsumer veil(VertexConsumer consumer) { return shaders() ? new Dim(consumer, strength) : consumer; }
+
+    /** Le meme dessin, aux couleurs retenues. */
+    private record Dim(VertexConsumer to, float part) implements VertexConsumer {
+        @Override
+        public VertexConsumer addVertex(float x, float y, float z) {
+            to.addVertex(x, y, z);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setColor(int red, int green, int blue, int alpha) {
+            to.setColor((int) (red * part), (int) (green * part), (int) (blue * part), alpha);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv(float u, float v) {
+            to.setUv(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv1(int u, int v) {
+            to.setUv1(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv2(int u, int v) {
+            to.setUv2(u, v);
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setNormal(float x, float y, float z) {
+            to.setNormal(x, y, z);
+            return this;
+        }
+    }
 
     private Glow() {}
 }
