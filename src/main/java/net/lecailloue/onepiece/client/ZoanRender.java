@@ -295,10 +295,15 @@ public final class ZoanRender {
             return;
         }
         int light = Glow.light(), tint = Glow.tint();
-        for (int i = 0; i < v.length; i += ZoanModel.STRIDE) {
-            float down = Math.floorMod(m.frame + (int) v[i + 5], m.frames) * m.band;
-            consumer.addVertex(at, v[i], v[i + 1], v[i + 2]).setColor(tint, tint, tint, 255).setUv(v[i + 3], v[i + 4] + down)
-                    .setOverlay(overlay).setLight(light).setNormal(0, 1, 0);
+        boolean shaders = Glow.shaders();
+        for (int q = 0; q < v.length; q += 4 * ZoanModel.STRIDE) {
+            float down = Math.floorMod(m.frame + (int) v[q + 5], m.frames) * m.band;
+            boolean away = shaders && away(v, q, at);
+            for (int k = 0; k < 4; k++) {
+                int i = q + (away ? (4 - k) % 4 : k) * ZoanModel.STRIDE;
+                consumer.addVertex(at, v[i], v[i + 1], v[i + 2]).setColor(tint, tint, tint, 255).setUv(v[i + 3], v[i + 4] + down)
+                        .setOverlay(overlay).setLight(light).setNormal(0, 1, 0);
+            }
         }
     }
 
@@ -306,10 +311,26 @@ public final class ZoanRender {
     static void shine(float[] v, PoseStack.Pose at, VertexConsumer consumer, int overlay) {
         if (v.length == 0) return;
         int light = Glow.light(), tint = Glow.tint();
-        for (int i = 0; i < v.length; i += ZoanModel.STRIDE) {
-            consumer.addVertex(at, v[i], v[i + 1], v[i + 2]).setColor(tint, tint, tint, 255).setUv(v[i + 3], v[i + 4])
-                    .setOverlay(overlay).setLight(light).setNormal(0, 1, 0);
+        boolean shaders = Glow.shaders();
+        for (int q = 0; q < v.length; q += 4 * ZoanModel.STRIDE) {
+            boolean away = shaders && away(v, q, at);
+            for (int k = 0; k < 4; k++) {
+                int i = q + (away ? (4 - k) % 4 : k) * ZoanModel.STRIDE;
+                consumer.addVertex(at, v[i], v[i + 1], v[i + 2]).setColor(tint, tint, tint, 255).setUv(v[i + 3], v[i + 4])
+                        .setOverlay(overlay).setLight(light).setNormal(0, 1, 0);
+            }
         }
+    }
+
+    private static final Vector3f P = new Vector3f(), P1 = new Vector3f(), P3 = new Vector3f();
+
+    /** Cette face tourne-t-elle le dos a la camera (l'origine du repere) ? Un shader l'assombrirait : on la dessine alors dans l'autre sens. */
+    private static boolean away(float[] v, int q, PoseStack.Pose at) {
+        int b = q + ZoanModel.STRIDE, d = q + 3 * ZoanModel.STRIDE;
+        at.pose().transformPosition(v[q], v[q + 1], v[q + 2], P);
+        at.pose().transformPosition(v[b], v[b + 1], v[b + 2], P1).sub(P);
+        at.pose().transformPosition(v[d], v[d + 1], v[d + 2], P3).sub(P);
+        return P1.cross(P3).dot(P) > 0;
     }
 
     /** Retient ou est le haut, avant de descendre dans les os. */

@@ -24,7 +24,7 @@ final class Glow {
     /** Pour l'essai en images : comme s'il y avait un shader, ou comme s'il n'y en avait pas. */
     static Boolean forced;
     /** La force de la torche, et le blanc des faces qui brillent. */
-    static int torch = 12, white = 205;
+    private static final int TORCH = 14, WHITE = 230;
 
     /** Un shader est-il allume en ce moment ? Demande deux fois par seconde, il peut changer en jeu. */
     static boolean shaders() {
@@ -68,8 +68,8 @@ final class Glow {
     /** Eclaire comme par une torche, sous le ciel qu'il fait autour du joueur. */
     private static int near() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.getCameraEntity() == null) return LightTexture.pack(torch, 12);
-        return LightTexture.pack(torch, mc.level.getBrightness(LightLayer.SKY, BlockPos.containing(mc.getCameraEntity().getEyePosition())));
+        if (mc.level == null || mc.getCameraEntity() == null) return LightTexture.pack(TORCH, 12);
+        return LightTexture.pack(TORCH, mc.level.getBrightness(LightLayer.SKY, BlockPos.containing(mc.getCameraEntity().getEyePosition())));
     }
 
     /** La lumiere d'une face qui brille d'elle-meme. */
@@ -79,7 +79,7 @@ final class Glow {
     static int tame(int light) { return light == LightTexture.FULL_BRIGHT ? light() : light; }
 
     /** Un blanc un peu retenu : au soleil d'un shader, le blanc pur deborde. */
-    static int tint() { return shaders() ? white : 255; }
+    static int tint() { return shaders() ? WHITE : 255; }
 
     /** Les parties a demi transparentes. */
     static RenderType veil(ResourceLocation texture) { return shaders() ? RenderType.entityTranslucent(texture) : RenderType.entityTranslucentEmissive(texture); }
