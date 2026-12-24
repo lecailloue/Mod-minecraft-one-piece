@@ -77,7 +77,7 @@ public final class ZoanForm {
         if (phoenix && player.tickCount % 2 == 0) {
             // il est fait de feu : il eclaire autour de lui et seme des etincelles
             EmberLight.follow(player);
-            player.serverLevel().sendParticles(ParticleTypes.FLAME, player.getX(), player.getY() + 1.2, player.getZ(), 1, 1.3, 0.5, 1.3, 0.012);
+            if (player.tickCount % 6 == 0) player.serverLevel().sendParticles(ParticleTypes.FLAME, player.getX(), player.getY() + 1.2, player.getZ(), 1, 1.3, 0.5, 1.3, 0.012);
         }
         if (phoenix && player.getAbilities().flying && player.tickCount % 24 == 0) {
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PHANTOM_FLAP, SoundSource.PLAYERS, 0.5F, 0.8F);
