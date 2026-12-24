@@ -32,6 +32,10 @@ final class ZoanModel {
     final float lift;
     /** Fait de brume et de flammes a demi transparentes : voir ZoanRender.mist. */
     final boolean mist;
+    /** Un feu dessine image par image : combien d'images, et leur ecart dans la texture ; "frame" est celle du moment. */
+    final int frames;
+    final float band;
+    int frame;
     /** Le haut de la creature qu'on est en train de dessiner. */
     final Vector3f up = new Vector3f(0, 1, 0);
     final String[] name;
@@ -126,6 +130,8 @@ final class ZoanModel {
         float width = json.get("w").getAsFloat(), height = json.get("h").getAsFloat();
         lift = json.has("lift") ? json.get("lift").getAsFloat() : 0;
         mist = json.has("mist");
+        frames = json.has("frames") ? json.get("frames").getAsInt() : 0;
+        band = frames > 0 ? json.get("band").getAsFloat() : 0;
         JsonArray bones = json.getAsJsonArray("bones");
         int n = bones.size();
         name = new String[n];
@@ -163,6 +169,8 @@ final class ZoanModel {
             for (int f = 0; f < 6; f++) {
                 if (faces.get(f).isJsonNull()) continue;
                 float[] face = face(f, from, to, o, q, floats(faces.get(f)), width, height);
+                // une flamme animee n'a pas besoin de normale : on y range son avance sur les autres
+                if (frames > 0) for (int v = 0; v < 4 && list != plain; v++) face[v * STRIDE + 5] = c.has("a") ? c.get("a").getAsInt() : 0;
                 list.get(c.get("b").getAsInt()).add(face);
                 float wide = f == 2 || f == 3 ? to[2] - from[2] : to[0] - from[0], tall = f > 3 ? to[2] - from[2] : to[1] - from[1];
                 if (list == plain && Math.abs(wide * tall) >= 2) big.get(c.get("b").getAsInt()).add(face);

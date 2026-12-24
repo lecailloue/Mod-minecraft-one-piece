@@ -1965,7 +1965,12 @@ public final class ClientTest {
     }
 
     private static void biscuitScenes() {
-        brookScenes();
+        zoan("P0_phoenix_nuit_face", 50, CameraType.THIRD_PERSON_FRONT, 25, Fruit.PHOENIX, 0.5, false);
+        zoan("P1_phoenix_nuit_vol", 50, CameraType.THIRD_PERSON_FRONT, 40, Fruit.PHOENIX, -14, true);
+        zoan("P2_phoenix_vol", 54, CameraType.THIRD_PERSON_FRONT, 50, Fruit.PHOENIX, -14, true);
+        zoan("P3_phoenix_nuit_yeux", 50, CameraType.FIRST_PERSON, 0, Fruit.PHOENIX, 0.5, false);
+        zoan("P4_phoenix_sol", 53, CameraType.THIRD_PERSON_FRONT, 0, Fruit.PHOENIX, 0.5, false);
+        if (!QUICK) brookScenes();
         if (!QUICK) juraScenes();
         if (!QUICK) pateScenes();
         if (!QUICK) solarScenes();
@@ -2108,6 +2113,7 @@ public final class ClientTest {
     private static void zoan(String name, int ticks, CameraType camera, float turn, Fruit fruit, double z, boolean air) {
         SCENES.add(new Scene(name, ticks, camera, turn, p -> {
             clearSky(p);
+            p.serverLevel().setDayTime(name.contains("nuit") ? 18000 : 6000);
             clearSoldiers(p);
             p.setGameMode(GameType.SURVIVAL);
             Powers.setFruit(p, fruit);

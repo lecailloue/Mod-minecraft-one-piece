@@ -1,7 +1,7 @@
 """Le phenix en cubes : dessine le modele, ses trois poses et sa texture. Ecrit les .bbmodel (Blockbench) dans le dossier courant et,
 avec "python3 tools/phoenix.py src/main/resources", le modele lu par le jeu. Avant = -Z, droite de la creature = +X, 16 unites = 1 bloc.
 """
-import json, math, uuid, base64, io, sys, random
+import json, math, uuid, base64, io, sys, random, zlib
 import numpy as np
 from PIL import Image
 
@@ -113,33 +113,41 @@ def gold_paint(seed, bands=0, pal=GOLD, axis=1, n=1):
             i = 1.5 + 1.4*h(a//2, b//2, seed) - .3 + (.6 if face == "up" else 0) - (.8 if face == "down" else 0)
         return pal[max(0, min(len(pal)-1, int(round(i))))]
     return f
+IMAGES = 12                                                             # images d'une boucle de feu (une seconde environ)
+MX, MT, HA = 1, 3, 3                                                    # marges : sur les cotes, au-dessus (la flamme monte), autour (le halo)
+FLAMES = {}                                                             # tuile -> douze images ; elles vont dans une bande a part de l'atlas
 def flame_sprite(w, hh, tongues, seed, sparks=4):
-    """langues : (x0, largeur, hauteur, penchant). Grille de pixels, base en bas."""
-    g = [[None]*w for _ in range(hh)]
-    for j in range(hh):
-        for i in range(w):
-            best = 0
-            for (x0, tw, th, lean) in tongues:
-                if j >= th: continue
-                t = j/th
-                dx = abs(i+.5 - (x0 + lean*j + .9*math.sin(j*.9+x0)))
-                hw = tw/2*(1-t)**.75 + .25
-                if dx < hw: best = max(best, .18 + (1-t)*.62 + (1-dx/hw)*.42*(1-t*.6))
-            if best > 0:
-                best += .26*h(i//1, j//2, seed) - .13
-                if j == 0: best -= .08
-                g[hh-1-j][i] = FL[4] if best > 1.04 else FL[3] if best > .86 else FL[2] if best > .64 else FL[1] if best > .40 else FL[0]
-    top = max(t[2] for t in tongues)
-    for k in range(sparks):
-        i, j = int(h(k,seed,1)*w), int(top*.45 + h(k,seed,2)*(hh-top*.45))
-        if 0 <= j < hh and g[hh-1-j][i] is None: g[hh-1-j][i] = FL[1+int(h(k,seed,3)*2)]
-    return g
+    """langues : (x0, largeur, hauteur, penchant). Douze images d'un feu qui bouge, en boucle : les langues montent et ondulent, le grain
+    remonte, des etincelles s'envolent. Base en bas. Avec chaque image, son halo : une legere couche transparente autour de la flamme."""
+    W_, H_ = w+2*MX, hh+MT; out = []; top = max(t[2] for t in tongues)
+    for f in range(IMAGES):
+        ph = 2*math.pi*f/IMAGES; g = np.zeros((H_, W_, 4), np.uint8)
+        for j in range(H_):
+            for i in range(W_):
+                best = 0
+                for n, (x0, tw, th, lean) in enumerate(tongues):
+                    k = 1+n%2; q = 2.4*n+seed; T_ = th*(1+.20*math.sin(k*ph+q)+.09*math.sin((k+1)*ph+2*q))+.5
+                    if j >= T_: continue
+                    t = j/T_; dx = abs(i+.5-MX-(x0+lean*j+(.3+1.1*t)*math.sin(j*.75+x0-k*ph))); hw = tw/2*(1-t)**.75+.3
+                    if dx < hw: best = max(best, .18+(1-t)*.62+(1-dx/hw)*.42*(1-t*.6))
+                if best > 0:
+                    best += .30*h(i, ((j-f)%IMAGES)//2, seed)-.14-(.08 if j == 0 else 0)
+                    g[H_-1-j, i] = (FL[4] if best > 1.02 else FL[3] if best > .84 else FL[2] if best > .62 else FL[1] if best > .38 else FL[0])+(255,)
+        for k in range(sparks):
+            a_ = (f+int(IMAGES*h(k,seed,7)))%IMAGES; i = int(h(k,seed,1)*w+MX+1.2*math.sin(a_*.8+k)); j = int(top*.40+a_*.9)
+            if a_ < 9 and 0 <= i < W_ and 0 <= j < H_ and g[H_-1-j, i, 3] == 0: g[H_-1-j, i] = FL[3 if a_ < 3 else 2 if a_ < 6 else 1]+(255,)
+        # le halo : plus la flamme est loin, plus il s'efface
+        m = np.pad(g[..., 3] > 0, HA); yy, xx = np.nonzero(m); D_ = np.full(m.shape, 99.); L_ = np.zeros(m.shape+(4,), np.uint8)
+        for y in range(m.shape[0]):
+            for x in range(m.shape[1]): D_[y, x] = math.sqrt(((yy-y)**2+(xx-x)**2).min()) if len(yy) else 99.
+        al = np.where(D_ < .5, .34, np.clip(.42*(1-D_/(HA+.6)), 0, 1)); al = np.where(al < .11, 0, al); L_[..., :3] = np.where((D_ < 1.5)[..., None], (255, 196, 84), (250, 142, 44)); L_[..., 3] = (al*255).astype(np.uint8); L_[al == 0] = 0
+        out.append((g, L_))
+    return out
 def plane(bone, name, c, w, hh, sprite, rot=(0,0,0), origin=None, flip=False, tile=None, mirror=False):
-    """flamme plate, base centree en c, debout (+Y), face avant/arriere."""
-    c = np.array(c, float)
-    def p(face, a, b, na, nb, q):
-        i = int(q[0]*len(sprite[0])); j = int((1-q[1])*len(sprite)); return sprite[j][i]
-    return cube(bone, name, c-[w/2,0,0], c+[w/2,hh,0], p, rot, origin if origin is not None else c, tile, 0, mirror, ["north","south"])
+    """flamme plate, base centree en c, debout (+Y), face avant/arriere ; et son halo, un peu plus grand"""
+    c = np.array(c, float); FLAMES.setdefault(tile, [q[0] for q in sprite]); FLAMES.setdefault(tile+"_halo", [q[1] for q in sprite]); o = origin if origin is not None else c; x = w/2+MX
+    def add(n, fr, to, t): k = dict(name=n, fr=fr, to=to, rot=list(rot), origin=list(o), inflate=0, tile=t, mirror=mirror, faces=["north", "south"], bone=bone); CUBES.append(k); bone.items.append(k)
+    add(name, c-[x,0,0], c+[x,hh+MT,0], tile); add("halo_"+name, c+[-x-HA,-HA,.2], c+[x+HA,hh+MT+HA,.2], tile+"_halo")
 
 # ================================================================== construction
 root = Bone("phenix", None, (0,0,0))
@@ -304,6 +312,9 @@ def make_wing(sx):
         c = (sx*x, y+1.4, WZ)
         plane(fb, "flamme_bras"+nm+"a"+n, c, w, hh, sp, (0,0,0), None, tile=tl, mirror=m)
         plane(fb, "flamme_bras"+nm+"b"+n, c, w, hh, sp, (0,90,0), None, tile=tl, mirror=not m)
+    for b, x, k in ((b1, W0[0]+3.6, 1), (b2, X1+3.4, 2), (b2, X1+16.4, 3), (b3, X2+6.0, 4), (b3, X2+22.0, 5)):
+        fb = Bone(f"flamme_bord{k}{n}", b, (sx*x, y, WZ)); WFB.append((fb, sx, 0)); c = (sx*x, y+1.3, WZ)
+        plane(fb, f"flamme_bord{k}a{n}", c, 7, 6, S_WING2, (0,0,0), None, tile="fw2", mirror=not m); plane(fb, f"flamme_bord{k}b{n}", c, 7, 6, S_WING2, (0,90,0), None, tile="fw2", mirror=m)
     for i, back, sp, w, hh, tl, dn in ((3,.10,S_WISP,6,8,"fwisp",0),(6,.14,S_WISP,6,8,"fwisp",0),(9,.24,S_WISP2,7,10,"fwisp2",1),(13,.16,S_WISP2,7,10,"fwisp2",1)):
         b, xo, yo, L, la, z = keep[i]
         q = np.array([xo,yo]) + dirv(la)*L*(1-back); o = (sx*q[0], q[1], WZ)
@@ -504,7 +515,7 @@ def bounds(flames=False, only=None):
         L = Rz(b.rot[2])@Ry(b.rot[1])@Rx(b.rot[0]); R2 = R@L; t2 = R@(b.pivot-L@b.pivot)+t
         for c in b.items:
             if isinstance(c, Bone): walk(c, R2, t2, inn); continue
-            if not inn or (c["name"].startswith("flam") and not flames): continue
+            if not inn or (c["name"].startswith(("flam", "halo")) and not flames): continue
             Q = Rz(c["rot"][2])@Ry(c["rot"][1])@Rx(c["rot"][0]); o = np.array(c["origin"], float)
             for i in range(8):
                 p = np.array([(c["to"] if i>>k & 1 else c["fr"])[k] for k in range(3)]); p = R2@(Q@(p-o)+o)+t2
@@ -532,13 +543,17 @@ def pack():
         hh, w = im.shape[:2]
         if x+w+2 > W: x = 0; y += rh; rh = 0
         pos[(t,f)] = seen[key] = (x+1, y+1, w, hh); x += w+2; rh = max(rh, hh+2)
-    H = 1
-    while H < y+rh: H *= 2
-    A = np.zeros((H, W, 4), np.uint8)
+    base = y+rh; L = sorted(FLAMES, key=lambda t: (t.endswith("_halo"), t)); W = 512; band = max(q[0].shape[0] for q in FLAMES.values())+2; H = 1
+    while H < base+IMAGES*band: H *= 2
+    A = np.zeros((H, W, 4), np.uint8); x = 0
+    for t in L:
+        hh, w = FLAMES[t][0].shape[:2]; assert x+w+2 <= W
+        for f, im in enumerate(FLAMES[t]): A[base+f*band+1:base+f*band+1+hh, x+1:x+1+w] = im
+        pos[(t,"north")] = pos[(t,"south")] = (x+1, base+1, w, hh); x += w+2
     for t, f, im in items:
         px, py, w, hh = pos[(t,f)]; A[py-1:py+hh+1, px-1:px+w+1] = np.pad(im, ((1,1),(1,1),(0,0)), 'edge')
-    return A, pos
-ATLAS, POS = pack()
+    return A, pos, band/H
+ATLAS, POS, BAND = pack()
 H, W = ATLAS.shape[:2]
 def export(path, title, S):
     # pose appliquee aux os ; on remonte le modele pour qu'il tienne au-dessus du sol
@@ -583,8 +598,10 @@ def export_mod(folder, S):
                 x, y, w, hh = POS[(c["tile"], src)]; uv.append([x+w, y, x, y+hh] if c["mirror"] else [x, y, x+w, y+hh])
             k = {"b": names.index(b.name), "f": r((c["fr"]-c["inflate"])*S), "t": r((c["to"]+c["inflate"])*S), "o": r(np.array(c["origin"])*S), "r": r(c["rot"]), "uv": uv}
             if c["name"].startswith("flam"): k["g"] = 1
+            if c["name"].startswith("halo"): k["v"] = 1
+            if c["name"].startswith(("flam", "halo")): k["a"] = zlib.crc32(c["name"].removeprefix("halo_").encode())%IMAGES
             cubes.append(k)
-    out = {"w": W, "h": H, "bones": [{"n": b.name, "p": names.index(b.parent.name) if b.parent else -1, "o": r(b.pivot*S), "r": [0,0,0]} for b in ALL], "cubes": cubes, "poses": {}}
+    out = {"w": W, "h": H, "bones": [{"n": b.name, "p": names.index(b.parent.name) if b.parent else -1, "o": r(b.pivot*S), "r": [0,0,0]} for b in ALL], "cubes": cubes, "poses": {}, "mist": 1, "lift": .45, "frames": IMAGES, "band": round(BAND, 6)}
     for n, f, only in (("sol", pose_sol, "pied"), ("vol", pose_vol, None), ("face", pose_face, "pied")):
         f(); out["poses"][n] = {"y": round(float(-bounds(only=only)[0][1]*S), 3), "r": [r(b.rot) for b in ALL]}
     json.dump(out, open(folder+"/assets/onepiecemod/zoan/phoenix.json", "w"), separators=(",", ":"))

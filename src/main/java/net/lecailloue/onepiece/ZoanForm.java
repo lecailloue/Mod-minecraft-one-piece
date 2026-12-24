@@ -15,7 +15,7 @@ import net.neoforged.neoforge.common.NeoForgeMod;
 
 /**
  * Les fruits du phoenix et du kitsune : une seule technique, prendre ou quitter la forme animale. Pas d'attaque : le
- * phoenix vole et ne craint pas le feu, le kitsune court vite et saute haut. Le dessin est cote client (ZoanRender).
+ * phoenix vole, ne craint pas le feu et eclaire autour de lui, le kitsune court vite et saute haut. Le dessin est cote client (ZoanRender).
  * Le dragon, le pterosaure, le titan solaire et le predateur jurassique suivent les memes regles, avec leurs attaques : voir DragonForm, PteroForm, SolarForm et JuraForm.
  */
 public final class ZoanForm {
@@ -74,6 +74,11 @@ public final class ZoanForm {
         boolean phoenix = Powers.fruit(player) == Fruit.PHOENIX;
         if (phoenix && player.getRemainingFireTicks() > 0) player.clearFire();
         if (player.tickCount % 10 == 0) effects(player, phoenix);
+        if (phoenix && player.tickCount % 2 == 0) {
+            // il est fait de feu : il eclaire autour de lui et seme des etincelles
+            EmberLight.follow(player);
+            player.serverLevel().sendParticles(ParticleTypes.FLAME, player.getX(), player.getY() + 1.2, player.getZ(), 1, 1.3, 0.5, 1.3, 0.012);
+        }
         if (phoenix && player.getAbilities().flying && player.tickCount % 24 == 0) {
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PHANTOM_FLAP, SoundSource.PLAYERS, 0.5F, 0.8F);
         }
@@ -92,6 +97,7 @@ public final class ZoanForm {
     public static void cleanup(ServerPlayer player) {
         Powers.Session s = Powers.session(player);
         if (is(Powers.fruit(player))) s.form = 0;
+        EmberLight.out(player);
         DragonForm.shrink(player);
         PteroForm.shrink(player);
         SolarForm.shrink(player);

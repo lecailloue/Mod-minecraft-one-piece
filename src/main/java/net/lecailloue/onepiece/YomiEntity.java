@@ -354,7 +354,7 @@ public class YomiEntity extends PowerEntity {
                 if (!marked.contains(target)) marked.add(target);
             }
             if (level() instanceof ServerLevel server) {
-                server.sendParticles(new DustParticleOptions(new Vector3f(0.55F, 1F, 0.62F), 2F), getX(), getY() + 1.4, getZ(), 70, 7, 1.2, 7, 0);
+                server.sendParticles(new DustParticleOptions(new Vector3f(0.78F, 1F, 0.8F), 1.1F), getX(), getY() + 1.4, getZ(), 60, 7, 1.2, 7, 0);
                 Vec3 titan = position().add(direction.scale(PARADE_AHEAD)).add(0, value() + 1, 0);
                 server.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, titan.x, titan.y, titan.z, 40, 3, 0.8, 3, 0.12);
             }

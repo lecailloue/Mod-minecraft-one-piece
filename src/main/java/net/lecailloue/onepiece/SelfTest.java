@@ -147,7 +147,7 @@ public final class SelfTest {
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
-    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.YOMI);
+    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.PHOENIX);
     private static boolean kept;
 
     private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
@@ -1216,6 +1216,17 @@ public final class SelfTest {
     private static void zoan() {
         with(Fruit.PHOENIX, "Phoenix : la forme donne le vol et protege du feu", 4, () -> cast(Move.PHOENIXFORM),
                 () -> ZoanForm.transformed(player) && flight() > 0 && player.hasEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE));
+        with(Fruit.PHOENIX, "Phoenix : il eclaire autour de lui, meme quand l'air devient vieux", 26, () -> {
+            cast(Move.PHOENIXFORM);
+            EmberLight.follow(player);
+        }, () -> {
+            BlockPos near = player.blockPosition().above();
+            return level.getBlockState(near).is(OnePieceMod.PHOENIX_LIGHT.get()) && level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, near.east(4)) >= 10;
+        });
+        step("Suite : redevenu humain, la lumiere s'eteint", 3, () -> {
+            java.util.Arrays.fill(Powers.session(player).readyAt, 0);
+            cast(Move.PHOENIXFORM);
+        }, () -> level.getBlockState(player.blockPosition().above()).isAir());
         with(Fruit.PHOENIX, "Phoenix : repasser la technique redonne le corps d'homme", 2, () -> {
             cast(Move.PHOENIXFORM);
             java.util.Arrays.fill(Powers.session(player).readyAt, 0);

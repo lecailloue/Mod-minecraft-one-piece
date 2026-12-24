@@ -178,6 +178,12 @@ public class OnePieceMod {
                     .isValidSpawn((state, level, pos, type) -> false).isSuffocating((state, level, pos) -> false)
                     .isViewBlocking((state, level, pos) -> false)));
 
+    /** La lumiere invisible qui suit le phoenix : voir EmberLight. */
+    public static final DeferredBlock<Block> PHOENIX_LIGHT = BLOCKS.register("phoenix_light", () -> new EmberLight(
+            BlockBehaviour.Properties.of().replaceable().noCollission().instabreak().noLootTable().noOcclusion().noTerrainParticles()
+                    .lightLevel(state -> 15).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)
+                    .isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false)));
+
     private static Item.Properties fruitProperties() {
         return new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)
                 .food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.2F).alwaysEdible().build());

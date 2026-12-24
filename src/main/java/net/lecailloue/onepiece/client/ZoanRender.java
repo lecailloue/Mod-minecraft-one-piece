@@ -68,7 +68,15 @@ public final class ZoanRender {
         pose.translate(0, height, 0);
         VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(model.texture));
         int overlay = LivingEntityRenderer.getOverlayCoords(player, 0);
+        // le phoenix est fait de feu : il brille de lui-meme, et ses flammes defilent image par image
+        if (phoenix) light = LightTexture.FULL_BRIGHT;
+        if (model.frames > 0) model.frame = (int) (now * 0.6F);
+        upright(model, pose);
         for (int i = 0; i < n; i++) if (model.parent[i] < 0) bone(model, model.solid, i, turn, move, size, pose, consumer, overlay, light);
+        if (model.mist) {
+            consumer = buffers.getBuffer(RenderType.entityTranslucentEmissive(model.texture));
+            for (int i = 0; i < n; i++) if (model.parent[i] < 0) mist(model, i, turn, move, size, pose, consumer, overlay);
+        }
         pose.popPose();
     }
 
@@ -184,6 +192,7 @@ public final class ZoanRender {
                 float beat = Mth.sin(now * 0.55F + i * 1.7F) * 0.10F + Mth.sin(now * 0.93F + i) * 0.07F;
                 size[i][1] = 1 + beat;
                 size[i][0] = size[i][2] = 1 - beat * 0.4F;
+                turn[i].rotateZ((float) Math.toRadians(5F * Mth.sin(now * 0.31F + i * 2.1F))).rotateX((float) Math.toRadians(5F * Mth.sin(now * 0.27F + i * 1.3F)));
             }
         }
         return height;
@@ -233,7 +242,7 @@ public final class ZoanRender {
         pose.mulPose(turn[i]);
         if (k[0] != 1 || k[1] != 1 || k[2] != 1) pose.scale(k[0], k[1], k[2]);
         pose.translate(-o[0], -o[1], -o[2]);
-        shine(m.veil[i], pose.last(), consumer, overlay);
+        shine(m, m.veil[i], pose.last(), consumer, overlay);
         for (int child : m.children[i]) mist(m, child, turn, move, size, pose, consumer, overlay);
         pose.popPose();
     }
@@ -274,9 +283,22 @@ public final class ZoanRender {
         pose.translate(-o[0], -o[1], -o[2]);
         if (m.lift > 0) lifted(plain[i], pose.last(), consumer, overlay, light, m.up);
         else emit(plain[i], pose.last(), consumer, overlay, light);
-        shine(m.glow[i], pose.last(), consumer, overlay);
+        shine(m, m.glow[i], pose.last(), consumer, overlay);
         for (int child : m.children[i]) bone(m, plain, child, turn, move, size, pose, consumer, overlay, light);
         pose.popPose();
+    }
+
+    /** Les faces qui brillent d'un os ; un feu anime montre l'image du moment (voir tools/phoenix.py). */
+    private static void shine(ZoanModel m, float[] v, PoseStack.Pose at, VertexConsumer consumer, int overlay) {
+        if (m.frames == 0) {
+            shine(v, at, consumer, overlay);
+            return;
+        }
+        for (int i = 0; i < v.length; i += ZoanModel.STRIDE) {
+            float down = Math.floorMod(m.frame + (int) v[i + 5], m.frames) * m.band;
+            consumer.addVertex(at, v[i], v[i + 1], v[i + 2]).setColor(255, 255, 255, 255).setUv(v[i + 3], v[i + 4] + down)
+                    .setOverlay(overlay).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 1, 0);
+        }
     }
 
     /** Une face qui brille : pleine lumiere, sans l'ombre que donne son orientation. */
