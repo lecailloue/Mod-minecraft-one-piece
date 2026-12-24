@@ -34,7 +34,10 @@ final class GearShow {
                     return;
                 }
                 aim(show, partialTick, pose);
-                new ZoanShot("gum_cannon").play("lance", age, 1).draw(pose, show.value() * ShowRenderer.in(age, 2) * left, buffers, light);
+                ZoanShot sent = new ZoanShot("gum_cannon").play("lance", age, 1);
+                // la encore, il part de tout pres des yeux : le poing seul, puis son sillage
+                if (age < 5 && ZoanShot.eyes(show)) sent.draw(pose, show.value() * Mth.clamp(0.1F + age / 7, 0.1F, 0.8F) * left, buffers, light, "bras");
+                else sent.draw(pose, show.value() * ShowRenderer.in(age, 2) * left, buffers, light);
             }
             case BLOW -> {
                 ZoanShot.face(pose, show.getYRot(), show.getXRot());

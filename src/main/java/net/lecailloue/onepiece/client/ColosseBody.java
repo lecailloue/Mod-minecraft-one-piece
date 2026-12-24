@@ -256,8 +256,8 @@ final class ColosseBody {
             for (float[][] channel : new float[][][]{s.turns, s.move}) java.util.Arrays.fill(channel[s.m.bone(bone)], 0);
         pose.pushPose();
         pose.mulPose(Axis.ZP.rotationDegrees(right ? 90 : -90));
-        pose.scale(0.46F, 0.46F, 0.46F);
-        pose.translate((right ? -17.8F : 17.8F) / 16, -24.9F / 16, 0);
+        pose.scale(0.58F, 0.58F, 0.58F);
+        pose.translate((right ? -20 : 20) / 16F, -24.9F / 16, 0);
         s.draw(pose, 1, buffers, light, "avant_bras" + side);
         pose.popPose();
     }
@@ -265,10 +265,11 @@ final class ColosseBody {
     /** De combien ses epaules sont plus bas que ses yeux pendant ce geste ; 0 : on ne voit que l'avant-bras, comme une main ordinaire. */
     private static float drop(Pose pose) {
         return switch (pose) {
-            case TRANSFORM -> 0.3F;
-            case CHARGE, PUNCH, BARRAGE -> 0.55F;
-            case LEAP, SLAM, IMPACT -> 0.4F;
-            case GUARD -> 0.85F;
+            case TRANSFORM -> 0.34F;
+            case CHARGE, PUNCH -> 0.55F;
+            case BARRAGE -> 0.7F;
+            case LEAP, SLAM, IMPACT -> 0.2F;
+            case GUARD -> 0.3F;
             default -> 0;
         };
     }
@@ -279,6 +280,17 @@ final class ColosseBody {
         return b != null && ClientState.gear(player.getId()) == 1 && drop(b.pose) > 0;
     }
 
+    /** Pendant qu'il se transforme, il tient ses bras croises devant lui : on les voit gonfler, puis devenir de cristal. */
+    private static void watch(ZoanShot s) {
+        ZoanShot held = new ZoanShot(MODEL).play("guard", 30, 1);
+        for (int i = 0; i < s.m.name.length; i++) {
+            String n = s.m.name[i];
+            if (n.startsWith("peau") || n.startsWith("cristal") || !n.contains("bras") && !n.contains("main") && !n.contains("doigt") && !n.contains("phalange") && !n.contains("pouce") && !n.equals("corps") && !n.equals("torse")) continue;
+            s.turns[i] = held.turns[i];
+            s.move[i] = held.move[i];
+        }
+    }
+
     static void eyes(RenderLevelStageEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || mc.player == null || mc.level == null || mc.getCameraEntity() != mc.player
@@ -286,13 +298,14 @@ final class ColosseBody {
         ColosseBody b = ALL.get(mc.player.getId());
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(true), tall = mc.player.getScale();
         ZoanShot s = b.shot(mc.player, partial);
+        if (b.pose == Pose.TRANSFORM) watch(s);
         Vec3 eye = mc.player.getEyePosition(partial).subtract(event.getCamera().getPosition());
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         pose.pushPose();
         pose.translate(eye.x, eye.y, eye.z);
         ZoanShot.face(pose, mc.player.getViewYRot(partial), mc.player.getViewXRot(partial));
-        pose.translate(0, (-drop(b.pose) - 24.9F / 16) * tall, 0.1F * tall);
+        pose.translate(0, (-drop(b.pose) - 24.9F / 16) * tall, 0.08F * tall);
         s.draw(pose, tall, buffers, LevelRenderer.getLightColor(mc.level, BlockPos.containing(mc.player.getEyePosition())), "bras_right", "bras_left", "fx");
         pose.popPose();
         buffers.endLastBatch();
