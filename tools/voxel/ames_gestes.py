@@ -2,6 +2,7 @@
 from ames import *
 from rig import Rig, mele
 from titan_gestes import cles, change
+snap = lambda q: 1-(1-min(1., max(0., q)))**3                          # part vite, se pose (et y reste)
 TAU = 2*math.pi; o_ = lambda t, L, k=1, ph=0.: math.sin(TAU*k*t/L+ph)
 def langues(g, noms, t, L, a=5., b=12., h=.12, k=2):
     """les langues de feu ondulent : la base un peu, la pointe beaucoup, en retard"""
