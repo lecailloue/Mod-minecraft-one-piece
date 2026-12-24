@@ -398,7 +398,7 @@ public final class ClientTest {
             java.util.Map.entry("rC", new double[]{5.6, 200.6, 4.6, 3, 129}),
             java.util.Map.entry("rD", new double[]{36, 214, -28, 14, 51}),
             java.util.Map.entry("rL", new double[]{5, 200.6, 4.4, 10, 131}), java.util.Map.entry("kA", new double[]{11.5, 203, 4.5, 8, 97}),
-            java.util.Map.entry("q1", new double[]{9.5, 202.5, 6, 8, 100}), java.util.Map.entry("q3", new double[]{11, 204.5, 1, 8, 92}), java.util.Map.entry("q4", new double[]{12, 204, 2, 10, 92}), java.util.Map.entry("q5", new double[]{8.5, 203.5, 3, 16, 75}), java.util.Map.entry("q6", new double[]{19, 205, 10, 4, 92}), java.util.Map.entry("q8", new double[]{5.5, 201.8, 2.6, 2, 115}), 
+            java.util.Map.entry("q1", new double[]{7.5, 202.2, 5.5, 8, 108}), java.util.Map.entry("q3", new double[]{11, 204.5, 1, 8, 92}), java.util.Map.entry("q4", new double[]{12, 204, 2, 10, 92}), java.util.Map.entry("q7", new double[]{10, 206, 6, 27, 120}), java.util.Map.entry("q5", new double[]{6.5, 203, 4.6, 18, 75}), java.util.Map.entry("q6", new double[]{19, 205, 10, 4, 92}), java.util.Map.entry("q8", new double[]{5.5, 201.8, 2.6, 2, 115}), 
             java.util.Map.entry("q9", new double[]{22, 206, 6, 4, 100}), java.util.Map.entry("qF", new double[]{19, 205, 10, 4, 92}), java.util.Map.entry("rS", new double[]{4.4, 200.4, 3.8, 8, 131}), java.util.Map.entry("r0", new double[]{6, 200.8, 6.5, 6, 125}),
             java.util.Map.entry("rU", new double[]{4.6, 200.4, 3.8, 4, 128}), java.util.Map.entry("rH", new double[]{3.4, 200.6, 4.2, 14, 140}), java.util.Map.entry("rZ", new double[]{-3.4, 200.8, 3.6, 12, -135}), java.util.Map.entry("rV", new double[]{4.6, 216, 3.8, 0, 128}),
             java.util.Map.entry("a1", new double[]{3.4, 200.2, 3.8, 6, 138}), java.util.Map.entry("a2", new double[]{5.4, 200.2, 6, 2, 90}), java.util.Map.entry("a3", new double[]{2.6, 200, 3.4, 8, 145}), java.util.Map.entry("a4", new double[]{4.6, 200, 7.5, 6, 105}), java.util.Map.entry("a5", new double[]{4.6, 200.4, 11, 2, 140}), java.util.Map.entry("g1", new double[]{8.5, 201, 9, 4, 92}), java.util.Map.entry("g2", new double[]{10, 206, 3, 28, 52}), java.util.Map.entry("g3", new double[]{15, 209, -9, 28, 48}), java.util.Map.entry("g4", new double[]{-19, 206, -13, 8, -58}), java.util.Map.entry("g5", new double[]{4, 200.4, 10, 0, 120}), java.util.Map.entry("g6", new double[]{11, 201, 11.5, 2, 92}), java.util.Map.entry("i1", new double[]{3.2, 200.3, 6, 2, 118}), java.util.Map.entry("i2", new double[]{8, 204, 9, 20, 128}), java.util.Map.entry("i3", new double[]{6, 200.5, 7.5, 2, 95}), java.util.Map.entry("i4", new double[]{5, 200.4, 5.5, -2, 95}), java.util.Map.entry("i5", new double[]{34, 213, -22, 12, 55}), java.util.Map.entry("i7", new double[]{6.5, 201, 11, 4, 95}),
@@ -587,7 +587,7 @@ public final class ClientTest {
     private static final boolean ONLY_DRAGON = false;
     private static final boolean ONLY_BISCUIT = true, QUICK = true;
     /** Vide : toutes les scenes choisies ; sinon, seulement celles dont le nom commence ainsi. */
-    private static final java.util.Set<String> FEW = java.util.Set.of("q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8", "q9", "qA", "qB", "qC", "qD", "qE", "qF", "qG", "qH", "qI");
+    private static final java.util.Set<String> FEW = java.util.Set.of("q1", "q4", "q5", "q7", "q9", "qC", "qD", "qE");
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -2296,20 +2296,20 @@ public final class ClientTest {
 
     private static void birdScenes() {
         CameraType eyes = CameraType.FIRST_PERSON, front = CameraType.THIRD_PERSON_FRONT;
-        bird("q1_plumes_cote", eyes, 8, 200, 0.5, Move.PHOENIXFEATHERS, 15, 0.5, 11.5);
+        bird("q1_plumes_cote", eyes, 8, 200, 0.5, Move.PHOENIXFEATHERS, 16, 0.5, 9.5);
         bird("q2_plumes_vol_face", front, 5, 206, 0.5, Move.PHOENIXFEATHERS, 14);
         bird("q3_pique_cote", eyes, 38, 207, -6, Move.PHOENIXDIVE, 11);
-        bird("q4_pique_impact_cote", eyes, 42, 206, -6, Move.PHOENIXDIVE, 18, 1.5, 2.5);
+        bird("q4_pique_impact_cote", eyes, 42, 206, -6, Move.PHOENIXDIVE, 23, 2.5, 3.5);
         bird("q5_chaines_cote", eyes, 8, 200, 0.5, Move.PHOENIXCHAINS, 24, 0.5, 6.5, 3.5, 7.5, -2.5, 8);
         bird("q6_tornade_cote", eyes, 5, 200, 0.5, Move.PHOENIXTWISTER, 30, 0.5, 11.5);
-        bird("q7_vie_face", front, 28, 200, 0.5, Move.PHOENIXLIFE, 34);
+        bird("q7_vie_cote", eyes, 8, 200, 0.5, Move.PHOENIXLIFE, 28);
         bird("q8_cocon_cote", eyes, 5, 200, 0.5, Move.PHOENIXREBIRTH, 27);
-        bird("q9_renaissance_cote", eyes, 5, 200, 0.5, Move.PHOENIXREBIRTH, 51, 4.5, 6.5);
+        bird("q9_renaissance_cote", eyes, 5, 200, 0.5, Move.PHOENIXREBIRTH, 64, 4.5, 6.5);
         bird("qA_renaissance_face", front, 8, 200, 0.5, Move.PHOENIXREBIRTH, 54);
         bird("qB_plumes_yeux", eyes, 5, 200, 0.5, Move.PHOENIXFEATHERS, 16, 0.5, 9.5);
         bird("qC_pique_yeux", eyes, 30, 210, -10, Move.PHOENIXDIVE, 13);
         bird("qD_cocon_yeux", eyes, 5, 200, 0.5, Move.PHOENIXREBIRTH, 27, 0.5, 9.5);
-        bird("qE_renaissance_yeux", eyes, 5, 200, 0.5, Move.PHOENIXREBIRTH, 48, 0.5, 9.5);
+        bird("qE_renaissance_yeux", eyes, 5, 200, 0.5, Move.PHOENIXREBIRTH, 56, 0.5, 9.5);
         bird("qF_tornade_nuit_cote", eyes, 5, 200, 0.5, Move.PHOENIXTWISTER, 26, 0.5, 11.5);
         bird("qG_plumes_face", front, 5, 200, 0.5, Move.PHOENIXFEATHERS, 10);
         bird("qH_menu", eyes, 5, 200, 0.5, null, 20);
