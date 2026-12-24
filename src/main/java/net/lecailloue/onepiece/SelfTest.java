@@ -345,11 +345,11 @@ public final class SelfTest {
             b = mob(EntityType.HUSK, 0.5, -4.5);
             cast(Move.ROTTEN);
             Powers.session(player).titanTicks = 400;
-            TitanForm.click(Powers.session(player));
-            for (int i = 0; i < 4; i++) TitanForm.tick(player, Powers.session(player));
+            TitanForm.punch(player, false);
+            for (int i = 0; i < 3; i++) TitanForm.tick(player, Powers.session(player));
             chargedArms = !hurt(a);
             for (int i = 0; i < 2; i++) TitanForm.tick(player, Powers.session(player));
-        }, () -> chargedArms && a.getHealth() <= a.getMaxHealth() - 8 && !hurt(b) && !Powers.session(player).titanAgain);
+        }, () -> chargedArms && a.getHealth() <= a.getMaxHealth() - 8 && !hurt(b));
         with(Fruit.JIKI, "Titan : le coup vise passe par le poing, une fois tous les dix ticks", 2, () -> {
             a = mob(EntityType.IRON_GOLEM, 0.5, 8.5);
             cast(Move.ROTTEN);
@@ -360,7 +360,7 @@ public final class SelfTest {
             chargedArms = aimed.isCanceled();
             // clics tres rapides : deux coups seulement en quinze ticks
             for (int i = 0; i < 15; i++) {
-                if (i % 3 == 0) TitanForm.click(s);
+                if (i % 3 == 0) TitanForm.punch(player, i % 2 == 0);
                 TitanForm.tick(player, s);
                 if (i == 7) chargedArms &= a.getHealth() < a.getMaxHealth() && a.getHealth() > a.getMaxHealth() - 20;
             }

@@ -82,9 +82,8 @@ public final class Powers {
         public int floatTicks, invulnerableTicks, mochiBodyTicks, wingTicks;
         /** Titan magnetique : temps restant (l'attaque en cours est dans "form"). */
         public int titanTicks;
-        /** Son coup de poing : depuis quand il est parti, qui le pilote visait, et si un autre doit suivre. */
+        /** Son coup de poing : depuis quand il est parti, et qui le pilote visait. */
         public int titanPunch = 1000, titanAim = -1;
-        public boolean titanAgain;
         /** Les ailes de Robin : en train de planer. */
         public boolean gliding;
         /** Tenebres : pouvoirs coupes pendant ce temps ; charge = ce qui a ete avale. */

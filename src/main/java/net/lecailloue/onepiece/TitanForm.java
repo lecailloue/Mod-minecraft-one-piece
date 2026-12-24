@@ -11,7 +11,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,7 +27,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.HashSet;
 import java.util.List;
@@ -83,7 +84,6 @@ public final class TitanForm {
         s.titanTicks = TIME;
         s.form = TITAN;
         s.titanPunch = 1000;
-        s.titanAgain = false;
         s.titanAim = -1;
         for (Gift gift : gifts()) Powers.modifier(player.getAttribute(gift.attribute), new AttributeModifier(BODY, gift.amount, gift.how));
         sound(player, SoundEvents.BEACON_ACTIVATE, 1.5F, 1.4F);
@@ -122,24 +122,19 @@ public final class TitanForm {
         if (s.titanTicks % 10 == 0) player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 30, 0, true, false, false));
         player.fallDistance = 0;
 
-        s.titanPunch++;
-        // le pilote donne un coup de la main : c'est le Titan qui frappe
-        if (player.swinging && player.swingTime == 0 && player.swingingArm == InteractionHand.MAIN_HAND) click(s);
-        if (s.form != TITAN) s.titanAgain = false;
-        if (s.titanAgain && s.titanPunch >= PUNCH) {
-            s.titanAgain = false;
-            s.titanPunch = 0;
-            sound(player, SoundEvents.IRON_GOLEM_ATTACK, 1.1F, 0.65F);
-        }
-        if (s.titanPunch == PUNCH_HIT && s.form == TITAN) punch(player, s);
+        if (++s.titanPunch == PUNCH_HIT && s.form == TITAN) hit(player, s);
     }
 
     /** Assemble, et libre de ses bras. */
     private static boolean ready(Powers.Session s) { return s.form == TITAN && s.titanTicks > 0 && s.titanTicks <= TIME - ASSEMBLY; }
 
-    /** Un clic pendant un coup de poing prepare le suivant. */
-    static void click(Powers.Session s) {
-        if (ready(s) && s.titanPunch >= PUNCH_HIT) s.titanAgain = true;
+    /** Le pilote a frappe a la main : c'est le Titan qui donne le coup de poing. Le client tient le rythme ; le reseau peut serrer deux coups de quelques ticks. */
+    static void punch(ServerPlayer player, boolean left) {
+        Powers.Session s = Powers.session(player);
+        if (!is(player) || !ready(s) || s.titanPunch < PUNCH - 3) return;
+        s.titanPunch = 0;
+        sound(player, SoundEvents.IRON_GOLEM_ATTACK, 1.1F, 0.65F);
+        if (!(player instanceof FakePlayer)) PacketDistributor.sendToPlayersTrackingEntity(player, new Net.GearPose(player.getId(), left ? 1 : 2));
     }
 
     /** Ce que la main du pilote allait toucher, c'est le poing du Titan qui le touche, quand il arrive. */
@@ -152,30 +147,30 @@ public final class TitanForm {
     }
 
     /** Le poing part du torse vers ce que regarde le pilote ; il est assez gros pour toucher aussi ce qu'il frole. */
-    private static void punch(ServerPlayer player, Powers.Session s) {
+    private static void hit(ServerPlayer player, Powers.Session s) {
         ServerLevel level = player.serverLevel();
         Vec3 eye = player.getEyePosition(), chest = player.position().add(0, player.getScale() * 1.07, 0);
         BlockHitResult seen = level.clip(new ClipContext(eye, eye.add(player.getLookAngle().scale(PUNCH_AIM)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         Vec3 way = seen.getLocation().subtract(chest), fist = way.length() > PUNCH_REACH ? chest.add(way.normalize().scale(PUNCH_REACH)) : chest.add(way);
-        Set<LivingEntity> hit = new HashSet<>(level.getEntitiesOfClass(LivingEntity.class, new AABB(chest, fist).inflate(3), e -> {
+        Set<LivingEntity> struck = new HashSet<>(level.getEntitiesOfClass(LivingEntity.class, new AABB(chest, fist).inflate(3), e -> {
             AABB wide = e.getBoundingBox().inflate(1.3, 1.8, 1.3);
             return Moves.canHit(player, e) && (wide.contains(chest) || wide.clip(chest, fist).isPresent());
         }));
         // celui que le pilote visait, meme un peu plus loin
-        if (level.getEntity(s.titanAim) instanceof LivingEntity aimed && Moves.canHit(player, aimed) && aimed.distanceTo(player) < 12) hit.add(aimed);
+        if (level.getEntity(s.titanAim) instanceof LivingEntity aimed && Moves.canHit(player, aimed) && aimed.distanceTo(player) < 12) struck.add(aimed);
         s.titanAim = -1;
         float damage = (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE);
-        for (LivingEntity e : hit) hurt(player, e, damage, player.position(), 0.7);
+        for (LivingEntity e : struck) hurt(player, e, damage, player.position(), 0.7);
 
         Vec3 at = way.length() > 4.2 ? chest.add(way.normalize().scale(4.2)) : fist;
-        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, hit.isEmpty() ? 8 : 24, 0.5, 0.5, 0.5, 0.3);
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, struck.isEmpty() ? 8 : 24, 0.5, 0.5, 0.5, 0.3);
         BlockState wall = level.getBlockState(seen.getBlockPos());
-        boolean struck = seen.getType() == HitResult.Type.BLOCK && way.length() <= PUNCH_REACH && !wall.isAir();
-        if (struck) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, wall), fist.x, fist.y, fist.z, 30, 0.6, 0.4, 0.6, 0.15);
-        if (hit.isEmpty() && !struck) return;
+        boolean ground = seen.getType() == HitResult.Type.BLOCK && way.length() <= PUNCH_REACH && !wall.isAir();
+        if (ground) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, wall), fist.x, fist.y, fist.z, 30, 0.6, 0.4, 0.6, 0.15);
+        if (struck.isEmpty() && !ground) return;
         level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 16, 0.6, 0.6, 0.6, 0.4);
-        sound(player, SoundEvents.ANVIL_LAND, hit.isEmpty() ? 0.35F : 0.6F, 1.15F + player.getRandom().nextFloat() * 0.15F);
-        if (!hit.isEmpty()) player.causeFoodExhaustion(0.1F);
+        sound(player, SoundEvents.ANVIL_LAND, struck.isEmpty() ? 0.35F : 0.6F, 1.15F + player.getRandom().nextFloat() * 0.15F);
+        if (!struck.isEmpty()) player.causeFoodExhaustion(0.1F);
     }
 
     public static boolean use(ServerPlayer player, Move move) {

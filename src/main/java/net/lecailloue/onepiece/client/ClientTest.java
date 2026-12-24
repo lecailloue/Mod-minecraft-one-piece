@@ -156,8 +156,8 @@ public final class ClientTest {
                         if (zoan.contains("_frappe") && wait == 4) mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
                     }
                     // le Titan de Kidd : un premier coup, et un deuxieme douze ticks plus tard
-                    if (zoan.contains("_robot_") && (zoan.contains("_poing") && wait == 7 || zoan.contains("_deuxieme") && wait == 19 || zoan.contains("_arme") && wait == 4))
-                        mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                    if (zoan.contains("_robot_") && (zoan.contains("_poing") && wait == (zoan.contains("_tot") ? 10 : 8) || zoan.contains("_deuxieme") && wait == 21 || zoan.contains("_arme") && wait == 5))
+                        net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey());
                     if (zoan.startsWith("Z")) {
                         mc.options.keyUp.setDown(zoan.contains("_avance") && wait < 34 && wait > 1);
                         if (zoan.contains("_court") && wait < 34) mc.player.setSprinting(true);
@@ -581,7 +581,7 @@ public final class ClientTest {
     private static final boolean ONLY_DRAGON = false;
     private static final boolean ONLY_BISCUIT = true, QUICK = true;
     /** Vide : toutes les scenes choisies ; sinon, seulement celles dont le nom commence ainsi. */
-    private static final java.util.Set<String> FEW = java.util.Set.of("kA", "kB", "kC", "kD", "kE", "kF", "kG", "kH");
+    private static final java.util.Set<String> FEW = java.util.Set.of("kA", "kB", "kC", "kD", "kE", "kF", "kG", "kH", "kI", "kJ");
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -2278,14 +2278,16 @@ public final class ClientTest {
 
     private static void robotScenes() {
         CameraType eyes = CameraType.FIRST_PERSON, front = CameraType.THIRD_PERSON_FRONT;
-        robot("kA_robot_poing_cote", 70, eyes, 20, 0.5, 6.5);
+        robot("kA_robot_poing_tot_cote", 70, eyes, 20, 0.5, 6.5);
         robot("kB_robot_poing_face", 70, front, 15);
         robot("kC_robot_deuxieme_poing_face", 82, front, 15);
         robot("kD_robot_repos_yeux", 70, eyes, 25, 0.5, 8.5);
-        robot("kE_robot_poing_yeux", 70, eyes, 25, 0.5, 8.5);
-        robot("kF_robot_deuxieme_poing_yeux", 82, eyes, 35, 0.5, 6.5);
+        robot("kE_robot_poing_tot_yeux", 70, eyes, 25, 0.5, 8.5);
+        robot("kF_robot_deuxieme_poing_tot_yeux", 82, eyes, 35, 0.5, 6.5);
         robot("kG_robot_poing_droit_devant_yeux", 70, eyes, 0, 0.5, 9.5);
         robot("kH_robot_arme_face", 70, front, 15);
+        robot("kI_robot_poing_yeux", 70, eyes, 25, 0.5, 8.5);
+        robot("kJ_robot_poing_dos", 70, CameraType.THIRD_PERSON_BACK, 20, 0.5, 6.5);
     }
 
     private static void gearScenes() {

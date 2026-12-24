@@ -78,7 +78,14 @@ public final class Net {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    /** Serveur vers client : le geste que fait le Colosse de ce joueur (voir GearForm.Pose). */
+    /** Client vers serveur : le pilote du Titan vient de frapper a la main, un poing part (le gauche ou le droit). */
+    public record TitanPunch(boolean left) implements CustomPacketPayload {
+        public static final Type<TitanPunch> TYPE = new Type<>(OnePieceMod.id("titan_punch"));
+        public static final StreamCodec<ByteBuf, TitanPunch> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, TitanPunch::left, TitanPunch::new);
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Serveur vers client : le geste que fait le Colosse de ce joueur (voir GearForm.Pose), ou le poing que lance son Titan (1 : gauche, 2 : droit). */
     public record GearPose(int entity, int pose) implements CustomPacketPayload {
         public static final Type<GearPose> TYPE = new Type<>(OnePieceMod.id("gear_pose"));
         public static final StreamCodec<ByteBuf, GearPose> CODEC = StreamCodec.composite(
@@ -111,6 +118,9 @@ public final class Net {
             for (int i = 0; i < payload.counts().size() && i < ClientState.SKILLS.length; i++) ClientState.SKILLS[i] = payload.counts().get(i);
         }));
         registrar.playToClient(State.TYPE, State.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> ClientState.set(payload.entity(), payload.flags())));
+        registrar.playToServer(TitanPunch.TYPE, TitanPunch.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer player) TitanForm.punch(player, payload.left());
+        }));
         registrar.playToClient(GearPose.TYPE, GearPose.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> ClientState.gearPose(payload.entity(), payload.pose())));
         registrar.playToClient(Split.TYPE, Split.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> ClientState.split(payload.entity(), payload.cut())));
         registrar.playToClient(Cooldown.TYPE, Cooldown.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {

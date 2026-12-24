@@ -139,6 +139,7 @@ public final class ClientSetup {
         NeoForge.EVENT_BUS.addListener(JuraBody::eyes);
         NeoForge.EVENT_BUS.addListener(MagnetTitan::tick);
         NeoForge.EVENT_BUS.addListener(MagnetTitan::eyes);
+        NeoForge.EVENT_BUS.addListener(MagnetTitan::click);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> ClientState.clear());
         BodyRender.init();
         NeoForge.EVENT_BUS.addListener(GhostBody::move);

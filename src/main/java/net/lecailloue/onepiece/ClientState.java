@@ -84,6 +84,9 @@ public final class ClientState {
         return made == null || made[0] < 0 || made[0] >= GearForm.Pose.values().length ? GearForm.Pose.REST : GearForm.Pose.values()[made[0]];
     }
 
+    /** Le numero du dernier geste recu, tel quel (0 : aucun). */
+    public static int gesture(int entityId) { return GEAR_POSES.containsKey(entityId) ? GEAR_POSES.get(entityId)[0] : 0; }
+
     public static int gearPoseAge(int entityId) { return GEAR_POSES.containsKey(entityId) ? clock - GEAR_POSES.get(entityId)[1] : 10000; }
 
     /** La forme de leopard de ce joueur (0 : homme). */

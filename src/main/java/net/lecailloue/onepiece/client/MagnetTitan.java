@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.lecailloue.onepiece.ClientState;
 import net.lecailloue.onepiece.JikiEntity;
+import net.lecailloue.onepiece.Net;
 import net.lecailloue.onepiece.TitanForm;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -18,7 +19,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -70,16 +73,29 @@ final class MagnetTitan {
         ALL.keySet().removeIf(id -> mc.level.getEntity(id) == null);
     }
 
-    /** Le pilote donne un coup de la main : le Titan donne un coup de poing, un bras puis l'autre (voir TitanForm.click, au meme rythme). */
+    /** Le joueur d'ici frappe a la main (un clic gauche, ou le bouton tenu sur un bloc) : son Titan va donner un coup de poing. Un clic pendant un coup prepare le suivant. */
+    static void click(InputEvent.InteractionKeyMappingTriggered event) {
+        Minecraft mc = Minecraft.getInstance();
+        MagnetTitan t = event.isAttack() && mc.player != null ? ALL.get(mc.player.getId()) : null;
+        if (t != null && t.clock - t.punched >= TitanForm.PUNCH_HIT) t.again = true;
+    }
+
+    /** Un bras puis l'autre. Le Titan des autres joueurs suit ce que dit le serveur. */
     private void swing(AbstractClientPlayer player, int form) {
-        int since = clock - punched;
-        boolean ready = form == TitanForm.TITAN && clock >= TitanForm.ASSEMBLY;
-        if (ready && player.swinging && player.swingTime == 0 && since >= TitanForm.PUNCH_HIT) again = true;
-        if (!ready) again = false;
-        if (!again || since < TitanForm.PUNCH) return;
+        if (player != Minecraft.getInstance().player) {
+            int age = ClientState.gearPoseAge(player.getId());
+            if (age < TitanForm.PUNCH_TIME && clock - age > punched) {
+                punched = clock - age;
+                left = ClientState.gesture(player.getId()) == 1;
+            }
+            return;
+        }
+        if (form != TitanForm.TITAN || clock < TitanForm.ASSEMBLY) again = false;
+        if (!again || clock - punched < TitanForm.PUNCH) return;
         again = false;
         punched = clock;
         left = !left;
+        PacketDistributor.sendToServer(new Net.TitanPunch(left));
     }
 
     /** Le bras s'arme, part tout droit vers ce que regarde le pilote, puis revient ; "sway" : de combien le corps accompagne (moins pour ses propres yeux). */
