@@ -155,6 +155,23 @@ public abstract class PowerEntity extends Entity {
         return to;
     }
 
+    /** Le sol sous ce point, ou le dessus du bloc dans lequel il est entre ; le point lui-meme s'il n'y a rien dessous. */
+    protected Vec3 ground(Vec3 at, double below) {
+        net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(at);
+        var shape = level().getBlockState(pos).getCollisionShape(level(), pos);
+        if (shape.isEmpty()) {
+            var floor = level().clip(new ClipContext(at, at.add(0, -below, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+            return floor.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? at : floor.getLocation().add(0, 0.02, 0);
+        }
+        for (int i = 0; i < 3; i++) {
+            var above = level().getBlockState(pos.above()).getCollisionShape(level(), pos.above());
+            if (above.isEmpty()) break;
+            pos = pos.above();
+            shape = above;
+        }
+        return new Vec3(at.x, pos.getY() + shape.max(net.minecraft.core.Direction.Axis.Y) + 0.02, at.z);
+    }
+
     /** Les ennemis traverses par un trait de cette epaisseur. */
     protected List<LivingEntity> crossed(Vec3 from, Vec3 to, double width) {
         return level().getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(width + 1),

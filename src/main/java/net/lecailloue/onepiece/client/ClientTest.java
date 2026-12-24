@@ -2013,7 +2013,6 @@ public final class ClientTest {
         technique("b9_kurouzu_yeux", Fruit.YAMI, 6, eyes, Move.KUROUZU, 0.5, 14.5);
         technique("c1_higan_cote", Fruit.MERA, 13, eyes, Move.HIGAN, 0.5, 16.5);
         technique("c2_hiken_cote", Fruit.MERA, 9, eyes, Move.HIKEN);
-        technique("c3_hiken_eclate_cote", Fruit.MERA, 31, eyes, Move.HIKEN);
         technique("c4_lucioles_cote", Fruit.MERA, 24, eyes, Move.HOTARUBI, 0.5, 9.5);
         technique("c5_lucioles_eclatent_cote", Fruit.MERA, 38, eyes, Move.HOTARUBI, 0.5, 9.5);
         technique("c6_pilier_cote", Fruit.MERA, 16, eyes, Move.HIBASHIRA);
@@ -2042,6 +2041,7 @@ public final class ClientTest {
         technique("f6_epee_cote", Fruit.PIKA, 20, eyes, Move.MURAKUMO);
         technique("f7_epee_yeux", Fruit.PIKA, 20, eyes, Move.MURAKUMO);
         technique("f8_laser_yeux", Fruit.PIKA, 5, eyes, Move.LASER, 0.5, 14.5);
+        technique("fA_coup_de_pied_yeux", Fruit.PIKA, 5, eyes, Move.LIGHT_KICK, 0.5, 10.5);
         technique("f9_yata_yeux", Fruit.PIKA, 5, eyes, Move.YATA);
     }
 

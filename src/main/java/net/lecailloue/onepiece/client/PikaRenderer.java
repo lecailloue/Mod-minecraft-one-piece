@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 /** La lumiere de Kizaru : laser, joyaux, miroir et impact du coup de pied. Modeles light_* : voir tools/voxel/lumieres.py. */
 public class PikaRenderer extends EntityRenderer<PikaEntity> {
@@ -16,6 +17,8 @@ public class PikaRenderer extends EntityRenderer<PikaEntity> {
     private static final String[] IMPACT = ZoanShot.parts("prisme", 16, "impact", "cercle"), MIRROR = ZoanShot.parts("eclat", 14, "miroir", "cadre", "halo", "cercle"), SHARDS = ZoanShot.parts("eclat", 14);
 
     public PikaRenderer(EntityRendererProvider.Context context) { super(context); }
+
+    private static boolean near(Vec3 at) { return net.minecraft.client.Minecraft.getInstance().player.position().add(0, 1, 0).distanceTo(at) < 2.5; }
 
     @Override
     public void render(PikaEntity light_, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
@@ -36,6 +39,8 @@ public class PikaRenderer extends EntityRenderer<PikaEntity> {
                     pose.popPose();
                 }
                 if (left > 0.02F) beam.pass(0).draw(pose, (ZoanShot.eyes(light_) ? 0.28F : 0.8F) * left, buffers, BRIGHT, "depart", "bague", "bague_b");
+                // il est arrive au bout du rayon : l'eclat ne lui bouche pas la vue
+                if (ZoanShot.eyes(light_) && near(light_.position().add(Vec3.directionFromRotation(light_.getXRot(), light_.getYRot()).scale(length)))) break;
                 pose.translate(0, 0, -length);
                 new ZoanShot("light_beam").play("frappe", age, 1).draw(pose, 0.95F, buffers, BRIGHT, IMPACT);
             }
@@ -48,14 +53,13 @@ public class PikaRenderer extends EntityRenderer<PikaEntity> {
             case MIRROR -> {
                 ZoanShot mirror = new ZoanShot("light_mirror").play("reflete", age, 1);
                 // le miroir d'arrivee est pose sur lui : ses propres yeux n'en voient que les eclats
-                boolean inside = ZoanShot.eyes(light_) && net.minecraft.client.Minecraft.getInstance().player.position().add(0, 1, 0).distanceTo(light_.position()) < 2.5;
-                if (inside) mirror.draw(pose, 1.3F, buffers, BRIGHT, SHARDS);
-                else if (light_.aux() == 0) mirror.draw(pose, 1.05F, buffers, BRIGHT, MIRROR);
+                boolean inside = ZoanShot.eyes(light_) && near(light_.position());
+                if (light_.aux() == 0) mirror.draw(pose, inside ? 1.3F : 1.05F, buffers, BRIGHT, inside ? SHARDS : MIRROR);
                 else {
                     // le coup de pied : un croissant de lumiere, puis l'eclat
                     pose.translate(0, 0, 0.4F);
-                    mirror.draw(pose, 0.9F, buffers, BRIGHT, "croissant");
-                    new ZoanShot("light_beam").play("frappe", age, 1).draw(pose, 1.05F, buffers, BRIGHT, IMPACT);
+                    mirror.draw(pose, inside ? 0.45F : 0.9F, buffers, BRIGHT, "croissant");
+                    new ZoanShot("light_beam").play("frappe", age, 1).draw(pose, inside ? 0.4F : 1.05F, buffers, BRIGHT, IMPACT);
                 }
             }
         }

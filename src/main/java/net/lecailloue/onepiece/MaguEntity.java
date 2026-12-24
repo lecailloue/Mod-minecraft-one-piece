@@ -151,9 +151,8 @@ public class MaguEntity extends PowerEntity {
         setPos(next.x, next.y, next.z);
         if (life % 3 == 0) spray(ParticleTypes.SMOKE, next.subtract(direction.scale(2)), 2, 0.3, 0.01);
         if (inWall() || touches(next, 0.8) || life - aux() > 30) {
-            // la flaque reste au niveau du sol
-            Vec3 ground = inWall() ? new Vec3(next.x, blockPosition().getY() + 1.02, next.z) : next;
-            explode(ground, 3, 12, 0.6);
+            // la flaque s'etale sur le sol, meme si le poing s'y est enfonce ou a touche quelqu'un en l'air
+            explode(ground(next, 4), 3, 12, 0.6);
         }
     }
 

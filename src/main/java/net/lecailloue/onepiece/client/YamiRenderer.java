@@ -65,9 +65,9 @@ public class YamiRenderer extends EntityRenderer<YamiEntity> {
                 ZoanShot.face(pose, facing, 0);
                 // le poing part de l'epaule et s'ecrase deux blocs devant
                 float reach = Mth.clamp(age / 5, 0, 1);
-                if (eyes) pose.translate(0.3F, 1.1F, -1.5F - 1.6F * reach * reach);
+                if (eyes) pose.translate(0.4F, 1.15F, -1.1F - 1.0F * reach * reach);
                 else pose.translate(0.15F, 1.25F, -0.9F - 1.25F * reach * reach);
-                new ZoanShot("dark_fist").play("frappe", age, 1).draw(pose, (eyes ? 0.6F : 1.1F) * Mth.clamp(age / 3, 0.3F, 1) * Mth.clamp((11 - age) / 3, 0.1F, 1), buffers, BRIGHT);
+                new ZoanShot("dark_fist").play("frappe", age, 1).draw(pose, (eyes ? 0.5F : 1.1F) * Mth.clamp(age / 3, 0.3F, 1) * Mth.clamp((11 - age) / 3, 0.1F, 1), buffers, BRIGHT);
             }
         }
         pose.popPose();
