@@ -21,8 +21,6 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Le fruit de caoutchouc. Passif : seules les lames blessent, et manger soigne. Premiere forme : cinq techniques
