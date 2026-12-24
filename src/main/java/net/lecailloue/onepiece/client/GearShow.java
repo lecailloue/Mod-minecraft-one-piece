@@ -35,11 +35,16 @@ final class GearShow {
                 }
                 aim(show, partialTick, pose);
                 ZoanShot sent = new ZoanShot("gum_cannon").play("lance", age, 1);
-                // la encore, il part de tout pres des yeux : le poing seul, puis son sillage
-                if (age < 5 && ZoanShot.eyes(show)) sent.draw(pose, show.value() * Mth.clamp(0.1F + age / 7, 0.1F, 0.8F) * left, buffers, light, "bras");
+                // la encore, il part de tout pres des yeux : rien, puis le poing seul, puis son sillage
+                boolean eyes = ZoanShot.eyes(show);
+                if (eyes && age < 1.5F) return;
+                if (eyes && age < 5) sent.draw(pose, show.value() * Mth.clamp(0.1F + age / 7, 0.1F, 0.8F) * left, buffers, light, "bras");
                 else sent.draw(pose, show.value() * ShowRenderer.in(age, 2) * left, buffers, light);
             }
             case BLOW -> {
+                // un coup donne tout contre ses propres yeux ne doit pas boucher la vue
+                net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+                if (ZoanShot.eyes(show) && mc.player != null && mc.player.getEyePosition().distanceToSqr(show.position()) < 2.5 * 2.5) return;
                 ZoanShot.face(pose, show.getYRot(), show.getXRot());
                 new ZoanShot("gum_burst").play("eclate", age, 1).draw(pose, show.value(), buffers, BRIGHT, BLOW);
             }

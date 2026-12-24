@@ -224,6 +224,8 @@ final class ColosseBody {
         ZoanShot s = b.shot(player, partialTick);
         b.aim(s, player, yaw, partialTick);
         pose.pushPose();
+        // le jeu enfonce un joueur accroupi de deux pixels ; ici la garde a deja sa hauteur
+        if (player.isCrouching()) pose.translate(0, player.getScale() / 8, 0);
         ZoanShot.face(pose, yaw, 0);
         // a plat ventre dans l'eau, il nage tete en avant
         float swim = player.getSwimAmount(partialTick);
