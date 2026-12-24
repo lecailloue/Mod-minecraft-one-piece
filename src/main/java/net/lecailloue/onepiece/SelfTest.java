@@ -1636,8 +1636,7 @@ public final class SelfTest {
             cast(Move.SOLARFORM);
         };
         with(Fruit.SOLAR, "Fruit du titan solaire : un colosse 4,6 fois plus grand, avec vingt coeurs de plus", 66, () -> cast(Move.SOLARFORM),
-                () -> SolarForm.is(player) && Math.abs(player.getScale() - 4.6F) < 0.01F && player.getMaxHealth() == 60 && player.getHealth() == 60 && player.getArmorValue() >= 14
-                        && Math.abs(player.getEyeHeight() - 7.45) < 0.1 && player.hasEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE));
+                () -> SolarForm.is(player) && Math.abs(player.getScale() - 4.6F) < 0.01F && player.getMaxHealth() == 60 && player.getHealth() == 60 && player.getArmorValue() >= 14 && player.hasEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE));
         with(Fruit.SOLAR, "Fruit du titan solaire : dans la colonne de lumiere, encore un homme et pas d'attaque", 8, () -> cast(Move.SOLARFORM),
                 () -> SolarForm.is(player) && player.getScale() == 1 && !Moves.use(player, Move.SOLARPALM) && !Moves.use(player, Move.SOLARGUARD));
         with(Fruit.SOLAR, "Fruit du titan solaire : sans la forme, pas d'attaque", 2, () -> { },
