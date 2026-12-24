@@ -49,7 +49,9 @@ public final class ClientState {
 
     public static void set(int entityId, int flags) {
         boolean before = zoan(entityId), coated = venom(entityId);
+        int geared = gear(entityId);
         FLAGS.put(entityId, flags);
+        if (gear(entityId) != geared) GEAR_SINCE.put(entityId, clock);
         if (!before && zoan(entityId)) ZOAN_SINCE.put(entityId, clock);
         if (!coated && venom(entityId)) VENOM_SINCE.put(entityId, clock);
         if (fruit(entityId) == Fruit.DOKU && ((flags >> FORM_SHIFT) & 3) == 2) VENOM_END.putIfAbsent(entityId, clock);
@@ -63,6 +65,14 @@ public final class ClientState {
 
     /** Les membres tendus de ce joueur (bit 0 : bras droit, 1 : gauche, 2 : jambe droite, 3 : gauche), la scie (16), la seconde forme (32). */
     public static int gum(int entityId) { return fruit(entityId) == Fruit.GOMU ? (FLAGS.getOrDefault(entityId, 0) >> GUM_SHIFT) & 63 : 0; }
+
+    /** Caoutchouc, troisieme forme : 0 non, 1 oui, 2 gonfle comme un ballon, 3 sur le point d'eclater (les memes bits que les formes). */
+    public static int gear(int entityId) { return fruit(entityId) == Fruit.GOMU ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 3 : 0; }
+
+    /** Le moment ou cet aspect a change. */
+    private static final Map<Integer, Integer> GEAR_SINCE = new HashMap<>();
+
+    public static int gearAge(int entityId) { return clock - GEAR_SINCE.getOrDefault(entityId, clock - 10000); }
 
     /** La forme de leopard de ce joueur (0 : homme). */
     public static int form(int entityId) { return fruit(entityId) == Fruit.NEKO ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 3 : 0; }
@@ -123,6 +133,7 @@ public final class ClientState {
     public static void clear() {
         FLAGS.clear();
         ZOAN_SINCE.clear();
+        GEAR_SINCE.clear();
         VENOM_SINCE.clear();
         VENOM_END.clear();
         SPLITS.clear();

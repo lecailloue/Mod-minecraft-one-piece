@@ -100,8 +100,9 @@ public final class Moves {
                 || move == Move.RAIRYU || move == Move.EARTHCRUSH || move == Move.EARTHCLAP || move == Move.EARTHMAX
                 || move == Move.FORESTROOTS || move == Move.FORESTBIND || move == Move.FORESTOAKS || move == Move.FORESTSKY
                 || move == Move.FORESTVINE || move == Move.FORESTSEED || move == Move.POISONHYDRA || move == Move.WAXLOCK
-                || move == Move.SLIPHANDS || move == Move.SLIPPUCK || move == Move.HOROSHOT || move == Move.HOROBIG) {
-            target = aimedTarget(player, move.fruit == Fruit.GORO || move == Move.FORESTSKY ? 40 : 24);
+                || move == Move.SLIPHANDS || move == Move.SLIPPUCK || move == Move.HOROSHOT || move == Move.HOROBIG
+                || move == Move.GUMHUNT && session.gear == 2) {
+            target = aimedTarget(player, move.fruit == Fruit.GORO || move == Move.FORESTSKY || move == Move.GUMHUNT ? 40 : 24);
             if (target == null) {
                 player.displayClientMessage(Component.translatable("onepiecemod.no_target"), true);
                 return false;
@@ -286,6 +287,7 @@ public final class Moves {
             case MOONFALL -> LunaEntity.fall(player);
             case BLOODMOON -> LunaEntity.blood(player);
             case GUMPISTOL, GUMROCKET, GUMGATLING, GUMWHIP, GUMTORNADO, GUMGEAR, GUMCATAPULT, GUMRAM, GUMSAW, GUMCLAP, GUMGIANT -> GumForm.start(player, move);
+            case GUMGEAR3, GUMVOLLEY, GUMCANNON, GUMSTOMP, GUMHUNT, GUMSWEEP, GUMBALLOON -> { if (!GearForm.use(player, move, target)) return false; }
             case EARTHROCK, EARTHWAVE, EARTHCRUSH, EARTHCLAP, EARTHARENA, EARTHLAND, EARTHMAX -> { if (!EarthForm.use(player, move, target)) return false; }
             case FORESTROOTS, FORESTBIND, FORESTTREE, FORESTOAKS, FORESTSKY, FORESTVINE, FORESTLEAVES, FORESTSEED, FORESTGROVE -> { if (!ForestForm.use(player, move, target)) return false; }
             case NEKOHYBRID -> NekoForm.toggle(player, NekoForm.HYBRID);
@@ -326,7 +328,7 @@ public final class Moves {
         if (move.fruit != Fruit.GURA && move.fruit != Fruit.ITO && move.fruit != Fruit.OPE && move.fruit != Fruit.LUNE && move.fruit != Fruit.NEKO && move.fruit != Fruit.GOMU && move.fruit != Fruit.TSUCHI && move.fruit != Fruit.MORI && !ZoanForm.is(move.fruit) && move.fruit != Fruit.DOKU && move.fruit != Fruit.DORU && move.fruit != Fruit.SUBE && move.fruit != Fruit.HORO && !move.fruit.logia()) {
             level.playSound(null, player.blockPosition(), SoundEvents.SLIME_BLOCK_PLACE, SoundSource.PLAYERS, 0.8F, 1.3F);
         }
-        int wait = Skills.cooldown(player, move);
+        int wait = GearForm.wait(player, move);
         session.readyAt[move.ordinal()] = now + wait;
         session.lastMove = move;
         session.lastMoveAt = now;

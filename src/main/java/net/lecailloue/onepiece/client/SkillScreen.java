@@ -66,6 +66,19 @@ public class SkillScreen extends Screen {
 
     // ---- la disposition
 
+    /** Au-dela de onze techniques, elles se touchent : on les montre six par six, une page par forme pour le caoutchouc. */
+    private static final int CROWD = 11, PAGE = 6;
+    private static final int[] ARROW_X = {97, 363};
+    private static final int ARROW = 14;
+
+    private static int page(int size) { return size > CROWD ? PAGE : Math.max(1, size); }
+
+    /** La premiere technique de la page ou se trouve celle qui est choisie. */
+    private int first(int size) { return Math.max(0, selIndex) / page(size) * page(size); }
+
+    /** Celle qui suit la derniere de la page. */
+    private int last(int size) { return Math.min(size, first(size) + page(size)); }
+
     private static float spacing(int count) { return Math.min(44f, 284f / count); }
 
     private static float nodeX(int i, int count) { return FRUIT_X + (i - (count - 1) / 2f) * spacing(count); }
@@ -203,22 +216,23 @@ public class SkillScreen extends Screen {
         g.fill(legendX, 41, legendX + 6, 47, FORCE);
         g.drawString(font, Component.translatable("onepiecemod.skills.legend.force"), legendX + 9, 40, 0xFF3C220C, false);
 
+        int first = first(size), last = last(size), shown = last - first;
         // le tronc : du fruit vers chaque technique
-        for (int i = 0; i < size; i++) {
+        for (int i = first; i < last; i++) {
             boolean open = i < have;
-            line(g, FRUIT_X, FRUIT_TOP, nodeX(i, size), NODE_Y + NODE / 2f + 1, 0xFF3A200C, 4);
-            line(g, FRUIT_X, FRUIT_TOP, nodeX(i, size), NODE_Y + NODE / 2f + 1, open ? 0xFFFFC832 : 0xFF8A6030, 2);
+            line(g, FRUIT_X, FRUIT_TOP, nodeX(i - first, shown), NODE_Y + NODE / 2f + 1, 0xFF3A200C, 4);
+            line(g, FRUIT_X, FRUIT_TOP, nodeX(i - first, shown), NODE_Y + NODE / 2f + 1, open ? 0xFFFFC832 : 0xFF8A6030, 2);
         }
         // les branches
-        for (int i = 0; i < size; i++) {
+        for (int i = first; i < last; i++) {
             boolean open = i < have;
             for (int kind = 0; kind < 2; kind++) {
                 if (!Skills.hasBranch(moves.get(i), kind)) continue;
                 int lvl = open ? ClientState.upgrade(moves.get(i), kind) : 0;
                 int color = kind == Skills.COOLDOWN ? COOL : FORCE;
-                float px = nodeX(i, size), py = NODE_Y - NODE / 2f;
+                float px = nodeX(i - first, shown), py = NODE_Y - NODE / 2f;
                 for (int l = 1; l <= Skills.MAX_UP; l++) {
-                    float[] p = pip(i, size, kind, l);
+                    float[] p = pip(i - first, shown, kind, l);
                     line(g, px, py, p[0], p[1], 0xFF3A200C, 2);
                     if (l <= lvl) line(g, px, py, p[0], p[1], color, 1);
                     px = p[0];
@@ -227,10 +241,10 @@ public class SkillScreen extends Screen {
             }
         }
         // les techniques et leurs paliers
-        for (int i = 0; i < size; i++) {
+        for (int i = first; i < last; i++) {
             Move move = moves.get(i);
             boolean open = i < have, next = i == have;
-            float cx = nodeX(i, size);
+            float cx = nodeX(i - first, shown);
             int x = Math.round(cx) - NODE / 2, y = NODE_Y - NODE / 2;
             boolean over = mx >= x && mx < x + NODE && my >= y && my < y + NODE;
             for (int kind = 0; kind < 2; kind++) {
@@ -238,7 +252,7 @@ public class SkillScreen extends Screen {
                 int lvl = open ? ClientState.upgrade(move, kind) : 0;
                 int color = kind == Skills.COOLDOWN ? COOL : FORCE;
                 for (int l = 1; l <= Skills.MAX_UP; l++) {
-                    float[] p = pip(i, size, kind, l);
+                    float[] p = pip(i - first, shown, kind, l);
                     int px = Math.round(p[0]) - PIP / 2, py = Math.round(p[1]) - PIP / 2;
                     boolean chosen = selIndex == i && selKind == kind + 1;
                     boolean nextPip = open && l == lvl + 1;
@@ -278,16 +292,36 @@ public class SkillScreen extends Screen {
         g.renderItem(fruitStack(fruit), 0, 0);
         g.pose().popPose();
 
+        if (size > page(size)) arrows(g, mx, my, size);
         renderDetails(g, mx, my, moves, have);
         g.pose().popPose();
         // la souris sur une technique, ou sur sa description : le texte en entier
         int read = selKind == 0 && mx >= 92 && mx < 214 && my >= 157 && my < 206 ? selIndex : -1;
-        for (int i = 0; i < size; i++) if (Math.abs(mx - nodeX(i, size)) <= NODE / 2.0 && Math.abs(my - NODE_Y) <= NODE / 2.0) read = i;
+        for (int i = first; i < last; i++) if (Math.abs(mx - nodeX(i - first, shown)) <= NODE / 2.0 && Math.abs(my - NODE_Y) <= NODE / 2.0) read = i;
         if (read < 0) return;
         String key = moves.get(read).translationKey();
         List<FormattedCharSequence> lines = new java.util.ArrayList<>(font.split(Component.translatable(key).withStyle(net.minecraft.ChatFormatting.GOLD), 200));
         if (I18n.exists(key + ".desc")) lines.addAll(font.split(Component.translatable(key + ".desc"), 200));
         g.renderTooltip(font, lines, mouseX, mouseY);
+    }
+
+    private static boolean onArrow(int side, double mx, double my) {
+        return mx >= ARROW_X[side] - 2 && mx < ARROW_X[side] + ARROW + 2 && my >= NODE_Y - 9 && my < NODE_Y + 9;
+    }
+
+    /** Une fleche de chaque cote des techniques, et le numero de la page. */
+    private void arrows(GuiGraphics g, double mx, double my, int size) {
+        int first = first(size), pages = (size + PAGE - 1) / PAGE;
+        for (int side = 0; side < 2; side++) {
+            boolean there = side == 0 ? first > 0 : first + PAGE < size;
+            int x = ARROW_X[side], color = !there ? 0x606A4624 : onArrow(side, mx, my) ? 0xFFFFD54A : 0xFF8A5A24;
+            for (int k = 0; k < 7; k++) {
+                int at = side == 0 ? x + 3 + k : x + ARROW - 4 - k;
+                g.fill(at, NODE_Y - k - 2, at + 1, NODE_Y + k + 2, 0xFF22120A);
+                if (k > 0) g.fill(at, NODE_Y - k - 1, at + 1, NODE_Y + k + 1, color);
+            }
+        }
+        text(g, (first / PAGE + 1) + " / " + pages, FRUIT_X + 34, FRUIT_TOP - 6 + 0, 0xFF3C220C, 40, 0.9f, false);
     }
 
     /** Ce qu'on a choisi, en bas : sa description a gauche, son prix et le bouton a droite. */
@@ -413,8 +447,17 @@ public class SkillScreen extends Screen {
             }
             return true;
         }
-        for (int i = 0; i < size; i++) {
-            float cx = nodeX(i, size);
+        int first = first(size), last = last(size), shown = last - first;
+        // les fleches : la page d'avant ou d'apres
+        if (size > page(size)) for (int side = 0; side < 2; side++) {
+            int to = side == 0 ? first - PAGE : last;
+            if (to < 0 || to >= size || !onArrow(side, mx, my)) continue;
+            selIndex = to;
+            selKind = 0;
+            return true;
+        }
+        for (int i = first; i < last; i++) {
+            float cx = nodeX(i - first, shown);
             if (Math.abs(mx - cx) <= NODE / 2.0 && Math.abs(my - NODE_Y) <= NODE / 2.0) {
                 selIndex = i;
                 selKind = 0;
@@ -423,7 +466,7 @@ public class SkillScreen extends Screen {
             for (int kind = 0; kind < 2; kind++) {
                 if (!Skills.hasBranch(moves.get(i), kind)) continue;
                 for (int l = 1; l <= Skills.MAX_UP; l++) {
-                    float[] p = pip(i, size, kind, l);
+                    float[] p = pip(i - first, shown, kind, l);
                     if (Math.abs(mx - p[0]) <= PIP / 2.0 + 1.5 && Math.abs(my - p[1]) <= PIP / 2.0 + 1.5) {
                         selIndex = i;
                         selKind = kind + 1;

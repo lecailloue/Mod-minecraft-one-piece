@@ -1,0 +1,554 @@
+package net.lecailloue.onepiece;
+
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForgeMod;
+import net.neoforged.neoforge.common.util.FakePlayer;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * La troisieme forme du caoutchouc. On y entre depuis la seconde, si le haki suffit. Elle vole trois secondes (puis il faut retoucher le
+ * sol et attendre), et elle a six techniques : la salve, le poing charge, la chute, les poings traqueurs, le tour de jambe et le ballon qui
+ * eclate. Ce qu'on voit est fait de ShowEntity : modeles gum_*, sculptes dans tools/voxel/ressorts.py.
+ */
+public final class GearForm {
+    /** Le niveau de haki qu'il faut avoir atteint. Il n'est pas encore choisi : 0 laisse passer tout le monde. */
+    public static final int HAKI_NEEDED = 0;
+    private static final String HAKI = "onepiecemod_haki";
+    /** Le vol : trois secondes ; puis, une fois le sol retrouve, trente secondes d'attente. */
+    public static final int AIR = 60, AIR_WAIT = 600;
+    /** Le ballon : vingt secondes avant de pouvoir eclater ; ensuite, la defense divisee par deux pendant dix secondes. */
+    public static final int BIG_WAIT = 400, WEAK = 200, SWELL = 10;
+    /** Ce qui reste des coups recus et des coups donnes quand il est gonfle. */
+    public static final float BIG_GUARD = 0.25F, BIG_FORCE = 0.5F;
+    public static final double STOMP = 15, SWEEP = 20, PUSH = 10, BOOM = 30;
+    /** En combien de ticks la jambe se tend, puis fait le tour. */
+    public static final int REACH = 2, TURN = 12;
+    /** Le poing se charge en une seconde et demie. */
+    public static final int CHARGE = 30;
+    private static final ResourceLocation FLIGHT = OnePieceMod.id("gear_flight"), BIG = OnePieceMod.id("gear_big");
+
+    // ------------------------------------------------------------------ regles
+
+    public static boolean is(Move move) {
+        return move == Move.GUMVOLLEY || move == Move.GUMCANNON || move == Move.GUMSTOMP || move == Move.GUMHUNT || move == Move.GUMSWEEP || move == Move.GUMBALLOON;
+    }
+
+    public static int haki(ServerPlayer player) { return player.getPersistentData().getInt(HAKI); }
+
+    /** Pourquoi cette technique est refusee (cle de texte), ou null. */
+    static String refusal(ServerPlayer player, Powers.Session s, Move move) {
+        if (move == Move.GUMGEAR3) return s.gear == 0 ? "onepiecemod.gum.needgear" : s.gear == 1 && haki(player) < HAKI_NEEDED ? "onepiecemod.gum.needhaki" : null;
+        return is(move) && s.gear < 2 ? "onepiecemod.gum.needgear3" : null;
+    }
+
+    /** Ce que le client doit dessiner : 0 rien, 1 la troisieme forme, 2 gonfle, 3 sur le point d'eclater. */
+    static int look(Powers.Session s) { return s.gear < 2 ? 0 : s.bursting ? 3 : s.big > 0 ? 2 : 1; }
+
+    /** Gonfle, la technique n'attend que le moment de pouvoir eclater. */
+    static int wait(ServerPlayer player, Move move) {
+        Powers.Session s = Powers.session(player);
+        return move == Move.GUMBALLOON && s.big > 0 && !s.bursting ? BIG_WAIT : Skills.cooldown(player, move);
+    }
+
+    /** Rappuyer pendant que le poing se charge l'envoie. */
+    static boolean release(ServerPlayer player, Move move) {
+        Powers.Session s = Powers.session(player);
+        if (move != Move.GUMCANNON || s.gearMove != move) return false;
+        s.gumFire = true;
+        return true;
+    }
+
+    static boolean use(ServerPlayer player, Move move, LivingEntity target) {
+        switch (move) {
+            case GUMGEAR3 -> toggle(player);
+            case GUMVOLLEY -> volley(player, move);
+            case GUMCANNON -> cannon(player, move);
+            case GUMSTOMP -> stomp(player, move);
+            case GUMHUNT -> hunt(player, move, target);
+            case GUMSWEEP -> sweep(player, move);
+            case GUMBALLOON -> { return balloon(player, move); }
+            default -> { return false; }
+        }
+        return true;
+    }
+
+    private static boolean ready(ServerPlayer player) {
+        return player.isAlive() && !player.isRemoved() && Powers.fruit(player) == Fruit.GOMU && Powers.session(player).gear == 2 && !Powers.disabled(player);
+    }
+
+    // ------------------------------------------------------------------ la forme
+
+    private static void toggle(ServerPlayer player) {
+        Powers.Session s = Powers.session(player);
+        if (s.gear == 2) {
+            leave(player, 1);
+            sound(player, SoundEvents.FIREWORK_ROCKET_BLAST, 1F, 1.3F);
+        } else {
+            s.gear = 2;
+            s.airUsed = false;
+            if (s.airWait == 0) s.airLeft = AIR;
+            ring(player, player.position(), 1.7);
+            blow(player, player.position().add(0, 1, 0), new Vec3(0, 1, 0), 1.1);
+            sound(player, SoundEvents.PISTON_EXTEND, 1.4F, 0.6F);
+            sound(player, SoundEvents.FIREWORK_ROCKET_BLAST, 1.4F, 0.5F);
+        }
+        Powers.sync(player);
+    }
+
+    /** Quitte la troisieme forme pour celle-ci : plus de vol, plus de ballon. */
+    static void leave(ServerPlayer player, int gear) {
+        Powers.Session s = Powers.session(player);
+        s.gear = gear;
+        s.gearMove = null;
+        deflate(player);
+        air(player, false);
+    }
+
+    static void cleanup(ServerPlayer player) {
+        leave(player, 0);
+        Powers.session(player).gumWeak = 0;
+    }
+
+    static void tick(ServerPlayer player, Powers.Session s, boolean off) {
+        if (s.gumWeak > 0 && --s.gumWeak == 0) tell(player, "onepiecemod.gum.weak.over");
+        // l'attente continue meme si on a quitte la forme
+        if (s.airWait > 0 && --s.airWait == 0) {
+            s.airLeft = AIR;
+            if (s.gear == 2) tell(player, "onepiecemod.gum.air.ready");
+        }
+        if (s.gear != 2) return;
+        if (s.big > 0) s.big++;
+        fly(player, s, off || player.isCreative() || player.isSpectator());
+    }
+
+    // ------------------------------------------------------------------ le vol
+
+    private static void air(ServerPlayer player, boolean on) {
+        Powers.Session s = Powers.session(player);
+        if (s.airOn == on) return;
+        s.airOn = on;
+        if (on) {
+            Powers.modifier(player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT), new AttributeModifier(FLIGHT, 1, AttributeModifier.Operation.ADD_VALUE));
+            return;
+        }
+        Powers.remove(player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT), FLIGHT);
+        if (!player.isCreative() && !player.isSpectator() && player.getAbilities().flying) {
+            player.getAbilities().flying = false;
+            player.onUpdateAbilities();
+        }
+    }
+
+    /** Trois secondes de vol en tout ; elles ne reviennent que le sol retrouve, et trente secondes plus tard. */
+    private static void fly(ServerPlayer player, Powers.Session s, boolean off) {
+        air(player, !off && s.airWait == 0 && s.airLeft > 0);
+        boolean flying = player.getAbilities().flying;
+        if (s.airOn && flying) {
+            if (!s.airUsed) sound(player, SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.2F, 0.7F);
+            if (s.airLeft % 8 == 4 || !s.airUsed) ring(player, player.position().add(0, -0.1, 0), 0.9 * player.getScale());
+            s.airUsed = true;
+            player.fallDistance = 0;
+            s.airLeft--;
+            if (s.airLeft == 0) {
+                air(player, false);
+                tell(player, "onepiecemod.gum.air.land");
+            } else if (s.airLeft % 10 == 0) tell(player, "onepiecemod.gum.air.left", String.valueOf(s.airLeft / 20F));
+            return;
+        }
+        if (s.airUsed && player.onGround() && !flying) {
+            s.airUsed = false;
+            s.airLeft = 0;
+            s.airWait = AIR_WAIT;
+            air(player, false);
+            tell(player, "onepiecemod.gum.air.wait", String.valueOf(AIR_WAIT / 20));
+        }
+    }
+
+    // ------------------------------------------------------------------ les poings
+
+    /** Salve : quatre poings a la fois, toutes les cinq ticks, pendant trois secondes. */
+    private static void volley(ServerPlayer player, Move move) {
+        begin(player, move, (j, t) -> {
+            if (t >= 60) return true;
+            if (t % 5 != 0) return false;
+            Vec3 look = player.getLookAngle(), right = side(player), up = right.cross(look);
+            Vec3 from = player.getEyePosition().add(0, -0.3 * player.getScale(), 0).add(look.scale(0.8));
+            for (int i = 0; i < 4; i++) {
+                double x = (i % 2 == 0 ? 0.8 : -0.8) * player.getScale(), y = (i < 2 ? 0.36 : -0.36) * player.getScale();
+                Vec3 way = look.add(right.scale(player.getRandom().nextGaussian() * 0.018)).add(up.scale(player.getRandom().nextGaussian() * 0.018)).normalize();
+                fist(player, move, from.add(right.scale(x)).add(up.scale(y)), way);
+            }
+            sound(player, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.9F, 0.8F + 0.1F * (t / 5 % 3));
+            sound(player, SoundEvents.PISTON_EXTEND, 0.5F, 1.6F);
+            return false;
+        });
+    }
+
+    /** Un poing de la salve : tout droit, vingt-six blocs. */
+    private static void fist(ServerPlayer player, Move move, Vec3 from, Vec3 way) {
+        ShowEntity show = ShowEntity.show(player, ShowEntity.Kind.FIST, from, way, 0.5, 0, 60);
+        float damage = 1.2F * GumForm.power(player, move);
+        Vec3[] at = {from};
+        EarthForm.start(player.serverLevel(), player, (j, t) -> {
+            Vec3 next = stop(player, at[0], at[0].add(way.scale(1.9)));
+            boolean wall = next.distanceToSqr(at[0]) < 1.8 * 1.8;
+            LivingEntity hit = touched(player, at[0], next, 0.45);
+            at[0] = next;
+            show.at(next, way);
+            if (hit != null) GumForm.hurt(player, hit, damage, 0.12, way, true);
+            if (hit != null || wall) {
+                blow(player, hit != null ? near(hit, next) : next, way, 0.42);
+                show.discard();
+                return true;
+            }
+            return t >= 13;
+        }).onEnd = () -> show.leave(3);
+    }
+
+    /** Le poing charge : il se tasse sur son ressort, puis part si vite qu'il etourdit deux secondes. */
+    private static void cannon(ServerPlayer player, Move move) {
+        Powers.Session s = Powers.session(player);
+        s.gumFire = false;
+        ShowEntity.wear(player, ShowEntity.Kind.CANNON, 1, 0, 400);
+        begin(player, move, (j, t) -> {
+            Vec3 v = player.getDeltaMovement();
+            if (!player.getAbilities().flying) {
+                player.setDeltaMovement(v.x * 0.4, v.y, v.z * 0.4);
+                player.hurtMarked = true;
+            }
+            if (t % 6 == 0) sound(player, SoundEvents.PISTON_CONTRACT, 0.8F, 0.6F + 0.9F * t / CHARGE);
+            if (t < CHARGE && !(s.gumFire && t >= 6)) return false;
+            shoot(player, move, Math.min(1F, t / (float) CHARGE));
+            return true;
+        }, () -> ShowEntity.drop(player, ShowEntity.Kind.CANNON, 1));
+    }
+
+    private static void shoot(ServerPlayer player, Move move, float charge) {
+        Vec3 way = player.getLookAngle();
+        Vec3 from = player.getEyePosition().add(0, -0.35 * player.getScale(), 0).add(side(player).scale(0.45)).add(way.scale(0.9));
+        ShowEntity show = ShowEntity.show(player, ShowEntity.Kind.CANNON, from, way, 0.7 + 0.35 * charge, 1, 60);
+        float damage = (12F + 12F * charge) * GumForm.power(player, move);
+        blow(player, from, way, 0.8);
+        sound(player, SoundEvents.GENERIC_EXPLODE.value(), 1F, 1.5F);
+        sound(player, SoundEvents.PISTON_EXTEND, 1.6F, 0.5F);
+        Vec3[] at = {from};
+        EarthForm.start(player.serverLevel(), player, (j, t) -> {
+            Vec3 next = stop(player, at[0], at[0].add(way.scale(3.4)));
+            boolean wall = next.distanceToSqr(at[0]) < 3.3 * 3.3;
+            LivingEntity hit = touched(player, at[0], next, 0.9);
+            at[0] = next;
+            show.at(next, way);
+            if (hit != null) {
+                GumForm.hurt(player, hit, damage, 1.6, way, false);
+                daze(player, hit, 40, 4);
+            }
+            if (hit != null || wall) {
+                Vec3 there = hit != null ? near(hit, next) : next;
+                blow(player, there, way, 1.7 + 0.8 * charge);
+                player.serverLevel().playSound(null, there.x, there.y, there.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.6F, 0.8F);
+                show.discard();
+                return true;
+            }
+            return t >= 13;
+        }).onEnd = () -> show.leave(3);
+    }
+
+    /** Cinq poings partent en eventail, puis se retournent tous vers l'adversaire vise et ne le lachent plus. */
+    private static void hunt(ServerPlayer player, Move move, LivingEntity target) {
+        ServerLevel level = player.serverLevel();
+        float damage = 4.5F * GumForm.power(player, move);
+        Vec3 look = player.getLookAngle(), right = side(player), from = player.position().add(0, 1.2 * player.getScale(), 0);
+        for (int i = 0; i < 5; i++) {
+            int late = 2 * i;
+            double turn = Math.toRadians(-70 + 35 * i);
+            Vec3[] at = {from.add(right.scale(Math.sin(turn) * 0.7))}, way = {right.scale(Math.sin(turn)).add(0, 0.35 + 0.65 * Math.cos(turn), 0).add(look.scale(0.35)).normalize()};
+            ShowEntity[] show = new ShowEntity[1];
+            LivingEntity[] prey = {target};
+            EarthForm.start(level, player, (j, t) -> {
+                if (t < late) return false;
+                if (show[0] == null) {
+                    show[0] = ShowEntity.show(player, ShowEntity.Kind.FIST, at[0], way[0], 0.72, 1, 200);
+                    level.playSound(null, at[0].x, at[0].y, at[0].z, SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 0.7F, 1.4F);
+                }
+                int age = t - late;
+                // la proie est tombee : le poing en cherche une autre tout pres
+                if (!prey[0].isAlive()) prey[0] = nearest(player, at[0], 16);
+                if (prey[0] == null || age > 110) return true;
+                Vec3 goal = prey[0].getBoundingBox().getCenter(), want = goal.subtract(at[0]);
+                double speed = Math.min(1.6, 0.6 + 0.045 * age), left = want.length();
+                if (left < speed + 0.6 + prey[0].getBbWidth() / 2) {
+                    GumForm.hurt(player, prey[0], damage, 0.3, way[0], true);
+                    blow(player, near(prey[0], at[0]), way[0], 0.75);
+                    level.playSound(null, goal.x, goal.y, goal.z, SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 1.2F, 0.7F);
+                    show[0].discard();
+                    return true;
+                }
+                double grip = Math.min(1, 0.05 + 0.022 * age);
+                way[0] = way[0].scale(1 - grip).add(want.scale(grip / left)).normalize();
+                at[0] = at[0].add(way[0].scale(speed));
+                show[0].at(at[0], way[0]);
+                return false;
+            }).onEnd = () -> { if (show[0] != null) show[0].leave(4); };
+        }
+        sound(player, SoundEvents.PISTON_EXTEND, 1.4F, 0.8F);
+    }
+
+    // ------------------------------------------------------------------ la chute
+
+    /** Un bond de quinze blocs, le temps de se ramasser, et droit vers le bas : l'onde frappe a quinze blocs a la ronde. */
+    private static void stomp(ServerPlayer player, Move move) {
+        begin(player, move, (j, t) -> {
+            player.fallDistance = 0;
+            if (t == 0) {
+                ring(player, player.position(), 1.6);
+                sound(player, SoundEvents.PISTON_EXTEND, 1.5F, 0.5F);
+                sound(player, SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.4F, 0.6F);
+                if (player.getAbilities().flying && !player.isCreative()) {
+                    player.getAbilities().flying = false;
+                    player.onUpdateAbilities();
+                }
+            }
+            if (t < 8) GumForm.boost(player, new Vec3(0, 1.9, 0));
+            else if (t < 12) GumForm.boost(player, new Vec3(0, 0.04, 0));
+            else {
+                boolean down = player.onGround() || player.isInWater() || player instanceof FakePlayer;
+                if (!down && t < 80) {
+                    GumForm.boost(player, new Vec3(0, -3.4, 0));
+                    if (t == 12) ring(player, player.position().add(0, 1, 0), 1.3);
+                    return false;
+                }
+                land(player, move);
+                return true;
+            }
+            return false;
+        });
+    }
+
+    private static void land(ServerPlayer player, Move move) {
+        ServerLevel level = player.serverLevel();
+        Vec3 at = player.position();
+        float damage = 14F * GumForm.power(player, move);
+        ShowEntity.show(player, ShowEntity.Kind.LAND, at.add(0, 0.05, 0), EarthForm.flat(player), STOMP, 0, 22);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 3F, 0.6F);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.MACE_SMASH_GROUND_HEAVY, SoundSource.PLAYERS, 3F, 0.7F);
+        for (LivingEntity e : around(player, at, STOMP, 6)) {
+            Vec3 way = outward(at, e);
+            double d = Math.hypot(e.getX() - at.x, e.getZ() - at.z);
+            GumForm.hurt(player, e, (float) (damage * (1 - 0.5 * d / STOMP)), 1.1, way, false);
+        }
+    }
+
+    // ------------------------------------------------------------------ le tour de jambe
+
+    /** L'angle deja balaye par la jambe a ce moment (partage avec le dessin). */
+    public static float swept(float age) { return 360F * Mth.clamp((age - REACH) / TURN, 0, 1); }
+
+    /** La jambe s'etire sur vingt blocs et fait le tour : ceux qu'elle touche partent a dix blocs, etourdis une seconde. */
+    private static void sweep(ServerPlayer player, Move move) {
+        ServerLevel level = player.serverLevel();
+        float start = player.getYRot(), damage = 8F * GumForm.power(player, move);
+        ShowEntity.wear(player, ShowEntity.Kind.KICK, SWEEP, 0, 40);
+        Set<Integer> hit = new HashSet<>();
+        begin(player, move, (j, t) -> {
+            float a = swept(t), b = swept(t + 1);
+            if (t == REACH) sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 2F, 0.5F);
+            if (t == REACH + 5) sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 2F, 0.6F);
+            Vec3 at = player.position();
+            if (b > a) for (LivingEntity e : around(player, at, SWEEP + 0.5, 4)) {
+                float where = Mth.positiveModulo((float) (Mth.atan2(-(e.getX() - at.x), e.getZ() - at.z) * Mth.RAD_TO_DEG) - start, 360F);
+                if (where < a || where >= b || !hit.add(e.getId())) continue;
+                Vec3 way = outward(at, e);
+                GumForm.hurt(player, e, damage, 0, way, false);
+                blow(player, e.getBoundingBox().getCenter(), way, 0.9);
+                level.playSound(null, e.blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 1.4F, 0.6F);
+                shove(player, e, way, PUSH);
+                daze(player, e, 20, 8);
+            }
+            return t > REACH + TURN + 3;
+        }, () -> ShowEntity.drop(player, ShowEntity.Kind.KICK, 3));
+    }
+
+    /** Projete a plat, de tant de blocs en huit ticks ; un mur l'arrete. */
+    private static void shove(ServerPlayer owner, LivingEntity target, Vec3 way, double blocks) {
+        double step = blocks / 8;
+        EarthForm.start(owner.serverLevel(), owner, (j, t) -> {
+            if (!target.isAlive() || t >= 8) return true;
+            double y = t < 2 ? 0.16 : 0;
+            if (target instanceof ServerPlayer) {
+                target.setDeltaMovement(way.x * step, y, way.z * step);
+                target.hurtMarked = true;
+            } else {
+                target.move(MoverType.SELF, new Vec3(way.x * step, y, way.z * step));
+                target.setDeltaMovement(0, Math.min(0, target.getDeltaMovement().y), 0);
+            }
+            return false;
+        });
+    }
+
+    // ------------------------------------------------------------------ le ballon
+
+    /** Il se gonfle : bien mieux protege, mais il frappe moins fort. Vingt secondes plus tard, la meme technique le fait eclater. */
+    private static boolean balloon(ServerPlayer player, Move move) {
+        Powers.Session s = Powers.session(player);
+        if (s.big > 0) {
+            explode(player, move);
+            return true;
+        }
+        Vec3 p = player.position();
+        if (!player.serverLevel().noCollision(player, new AABB(p.x - 0.55, p.y + 0.01, p.z - 0.55, p.x + 0.55, p.y + 3.1, p.z + 0.55))) {
+            tell(player, "onepiecemod.gum.noroom");
+            return false;
+        }
+        s.big = 1;
+        Powers.modifier(player.getAttribute(Attributes.SCALE), new AttributeModifier(BIG, 0.7, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        Powers.modifier(player.getAttribute(Attributes.KNOCKBACK_RESISTANCE), new AttributeModifier(BIG, 1, AttributeModifier.Operation.ADD_VALUE));
+        ring(player, p, 2);
+        sound(player, SoundEvents.PUFFER_FISH_BLOW_UP, 2F, 0.6F);
+        sound(player, SoundEvents.SLIME_BLOCK_PLACE, 2F, 0.5F);
+        tell(player, "onepiecemod.gum.big");
+        return true;
+    }
+
+    private static void deflate(ServerPlayer player) {
+        Powers.Session s = Powers.session(player);
+        s.big = 0;
+        s.bursting = false;
+        Powers.remove(player.getAttribute(Attributes.SCALE), BIG);
+        Powers.remove(player.getAttribute(Attributes.KNOCKBACK_RESISTANCE), BIG);
+    }
+
+    private static void explode(ServerPlayer player, Move move) {
+        Powers.Session s = Powers.session(player);
+        s.bursting = true;
+        sound(player, SoundEvents.PUFFER_FISH_BLOW_UP, 2.5F, 0.4F);
+        begin(player, move, (j, t) -> {
+            if (t < SWELL) return false;
+            ServerLevel level = player.serverLevel();
+            Vec3 at = player.position();
+            deflate(player);
+            s.gumWeak = WEAK;
+            float damage = 26F * GumForm.power(player, move);
+            ShowEntity.show(player, ShowEntity.Kind.BOOM, at.add(0, 0.05, 0), EarthForm.flat(player), BOOM, 0, 32);
+            level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 6F, 0.5F);
+            level.playSound(null, at.x, at.y, at.z, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.PLAYERS, 6F, 0.5F);
+            for (LivingEntity e : around(player, at, BOOM, 14)) {
+                double d = Math.hypot(e.getX() - at.x, e.getZ() - at.z);
+                GumForm.hurt(player, e, (float) (damage * (1 - 0.6 * d / BOOM)), 2.2 - d / BOOM, outward(at, e), false);
+            }
+            tell(player, "onepiecemod.gum.weak", String.valueOf(WEAK / 20));
+            return true;
+        }, () -> s.bursting = false);
+    }
+
+    // ------------------------------------------------------------------ aides
+
+    /** Une technique qui prend du temps : une seule a la fois, et elle s'arrete si on quitte la forme. */
+    private static void begin(ServerPlayer player, Move move, EarthForm.Step step) { begin(player, move, step, () -> { }); }
+
+    private static void begin(ServerPlayer player, Move move, EarthForm.Step step, Runnable end) {
+        Powers.Session s = Powers.session(player);
+        s.gearMove = move;
+        EarthForm.start(player.serverLevel(), player, (j, t) -> !ready(player) || step.run(j, t)).onEnd = () -> {
+            if (s.gearMove == move) s.gearMove = null;
+            end.run();
+        };
+    }
+
+    private static Vec3 side(ServerPlayer player) { return Vec3.directionFromRotation(0, player.getYRot() + 90); }
+
+    /** Ou s'arrete ce trajet : a son bout, ou au premier mur. */
+    private static Vec3 stop(ServerPlayer player, Vec3 from, Vec3 to) {
+        HitResult wall = player.serverLevel().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        return wall.getType() == HitResult.Type.MISS ? to : wall.getLocation();
+    }
+
+    /** Le premier ennemi touche entre ces deux points par quelque chose de cette largeur. */
+    private static LivingEntity touched(ServerPlayer player, Vec3 from, Vec3 to, double width) {
+        LivingEntity best = null;
+        double least = Double.MAX_VALUE;
+        for (LivingEntity e : player.serverLevel().getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(width + 1), e -> Moves.canHit(player, e))) {
+            AABB box = e.getBoundingBox().inflate(width);
+            double d = box.contains(from) ? 0 : box.clip(from, to).map(p -> p.distanceToSqr(from)).orElse(-1.0);
+            if (d >= 0 && d < least) {
+                least = d;
+                best = e;
+            }
+        }
+        return best;
+    }
+
+    private static LivingEntity nearest(ServerPlayer player, Vec3 at, double range) {
+        LivingEntity best = null;
+        for (LivingEntity e : player.serverLevel().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(range), e -> Moves.canHit(player, e)))
+            if (best == null || e.distanceToSqr(at) < best.distanceToSqr(at)) best = e;
+        return best;
+    }
+
+    private static List<LivingEntity> around(ServerPlayer player, Vec3 at, double radius, double high) {
+        return player.serverLevel().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(radius + 1, high, radius + 1),
+                e -> Moves.canHit(player, e) && Math.hypot(e.getX() - at.x, e.getZ() - at.z) <= radius);
+    }
+
+    private static Vec3 outward(Vec3 at, LivingEntity e) {
+        Vec3 way = new Vec3(e.getX() - at.x, 0, e.getZ() - at.z);
+        return way.lengthSqr() < 1.0E-4 ? new Vec3(0, 0, 1) : way.normalize();
+    }
+
+    /** Le point du corps le plus proche d'ici : l'eclat se voit devant lui, pas dedans. */
+    private static Vec3 near(LivingEntity e, Vec3 at) {
+        AABB box = e.getBoundingBox();
+        return new Vec3(Mth.clamp(at.x, box.minX, box.maxX), Mth.clamp(at.y, box.minY, box.maxY), Mth.clamp(at.z, box.minZ, box.maxZ));
+    }
+
+    /** Etourdi : ni bouger, ni sauter, ni frapper. "after" : le temps qu'il finisse d'etre projete. */
+    private static void daze(ServerPlayer owner, LivingEntity target, int ticks, int after) {
+        int all = ticks + after;
+        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, all, 9, true, false, true));
+        target.addEffect(new MobEffectInstance(MobEffects.JUMP, all, 200, true, false, false));
+        target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, all, 9, true, false, true));
+        target.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, all, 9, true, false, false));
+        ShowEntity.on(owner, ShowEntity.Kind.DAZE, target, 1, all);
+        EarthForm.start(owner.serverLevel(), owner, (j, t) -> {
+            if (!target.isAlive() || t >= all) return true;
+            if (t < after) return false;
+            target.setDeltaMovement(0, Math.min(target.getDeltaMovement().y, 0), 0);
+            target.hurtMarked = true;
+            return false;
+        });
+    }
+
+    private static void blow(ServerPlayer player, Vec3 at, Vec3 way, double size) { ShowEntity.show(player, ShowEntity.Kind.BLOW, at, way, size, 0, 10); }
+
+    private static void ring(ServerPlayer player, Vec3 at, double size) {
+        ShowEntity.show(player, ShowEntity.Kind.RING, at, EarthForm.flat(player), size, 0, 10);
+        player.serverLevel().sendParticles(ParticleTypes.CLOUD, at.x, at.y + 0.2, at.z, 6, 0.5, 0.1, 0.5, 0.05);
+    }
+
+    private static void sound(ServerPlayer player, SoundEvent sound, float volume, float pitch) {
+        player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, volume, pitch);
+    }
+
+    private static void tell(ServerPlayer player, String key, Object... with) { player.displayClientMessage(Component.translatable(key, with), true); }
+
+    private GearForm() {}
+}

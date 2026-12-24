@@ -11,8 +11,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Ce que montrent les fruits pilotes par le serveur (Perona, la glisse, la terre, la foret). HoroForm, SlipForm, EarthForm et
- * ForestForm le posent, le deplacent et font les degats ; lui ne fait que se montrer. Le dessin est dans ShowRenderer.
+ * Ce que montrent les fruits pilotes par le serveur (Perona, la glisse, la terre, la foret, la 3e forme du caoutchouc). HoroForm,
+ * SlipForm, EarthForm, ForestForm et GearForm le posent, le deplacent et font les degats ; lui ne fait que se montrer. Le dessin est dans ShowRenderer.
  */
 public class ShowEntity extends PowerEntity {
     public enum Kind {
@@ -23,7 +23,9 @@ public class ShowEntity extends PowerEntity {
         // la terre
         BOULDER, CRACK, SHOCK, CREST, SLAB, OBELISK, SEAL,
         // la foret
-        ROOTS, CAGE, VINE, SPIRIT, GUST, BURST, LEAVES, SEED, SPROUT, GROVE, SKY, FALL
+        ROOTS, CAGE, VINE, SPIRIT, GUST, BURST, LEAVES, SEED, SPROUT, GROVE, SKY, FALL,
+        // le caoutchouc, troisieme forme : un poing, le poing charge, un choc, l'anneau d'un bond, l'ecrasement, la jambe, l'explosion, les etoiles
+        FIST, CANNON, BLOW, RING, LAND, KICK, BOOM, DAZE
     }
 
     /** En combien de ticks il s'efface ; 0 tant qu'il reste. */

@@ -126,7 +126,7 @@ public final class Powers {
         public LivingEntity tailTarget;
         public boolean cutting;
         public final java.util.Set<Integer> nekoHit = new java.util.HashSet<>();
-        /** Caoutchouc : la forme (0 ou 1), la technique en cours et son avancement, les membres tendus. */
+        /** Caoutchouc : la forme (0, 1 ou 2), la technique en cours et son avancement, les membres tendus. */
         public int gear, gumTick, gumCharge, noAttack, limbMask, gumFlags;
         public float gumYaw;
         public boolean gumFire;
@@ -135,6 +135,10 @@ public final class Powers {
         public LivingEntity gumTarget;
         public final GumEntity[] limbs = new GumEntity[4];
         public final java.util.Set<Integer> gumHit = new java.util.HashSet<>();
+        /** Troisieme forme : le vol (ce qu'il en reste, l'attente), le ballon (depuis quand), la defense affaiblie. */
+        public int airLeft, airWait, big, gumWeak;
+        public boolean airOn, airUsed, bursting;
+        public Move gearMove;
         /** Foret : l'immobilite (position et duree) et la forme d'arbre geant. */
         public Vec3 stillAt = Vec3.ZERO;
         public int still;
@@ -325,7 +329,8 @@ public final class Powers {
             case GOMU -> {
                 // le caoutchouc ne craint que les lames ; le vide, la noyade et les commandes passent toujours
                 if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || source.is(net.minecraft.world.damagesource.DamageTypes.DROWN)) return amount;
-                return isSlashing(source) ? amount : 0;
+                // gonfle, la lame glisse ; juste apres avoir eclate, elle entre deux fois plus
+                return isSlashing(source) ? amount * (s.big > 0 ? GearForm.BIG_GUARD : s.gumWeak > 0 ? 2F : 1F) : 0;
             }
             case ZUSHI -> {
                 // la gravite plaque les projectiles au sol avant qu'ils arrivent
@@ -1067,7 +1072,7 @@ public final class Powers {
                 | (s.moonCharge << ClientState.MOON_SHIFT) | (s.growTicks > 0 ? ClientState.MOON_GROW : 0) | (s.bloodTicks > 0 ? ClientState.MOON_BLOOD : 0)
                 | (fruit(player) == Fruit.NEKO || fruit(player) == Fruit.JIKI || ZoanForm.is(fruit(player)) ? s.form << ClientState.FORM_SHIFT : 0)
                 | (fruit(player) == Fruit.DOKU && s.venomTicks > 0 ? (s.venomTicks > 10 ? 1 : 2) << ClientState.FORM_SHIFT : 0)
-                | (fruit(player) == Fruit.GOMU ? s.gumFlags << ClientState.GUM_SHIFT : 0);
+                | (fruit(player) == Fruit.GOMU ? (s.gumFlags & 63) << ClientState.GUM_SHIFT | (s.gumFlags >> 6) << ClientState.FORM_SHIFT : 0);
     }
 
     public static void sync(ServerPlayer player) {

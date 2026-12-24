@@ -23,6 +23,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Ce que montrent Perona, la glisse, la terre et la foret. Modeles ghost_*, slip_*, earth_* et forest_* : voir tools/voxel (spectres, glisse,
  * terre, foret). La terre garde les vrais blocs du sol : le modele n'y ajoute que la lumiere, la poussiere et le relief.
+ * La troisieme forme du caoutchouc est dessinee par GearShow.
  */
 public class ShowRenderer extends EntityRenderer<ShowEntity> {
     private static final int BRIGHT = LightTexture.FULL_BRIGHT;
@@ -39,7 +40,7 @@ public class ShowRenderer extends EntityRenderer<ShowEntity> {
 
     private static float hash(int i) { return Mth.frac(Mth.sin(i * 12.9898F + 3.7F) * 43758.547F); }
 
-    private static float in(float age, float ticks) { return Mth.clamp((age + 1) / ticks, 0.05F, 1); }
+    static float in(float age, float ticks) { return Mth.clamp((age + 1) / ticks, 0.05F, 1); }
 
     @Override
     public void render(ShowEntity show, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
@@ -51,6 +52,7 @@ public class ShowRenderer extends EntityRenderer<ShowEntity> {
             switch (show.kind()) {
                 case GHOST, HAUNT, POP, STUN, CLOAK, MIST -> ghost(show, age, left, partialTick, pose, buffers, lit);
                 case SLIDE, SPIN, SOAP, FLOOR, PEARL, PUCK, BUMP -> slip(show, age, left, partialTick, pose, buffers);
+                case FIST, CANNON, BLOW, RING, LAND, KICK, BOOM, DAZE -> GearShow.draw(show, age, left, partialTick, pose, buffers, lit);
                 case BOULDER, CRACK, SHOCK, CREST, SLAB, OBELISK, SEAL -> earth(show, age, left, partialTick, pose, buffers, lit);
                 default -> forest(show, age, left, partialTick, pose, buffers, lit);
             }
@@ -60,14 +62,14 @@ public class ShowRenderer extends EntityRenderer<ShowEntity> {
     }
 
     /** Amene le dessin aux pieds de l'etre "aux", la ou on le voit ; null s'il n'est plus la. */
-    private static LivingEntity onto(ShowEntity show, float partialTick, PoseStack pose) {
+    static LivingEntity onto(ShowEntity show, float partialTick, PoseStack pose) {
         if (!(show.level().getEntity(show.aux()) instanceof LivingEntity target)) return null;
         Vec3 way = target.getPosition(partialTick).subtract(show.getPosition(partialTick));
         pose.translate(way.x, way.y, way.z);
         return target;
     }
 
-    private static LivingEntity owner(ShowEntity show) { return show.level().getEntity(show.ownerId()) instanceof LivingEntity living ? living : null; }
+    static LivingEntity owner(ShowEntity show) { return show.level().getEntity(show.ownerId()) instanceof LivingEntity living ? living : null; }
 
     /** Tourne avec le corps du lanceur, a sa taille : le modele est fait sur un joueur debout de 32 unites. */
     private static float worn(LivingEntity owner, float partialTick, PoseStack pose) {

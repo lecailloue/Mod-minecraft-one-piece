@@ -82,6 +82,12 @@ public final class BodyRender {
             NekoRender.draw(player, ClientState.form(player.getId()), event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
             return;
         }
+        // la troisieme forme du caoutchouc, gonflee comme un ballon
+        if (!player.isInvisible() && ClientState.gear(player.getId()) > 1) {
+            event.setCanceled(true);
+            GearBody.balloon(player, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
+            return;
+        }
         // le mode fantome : le meme corps, a demi transparent
         if (GhostBody.draw(event, player)) return;
         // le phoenix, le kitsune et le dragon
@@ -314,6 +320,13 @@ public final class BodyRender {
         if (ClientState.venom(mc.player.getId()) && !mc.player.isInvisible()
                 && BladeHand.bareHand(event, pose -> VenomSkin.arm(pose, event.getMultiBufferSource(), event.getPackedLight(),
                 mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT, mc.player.getId(), event.getPartialTick()))) {
+            event.setCanceled(true);
+            return;
+        }
+        // le gantelet a ressort de la troisieme forme
+        if (ClientState.gear(mc.player.getId()) > 0 && !mc.player.isInvisible()
+                && BladeHand.bareHand(event, pose -> GearBody.gauntlet(pose, event.getMultiBufferSource(), event.getPackedLight(),
+                mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT))) {
             event.setCanceled(true);
             return;
         }

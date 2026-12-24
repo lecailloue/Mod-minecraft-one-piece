@@ -147,5 +147,90 @@ def giant():
     save(i, "gum_giant")
 
 
+# ---- la troisieme forme : gants laques, ressorts roses, braise
+
+PLUM = (58, 42, 84, 255)
+PLUM_L = (124, 104, 164, 255)
+PLUM_D = (28, 18, 42, 255)
+FIRE = (255, 172, 88, 255)
+FIRE_L = (255, 232, 176, 255)
+
+
+def glove(d, x, y, s=5):
+    """un gant laque : reflet en haut, clous de braise sur les phalanges"""
+    d.rectangle((x, y, x + s, y + s), fill=PLUM)
+    d.line([(x, y), (x + s, y)], fill=PLUM_L)
+    d.line([(x, y + s), (x + s, y + s)], fill=PLUM_D)
+    for k in range(1, s, 2): d.point((x + k, y + 2), fill=FIRE)
+
+
+def coil(d, x0, x1, y, h=3, step=2):
+    """un ressort couche"""
+    for k, x in enumerate(range(x0, x1 + 1, step)):
+        d.line([(x, y - h // 2), (x, y + h // 2)], fill=PINK if k % 2 else PINK_L)
+        if x < x1: d.point((x + 1, y), fill=PINK_D)
+
+
+def gear3():
+    i = layer(); d = ImageDraw.Draw(i)
+    d.ellipse((3, 3, 16, 16), outline=PINK, width=2)
+    for a in range(0, 360, 60):
+        x, y = 9.5 + 8 * math.cos(math.radians(a)), 9.5 + 8 * math.sin(math.radians(a)); d.rectangle((x - 1, y - 1, x + 1, y + 1), fill=PLUM_L)
+    d.rectangle((6, 6, 13, 13), fill=PLUM)
+    for x in (7, 9, 11): d.line([(x, 7), (x, 12)], fill=FIRE_L)
+    save(i, "gum_gear3")
+
+
+def volley():
+    i = layer(); d = ImageDraw.Draw(i)
+    for x, y in ((9, 2), (13, 7), (9, 12), (5, 7)): glove(d, x, y, 4)
+    for y in (4, 14): d.line([(2, y), (6, y)], fill=SKY)
+    d.line([(0, 9), (3, 9)], fill=SKY)
+    save(i, "gum_volley")
+
+
+def cannon():
+    i = layer(); d = ImageDraw.Draw(i)
+    d.rectangle((1, 5, 4, 14), fill=PLUM_L); coil(d, 5, 10, 9, 7)
+    glove(d, 11, 5, 7); d.rectangle((11, 10, 18, 12), fill=PLUM_D)
+    for x, y in ((8, 2), (11, 1), (14, 2)): d.point((x, y), fill=FIRE)
+    save(i, "gum_cannon")
+
+
+def stomp():
+    i = layer(); d = ImageDraw.Draw(i)
+    d.rectangle((7, 1, 11, 7), fill=PINK); d.line([(7, 3), (11, 3)], fill=PINK_L); d.line([(7, 5), (11, 5)], fill=PINK_L)
+    d.rectangle((6, 8, 14, 11), fill=PLUM); d.line([(6, 8), (14, 8)], fill=PLUM_L); d.line([(6, 12), (14, 12)], fill=PINK_D)
+    d.arc((0, 12, 19, 19), 180, 360, fill=WHITE, width=1); d.line([(1, 17), (5, 14)], fill=FIRE); d.line([(18, 17), (14, 14)], fill=FIRE); d.line([(10, 14), (10, 18)], fill=FIRE)
+    save(i, "gum_stomp")
+
+
+def hunt():
+    i = layer(); d = ImageDraw.Draw(i)
+    d.ellipse((11, 6, 18, 13), outline=RED); d.rectangle((14, 9, 15, 10), fill=RED)
+    d.line([(14, 4), (14, 6)], fill=RED); d.line([(14, 13), (14, 15)], fill=RED)
+    d.arc((2, 1, 16, 17), 180, 290, fill=PINK_L); d.arc((2, 2, 16, 18), 70, 180, fill=PINK_L)
+    glove(d, 7, 0, 4); glove(d, 1, 7, 4); glove(d, 7, 14, 4)
+    save(i, "gum_hunt")
+
+
+def sweep():
+    i = layer(); d = ImageDraw.Draw(i)
+    d.arc((1, 1, 18, 18), 100, 370, fill=WHITE, width=1); d.arc((3, 3, 16, 16), 140, 370, fill=PINK_L, width=1)
+    d.line([(9, 9), (15, 13)], fill=PINK, width=3); d.line([(10, 9), (14, 12)], fill=PINK_L)
+    d.rectangle((13, 12, 18, 16), fill=PLUM); d.line([(13, 12), (18, 12)], fill=PLUM_L); d.line([(13, 17), (18, 17)], fill=PINK_D)
+    d.ellipse((7, 7, 11, 11), fill=PLUM_L)
+    save(i, "gum_sweep")
+
+
+def balloon():
+    i = layer(); d = ImageDraw.Draw(i)
+    d.ellipse((2, 4, 17, 18), fill=PINK); d.ellipse((4, 5, 9, 9), fill=PINK_L); d.rectangle((2, 11, 17, 13), fill=PLUM)
+    d.line([(7, 4), (7, 18)], fill=PINK_D); d.line([(13, 5), (13, 17)], fill=PINK_D)
+    d.rectangle((8, 9, 12, 14), fill=PLUM_L); d.rectangle((9, 11, 11, 12), fill=FIRE_L); d.rectangle((6, 1, 13, 4), fill=PLUM)
+    save(i, "gum_balloon")
+
+
 if __name__ == "__main__":
     fruit(); pistol(); rocket(); gatling(); whip(); tornado(); gear(); catapult(); ram(); saw(); clap(); giant()
+    gear3(); volley(); cannon(); stomp(); hunt(); sweep(); balloon()

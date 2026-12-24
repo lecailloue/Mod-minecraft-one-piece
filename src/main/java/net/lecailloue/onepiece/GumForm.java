@@ -25,7 +25,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 /**
  * Le fruit de caoutchouc. Passif : seules les lames blessent, et manger soigne. Premiere forme : cinq techniques
  * avec des membres qui s'etirent ; deuxieme forme (apres les avoir toutes essayees) : plus rapide et cinq
- * techniques plus lourdes. Tout est pilote ici, par machine a etats ; les membres sont des GumEntity.
+ * techniques plus lourdes ; la troisieme est dans GearForm. Tout est pilote ici, par machine a etats ; les membres sont des GumEntity.
  */
 public final class GumForm {
     private static final String USED = "onepiecemod_gum_used";
@@ -37,6 +37,8 @@ public final class GumForm {
             // le coup de grace apres le poing geant : plus d'attaque pendant dix secondes
             if (event.getSource().getEntity() instanceof ServerPlayer attacker && Powers.fruit(attacker) == Fruit.GOMU
                     && Powers.session(attacker).noAttack > 0) event.setCanceled(true);
+            // gonfle comme un ballon, il frappe moins fort
+            else if (event.getSource().getEntity() instanceof ServerPlayer big && Powers.fruit(big) == Fruit.GOMU && Powers.session(big).big > 0) event.setAmount(event.getAmount() * GearForm.BIG_FORCE);
         });
         // manger soigne
         NeoForge.EVENT_BUS.addListener((LivingEntityUseItemEvent.Finish event) -> {
@@ -75,15 +77,16 @@ public final class GumForm {
     public static String refusal(ServerPlayer player, Move move) {
         Powers.Session s = Powers.session(player);
         if (s.noAttack > 0) return "onepiecemod.gum.stunned";
-        if (s.gumMove != null) return "onepiecemod.gum.busy";
+        if (s.gumMove != null || s.gearMove != null) return "onepiecemod.gum.busy";
         if (move == Move.GUMGEAR) return s.gear == 0 && (used(player) & ALL_USED) != ALL_USED ? "onepiecemod.gum.needused" : null;
         if (gearTwo(move) && s.gear == 0) return "onepiecemod.gum.needgear";
-        return null;
+        return GearForm.refusal(player, s, move);
     }
 
     /** Relancer une technique qu'on maintient la lance ou l'arrete. Vrai si c'etait le cas. */
     public static boolean release(ServerPlayer player, Move move) {
         Powers.Session s = Powers.session(player);
+        if (GearForm.release(player, move)) return true;
         if (s.gumMove != move || !channel(move)) return false;
         if (move == Move.GUMSAW) finish(player, s);
         else if (!s.gumFire) fire(player, s);
@@ -94,7 +97,8 @@ public final class GumForm {
         Powers.Session s = Powers.session(player);
         setUsed(player, used(player) | bit(move));
         if (move == Move.GUMGEAR) {
-            s.gear = s.gear == 0 ? 1 : 0;
+            if (s.gear == 2) GearForm.leave(player, 0);
+            else s.gear = s.gear == 0 ? 1 : 0;
             ServerLevel level = player.serverLevel();
             level.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 1, player.getZ(), 40, 0.5, 0.8, 0.5, 0.08);
             level.playSound(null, player.blockPosition(), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 1F, s.gear == 1 ? 0.7F : 1.3F);
@@ -125,7 +129,7 @@ public final class GumForm {
 
     public static void cleanup(ServerPlayer player) {
         Powers.Session s = Powers.session(player);
-        s.gear = 0;
+        GearForm.cleanup(player);
         s.noAttack = 0;
         finish(player, s);
         dropLimbs(s, 0);
@@ -147,12 +151,13 @@ public final class GumForm {
             player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 5, 9, true, false, false));
         }
         if (off && s.gumMove != null) finish(player, s);
-        if (s.gear == 1 && !off) {
+        GearForm.tick(player, s, off);
+        if (s.gear > 0 && !off) {
             if (player.tickCount % 10 == 0) {
                 player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 30, 2, true, false, false));
                 player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 30, 2, true, false, false));
             }
-            if (player.tickCount % 3 == 0) {
+            if (s.gear == 1 && player.tickCount % 3 == 0) {
                 player.serverLevel().sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 0.9, player.getZ(), 2, 0.3, 0.6, 0.3, 0.01);
             }
         }
@@ -173,7 +178,7 @@ public final class GumForm {
             }
         }
         dropLimbs(s, s.limbMask);
-        int flags = s.limbMask | (s.gumMove == Move.GUMSAW ? 16 : 0) | (s.gear == 1 ? 32 : 0);
+        int flags = s.limbMask | (s.gumMove == Move.GUMSAW ? 16 : 0) | (s.gear > 0 ? 32 : 0) | GearForm.look(s) << 6;
         if (flags != s.gumFlags) {
             s.gumFlags = flags;
             Powers.sync(player);
@@ -246,7 +251,7 @@ public final class GumForm {
         return best;
     }
 
-    private static void hurt(ServerPlayer player, LivingEntity target, float damage, double push, Vec3 way, boolean rapid) {
+    static void hurt(ServerPlayer player, LivingEntity target, float damage, double push, Vec3 way, boolean rapid) {
         if (!Moves.canHit(player, target)) return;
         if (rapid) target.invulnerableTime = 0;
         target.hurt(player.damageSources().playerAttack(player), damage);
@@ -254,9 +259,10 @@ public final class GumForm {
         target.hurtMarked = true;
     }
 
-    private static float power(ServerPlayer player, Move move) { return Skills.scale(player, move) * (Powers.session(player).gear == 1 ? 1.25F : 1F); }
+    /** Chaque forme frappe un quart plus fort que la precedente. */
+    static float power(ServerPlayer player, Move move) { return Skills.scale(player, move) * (1F + 0.25F * Powers.session(player).gear); }
 
-    private static void boost(ServerPlayer player, Vec3 velocity) {
+    static void boost(ServerPlayer player, Vec3 velocity) {
         player.setDeltaMovement(velocity);
         player.hurtMarked = true;
         player.fallDistance = 0;
@@ -547,7 +553,7 @@ public final class GumForm {
             level.playSound(null, BlockPos.containing(s.gumPoint), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 2F, 0.5F);
             // l'effort coute huit points de vie, on revient a la premiere forme et on ne peut plus attaquer
             player.setHealth(Math.max(1F, player.getHealth() - 8F));
-            s.gear = 0;
+            GearForm.leave(player, 0);
             s.noAttack = 200;
             Powers.sync(player);
         }

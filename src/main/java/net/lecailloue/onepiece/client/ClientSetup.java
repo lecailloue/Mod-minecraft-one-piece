@@ -80,7 +80,8 @@ public final class ClientSetup {
                         "magma_fist", "magma_hound", "magma_blast", "light_beam", "light_jewel", "light_mirror", "light_sword",
                         "ghost_small", "ghost_big", "ghost_fx", "slip_wave", "slip_spin", "slip_floor", "slip_pearl", "slip_fx", "ope_room", "ope_lift", "ope_slash", "ope_heart", "ope_gamma", "ope_swap",
                         "moon_slash", "moon_mini", "moon_blade", "moon_rift", "moon_full", "moon_impact", "blood_moon", "blood_seal", "earth_boulder", "earth_crack", "earth_shock", "earth_crest", "earth_obelisk", "earth_seal", "earth_slab",
-                        "forest_root", "forest_cage", "forest_spirit", "forest_burst", "forest_leaves", "forest_seed", "forest_grove", "forest_seal"}) ZoanModel.of(name);
+                        "forest_root", "forest_cage", "forest_spirit", "forest_burst", "forest_leaves", "forest_seed", "forest_grove", "forest_seal",
+                        "gum_fist", "gum_cannon", "gum_burst", "gum_quake", "gum_leg", "gum_balloon", "gum_blast", "gum_guard"}) ZoanModel.of(name);
             });
             e.registerEntityRenderer(OnePieceMod.SNOWMAN.get(), SnowSoldierRenderer::new);
             e.registerEntityRenderer(net.minecraft.world.entity.EntityType.BLOCK_DISPLAY, EvenDisplay::new);
@@ -111,6 +112,7 @@ public final class ClientSetup {
                     renderer.addLayer(new ItoBody.Layer(renderer));
                     renderer.addLayer(new Wings.Layer(renderer));
                     renderer.addLayer(new BisuModels.Armor(renderer));
+                    renderer.addLayer(new GearBody.Layer(renderer));
                     renderer.addLayer(new VenomSkin.Layer(renderer));
                     renderer.addLayer(new LightSword(renderer));
                     renderer.addLayer(new SnowModels.GearLayer(renderer));

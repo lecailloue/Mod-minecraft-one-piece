@@ -147,7 +147,7 @@ public final class SelfTest {
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
-    private static final java.util.Set<Fruit> ONLY = java.util.Set.of();
+    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.GOMU);
     private static boolean kept;
 
     private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
@@ -1432,6 +1432,62 @@ public final class SelfTest {
             for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) level.setBlock(p.offset(dx, 0, dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
             GumForm.crater(level, p, 3, 2);
         }, () -> level.getBlockState(new net.minecraft.core.BlockPos(40, 199, 40)).isAir());
+        gearThree();
+    }
+
+    /** Un essai de la troisieme forme du caoutchouc : on y passe d'abord. */
+    private static void geared(String name, int wait, Runnable action, java.util.function.BooleanSupplier check) {
+        with(Fruit.GOMU, "Troisieme forme : " + name, wait, () -> {
+            GumForm.setUsed(player, GumForm.ALL_USED);
+            cast(Move.GUMGEAR);
+            cast(Move.GUMGEAR3);
+            action.run();
+        }, check);
+    }
+
+    private static net.minecraft.world.damagesource.DamageSource bladeOf(Mob mob) {
+        mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+        return level.damageSources().mobAttack(mob);
+    }
+
+    private static void gearThree() {
+        with(Fruit.GOMU, "Troisieme forme : refusee sans la seconde, ses techniques aussi", 2, () -> {},
+                () -> !Moves.use(player, Move.GUMGEAR3) && !Moves.use(player, Move.GUMVOLLEY) && !Moves.use(player, Move.GUMBALLOON) && Powers.session(player).gear == 0);
+        geared("s'ouvre depuis la seconde", 3, () -> {}, () -> Powers.session(player).gear == 2);
+        step("Suite : la repasser ramene a la seconde", 2, () -> { Powers.session(player).readyAt[Move.GUMGEAR3.ordinal()] = 0; cast(Move.GUMGEAR3); }, () -> Powers.session(player).gear == 1);
+        geared("la salve touche plusieurs fois, quatre poings a la fois", 50, () -> { a = mob(EntityType.HUSK, 0.5, 8.5); cast(Move.GUMVOLLEY); }, () -> a.getHealth() < a.getMaxHealth() - 8);
+        geared("le poing se charge, une autre technique attend", 12, () -> { a = mob(EntityType.HUSK, 0.5, 10.5); cast(Move.GUMCANNON); },
+                () -> Powers.session(player).gearMove == Move.GUMCANNON && !hurt(a) && !Moves.use(player, Move.GUMSTOMP));
+        step("Suite : rappuyer l'envoie, il blesse et etourdit", 14, () -> Moves.use(player, Move.GUMCANNON),
+                () -> hurt(a) && a.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN) && Powers.session(player).gearMove == null);
+        geared("la chute touche a douze blocs", 24, () -> { a = mob(EntityType.HUSK, 0.5, 12.5); b = mob(EntityType.HUSK, -11.5, 0.5); cast(Move.GUMSTOMP); }, () -> hurt(a) && hurt(b));
+        geared("les cinq poings suivent l'adversaire vise", 80, () -> { a = mob(EntityType.HUSK, 0.5, 14.5); cast(Move.GUMHUNT); }, () -> !a.isAlive() || a.getHealth() < a.getMaxHealth() - 16);
+        geared("la jambe fait le tour et pousse de dix blocs", 30, () -> {
+            a = mob(EntityType.HUSK, 0.5, -4.5);
+            b = mob(EntityType.HUSK, 5.5, 0.5);
+            cast(Move.GUMSWEEP);
+        }, () -> hurt(a) && hurt(b) && Math.abs(-4.5 - a.getZ() - 10) < 1.5 && Math.abs(b.getX() - 5.5 - 10) < 1.5);
+        geared("le ballon protege, et n'eclate pas tout de suite", 4, () -> { a = mob(EntityType.HUSK, 0.5, 13.5); cast(Move.GUMBALLOON); },
+                () -> Powers.session(player).big > 0 && !Moves.use(player, Move.GUMBALLOON) && Math.abs(player.getScale() - 1.7F) < 0.01F
+                        && Math.abs(Powers.adjustDamage(player, bladeOf(a), 10, 0.9F) - 2.5F) < 0.01F);
+        step("Suite : vingt secondes plus tard il eclate, puis se defend deux fois moins", 16, () -> { Powers.session(player).readyAt[Move.GUMBALLOON.ordinal()] = 0; cast(Move.GUMBALLOON); },
+                () -> hurt(a) && Powers.session(player).big == 0 && Powers.session(player).gumWeak > 0 && player.getScale() < 1.01F
+                        && Math.abs(Powers.adjustDamage(player, bladeOf(a), 10, 0.9F) - 20F) < 0.01F);
+        geared("trois secondes de vol, puis retoucher le sol et attendre trente secondes", 2, () -> {
+            Powers.Session s = Powers.session(player);
+            player.setOnGround(false);
+            gumTicks(1);
+            chargedArms = s.airOn;
+            player.getAbilities().flying = true;
+            gumTicks(GearForm.AIR + 1);
+            chargedArms &= !player.getAbilities().flying && s.airLeft == 0 && !s.airOn;
+            gumTicks(5);
+            chargedArms &= s.airWait == 0 && s.airUsed;
+            player.setOnGround(true);
+            gumTicks(1);
+            chargedArms &= s.airWait == GearForm.AIR_WAIT;
+            gumTicks(GearForm.AIR_WAIT + 1);
+        }, () -> chargedArms && Powers.session(player).airLeft == GearForm.AIR && Powers.session(player).airOn);
     }
 
 

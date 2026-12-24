@@ -41,7 +41,8 @@ public final class Skills {
         tree(Fruit.OPE, Move.ROOM, Move.SHAMBLES, Move.AMPUTATE, Move.TAKT, Move.GAMMA_KNIFE, Move.MES);
         tree(Fruit.SUNA, Move.SPADA, Move.GROUND_DEATH, Move.GRANDE_ESPADA, Move.SABLES, Move.GIRASOLE);
         tree(Fruit.LUNE, Move.MOONRIFT, Move.MOONSLASH, Move.MOONGROW, Move.MOONPIERCE, Move.MOONBLADES, Move.MOONDASH, Move.MOONFALL, Move.BLOODMOON);
-        tree(Fruit.GOMU, Move.GUMPISTOL, Move.GUMROCKET, Move.GUMGATLING, Move.GUMWHIP, Move.GUMTORNADO, Move.GUMGEAR, Move.GUMCATAPULT, Move.GUMRAM, Move.GUMSAW, Move.GUMCLAP, Move.GUMGIANT);
+        tree(Fruit.GOMU, Move.GUMPISTOL, Move.GUMROCKET, Move.GUMGATLING, Move.GUMWHIP, Move.GUMTORNADO, Move.GUMGEAR, Move.GUMCATAPULT, Move.GUMRAM, Move.GUMSAW, Move.GUMCLAP, Move.GUMGIANT,
+                Move.GUMGEAR3, Move.GUMVOLLEY, Move.GUMCANNON, Move.GUMSTOMP, Move.GUMHUNT, Move.GUMSWEEP, Move.GUMBALLOON);
         tree(Fruit.TSUCHI, Move.EARTHROCK, Move.EARTHWAVE, Move.EARTHCRUSH, Move.EARTHCLAP, Move.EARTHARENA, Move.EARTHLAND, Move.EARTHMAX);
         tree(Fruit.MORI, Move.FORESTROOTS, Move.FORESTVINE, Move.FORESTLEAVES, Move.FORESTBIND, Move.FORESTSEED, Move.FORESTGROVE, Move.FORESTTREE, Move.FORESTOAKS, Move.FORESTSKY);
         tree(Fruit.DOKU, Move.POISONSHOT, Move.POISONCLOUD, Move.POISONPOOL, Move.POISONSKIN, Move.POISONHYDRA, Move.POISONGIANT);
@@ -189,7 +190,7 @@ public final class Skills {
     public static boolean hasBranch(Move move, int kind) {
         if (move == Move.PHOENIXFORM || move == Move.KITSUNEFORM || move == Move.DRAGONFORM || move == Move.PTEROFORM || move == Move.SOLARFORM || move == Move.SOLARGUARD || move == Move.JURAFORM) return false;
         // une protection ou un desarmement ne fait pas de degats : seule la recharge s'ameliore
-        if (kind == FORCE && (move == Move.POISONSKIN || move == Move.WAXARMOR || move == Move.SLIPSKIN || move == Move.SLIPHANDS || move == Move.HOROGHOST || move == Move.ARMOR || move == Move.ROTTEN)) return false;
+        if (kind == FORCE && (move == Move.GUMGEAR || move == Move.GUMGEAR3 || move == Move.POISONSKIN || move == Move.WAXARMOR || move == Move.SLIPSKIN || move == Move.SLIPHANDS || move == Move.HOROGHOST || move == Move.ARMOR || move == Move.ROTTEN)) return false;
         return kind != COOLDOWN || hasCooldownBranch(move);
     }
 
