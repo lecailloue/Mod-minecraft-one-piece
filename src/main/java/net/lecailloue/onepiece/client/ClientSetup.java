@@ -69,7 +69,7 @@ public final class ClientSetup {
             // le modele du dragon est lourd : il se lit en arriere-plan, pas au milieu d'un combat
             net.minecraft.Util.backgroundExecutor().execute(() -> {
                 for (String name : new String[]{"storm_dragon", "biscuit_golem", "biscuit_armor", "magnet_titan", "magnet_cannon", "magnet_scrap", "magnet_pistols", "magnet_gibson", "magnet_bull", "magnet_horseshoe", "magnet_crown",
-                        "sand_spada", "sand_tornado", "sand_pit", "sand_sword", "sand_hand", "volt_ball", "volt_drums", "volt_nova", "volt_impact", "volt_cloud", "volt_dragon", "volt_raigo", "volt_storm", "maxim_ark", "pterosaur", "solar_titan",
+                        "sand_spada", "sand_tornado", "sand_pit", "sand_sword", "sand_hand", "volt_ball", "volt_drums", "volt_nova", "volt_impact", "volt_cloud", "volt_dragon", "volt_raigo", "volt_storm", "maxim_ark", "pterosaur", "solar_titan", "jurassic_beast", "jurassic_fx", "jurassic_hybrid",
                         "mochi_fist", "mochi_haki", "mochi_arm", "mochi_trident", "mochi_leg", "mochi_wave", "mochi_donut", "mochi_spin", "mochi_body", "wax_harpoon", "wax_lock", "wax_wall", "wax_twin", "wax_armor", "wax_cake", "wax_statue", "wax_splash",
                         "snow_ball", "snow_quake", "snow_field", "snow_soldier", "snow_gear", "snow_storm", "snow_tempest", "snow_burst"}) ZoanModel.of(name);
             });
@@ -123,6 +123,8 @@ public final class ClientSetup {
         NeoForge.EVENT_BUS.addListener(SolarBody::tick);
         NeoForge.EVENT_BUS.addListener(SolarBody::eyes);
         NeoForge.EVENT_BUS.addListener(SolarBody::camera);
+        NeoForge.EVENT_BUS.addListener(JuraBody::tick);
+        NeoForge.EVENT_BUS.addListener(JuraBody::eyes);
         NeoForge.EVENT_BUS.addListener(MagnetTitan::tick);
         NeoForge.EVENT_BUS.addListener(MagnetTitan::eyes);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> ClientState.clear());

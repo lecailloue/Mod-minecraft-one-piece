@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CEC",
+    "EAE",
+    "CEC"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:bone_block"
+    },
+    "E": {
+      "item": "minecraft:emerald"
+    },
+    "A": {
+      "item": "minecraft:golden_apple"
+    }
+  },
+  "result": {
+    "id": "onepiecemod:jura_jura_fruit",
+    "count": 1
+  }
+}

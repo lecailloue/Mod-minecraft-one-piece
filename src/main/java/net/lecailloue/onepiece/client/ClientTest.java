@@ -116,7 +116,7 @@ public final class ClientTest {
                     if (FILMS.containsKey(SCENES.get(index).name)) aim(mc, SCENES.get(index));
                     // il monte a bord
                     if (SCENES.get(index).name.startsWith("VA") && wait == 25) mc.getSingleplayerServer().execute(() -> Moves.use(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0), Move.MAXIM));
-                    if (wait == (SCENES.get(index).name.startsWith("O4") || SCENES.get(index).name.startsWith("O8") ? 21 : 30) && LATER.containsKey(SCENES.get(index).name)) {
+                    if (wait == WHEN.getOrDefault(SCENES.get(index).name.substring(0, 2), 30) && LATER.containsKey(SCENES.get(index).name)) {
                         MinecraftServer server = mc.getSingleplayerServer();
                         server.execute(() -> LATER.get(SCENES.get(index).name).accept(server.getPlayerList().getPlayers().get(0)));
                     }
@@ -361,7 +361,12 @@ public final class ClientTest {
             java.util.Map.entry("m7", new double[]{4.5, 200, 8.5, 4, 122}), java.util.Map.entry("w1", new double[]{5, 200, 6.5, 2, 90}), java.util.Map.entry("w2", new double[]{2.6, 199.6, 1.8, 14, 38}), java.util.Map.entry("w3", new double[]{6, 200.6, -4.5, 0, 36}),
             java.util.Map.entry("w4", new double[]{3.2, 200, 6.6, 6, 151}), java.util.Map.entry("w6", new double[]{8, 202, 4.5, 8, 50}), java.util.Map.entry("n1", new double[]{4.6, 200, 5, 2, 90}), java.util.Map.entry("n2", new double[]{8, 202, 18, 16, 138}),
             java.util.Map.entry("n3", new double[]{13, 207, -10, 28, 50}), java.util.Map.entry("n4", new double[]{2.6, 199.8, 7.6, 4, 160}), java.util.Map.entry("n7", new double[]{8, 203, -6.5, 16, 47}), java.util.Map.entry("n8", new double[]{34, 213, -30, 15, 48}),
-            java.util.Map.entry("n9", new double[]{4.2, 200.4, 4, 10, 133}));
+            java.util.Map.entry("n9", new double[]{4.2, 200.4, 4, 10, 133}),
+            java.util.Map.entry("j0", new double[]{2.6, 199.8, 3.6, 4, 146}), java.util.Map.entry("j1", new double[]{2.6, 199.8, 3.6, 4, 146}), java.util.Map.entry("j2", new double[]{4.4, 199.4, 6.6, -6, 148}), java.util.Map.entry("j3", new double[]{6.6, 200.4, 2.6, 4, 90}),
+            java.util.Map.entry("j4", new double[]{6.5, 203, 6, 24, 133}), java.util.Map.entry("j5", new double[]{7, 200.2, -1, 2, 92}), java.util.Map.entry("j6", new double[]{7, 200.4, 1, 2, 90}));
+
+    /** Combien de ticks avant la photo part la suite de ces scenes. */
+    private static final java.util.Map<String, Integer> WHEN = java.util.Map.of("O4", 21, "O8", 21, "j3", 9, "j4", 11, "j5", 15, "j7", 8, "j8", 10, "j9", 13);
 
     /** Regarde de pres, par le cote, ce qui se passe devant le joueur. */
     private static void sideCamera(Minecraft mc, String scene) {
@@ -1866,6 +1871,22 @@ public final class ClientTest {
         beast(Fruit.SOLAR, Move.SOLARFORM, "Z40_solar_avance_court", 110, CameraType.THIRD_PERSON_BACK, 0, -17.5, 6, null);
     }
 
+    /** Le predateur jurassique : la transformation, puis chaque attaque vue de cote et par ses propres yeux. */
+    private static void juraScenes() {
+        beast(Fruit.JURA, Move.JURAFORM, "j0_tourbillon_cote", 15, CameraType.FIRST_PERSON, 0, 0.5, 0, null);
+        beast(Fruit.JURA, Move.JURAFORM, "j1_hybride_cote", 31, CameraType.FIRST_PERSON, 0, 0.5, 0, null);
+        beast(Fruit.JURA, Move.JURAFORM, "j2_rugit_cote", 55, CameraType.FIRST_PERSON, 0, 0.5, 0, null);
+        beast(Fruit.JURA, Move.JURAFORM, "j3_morsure_cote", 90, CameraType.FIRST_PERSON, 0, 0.5, 14, p -> Moves.use(p, Move.JURABITE), 0.5, 3.8);
+        beast(Fruit.JURA, Move.JURAFORM, "j4_queue_cote", 90, CameraType.FIRST_PERSON, 0, 0.5, 0, p -> Moves.use(p, Move.JURATAIL), -3.5, 1.5);
+        beast(Fruit.JURA, Move.JURAFORM, "j5_charge_cote", 90, CameraType.FIRST_PERSON, 0, -13.5, 0, p -> Moves.use(p, Move.JURACHARGE), 0.5, 4.5);
+        beast(Fruit.JURA, Move.JURAFORM, "j6_profil_cote", 90, CameraType.FIRST_PERSON, 0, 0.5, 0, null);
+        beast(Fruit.JURA, Move.JURAFORM, "j7_yeux_morsure", 90, CameraType.FIRST_PERSON, 0, 0.5, 24, p -> Moves.use(p, Move.JURABITE), 0.5, 4.2);
+        beast(Fruit.JURA, Move.JURAFORM, "j8_yeux_queue", 90, CameraType.FIRST_PERSON, 0, 0.5, 24, p -> Moves.use(p, Move.JURATAIL), 0.5, 4.5);
+        beast(Fruit.JURA, Move.JURAFORM, "j9_yeux_charge", 90, CameraType.FIRST_PERSON, 0, -13.5, 6, p -> Moves.use(p, Move.JURACHARGE), 0.5, 7.5);
+        beast(Fruit.JURA, Move.JURAFORM, "Z50_jura_face", 90, CameraType.THIRD_PERSON_FRONT, 30, 0.5, 2, null);
+        beast(Fruit.JURA, Move.JURAFORM, "Z51_jura_avance_court", 110, CameraType.THIRD_PERSON_BACK, 0, -17.5, 8, null);
+    }
+
     /** Les attaques de Katakuri, de Mr. 3 et de Monet en modeles 3D. */
     private static void pateScenes() {
         technique("m1b_tsuki_yeux", Fruit.MOCHI, 6, CameraType.FIRST_PERSON, Move.TSUKI);
@@ -1881,7 +1902,6 @@ public final class ClientTest {
         yuki("n5b_equipement", 30, CameraType.THIRD_PERSON_FRONT, 0, 7, p -> net.lecailloue.onepiece.YukiEntity.startGear(p, 7));
         yuki("n7b_mini_yeux", 44, CameraType.FIRST_PERSON, 0, 7, p -> Moves.use(p, Move.BLIZZARD));
         yuki("n8b_grand_yeux", 60, CameraType.FIRST_PERSON, 0, 7, p -> Moves.use(p, Move.WHITEOUT));
-        if (QUICK) return;
         technique("m1_tsuki_cote", Fruit.MOCHI, 8, CameraType.FIRST_PERSON, Move.TSUKI);
         technique("m2_yaki_cote", Fruit.MOCHI, 9, CameraType.FIRST_PERSON, Move.YAKI);
         technique("m3_kaku_cote", Fruit.MOCHI, 14, CameraType.FIRST_PERSON, Move.KAKU);
@@ -1913,7 +1933,8 @@ public final class ClientTest {
     }
 
     private static void biscuitScenes() {
-        pateScenes();
+        juraScenes();
+        if (!QUICK) pateScenes();
         if (!QUICK) solarScenes();
         if (!QUICK) pteroScenes();
         if (!QUICK) technique("V9_arche_cote", Fruit.GORO, 60, CameraType.FIRST_PERSON, Move.MAXIM);

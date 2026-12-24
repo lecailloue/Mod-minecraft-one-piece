@@ -247,7 +247,12 @@ public enum Move {
     SOLARPALM(Fruit.SOLAR, "solar_palm", 160),
     SOLARPUNCH(Fruit.SOLAR, "solar_punch", 140),
     SOLARWAVE(Fruit.SOLAR, "solar_wave", 200),
-    SOLARGUARD(Fruit.SOLAR, "solar_guard", 400);
+    SOLARGUARD(Fruit.SOLAR, "solar_guard", 400),
+
+    JURAFORM(Fruit.JURA, "jura_form", 60),
+    JURABITE(Fruit.JURA, "jura_bite", 100),
+    JURATAIL(Fruit.JURA, "jura_tail", 130),
+    JURACHARGE(Fruit.JURA, "jura_charge", 170);
 
     public final Fruit fruit;
     public final String key;

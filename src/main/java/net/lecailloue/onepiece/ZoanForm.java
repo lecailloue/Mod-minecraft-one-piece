@@ -16,12 +16,12 @@ import net.neoforged.neoforge.common.NeoForgeMod;
 /**
  * Les fruits du phoenix et du kitsune : une seule technique, prendre ou quitter la forme animale. Pas d'attaque : le
  * phoenix vole et ne craint pas le feu, le kitsune court vite et saute haut. Le dessin est cote client (ZoanRender).
- * Le dragon, le pterosaure et le titan solaire suivent les memes regles, avec leurs attaques : voir DragonForm, PteroForm et SolarForm.
+ * Le dragon, le pterosaure, le titan solaire et le predateur jurassique suivent les memes regles, avec leurs attaques : voir DragonForm, PteroForm, SolarForm et JuraForm.
  */
 public final class ZoanForm {
     private static final ResourceLocation FLIGHT = OnePieceMod.id("phoenix_flight");
 
-    public static boolean is(Fruit fruit) { return fruit == Fruit.PHOENIX || fruit == Fruit.KITSUNE || fruit == Fruit.DRAGON || fruit == Fruit.PTERO || fruit == Fruit.SOLAR; }
+    public static boolean is(Fruit fruit) { return fruit == Fruit.PHOENIX || fruit == Fruit.KITSUNE || fruit == Fruit.DRAGON || fruit == Fruit.PTERO || fruit == Fruit.SOLAR || fruit == Fruit.JURA; }
 
     /** Le joueur est-il sous sa forme animale ? */
     public static boolean transformed(Player player) { return is(Powers.fruit(player)) && Powers.session(player).form != 0; }
@@ -63,6 +63,10 @@ public final class ZoanForm {
             SolarForm.tick(player, off);
             return;
         }
+        if (Powers.fruit(player) == Fruit.JURA) {
+            JuraForm.tick(player, off);
+            return;
+        }
         if (off) {
             toggle(player);
             return;
@@ -91,6 +95,7 @@ public final class ZoanForm {
         DragonForm.shrink(player);
         PteroForm.shrink(player);
         SolarForm.shrink(player);
+        JuraForm.shrink(player);
         AttributeInstance flight = player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT);
         if (flight == null || !flight.hasModifier(FLIGHT)) return;
         flight.removeModifier(FLIGHT);

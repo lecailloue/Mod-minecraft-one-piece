@@ -142,6 +142,8 @@ public class OnePieceMod {
             () -> new DevilFruitItem(Fruit.PTERO, fruitProperties()));
     public static final DeferredItem<Item> SOLAR_FRUIT = ITEMS.register("solar_solar_fruit",
             () -> new DevilFruitItem(Fruit.SOLAR, fruitProperties()));
+    public static final DeferredItem<Item> JURA_FRUIT = ITEMS.register("jura_jura_fruit",
+            () -> new DevilFruitItem(Fruit.JURA, fruitProperties()));
     /** L'epee en croissant de lune de l'utilisateur du fruit de la Lune. */
     public static final DeferredItem<Item> MOON_SWORD = ITEMS.register("moon_sword", () -> new MoonSword(
             new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant().stacksTo(1)));
@@ -385,6 +387,7 @@ public class OnePieceMod {
                 out.accept(DRAGON_FRUIT.get());
                 out.accept(PTERO_FRUIT.get());
                 out.accept(SOLAR_FRUIT.get());
+                out.accept(JURA_FRUIT.get());
                 out.accept(MOON_SWORD.get());
                 out.accept(KAIROSEKI_ITEM.get());
                 out.accept(AZURE_SCALE.get());

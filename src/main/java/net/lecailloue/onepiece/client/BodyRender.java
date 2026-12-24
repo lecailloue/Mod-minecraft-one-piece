@@ -104,6 +104,15 @@ public final class BodyRender {
                 return;
             }
         }
+        // le predateur jurassique : l'homme, puis l'hybride de lumiere, puis la bete
+        if (!player.isInvisible() && ClientState.jura(player.getId()) != 0) {
+            JuraBody.draw(player, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(), false);
+            hatching = ClientState.zoanAge(player.getId()) + event.getPartialTick() < net.lecailloue.onepiece.JuraForm.SHOWN;
+            if (!hatching) {
+                event.setCanceled(true);
+                return;
+            }
+        }
         if (!player.isInvisible() && ClientState.zoan(player.getId()) && !hatching) {
             event.setCanceled(true);
             if (ClientState.fruit(player.getId()) == net.lecailloue.onepiece.Fruit.DRAGON) {
@@ -142,6 +151,8 @@ public final class BodyRender {
     /** La lenteur du corps d'acier ou du titan solaire ne doit pas zoomer la camera. */
     private static void fov(ComputeFovModifierEvent event) {
         if (steelBody(event.getPlayer()) || ClientState.solar(event.getPlayer().getId()) != 0) event.setNewFovModifier(1F);
+        // il court tres vite : la vue s'elargit un peu, pas plus
+        if (ClientState.jura(event.getPlayer().getId()) != 0) event.setNewFovModifier(Math.min(event.getNewFovModifier(), 1.12F));
     }
 
     private static boolean steelBody(Entity player) {

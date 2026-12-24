@@ -295,6 +295,7 @@ public final class Moves {
                     NEKOROKUOGAN, NEKOFLUID, NEKOSAIDAI -> NekoForm.use(player, move);
             case PHOENIXFORM, KITSUNEFORM -> ZoanForm.toggle(player);
             case SOLARFORM, SOLARPALM, SOLARPUNCH, SOLARWAVE, SOLARGUARD -> { if (!SolarForm.use(player, move)) return false; }
+            case JURAFORM, JURABITE, JURATAIL, JURACHARGE -> { if (!JuraForm.use(player, move)) return false; }
             case PTEROFORM, PTEROBREATH, PTERODIVE -> { if (!PteroForm.use(player, move)) return false; }
             case DRAGONFORM, DRAGONBREATH, DRAGONDIVE, DRAGONSTORM -> { if (!DragonForm.use(player, move)) return false; }
             case POISONSHOT, POISONCLOUD, POISONPOOL, POISONSKIN, POISONHYDRA, POISONGIANT -> { if (!PoisonForm.use(player, move, target)) return false; }

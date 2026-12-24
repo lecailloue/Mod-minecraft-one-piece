@@ -86,6 +86,9 @@ public final class ClientState {
     /** La forme de titan solaire de ce joueur (0 : homme), avec l'attaque en cours : voir SolarForm. Trois bits : seul le caoutchouc se sert aussi du dernier. */
     public static int solar(int entityId) { return fruit(entityId) == Fruit.SOLAR ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 7 : 0; }
 
+    /** La forme de predateur jurassique de ce joueur (0 : homme), avec l'attaque en cours : voir JuraForm. */
+    public static int jura(int entityId) { return fruit(entityId) == Fruit.JURA ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 7 : 0; }
+
     /** Le Titan magnetique de ce joueur (0 : a pied), avec l'attaque en cours : voir TitanForm. */
     public static int titan(int entityId) { return fruit(entityId) == Fruit.JIKI ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 3 : 0; }
 

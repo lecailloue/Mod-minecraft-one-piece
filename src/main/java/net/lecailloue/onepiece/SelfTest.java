@@ -147,7 +147,7 @@ public final class SelfTest {
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
-    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.MOCHI, Fruit.DORU, Fruit.YUKI);
+    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.JURA);
     private static boolean kept;
 
     private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
@@ -1637,6 +1637,71 @@ public final class SelfTest {
                 && ClientState.fruit(-78) == Fruit.PTERO && ClientState.ptero(-78) == PteroForm.DIVE && ClientState.zoan(-78) && !ClientState.has(-78, ClientState.GHOST));
     }
 
+    /** Le fruit du predateur jurassique : le tourbillon vert, la bete, et ses trois attaques. */
+    private static void juraFruit() {
+        BooleanSupplier human = () -> !ZoanForm.transformed(player) && player.getMaxHealth() == 20 && player.getScale() == 1 && player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT) < 1;
+        Runnable again = () -> {
+            java.util.Arrays.fill(Powers.session(player).readyAt, 0);
+            cast(Move.JURAFORM);
+        };
+        double[] pace = {0};
+        with(Fruit.JURA, "Predateur jurassique : presque deux fois plus grand, huit coeurs de plus, et bien plus rapide", 68, () -> {
+            pace[0] = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+            cast(Move.JURAFORM);
+        }, () -> JuraForm.is(player) && Math.abs(player.getScale() - 1.95F) < 0.01F && player.getMaxHealth() == 36 && player.getHealth() == 36 && player.getArmorValue() >= 8
+                && player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) > pace[0] * 1.5);
+        with(Fruit.JURA, "Predateur jurassique : dans le tourbillon, encore un homme et pas d'attaque", 10, () -> cast(Move.JURAFORM),
+                () -> JuraForm.is(player) && player.getScale() == 1 && !Moves.use(player, Move.JURABITE) && !Moves.use(player, Move.JURACHARGE));
+        with(Fruit.JURA, "Predateur jurassique : sans la forme, pas d'attaque", 2, () -> { },
+                () -> !Moves.use(player, Move.JURABITE) && !Moves.use(player, Move.JURATAIL) && !Moves.use(player, Move.JURACHARGE));
+        with(Fruit.JURA, "Predateur jurassique : repasser la technique redonne le corps d'homme, avec la meme part de vie", 58, () -> {
+            cast(Move.JURAFORM);
+            later(50, () -> {
+                player.setHealth(18);
+                again.run();
+            });
+        }, () -> human.getAsBoolean() && player.getHealth() == 10);
+        with(Fruit.JURA, "Predateur jurassique : quitter la forme pendant qu'il grandit ne laisse rien", 56, () -> {
+            cast(Move.JURAFORM);
+            later(39, again);
+        }, () -> human.getAsBoolean() && player.getHealth() == 20);
+        with(Fruit.JURA, "Predateur jurassique : l'eau profonde et le granit marin rendent humain", 58, () -> {
+            cast(Move.JURAFORM);
+            later(50, () -> ZoanForm.tick(player, Powers.session(player), true));
+        }, human);
+        with(Fruit.JURA, "Predateur jurassique : pas la place, pas de forme", 2, () -> level.setBlockAndUpdate(new BlockPos(0, 203, 0), Blocks.STONE.defaultBlockState()), () -> {
+            boolean refused = !Moves.use(player, Move.JURAFORM) && !JuraForm.is(player);
+            level.setBlockAndUpdate(new BlockPos(0, 203, 0), Blocks.AIR.defaultBlockState());
+            return refused;
+        });
+        with(Fruit.JURA, "Predateur jurassique : la morsure prend ce qui est devant, pas derriere, et le soigne", 72, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 4);
+            b = mob(EntityType.HUSK, 0.5, -3.5);
+            cast(Move.JURAFORM);
+            later(48, () -> {
+                player.setHealth(20);
+                cast(Move.JURABITE);
+            });
+        }, () -> a.getHealth() <= a.getMaxHealth() - 24 && a.hasEffect(SLOW) && !hurt(b) && player.getHealth() >= 23 && Powers.session(player).form == JuraForm.BEAST);
+        with(Fruit.JURA, "Predateur jurassique : la queue fauche tout autour, une seule fois", 72, () -> {
+            a = mob(EntityType.IRON_GOLEM, 3.5, -3.5);
+            b = mob(EntityType.HUSK, 0.5, 9.5);
+            cast(Move.JURAFORM);
+            later(48, () -> cast(Move.JURATAIL));
+        }, () -> a.getHealth() <= a.getMaxHealth() - 13 && a.getHealth() > a.getMaxHealth() - 26 && !hurt(b) && Powers.session(player).form == JuraForm.BEAST);
+        with(Fruit.JURA, "Predateur jurassique : la charge renverse ce qui est devant", 88, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 3);
+            b = mob(EntityType.HUSK, 0.5, -5.5);
+            cast(Move.JURAFORM);
+            later(48, () -> cast(Move.JURACHARGE));
+        }, () -> a.getHealth() <= a.getMaxHealth() - 15 && !hurt(b) && Powers.session(player).form == JuraForm.BEAST);
+        step("Suite : predateur jurassique, recette et numero compris par les clients", 2, () -> {
+            int id = Fruit.JURA.ordinal();
+            ClientState.set(-80, id & 31 | id >> 5 << ClientState.FRUIT_HIGH | JuraForm.CHARGE << ClientState.FORM_SHIFT);
+        }, () -> level.getRecipeManager().byKey(OnePieceMod.id("jura_jura_fruit")).isPresent()
+                && ClientState.fruit(-80) == Fruit.JURA && ClientState.jura(-80) == JuraForm.CHARGE && ClientState.zoan(-80) && ClientState.solar(-80) == 0 && !ClientState.has(-80, ClientState.GHOST));
+    }
+
     /** Le fruit du titan solaire : la colonne de lumiere, le colosse, et ses quatre attaques. */
     private static void solarFruit() {
         BooleanSupplier human = () -> !ZoanForm.transformed(player) && player.getMaxHealth() == 20 && player.getScale() == 1 && player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT) < 1;
@@ -1837,6 +1902,7 @@ public final class SelfTest {
         dragonFruit();
         pteroFruit();
         solarFruit();
+        juraFruit();
         lasting();
     }
 
