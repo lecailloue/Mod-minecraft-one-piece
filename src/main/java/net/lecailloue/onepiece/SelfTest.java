@@ -1649,7 +1649,8 @@ public final class SelfTest {
             pace[0] = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
             cast(Move.JURAFORM);
         }, () -> JuraForm.is(player) && Math.abs(player.getScale() - 1.95F) < 0.01F && player.getMaxHealth() == 36 && player.getHealth() == 36 && player.getArmorValue() >= 8
-                && player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) > pace[0] * 1.5);
+                // le faux joueur ne vieillit pas : la lenteur du tourbillon doit etre retiree a la main
+                && (player.removeEffect(SLOW) || true) && player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) > pace[0] * 1.5);
         with(Fruit.JURA, "Predateur jurassique : dans le tourbillon, encore un homme et pas d'attaque", 10, () -> cast(Move.JURAFORM),
                 () -> JuraForm.is(player) && player.getScale() == 1 && !Moves.use(player, Move.JURABITE) && !Moves.use(player, Move.JURACHARGE));
         with(Fruit.JURA, "Predateur jurassique : sans la forme, pas d'attaque", 2, () -> { },
