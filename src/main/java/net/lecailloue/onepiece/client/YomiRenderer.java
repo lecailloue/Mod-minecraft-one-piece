@@ -23,19 +23,21 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 import java.util.UUID;
 
-import static net.lecailloue.onepiece.client.Mesh.v;
-
-/** Les flammes d'ame vert pale, le crane, les notes de musique et le corps laisse derriere soi. */
+/** Les ames de Brook : feux follets, coup glace, berceuse, titan spectral, ame errante et son lien. Modeles soul_*, wandering_soul et spectral_* : voir tools/voxel/ames.py. */
 public class YomiRenderer extends EntityRenderer<YomiEntity> {
-    private static final int CORE = 0xF0EEFFDC, MIDDLE = 0xB49CFF78, OUTER = 0x803CDC62;
+    private static final int BRIGHT = LightTexture.FULL_BRIGHT;
+    /** Le titan mesure 82 pixels : a cette echelle, neuf blocs de haut. */
+    private static final float TITAN = 1.75F;
+    private static final String[] CIRCLE = new String[31];
 
-    private static final Mesh NOTE_HEAD = Mesh.ball(0.12F, 0.085F, 0.07F, 8, 0, 0, false);
-    private static final Mesh NOTE_STEM = Mesh.cone(v(0.105F, 0.02F, 0), v(0.105F, 0.46F, 0), 0.018F, 0.018F, 6, false);
-    private static final Mesh NOTE_FLAG = Mesh.horn(v(0.105F, 0.46F, 0), v(0.3F, 0.38F, 0), v(0.24F, 0.18F, 0), 0.04F, 6);
+    static {
+        CIRCLE[0] = "cercle";
+        for (int i = 1; i <= 20; i++) CIRCLE[i] = "pilier_" + i;
+        for (int i = 1; i <= 10; i++) CIRCLE[20 + i] = "braise_" + i;
+    }
 
     private final HumanoidModel<LivingEntity> bones;
     private final PlayerModel<LivingEntity> wide, slim;
@@ -49,26 +51,18 @@ public class YomiRenderer extends EntityRenderer<YomiEntity> {
 
     private static float chance(int i) { return Mth.frac(Mth.sin(i * 12.9898F + 3.1F) * 43758.547F); }
 
-    /** Une langue de feu : fine au depart, renflee, puis pointue, qui ondule. */
-    private static void flame(PoseStack pose, MultiBufferSource buffers, Vector3f from, Vector3f to, float width, float phase, int argb) {
-        Vector3f along = new Vector3f(to).sub(from);
-        float length = along.length();
-        if (length < 0.02F) return;
-        Vector3f side = Math.abs(along.y) > 0.8F * length ? v(1, 0, 0) : v(0, 1, 0);
-        side.sub(new Vector3f(along).mul(side.dot(along) / along.lengthSquared())).normalize();
-        Vector3f other = new Vector3f(along).cross(side).normalize();
-        int points = 11;
-        Vector3f[] path = new Vector3f[points];
-        float[] radius = new float[points];
-        for (int i = 0; i < points; i++) {
-            float t = i / (float) (points - 1);
-            float wave = 0.13F * length * t;
-            path[i] = new Vector3f(from).lerp(to, t)
-                    .add(new Vector3f(side).mul(Mth.sin(t * 7 - phase) * wave))
-                    .add(new Vector3f(other).mul(Mth.cos(t * 5.3F - phase * 1.3F) * wave * 0.6F));
-            radius[i] = width * (t < 0.25F ? 0.45F + t * 2.2F : (1 - t) / 0.75F);
-        }
-        Shapes.shine(Mesh.tube(path, radius, 7, false), pose, buffers, argb);
+    /** 0 avant a, 1 apres b, en douceur entre les deux. */
+    private static float ease(float a, float b, float x) {
+        float t = Mth.clamp((x - a) / (b - a), 0, 1);
+        return t * t * (3 - 2 * t);
+    }
+
+    private static float yaw(double x, double z) { return (float) (Mth.atan2(-x, z) * Mth.RAD_TO_DEG); }
+
+    /** Celui qui regarde est-il le maitre de cette ame, par ses propres yeux ? */
+    private static boolean eyes(YomiEntity soul) {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player != null && soul.ownerId() == mc.player.getId() && mc.options.getCameraType().isFirstPerson() && mc.getCameraEntity() == mc.player;
     }
 
     @Override
@@ -80,189 +74,209 @@ public class YomiRenderer extends EntityRenderer<YomiEntity> {
             case HITODAMA -> hitodama(soul, pose, buffers, age);
             case SLASH -> slash(soul, pose, buffers, age);
             case LULLABY -> lullaby(pose, buffers, age);
-            case PARADE -> parade(soul, here, pose, buffers, age);
+            case PARADE -> titan(soul, here, pose, buffers, age, light);
             case GHOST -> ghost(soul, here, partialTick, pose, buffers, age);
-            case BODY -> body(soul, pose, buffers, light);
+            case BODY -> {
+                pose.pushPose();
+                body(soul, pose, buffers, light);
+                pose.popPose();
+                // l'ame vient de partir : ses flammes tournent encore ; ensuite un feu follet veille
+                if (age < 34) swirl(pose, buffers, age, Math.min(1, age / 5) * Mth.clamp((34 - age) / 9, 0, 1), eyes(soul));
+                pose.translate(0, 1.15F + 0.12F * Mth.sin(age * 0.11F), 0);
+                new ZoanShot("soul_wisp").play("brule", age, 1).draw(pose, 0.8F * ease(20, 34, age), buffers, BRIGHT);
+            }
             case REVIVE -> revive(soul, pose, buffers, age);
+            case BURST -> {
+                if (!eyes(soul)) new ZoanShot("soul_fx").play("eclate", age, 1).draw(pose, 1.1F, buffers, BRIGHT, "eclat");
+            }
         }
         pose.popPose();
         super.render(soul, yaw, partialTick, pose, buffers, light);
     }
 
+    /** Un feu follet couche par la vitesse, et deux plus petits dans son sillage. */
     private static void hitodama(YomiEntity soul, PoseStack pose, MultiBufferSource buffers, float age) {
-        Vec3 way = Vec3.directionFromRotation(soul.getXRot(), soul.getYRot());
-        Vector3f back = v((float) -way.x, (float) -way.y, (float) -way.z);
-        pose.translate(0, 0.4F, 0);
-        for (int i = 0; i < 4; i++) {
-            float a = i * Mth.HALF_PI + age * 0.3F;
-            Vector3f spread = v(Mth.cos(a) * 0.14F, Mth.sin(a) * 0.14F + 0.12F, 0);
-            Vector3f tail = new Vector3f(back).mul(0.8F + 0.25F * Mth.sin(age * 0.7F + i)).add(spread).add(0, 0.3F, 0);
-            flame(pose, buffers, new Vector3f(spread).mul(0.3F), tail, i == 0 ? 0.2F : 0.13F,
-                    age * 0.9F + i * 2, i == 0 ? MIDDLE : OUTER);
-        }
-        GuraRenderer.glowBall(buffers, pose, 0.19F, CORE, 0x885CF07A);
-    }
-
-    /** Une trainee glacee, puis les coupures qui eclatent d'un coup. */
-    private static void slash(YomiEntity soul, PoseStack pose, MultiBufferSource buffers, float age) {
-        Vec3 way = Vec3.directionFromRotation(0, soul.getYRot());
-        Vector3f forward = v((float) way.x, 0, (float) way.z);
-        Vector3f side = v(-forward.z, 0, forward.x);
-        float reach = soul.value();
-        float fade = Mth.clamp(1 - age / (YomiEntity.SLASH_DELAY + 10), 0, 1);
-        if (reach > 0.5F && fade > 0) {
-            var glow = Shapes.glow(buffers);
-            for (int i = 0; i < 4; i++) {
-                Vector3f off = new Vector3f(side).mul((chance(i) - 0.5F) * 1.1F).add(0, (chance(i + 8) - 0.5F) * 0.8F, 0);
-                Vector3f from = new Vector3f(off).add(new Vector3f(forward).mul(chance(i + 3) * 1.5F));
-                Vector3f to = new Vector3f(forward).mul(reach * (0.75F + 0.25F * chance(i + 5))).add(off);
-                Shapes.stroke(glow, pose.last(), from, to, (i == 0 ? 0.18F : 0.08F) * fade, i == 0 ? 0xE0E4FBFF : 0xC078D2FF);
-            }
-        }
-        float cut = age - YomiEntity.SLASH_DELAY;
-        if (cut >= 0 && cut < 10) {
-            var glow = Shapes.glow(buffers);
-            float size = 1.3F * Mth.clamp(cut / 2 + 0.4F, 0, 1);
-            float width = 0.3F * (1 - cut / 10);
-            for (int i = 0; i < 3; i++) {
-                Vector3f middle = new Vector3f(forward).mul(Math.max(0.8F, reach * (0.35F + i * 0.32F)));
-                for (int d = -1; d <= 1; d += 2) {
-                    Vector3f arm = new Vector3f(side).mul(size).add(0, size * d, 0);
-                    Shapes.stroke(glow, pose.last(), new Vector3f(middle).sub(arm), new Vector3f(middle).add(arm), width, 0xF0DDF8FF);
-                }
-            }
-        }
-    }
-
-    private static void note(PoseStack pose, MultiBufferSource buffers, int argb) {
-        pose.pushPose();
-        pose.mulPose(Axis.ZP.rotationDegrees(18));
-        Shapes.tinted(NOTE_HEAD, pose, buffers, Shapes.PLAIN, LightTexture.FULL_BRIGHT, argb);
-        pose.popPose();
-        Shapes.tinted(NOTE_STEM, pose, buffers, Shapes.PLAIN, LightTexture.FULL_BRIGHT, argb);
-        Shapes.tinted(NOTE_FLAG, pose, buffers, Shapes.PLAIN, LightTexture.FULL_BRIGHT, argb);
-    }
-
-    /** Des notes qui s'eloignent en tournant. */
-    private void lullaby(PoseStack pose, MultiBufferSource buffers, float age) {
-        float facing = 180 - entityRenderDispatcher.camera.getYRot();
-        for (int i = 0; i < 18; i++) {
-            float born = i * 3.2F;
-            float t = (age - born) / 45F;
-            if (t <= 0 || t >= 1) continue;
-            float angle = i * 2.4F + age * 0.04F;
-            float r = 0.8F + t * 7.5F;
+        pose.translate(0, 0.35F, 0);
+        ZoanShot.face(pose, soul.getYRot(), soul.getXRot());
+        float grow = Mth.clamp(age / 4, 0.25F, 1), flat = 20 + 45 * ease(5, 12, age);
+        for (int i = 0; i < 3; i++) {
+            ZoanShot wisp = new ZoanShot("soul_wisp").play("brule", age + 3.1F * soul.aux() + 5 * i, 1);
             pose.pushPose();
-            pose.translate(Mth.cos(angle) * r, 1.0F + 0.5F * Mth.sin(age * 0.2F + i) + t * 1.2F, Mth.sin(angle) * r);
-            pose.mulPose(Axis.YP.rotationDegrees(facing));
-            float size = 1.3F * Math.min(1, t * 6) * Math.min(1, (1 - t) * 4);
-            pose.scale(size, size, size);
-            note(pose, buffers, i % 3 == 0 ? 0xFFF4FFF0 : i % 3 == 1 ? 0xFF5BE07A : 0xFF2FBF8A);
+            pose.translate(0.07F * i * Mth.sin(age * 0.8F + i * 2 + soul.aux()), 0.07F * i * Mth.cos(age * 0.7F + i), 0.6F * i * ease(4, 10, age));
+            pose.mulPose(Axis.XP.rotationDegrees(flat));
+            wisp.draw(pose, grow * (1.35F - 0.42F * i), buffers, BRIGHT);
             pose.popPose();
         }
     }
 
-    /** L'ame geante : un crane hurlant, deux longs bras et un brasier vert. */
-    private static void parade(YomiEntity soul, Vec3 here, PoseStack pose, MultiBufferSource buffers, float age) {
+    /** La trainee de la charge, puis les coupures de glace qui eclatent d'un coup. */
+    private static void slash(YomiEntity soul, PoseStack pose, MultiBufferSource buffers, float age) {
+        float reach = soul.value(), fade = Mth.clamp(1 - age / (YomiEntity.SLASH_DELAY + 10), 0, 1);
+        ZoanShot.face(pose, soul.getYRot(), 0);
+        if (reach > 0.5F && fade > 0.03F) {
+            pose.pushPose();
+            pose.scale(0.25F + 0.95F * fade, 0.25F + 0.95F * fade, reach * Math.min(1, (age + 1) / 3));
+            new ZoanShot("soul_slash").draw(pose, 1, buffers, BRIGHT, "trait");
+            pose.popPose();
+        }
+        for (int i = 0; i < 3; i++) {
+            float cut = age - YomiEntity.SLASH_DELAY - i;
+            if (cut < 0 || cut >= 10) continue;
+            pose.pushPose();
+            pose.translate(0, 0.1F, -Math.max(0.8F, reach * (0.35F + i * 0.32F)));
+            pose.mulPose(Axis.ZP.rotationDegrees(24 * (i - 1)));
+            new ZoanShot("soul_slash").play("coupe", cut, 1).draw(pose, 0.95F, buffers, BRIGHT, "croix");
+            pose.popPose();
+        }
+    }
+
+    /** Une portee de lumiere s'elargit autour du chanteur, et des notes s'en echappent en tournant. */
+    private void lullaby(PoseStack pose, MultiBufferSource buffers, float age) {
+        ZoanShot fx = new ZoanShot("soul_fx");
+        float open = 0.25F + 0.85F * ease(0, 16, age), thin = Mth.clamp(age / 5, 0, 1) * Mth.clamp((78 - age) / 14, 0, 1);
+        if (thin > 0.04F) {
+            pose.pushPose();
+            pose.translate(0, 0.45F, 0);
+            pose.mulPose(Axis.XP.rotationDegrees(7 * Mth.sin(age * 0.09F)));
+            pose.mulPose(Axis.ZP.rotationDegrees(7 * Mth.cos(age * 0.09F)));
+            pose.scale(open, 0.75F * thin, open);
+            for (int i = 0; i < 16; i++) {
+                pose.pushPose();
+                pose.mulPose(Axis.YP.rotationDegrees(22.5F * i + age * 2.2F));
+                fx.draw(pose, 1, buffers, BRIGHT, "portee");
+                pose.popPose();
+            }
+            pose.popPose();
+        }
+        float facing = entityRenderDispatcher.camera.getYRot() + 180;
+        for (int i = 0; i < 18; i++) {
+            float born = i * 3.2F, t = (age - born) / 45;
+            if (t <= 0 || t >= 1) continue;
+            float angle = i * 2.4F + age * 0.04F, r = 0.8F + t * 7.5F;
+            pose.pushPose();
+            pose.translate(Mth.cos(angle) * r, 1 + 0.5F * Mth.sin(age * 0.2F + i) + t * 1.2F, Mth.sin(angle) * r);
+            ZoanShot.face(pose, facing + 16 * Mth.sin(age * 0.15F + i), 0);
+            pose.mulPose(Axis.ZP.rotationDegrees(12 * Mth.sin(age * 0.18F + 2 * i)));
+            fx.draw(pose, 0.95F * Math.min(1, t * 6) * Math.min(1, (1 - t) * 4), buffers, BRIGHT, "note_" + (i % 3 + 1));
+            pose.popPose();
+        }
+    }
+
+    /** Le titan spectral sort d'un cercle de lumiere, crie, griffe ce qui est pres de lui, puis abat ses deux mains. */
+    private static void titan(YomiEntity soul, Vec3 here, PoseStack pose, MultiBufferSource buffers, float age, int light) {
         Vec3 way = Vec3.directionFromRotation(0, soul.getYRot());
-        // elle se dresse devant son maitre et regarde celui qui la voit
-        pose.translate(way.x * 6, 0, way.z * 6);
-        Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        float toViewer = (float) Mth.atan2(camera.x - (here.x + way.x * 6), camera.z - (here.z + way.z * 6));
-        pose.mulPose(Axis.YP.rotation(toViewer));
-        float grow = Mth.clamp(age / 15F, 0, 1);
-        grow = grow * grow * (3 - 2 * grow);
-        float leave = Mth.clamp((YomiEntity.PARADE_TIME - age) / 10F, 0, 1);
-        float size = (0.25F + 0.75F * grow) * leave;
-        pose.scale(size, size, size);
-        // le corps : des flammes qui montent jusqu'au crane
-        for (int i = 0; i < 16; i++) {
-            float a = i * 2.4F;
-            float r = 0.3F + 1.1F * chance(i);
-            Vector3f from = v(Mth.cos(a) * r, 0.1F, Mth.sin(a) * r * 0.5F - 0.5F);
-            Vector3f to = v(Mth.cos(a) * r * 0.7F, 2.8F + 2.2F * chance(i + 20), -0.6F);
-            flame(pose, buffers, from, to, 0.4F, age * 0.5F + i, i % 4 == 0 ? MIDDLE : OUTER);
+        double x = way.x * YomiEntity.PARADE_AHEAD, z = way.z * YomiEntity.PARADE_AHEAD;
+        pose.translate(x, soul.value(), z);
+        // il regarde son maitre ; pour griffer, il se tourne vers l'ennemi
+        float home = soul.getYRot() + 180, facing = home;
+        float turn = ease(YomiEntity.CLAW - 20, YomiEntity.CLAW - 7, age) * (1 - ease(YomiEntity.CLAW + 3, YomiEntity.SLAM - 16, age));
+        if (turn > 0) {
+            Vec3 foe = soul.anchor().equals(Vec3.ZERO) ? here.add(way.scale(40)) : soul.anchor();
+            facing = home + Mth.wrapDegrees(yaw(foe.x - here.x - x, foe.z - here.z - z) - home) * turn;
         }
-        // derriere le crane, de grandes pointes de feu
-        for (int i = 0; i < 11; i++) {
-            float x = (i - 5) * 0.34F;
-            float lift = 2.0F - Math.abs(i - 5) * 0.12F + 0.9F * chance(i + 40);
-            Vector3f from = v(x * 0.8F, 4.6F - Math.abs(i - 5) * 0.16F, -0.8F);
-            Vector3f to = v(x * 2.1F, 5.0F + lift, -1.0F);
-            flame(pose, buffers, from, to, 0.34F, age * 0.6F + i * 1.7F, i % 2 == 0 ? MIDDLE : OUTER);
+        pose.pushPose();
+        ZoanShot.face(pose, facing, 0);
+        ZoanShot titan = new ZoanShot("spectral_titan").play("flotte", age, 1);
+        float claw = age - (YomiEntity.CLAW - 18), slam = age - (YomiEntity.SLAM - 20), leave = age - (YomiEntity.PARADE_TIME - 12);
+        if (age < 30) titan.play("invocation", age, 1);
+        else if (claw >= 0 && claw < 30) titan.play("frappe", claw, 1);
+        else if (slam >= 0 && slam < 34) titan.play("deferlante", slam, 1);
+        else if (leave >= 0) titan.play("part", leave, 1);
+        titan.draw(pose, TITAN, buffers, BRIGHT);
+        float swipe = age - (YomiEntity.CLAW - 3);
+        if (swipe >= 0 && swipe < 10) {
+            pose.translate(0, 14 * TITAN / 16, -6 * TITAN / 16);
+            new ZoanShot("spectral_fx").play("balaie", swipe, 1).draw(pose, TITAN, buffers, BRIGHT, "balayage");
         }
-        for (int hand = -1; hand <= 1; hand += 2) {
-            float sway = 0.3F * Mth.sin(age * 0.15F + hand);
-            Vector3f shoulder = v(hand * 0.8F, 3.4F, -0.5F);
-            Vector3f elbow = v(hand * 3.0F, 3.1F + sway, -0.2F);
-            Vector3f wrist = v(hand * 4.2F, 4.9F - sway, 0.6F);
-            Vector3f[] path = Mesh.curve(shoulder, elbow, wrist, 14);
-            Shapes.shine(Mesh.tube(path, Mesh.taper(path.length, 0.42F, 0.2F), 9, false), pose, buffers, MIDDLE);
-            Shapes.shine(Mesh.tube(path, Mesh.taper(path.length, 0.2F, 0.1F), 8, false), pose, buffers, CORE);
-            for (int f = 0; f < 4; f++) {
-                float spread = (f - 1.5F) * 0.5F;
-                Vector3f knuckle = new Vector3f(wrist).add(hand * (0.55F - Math.abs(spread) * 0.2F), 0.45F + spread * 0.7F, 0.25F);
-                Vector3f tip = new Vector3f(knuckle).add(hand * 0.45F, spread * 0.5F - 0.5F, 0.55F);
-                Shapes.shine(Mesh.horn(wrist, knuckle, tip, 0.14F, 7), pose, buffers, 0xE0B8FF96);
+        pose.popPose();
+        if (age < 34) new ZoanShot("spectral_fx").play("invoque", age, 1).draw(pose, TITAN, buffers, BRIGHT, CIRCLE);
+        float wave = age - YomiEntity.SLAM;
+        if (wave >= 0 && wave < 26) surge(pose, buffers, wave, light);
+    }
+
+    /** La deferlante : un cercle de flammes s'elargit en soulevant des rochers. */
+    private static void surge(PoseStack pose, MultiBufferSource buffers, float t, int light) {
+        float left = 1 - Math.min(1, t / 14), spread = 1 - left * left, radius = 2 + 13.5F * spread;
+        float high = Math.min(1, t / 2.5F) * (1 - ease(12, 26, t));
+        ZoanShot fx = new ZoanShot("spectral_fx").play("flambe", t * 1.3F, 1);
+        if (high > 0.04F) {
+            // un pan de la vague fait un bloc et demi de large
+            float broad = 1.1F + 0.5F * spread;
+            int count = Mth.clamp(Math.round(Mth.TWO_PI * radius / (1.38F * broad)), 8, 44);
+            for (int i = 0; i < count; i++) {
+                pose.pushPose();
+                pose.mulPose(Axis.YP.rotationDegrees(360F * i / count));
+                pose.translate(0, -0.1F, -radius);
+                pose.scale(broad, broad * high * (0.75F + 0.45F * chance(i)), broad);
+                fx.draw(pose, 1, buffers, BRIGHT, "vague");
+                pose.popPose();
             }
-            for (int i = 0; i < 6; i++) {
-                Vector3f from = path[2 + i * 2];
-                Vector3f to = new Vector3f(from).add(hand * 0.3F, 0.9F + 0.6F * chance(i + 60), -0.2F);
-                flame(pose, buffers, from, to, 0.2F, age * 0.7F + i, OUTER);
-            }
         }
-        pose.translate(0, 4.2F, 0);
-        pose.scale(4.6F, 4.6F, 4.6F);
-        SoulModel.skull(pose, buffers, 0.10F + 0.035F * Mth.sin(age * 0.5F));
+        for (int i = 0; i < 12; i++) {
+            float rise = (0.55F + 0.35F * chance(i)) * t - 0.045F * t * t, far = 3 + 9 * chance(i + 30) + 0.18F * t, a = i * Mth.TWO_PI / 12 + chance(i + 60);
+            if (rise < -0.4F) continue;
+            pose.pushPose();
+            pose.translate(Mth.sin(a) * far, rise, Mth.cos(a) * far);
+            pose.mulPose(Axis.YP.rotationDegrees(360 * chance(i + 9) + 14 * t));
+            pose.mulPose(Axis.XP.rotationDegrees((chance(i + 19) - 0.5F) * 40 * t));
+            fx.draw(pose, 0.9F + 0.6F * chance(i + 40), buffers, light, "roche_" + (i % 4 + 1));
+            pose.popPose();
+        }
     }
 
     /** L'ame sortie : le crane dans sa flamme, relie au corps par un long filet. */
     private static void ghost(YomiEntity soul, Vec3 here, float partialTick, PoseStack pose, MultiBufferSource buffers, float age) {
         Minecraft mc = Minecraft.getInstance();
-        boolean inside = mc.player != null && soul.ownerId() == mc.player.getId() && mc.options.getCameraType().isFirstPerson()
-                && mc.getCameraEntity() == mc.player;
-        Vec3 at = inside ? mc.player.getPosition(partialTick) : here;
+        boolean inside = eyes(soul), mine = mc.player != null && soul.ownerId() == mc.player.getId();
+        Vec3 at = mine ? mc.player.getPosition(partialTick) : here;
+        float turn = mine ? mc.player.getViewYRot(partialTick) : Mth.rotLerp(partialTick, soul.yRotO, soul.getYRot());
+        float tilt = mine ? mc.player.getViewXRot(partialTick) : soul.getXRot(), flow = Mth.lerp(partialTick, soul.flowO, soul.flow);
         pose.translate(at.x - here.x, at.y - here.y, at.z - here.z);
-        Vector3f anchor = v((float) (soul.anchor().x - at.x), (float) (soul.anchor().y + 0.3 - at.y), (float) (soul.anchor().z - at.z));
-        Vec3 forward = Vec3.directionFromRotation(0, soul.getYRot());
-        // le filet rejoint la queue de la flamme, un peu en arriere du visage
-        Vector3f neck = inside ? v(0, 0.6F, 0) : v((float) -forward.x * 0.2F, 0.25F, (float) -forward.z * 0.2F);
-        Vector3f along = new Vector3f(neck).sub(anchor);
-        float length = along.length();
-        if (length > 0.6F) {
-            Vector3f side = new Vector3f(along).cross(0, 1, 0);
-            if (side.lengthSquared() < 1.0E-4F) side.set(1, 0, 0);
-            side.normalize();
+        // le filet part du corps et rejoint le bout de la queue, qui traine derriere quand l'ame file
+        Vec3 back = Vec3.directionFromRotation(0, turn).scale(inside ? 0 : -(0.15 + 1.0 * flow));
+        Vec3 from = soul.anchor().add(0, 0.3, 0).subtract(at), to = new Vec3(back.x, inside ? 0.6 : 0.1 + 0.75 * flow, back.z), along = to.subtract(from);
+        double length = along.length();
+        if (length > 0.6) {
+            Vec3 side = along.cross(new Vec3(0, 1, 0));
+            side = side.lengthSqr() < 1.0E-4 ? new Vec3(1, 0, 0) : side.normalize();
             // vu de l'interieur, le filet s'arrete avant les yeux
-            float end = inside ? Math.max(0, 1 - 1.6F / length) : 1;
-            int steps = Mth.clamp((int) (length * 5), 8, 120);
-            Vector3f[] path = new Vector3f[steps + 1];
-            float[] radius = new float[steps + 1];
-            for (int i = 0; i <= steps; i++) {
-                float t = end * i / steps;
-                float wave = 0.35F * Mth.sin(Mth.PI * t) * Math.min(1, length / 3);
-                path[i] = new Vector3f(anchor).lerp(neck, t)
-                        .add(new Vector3f(side).mul(Mth.sin(t * length * 2.2F - age * 0.25F) * wave))
-                        .add(0, Mth.cos(t * length * 1.7F - age * 0.2F) * wave * 0.5F, 0);
-                radius[i] = 0.05F + 0.11F * t * t;
+            double end = inside ? Math.max(0, 1 - 1.6 / length) : 1;
+            int links = Mth.clamp((int) Math.ceil(length * end * 2), 2, 48);
+            ZoanShot link = new ZoanShot("soul_fx").play("coule", age * 1.4F, 1);
+            Vec3 last = null;
+            for (int i = 0; i <= links && end > 0; i++) {
+                double t = end * i / links, sway = 0.35 * Math.sin(Math.PI * t) * Math.min(1, length / 3);
+                Vec3 next = from.add(along.scale(t)).add(side.scale(Math.sin(t * length * 1.6 - age * 0.22) * sway)).add(0, Math.cos(t * length * 1.3 - age * 0.18) * sway * 0.5, 0);
+                if (last != null) {
+                    Vec3 step = next.subtract(last);
+                    float thick = (float) (0.4 + 0.75 * t * t);
+                    pose.pushPose();
+                    pose.translate(last.x, last.y, last.z);
+                    ZoanShot.face(pose, yaw(step.x, step.z), (float) (Mth.atan2(-step.y, step.horizontalDistance()) * Mth.RAD_TO_DEG));
+                    pose.scale(thick, thick, (float) step.length() * 2);
+                    link.draw(pose, 1, buffers, BRIGHT, "maillon");
+                    pose.popPose();
+                }
+                last = next;
             }
-            if (end > 0) Shapes.shine(Mesh.tube(path, radius, 8, false), pose, buffers, MIDDLE);
         }
         if (inside) return;
-        pose.translate(0, 1.65F, 0);
-        pose.mulPose(Axis.YP.rotationDegrees(-soul.getYRot()));
-        pose.translate(0, 0.06F * Mth.sin(age * 0.15F), 0);
-        pose.scale(1.6F, 1.6F, 1.6F);
-        SoulModel.skull(pose, buffers, 0.012F + 0.02F * Math.max(0, Mth.sin(age * 0.2F)));
-        SoulModel.shroud(pose, buffers, age);
-        // quelques flammeches qui s'en detachent
-        for (int i = 0; i < 4; i++) {
-            float rise = Mth.frac(age / 26F + i * 0.25F);
-            float x = (i % 2 == 0 ? -1 : 1) * (0.42F + 0.08F * i);
-            Vector3f from = v(x, -0.15F + rise * 0.8F, -0.2F);
-            Vector3f to = v(x * 1.1F, from.y + 0.28F * (1 - rise), -0.25F);
-            flame(pose, buffers, from, to, 0.07F * (1 - rise), age * 0.5F + i, MIDDLE);
-        }
+        pose.translate(0, 1.8F, 0);
+        ZoanShot.face(pose, turn, 0);
+        ZoanShot shot = new ZoanShot("wandering_soul").play("flotte", age, 1).play("file", 0, flow);
+        // seule la tete suit le regard de haut en bas
+        shot.turns[shot.m.bone("crane")][0] -= 0.7F * tilt;
+        shot.draw(pose, 1, buffers, BRIGHT);
+    }
+
+    /** Des flammes d'ame qui tournent autour d'un corps. */
+    private static void swirl(PoseStack pose, MultiBufferSource buffers, float age, float size, boolean eyes) {
+        if (size < 0.05F) return;
+        pose.pushPose();
+        // par ses propres yeux, elles restent sous le regard
+        pose.scale(0.4F + 0.6F * size, size * (eyes ? 0.45F : 1), 0.4F + 0.6F * size);
+        new ZoanShot("soul_fx").play("tourbillonne", age, 1).draw(pose, 1, buffers, BRIGHT, "tourbillon");
+        pose.popPose();
     }
 
     /** Le corps reste allonge la ou l'ame l'a quitte. */
@@ -289,24 +303,23 @@ public class YomiRenderer extends EntityRenderer<YomiEntity> {
         model.renderToBuffer(pose, buffers.getBuffer(RenderType.entityTranslucent(texture)), light, OverlayTexture.NO_OVERLAY);
     }
 
-    /** L'ame revient : un tourbillon de flammes et le crane qui s'eleve. */
+    /** L'ame revient : elle redescend dans le corps au milieu d'un tourbillon, et tout s'illumine. */
     private static void revive(YomiEntity soul, PoseStack pose, MultiBufferSource buffers, float age) {
-        float t = Mth.clamp(age / YomiEntity.REVIVE_TIME, 0, 1);
-        float fade = Math.min(1, (1 - t) * 3);
-        if (fade <= 0) return;
-        for (int i = 0; i < 14; i++) {
-            float a = i * Mth.TWO_PI / 14 + age * 0.18F;
-            float r = 0.85F - 0.3F * t;
-            Vector3f from = v(Mth.cos(a) * r, 0.05F, Mth.sin(a) * r);
-            Vector3f to = v(Mth.cos(a + 0.7F) * r * 0.7F, (1.6F + 1.6F * chance(i)) * fade, Mth.sin(a + 0.7F) * r * 0.7F);
-            flame(pose, buffers, from, to, 0.22F, age * 0.6F + i, i % 3 == 0 ? MIDDLE : OUTER);
-        }
+        boolean eyes = eyes(soul);
+        swirl(pose, buffers, age, Math.min(1, age / 6) * Mth.clamp((YomiEntity.REVIVE_TIME - age) / 10, 0, 1), eyes);
+        if (eyes) return;
         Entity owner = soul.level().getEntity(soul.ownerId());
-        pose.translate(0, 2.3F + t * 1.6F, 0);
-        pose.mulPose(Axis.YP.rotationDegrees(-(owner instanceof LivingEntity living ? living.yBodyRot : soul.getYRot()) + age * 9));
-        float size = 1.6F * fade;
-        pose.scale(size, size, size);
-        SoulModel.skull(pose, buffers, 0.05F);
+        float down = ease(0, 26, age);
+        if (age < 27) {
+            pose.pushPose();
+            pose.translate(0, 3.9F - 2.6F * down, 0);
+            ZoanShot.face(pose, (owner instanceof LivingEntity living ? living.yBodyRot : soul.getYRot()) + 360 * down, 0);
+            new ZoanShot("wandering_soul").play("flotte", age, 1).draw(pose, Math.min(1, age / 5) * (1.1F - 0.75F * down * down), buffers, BRIGHT);
+            pose.popPose();
+        } else {
+            pose.translate(0, 1.2F, 0);
+            new ZoanShot("soul_fx").play("eclate", age - 27, 1).draw(pose, 1.1F, buffers, BRIGHT, "eclat");
+        }
     }
 
     @Override

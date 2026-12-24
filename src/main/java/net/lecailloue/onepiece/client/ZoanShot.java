@@ -65,6 +65,16 @@ final class ZoanShot {
             ZoanRender.bone(m, m.solid, i, turn, move, size, pose, consumer, OverlayTexture.NO_OVERLAY, light);
             pose.popPose();
         }
+        if (!m.mist) return;
+        consumer = buffers.getBuffer(RenderType.entityTranslucentEmissive(m.texture));
+        for (String part : parts) {
+            int i = m.bone(part);
+            pose.pushPose();
+            pose.scale(scale / 16F, scale / 16F, scale / 16F);
+            if (m.parent[i] >= 0) ZoanRender.to(m, m.parent[i], turn, move, size, pose);
+            ZoanRender.mist(m, i, turn, move, size, pose, consumer, OverlayTexture.NO_OVERLAY);
+            pose.popPose();
+        }
     }
 
     /**

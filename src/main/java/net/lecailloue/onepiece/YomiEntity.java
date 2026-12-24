@@ -30,9 +30,13 @@ import java.util.UUID;
 
 /** Le Yomi Yomi no Mi : les flammes, la musique et les apparitions de l'ame. */
 public class YomiEntity extends PowerEntity {
-    public enum Kind { HITODAMA, SLASH, LULLABY, PARADE, GHOST, BODY, REVIVE }
+    public enum Kind { HITODAMA, SLASH, LULLABY, PARADE, GHOST, BODY, REVIVE, BURST }
 
-    public static final int SLASH_DELAY = 14, LULLABY_SLEEP = 140, PARADE_TIME = 90, REVIVE_TIME = 40;
+    public static final int SLASH_DELAY = 14, LULLABY_SLEEP = 140, REVIVE_TIME = 40, BURST_TIME = 14;
+    /** Le titan spectral : combien de temps il reste, puis l'instant de son cri, de sa griffe et de sa deferlante. */
+    public static final int PARADE_TIME = 120, ROAR = 22, CLAW = 56, SLAM = 88;
+    /** Il se dresse a cette distance devant son maitre. */
+    public static final double PARADE_AHEAD = 10;
     public static final double SLASH_RANGE = 9;
 
     private static final EntityDataAccessor<Vector3f> ANCHOR = SynchedEntityData.defineId(YomiEntity.class, EntityDataSerializers.VECTOR3);
@@ -42,6 +46,10 @@ public class YomiEntity extends PowerEntity {
     private int life;
     private LivingEntity quarry;
     private final List<LivingEntity> marked = new ArrayList<>();
+    /** Cote client : la derniere position recue, et la vitesse de l'ame, lissee (0 : immobile, 1 : elle file). */
+    private Vec3 goal;
+    private float goalYaw, goalPitch;
+    public float flow, flowO;
 
     public YomiEntity(EntityType<? extends YomiEntity> type, Level level) { super(type, level); }
 
@@ -62,7 +70,31 @@ public class YomiEntity extends PowerEntity {
 
     /** L'ame sortie et son corps restent meme quand le joueur traverse l'eau ou les murs. */
     @Override
-    protected boolean detached() { return kind() == Kind.GHOST || kind() == Kind.BODY; }
+    protected boolean detached() { return kind() == Kind.GHOST || kind() == Kind.BODY || kind() == Kind.BURST; }
+
+    /** Entre deux envois du serveur, l'ame glisse au lieu de sauter. */
+    @Override
+    public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
+        goal = new Vec3(x, y, z);
+        goalYaw = yaw;
+        goalPitch = pitch;
+    }
+
+    @Override
+    public void tick() {
+        if (level().isClientSide) {
+            double run = goal == null ? 0 : goal.subtract(position()).horizontalDistance();
+            flowO = flow;
+            flow += ((float) Math.min(1, run / 0.4) - flow) * 0.25F;
+            if (goal != null) {
+                setPos(goal);
+                setYRot(goalYaw);
+                setXRot(goalPitch);
+                goal = null;
+            }
+        }
+        super.tick();
+    }
 
     private static YomiEntity create(Player owner, Kind kind, Vec3 pos, Vec3 direction) {
         YomiEntity soul = new YomiEntity(OnePieceMod.YOMI.get(), owner.level());
@@ -116,12 +148,23 @@ public class YomiEntity extends PowerEntity {
         owner.level().addFreshEntity(create(owner, Kind.LULLABY, owner.position(), owner.getLookAngle()));
     }
 
-    /** Une ame geante se dresse : elle frappe et terrifie tout ce qui est autour. */
+    /** Un titan spectral sort du sol : il crie, griffe, puis abat ses deux mains, et tout ce qui est autour est frappe de terreur. */
     public static void parade(Player owner) {
-        YomiEntity spirit = create(owner, Kind.PARADE, owner.position(), Vec3.directionFromRotation(0, owner.getYRot()));
+        Vec3 way = Vec3.directionFromRotation(0, owner.getYRot());
+        YomiEntity spirit = create(owner, Kind.PARADE, owner.position(), way);
+        if (owner.level() instanceof ServerLevel server) {
+            Vec3 at = owner.position().add(way.scale(PARADE_AHEAD));
+            int floor = EarthForm.ground(server, at.x, at.y, at.z, 6);
+            if (floor != EarthForm.NONE) spirit.setValue((float) (floor + 1 - owner.getY()));
+        }
         owner.level().addFreshEntity(spirit);
         spirit.sound(SoundEvents.SOUL_ESCAPE.value(), 4F, 0.5F);
-        spirit.sound(SoundEvents.WARDEN_ROAR, 1.2F, 1.5F);
+        spirit.sound(SoundEvents.WARDEN_EMERGE, 1.2F, 1.6F);
+    }
+
+    /** L'eclat spectral : l'ame jaillit du corps, ou y rentre. */
+    public static void burst(Player owner, Vec3 at) {
+        owner.level().addFreshEntity(create(owner, Kind.BURST, at, Vec3.directionFromRotation(0, owner.getYRot())));
     }
 
     /** L'ame qui accompagne le joueur sorti de son corps, reliee a lui. */
@@ -165,6 +208,7 @@ public class YomiEntity extends PowerEntity {
                 else {
                     setPos(owner.getX(), owner.getY(), owner.getZ());
                     setYRot(owner.getYRot());
+                    setXRot(owner.getXRot());
                 }
             }
             case BODY -> {
@@ -173,6 +217,9 @@ public class YomiEntity extends PowerEntity {
             case REVIVE -> {
                 setPos(owner.getX(), owner.getY(), owner.getZ());
                 if (life > REVIVE_TIME) discard();
+            }
+            case BURST -> {
+                if (life > BURST_TIME) discard();
             }
         }
     }
@@ -282,15 +329,23 @@ public class YomiEntity extends PowerEntity {
         marked.removeIf(target -> !target.isAlive() || target.hurtTime > 0);
     }
 
-    /** L'ame geante : trois vagues d'effroi, et les monstres s'enfuient. */
+    /** Le titan : trois vagues d'effroi (le cri, la griffe, la deferlante), et les monstres s'enfuient. */
     private void haunt() {
         if (life > PARADE_TIME) {
             discard();
             return;
         }
-        setPos(owner.getX(), owner.getY(), owner.getZ());
-        if (life == 15 || life == 40 || life == 65) {
-            boolean first = life == 15;
+        if (life == CLAW - 22) {
+            // avant de griffer, il se tourne vers l'ennemi le plus proche de lui
+            Vec3 titan = position().add(direction.scale(PARADE_AHEAD));
+            LivingEntity near = null;
+            for (LivingEntity target : foes(getBoundingBox().inflate(16, 8, 16))) {
+                if (near == null || target.distanceToSqr(titan) < near.distanceToSqr(titan)) near = target;
+            }
+            if (near != null) entityData.set(ANCHOR, near.position().toVector3f());
+        }
+        if (life == ROAR || life == CLAW || life == SLAM) {
+            boolean first = life == ROAR;
             for (LivingEntity target : foes(getBoundingBox().inflate(16, 8, 16))) {
                 strike(target, first ? 18 : 8, first ? 1.6 : 0.7);
                 chill(target, 100, 1);
@@ -299,9 +354,12 @@ public class YomiEntity extends PowerEntity {
                 if (!marked.contains(target)) marked.add(target);
             }
             if (level() instanceof ServerLevel server) {
-                server.sendParticles(ParticleTypes.SOUL, getX(), getY() + 1, getZ(), 70, 6, 1.5, 6, 0.08);
-                server.sendParticles(new DustParticleOptions(new Vector3f(0.6F, 1F, 0.55F), 2F), getX(), getY() + 2, getZ(), 60, 4, 2, 4, 0);
+                server.sendParticles(ParticleTypes.SOUL, getX(), getY() + 1, getZ(), 50, 7, 1.5, 7, 0.08);
+                Vec3 titan = position().add(direction.scale(PARADE_AHEAD)).add(0, value() + 1, 0);
+                server.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, titan.x, titan.y, titan.z, 40, 3, 0.8, 3, 0.12);
             }
+            if (first) sound(SoundEvents.WARDEN_ROAR, 1.6F, 1.3F);
+            else sound(life == CLAW ? SoundEvents.PLAYER_ATTACK_SWEEP : SoundEvents.GENERIC_EXPLODE.value(), life == CLAW ? 3F : 1.2F, 0.6F);
             sound(SoundEvents.SOUL_ESCAPE.value(), 3F, 0.6F);
         }
         // la terreur : ils tournent le dos

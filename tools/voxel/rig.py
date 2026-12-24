@@ -16,7 +16,7 @@ class Rig:
     """retrouve les angles de chaque os a partir de l'endroit ou l'on veut les mains, les pieds et le buste"""
     def __init__(s, M):
         s.o = M.order; B = M.bones; s.p = {n: B[n]['parent'] for n in s.o}; s.R0 = {n: B[n]['R'] for n in s.o}; s.W0 = {n: B[n]['W'] for n in s.o}; Rp = lambda n: s.R0[s.p[n]] if s.p[n] else np.eye(3); s.E0 = {n: euler(Rp(n).T@s.R0[n]) for n in s.o}; s.off = {n: Rp(n).T@(s.W0[n]-s.W0[s.p[n]]) if s.p[n] else s.W0[n] for n in s.o}; s.prec = {}
-        s.L = {c: (np.linalg.norm(s.W0['avant_bras_'+c]-s.W0['bras_'+c]), np.linalg.norm(s.W0['main_'+c]-s.W0['avant_bras_'+c]), np.linalg.norm(s.W0['tibia_'+c]-s.W0['cuisse_'+c]), np.linalg.norm(s.W0['pied_'+c]-s.W0['tibia_'+c])) for c in ('right', 'left')}
+        s.L = {c: (np.linalg.norm(s.W0['avant_bras_'+c]-s.W0['bras_'+c]), np.linalg.norm(s.W0['main_'+c]-s.W0['avant_bras_'+c]), *((np.linalg.norm(s.W0['tibia_'+c]-s.W0['cuisse_'+c]), np.linalg.norm(s.W0['pied_'+c]-s.W0['tibia_'+c])) if 'tibia_'+c in s.W0 else ())) for c in ('right', 'left')}
     def debut(s): s.R, s.X, s.rot, s.pos, s.ech = {}, {}, {}, {}, {}
     def mets(s, n, W=None, D=None, P=None):
         """W : orientation dans le monde ; D : degres ajoutes au repos ; P : deplacement dans le repere du parent"""

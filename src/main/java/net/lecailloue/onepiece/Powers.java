@@ -587,6 +587,7 @@ public final class Powers {
         s.body = YomiEntity.body(player);
         s.ghost = YomiEntity.ghost(player, at);
         s.soulTicks = SOUL_TIME;
+        YomiEntity.burst(player, at.add(0, 1, 0));
         player.setGameMode(GameType.SPECTATOR);
         player.level().playSound(null, player.blockPosition(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 3F, 0.9F);
     }
@@ -612,6 +613,7 @@ public final class Powers {
         player.onUpdateAbilities();
         player.teleportTo(Double.parseDouble(parts[0]), Double.parseDouble(parts[1]), Double.parseDouble(parts[2]));
         player.fallDistance = 0;
+        YomiEntity.burst(player, player.position().add(0, 1, 0));
         player.level().playSound(null, player.blockPosition(), SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 2F, 1.6F);
     }
 

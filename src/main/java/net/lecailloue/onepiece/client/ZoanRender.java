@@ -219,6 +219,23 @@ public final class ZoanRender {
             shine(m.partial[i], pose.last(), consumer, overlay);
             pose.popPose();
         }
+        if (!m.mist) return;
+        consumer = buffers.getBuffer(RenderType.entityTranslucentEmissive(m.texture));
+        for (int i = 0; i < m.name.length; i++) if (m.parent[i] < 0) mist(m, i, turn, move, size, pose, consumer, overlay);
+    }
+
+    /** Les parties a demi transparentes, qui eclairent d'elles-memes : l'aura et la fumee des ames. A dessiner apres le reste. */
+    static void mist(ZoanModel m, int i, Quaternionf[] turn, float[][] move, float[][] size, PoseStack pose, VertexConsumer consumer, int overlay) {
+        float[] o = m.pivot[i], d = move[i], k = size[i];
+        if (k[0] < 0.05F) return;
+        pose.pushPose();
+        pose.translate(o[0] + d[0], o[1] + d[1], o[2] + d[2]);
+        pose.mulPose(turn[i]);
+        if (k[0] != 1 || k[1] != 1 || k[2] != 1) pose.scale(k[0], k[1], k[2]);
+        pose.translate(-o[0], -o[1], -o[2]);
+        shine(m.veil[i], pose.last(), consumer, overlay);
+        for (int child : m.children[i]) mist(m, child, turn, move, size, pose, consumer, overlay);
+        pose.popPose();
     }
 
     /** Amene le repere (en pixels du modele) sur cet os, avec tout ce que ses parents lui font subir. */

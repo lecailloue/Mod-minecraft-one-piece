@@ -10,6 +10,7 @@ from PIL import Image
 FACES = ["north", "south", "east", "west", "up", "down"]; OPP = {"north": "south", "east": "west", "up": "down"}
 src, png, mask = sys.argv[1:4]; NAME = sys.argv[4] if len(sys.argv) > 4 else "storm_dragon"; RES = "src/main/resources/assets/onepiecemod/"
 d = json.load(open(src)); E = {e["uuid"]: e for e in d["elements"]}
+CLAIR = [0]
 lit = np.array(Image.open(mask).convert("RGBA"))[..., 3] > 0; tex = np.array(Image.open(png).convert("RGBA")); seen = tex[..., 3] > 25
 r3 = lambda v: [round(float(x), 3) for x in v]
 bones, cubes, stats = [], [], {"plein": 0, "partiel": 0, "doubles": 0}
@@ -23,8 +24,10 @@ def walk(n, parent):
         size = [abs(e["to"][k]-e["from"][k]) for k in range(3)]
         for a, b, k in (("north", "south", 2), ("east", "west", 0), ("up", "down", 1)):  # deux faces au meme endroit se battraient : une seule suffit, elle se voit des deux cotes
             if size[k] < .02 and uv[FACES.index(a)] and uv[FACES.index(b)]: uv[FACES.index(b)] = None; stats["doubles"] += 1
+        voile = any(((a > 25) & (a < 250)).any() for u in uv if u for a in [tex[int(min(u[1], u[3])):int(max(u[1], u[3])), int(min(u[0], u[2])):int(max(u[0], u[2])), 3]])
         g = [lumin(u) for u in uv if u]; c = {"b": parent, "f": r3(e["from"]), "t": r3(e["to"]), "o": r3(e["origin"]), "r": r3(e["rotation"]), "uv": uv}
-        if g and min(g) == 2: c["g"] = 1; stats["plein"] += 1
+        if voile: c["v"] = 1; CLAIR[0] += 1
+        elif g and min(g) == 2: c["g"] = 1; stats["plein"] += 1
         elif max(g, default=0): c["m"] = 1; stats["partiel"] += 1
         cubes.append(c); return
     i = len(bones); bones.append({"n": n["name"], "p": parent, "o": r3(n["origin"]), "r": r3(n.get("rotation", [0, 0, 0]))})
@@ -42,6 +45,6 @@ for a in d["animations"]:
             if ks: out[short] = [x for t, v in ks for x in (round(t, 4), *(round(y, 3)+0. for y in v))]
         if out: ch[str(names.index(an["name"]))] = out
     anims[a["name"].split(".")[-1]] = {"len": a["length"], "loop": a["loop"] == "loop", "n": 0, "ch": ch}
-json.dump({**({"lift": float(sys.argv[5])} if len(sys.argv) > 5 else {}), "w": d["resolution"]["width"], "h": d["resolution"]["height"], "bones": bones, "cubes": cubes, "anims": anims}, open(RES+"zoan/"+NAME+".json", "w"), separators=(",", ":"))
+json.dump({**({"mist": 1} if CLAIR[0] else {}), **({"lift": float(sys.argv[5])} if len(sys.argv) > 5 else {}), "w": d["resolution"]["width"], "h": d["resolution"]["height"], "bones": bones, "cubes": cubes, "anims": anims}, open(RES+"zoan/"+NAME+".json", "w"), separators=(",", ":"))
 Image.fromarray(tex).save(RES+"textures/entity/zoan_"+NAME+".png"); g = tex.copy(); g[~lit] = 0; Image.fromarray(g).save(RES+"textures/entity/zoan_"+NAME+"_glow.png")
 print(len(bones), "os", len(cubes), "cubes", sum(1 for c in cubes for u in c["uv"] if u), "faces", stats)

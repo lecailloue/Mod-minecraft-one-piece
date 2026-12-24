@@ -71,7 +71,8 @@ public final class ClientSetup {
                 for (String name : new String[]{"storm_dragon", "biscuit_golem", "biscuit_armor", "magnet_titan", "magnet_cannon", "magnet_scrap", "magnet_pistols", "magnet_gibson", "magnet_bull", "magnet_horseshoe", "magnet_crown",
                         "sand_spada", "sand_tornado", "sand_pit", "sand_sword", "sand_hand", "volt_ball", "volt_drums", "volt_nova", "volt_impact", "volt_cloud", "volt_dragon", "volt_raigo", "volt_storm", "maxim_ark", "pterosaur", "solar_titan", "jurassic_beast", "jurassic_fx", "jurassic_hybrid",
                         "mochi_fist", "mochi_haki", "mochi_arm", "mochi_trident", "mochi_leg", "mochi_wave", "mochi_donut", "mochi_spin", "mochi_body", "wax_harpoon", "wax_lock", "wax_wall", "wax_twin", "wax_armor", "wax_cake", "wax_statue", "wax_splash",
-                        "snow_ball", "snow_quake", "snow_field", "snow_soldier", "snow_gear", "snow_storm", "snow_tempest", "snow_burst"}) ZoanModel.of(name);
+                        "snow_ball", "snow_quake", "snow_field", "snow_soldier", "snow_gear", "snow_storm", "snow_tempest", "snow_burst",
+                        "wandering_soul", "soul_wisp", "soul_slash", "soul_fx", "spectral_titan", "spectral_fx"}) ZoanModel.of(name);
             });
             e.registerEntityRenderer(OnePieceMod.SNOWMAN.get(), SnowSoldierRenderer::new);
             e.registerEntityRenderer(net.minecraft.world.entity.EntityType.BLOCK_DISPLAY, EvenDisplay::new);

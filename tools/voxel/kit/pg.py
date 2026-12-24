@@ -162,7 +162,7 @@ def build(boxes,W=1024,rays=14,verbose=True,paint=paint,cull=True,maxd=6.,step=6
         img[y:y+th,x:x+tw,:3]=c; img[y:y+th,x:x+tw,3]=al*255; glow[y:y+th,x:x+tw]=g*(al>0); b.uv[f]=(x,y,x+tw,y+th)
     for b in boxes:
         if b.p.get('share') is not None: b.uv={f:b.p['share'].uv[f] for f in b.faces if f in b.p['share'].uv}
-    img=np.clip(np.round(img),0,255).astype(np.uint8); img[img[...,3]<128]=0; img[...,3]=np.where(img[...,3]>=128,255,0)
+    img=np.clip(np.round(img),0,255).astype(np.uint8); img[img[...,3]<20]=0
     G=np.zeros_like(img); on=(glow>=.5)&(img[...,3]>0); G[on,:3]=img[on,:3]; G[on,3]=255     # masque en tout ou rien (GeckoLib)
     if verbose: print('atlas',W,HH,'utilisé',H,'texels',sum(r[1]*r[2] for r in rects),'faces',len(rects))
     return Image.fromarray(img),Image.fromarray(G)

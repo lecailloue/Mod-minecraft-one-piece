@@ -81,7 +81,7 @@ void ao(int n,const float*P,const float*N,const int*own,const float*B,const int*
 def ao(P,N,own,boxes,solid,rays=16,maxd=6.):
     so='/tmp/ao2.so'
     if not os.path.exists(so): open('/tmp/ao2.c','w').write(C_SRC); subprocess.check_call(f'gcc -O3 -march=native -ffast-math -shared -fPIC -o {so} /tmp/ao2.c -lm',shell=True)
-    L=ctypes.CDLL(so); B=np.array([np.concatenate([b.c,b.R.T.reshape(-1),np.maximum(b.size/2-.02,.01)]) for b in boxes],np.float32); ctr=B[:,:3]; rad=np.array([np.linalg.norm(b.size)/2 for b in boxes]); S=np.array(solid)
+    L=ctypes.CDLL(so); B=np.array([np.concatenate([b.c,b.R.T.reshape(-1),np.maximum(b.size/2-.02,.01)]) for b in boxes],np.float32); ctr=B[:,:3]; rad=np.array([np.linalg.norm(b.size)/2 for b in boxes]); S=np.array(solid,int)
     ns=[0]; nl=[]
     for i in range(len(boxes)):
         d=np.linalg.norm(ctr[S]-ctr[i],axis=1)-rad[S]-rad[i]; q=S[(d<maxd)&(S!=i)]; nl+=list(q); ns.append(len(nl))
