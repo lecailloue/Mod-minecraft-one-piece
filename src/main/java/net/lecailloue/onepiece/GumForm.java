@@ -562,20 +562,28 @@ public final class GumForm {
     /** Un cratere en cuvette : tout part, sauf la roche indestructible. */
     public static int crater(ServerLevel level, BlockPos center, int radius, int depth) {
         int removed = 0;
-        List<BlockPos> list = new ArrayList<>();
+        var air = Blocks.AIR.defaultBlockState();
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
                 double r = Math.sqrt(dx * dx + dz * dz);
                 if (r > radius) continue;
-                int bowl = (int) Math.round(depth * (1 - (r / radius) * (r / radius)));
-                for (int dy = -bowl; dy <= 4; dy++) list.add(center.offset(dx, dy, dz));
+                // au bord, ce qui reste reagit : l'eau coule, les plantes et les feuilles sans appui disparaissent
+                int flags = r > radius - 1.5 ? 3 : 2 | 16, bowl = (int) Math.round(depth * (1 - (r / radius) * (r / radius)));
+                // le haut des arbres part avec le reste
+                for (int dy = 5; dy < 34; dy++) {
+                    BlockPos up = center.offset(dx, dy, dz);
+                    var tall = level.getBlockState(up);
+                    if (tall.is(net.minecraft.tags.BlockTags.LOGS) || tall.is(net.minecraft.tags.BlockTags.LEAVES)) level.setBlock(up, air, flags);
+                    else if (tall.blocksMotion()) break;
+                }
+                for (int dy = 4; dy >= -bowl; dy--) {
+                    BlockPos pos = center.offset(dx, dy, dz);
+                    var state = level.getBlockState(pos);
+                    if (state.isAir() || state.getDestroySpeed(level, pos) < 0) continue;
+                    level.setBlock(pos, air, flags);
+                    removed++;
+                }
             }
-        }
-        for (BlockPos pos : list) {
-            var state = level.getBlockState(pos);
-            if (state.isAir() || state.getDestroySpeed(level, pos) < 0) continue;
-            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2 | 16);
-            removed++;
         }
         return removed;
     }
