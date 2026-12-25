@@ -139,8 +139,7 @@ final class SurgeBody {
 
     /** La vapeur sort du corps sans arret : une grosse bouffee en entrant dans la forme, plus quand il court et a chaque coup. */
     private void breathe(AbstractClientPlayer player, float flat) {
-        // par ses propres yeux, elle passerait devant le regard
-        if (Minecraft.getInstance().getCameraEntity() == player && Minecraft.getInstance().options.getCameraType().isFirstPerson()) return;
+        if (SteamPuff.blinds(player)) return;
         steam += clock < 4 ? 6 : 0.5F + Math.min(1.2F, flat * 1.7F) + (clock - struck < 3 ? 0.7F : 0);
         sparks += clock < 4 ? 5 : 0.34F + Math.min(0.7F, flat);
         if (steam < 1 && sparks < 1) return;

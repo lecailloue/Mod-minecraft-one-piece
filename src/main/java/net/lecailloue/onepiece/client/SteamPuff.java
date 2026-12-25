@@ -31,6 +31,15 @@ final class SteamPuff extends TextureSheetParticle {
         });
     }
 
+    /** Pour l'essai en images, ou la camera n'est pas dans la tete du joueur. */
+    static boolean always;
+
+    /** Celui qui regarde par ses propres yeux : sa vapeur passerait devant son regard. */
+    static boolean blinds(net.minecraft.world.entity.Entity who) {
+        Minecraft mc = Minecraft.getInstance();
+        return !always && mc.getCameraEntity() == who && mc.options.getCameraType().isFirstPerson();
+    }
+
     /** Une volute de cette taille (1 : trois quarts de bloc de haut) pour a peu pres autant de ticks. */
     static void add(double x, double y, double z, double vx, double vy, double vz, float size, int life) {
         Minecraft mc = Minecraft.getInstance();

@@ -613,7 +613,7 @@ public final class ClientTest {
     private static final boolean ONLY_DRAGON = false;
     private static final boolean ONLY_BISCUIT = true, QUICK = true;
     /** Vide : toutes les scenes choisies ; sinon, seulement celles dont le nom commence ainsi. */
-    private static final java.util.Set<String> FEW = java.util.Set.of("v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "vA", "vB", "vC", "vD", "x4", "x7", "xH");
+    private static final java.util.Set<String> FEW = java.util.Set.of("v1", "v2", "v3", "v4", "v5", "v6", "v7", "v9", "vB", "vD", "x1", "x4");
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -2391,6 +2391,7 @@ public final class ClientTest {
             p.getInventory().clearContent();
             p.server.overworld().setDayTime(6000);
             p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 4);
+            SteamPuff.always = !name.contains("_yeux");
             SurgeBody.forced = skin == null ? null : new net.minecraft.client.resources.PlayerSkin(net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/entity/player/slim/" + skin + ".png"),
                     null, null, null, net.minecraft.client.resources.PlayerSkin.Model.SLIM, true);
             before.accept(p);
@@ -2463,8 +2464,8 @@ public final class ClientTest {
 
     private static void bastionScenes() {
         CameraType eyes = CameraType.FIRST_PERSON, front = CameraType.THIRD_PERSON_FRONT;
-        bastion("v1_face_cote", 50, eyes, null, 0, null, 0.5, 200.4, 8.6, 6, 180);
-        bastion("v2_dos_cote", 50, eyes, null, 0, null, 0.5, 200.4, -7.6, 6, 0);
+        bastion("v1_face_cote", 50, eyes, null, 0, null, 0.5, 200.4, 6.9, 5, 180);
+        bastion("v2_dos_cote", 50, eyes, null, 0, null, 0.5, 200.4, -5.9, 5, 0);
         bastion("v3_garde_face", 50, front, null, 0, null);
         bastion("v4_rebond_face", 50, front, null, 26, p -> p.teleportTo(0.5, 207, 0.5));
         bastion("v5_gonfle_face", 9, front, null, 0, null);
@@ -2476,9 +2477,9 @@ public final class ClientTest {
             Moves.use(p, Move.GUMBALLOON);
         });
         bastion("vA_marche_face", 50, front, null, 0, null);
-        bastion("vB_autre_cote", 50, eyes, "alex", 0, null, -5.2, 200.6, 6.3, 8, 224.5);
+        bastion("vB_autre_cote", 50, eyes, "alex", 0, null, -4.2, 200.6, 5.2, 7, 225);
         bastion("vC_inventaire", 50, eyes, null, 0, null);
-        bastion("vD_nuit_cote", 50, eyes, null, 20, p -> p.server.overworld().setDayTime(18000), 0.5, 200.4, 8.6, 6, 180);
+        bastion("vD_nuit_cote", 50, eyes, null, 20, p -> p.server.overworld().setDayTime(18000), 0.5, 200.4, 6.9, 5, 180);
     }
 
     private static void gearScenes() {

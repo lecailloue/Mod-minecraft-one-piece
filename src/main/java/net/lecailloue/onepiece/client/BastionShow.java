@@ -124,8 +124,8 @@ final class BastionShow {
     /** La vapeur sort de ses epaules et de ses flancs ; une grosse bouffee quand il gonfle, et de plus en plus avant d'eclater. */
     private void breathe(AbstractClientPlayer player) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(player.position()) > 64 * 64 || mc.getCameraEntity() == player && mc.options.getCameraType().isFirstPerson()) return;
-        steam += clock < 5 ? 4 : burst >= 0 ? 2.5F : 0.42F + 0.5F * now[GO];
+        if (mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(player.position()) > 64 * 64 || SteamPuff.blinds(player)) return;
+        steam += clock < 5 ? 4 : burst >= 0 ? 2.5F : 0.55F + 0.4F * now[GO];
         if (steam < 1) return;
         BastionBody body = new BastionBody(pose(player, 1));
         float yaw = yaw(player, 1);
@@ -136,7 +136,7 @@ final class BastionShow {
             n.normalize();
             float[] p = body.at(n.x, n.y, n.z, 1);
             Vector3f at = new Vector3f(p[0], p[1], p[2]).mul(PIXEL).rotateY((180 - yaw) * Mth.DEG_TO_RAD);
-            SteamPuff.add(player.getX() + at.x, player.getY() + at.y + 0.3, player.getZ() + at.z, at.x * 0.012, 0.022, at.z * 0.012, 1.75F, 26);
+            SteamPuff.add(player.getX() + at.x, player.getY() + at.y + 0.3, player.getZ() + at.z, at.x * 0.012, 0.022, at.z * 0.012, 2.1F, 28);
         }
     }
 
@@ -183,7 +183,8 @@ final class BastionShow {
             float u = Math.min(1, (burst + partialTick) / BURSTS);
             p.toward(BastionBody.guard(t), u);
             p.v[Pose.GROW] = 1 + 0.34F * SuppleBody.smooth(u) + 0.02F * Mth.sin(t * 2.7F);
-            p.v[Pose.SHAKE] += 0.05F * u;
+            p.v[Pose.SQUASH] *= 1 - u;
+            p.v[Pose.SHAKE] += 0.03F * u;
         }
         return p;
     }
@@ -237,9 +238,16 @@ final class BastionShow {
                 body.hand(side, 0.3F, true, edge);
                 body.arm(side, 0.4F, true, null, edge);
             }
-            if (hot > 0) body.ball(0.1F, 1, true, new Brush(buffers.getBuffer(Glow.veil(SHEET)), pose.last(), FastColor.ARGB32.color((int) (170 * hot * (0.75F + 0.25F * Mth.sin((b.clock + partialTick) * 2.7F))), 255, 176, 200), Glow.light(), OverlayTexture.NO_OVERLAY, false, false, menu));
+            if (hot > 0) {
+                Brush white = new Brush(buffers.getBuffer(Glow.veil(SHEET)), pose.last(), FastColor.ARGB32.color((int) (170 * hot * (0.75F + 0.25F * Mth.sin((b.clock + partialTick) * 2.7F))), 255, 176, 200), Glow.light(), OverlayTexture.NO_OVERLAY, false, false, menu);
+                body.ball(0.1F, 1, true, white);
+                for (int side = 0; side < 2; side++) {
+                    body.hand(side, 0.08F, true, white);
+                    body.arm(side, 0.1F, true, null, white);
+                }
+            }
             float guard = b.w(GUARD, partialTick);
-            if (guard > 0) body.dome(43 * (0.8F + 0.2F * guard), new Brush(buffers.getBuffer(RenderType.entityTranslucent(SHEET)), pose.last(), FastColor.ARGB32.color((int) (205 * guard), 176, 170, 255), SurgeFx.white(light), OverlayTexture.NO_OVERLAY, false, true, menu));
+            if (guard > 0) body.dome(58 * (0.82F + 0.18F * guard), new Brush(buffers.getBuffer(RenderType.entityTranslucent(SHEET)), pose.last(), FastColor.ARGB32.color((int) (205 * guard), 176, 170, 255), SurgeFx.white(light), OverlayTexture.NO_OVERLAY, false, true, menu));
         }
         pose.popPose();
         if (!menu && !shadow) NamePlate.draw(player, pose, buffers, light);
@@ -276,7 +284,7 @@ final class BastionShow {
             float hit = Math.max(b.left == (side == 1) ? hit(t - b.struck) : 0, b.leftBefore == (side == 1) ? hit(t - b.struckBefore) : 0), shown = Math.max(main ? 1 : 0, Math.max(hit, guard));
             if (shown <= 0) continue;
             float drop = (1 - shown) * 30 + event.getEquipProgress() * 30, x = side == 0 ? 1 : -1;
-            Pose p = new Pose().hand(side, 25, -31 + sway - drop, -30, 18, 6, 8, 1, 0).toward(new Pose().hand(side, 21, -30 + sway - drop, -36, 6, 4, 8, 0, 1), guard)
+            Pose p = new Pose().hand(side, 22, -25 + sway - drop, -33, -14, 14, 6, 1, 0).toward(new Pose().hand(side, 21, -30 + sway - drop, -36, 6, 4, 8, 0, 1), guard)
                     .toward(new Pose().hand(side, 5, -17 - drop, -46, -84, 0, 0, 1, 0), hit);
             BastionBody hands = new BastionBody(p);
             hands.hand(side, 0, false, brush);
