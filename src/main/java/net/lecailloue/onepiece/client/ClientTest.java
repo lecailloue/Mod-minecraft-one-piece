@@ -109,7 +109,7 @@ public final class ClientTest {
                     if (FILMS.containsKey(scene.name)) rate(mc, 5);
                 }
                 case 3 -> {
-                    if (wait == (SCENES.get(index).name.contains("_solar_") ? 14 : gum(SCENES.get(index).name) ? SCENES.get(index).name.contains("_dash") ? 4 : 6 : PATES.containsKey(SCENES.get(index).name.substring(0, 2)) ? 6 : 3) && SCENES.get(index).name.endsWith("_cote")) sideCamera(mc, SCENES.get(index).name);
+                    if (wait == (SCENES.get(index).name.contains("_solar_") ? 14 : gum(SCENES.get(index).name) ? SCENES.get(index).name.contains("_dash") || SCENES.get(index).name.contains("_loin") ? 4 : 6 : PATES.containsKey(SCENES.get(index).name.substring(0, 2)) ? 6 : 3) && SCENES.get(index).name.endsWith("_cote")) sideCamera(mc, SCENES.get(index).name);
                     // tourne la camera apres le lancement pour voir la technique de cote
                     if (wait == 3 && SCENES.get(index).turn != 0) mc.player.setYRot(SCENES.get(index).turn);
                     if (wait == 3 && SCENES.get(index).name.startsWith("I5b")) mc.options.setCameraType(CameraType.FIRST_PERSON);
@@ -162,7 +162,7 @@ public final class ClientTest {
                             mc.player.setSprinting(true);
                             mc.player.setDeltaMovement(0, mc.player.getDeltaMovement().y, 0.449);
                         }
-                        if (zoan.contains("_frappe") && (wait == 9 || wait == 5)) net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey());
+                        if (zoan.contains("_frappe") && (wait == 9 && !zoan.contains("_loin") || wait == 5)) net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey());
                         // deux appuis sur la touche pour avancer, comme un vrai joueur
                         if (zoan.contains("_dash") && (wait == 7 || wait == 6)) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.InputEvent.Key(
                                 mc.options.keyUp.getKey().getValue(), 0, org.lwjgl.glfw.GLFW.GLFW_PRESS, 0));
@@ -785,6 +785,25 @@ public final class ClientTest {
         }));
     }
 
+    /** La vue qui montre le mieux chaque ile, pour sa fiche. Combien au sud du milieu (en rayons), la hauteur au-dessus du relief, et de combien on baisse les yeux. */
+    private static void cardView(net.lecailloue.onepiece.world.Islands.Island island) {
+        double[] from = switch (island.relief()) {
+            case "volcan" -> new double[]{0.6, 40, 2};
+            case "marineford" -> new double[]{0.14, 44, 16};
+            case "plateau" -> new double[]{0.88, 62, 13};
+            case "laugh_tale" -> new double[]{0.46, 40, 4};
+            default -> new double[]{0.3, 34, 20};
+        };
+        SCENES.add(new Scene("V_" + String.format("%02d", island.index()) + "_" + island.key(), 620, CameraType.FIRST_PERSON, 0, p -> {
+            net.lecailloue.onepiece.world.Travel.go(p, island);
+            p.setGameMode(GameType.SPECTATOR);
+            double x = island.x(), z = island.z() + island.radius() * from[0], y = 0;
+            for (int back = 0; back <= 40; back += 10) y = Math.max(y, net.lecailloue.onepiece.world.Terrain.height(x, z - back));
+            p.teleportTo(p.serverLevel(), x + 0.5, y + from[1], z + 0.5, 180, (float) from[2]);
+            p.server.overworld().setDayTime(4000);
+        }));
+    }
+
     /** La riviere vue d'en haut, dans l'axe. */
     private static void riverView(net.lecailloue.onepiece.world.Islands.Island island) {
         SCENES.add(new Scene("V_" + String.format("%02d", island.index()) + "_" + island.key() + "_riviere", 340,
@@ -1210,10 +1229,7 @@ public final class ClientTest {
             return;
         }
         if (ONLY_ISLANDS) {
-            var bonbons = net.lecailloue.onepiece.world.Islands.byId(idOf("bonbons"));
-            highView(bonbons);
-            groundView(bonbons);
-            for (var kind : net.lecailloue.onepiece.world.Sweets.Kind.values()) sweetView(bonbons, kind);
+            for (var island : net.lecailloue.onepiece.world.Islands.ALL) cardView(island);
             return;
         }
         slash("20_epee", net.minecraft.world.item.Items.IRON_SWORD, -1);
@@ -2592,9 +2608,9 @@ public final class ClientTest {
         punch("zK_second_frappe_yeux", 1, 3.2, 0, null);
         punch("zL_colosse_frappe_cote", 2, 3.3, 0, null, 6.4, 200.2, 2, 6, 90);
         // au bout de leur portee : le bras va jusqu'a l'ennemi
-        punch("zU_colosse_frappe_loin_cote", 2, 6.2, 0, null, 7.4, 200.4, 3, 6, 90);
         punch("zV_coup_frappe_loin_cote", 0, 4.6, 0, null, 5.4, 199.8, 2.6, 5, 90);
-        punch("zW_colosse_frappe_loin_face", 2, 6.2, 0, null, 4.4, 201.6, 8.6, 12, 145);
+        punch("zU_colosse_frappe_loin_cote", 2, 6.2, 0, null, 5.6, 200.2, 3, 6, 90);
+        punch("zW_colosse_frappe_loin_face_cote", 2, 6.2, 0, null, 3.6, 201.2, 7.8, 10, 145);
         punch("zM_pistolet_cote", 0, 5.2, 7, Move.GUMPISTOL, 5.4, 199.7, 3, 5, 90);
         punch("zR_pistolet_yeux", 0, 5.2, 8, Move.GUMPISTOL);
         punch("zS_rafale_yeux", 0, 3.6, 16, Move.GUMGATLING);
