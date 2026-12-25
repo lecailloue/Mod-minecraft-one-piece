@@ -126,6 +126,18 @@ final class ZoanShot {
         }
     }
 
+    /** Une petite creature faite d'une seule matiere qui eclaire (l'energie, le feu) : d'autres couleurs, et sans ses plus petites faces. */
+    void spirit(PoseStack pose, float scale, MultiBufferSource buffers, net.minecraft.resources.ResourceLocation texture, float least) {
+        Quaternionf[] turn = turned();
+        float[][] mesh = m.lean(least);
+        VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(texture));
+        pose.pushPose();
+        pose.scale(scale / 16F, scale / 16F, scale / 16F);
+        ZoanRender.upright(m, pose);
+        for (int i = 0; i < m.name.length; i++) if (m.parent[i] < 0) ZoanRender.bone(m, mesh, i, turn, move, size, pose, consumer, OverlayTexture.NO_OVERLAY, Glow.light());
+        pose.popPose();
+    }
+
     private void glow(PoseStack pose, float scale, VertexConsumer consumer, Quaternionf[] turn, int i) {
         if (size[i][0] < 0.05F) return;
         if (m.partial[i].length > 0) {

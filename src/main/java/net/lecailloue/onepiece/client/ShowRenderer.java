@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Ce que montrent Perona, la glisse, la terre et la foret. Modeles ghost_*, slip_*, earth_* et forest_* : voir tools/voxel (spectres, glisse,
  * terre, foret). La terre garde les vrais blocs du sol : le modele n'y ajoute que la lumiere, la poussiere et le relief.
- * La troisieme forme du caoutchouc est dessinee par GearShow, le phenix par PhoenixShow.
+ * La troisieme forme du caoutchouc est dessinee par GearShow, le phenix par PhoenixShow, les dinosaures par DinoShow.
  */
 public class ShowRenderer extends EntityRenderer<ShowEntity> {
     private static final int BRIGHT = LightTexture.FULL_BRIGHT;
@@ -38,7 +38,7 @@ public class ShowRenderer extends EntityRenderer<ShowEntity> {
 
     public ShowRenderer(EntityRendererProvider.Context context) { super(context); }
 
-    private static float hash(int i) { return Mth.frac(Mth.sin(i * 12.9898F + 3.7F) * 43758.547F); }
+    static float hash(int i) { return Mth.frac(Mth.sin(i * 12.9898F + 3.7F) * 43758.547F); }
 
     static float in(float age, float ticks) { return Mth.clamp((age + 1) / ticks, 0.05F, 1); }
 
@@ -55,6 +55,7 @@ public class ShowRenderer extends EntityRenderer<ShowEntity> {
                 case ARM -> SnakeArm.draw(show, left, partialTick, pose, buffers, lit);
                 case FIST, CANNON, BLOW, RING, LAND, KICK, BOOM, DAZE -> GearShow.draw(show, age, left, partialTick, pose, buffers, lit);
                 case FEATHER, FLARE, PLUNGE, BIND, WHIRL, LIFE, EGG, NOVA, WINGS -> PhoenixShow.draw(show, age, left, partialTick, pose, buffers);
+                case ROAR, CLAW, QUAKE, FOSSIL, METEOR, CRASH, RAPTOR, EMBER, SCORCH, TORNADO, BLADE, VOLCANO, BIRD -> DinoShow.draw(show, age, left, partialTick, pose, buffers, lit);
                 case BOULDER, CRACK, SHOCK, CREST, SLAB, OBELISK, SEAL -> earth(show, age, left, partialTick, pose, buffers, lit);
                 default -> forest(show, age, left, partialTick, pose, buffers, lit);
             }
@@ -89,7 +90,7 @@ public class ShowRenderer extends EntityRenderer<ShowEntity> {
         pose.popPose();
     }
 
-    private static void piece(BlockState state, PoseStack pose, MultiBufferSource buffers, double x, double y, double z, float turn, float tilt, float size, int light) {
+    static void piece(BlockState state, PoseStack pose, MultiBufferSource buffers, double x, double y, double z, float turn, float tilt, float size, int light) {
         pose.pushPose();
         pose.translate(x, y, z);
         pose.mulPose(Axis.YP.rotationDegrees(turn));

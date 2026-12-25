@@ -34,12 +34,12 @@ import java.util.function.IntPredicate;
 
 /**
  * Le fruit du predateur jurassique : un tourbillon de pixels verts, l'homme devient un hybride de lumiere, puis un grand lezard chasseur.
- * Force animale, morsure puissante, coup de queue et charge. Les durees sont celles des animations du modele
+ * Force animale, morsure puissante, coup de queue et charge ; ses grandes attaques sont dans JuraWild. Les durees sont celles des animations du modele
  * (tools/voxel/predateur_gestes.py) ; le dessin est cote client (JuraBody).
  */
 public final class JuraForm {
-    /** Ce que les clients savent (trois bits) : homme, predateur, puis chacune de ses attaques. */
-    public static final int HUMAN = 0, BEAST = 1, BITE = 2, TAIL = 3, CHARGE = 4;
+    /** Ce que les clients savent (quatre bits) : homme, predateur, puis chacun de ses gestes ; les six derniers sont ceux de JuraWild. */
+    public static final int HUMAN = 0, BEAST = 1, BITE = 2, TAIL = 3, CHARGE = 4, ROAR = 5, CLAW = 6, LEAP = 7, LAND = 8, CALL = 9, SKY = 10;
     /** La transformation, en ticks : l'homme se voit jusqu'a SHOWN, puis l'hybride ; la bete grandit de GROW a GROWN, c'est fini a FORMED. */
     public static final int SHOWN = 18, GROW = 34, GROWN = 44, FORMED = 65;
     /** Les attaques : leur duree, et le moment ou le coup part. La machoire tient sa proie jusqu'a LET_GO. */
@@ -68,7 +68,8 @@ public final class JuraForm {
         switch (move) {
             case JURABITE -> bite(player, move);
             case JURATAIL -> tail(player, move);
-            default -> charge(player, move);
+            case JURACHARGE -> charge(player, move);
+            default -> { return JuraWild.use(player, move); }
         }
         return true;
     }
@@ -172,13 +173,15 @@ public final class JuraForm {
     // ------------------------------------------------------------------ les attaques
 
     /** Joue une attaque ; elle s'arrete a son heure, ou plus tot si "step" dit vrai. Perdre la forme l'arrete aussi. */
-    private static void act(ServerPlayer player, int form, int length, IntPredicate step) {
+    static void act(ServerPlayer player, int form, int length, IntPredicate step) {
         Powers.Session s = Powers.session(player);
         s.form = form;
         Powers.sync(player);
         EarthForm.start(player.serverLevel(), player, (job, t) -> {
             if (player.isRemoved() || !player.isAlive() || Powers.session(player) != s || s.form != form || !is(player)) return true;
             if (!step.test(t) && t < length) return false;
+            // une attaque peut en enchainer une autre : le bond, puis le choc
+            if (s.form != form) return true;
             s.form = BEAST;
             Powers.sync(player);
             return true;

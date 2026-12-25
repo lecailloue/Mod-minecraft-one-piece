@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.lecailloue.onepiece.ClientState;
 import net.lecailloue.onepiece.JuraForm;
+import net.lecailloue.onepiece.JuraWild;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -65,6 +66,12 @@ final class JuraBody {
         return switch (action) {
             case JuraForm.BITE -> JuraForm.BITE_TIME;
             case JuraForm.TAIL -> JuraForm.TAIL_TIME;
+            case JuraForm.ROAR -> JuraWild.ROAR_TIME;
+            case JuraForm.CLAW -> JuraWild.CLAW_TIME;
+            case JuraForm.LEAP -> JuraWild.LEAP_MAX;
+            case JuraForm.LAND -> JuraWild.LAND_TIME;
+            case JuraForm.CALL -> JuraWild.STOMP_TIME;
+            case JuraForm.SKY -> JuraWild.SKY_TIME;
             default -> JuraForm.CHARGE_TIME;
         };
     }
@@ -76,7 +83,7 @@ final class JuraBody {
             if (form != JuraForm.BEAST) {
                 action = form;
                 start = clock;
-            } else if (action == JuraForm.CHARGE) start = Math.min(start, clock - length(action) + 5);
+            } else if (action == JuraForm.CHARGE || action == JuraForm.LEAP) start = Math.min(start, clock - length(action) + 5);
         }
         last = form;
         if (action != 0 && clock - start > length(action)) action = 0;
@@ -118,7 +125,8 @@ final class JuraBody {
         float now = b.clock + partialTick, age = ClientState.zoanAge(player.getId()) + partialTick, since = now - b.start, nip = b.nip + partialTick;
         // la transformation, l'attaque, le simple coup de dents, puis l'allure : le total fait toujours un
         float birth = 1 - smooth((age - JuraForm.FORMED + 5) / 5), left = 1 - birth;
-        float act = b.action == 0 ? 0 : left * smooth(since / 2.5F) * smooth((length(b.action) - since) / 4);
+        // le choc suit le bond sans repasser par le repos
+        float act = b.action == 0 ? 0 : left * (b.action == JuraForm.LAND ? 1 : smooth(since / 2.5F)) * smooth((length(b.action) - since) / 4);
         left -= act;
         float bite = nip < NIP_TIME && b.action == 0 ? left * 0.95F * smooth(nip / 1.5F) * smooth((NIP_TIME - nip) / 4) : 0;
         left -= bite;
@@ -153,9 +161,16 @@ final class JuraBody {
                     s.turns[root][1] += act * (Mth.wrapDegrees(spin) - spin);
                 }
                 case JuraForm.CHARGE -> s.play("charge", stride * RUSH_TIME, act);
+                case JuraForm.ROAR -> s.play("rugit", since, act);
+                case JuraForm.CLAW -> s.play("griffe", since, act);
+                case JuraForm.LEAP -> s.play("saute", since, act);
+                case JuraForm.LAND -> s.play("retombe", since, act);
+                case JuraForm.CALL -> s.play("tape", since, act);
+                case JuraForm.SKY -> s.play("ciel", since, act);
                 default -> { }
             }
-            float calm = (1 - birth) * (b.action == JuraForm.TAIL ? 1 - act : 1), turn = Mth.clamp(Mth.wrapDegrees(head - yaw), -70, 70) * calm, nod = Mth.clamp(-xRot, -50, 45) * calm;
+            // il tourne sur lui-meme, crie vers le ciel ou encaisse le choc : la tete ne suit plus le regard
+            float calm = (1 - birth) * (b.action == JuraForm.TAIL || b.action == JuraForm.SKY || b.action == JuraForm.LAND ? 1 - act : 1), turn = Mth.clamp(Mth.wrapDegrees(head - yaw), -70, 70) * calm, nod = Mth.clamp(-xRot, -50, 45) * calm;
             turn(s, "cou_1", nod * 0.22F, turn * 0.25F);
             turn(s, "cou_2", nod * 0.28F, turn * 0.3F);
             turn(s, "tete", nod * 0.4F, turn * 0.45F);

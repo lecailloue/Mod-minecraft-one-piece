@@ -106,14 +106,14 @@ public final class ClientState {
     /** Ce joueur est-il change en phoenix, en kitsune ou en dragon ? */
     public static boolean zoan(int entityId) {
         Fruit fruit = fruit(entityId);
-        return ZoanForm.is(fruit) && ((FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 7) != 0;
+        return ZoanForm.is(fruit) && ((FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 15) != 0;
     }
 
     /** La forme de dragon de ce joueur (0 : homme), avec l'attaque en cours : voir DragonForm. */
     public static int dragon(int entityId) { return fruit(entityId) == Fruit.DRAGON ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 3 : 0; }
 
     /** La forme de pterosaure de ce joueur (0 : homme), avec l'attaque en cours : voir PteroForm. */
-    public static int ptero(int entityId) { return fruit(entityId) == Fruit.PTERO ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 3 : 0; }
+    public static int ptero(int entityId) { return fruit(entityId) == Fruit.PTERO ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 15 : 0; }
 
     /** La forme de titan solaire de ce joueur (0 : homme), avec l'attaque en cours : voir SolarForm. Trois bits : seul le caoutchouc se sert aussi du dernier. */
     public static int solar(int entityId) { return fruit(entityId) == Fruit.SOLAR ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 7 : 0; }
@@ -122,7 +122,7 @@ public final class ClientState {
     public static int phoenix(int entityId) { return fruit(entityId) == Fruit.PHOENIX ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 7 : 0; }
 
     /** La forme de predateur jurassique de ce joueur (0 : homme), avec l'attaque en cours : voir JuraForm. */
-    public static int jura(int entityId) { return fruit(entityId) == Fruit.JURA ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 7 : 0; }
+    public static int jura(int entityId) { return fruit(entityId) == Fruit.JURA ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 15 : 0; }
 
     /** Le Titan magnetique de ce joueur (0 : a pied), avec l'attaque en cours : voir TitanForm. */
     public static int titan(int entityId) { return fruit(entityId) == Fruit.JIKI ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 3 : 0; }

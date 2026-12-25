@@ -259,6 +259,12 @@ public enum Move {
     PTEROFORM(Fruit.PTERO, "ptero_form", 60),
     PTEROBREATH(Fruit.PTERO, "ptero_breath", 160),
     PTERODIVE(Fruit.PTERO, "ptero_dive", 140),
+    PTEROBLADES(Fruit.PTERO, "ptero_blades", 110),
+    PTEROGRAB(Fruit.PTERO, "ptero_grab", 220),
+    PTEROEMBERS(Fruit.PTERO, "ptero_embers", 280),
+    PTEROTWISTER(Fruit.PTERO, "ptero_twister", 360),
+    PTEROFLOCK(Fruit.PTERO, "ptero_flock", 440),
+    PTEROVOLCANO(Fruit.PTERO, "ptero_volcano", 900),
 
     SOLARFORM(Fruit.SOLAR, "solar_form", 80),
     SOLARPALM(Fruit.SOLAR, "solar_palm", 160),
@@ -269,7 +275,13 @@ public enum Move {
     JURAFORM(Fruit.JURA, "jura_form", 60),
     JURABITE(Fruit.JURA, "jura_bite", 100),
     JURATAIL(Fruit.JURA, "jura_tail", 130),
-    JURACHARGE(Fruit.JURA, "jura_charge", 170);
+    JURACHARGE(Fruit.JURA, "jura_charge", 170),
+    JURAROAR(Fruit.JURA, "jura_roar", 240),
+    JURACLAW(Fruit.JURA, "jura_claw", 120),
+    JURAQUAKE(Fruit.JURA, "jura_quake", 260),
+    JURACAGE(Fruit.JURA, "jura_cage", 360),
+    JURAPACK(Fruit.JURA, "jura_pack", 500),
+    JURAMETEOR(Fruit.JURA, "jura_meteor", 900);
 
     public final Fruit fruit;
     public final String key;

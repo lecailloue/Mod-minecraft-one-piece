@@ -110,6 +110,28 @@ final class ZoanModel {
         }
     }
 
+    private final Map<Float, float[][]> lean = new HashMap<>();
+
+    /** Les faces ordinaires d'au moins cette surface, en pixels carres : pour de petites copies, dessinees par groupes. */
+    float[][] lean(float least) {
+        return lean.computeIfAbsent(least, k -> {
+            float[][] out = new float[solid.length][];
+            Vector3f a = new Vector3f(), b = new Vector3f();
+            for (int i = 0; i < solid.length; i++) {
+                List<float[]> kept = new ArrayList<>();
+                float[] v = solid[i];
+                for (int q = 0; q < v.length; q += 4 * STRIDE) {
+                    int p1 = q + STRIDE, p3 = q + 3 * STRIDE;
+                    a.set(v[p1] - v[q], v[p1 + 1] - v[q + 1], v[p1 + 2] - v[q + 2]);
+                    b.set(v[p3] - v[q], v[p3 + 1] - v[q + 1], v[p3 + 2] - v[q + 2]);
+                    if (a.cross(b).length() >= least) kept.add(java.util.Arrays.copyOfRange(v, q, q + 4 * STRIDE));
+                }
+                out[i] = join(kept);
+            }
+            return out;
+        });
+    }
+
     static synchronized ZoanModel of(String name) { return CACHE.computeIfAbsent(name, ZoanModel::new); }
 
     static Quaternionf euler(float x, float y, float z) {

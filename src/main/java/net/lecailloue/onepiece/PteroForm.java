@@ -29,11 +29,11 @@ import java.util.Set;
 
 /**
  * Le fruit du pterosaure : un tourbillon de feu, et le joueur devient le Pterosaure des braises. Il vole vite, crache une rafale de
- * feu et pique en flammes. Les durees sont celles des animations du modele ; le dessin est cote client (PteroBody).
+ * feu et pique en flammes ; ses grandes attaques sont dans PteroWild. Les durees sont celles des animations du modele ; le dessin est cote client (PteroBody).
  */
 public final class PteroForm {
-    /** Ce que les clients savent (les deux bits de la forme) : homme, pterosaure, celui qui crache, celui qui pique. */
-    public static final int HUMAN = 0, PTERO = 1, BREATH = 2, DIVE = 3;
+    /** Ce que les clients savent (quatre bits) : homme, pterosaure, celui qui crache, celui qui pique ; puis les gestes de PteroWild. */
+    public static final int HUMAN = 0, PTERO = 1, BREATH = 2, DIVE = 3, BLADES = 4, GRAB = 5, CARRY = 6, EMBERS = 7, GUST = 8, CRY = 9, CALL = 10;
     /** La transformation, en ticks : l'homme se voit jusqu'a SHOWN, la creature jaillit a BORN, c'est fini a FORMED. */
     public static final int SHOWN = 18, BORN = 23, FORMED = 44;
     public static final int BREATH_TIME = 52, FIRE_FROM = 12, FIRE_TO = 41;
@@ -58,6 +58,7 @@ public final class PteroForm {
         int form = Powers.session(player).form;
         if (form == HUMAN) return refuse(player, "onepiecemod.ptero.needform");
         if (form != PTERO || !born(player)) return refuse(player, "onepiecemod.neko.busy");
+        if (move != Move.PTEROBREATH && move != Move.PTERODIVE) return PteroWild.use(player, move);
         if (move == Move.PTEROBREATH) breath(player, move);
         else dive(player, move);
         return true;
@@ -129,7 +130,7 @@ public final class PteroForm {
         }
     }
 
-    private static void lift(ServerPlayer player) {
+    static void lift(ServerPlayer player) {
         player.getAbilities().setFlyingSpeed(SPEED);
         player.getAbilities().flying = true;
         player.onUpdateAbilities();
@@ -174,6 +175,22 @@ public final class PteroForm {
     private static void cool(ServerPlayer player) { player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 30, 0, true, false, false)); }
 
     // ------------------------------------------------------------------ les attaques
+
+    /** Joue une attaque ; elle s'arrete a son heure, ou plus tot si "step" dit vrai. Perdre la forme l'arrete aussi. */
+    static void act(ServerPlayer player, int form, int length, java.util.function.IntPredicate step) {
+        Powers.Session s = Powers.session(player);
+        s.form = form;
+        Powers.sync(player);
+        EarthForm.start(player.serverLevel(), player, (job, t) -> {
+            if (player.isRemoved() || !player.isAlive() || Powers.session(player) != s || s.form != form || !is(player)) return true;
+            if (!step.test(t) && t < length) return false;
+            // une attaque peut en enchainer une autre : fondre, puis emporter
+            if (s.form != form) return true;
+            s.form = PTERO;
+            Powers.sync(player);
+            return true;
+        });
+    }
 
     /** Une rafale de feu sort du bec, la ou le joueur regarde ; on peut continuer a voler en crachant. */
     private static void breath(ServerPlayer player, Move move) {

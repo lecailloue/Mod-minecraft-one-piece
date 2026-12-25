@@ -1,4 +1,4 @@
-"""Les gestes du Predateur Jurassique : repos, marche, course, morsure, coup de queue, charge et transformation.
+"""Les gestes du Predateur Jurassique : repos, marche, course, morsure, coup de queue, charge et transformation ; puis ceux de ses grandes attaques (JuraWild).
 
 Degres ; X negatif = penche en avant pour le corps, tete levee si X est positif, queue levee si X est negatif. Les pieds sont places par le solveur de rig.py.
 """
@@ -52,8 +52,36 @@ def transforme(t):
     """il surgit tout petit de la lumiere, se deploie, rugit (0,55 a 1,2 s), puis se pose"""
     q = min(1, t/.50); taille = .42+.58*(1-(1-q)**2.4)+.05*sin(math.pi*min(1, max(0, (t-.38)/.3))); bloc = 1-lisse(.10, .50, t); cri = lisse(.52, .70, t)*(1-lisse(1.18, 1.45, t)); tr = cri*sin(t*70); dep = lisse(.30, .62, t)*(1-lisse(1.15, 1.5, t))
     return dict(taille=taille, bassin_p=(0, -5.5*bloc-1.2*cri, 1.5*cri), bassin=(-9*bloc+5*cri, 0, 0), ventre=(-8*bloc+4*cri, .6*tr, 0), poitrine=(-9*bloc+6*cri, .8*tr, 0), cou1=(-11*bloc+7*cri, 1*tr, 0), cou2=(-9*bloc+7*cri, 1.2*tr, 0), tete=(-10*bloc+7*cri, 1.5*tr, 1*tr), gueule=18+14*bloc-31*cri, langue=9*cri+2*tr, queue=[(5*bloc-3.4*cri*(i > 1), 24*bloc*(1 if i > 0 else .4)+5*cri*sin(9*t-.8*i), 0) for i in range(6)], bras=paire((24*bloc-20*dep, 0, -6*bloc+20*dep), (24*bloc-16*dep, 0, 0), (-10*dep, 0, 0)), doigts=16*bloc-22*dep)
+# ------------------------------------------------------------------ les grandes attaques
+def rugit(t):
+    """il prend son souffle, puis rugit droit devant (0,40 a 1,45 s), tout le corps tendu"""
+    ar = lisse(0, .30, t)*(1-lisse(.32, .42, t)); cri = lisse(.32, .44, t)*(1-lisse(1.42, 1.72, t)); tr = cri*sin(t*74); lent = cri*sin(t*10)
+    return dict(bassin_p=(0, -1.4*ar-1.8*cri, 3.0*ar-2.6*cri), bassin=(8*ar-7*cri, 0, 0), ventre=(6*ar-4*cri, .5*tr, 0), poitrine=(8*ar-5*cri, .8*tr+2*lent, 0), cou1=(13*ar-9*cri, 1.2*tr+2*lent, 0), cou2=(11*ar-7*cri, 1.4*tr+2*lent, 0), tete=(6*ar+14*cri, 1.8*tr, 1.4*tr), gueule=18+10*ar-35*cri, langue=9*cri+3*tr,
+        queue=[((-3.4 if i < 3 else -1.4)*cri+2*ar, 5*cri*sin(9*t-.8*i), 0) for i in range(6)], bras=paire((14*ar-24*cri, 0, 26*cri), (10*ar-22*cri, 0, 0), (-14*cri, 0, 0)), doigts=12*ar-22*cri)
+def griffe(t):
+    """le buste s'arme a droite, le bras droit leve, puis tout se detend : les griffes lacerent a 0,35 s (tick 7)"""
+    v = float(kf([(0, 0), (.24, -1), (.35, 1, hit), (.52, 1.1), (.9, 0)], t)); lev = float(kf([(0, 0), (.24, 1), (.35, -.3, hit), (.52, -.4), (.9, 0)], t)); av = float(kf([(0, 0), (.24, 4), (.35, -9, hit), (.52, -8), (.9, 0)], t)); g_ = float(kf([(0, 18), (.22, -8), (.52, -14), (.9, 18)], t))
+    return dict(bassin_p=(0, -1.6*abs(v), av), bassin=(-3-5*max(v, 0), 9*v, 0) if t < .9 else (0, 0, 0), ventre=(-3*max(v, 0), 10*v, 0), poitrine=(4*lev-6*max(v, 0), 14*v, -7*v), cou1=(5*lev, -9*v, 0), cou2=(4*lev, -8*v, 0), tete=(4*lev, -7*v, 0), gueule=g_, queue=[(-2*max(v, 0), -7*v*(.6+.15*i), 0) for i in range(6)],
+        bras=dict(right=((46*lev+58*max(v, 0), 0, 34*lev-26*max(v, 0)), (-34*lev+30*max(v, 0), 0, 0), (26*lev-20*max(v, 0), 0, 0)), left=((18*max(v, 0), 0, -10*lev), (8*max(v, 0), 0, 0), (0, 0, 0))), doigts=-24*lev+6*max(v, 0))
+def saute(t):
+    """il se ramasse, bondit a 0,30 s, puis plane, les pattes repliees, pret a tout ecraser"""
+    r = lisse(0, .22, t)*(1-lisse(.28, .36, t)); a = lisse(.30, .44, t); f = sin(9*t)*a; P_ = {c: (0, 7.5*a, (3.5 if s > 0 else -1.5)*a, 22*a) for c, s in D2}
+    return dict(bassin_p=(0, -7.6*r+3*a, 1.6*r), bassin=(-9*r+9*a, 0, 0), ventre=(-7*r+4*a, 0, 0), poitrine=(-7*r+5*a, 0, 0), cou1=(9*r-3*a, 0, 0), cou2=(7*r-4*a, 0, 0), tete=(6*r-10*a, 0, 0), gueule=18-26*a, queue=[(3*r-5.5*a*(i < 3)+1.5*f, 4*f, 0) for i in range(6)], pieds=P_, bras=paire((-24*r+34*a, 0, 26*a), (-12*r+6*a, 0, 0), (10*a, 0, 0)), doigts=-18*a)
+def retombe(t):
+    """le choc : il s'ecrase sur ses pattes, tout le corps encaisse, puis il se redresse"""
+    k = float(kf([(0, .55), (.07, 1, hit), (.30, .82), (.8, 0)], t)); s_ = math.exp(-t/.16)*sin(46*t); return dict(bassin_p=(0, -8.6*k+.6*s_, -1.2*k), bassin=(-11*k, 0, 1.2*s_), ventre=(-8*k, 0, 0), poitrine=(-7*k, 1.5*s_, 0), cou1=(8*k, 0, 0), cou2=(9*k, 0, 0), tete=(9*k+2*s_, 0, 2*s_), gueule=18-32*k, queue=[((2.4 if i < 3 else -3)*k+1.6*s_, 0, 0) for i in range(6)],
+        pieds={c: (3*k, 0, 0, 0) for c, s in D2}, bras=paire((-26*k, 0, 34*k), (-14*k, 0, 0), (-10*k, 0, 0)), doigts=-16*k)
+def tape(t):
+    """il leve la patte droite, puis l'abat a 0,45 s (tick 9) en grondant : ce qui dort sous terre se reveille"""
+    l_ = float(kf([(0, 0), (.32, 1), (.45, 0, hit), (1.1, 0)], t)); c_ = lisse(.40, .48, t)*(1-lisse(.8, 1.1, t)); s_ = math.exp(-max(0, t-.45)/.14)*sin(48*(t-.45))*(t > .45); return dict(bassin_p=(-4.4*l_, -.8*l_-3.4*c_+.6*s_, 1.4*l_-1.4*c_), bassin=(5*l_-8*c_, 0, -7*l_), ventre=(3*l_-5*c_, 0, 2*l_), poitrine=(5*l_-6*c_, 0, 3*l_), cou1=(7*l_-2*c_, 0, 0), cou2=(6*l_, 0, 0), tete=(5*l_+8*c_+2*s_, 0, 2*s_), gueule=18-12*l_-32*c_, queue=[(-2.6*c_+1.6*s_, 5*l_*(i > 1), 0) for i in range(6)],
+        pieds=dict(right=(0, 15*l_, 5*l_, 14*l_)), bras=paire((22*l_-22*c_, 0, 14*l_+24*c_), (-10*c_, 0, 0), (0, 0, 0)), doigts=-16*c_)
+def ciel(t):
+    """la tete vers le ciel, il appelle (0,40 a 1,35 s)"""
+    ar = lisse(0, .26, t)*(1-lisse(.30, .42, t)); cri = lisse(.28, .44, t)*(1-lisse(1.32, 1.66, t)); tr = cri*sin(t*70); lent = cri*sin(t*8); return dict(bassin_p=(0, -4.*ar-1.4*cri, 1.2*cri), bassin=(-7*ar+9*cri, 0, 0), ventre=(-5*ar+7*cri, .5*tr, 0), poitrine=(-6*ar+9*cri, .8*tr, 0), cou1=(-6*ar+14*cri, tr+3*lent, 0), cou2=(-5*ar+12*cri, tr+3*lent, 0), tete=(-4*ar+16*cri, 1.6*tr, tr), gueule=18+8*ar-37*cri, langue=10*cri+3*tr,
+        queue=[((3.4 if i < 3 else 1.)*ar-(2.2 if i < 3 else -1.5)*cri, 5*lent, 0) for i in range(6)], bras=paire((-16*ar-18*cri, 0, 32*cri), (-16*cri, 0, 0), (-12*cri, 0, 0)), doigts=-22*cri)
 def bete(f, L, loop, fps): b = Bete(f); b.tourne = getattr(f, 'tourne', False); return anime(L, loop, b, fps)
-GESTES_J = lambda: dict(repos=bete(repos, 4., True, 20), marche=bete(marche, 1.2, True, 30), course=bete(course, .62, True, 50), charge=bete(charge, .5, True, 50), morsure=bete(morsure, .9, False, 40), queue=bete(queue_, .95, False, 50), transforme=bete(transforme, 1.55, False, 40))
+GESTES_J = lambda: dict(repos=bete(repos, 4., True, 20), marche=bete(marche, 1.2, True, 30), course=bete(course, .62, True, 50), charge=bete(charge, .5, True, 50), morsure=bete(morsure, .9, False, 40), queue=bete(queue_, .95, False, 50), transforme=bete(transforme, 1.55, False, 40),
+    rugit=bete(rugit, 1.8, False, 40), griffe=bete(griffe, .9, False, 40), saute=bete(saute, 1.6, False, 20), retombe=bete(retombe, .8, False, 40), tape=bete(tape, 1.1, False, 40), ciel=bete(ciel, 1.7, False, 40))
 # les effets et l'hybride ont leur propre fichier
 from predateur_effets import EFFETS_J
 MODELES = dict(jurassic_beast=(predateur, 1024, GESTES_J, .55), **EFFETS_J)

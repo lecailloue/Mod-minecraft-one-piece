@@ -299,8 +299,8 @@ public final class Moves {
             case KITSUNEFORM -> ZoanForm.toggle(player);
             case PHOENIXFORM, PHOENIXFEATHERS, PHOENIXDIVE, PHOENIXCHAINS, PHOENIXTWISTER, PHOENIXLIFE, PHOENIXREBIRTH -> { if (!PhoenixForm.use(player, move, target)) return false; }
             case SOLARFORM, SOLARPALM, SOLARPUNCH, SOLARWAVE, SOLARGUARD -> { if (!SolarForm.use(player, move)) return false; }
-            case JURAFORM, JURABITE, JURATAIL, JURACHARGE -> { if (!JuraForm.use(player, move)) return false; }
-            case PTEROFORM, PTEROBREATH, PTERODIVE -> { if (!PteroForm.use(player, move)) return false; }
+            case JURAFORM, JURABITE, JURATAIL, JURACHARGE, JURAROAR, JURACLAW, JURAQUAKE, JURACAGE, JURAPACK, JURAMETEOR -> { if (!JuraForm.use(player, move)) return false; }
+            case PTEROFORM, PTEROBREATH, PTERODIVE, PTEROBLADES, PTEROGRAB, PTEROEMBERS, PTEROTWISTER, PTEROFLOCK, PTEROVOLCANO -> { if (!PteroForm.use(player, move)) return false; }
             case DRAGONFORM, DRAGONBREATH, DRAGONDIVE, DRAGONSTORM -> { if (!DragonForm.use(player, move)) return false; }
             case POISONSHOT, POISONCLOUD, POISONPOOL, POISONSKIN, POISONHYDRA, POISONGIANT -> { if (!PoisonForm.use(player, move, target)) return false; }
             case HOROSHOT, HOROTRIO, HOROBIG, HOROGIANT, HOROGHOST -> { if (!HoroForm.use(player, move, target)) return false; }

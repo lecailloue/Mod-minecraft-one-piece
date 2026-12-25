@@ -147,7 +147,7 @@ public final class SelfTest {
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
-    private static final java.util.Set<Fruit> ONLY = java.util.Set.of();
+    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.JURA, Fruit.PTERO);
     private static boolean kept;
 
     private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
@@ -1963,6 +1963,110 @@ public final class SelfTest {
             ClientState.set(-78, id & 31 | id >> 5 << ClientState.FRUIT_HIGH | PteroForm.DIVE << ClientState.FORM_SHIFT);
         }, () -> level.getRecipeManager().byKey(OnePieceMod.id("ptero_ptero_fruit")).isPresent()
                 && ClientState.fruit(-78) == Fruit.PTERO && ClientState.ptero(-78) == PteroForm.DIVE && ClientState.zoan(-78) && !ClientState.has(-78, ClientState.GHOST));
+        pteroWild();
+    }
+
+    private static boolean gone(ShowEntity.Kind kind) { return level.getEntitiesOfClass(ShowEntity.class, player.getBoundingBox().inflate(60), e -> e.kind() == kind).isEmpty(); }
+
+    /** Les grandes attaques du pterosaure. Le faux joueur ne bouge pas tout seul : on le pose la ou il doit etre. */
+    private static void pteroWild() {
+        BooleanSupplier back = () -> Powers.session(player).form == PteroForm.PTERO;
+        with(Fruit.PTERO, "Pterosaure : sans la forme, aucune grande attaque", 2, () -> { }, () -> {
+            for (Move move : new Move[]{Move.PTEROBLADES, Move.PTEROGRAB, Move.PTEROEMBERS, Move.PTEROTWISTER, Move.PTEROFLOCK, Move.PTEROVOLCANO}) if (Moves.use(player, move)) return false;
+            return Skills.order(Fruit.PTERO).size() == 9;
+        });
+        with(Fruit.PTERO, "Pterosaure : les deux lames traversent toute la ligne et brulent", 54, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 6.5);
+            b = mob(EntityType.HUSK, 0.5, 11.5);
+            cast(Move.PTEROFORM);
+            later(28, () -> cast(Move.PTEROBLADES));
+        }, () -> a.getHealth() <= a.getMaxHealth() - 20 && a.isOnFire() && hurt(b) && back.getAsBoolean());
+        with(Fruit.PTERO, "Pterosaure : les serres saisissent, emportent, puis lachent", 66, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 2.5);
+            b = mob(EntityType.HUSK, 0.5, -9.5);
+            cast(Move.PTEROFORM);
+            later(27, () -> player.moveTo(0.5, 202, 0.5, 0, 30));
+            later(29, () -> cast(Move.PTEROGRAB));
+        }, () -> a.getHealth() <= a.getMaxHealth() - 26 && Math.abs(a.getZ() - 0.5) < 0.2 && !hurt(b) && back.getAsBoolean());
+        with(Fruit.PTERO, "Pterosaure : personne a saisir, pas de technique perdue", 32, () -> {
+            cast(Move.PTEROFORM);
+            later(28, () -> chargedArms = !Moves.use(player, Move.PTEROGRAB));
+        }, () -> chargedArms && Powers.session(player).readyAt[Move.PTEROGRAB.ordinal()] == 0);
+        with(Fruit.PTERO, "Pterosaure : la pluie de braises tombe sous lui", 90, () -> {
+            a = mob(EntityType.RAVAGER, 2.5, 2.5);
+            cast(Move.PTEROFORM);
+            later(27, () -> player.moveTo(0.5, 211, 0.5, 0, 0));
+            later(28, () -> cast(Move.PTEROEMBERS));
+        }, () -> a.getHealth() <= a.getMaxHealth() - 10 && a.isOnFire() && back.getAsBoolean());
+        with(Fruit.PTERO, "Pterosaure : la tornade avance et brule, puis s'eteint", 160, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 9.5);
+            b = mob(EntityType.HUSK, 0.5, -9.5);
+            cast(Move.PTEROFORM);
+            later(28, () -> cast(Move.PTEROTWISTER));
+        }, () -> a.getHealth() <= a.getMaxHealth() - 6 && !hurt(b) && gone(ShowEntity.Kind.TORNADO) && back.getAsBoolean());
+        with(Fruit.PTERO, "Pterosaure : la nuee trouve ses proies toute seule", 80, () -> {
+            a = mob(EntityType.RAVAGER, 4.5, 9.5);
+            cast(Move.PTEROFORM);
+            later(28, () -> cast(Move.PTEROFLOCK));
+        }, () -> a.getHealth() <= a.getMaxHealth() - 20 && a.isOnFire() && back.getAsBoolean());
+        with(Fruit.PTERO, "Pterosaure : le volcan sort sous l'ennemi vise, crache, puis rentre sous terre", 200, () -> {
+            a = mob(EntityType.RAVAGER, 0.5, 11.5);
+            cast(Move.PTEROFORM);
+            later(28, () -> cast(Move.PTEROVOLCANO));
+        }, () -> a.getHealth() <= a.getMaxHealth() - 14 && gone(ShowEntity.Kind.VOLCANO) && level.getBlockState(new BlockPos(0, 199, 11)).is(Blocks.STONE) && back.getAsBoolean());
+        step("Suite : pterosaure, les nouveaux gestes compris par les clients", 2, () -> {
+            for (int form : new int[]{PteroForm.GUST, PteroForm.CALL}) ClientState.set(-70 - form, Fruit.PTERO.ordinal() & 31 | Fruit.PTERO.ordinal() >> 5 << ClientState.FRUIT_HIGH | form << ClientState.FORM_SHIFT);
+        }, () -> ClientState.ptero(-70 - PteroForm.GUST) == PteroForm.GUST && ClientState.zoan(-70 - PteroForm.GUST) && ClientState.ptero(-70 - PteroForm.CALL) == PteroForm.CALL && !ClientState.has(-70 - PteroForm.CALL, ClientState.GHOST) && ClientState.gum(-70 - PteroForm.CALL) == 0);
+    }
+
+    /** Les grandes attaques du predateur jurassique. */
+    private static void juraWild() {
+        BooleanSupplier back = () -> Powers.session(player).form == JuraForm.BEAST;
+        with(Fruit.JURA, "Predateur jurassique : sans la forme, aucune grande attaque", 2, () -> { }, () -> {
+            for (Move move : new Move[]{Move.JURAROAR, Move.JURACLAW, Move.JURAQUAKE, Move.JURACAGE, Move.JURAPACK, Move.JURAMETEOR}) if (Moves.use(player, move)) return false;
+            return Skills.order(Fruit.JURA).size() == 10;
+        });
+        with(Fruit.JURA, "Predateur jurassique : le rugissement frappe devant, et fait peur", 88, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 7.5);
+            b = mob(EntityType.HUSK, 0.5, -6.5);
+            cast(Move.JURAFORM);
+            later(48, () -> cast(Move.JURAROAR));
+        }, () -> a.getHealth() <= a.getMaxHealth() - 9 && HoroForm.fears(player, a) && !hurt(b) && !HoroForm.fears(player, b) && back.getAsBoolean());
+        with(Fruit.JURA, "Predateur jurassique : les trois griffes traversent toute la ligne", 80, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 6.5);
+            b = mob(EntityType.HUSK, 0.5, 12.5);
+            cast(Move.JURAFORM);
+            later(48, () -> cast(Move.JURACLAW));
+        }, () -> a.getHealth() <= a.getMaxHealth() - 18 && hurt(b) && back.getAsBoolean());
+        with(Fruit.JURA, "Predateur jurassique : le seisme frappe tout autour sans casser le sol", 92, () -> {
+            a = mob(EntityType.IRON_GOLEM, 4.5, 0.5);
+            b = mob(EntityType.HUSK, 0.5, 12.5);
+            cast(Move.JURAFORM);
+            later(48, () -> cast(Move.JURAQUAKE));
+        }, () -> a.getHealth() <= a.getMaxHealth() - 14 && !hurt(b) && level.getBlockState(new BlockPos(2, 199, 2)).is(Blocks.STONE) && back.getAsBoolean());
+        with(Fruit.JURA, "Predateur jurassique : la cage retient et mord ceux qui sont dedans", 100, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 9.5);
+            b = mob(EntityType.HUSK, 7.5, 9.5);
+            cast(Move.JURAFORM);
+            later(48, () -> cast(Move.JURACAGE));
+        }, () -> a.getHealth() <= a.getMaxHealth() - 11 && a.hasEffect(SLOW) && !hurt(b) && !gone(ShowEntity.Kind.FOSSIL) && back.getAsBoolean());
+        step("Suite : la cage se brise toute seule", 110, () -> { }, () -> gone(ShowEntity.Kind.FOSSIL));
+        with(Fruit.JURA, "Predateur jurassique : la meute court mordre les monstres", 130, () -> {
+            a = mob(EntityType.RAVAGER, 3.5, 7.5);
+            b = mob(EntityType.COW, -4.5, 3.5);
+            cast(Move.JURAFORM);
+            later(48, () -> cast(Move.JURAPACK));
+        }, () -> a.getHealth() <= a.getMaxHealth() - 18 && !hurt(b) && !gone(ShowEntity.Kind.RAPTOR) && back.getAsBoolean());
+        step("Suite : la meute disparait", 125, () -> { }, () -> gone(ShowEntity.Kind.RAPTOR));
+        with(Fruit.JURA, "Predateur jurassique : la meteorite tombe sur l'ennemi vise et creuse un cratere", 98, () -> {
+            a = mob(EntityType.RAVAGER, 0.5, 11.5);
+            b = mob(EntityType.HUSK, 0.5, -9.5);
+            cast(Move.JURAFORM);
+            later(48, () -> cast(Move.JURAMETEOR));
+        }, () -> a.getHealth() <= a.getMaxHealth() - 35 && a.isOnFire() && !hurt(b) && level.getBlockState(new BlockPos(0, 199, 11)).isAir() && level.getBlockState(new BlockPos(0, 199, 4)).is(Blocks.STONE) && back.getAsBoolean());
+        step("Suite : predateur jurassique, les nouveaux gestes compris par les clients", 2, () -> {
+            for (int form : new int[]{JuraForm.LAND, JuraForm.SKY}) ClientState.set(-60 - form, Fruit.JURA.ordinal() & 31 | Fruit.JURA.ordinal() >> 5 << ClientState.FRUIT_HIGH | form << ClientState.FORM_SHIFT);
+        }, () -> ClientState.jura(-60 - JuraForm.LAND) == JuraForm.LAND && ClientState.zoan(-60 - JuraForm.LAND) && ClientState.jura(-60 - JuraForm.SKY) == JuraForm.SKY && !ClientState.has(-60 - JuraForm.SKY, ClientState.GHOST));
     }
 
     /** Le fruit du predateur jurassique : le tourbillon vert, la bete, et ses trois attaques. */
@@ -2029,6 +2133,7 @@ public final class SelfTest {
             ClientState.set(-80, id & 31 | id >> 5 << ClientState.FRUIT_HIGH | JuraForm.CHARGE << ClientState.FORM_SHIFT);
         }, () -> level.getRecipeManager().byKey(OnePieceMod.id("jura_jura_fruit")).isPresent()
                 && ClientState.fruit(-80) == Fruit.JURA && ClientState.jura(-80) == JuraForm.CHARGE && ClientState.zoan(-80) && ClientState.solar(-80) == 0 && !ClientState.has(-80, ClientState.GHOST));
+        juraWild();
     }
 
     /** Le fruit du titan solaire : la colonne de lumiere, le colosse, et ses quatre attaques. */

@@ -11,8 +11,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Ce que montrent les fruits pilotes par le serveur (Perona, la glisse, la terre, la foret, la 3e forme du caoutchouc). HoroForm,
- * SlipForm, EarthForm, ForestForm et GearForm le posent, le deplacent et font les degats ; lui ne fait que se montrer. Le dessin est dans ShowRenderer.
+ * Ce que montrent les fruits pilotes par le serveur (Perona, la glisse, la terre, la foret, la 3e forme du caoutchouc, le phenix, les dinosaures). HoroForm,
+ * SlipForm, EarthForm, ForestForm, GearForm, JuraWild et PteroWild le posent, le deplacent et font les degats ; lui ne fait que se montrer. Le dessin est dans ShowRenderer.
  */
 public class ShowEntity extends PowerEntity {
     public enum Kind {
@@ -29,7 +29,11 @@ public class ShowEntity extends PowerEntity {
         // sa Fulgurance elastique : un poing de cristal, et le chemin de son bras
         ARM,
         // le phenix : une plume, son impact, l'enveloppe du pique, les chaines, la tornade, le cercle de vie, le cocon, l'explosion, l'oiseau de flammes
-        FEATHER, FLARE, PLUNGE, BIND, WHIRL, LIFE, EGG, NOVA, WINGS
+        FEATHER, FLARE, PLUNGE, BIND, WHIRL, LIFE, EGG, NOVA, WINGS,
+        // le predateur jurassique : le cri, les griffes, le seisme, la cage, la meteorite et son impact, un petit predateur d'energie
+        ROAR, CLAW, QUAKE, FOSSIL, METEOR, CRASH, RAPTOR,
+        // le pterosaure : une roche de lave et sa gerbe, la tornade, une lame de feu, le volcan, un petit pterosaure de feu
+        EMBER, SCORCH, TORNADO, BLADE, VOLCANO, BIRD
     }
 
     /** En combien de ticks il s'efface ; 0 tant qu'il reste. */
@@ -44,6 +48,9 @@ public class ShowEntity extends PowerEntity {
     public final java.util.List<Vec3> path = new java.util.ArrayList<>();
     /** Cote client : la longueur sortie au tick d'avant et a celui-ci. */
     public float lengthO, length;
+    /** Cote client : quand "aux" a change pour la derniere fois (une morsure de la meute). */
+    public int turnedAt = -1000;
+    private int turn = Integer.MIN_VALUE;
 
     public ShowEntity(EntityType<? extends ShowEntity> type, Level level) { super(type, level); }
 
@@ -134,8 +141,25 @@ public class ShowEntity extends PowerEntity {
     public void tick() {
         super.tick();
         if (level().isClientSide && leftAt < 0 && entityData.get(LEAVING) > 0) leftAt = tickCount;
+        if (level().isClientSide && aux() != turn) {
+            if (turn != Integer.MIN_VALUE) turnedAt = tickCount;
+            turn = aux();
+        }
         lengthO = length;
         length = value();
+    }
+
+    /** Combien il fait trembler l'ecran de ceux qui sont tout pres (client/QuakeShake). */
+    public float shake(float partialTick) {
+        float age = tickCount + partialTick;
+        return switch (kind()) {
+            case ROAR -> 0.32F * Math.max(0, 1 - age / 24);
+            case QUAKE -> 0.9F * Math.max(0, 1 - age / 13);
+            case CRASH -> 1.3F * Math.max(0, 1 - age / 20);
+            case FOSSIL -> 0.35F * Math.max(0, 1 - age / 10);
+            case VOLCANO -> 0.5F * Math.max(0, 1 - age / 18);
+            default -> 0;
+        };
     }
 
     @Override

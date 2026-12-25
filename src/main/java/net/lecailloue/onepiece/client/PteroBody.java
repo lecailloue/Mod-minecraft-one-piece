@@ -24,9 +24,12 @@ import java.util.Map;
  */
 final class PteroBody {
     private static final Map<Integer, PteroBody> ALL = new HashMap<>();
-    private static final int NONE = 0, BREATH = 1, DIVE = 2, IMPACT = 3;
+    /** Le geste en cours a le numero de la forme qui l'annonce ; l'impact, lui, suit le pique tout seul. */
+    private static final int NONE = 0, BREATH = PteroForm.BREATH, DIVE = PteroForm.DIVE, IMPACT = 100;
 
     private int clock, last = PteroForm.PTERO, action, start;
+    /** La part d'une grande attaque (PteroWild) dans la pose : elle vient et s'en va en douceur. */
+    private float wild, wildO;
     private float air = 1, airO = 1, go, goO, fast, fastO, slope, slopeO, roll, rollO, stride, strideO;
 
     static void tick(ClientTickEvent.Post event) {
@@ -53,7 +56,7 @@ final class PteroBody {
         clock++;
         if (form != last) {
             // au bout du pique, l'impact s'enchaine tout seul
-            int now = form == PteroForm.BREATH ? BREATH : form == PteroForm.DIVE ? DIVE : last == PteroForm.DIVE ? IMPACT : NONE;
+            int now = form > PteroForm.PTERO ? form : last == PteroForm.DIVE ? IMPACT : NONE;
             if (now != NONE) {
                 action = now;
                 start = clock;
@@ -61,6 +64,9 @@ final class PteroBody {
         }
         last = form;
         if (action == BREATH && clock - start > PteroForm.BREATH_TIME || action == IMPACT && clock - start > PteroForm.IMPACT_TIME) action = NONE;
+        wildO = wild;
+        wild = Mth.clamp(wild + (wild(action) && form == action ? 0.34F : -0.2F), 0, 1);
+        if (wild(action) && form != action && wild == 0) action = NONE;
 
         Vec3 step = player.position().subtract(player.xo, player.yo, player.zo);
         double flat = step.horizontalDistance();
@@ -81,6 +87,23 @@ final class PteroBody {
         stride += (float) Mth.clamp(flat / 0.22, 0.4, 2);
     }
 
+    private static boolean wild(int action) { return action > PteroForm.DIVE && action != IMPACT; }
+
+    /** Les gestes des grandes attaques. */
+    private static void gesture(ZoanShot s, int action, float since, float act) {
+        switch (action) {
+            case PteroForm.BLADES -> s.play("lames", since, act);
+            case PteroForm.GRAB -> s.play("fond", since, act);
+            case PteroForm.CARRY -> {
+                float mix = VenomBits.smooth(since / 4);
+                s.play("fond", since + 10, act * (1 - mix)).play("porte", since, act * mix);
+            }
+            case PteroForm.EMBERS -> s.play("hover", since * 1.8F, act);
+            case PteroForm.CRY -> s.play("crie", since, act);
+            default -> s.play("abat", since, act);
+        }
+    }
+
     /** Dessine la creature aux pieds du joueur ; avec "eyes", seulement ce que le joueur voit de ses propres yeux : le feu. */
     static void draw(AbstractClientPlayer player, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, boolean eyes) {
         PteroBody b = ALL.get(player.getId());
@@ -89,12 +112,14 @@ final class PteroBody {
         // la transformation, puis l'attaque, puis l'allure : le total fait toujours un, sinon les effets caches se verraient
         float birth = 1 - VenomBits.smooth((age - PteroForm.FORMED + 5) / 5);
         float act = b.action == BREATH ? VenomBits.smooth(since / 4) * VenomBits.smooth((PteroForm.BREATH_TIME - since) / 6) : b.action == DIVE ? VenomBits.smooth(since / 3)
-                : b.action == IMPACT ? VenomBits.smooth((PteroForm.IMPACT_TIME - since) / 4) : 0;
+                : b.action == IMPACT ? VenomBits.smooth((PteroForm.IMPACT_TIME - since) / 4) : wild(b.action) ? VenomBits.smooth(Mth.lerp(partialTick, b.wildO, b.wild)) : 0;
         act *= 1 - birth;
         float base = 1 - birth - act, air = Mth.lerp(partialTick, b.airO, b.air), go = VenomBits.smooth(Mth.lerp(partialTick, b.goO, b.go)), fast = VenomBits.smooth(Mth.lerp(partialTick, b.fastO, b.fast));
         ZoanShot s = new ZoanShot("pterosaur").play("stand", now, base * (1 - air) * (1 - go)).play("walk", Mth.lerp(partialTick, b.strideO, b.stride), base * (1 - air) * go)
                 .play("hover", now, base * air * (1 - go)).play("fly", now, base * air * go * (1 - fast)).play("fly_fast", now, base * air * go * fast)
-                .play(b.action == BREATH ? "fire_breath" : b.action == DIVE ? "dive" : "dive_impact", since, act).play("transform", age, birth);
+                .play("transform", age, birth);
+        if (wild(b.action)) gesture(s, b.action, since, act);
+        else s.play(b.action == BREATH ? "fire_breath" : b.action == DIVE ? "dive" : "dive_impact", since, act);
 
         boolean falling = b.action == DIVE || b.action == IMPACT;
         float head = Mth.rotLerp(partialTick, player.yHeadRotO, player.yHeadRot), xRot = Mth.lerp(partialTick, player.xRotO, player.getXRot());
