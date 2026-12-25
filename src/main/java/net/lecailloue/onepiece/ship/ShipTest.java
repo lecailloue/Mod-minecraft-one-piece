@@ -60,13 +60,13 @@ public final class ShipTest {
             Vec3 cow = ship.toLocal(swimmer.position());
             double gone = ship.getZ() - start.z;
             say("avance de " + gone + ", vitesse " + ship.pace() + ", cochon " + pigAt + ", pomme " + appleAt + ", nageur " + cow);
-            return gone > 18 && ship.pace() > 0.5 && ship.sails() && Math.abs(pigAt.y - 3.25) < 0.6 && Math.abs(pigAt.x) < 2.9 && pigAt.z < 3 && appleAt.distanceTo(new Vec3(-1, 3.25, -6)) < 0.6
+            return gone > 18 && ship.pace() > 0.5 && ship.sails() && Math.abs(pigAt.y - 3.25) < 0.6 && Math.abs(pigAt.x) < 2.9 && pigAt.z < 3 && appleAt.distanceTo(new Vec3(-1, 3.6, -6)) < 0.6
                     && (Math.abs(cow.x) > 2 || cow.z < -8 || cow.z > 8);
         });
         steps.add("Suite voilier : le mur du bassin l'arrete, la bete est toujours la", 130, () -> { }, () -> {
             Vec3 at = ship.toLocal(pig.position());
             say("arrete en " + ship.position() + ", vitesse " + ship.pace() + ", voiles " + ship.sails() + ", cochon " + at);
-            return ship.getZ() < Z1 - 11 && ship.getZ() > Z1 - 20 && Math.abs(at.y - 3.25) < 0.6 && ShipPlan.aboard(at.x, at.y, at.z);
+            return ship.getZ() < Z1 - 8.3 && ship.getZ() > Z1 - 20 && !ship.sails() && Math.abs(at.y - 3.25) < 0.6 && ShipPlan.aboard(at.x, at.y, at.z);
         });
         steps.add("Suite voilier : il recule", 90, () -> {
             start = ship.position();

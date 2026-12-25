@@ -84,6 +84,8 @@ public class ShipEntity extends Entity {
     private double speed, fall;
     private float rudder, damage;
     private int keys, heard, idle, bumps, dull;
+    /** Echoue, il a replie ses voiles : il faut relacher la touche avant de les hisser de nouveau. */
+    private boolean jammed;
     /** Pour les essais : des touches que personne ne tient. */
     int ghost;
     /** Cote client : ou le serveur dit qu'il est. */
@@ -203,7 +205,8 @@ public class ShipEntity extends Entity {
             idle = held != 0 || helmsman != null || crewed() ? 0 : idle + 1;
             if (idle > 60) hoist(false);
         }
-        if ((held & AHEAD) != 0 && !sails()) hoist(true);
+        if ((held & AHEAD) == 0) jammed = false;
+        else if (!sails() && !jammed) hoist(true);
         if ((held & BACK) != 0 && sails()) hoist(false);
         if (speed == 0 && rudder == 0 && held == 0 && !sails() && fall == 0 && (dull = (dull + 1) % 10) != 0) return;
 
@@ -244,7 +247,10 @@ public class ShipEntity extends Entity {
                 play(SoundEvents.WOODEN_TRAPDOOR_CLOSE, 1.4F, 0.5F);
             }
             speed *= slid ? 0.8 : -0.2;
-            if (!slid && ++bumps > 10) hoist(false);
+            if (!slid && ++bumps > 10) {
+                jammed = true;
+                hoist(false);
+            }
         } else if (speed > 0.3) bumps = 0;
         if (Math.abs(speed) > 0.03) hits(getX(), getY(), getZ(), getYRot(), true);
         double gone = (getX() - was.x) * wayX + (getZ() - was.z) * wayZ;
