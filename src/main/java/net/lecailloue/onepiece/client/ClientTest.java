@@ -1014,7 +1014,7 @@ public final class ClientTest {
 
     /** Essai avec un shader (variable SHADERTEST : le nom du pack) : quelques scenes seulement, au ralenti, l'ordinateur d'essai n'a pas de carte graphique. */
     private static final String SHADER = System.getenv("SHADERTEST");
-    private static final java.util.Set<String> SHADER_SCENES = java.util.Set.of("00", "q1", "q4", "q5", "q6", "q7", "q8", "q9");
+    private static final java.util.Set<String> SHADER_SCENES = java.util.Set.of("00", "x1", "x4", "x6", "x7", "x8", "xI", "xJ", "xK");
 
     private static void scenes() {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
@@ -1025,6 +1025,7 @@ public final class ClientTest {
             gearScenes();
             robotScenes();
             birdScenes();
+            surgeScenes();
             SCENES.removeIf(s -> !SHADER_SCENES.contains(s.name.substring(0, 2)));
             // de jour, et quelques-unes de nuit aussi
             List<Scene> all = new ArrayList<>(List.of(SCENES.get(0)));
@@ -1033,7 +1034,7 @@ public final class ClientTest {
                     s.setup.accept(p);
                     p.server.overworld().setDayTime(6000);
                 }));
-                if (java.util.Set.of("d3", "e7", "c8", "r1", "rS", "q1", "q4", "q5", "q6", "q7", "q8", "q9").contains(s.name.substring(0, 2))) all.add(new Scene(s.name.replaceFirst("_", "_nuit_"), s.ticks, s.camera, s.turn, p -> {
+                if (java.util.Set.of("d3", "e7", "c8", "r1", "rS", "x1", "x6", "x7", "q1", "q4", "q5", "q6", "q7", "q8", "q9").contains(s.name.substring(0, 2))) all.add(new Scene(s.name.replaceFirst("_", "_nuit_"), s.ticks, s.camera, s.turn, p -> {
                     s.setup.accept(p);
                     p.server.overworld().setDayTime(18000);
                 }));
@@ -2424,6 +2425,19 @@ public final class ClientTest {
         }, 0.5, 199.9, 6, 8, 180);
         surge("xF_inventaire", 40, eyes, null, dressed, change);
         surge("xH_nuit_cote", 40, eyes, null, p -> p.server.overworld().setDayTime(18000), change, -1.6, 199.5, 2.7, 15, 223.7);
+        CameraType back = CameraType.THIRD_PERSON_BACK;
+        surge("xI_scie", 40, back, null, none, change);
+        WHEN.put("xI", 18);
+        LATER.put("xI_scie", p -> Moves.use(p, Move.GUMSAW));
+        surge("xJ_belier", 40, back, null, none, p -> {
+            Moves.use(p, Move.GUMGEAR);
+            mob(p, 0.5, 18.5);
+        });
+        WHEN.put("xJ", 7);
+        LATER.put("xJ_belier", p -> Moves.use(p, Move.GUMRAM));
+        surge("xK_poing_geant", 60, back, null, none, change);
+        WHEN.put("xK", 36);
+        LATER.put("xK_poing_geant", p -> Moves.use(p, Move.GUMGIANT));
         surge("xG_course_armure_cote", 40, eyes, "ari", dressed, change, 3.8, 199.2, 0.2, 4, 90);
     }
 
