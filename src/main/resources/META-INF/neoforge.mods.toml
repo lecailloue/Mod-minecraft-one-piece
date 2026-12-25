@@ -4,12 +4,15 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="onepiecemod"
-version="0.89.0"
+version="0.90.0"
 displayName="Mod One Piece"
 authors="lecailloue"
 description='''
 Mod de fan, non officiel. Fruits du demon : Bara Bara, Mochi Mochi, Hana Hana, Jiki Jiki, Yami Yami, Supa Supa, Zushi Zushi et Soru Soru no Mi.
 '''
+
+[[mixins]]
+config="onepiecemod.mixins.json"
 
 [[dependencies.onepiecemod]]
 modId="neoforge"

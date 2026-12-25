@@ -40,6 +40,7 @@ public final class ClientSetup {
         });
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
             e.registerEntityRenderer(OnePieceMod.PART.get(), PartRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.SHIP.get(), ShipRenderer::new);
             e.registerEntityRenderer(OnePieceMod.GUM.get(), GumRenderer::new);
             e.registerEntityRenderer(OnePieceMod.MOCHI.get(), MochiRenderer::new);
             e.registerEntityRenderer(OnePieceMod.HANA.get(), HanaRenderer::new);
@@ -69,7 +70,7 @@ public final class ClientSetup {
             e.registerEntityRenderer(OnePieceMod.BISCUIT_GOLEM.get(), BiscuitGolemRenderer::new);
             // le modele du dragon est lourd : il se lit en arriere-plan, pas au milieu d'un combat
             net.minecraft.Util.backgroundExecutor().execute(() -> {
-                for (String name : new String[]{"storm_dragon", "biscuit_golem", "biscuit_armor", "magnet_titan", "magnet_cannon", "magnet_scrap", "magnet_pistols", "magnet_gibson", "magnet_bull", "magnet_horseshoe", "magnet_crown",
+                for (String name : new String[]{"voilier", "storm_dragon", "biscuit_golem", "biscuit_armor", "magnet_titan", "magnet_cannon", "magnet_scrap", "magnet_pistols", "magnet_gibson", "magnet_bull", "magnet_horseshoe", "magnet_crown",
                         "sand_spada", "sand_tornado", "sand_pit", "sand_sword", "sand_hand", "volt_ball", "volt_drums", "volt_nova", "volt_impact", "volt_cloud", "volt_dragon", "volt_raigo", "volt_storm", "maxim_ark", "pterosaur", "solar_titan", "jurassic_beast", "jurassic_fx", "jurassic_hybrid",
                         "mochi_fist", "mochi_haki", "mochi_arm", "mochi_trident", "mochi_leg", "mochi_wave", "mochi_donut", "mochi_spin", "mochi_body", "wax_harpoon", "wax_lock", "wax_wall", "wax_twin", "wax_armor", "wax_cake", "wax_statue", "wax_splash",
                         "snow_ball", "snow_quake", "snow_field", "snow_soldier", "snow_gear", "snow_storm", "snow_tempest", "snow_burst",
@@ -122,12 +123,14 @@ public final class ClientSetup {
             }
         });
         modBus.addListener(SteamPuff::register);
+        ShipClient.init(modBus);
         NeoForge.EVENT_BUS.addListener(BladeHand::tick);
         NeoForge.EVENT_BUS.addListener(IceBlade::tick);
         NeoForge.EVENT_BUS.addListener(IceBlade::arcs);
         modBus.addListener((RegisterGuiLayersEvent e) -> {
             e.registerAboveAll(OnePieceMod.id("move"), ClientSetup::hud);
             e.registerAboveAll(OnePieceMod.id("moon"), LunaHud::draw);
+            e.registerAboveAll(OnePieceMod.id("voilier"), ShipClient::hud);
         });
         NeoForge.EVENT_BUS.addListener(LunaHud::fog);
         NeoForge.EVENT_BUS.addListener(ClientSetup::tick);

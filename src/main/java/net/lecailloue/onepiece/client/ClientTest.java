@@ -78,8 +78,15 @@ public final class ClientTest {
                         throw new IllegalStateException("le monde ne s'est pas charge");
                     }
                 }
+                case 5 -> {
+                    if (ShipTrial.tick(mc)) state = 4;
+                }
                 case 2 -> {
                     if (--wait > 0) return;
+                    if (ONLY_SHIP) {
+                        state = 5;
+                        return;
+                    }
                     if (index >= SCENES.size()) {
                         state = 4;
                         return;
@@ -621,6 +628,8 @@ public final class ClientTest {
     private static final boolean ONLY_ISLANDS = false;
     /** Seulement ce que la carte du joueur ajoute a la mer : temples, volcans, icebergs, bord du monde. */
     private static final boolean ONLY_CARTE = false;
+    /** Seulement la promenade a bord du voilier (ShipTrial). */
+    private static final boolean ONLY_SHIP = true;
     private static final java.util.Set<String> CARTE = java.util.Set.of();
     /** Pour l'instant on ne photographie que les monstres marins et les oceans profonds. */
     private static final boolean ONLY_SEA = false;

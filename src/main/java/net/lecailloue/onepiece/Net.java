@@ -109,6 +109,7 @@ public final class Net {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
+        net.lecailloue.onepiece.ship.ShipNet.register(registrar);
         registrar.playToServer(UseMove.TYPE, UseMove.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer player) Moves.use(player, Move.byId(payload.move()));
         }));

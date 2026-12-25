@@ -45,6 +45,16 @@ public class OnePieceMod {
     /** La vapeur blanche du fruit de caoutchouc (client/SteamPuff). */
     public static final Supplier<net.minecraft.core.particles.SimpleParticleType> STEAM = PARTICLES.register("steam", () -> new net.minecraft.core.particles.SimpleParticleType(true));
 
+    /** L'ecume du sillage des voiliers (client/ShipWake). */
+    public static final Supplier<net.minecraft.core.particles.SimpleParticleType> FOAM = PARTICLES.register("ecume", () -> new net.minecraft.core.particles.SimpleParticleType(true));
+
+    /** La couchette du voilier ou ce joueur renait : "bateau numero". */
+    public static final Supplier<AttachmentType<String>> SHIP_BED = ATTACHMENTS.register("ship_bed",
+            () -> AttachmentType.builder(() -> "").serialize(Codec.STRING).copyOnDeath().build());
+    /** Sa place a bord quand il a quitte la partie, ou quand il renait : "bateau x y z". */
+    public static final Supplier<AttachmentType<String>> SHIP_PLACE = ATTACHMENTS.register("ship_place",
+            () -> AttachmentType.builder(() -> "").serialize(Codec.STRING).copyOnDeath().build());
+
     /** Fruit mange par le joueur (cle de {@link Fruit}). Conserve apres la mort. */
     public static final Supplier<AttachmentType<String>> FRUIT = ATTACHMENTS.register("fruit",
             () -> AttachmentType.builder(() -> "").serialize(Codec.STRING).copyOnDeath().build());
@@ -255,6 +265,13 @@ public class OnePieceMod {
     public static final DeferredItem<Item> AZURE_SCALE = ITEMS.registerSimpleItem("azure_scale", new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON).fireResistant());
     public static final DeferredItem<Item> STORM_HEART = ITEMS.registerSimpleItem("storm_heart", new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(16).fireResistant());
 
+    /** Le voilier : on marche a bord, on le barre, on y dort (paquet "ship"). */
+    public static final DeferredHolder<EntityType<?>, EntityType<net.lecailloue.onepiece.ship.ShipEntity>> SHIP = ENTITIES.register("voilier",
+            () -> EntityType.Builder.<net.lecailloue.onepiece.ship.ShipEntity>of(net.lecailloue.onepiece.ship.ShipEntity::new, MobCategory.MISC)
+                    .sized(5.5F, 4.5F).clientTrackingRange(20).updateInterval(1).fireImmune().build("voilier"));
+    public static final DeferredItem<Item> SHIP_ITEM = ITEMS.register("voilier",
+            () -> new net.lecailloue.onepiece.ship.ShipItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+
     public static final DeferredHolder<EntityType<?>, EntityType<PartEntity>> PART = ENTITIES.register("part",
             () -> EntityType.Builder.<PartEntity>of(PartEntity::new, MobCategory.MISC)
                     .sized(0.6F, 0.6F).clientTrackingRange(8).updateInterval(1).noSave().noSummon().build("part"));
@@ -402,6 +419,7 @@ public class OnePieceMod {
                 out.accept(PTERO_FRUIT.get());
                 out.accept(SOLAR_FRUIT.get());
                 out.accept(JURA_FRUIT.get());
+                out.accept(SHIP_ITEM.get());
                 out.accept(MOON_SWORD.get());
                 out.accept(KAIROSEKI_ITEM.get());
                 out.accept(AZURE_SCALE.get());
@@ -440,6 +458,7 @@ public class OnePieceMod {
             for (SeaFish.Kind kind : SeaFish.Kind.values()) e.put(FISH.get(kind).get(), SeaFish.createAttributes(kind).build());
         });
         Powers.init();
+        net.lecailloue.onepiece.ship.ShipEvents.init();
         if (System.getProperty("onepiece.selftest") != null) SelfTest.init();
         if (FMLEnvironment.dist == Dist.CLIENT) net.lecailloue.onepiece.client.ClientSetup.init(modBus);
     }

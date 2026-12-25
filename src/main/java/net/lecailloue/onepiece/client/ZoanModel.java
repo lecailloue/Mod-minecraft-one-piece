@@ -48,6 +48,8 @@ final class ZoanModel {
     final float[][] coarse;
     /** Les faces dont une partie seulement brille : elles sont dans "solid", et se redessinent avec la texture de lueur. */
     final float[][] partial;
+    /** Par sommet des faces ordinaires : la lumiere des lanternes du modele et la part de ciel qu'il voit (tools/voilier.py), ou "null". */
+    final byte[][] shade;
     final Map<String, Integer> index = new HashMap<>();
     final Map<String, Pose> poses = new HashMap<>();
     final Map<String, Anim> anims = new HashMap<>();
@@ -148,7 +150,8 @@ final class ZoanModel {
             throw new IllegalStateException("modele " + file + " illisible", e);
         }
         texture = OnePieceMod.id("textures/entity/zoan_" + file + ".png");
-        glowTexture = OnePieceMod.id("textures/entity/zoan_" + file + "_glow.png");
+        // un modele qui brille tout entier n'a qu'une texture
+        glowTexture = ZoanModel.class.getResource("/assets/onepiecemod/textures/entity/zoan_" + file + "_glow.png") == null ? texture : OnePieceMod.id("textures/entity/zoan_" + file + "_glow.png");
         float width = json.get("w").getAsFloat(), height = json.get("h").getAsFloat();
         lift = json.has("lift") ? json.get("lift").getAsFloat() : 0;
         mist = json.has("mist");
@@ -175,7 +178,9 @@ final class ZoanModel {
         for (int i = 0; i < n; i++) children[i] = kids.get(i).stream().mapToInt(Integer::intValue).toArray();
 
         List<List<float[]>> plain = new ArrayList<>(), fire = new ArrayList<>(), clear = new ArrayList<>(), half = new ArrayList<>(), big = new ArrayList<>();
+        List<List<byte[]>> dim = new ArrayList<>();
         for (int i = 0; i < n; i++) {
+            dim.add(new ArrayList<>());
             plain.add(new ArrayList<>());
             fire.add(new ArrayList<>());
             clear.add(new ArrayList<>());
@@ -194,6 +199,12 @@ final class ZoanModel {
                 // une flamme animee n'a pas besoin de normale : on y range son avance sur les autres
                 if (frames > 0) for (int v = 0; v < 4 && list != plain; v++) face[v * STRIDE + 5] = c.has("a") ? c.get("a").getAsInt() : 0;
                 list.get(c.get("b").getAsInt()).add(face);
+                if (list == plain && c.has("l")) {
+                    float[] corners = floats(c.getAsJsonArray("l").get(f));
+                    byte[] four = new byte[4];
+                    for (int v = 0; v < 4; v++) four[(4 - v) % 4] = (byte) (int) corners[v];
+                    dim.get(c.get("b").getAsInt()).add(four);
+                }
                 float wide = f == 2 || f == 3 ? to[2] - from[2] : to[0] - from[0], tall = f > 3 ? to[2] - from[2] : to[1] - from[1];
                 if (list == plain && Math.abs(wide * tall) >= 2) big.get(c.get("b").getAsInt()).add(face);
                 if (c.has("m")) half.get(c.get("b").getAsInt()).add(face);
@@ -204,7 +215,12 @@ final class ZoanModel {
         veil = new float[n][];
         partial = new float[n][];
         coarse = new float[n][];
+        shade = dim.stream().allMatch(List::isEmpty) ? null : new byte[n][];
         for (int i = 0; i < n; i++) {
+            if (shade != null) {
+                shade[i] = new byte[dim.get(i).size() * 4];
+                for (int k = 0; k < dim.get(i).size(); k++) System.arraycopy(dim.get(i).get(k), 0, shade[i], k * 4, 4);
+            }
             solid[i] = join(plain.get(i));
             glow[i] = join(fire.get(i));
             veil[i] = join(clear.get(i));

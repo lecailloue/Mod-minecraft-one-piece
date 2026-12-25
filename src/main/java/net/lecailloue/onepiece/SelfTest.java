@@ -150,13 +150,15 @@ public final class SelfTest {
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
     /** Seulement les essais du monde (world/WorldTest). */
     private static final boolean WORLD = false;
+    /** Seulement les essais du voilier (ship/ShipTest). */
+    private static final boolean SHIP = true;
     private static final java.util.Set<Fruit> ONLY = java.util.Set.of();
     private static boolean kept;
 
-    private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (WORLD ? name.startsWith("Monde") : ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
+    private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (SHIP ? name.contains("oilier") : WORLD ? name.startsWith("Monde") : ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
 
     private static void with(Fruit fruit, String name, int delay, Runnable setup, BooleanSupplier check) {
-        kept = !WORLD && (ONLY.isEmpty() || ONLY.contains(fruit));
+        kept = !WORLD && !SHIP && (ONLY.isEmpty() || ONLY.contains(fruit));
         if (kept) STEPS.add(new Step(name, delay, () -> {
             Powers.setFruit(player, fruit);
             setup.run();
@@ -2556,6 +2558,7 @@ public final class SelfTest {
         light();
         surgery();
         skills();
+        net.lecailloue.onepiece.ship.ShipTest.steps(SelfTest::step, level, player);
         net.lecailloue.onepiece.world.WorldTest.steps((name, check) -> step(name, 1, () -> {}, check));
         step("Monde : une cheminee des volcans sous-marins souffle ses bulles jusqu'a la surface", 70, () -> net.lecailloue.onepiece.world.WorldTest.vent(true), net.lecailloue.onepiece.world.WorldTest::bubbles);
         seaMonsters();
