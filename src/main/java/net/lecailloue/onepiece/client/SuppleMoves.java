@@ -151,6 +151,60 @@ final class SuppleMoves {
                 .foot(0, 6.4F, 0, 0.6F, 0, -26, 0, 0.5F, 0.4F, -1).foot(1, -6.4F, 0, 0.6F, 0, 26, 0, -0.5F, 0.4F, -1).longer(0, 0.06F);
     }
 
+    // ------------------------------------------------------------------ les rubans de vapeur de la Fulgurance
+
+    static final int RIBBONS = 3;
+    /** Ou commence la boucle qui termine un ruban, et de combien elle tourne, en radians. */
+    private static final float CURL = 0.7F, CURL_TURN = 5;
+
+    /** Le milieu d'un ruban, de son debut (0) a sa pointe (1) : une spirale autour de lui, puis une boucle de plus en plus serree. En blocs, depuis ses pieds. */
+    static float[] ribbon(int kind, float s, float time, float start) {
+        float[] p = spiral(kind, Math.min(s, CURL), time, start);
+        if (s <= CURL) return p;
+        float[] q = spiral(kind, CURL - 0.02F, time, start);
+        float tx = p[0] - q[0], ty = p[1] - q[1], tz = p[2] - q[2], k = (float) Math.sqrt(tx * tx + ty * ty + tz * tz);
+        tx /= k;
+        ty /= k;
+        tz /= k;
+        // vers le haut et un peu vers dehors, en travers de son elan
+        float ox = p[0], oz = p[2], o = (float) Math.sqrt(ox * ox + oz * oz), ux = 0.7F * ox / o, uy = 1, uz = 0.7F * oz / o, d = ux * tx + uy * ty + uz * tz;
+        ux -= d * tx;
+        uy -= d * ty;
+        uz -= d * tz;
+        k = (float) Math.sqrt(ux * ux + uy * uy + uz * uz);
+        float a = (s - CURL) / (1 - CURL) * CURL_TURN, tight = 0.145F, sin = (float) Math.sin(a), cos = (float) Math.cos(a), size = kind == 0 ? 0.24F : 0.29F;
+        float ahead = size * (sin - tight * (a * sin + cos - 1)), up = size * (1 - cos - tight * (sin - a * cos)) / k;
+        return new float[]{p[0] + tx * ahead + ux * up, p[1] + ty * ahead + uy * up, p[2] + tz * ahead + uz * up};
+    }
+
+    private static float[] spiral(int kind, float s, float time, float start) {
+        float round, wide, high;
+        switch (kind) {
+            // autour des jambes, dans un sens ; autour du torse et des bras, dans l'autre ; et de la poitrine jusqu'au-dessus de la tete
+            case 0 -> {
+                round = start + time * 0.12F + s * 6.6F;
+                wide = 0.4F + 0.4F * s;
+                high = 0.1F + 0.75F * s;
+            }
+            case 1 -> {
+                round = start - time * 0.1F - s * 7.2F;
+                wide = 0.58F + 0.24F * s;
+                high = 0.7F + 0.75F * s;
+            }
+            default -> {
+                // celui-la suit son dos, pour ne jamais passer devant son visage : de l'epaule gauche a la droite
+                round = -1.05F + 0.28F * (float) Math.sin(time * 0.05F + start) + s * 5.8F;
+                wide = 0.6F - 0.1F * s + 0.3F * s * s;
+                high = 1.14F + 0.98F * s;
+            }
+        }
+        high += 0.06F * (float) Math.sin(time * 0.17F + s * 9);
+        return new float[]{(float) Math.cos(round) * wide, high, (float) Math.sin(round) * wide};
+    }
+
+    /** Sa demi-largeur : une pointe, un beau ventre, puis de plus en plus fin dans la boucle. */
+    static float ribbonWidth(float s) { return 0.05F + 0.22F * (float) Math.pow(Math.sin(Math.PI * Math.pow(Math.min(1, Math.max(0, s)), 0.8)), 0.6); }
+
     /** Le bras droit vise plus haut ou plus bas (degres) : le coup part vers ce qu'on regarde. */
     static Stance aim(Stance s, float up) {
         float a = (float) Math.toRadians(up), y = s.v[Stance.HANDS + 1] - 19.5F, z = s.v[Stance.HANDS + 2] + 4;

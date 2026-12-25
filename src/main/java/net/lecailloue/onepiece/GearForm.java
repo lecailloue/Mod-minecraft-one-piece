@@ -650,11 +650,15 @@ public final class GearForm {
         });
     }
 
-    static void blow(ServerPlayer player, Vec3 at, Vec3 way, double size) { ShowEntity.show(player, ShowEntity.Kind.BLOW, at, way, size, 0, 10); }
+    /** Dans "aux" d'un eclat ou d'un anneau : il est rouge, celui de la Fulgurance. */
+    public static final int RED = 1;
+
+    static void blow(ServerPlayer player, Vec3 at, Vec3 way, double size) { ShowEntity.show(player, ShowEntity.Kind.BLOW, at, way, size, Powers.session(player).snake ? RED : 0, 10); }
 
     static void ring(ServerPlayer player, Vec3 at, double size) {
-        ShowEntity.show(player, ShowEntity.Kind.RING, at, EarthForm.flat(player), size, 0, 10);
-        player.serverLevel().sendParticles(ParticleTypes.CLOUD, at.x, at.y + 0.2, at.z, 6, 0.5, 0.1, 0.5, 0.05);
+        boolean snake = Powers.session(player).snake;
+        ShowEntity.show(player, ShowEntity.Kind.RING, at, EarthForm.flat(player), size, snake ? RED : 0, 10);
+        if (!snake) player.serverLevel().sendParticles(ParticleTypes.CLOUD, at.x, at.y + 0.2, at.z, 6, 0.5, 0.1, 0.5, 0.05);
     }
 
     static void sound(ServerPlayer player, SoundEvent sound, float volume, float pitch) {

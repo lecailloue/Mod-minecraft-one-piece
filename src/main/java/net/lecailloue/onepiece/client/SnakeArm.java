@@ -26,7 +26,7 @@ final class SnakeArm {
     static final ResourceLocation SHEET = OnePieceMod.id("textures/entity/fulgur.png");
     private static final BastionBody HANDS = new BastionBody(new BastionBody.Pose());
     /** Les rayons a l'epaule et au poing, la taille du poing, et la longueur du bout de bras d'un poing de la rafale, en blocs. */
-    private static final float THIN = 0.15F, THICK = 0.25F, FIST = 1.12F, TAIL = 4.5F;
+    private static final float THIN = 0.15F, THICK = 0.33F, FIST = 1.6F, TAIL = 5;
 
     static void draw(ShowEntity show, float left, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         boolean free = (show.aux() & SnakeForm.FREE) != 0, eyes = ZoanShot.eyes(show);
@@ -37,7 +37,11 @@ final class SnakeArm {
         List<Vector3f> line = line(show.path, me, reach, free ? Math.max(0, reach - TAIL) : 0);
         if (line.size() < 2) return;
         AbstractClientPlayer owner = !free && ShowRenderer.owner(show) instanceof AbstractClientPlayer player && SurgeBody.shown(player) ? player : null;
-        if (owner != null) {
+        if (owner != null && eyes) {
+            // par ses propres yeux, il entre par le bas de l'image, du bon cote
+            Vec3 look = owner.getViewVector(partialTick), up = owner.getUpVector(partialTick), root = owner.getEyePosition(partialTick).add(look.scale(0.15)).add(up.scale(-0.5)).add(look.cross(up).scale(side == 0 ? 0.55 : -0.55));
+            line.set(0, local(root, me));
+        } else if (owner != null) {
             // le bras part de sa vraie epaule, avec le haut du bras de son skin
             Vector3f root = SurgeBody.joint(owner, side, partialTick).add((float) (Mth.lerp(partialTick, owner.xOld, owner.getX()) - me.x), (float) (Mth.lerp(partialTick, owner.yOld, owner.getY()) - me.y),
                     (float) (Mth.lerp(partialTick, owner.zOld, owner.getZ()) - me.z)), way = new Vector3f(line.get(1)).sub(root);
@@ -170,7 +174,7 @@ final class SnakeArm {
         Vector3f[] axes = axes(way);
         Vector3f eye = net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation().transform(new Vector3f(0, 0, 1)), side = new Vector3f(way).cross(eye);
         if (side.lengthSquared() < 1e-3F) return;
-        side.normalize(0.018F);
+        side.normalize(0.026F);
         for (int i = 0; i < many; i++) {
             float a = hash(i * 3.7F + seed * 11), b = hash(i * 9.1F + 2), c = hash(i * 5.3F + 4), run = (time * (0.14F + 0.1F * c) + a) % 1, off = 0.34F + 0.42F * b, turn = i * 2.4F + a;
             float from = Math.min(far, 0.4F + 3.4F * run), to = Math.min(far, from + 0.9F + 1.6F * c);

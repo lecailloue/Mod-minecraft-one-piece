@@ -12,6 +12,7 @@ import net.minecraft.world.phys.Vec3;
 /** Les attaques de la troisieme forme du caoutchouc : modeles gum_* (voir tools/voxel/ressorts.py). */
 final class GearShow {
     private static final int BRIGHT = LightTexture.FULL_BRIGHT;
+    private static final net.minecraft.resources.ResourceLocation RED = net.lecailloue.onepiece.OnePieceMod.id("textures/entity/zoan_gum_burst_red.png");
     private static final String[] BLOW = ZoanShot.join(ZoanShot.parts("miette", 12, "flash", "cercle", "cercle_b", "dome", "jets"), ZoanShot.parts("bouffee", 7)), RING = ZoanShot.parts("souffle", 8, "bond", "bond_b"),
             FOOT = ZoanShot.parts("vent", 5, "pied", "halo");
     private static final String[] CHARGE = ZoanShot.join(ZoanShot.parts("anneau", 4), ZoanShot.parts("vapeur", 8));
@@ -46,9 +47,9 @@ final class GearShow {
                 net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
                 if (ZoanShot.eyes(show) && mc.player != null && mc.player.getEyePosition().distanceToSqr(show.position()) < 2.5 * 2.5) return;
                 ZoanShot.face(pose, show.getYRot(), show.getXRot());
-                new ZoanShot("gum_burst").play("eclate", age, 1).draw(pose, show.value(), buffers, BRIGHT, BLOW);
+                burst(show).play("eclate", age, 1).draw(pose, show.value(), buffers, BRIGHT, BLOW);
             }
-            case RING -> new ZoanShot("gum_burst").play("saute", age, 1).draw(pose, show.value(), buffers, BRIGHT, RING);
+            case RING -> burst(show).play("saute", age, 1).draw(pose, show.value(), buffers, BRIGHT, RING);
             // ces deux modeles ont sept blocs et demi de rayon
             case LAND, BOOM -> {
                 boolean land = show.kind() == ShowEntity.Kind.LAND;
@@ -64,6 +65,12 @@ final class GearShow {
                 new ZoanShot("gum_burst").play("etourdi", age, 1).draw(pose, 0.8F * Math.max(0.8F, target.getBbWidth() * 1.3F) * ShowRenderer.in(age, 4) * left, buffers, light, "ronde");
             }
         }
+    }
+
+    /** Rose, ou rouge pour les coups de la Fulgurance (tools/fulgur.py). */
+    private static ZoanShot burst(ShowEntity show) {
+        ZoanShot burst = new ZoanShot("gum_burst");
+        return show.aux() == GearForm.RED ? burst.recolor(RED) : burst;
     }
 
     /** Un projectile regarde la ou il va, sans a-coups quand il tourne. */

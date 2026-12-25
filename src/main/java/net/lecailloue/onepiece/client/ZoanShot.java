@@ -21,6 +21,7 @@ final class ZoanShot {
     private int pass;
     /** Une autre texture que celle du modele, avec les memes places (le Colosse, au skin de chaque joueur). */
     private net.minecraft.resources.ResourceLocation cloth;
+    private boolean dull;
 
     ZoanShot(String model) {
         m = ZoanModel.of(model);
@@ -39,6 +40,12 @@ final class ZoanShot {
     ZoanShot dress(net.minecraft.resources.ResourceLocation texture) {
         cloth = texture;
         return this;
+    }
+
+    /** D'autres couleurs, sans la lueur du modele. */
+    ZoanShot recolor(net.minecraft.resources.ResourceLocation texture) {
+        dull = true;
+        return dress(texture);
     }
 
     private net.minecraft.resources.ResourceLocation cloth() { return cloth == null ? m.texture : cloth; }
@@ -103,7 +110,7 @@ final class ZoanShot {
             pose.popPose();
         }
         // la lueur du cristal : seulement pour un modele habille, les autres n'en ont pas besoin ici
-        if (cloth != null) {
+        if (cloth != null && !dull) {
             VertexConsumer shine = buffers.getBuffer(RenderType.entityCutoutNoCull(m.glowTexture));
             for (String part : parts) glow(pose, scale, shine, turn, m.bone(part));
         }

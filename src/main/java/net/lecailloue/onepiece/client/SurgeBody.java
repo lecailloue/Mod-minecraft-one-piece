@@ -65,7 +65,7 @@ final class SurgeBody {
     private boolean snake;
     private int snakeAt;
     private float crystal, crystalO;
-    private final SteamRibbon[] ribbons = new SteamRibbon[SteamRibbon.KINDS];
+    private final SteamRibbon[] ribbons = new SteamRibbon[SuppleMoves.RIBBONS];
 
     // ------------------------------------------------------------------ a chaque tick
 
@@ -518,7 +518,8 @@ final class SurgeBody {
         for (int side = 0; side < 2; side++) {
             boolean left = side == 1, main = left == (player.getMainArm() == HumanoidArm.LEFT);
             float hit = Math.max(b.left == left ? hit(t - b.struck) * SuppleBody.smooth((t - b.struck) / 1.7F) : 0, b.leftBefore == left ? hit(t - b.struckBefore) : 0), x = left ? -1 : 1;
-            if (!main && hit <= 0) continue;
+            // ce bras-la est etire loin devant lui (SnakeArm)
+            if (!main && hit <= 0 || b.snake && (ClientState.gum(player.getId()) >> side & 1) != 0) continue;
             float drop = event.getEquipProgress() * 10 + (main ? 0 : 9 * (1 - hit));
             float[] at = SuppleMoves.eyes(hit, drop - 0.16F * sway, x);
             int part = left ? SuppleBody.LEFT_ARM : SuppleBody.RIGHT_ARM;
@@ -526,7 +527,7 @@ final class SurgeBody {
             pose.scale(PIXEL, PIXEL, PIXEL);
             pose.translate(at[0], at[1], at[2]);
             SuppleBody arm = SuppleBody.stretched(part, slim(player), at[3] - at[0], at[4] - at[1], at[5] - at[2], 1, 0.03F * (1 - hit));
-            arm.bulk = 1 + BULK * b.serpent(partial);
+            arm.bulk = 1 + 0.4F * BULK * b.serpent(partial);
             paint(arm, 1 << part, skin(player), look, pose.last(), buffers, light, OverlayTexture.NO_OVERLAY, View.EYES);
             float[] fist = arm.point(part, 11, 0, 0, 0), elbow = arm.point(part, 8, 0, 0, 0);
             float since = t - (b.left == left ? b.struck : b.struckBefore);

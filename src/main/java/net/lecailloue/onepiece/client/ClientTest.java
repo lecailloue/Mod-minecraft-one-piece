@@ -2481,8 +2481,8 @@ public final class ClientTest {
         snake("z7_rafale_cote", 60, eyes, "steve", 26, cast(Move.GUMFLURRY), 7.5, 199.9, 5.5, 5, 100);
         snake("z8_extensible_yeux", 40, eyes, "steve", 7, cast(Move.GUMLUNGE));
         snake("z9_rafale_yeux", 60, eyes, "steve", 24, cast(Move.GUMFLURRY));
-        snake("zA_activation_cote", 13, eyes, "steve", 0, null, -1.7, 199.7, 2.8, 13, 223.7);
-        snake("zB_nuit_cote", 40, eyes, "alex", 20, p -> p.server.overworld().setDayTime(18000), -1.7, 199.7, 2.8, 13, 223.7);
+        snake("zA_activation_cote", 9, eyes, "steve", 0, null, -1.7, 199.7, 2.8, 13, 223.7);
+        snake("zB_profil_cote", 40, eyes, "alex", 0, null, 3.4, 199.5, 0.5, 9, 90);
         snake("zC_menu", 40, eyes, "steve", 0, null);
     }
 

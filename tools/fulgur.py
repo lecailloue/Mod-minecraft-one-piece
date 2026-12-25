@@ -4,6 +4,7 @@ A droite, la meme disposition que bastion.png (les mains sont les memes) : quatr
 et juste dessous, les memes avec leurs seules aretes, pour qu'elles brillent dans le noir. A gauche, les petites facettes de 6 x 6 des gants et
 des bottes, puis leurs aretes.
 """
+import colorsys
 import random
 
 from PIL import Image
@@ -60,3 +61,15 @@ for kind in range(4):
                 lit, level = x == 5, 5.9 - .4 * y + r
             dot(kind * 6 + x, y, 7.2 if lit else level, lit, 8)
 sheet.save(OUT)
+
+# les eclats et les anneaux du caoutchouc (zoan_gum_burst), du rose au rouge du cristal
+BURST = "src/main/resources/assets/onepiecemod/textures/entity/zoan_gum_burst%s.png"
+pink = Image.open(BURST % "").convert("RGBA")
+for x in range(pink.width):
+    for y in range(pink.height):
+        r, g, b, a = pink.getpixel((x, y))
+        h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+        if a and .7 < h < .985 and s > .04:
+            r, g, b = (round(c * 255) for c in colorsys.hsv_to_rgb(.985, min(1, s * 1.25), v if s < .5 else v * .94))
+            pink.putpixel((x, y), (r, g, b, a))
+pink.save(BURST % "_red")
