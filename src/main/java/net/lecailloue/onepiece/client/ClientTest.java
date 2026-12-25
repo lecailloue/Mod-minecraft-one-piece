@@ -156,7 +156,7 @@ public final class ClientTest {
                         if (zoan.contains("_frappe") && wait == 4) mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
                     }
                     // les attaques du phoenix
-                    Cast cast = CASTS.get(zoan);
+                    Cast cast = CASTS.getOrDefault(zoan, CASTS.get(zoan.replace("_nuit_", "_")));
                     if (cast != null && wait == cast.before && mc.getSingleplayerServer() != null) mc.getSingleplayerServer().execute(() ->
                             mc.getSingleplayerServer().getPlayerList().getPlayers().forEach(p -> Moves.use(p, cast.move)));
                     // le Titan de Kidd : un premier coup, et un deuxieme douze ticks plus tard
@@ -996,7 +996,7 @@ public final class ClientTest {
 
     /** Essai avec un shader (variable SHADERTEST : le nom du pack) : quelques scenes seulement, au ralenti, l'ordinateur d'essai n'a pas de carte graphique. */
     private static final String SHADER = System.getenv("SHADERTEST");
-    private static final java.util.Set<String> SHADER_SCENES = java.util.Set.of("00", "q1", "q3", "q4", "q5", "qF", "q7", "q8", "q9", "qB", "kE");
+    private static final java.util.Set<String> SHADER_SCENES = java.util.Set.of("00", "q1", "q4", "q5", "q6", "q7", "q8", "q9");
 
     private static void scenes() {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
@@ -1015,7 +1015,7 @@ public final class ClientTest {
                     s.setup.accept(p);
                     p.server.overworld().setDayTime(6000);
                 }));
-                if (java.util.Set.of("d3", "e7", "c8", "r1", "rS", "q7", "q8").contains(s.name.substring(0, 2))) all.add(new Scene(s.name.replaceFirst("_", "_nuit_"), s.ticks, s.camera, s.turn, p -> {
+                if (java.util.Set.of("d3", "e7", "c8", "r1", "rS", "q1", "q4", "q5", "q6", "q7", "q8", "q9").contains(s.name.substring(0, 2))) all.add(new Scene(s.name.replaceFirst("_", "_nuit_"), s.ticks, s.camera, s.turn, p -> {
                     s.setup.accept(p);
                     p.server.overworld().setDayTime(18000);
                 }));
