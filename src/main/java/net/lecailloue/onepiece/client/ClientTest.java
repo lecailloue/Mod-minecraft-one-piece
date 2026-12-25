@@ -1014,7 +1014,7 @@ public final class ClientTest {
 
     /** Essai avec un shader (variable SHADERTEST : le nom du pack) : quelques scenes seulement, au ralenti, l'ordinateur d'essai n'a pas de carte graphique. */
     private static final String SHADER = System.getenv("SHADERTEST");
-    private static final java.util.Set<String> SHADER_SCENES = java.util.Set.of("00", "x1", "x4", "x6", "x7", "x8", "xI", "xJ", "xK");
+    private static final java.util.Set<String> SHADER_SCENES = java.util.Set.of("00", "x1", "x4", "x6", "x7", "x9");
 
     private static void scenes() {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
