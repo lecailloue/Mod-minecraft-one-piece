@@ -1322,6 +1322,7 @@
   "item.onepiecemod.voilier.aide": "Right-click the sea to launch it",
   "onepiecemod.voilier.demonter": "Sneak (%s) + left-click to take the ship apart",
   "item.onepiecemod.voilier.aide2": "Sneak + left-click the hull to take it apart",
+  "onepiecemod.voilier.vue": "%s: see the ship from behind",
   "entity.onepiecemod.voilier": "Adventure Sailing Ship",
   "onepiecemod.voilier.vise_eau": "Aim at the sea to launch the ship",
   "onepiecemod.voilier.place": "Not enough room: you need 20 blocks of open sea in front of you",

@@ -100,6 +100,8 @@ final class ShipWake extends TextureSheetParticle {
 
     private double cx, cy, cz;
     private int light, tint;
+    /** Un shader fait onduler la mer : l'ecume se pose juste au-dessus des cretes. */
+    private double crest;
     private VertexConsumer out;
 
     @Override
@@ -111,6 +113,7 @@ final class ShipWake extends TextureSheetParticle {
         cz = eye.z;
         light = getLightColor(partial);
         tint = Glow.tint();
+        crest = Glow.shaders() ? 0.065 : 0;
         float power = Mth.lerp(partial, forceO, force);
         Mark now = ship.isRemoved() ? null : mark(Mth.lerp(partial, ship.xo, ship.getX()), Mth.lerp(partial, ship.yo, ship.getY()), Mth.lerp(partial, ship.zo, ship.getZ()),
                 Mth.rotLerp(partial, ship.yRotO, ship.getYRot()), Mth.lerp(partial, runO, run), power);
@@ -196,7 +199,7 @@ final class ShipWake extends TextureSheetParticle {
     private void corner(TextureAtlasSprite foam, Mark m, double back, float across, float u, float v, float alpha, double up) {
         // la droite du bateau : (-fz, fx)
         double px = m.x + m.fx * back - m.fz * across, pz = m.z + m.fz * back + m.fx * across;
-        out.addVertex((float) (px - cx), (float) (m.y + up - cy), (float) (pz - cz)).setUv(foam.getU(u), foam.getV(v))
+        out.addVertex((float) (px - cx), (float) (m.y + up + crest - cy), (float) (pz - cz)).setUv(foam.getU(u), foam.getV(v))
                 .setColor(tint, tint, tint, (int) (255 * Mth.clamp(alpha, 0, 1))).setLight(light);
     }
 

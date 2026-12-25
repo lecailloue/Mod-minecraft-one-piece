@@ -158,6 +158,7 @@ final class ShipTrial {
             log("parcouru " + gone);
             return ship().sails() && gone > 60 && ship().pace() > 0.7 && at(0, 4.75, 5.25, 0.05);
         });
+        add("photo voilier a la barre", 20, () -> mc.player.setXRot(4), null, null);
         add("photo voilier sillage de derriere", 20, () -> {
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             mc.player.setXRot(24);

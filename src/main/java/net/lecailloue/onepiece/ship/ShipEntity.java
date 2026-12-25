@@ -247,7 +247,7 @@ public class ShipEntity extends Entity {
                 play(SoundEvents.WOODEN_TRAPDOOR_CLOSE, 1.4F, 0.5F);
             }
             speed *= slid ? 0.8 : -0.2;
-            if (!slid && ++bumps > 10) {
+            if (!slid && ++bumps > 3) {
                 jammed = true;
                 hoist(false);
             }
@@ -260,6 +260,8 @@ public class ShipEntity extends Entity {
     }
 
     private void publish(float pace, float turn) {
+        // il vient de s'arreter : le registre retient l'endroit exact
+        if (pace == 0 && turn == 0 && (pace() != 0 || turning() != 0)) ShipLog.of(level().getServer()).write(this);
         entityData.set(HEADING, getYRot());
         entityData.set(SPEED, pace);
         entityData.set(TURN, turn);

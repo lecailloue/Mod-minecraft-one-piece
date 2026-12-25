@@ -55,7 +55,7 @@ public final class ShipClient {
     private static Vec3 spot = Vec3.ZERO;
     /** J'ai lache la barre, le serveur ne le sait pas encore. */
     private static boolean leaving;
-    private static int sent = -1, since, held, clicked, down;
+    private static int sent = -1, since, held, clicked, down, hinted;
     private static float heading = Float.NaN;
     private static ShipEntity headed;
     private static double walked;
@@ -94,6 +94,7 @@ public final class ShipClient {
             SHOWS.clear();
             WAKES.clear();
             mine = helm = null;
+            hinted = -200;
             target = null;
             pending = null;
             ShipDeck.touched = null;
@@ -360,6 +361,8 @@ public final class ShipClient {
             me.onUpdateAbilities();
         }
         settle(me, ship, new Vec3(ShipPlan.PILOT[0], ShipPlan.PILOT[1], ShipPlan.PILOT[2]));
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.options.getCameraType().isFirstPerson()) me.displayClientMessage(Component.translatable("onepiecemod.voilier.vue", mc.options.keyTogglePerspective.getTranslatedKeyMessage()), true);
     }
 
     private static void drop(LocalPlayer me) {
@@ -488,7 +491,11 @@ public final class ShipClient {
         if (target == null || target.ship.isRemoved()) return;
         if (event.isAttack()) {
             if (!me.isShiftKeyDown()) {
-                me.displayClientMessage(Component.translatable("onepiecemod.voilier.demonter", mc.options.keyShift.getTranslatedKeyMessage()), true);
+                // un conseil, pas a chaque coup donne sur le pont
+                if ((target.outside || me.getMainHandItem().is(net.minecraft.tags.ItemTags.AXES)) && me.tickCount - hinted > 100) {
+                    hinted = me.tickCount;
+                    me.displayClientMessage(Component.translatable("onepiecemod.voilier.demonter", mc.options.keyShift.getTranslatedKeyMessage()), true);
+                }
                 return;
             }
             PacketDistributor.sendToServer(new ShipNet.Use(target.ship.getId(), ShipEntity.STRIKE));
