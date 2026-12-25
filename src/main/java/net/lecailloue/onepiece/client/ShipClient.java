@@ -16,6 +16,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -36,6 +38,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -79,6 +82,7 @@ public final class ShipClient {
         NeoForge.EVENT_BUS.addListener(ShipClient::before);
         NeoForge.EVENT_BUS.addListener(ShipClient::after);
         NeoForge.EVENT_BUS.addListener(ShipClient::frame);
+        NeoForge.EVENT_BUS.addListener(ShipClient::missed);
         NeoForge.EVENT_BUS.addListener(ShipClient::steer);
         NeoForge.EVENT_BUS.addListener(ShipClient::click);
         NeoForge.EVENT_BUS.addListener(ShipClient::distance);
@@ -169,6 +173,19 @@ public final class ShipClient {
                 double lx = Mth.clamp((l[0] - Math.signum(l[0]) * 0.34 - at.x) * 0.5, -0.12, 0.12), lz = Mth.clamp((l[1] - at.z) * 0.5, -0.12, 0.12);
                 Vec3 to = ship.toWorld(lx, 0, lz).subtract(ship.position());
                 v = new Vec3(to.x, v.y, to.z);
+            } else if (up) {
+                // il reste devant les barreaux, du bon cote, puis met le pied sur le pont
+                double[] b = ShipPlan.LADDERS[i];
+                double lx, lz;
+                if (at.y < 3.24) {
+                    lx = ((i == 0 ? Mth.clamp(at.x, b[0] + 0.14, b[3] - 0.14) : b[3] + 0.34) - at.x) * 0.5;
+                    lz = ((i == 0 ? b[2] - 0.34 : Mth.clamp(at.z, b[2] + 0.2, b[5] - 0.2)) - at.z) * 0.5;
+                } else {
+                    lx = i == 0 ? 0 : -0.13;
+                    lz = i == 0 ? 0.13 : 0;
+                }
+                Vec3 to = ship.toWorld(Mth.clamp(lx, -0.14, 0.14), 0, Mth.clamp(lz, -0.14, 0.14)).subtract(ship.position());
+                v = new Vec3(to.x, v.y, to.z);
             }
             me.setDeltaMovement(v.x, up ? 0.2 : Math.max(v.y, -0.15), v.z);
             ShipDeck.touched = ship;
@@ -194,6 +211,13 @@ public final class ShipClient {
     private static void after(LevelTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (!event.getLevel().isClientSide() || event.getLevel() != mc.level || mc.player == null) return;
+        // avant que le bateau glisse : le joueur glissera avec lui
+        if (pending != null) {
+            if (mc.level.getEntity(pending.ship()) instanceof ShipEntity ship) {
+                settle(mc.player, ship, new Vec3(pending.x(), pending.y(), pending.z()));
+                pending = null;
+            } else if (--patience < 0) pending = null;
+        }
         for (ShipEntity ship : ShipDeck.fleet(mc.level)) {
             if (ship.level() != mc.level) continue;
             ship.glide();
@@ -204,12 +228,6 @@ public final class ShipClient {
                 Entity e = mc.level.getEntity(id);
                 if (e != null && e != mc.player && !e.isPassenger()) e.setPos(ship.toWorld(mate.now));
             });
-        }
-        if (pending != null) {
-            if (mc.level.getEntity(pending.ship()) instanceof ShipEntity ship) {
-                settle(mc.player, ship, new Vec3(pending.x(), pending.y(), pending.z()));
-                pending = null;
-            } else if (--patience < 0) pending = null;
         }
         ride(mc.player);
         report();
@@ -366,8 +384,30 @@ public final class ShipClient {
         PacketDistributor.sendToServer(new ShipNet.Helm(helm.getId(), keys));
     }
 
+    /** L'image en cours : le jeu y a-t-il dessine ce bateau ? */
+    static int image;
+
+    /** Le jeu ne dessine pas une entite tant que le morceau de monde ou elle se trouve n'est pas pret ; a bord, on se retrouverait dans le vide. */
+    private static void missed(RenderLevelStageEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || mc.level == null) return;
+        for (ShipEntity ship : ShipDeck.fleet(mc.level)) {
+            if (ship.level() != mc.level || show(ship).drawn == image || !event.getFrustum().isVisible(ship.getBoundingBoxForCulling())) continue;
+            float partial = event.getPartialTick().getGameTimeDeltaPartialTick(true);
+            Vec3 at = ship.getPosition(partial).subtract(event.getCamera().getPosition());
+            PoseStack pose = event.getPoseStack();
+            MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+            pose.pushPose();
+            pose.translate(at.x, at.y, at.z);
+            mc.getEntityRenderDispatcher().getRenderer(ship).render(ship, 0, partial, pose, buffers, mc.getEntityRenderDispatcher().getPackedLightCoords(ship, partial));
+            pose.popPose();
+            buffers.endBatch(RenderType.entityCutoutNoCull(ShipRenderer.model().texture));
+        }
+    }
+
     /** Entre deux ticks, le regard tourne avec le pont. */
     private static void frame(RenderFrameEvent.Pre event) {
+        image++;
         LocalPlayer me = Minecraft.getInstance().player;
         if (mine == null || me == null || mine.isRemoved() || me.isSleeping()) {
             heading = Float.NaN;
@@ -461,7 +501,17 @@ public final class ShipClient {
         }
     }
 
-    // ------------------------------------------------------------------ dormir, et s'abriter
+    // ------------------------------------------------------------------ dormir, s'abriter et s'eclairer
+
+    /** Appele par la greffe de EntityRenderer : les lanternes du bord eclairent aussi ceux qui s'y trouvent, et la main de celui qui joue. */
+    public static int lamp(Entity e, int light) {
+        for (ShipEntity ship : ShipDeck.fleet(e.level())) {
+            if (ship == e || ship.level() != e.level() || ship.distanceToSqr(e) > 400) continue;
+            Vec3 at = ship.toLocal(e.position());
+            if (ShipPlan.aboard(at.x, at.y, at.z)) light = Math.max(light, ShipPlan.lamp(at.x, at.y + e.getBbHeight() * 0.6, at.z));
+        }
+        return light;
+    }
 
     /** Est-ce que je dors dans une couchette ? */
     public static boolean dreaming() {

@@ -258,13 +258,15 @@ final class ShipWake extends TextureSheetParticle {
     /** Les embruns d'un tick : ils jaillissent des deux joues de l'etrave. */
     static void spray(ShipEntity ship, net.minecraft.util.RandomSource random) {
         float pace = ship.pace();
-        if (sprites == null || pace < 0.22F) return;
         Minecraft mc = Minecraft.getInstance();
+        Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
+        // de la cale, on les verrait passer a travers la coque
+        if (sprites == null || pace < 0.22F || ShipClient.sheltered(eye.x, eye.y, eye.z)) return;
         double a = Math.toRadians(ship.getYRot()), fx = -Math.sin(a), fz = Math.cos(a);
         for (int i = 0; i < 5; i++) {
             if (random.nextFloat() > pace * 1.2F) continue;
             int side = random.nextBoolean() ? 1 : -1;
-            double z = -6.6 + random.nextDouble() * 2.4, w = 1.3 + (z + 6.6) * 0.4, out = 0.05 + random.nextDouble() * 0.09, along = pace * (0.55 + random.nextDouble() * 0.3);
+            double z = -6.8 + random.nextDouble() * 2.2, w = 1.75 + (z + 6.8) * 0.45, out = 0.09 + random.nextDouble() * 0.13, along = pace * (0.6 + random.nextDouble() * 0.3);
             Vec3 at = ship.toWorld(side * w, ShipPlan.DRAFT + 0.05, z);
             mc.particleEngine.add(new Drop((ClientLevel) ship.level(), at.x, at.y, at.z, fx * along - fz * side * out, 0.1 + random.nextDouble() * 0.13 * (0.5 + pace), fz * along + fx * side * out));
         }

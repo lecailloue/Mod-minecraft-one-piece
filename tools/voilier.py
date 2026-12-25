@@ -33,6 +33,7 @@ for y in (3.4, 4.2, 5): skin |= {(.5, y, -11.3), (-.5, y, -11.3), (.5, y, -10.4)
 for y in np.arange(5, 15.3, .9): skin.add((0, round(float(y), 2), 0))
 for y in np.arange(5, 10, .9): skin.add((0, round(float(y), 2), 6.5))
 out += ["peau "+n(p) for p in sorted(skin)]
+out += ["lanterne "+n(p) for p in P["lanternes"]]
 out += ["flottaison "+n([z, half(.625, z)]) for z in np.arange(-6.5, 8.01, .5) if half(.625, z)]
 open(RES+"onepiece_voilier.txt", "w").write("\n".join(out)+"\n"); print(len(P["solides"]), "parois", len(skin), "points de coque")
 

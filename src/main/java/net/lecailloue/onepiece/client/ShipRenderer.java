@@ -33,6 +33,7 @@ final class ShipRenderer extends EntityRenderer<ShipEntity> {
     public void render(ShipEntity ship, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
         ZoanModel m = model();
         ShipShow show = ShipClient.show(ship);
+        if (!Glow.shadow()) show.drawn = ShipClient.image;
         int n = m.name.length;
         float[][] r = new float[n][3], move = new float[n][3], size = new float[n][3], furl = new float[n][3];
         for (int i = 0; i < n; i++) for (int a = 0; a < 3; a++) size[i][a] = furl[i][a] = 1;

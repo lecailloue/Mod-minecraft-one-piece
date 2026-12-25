@@ -12,6 +12,8 @@ final class ShipShow {
     final boolean[] opening = new boolean[7];
     float clock, way, wayO, cloth, clothO, wheel, wheelO, heel, heelO;
     boolean hoisting, fresh = true;
+    /** La derniere image ou le jeu l'a dessine. */
+    int drawn;
 
     void tick(ShipEntity ship) {
         clock++;

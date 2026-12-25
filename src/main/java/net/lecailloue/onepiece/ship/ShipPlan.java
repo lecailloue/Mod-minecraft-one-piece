@@ -29,6 +29,8 @@ public final class ShipPlan {
     public static final double[][] BERTHS_AT;
     /** Les points de la coque et des mats qui butent contre le decor. */
     public static final double[][] SKIN;
+    /** Les neuf lanternes. */
+    public static final double[][] LAMPS;
     /** Le contour de la coque a fleur d'eau : z, puis la demi-largeur. */
     public static final double[][] WATERLINE;
     public static final double[] GATE_BOX, LID_BOX, HELM_ZONE, PILOT, GANGWAY, NEST;
@@ -41,7 +43,7 @@ public final class ShipPlan {
 
     static {
         List<double[]> solids = new ArrayList<>(), chests = new ArrayList<>(), berths = new ArrayList<>(), sleepers = new ArrayList<>(), ladders = new ArrayList<>(),
-                shrouds = new ArrayList<>(), skin = new ArrayList<>(), water = new ArrayList<>();
+                shrouds = new ArrayList<>(), skin = new ArrayList<>(), water = new ArrayList<>(), lamps = new ArrayList<>();
         double[][] one = new double[8][];
         try (BufferedReader in = new BufferedReader(new InputStreamReader(ShipPlan.class.getResourceAsStream("/onepiece_voilier.txt"), StandardCharsets.UTF_8))) {
             for (String line; (line = in.readLine()) != null; ) {
@@ -57,6 +59,7 @@ public final class ShipPlan {
                     case "haubans" -> shrouds.add(v);
                     case "peau" -> skin.add(v);
                     case "flottaison" -> water.add(v);
+                    case "lanterne" -> lamps.add(v);
                     case "porte" -> one[0] = v;
                     case "trappe" -> one[1] = v;
                     case "barre" -> one[2] = v;
@@ -79,6 +82,7 @@ public final class ShipPlan {
         SHROUDS = shrouds.toArray(new double[0][]);
         SKIN = skin.toArray(new double[0][]);
         WATERLINE = water.toArray(new double[0][]);
+        LAMPS = lamps.toArray(new double[0][]);
         GATE_BOX = one[0];
         LID_BOX = one[1];
         HELM_ZONE = one[2];
@@ -263,6 +267,13 @@ public final class ShipPlan {
 
     /** Sous un toit : dans la cale ou dans la cabine. */
     public static boolean sheltered(double x, double y, double z) { return Math.abs(x) < 3 && y > 0 && (y < 3.1 && z > -8 && z < 8.6 || y < 4.7 && z > 2.5 && z < 8.6); }
+
+    /** La lumiere que les lanternes donnent a cet endroit, de 0 a 14. */
+    public static int lamp(double x, double y, double z) {
+        double best = 0;
+        for (double[] l : LAMPS) best = Math.max(best, 15 - 1.25 * Math.sqrt((l[0] - x) * (l[0] - x) + (l[1] - y) * (l[1] - y) + (l[2] - z) * (l[2] - z)));
+        return (int) Math.min(14, best);
+    }
 
     /** L'echelle a portee de main : 0 et plus pour une echelle droite, 10 et plus pour des haubans, -1 si aucune. */
     public static int ladder(double x, double y, double z) {

@@ -212,7 +212,7 @@ public class ShipEntity extends Entity {
 
         double water = waterline();
         boolean afloat = !Double.isNaN(water);
-        double goal = !afloat ? 0 : sails() ? CRUISE : (held & BACK) != 0 ? -ASTERN : 0;
+        double goal = !afloat ? 0 : sails() ? CRUISE * lead() : (held & BACK) != 0 ? -ASTERN : 0;
         speed += (goal - speed) * (goal > speed ? 0.028 : 0.05);
         if (goal == 0 && Math.abs(speed) < 0.006) speed = 0;
         rudder += (((held & RIGHT) != 0 ? 1 : 0) - ((held & LEFT) != 0 ? 1 : 0) - rudder) * 0.16F;
@@ -277,6 +277,16 @@ public class ShipEntity extends Entity {
     private boolean crewed() {
         for (Player player : level().players()) if (player instanceof ServerPlayer p && !p.isSpectator() && ShipDeck.of(p) == this) return true;
         return false;
+    }
+
+    /** La part de son allure qu'il garde : il ralentit quand la mer, loin devant, n'est pas encore prete. */
+    private double lead() {
+        double a = Math.toRadians(getYRot());
+        int limit = Math.min(96, level().getServer().getPlayerList().getViewDistance() * 16 - 16);
+        for (int far = 32; far <= limit; far += 16) {
+            if (!level().hasChunkAt(BlockPos.containing(getX() - Math.sin(a) * far, getY(), getZ() + Math.cos(a) * far))) return Math.max(0.12, (far - 32) / (limit - 16.0));
+        }
+        return 1;
     }
 
     private boolean ready(double x, double z) {
