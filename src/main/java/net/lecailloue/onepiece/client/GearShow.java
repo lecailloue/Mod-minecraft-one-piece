@@ -43,11 +43,19 @@ final class GearShow {
                 else sent.draw(pose, show.value() * ShowRenderer.in(age, 2) * left, buffers, light);
             }
             case BLOW -> {
-                // un coup donne tout contre ses propres yeux ne doit pas boucher la vue
+                // un coup donne tout contre ses propres yeux ne doit pas boucher la vue : plus petit, ou rien s'il est enorme
                 net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-                if (ZoanShot.eyes(show) && mc.player != null && mc.player.getEyePosition().distanceToSqr(show.position()) < 2.5 * 2.5) return;
+                float size = show.value(), near = ZoanShot.eyes(show) && mc.player != null ? (float) mc.player.getEyePosition().distanceTo(show.position()) / 2.6F : 1;
+                if (near < 1 && size > 1.25F) return;
+                size *= Mth.clamp(near, 0.4F, 1);
                 ZoanShot.face(pose, show.getYRot(), show.getXRot());
-                burst(show).play("eclate", age, 1).draw(pose, show.value(), buffers, BRIGHT, BLOW);
+                switch (show.aux()) {
+                    case GearForm.STAR -> new ZoanShot("gum_pow").play("eclate", age, 1).draw(pose, size, buffers, light);
+                    case GearForm.JET -> new ZoanShot("gum_jet").play("eclate", age, 1).draw(pose, size, buffers, light);
+                    case GearForm.RED -> new ZoanShot("gum_shard").play("eclate", age, 1).draw(pose, size, buffers, light);
+                    case GearForm.WAVE -> new ZoanShot("gum_boing").play("eclate", age, 1).draw(pose, 0.8F * size, buffers, light);
+                    default -> new ZoanShot("gum_burst").play("eclate", age, 1).draw(pose, size, buffers, BRIGHT, BLOW);
+                }
             }
             case RING -> burst(show).play("saute", age, 1).draw(pose, show.value(), buffers, BRIGHT, RING);
             // ces deux modeles ont sept blocs et demi de rayon
@@ -67,7 +75,7 @@ final class GearShow {
         }
     }
 
-    /** Rose, ou rouge pour les coups de la Fulgurance (tools/fulgur.py). */
+    /** L'anneau d'un bond : rose, ou rouge pour la Fulgurance (tools/fulgur.py). */
     private static ZoanShot burst(ShowEntity show) {
         ZoanShot burst = new ZoanShot("gum_burst");
         return show.aux() == GearForm.RED ? burst.recolor(RED) : burst;

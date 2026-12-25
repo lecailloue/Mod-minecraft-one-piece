@@ -12,7 +12,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 
 import java.util.HashSet;
 import java.util.List;
@@ -96,14 +95,6 @@ public final class SnakeForm {
         AttributeModifier old = attribute == null ? null : attribute.getModifier(id);
         if (attribute == null || old != null && old.amount() == much) return;
         Powers.modifier(attribute, new AttributeModifier(id, much, AttributeModifier.Operation.ADD_VALUE));
-    }
-
-    /** Son poing vient de toucher : un eclat rouge devant l'ennemi. */
-    static void punch(AttackEntityEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getTarget() instanceof LivingEntity e) || Powers.fruit(player) != Fruit.GOMU || !Powers.session(player).snake
-                || !player.getMainHandItem().isEmpty() || !Moves.canHit(player, e)) return;
-        GearForm.blow(player, GearForm.near(e, player.getEyePosition()), player.getLookAngle(), 0.6);
-        player.serverLevel().playSound(null, e.blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, net.minecraft.sounds.SoundSource.PLAYERS, 1F, 1.1F);
     }
 
     /** Un grand bond en arc vers l'avant (ou la ou poussent les touches) : il prend appui sur un nuage de vapeur, au sol comme en l'air. */

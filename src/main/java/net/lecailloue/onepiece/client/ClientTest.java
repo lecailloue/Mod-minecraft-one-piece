@@ -627,9 +627,9 @@ public final class ClientTest {
     private static final boolean ONLY_ZOAN = false;
     private static final boolean ONLY_TRIO = false;
     private static final boolean ONLY_DRAGON = false;
-    private static final boolean ONLY_BISCUIT = false, QUICK = false;
+    private static final boolean ONLY_BISCUIT = true, QUICK = true;
     /** Vide : toutes les scenes choisies ; sinon, seulement celles dont le nom commence ainsi. */
-    private static final java.util.Set<String> FEW = java.util.Set.of();
+    private static final java.util.Set<String> FEW = java.util.Set.of("zH", "zI", "zJ", "zK", "zL", "zM", "zN", "zO", "zP", "z4");
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -1051,6 +1051,7 @@ public final class ClientTest {
             birdScenes();
             surgeScenes();
             snakeScenes();
+            punchScenes();
             bastionScenes();
             SCENES.removeIf(s -> !SHADER_SCENES.contains(s.name.substring(0, 2)));
             // de jour, et quelques-unes de nuit aussi
@@ -2505,6 +2506,29 @@ public final class ClientTest {
         snake("zF_poing_frappe_yeux", 40, eyes, "steve", 0, null);
     }
 
+    /** Les coups du caoutchouc dans chaque forme : les bras en 3D et les impacts. "move" part "when" ticks avant la photo. */
+    private static void punch(String name, int gear, double prey, int when, Move move, double... spot) {
+        surge(name, 40, CameraType.FIRST_PERSON, "steve", p -> { }, p -> {
+            Powers.session(p).gear = gear;
+            mob(p, 0.5, prey);
+        }, spot);
+        if (move == null) return;
+        WHEN.put(name.substring(0, 2), when);
+        LATER.put(name, cast(move));
+    }
+
+    private static void punchScenes() {
+        punch("zH_coup_frappe_cote", 0, 3.2, 0, null, 4.2, 199.6, 2, 5, 90);
+        punch("zI_coup_frappe_yeux", 0, 3.2, 0, null);
+        punch("zJ_second_frappe_cote", 1, 3.2, 0, null, 4.2, 199.6, 2, 5, 90);
+        punch("zK_second_frappe_yeux", 1, 3.2, 0, null);
+        punch("zL_colosse_frappe_cote", 2, 5, 0, null, 8, 200.4, 3, 6, 90);
+        punch("zM_pistolet_cote", 0, 5.2, 7, Move.GUMPISTOL, 5.4, 199.7, 3, 5, 90);
+        punch("zN_rafale_cote", 0, 3.6, 16, Move.GUMGATLING, 4.6, 199.6, 2.2, 5, 90);
+        punch("zO_fouet_cote", 0, 4.4, 20, Move.GUMWHIP, 7, 200.2, 2.6, 8, 90);
+        punch("zP_catapulte_cote", 1, 6.4, 14, Move.GUMCATAPULT, 7.4, 199.9, 1.5, 5, 90);
+    }
+
     /** Le Bastion gonfle, la forme ballon : on gonfle au debut de la scene ; "later" arrive "when" ticks avant la photo. */
     private static void bastion(String name, int ticks, CameraType view, String skin, int when, Consumer<ServerPlayer> later, double... spot) {
         surge(name, ticks, view, skin, p -> { }, p -> {
@@ -2591,6 +2615,7 @@ public final class ClientTest {
     private static void biscuitScenes() {
         surgeScenes();
         snakeScenes();
+        punchScenes();
         bastionScenes();
         gearScenes();
         robotScenes();

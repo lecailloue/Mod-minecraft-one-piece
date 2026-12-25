@@ -20,6 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 
 
 /**
@@ -41,7 +42,7 @@ public final class GumForm {
             else if (event.getSource().getEntity() instanceof ServerPlayer big && Powers.fruit(big) == Fruit.GOMU && Powers.session(big).big > 0) event.setAmount(event.getAmount() * GearForm.BIG_FORCE);
         });
         NeoForge.EVENT_BUS.addListener(GearForm::deflect);
-        NeoForge.EVENT_BUS.addListener(SnakeForm::punch);
+        NeoForge.EVENT_BUS.addListener(GumForm::punch);
         // manger soigne
         NeoForge.EVENT_BUS.addListener((LivingEntityUseItemEvent.Finish event) -> {
             if (event.getEntity() instanceof ServerPlayer player && Powers.fruit(player) == Fruit.GOMU) {
@@ -264,6 +265,33 @@ public final class GumForm {
         target.hurtMarked = true;
     }
 
+    /** Un coup qui se voit : l'impact en 3D de la forme ou il est, devant l'ennemi. */
+    private static void hit(ServerPlayer player, LivingEntity target, float damage, double push, Vec3 way, boolean rapid, double size) {
+        if (!Moves.canHit(player, target)) return;
+        GearForm.blow(player, GearForm.near(target, player.getEyePosition()), way, size);
+        hurt(player, target, damage, push, way, rapid);
+    }
+
+    /** Un simple coup de poing a mains nues, dans n'importe quelle forme : le meme impact, plus gros si le coup est bien charge. */
+    private static void punch(AttackEntityEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getTarget() instanceof LivingEntity e) || Powers.fruit(player) != Fruit.GOMU || Powers.disabled(player)
+                || !player.getMainHandItem().isEmpty() || !Moves.canHit(player, e)) return;
+        Powers.Session s = Powers.session(player);
+        double size = switch (GearForm.style(s)) {
+            case GearForm.STAR -> 0.55;
+            case GearForm.JET, GearForm.RED -> 0.62;
+            default -> 1.15;
+        };
+        // la ou il vise
+        Vec3 eye = player.getEyePosition(), look = player.getLookAngle(), at = e.getBoundingBox().clip(eye, eye.add(look.scale(16))).orElse(GearForm.near(e, eye));
+        GearForm.blow(player, at, look, size * (0.6 + 0.4 * player.getAttackStrengthScale(0.5F)));
+        player.serverLevel().playSound(null, e.blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 0.9F, s.gear == 0 ? 1.3F : 1F);
+        player.serverLevel().playSound(null, e.blockPosition(), SoundEvents.SLIME_ATTACK, SoundSource.PLAYERS, 0.7F, 1.4F - 0.25F * s.gear);
+    }
+
+    /** Des bouffees de vapeur blanche (client/SteamPuff). */
+    private static void steam(ServerLevel level, Vec3 at, int many, double wide, double high) { level.sendParticles(OnePieceMod.STEAM.get(), at.x, at.y, at.z, many, wide, high, wide, 0.03); }
+
     /** Chaque forme frappe un quart plus fort que la precedente. */
     static float power(ServerPlayer player, Move move) { return Skills.scale(player, move) * (1F + 0.25F * Powers.session(player).gear); }
 
@@ -282,7 +310,7 @@ public final class GumForm {
         limb(player, s, R_ARM, look, Math.max(0.6F, length), 1F);
         if (t == 3) {
             LivingEntity target = onRay(player, shoulder(player, R_ARM), look, 5.4, 0.5);
-            if (target != null) hurt(player, target, 6F * power(player, Move.GUMPISTOL), 0.9, look, false);
+            if (target != null) hit(player, target, 6F * power(player, Move.GUMPISTOL), 0.9, look, false, 0.85);
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 1F, 0.6F);
         }
         if (t >= 9) finish(player, s);
@@ -316,7 +344,7 @@ public final class GumForm {
         if (s.gumTarget != null) {
             boost(player, dir.scale(2.3).add(0, 0.12, 0));
             if (distance < 2.4 || t > 30) {
-                if (distance < 2.8) hurt(player, s.gumTarget, 8F * power(player, Move.GUMROCKET), 1.1, dir, false);
+                if (distance < 2.8) hit(player, s.gumTarget, 8F * power(player, Move.GUMROCKET), 1.1, dir, false, 1.1);
                 finish(player, s);
             }
         } else {
@@ -344,7 +372,7 @@ public final class GumForm {
             for (LivingEntity target : player.serverLevel().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(4.4, 1.6, 4.4))) {
                 Vec3 to = target.getBoundingBox().getCenter().subtract(from);
                 if (to.length() > 4.6 || to.normalize().dot(look) < 0.65) continue;
-                hurt(player, target, 1.6F * power(player, Move.GUMGATLING), 0.15, look, true);
+                hit(player, target, 1.6F * power(player, Move.GUMGATLING), 0.15, look, true, 0.36 + 0.14 * player.getRandom().nextDouble());
             }
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 0.6F, 1.4F);
         }
@@ -362,7 +390,7 @@ public final class GumForm {
                 Vec3 to = target.position().subtract(player.position());
                 if (to.lengthSqr() < 0.01 || to.horizontalDistance() > 5.8 || to.normalize().dot(dir) < 0.8 || s.gumHit.contains(target.getId())) continue;
                 s.gumHit.add(target.getId());
-                hurt(player, target, 7F * power(player, Move.GUMWHIP), 1.0, dir, false);
+                hit(player, target, 7F * power(player, Move.GUMWHIP), 1.0, dir, false, 0.75);
             }
             if (t == 0) player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1F, 0.8F);
         } else {
@@ -375,9 +403,9 @@ public final class GumForm {
                 ServerLevel level = player.serverLevel();
                 for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, new AABB(tip, tip).inflate(2.6, 2.2, 2.6))) {
                     hurt(player, target, 9F * 1.5F * power(player, Move.GUMWHIP), 0.8, flat(player), false);
-                    level.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY() + target.getBbHeight() * 0.6, target.getZ(), 14, 0.3, 0.3, 0.3, 0.4);
                 }
-                level.sendParticles(ParticleTypes.EXPLOSION, tip.x, tip.y, tip.z, 1, 0, 0, 0, 0);
+                GearForm.blow(player, tip, new Vec3(0, -1, 0), 1.3);
+                steam(level, tip, 8, 0.8, 0.1);
                 level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1.2F, 0.7F);
             }
         }
@@ -395,10 +423,10 @@ public final class GumForm {
                 Vec3 away = target.position().subtract(player.position());
                 if (away.horizontalDistance() > 5.8) continue;
                 Vec3 way = away.lengthSqr() < 0.01 ? new Vec3(0, 0, 1) : new Vec3(away.x, 0, away.z).normalize();
-                hurt(player, target, 3.5F * power(player, Move.GUMTORNADO), 0.9, way, true);
+                hit(player, target, 3.5F * power(player, Move.GUMTORNADO), 0.9, way, true, 0.5);
             }
-            Vec3 p = player.position().add(Vec3.directionFromRotation(0, yaw).scale(4));
-            level.sendParticles(ParticleTypes.SWEEP_ATTACK, p.x, p.y + 1.2, p.z, 1, 0, 0, 0, 0);
+            // l'air tourne avec lui
+            ShowEntity.show(player, ShowEntity.Kind.RING, player.position().add(0, 1.1, 0), flat(player), 2.6, GearForm.PINK, 10);
             level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8F, 1.1F);
         }
         if (t >= 60) finish(player, s);
@@ -447,7 +475,7 @@ public final class GumForm {
         if (!s.gumFire) {
             float c = Math.min(1F, t / 100F);
             limb(player, s, R_ARM, player.getLookAngle().scale(-1), 1F + 7F * c, 1F);
-            if (t % 10 == 0) player.serverLevel().sendParticles(ParticleTypes.CRIT, player.getX(), player.getY() + 1.4, player.getZ(), 2, 0.3, 0.3, 0.3, 0.02);
+            if (t % 10 == 0) steam(player.serverLevel(), player.position().add(0, 1.3, 0), 1 + (int) (3 * c), 0.25, 0.2);
             if (t >= 100) fire(player, s);
             return;
         }
@@ -461,8 +489,7 @@ public final class GumForm {
             if (target != null) {
                 boolean crit = c >= 0.99F || player.getRandom().nextFloat() < c;
                 float damage = (6F + 16F * c) * power(player, Move.GUMCATAPULT) * (crit ? 1.5F : 1F);
-                hurt(player, target, damage, 1.2 + c * 1.5, dir, false);
-                if (crit) player.serverLevel().sendParticles(ParticleTypes.CRIT, target.getX(), target.getY() + 1, target.getZ(), 16, 0.4, 0.4, 0.4, 0.4);
+                hit(player, target, damage, 1.2 + c * 1.5, dir, false, 0.9 + 0.7 * c + (crit ? 0.3 : 0));
             }
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.6F, 1.6F);
         }
@@ -474,11 +501,10 @@ public final class GumForm {
         Vec3 dir = s.gumTarget != null && s.gumTarget.isAlive()
                 ? s.gumTarget.getBoundingBox().getCenter().subtract(player.position().add(0, 1, 0)).normalize() : player.getLookAngle();
         boost(player, dir.scale(2.7));
-        player.serverLevel().sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 1, player.getZ(), 3, 0.2, 0.3, 0.2, 0.02);
+        steam(player.serverLevel(), player.position().add(0, 0.9, 0), 2, 0.2, 0.3);
         for (LivingEntity target : player.serverLevel().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(0.9))) {
             if (!Moves.canHit(player, target)) continue;
-            hurt(player, target, 10F * power(player, Move.GUMRAM), 1.6, dir, false);
-            player.serverLevel().sendParticles(ParticleTypes.EXPLOSION, target.getX(), target.getY() + 1, target.getZ(), 1, 0, 0, 0, 0);
+            hit(player, target, 10F * power(player, Move.GUMRAM), 1.6, dir, false, 1.3);
             finish(player, s);
             return;
         }
@@ -500,12 +526,12 @@ public final class GumForm {
             for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(7.4, 2, 7.4))) {
                 Vec3 to = target.position().subtract(player.position());
                 if (Math.abs(to.dot(way)) > 2.6 || Math.abs(to.dot(right)) > 7.4) continue;
-                hurt(player, target, damage, 0.5, way, true);
+                hit(player, target, damage, 0.5, way, true, 0.5);
             }
             for (int side = -1; side <= 1; side += 2) {
                 Vec3 p = player.position().add(right.scale(side * 5.5));
-                level.sendParticles(ParticleTypes.CRIT, p.x, p.y + 0.3, p.z, 5, 0.6, 0.1, 0.6, 0.2);
-                level.sendParticles(ParticleTypes.SWEEP_ATTACK, p.x, p.y + 0.5, p.z, 1, 0, 0, 0, 0);
+                if (t % 8 == 0) GearForm.blow(player, p.add(0, 0.4, 0), way, 0.6);
+                steam(level, p.add(0, 0.3, 0), 1, 0.4, 0.1);
             }
         }
         if (t >= 200) finish(player, s);
@@ -537,12 +563,13 @@ public final class GumForm {
                 Vec3 to = target.position().subtract(player.position());
                 double forward = to.dot(way);
                 if (forward < 0 || forward > range || Math.abs(to.dot(side)) > 2 + forward * 0.35) continue;
-                hurt(player, target, damage, 2.2 + c, way, false);
+                hit(player, target, damage, 2.2 + c, way, false, 0.9);
             }
-            for (double d = 2; d <= range; d += 1.6) {
-                Vec3 p = player.position().add(way.scale(d));
-                level.sendParticles(ParticleTypes.CLOUD, p.x, p.y + 1, p.z, 6, 0.2 + d * 0.12, 0.5, 0.2 + d * 0.12, 0.05);
-                if (((int) d) % 3 == 0) level.sendParticles(ParticleTypes.SONIC_BOOM, p.x, p.y + 1.2, p.z, 1, 0, 0, 0, 0);
+            // l'onde de choc : des impacts de plus en plus larges, jusqu'au bout
+            for (double d = 3; d <= range; d += 3.4) {
+                Vec3 p = player.position().add(way.scale(d)).add(0, 1.2, 0);
+                GearForm.blow(player, p, way, 1.3 + d * 0.11);
+                steam(level, p, 4, 0.2 + d * 0.12, 0.5);
             }
             level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.2F, 1.2F);
         }
@@ -582,8 +609,9 @@ public final class GumForm {
                 if (away.horizontalDistance() > 15) continue;
                 hurt(player, target, damage, 1.8, away.lengthSqr() < 0.01 ? new Vec3(0, 0, 1) : new Vec3(away.x, 0, away.z).normalize(), false);
             }
-            level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, s.gumPoint.x, s.gumPoint.y + 1, s.gumPoint.z, 3, 4, 1, 4, 0);
-            level.sendParticles(ParticleTypes.CLOUD, s.gumPoint.x, s.gumPoint.y + 1, s.gumPoint.z, 120, 8, 1, 8, 0.15);
+            ShowEntity.show(player, ShowEntity.Kind.LAND, s.gumPoint.add(0, 0.3, 0), flat(player), 14, 0, 22);
+            GearForm.blow(player, s.gumPoint.add(0, 1.5, 0), new Vec3(0, -1, 0), 5);
+            steam(level, s.gumPoint.add(0, 1, 0), 60, 6, 1);
             level.playSound(null, BlockPos.containing(s.gumPoint), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 2F, 0.5F);
             // l'effort coute huit points de vie, on revient a la premiere forme et on ne peut plus attaquer
             player.setHealth(Math.max(1F, player.getHealth() - 8F));

@@ -656,10 +656,12 @@ public final class GearForm {
         });
     }
 
-    /** Dans "aux" d'un eclat ou d'un anneau : il est rouge, celui de la Fulgurance. */
-    public static final int RED = 1;
+    /** Dans "aux" d'un impact, celui de chaque forme (client/GearShow, tools/voxel/coups.py) : la troisieme, la Fulgurance, la premiere, la seconde, le ballon. Un anneau peut aussi etre rouge. */
+    public static final int PINK = 0, RED = 1, STAR = 2, JET = 3, WAVE = 4;
 
-    static void blow(ServerPlayer player, Vec3 at, Vec3 way, double size) { ShowEntity.show(player, ShowEntity.Kind.BLOW, at, way, size, Powers.session(player).snake ? RED : 0, 10); }
+    static int style(Powers.Session s) { return s.snake ? RED : s.big > 0 ? WAVE : s.gear > 1 ? PINK : s.gear == 1 ? JET : STAR; }
+
+    static void blow(ServerPlayer player, Vec3 at, Vec3 way, double size) { ShowEntity.show(player, ShowEntity.Kind.BLOW, at, way, size, style(Powers.session(player)), 10); }
 
     static void ring(ServerPlayer player, Vec3 at, double size) {
         boolean snake = Powers.session(player).snake;

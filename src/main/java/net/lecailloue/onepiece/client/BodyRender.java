@@ -47,6 +47,8 @@ public final class BodyRender {
         if ((gum & 2) != 0) set.add(PartEntity.Limb.LEFT_ARM);
         if ((gum & 4) != 0) set.add(PartEntity.Limb.RIGHT_LEG);
         if ((gum & 8) != 0) set.add(PartEntity.Limb.LEFT_LEG);
+        PartEntity.Limb punching = player instanceof AbstractClientPlayer puncher ? GumPunch.arm(puncher) : null;
+        if (punching != null) set.add(punching);
         return set;
     }
 
@@ -233,6 +235,8 @@ public final class BodyRender {
         }
         if (!(event.getEntity() instanceof AbstractClientPlayer player) || player.isInvisible()) return;
         PoseStack pose = event.getPoseStack();
+        // le bras de caoutchouc d'un simple coup de poing
+        if (event.getRenderer().getModel() instanceof PlayerModel<?>) GumPunch.draw(player, event.getPartialTick(), pose, event.getMultiBufferSource(), event.getPackedLight());
         float yaw = Mth.rotLerp(event.getPartialTick(), player.yBodyRotO, player.yBodyRot);
         pose.pushPose();
         // dans ce repere, +z est derriere le joueur
@@ -347,6 +351,11 @@ public final class BodyRender {
             event.setCanceled(true);
             if (!ColosseBody.busy(mc.player)) BladeHand.otherHand(event, pose -> ColosseBody.arm(pose, event.getMultiBufferSource(), event.getPackedLight(),
                     mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT, mc.player));
+            return;
+        }
+        // la premiere forme du caoutchouc : pendant un coup de poing, son bras est dessine dans le monde (GumPunch)
+        if (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND && GumPunch.arm(mc.player) != null) {
+            event.setCanceled(true);
             return;
         }
         // la seconde forme : son bras souple, et l'autre quand il frappe

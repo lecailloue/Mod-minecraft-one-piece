@@ -148,8 +148,8 @@ final class SurgeBody {
             leftBefore = left;
             farBefore = far;
             struck = clock;
-            // la Fulgurance, a mains nues : le poing part au loin
-            far = snake && !flurry && player.getMainHandItem().isEmpty() && player.swingingArm == InteractionHand.MAIN_HAND ? aimed(player) : 0;
+            // a mains nues : le bras s'etire jusqu'a ce qu'il vise, bien plus loin dans la Fulgurance
+            far = !flurry && player.getMainHandItem().isEmpty() && player.swingingArm == InteractionHand.MAIN_HAND ? snake ? aimed(player, SnakeForm.PUNCH, 7) : aimed(player, 4.5F, 2.6F) : 0;
             boolean main = player.getMainArm() == HumanoidArm.LEFT;
             left = player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty() ? clock - struckBefore > 30 ? main : !left : main == (player.swingingArm == InteractionHand.MAIN_HAND);
         }
@@ -276,7 +276,7 @@ final class SurgeBody {
     }
 
     /** Son aspect : la teinte rose, le cristal qui sort (de 0 a 1), et l'eclat rouge quand il durcit. */
-    private record Look(float glow, float crystal, float flash) {}
+    record Look(float glow, float crystal, float flash) {}
 
     private Look look(float partialTick) {
         float t = clock - snakeAt + partialTick - HARDEN;
@@ -494,13 +494,13 @@ final class SurgeBody {
 
     // ------------------------------------------------------------------ le poing envoye au loin d'un simple clic
 
-    /** Jusqu'ou il part, depuis ses yeux : l'ennemi ou le mur qu'il vise, ou sept blocs. */
-    private static float aimed(AbstractClientPlayer player) {
-        Vec3 eye = player.getEyePosition(), far = player.getViewVector(1).scale(SnakeForm.PUNCH), end = eye.add(far);
+    /** Jusqu'ou il part, depuis ses yeux : l'ennemi ou le mur qu'il vise a cette portee, ou "none" blocs. */
+    static float aimed(AbstractClientPlayer player, float range, float none) {
+        Vec3 eye = player.getEyePosition(), far = player.getViewVector(1).scale(range), end = eye.add(far);
         HitResult wall = player.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         if (wall.getType() != HitResult.Type.MISS) end = wall.getLocation();
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(player, eye, end, player.getBoundingBox().expandTowards(far).inflate(1), e -> !e.isSpectator() && e.isPickable() && !player.isPassengerOfSameVehicle(e), eye.distanceToSqr(end));
-        return (float) Math.max(1, hit != null ? eye.distanceTo(hit.getLocation()) : wall.getType() != HitResult.Type.MISS ? eye.distanceTo(end) - 0.3 : 7);
+        return (float) Math.max(1, hit != null ? eye.distanceTo(hit.getLocation()) : wall.getType() != HitResult.Type.MISS ? eye.distanceTo(end) - 0.3 : none);
     }
 
     /** Le bras du dernier coup (0) ou de celui d'avant (1). */
@@ -509,11 +509,11 @@ final class SurgeBody {
     /** Ou en est ce poing : 0, pres de lui ; 1, au bout. */
     private float sent(int k, float partialTick) {
         float t = clock - (k == 0 ? struck : struckBefore) + partialTick;
-        if (!snake || (k == 0 ? far : farBefore) <= 0 || t <= 0 || t >= STRIKE || k == 1 && left == leftBefore) return 0;
+        if ((k == 0 ? far : farBefore) <= 0 || t <= 0 || t >= STRIKE || k == 1 && left == leftBefore) return 0;
         return SuppleBody.smooth(t / 1.7F) * SuppleBody.smooth((STRIKE - t) / 4);
     }
 
-    /** Le bras de cristal s'etire de son epaule jusqu'a ce qu'il visait. Le repere est a ses pieds, sans rotation ; "eyes" : par ses propres yeux. */
+    /** Le bras s'etire de son epaule jusqu'a ce qu'il visait : de cristal, ou de caoutchouc avec son skin. Le repere est a ses pieds, sans rotation ; "eyes" : par ses propres yeux. */
     private void send(AbstractClientPlayer player, int k, SuppleBody body, float yaw, float partialTick, boolean eyes, PoseStack pose, MultiBufferSource buffers, int light) {
         float go = sent(k, partialTick), t = clock - (k == 0 ? struck : struckBefore) + partialTick, tall = player.getScale();
         if (go <= NEAR) return;
@@ -529,15 +529,44 @@ final class SurgeBody {
             near = new Vector3f(fist[0], fist[1], fist[2]).mul(PIXEL * tall).rotateY((180 - yaw) * Mth.DEG_TO_RAD);
         }
         near.lerp(tip, go);
-        SnakeArm.punch(player, side, root, near, Mth.lerp(go, 0.3F, 0.7F) * tall, eyes, clock + partialTick, pose, buffers, light);
+        if (snake) SnakeArm.punch(player, side, root, near, Mth.lerp(go, 0.3F, 0.7F) * tall, eyes, clock + partialTick, pose, buffers, light);
+        else rubber(player, side, root, near, Mth.lerp(go, 1, 1.75F), look(partialTick), pose, buffers, light);
         if (Glow.shadow() || t < 0.9F) return;
-        // les croissants rouges, autour du gros poing
+        // les croissants, autour du gros poing
         float wide = PIXEL * 1.7F * tall;
         Vector3f way = new Vector3f(near).sub(root);
         pose.pushPose();
         pose.scale(wide, wide, wide);
-        SurgeFx.crescents(pose.last(), buffers, new float[]{near.x / wide, near.y / wide, near.z / wide}, new float[]{way.x, way.y, way.z}, (t - 0.9F) / (STRIKE - 1.4F), true);
+        SurgeFx.crescents(pose.last(), buffers, new float[]{near.x / wide, near.y / wide, near.z / wide}, new float[]{way.x, way.y, way.z}, (t - 0.9F) / (STRIKE - 1.4F), snake);
         pose.popPose();
+    }
+
+    /** Un bras de caoutchouc avec son skin, de "root" a "tip" en blocs dans le repere courant, le poing "fist" fois plus gros. Sans "look", c'est la premiere forme : une fine couche transparente qui luit. */
+    static void rubber(AbstractClientPlayer player, int side, Vector3f root, Vector3f tip, float fist, Look look, PoseStack pose, MultiBufferSource buffers, int light) {
+        int part = SuppleBody.RIGHT_ARM + side;
+        float k = PIXEL * player.getScale();
+        Vector3f reach = new Vector3f(tip).sub(root).div(k);
+        pose.pushPose();
+        pose.translate(root.x, root.y, root.z);
+        pose.scale(k, k, k);
+        SuppleBody arm = SuppleBody.stretched(part, slim(player), reach.x, reach.y, reach.z, fist, 0);
+        paint(arm, 1 << part, skin(player), look == null ? PLAIN : look, pose.last(), buffers, light, OverlayTexture.NO_OVERLAY, View.WORLD);
+        if (look == null) gloss(arm, 1 << part, skin(player), pose.last(), buffers);
+        pose.popPose();
+    }
+
+    private static final Look PLAIN = new Look(0, 0, 0);
+
+    /** Le caoutchouc au naturel : une fine couche transparente qui luit, et un lisere clair. */
+    private static void gloss(SuppleBody body, int parts, PlayerSkin skin, PoseStack.Pose at, MultiBufferSource buffers) {
+        if (Glow.shadow()) return;
+        cover(body, parts, 12, SurgeSkin.of(skin), new Brush(buffers.getBuffer(Glow.veil(SurgeFx.SHEET)), at, FastColor.ARGB32.color(30, 255, 240, 224), Glow.light(), OverlayTexture.NO_OVERLAY, true, false, View.WORLD));
+        Brush edge = new Brush(buffers.getBuffer(Glow.veil(SurgeFx.SHEET)), at, FastColor.ARGB32.color(110, 255, 232, 210), Glow.light(), OverlayTexture.NO_OVERLAY, true, true, View.WORLD);
+        for (int part = SuppleBody.RIGHT_ARM; part < SuppleBody.PARTS; part++) {
+            if ((parts >> part & 1) == 0) continue;
+            body.skin(part, false, 0.5F, null, edge);
+            if (part < SuppleBody.RIGHT_LEG) body.mitt(part, 0.3F, edge);
+        }
     }
 
     /** Par ses propres yeux, ces poings sont dessines dans le monde, pas avec la main. */
@@ -593,8 +622,9 @@ final class SurgeBody {
 
     /** Un membre etire par une technique : le meme corps souple, de son epaule jusqu'au bout. Le repere est au GumEntity, sans rotation. */
     static boolean limb(GumEntity gum, AbstractClientPlayer owner, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
-        if (!shown(owner)) return false;
-        SurgeBody b = of(owner);
+        // la premiere forme aussi, mais sans ce corps-la : le membre part de la ou le serveur le dit
+        boolean surge = shown(owner);
+        if (!surge && ClientState.gear(owner.getId()) > 0) return false;
         int part = switch (gum.limb()) {
             case RIGHT_ARM -> SuppleBody.RIGHT_ARM;
             case LEFT_ARM -> SuppleBody.LEFT_ARM;
@@ -605,7 +635,7 @@ final class SurgeBody {
         Vec3 aim = Vec3.directionFromRotation(Mth.rotLerp(partialTick, gum.xRotO, gum.getXRot()), Mth.rotLerp(partialTick, gum.yRotO, gum.getYRot())).scale(Math.max(0.2F, gum.length()));
         Vector3f root = new Vector3f();
         // la scie fait tourner tout le corps : le bras part de la ou le serveur le dit
-        if ((ClientState.gum(owner.getId()) & 16) == 0) {
+        if (surge && (ClientState.gum(owner.getId()) & 16) == 0) {
             root.set(joint(owner, part - SuppleBody.RIGHT_ARM, partialTick));
             root.add(number(owner.xOld, owner.getX(), partialTick) - number(gum.xOld, gum.getX(), partialTick), number(owner.yOld, owner.getY(), partialTick) - number(gum.yOld, gum.getY(), partialTick),
                     number(owner.zOld, owner.getZ(), partialTick) - number(gum.zOld, gum.getZ(), partialTick));
@@ -615,7 +645,11 @@ final class SurgeBody {
         pose.pushPose();
         pose.translate(root.x, root.y, root.z);
         pose.scale(k, k, k);
-        paint(SuppleBody.stretched(part, slim(owner), reach.x, reach.y, reach.z, Math.max(1, gum.thick() / owner.getScale()), 0), 1 << part, skin(owner), b.look(partialTick), pose.last(), buffers, light, OverlayTexture.NO_OVERLAY, View.WORLD);
+        // un poing bien visible au bout du bras, sauf s'il est deja enorme
+        float thick = Math.max(1, gum.thick() / owner.getScale());
+        SuppleBody limb = SuppleBody.stretched(part, slim(owner), reach.x, reach.y, reach.z, part < SuppleBody.RIGHT_LEG && thick < 1.4F ? 1.4F : thick, 0);
+        paint(limb, 1 << part, skin(owner), surge ? of(owner).look(partialTick) : PLAIN, pose.last(), buffers, light, OverlayTexture.NO_OVERLAY, View.WORLD);
+        if (!surge) gloss(limb, 1 << part, skin(owner), pose.last(), buffers);
         pose.popPose();
         return true;
     }

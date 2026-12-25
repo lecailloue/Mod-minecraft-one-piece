@@ -147,7 +147,7 @@ public final class SelfTest {
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
-    private static final java.util.Set<Fruit> ONLY = java.util.Set.of();
+    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.GOMU);
     private static boolean kept;
 
     private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
@@ -1543,6 +1543,14 @@ public final class SelfTest {
         }, check);
     }
 
+    /** Le joueur frappe "a" : l'impact qui apparait, ou -1. */
+    private static int impact() {
+        AABB around = player.getBoundingBox().inflate(12);
+        level.getEntitiesOfClass(ShowEntity.class, around, e -> e.kind() == ShowEntity.Kind.BLOW).forEach(net.minecraft.world.entity.Entity::discard);
+        player.attack(a);
+        return level.getEntitiesOfClass(ShowEntity.class, around, e -> e.kind() == ShowEntity.Kind.BLOW && !e.isRemoved()).stream().mapToInt(ShowEntity::aux).findFirst().orElse(-1);
+    }
+
     private static void snaked(String name, int wait, Runnable action, java.util.function.BooleanSupplier check) {
         with(Fruit.GOMU, "Fulgurance : " + name, wait, () -> {
             GumForm.setUsed(player, GumForm.ALL_USED);
@@ -1635,6 +1643,25 @@ public final class SelfTest {
         }, () -> chargedArms);
         snaked("la frappe traverse deux ennemis en ligne", 14, () -> { a = mob(EntityType.HUSK, 0.5, 8.5); b = mob(EntityType.HUSK, 0.5, 18.5); cast(Move.GUMLUNGE); }, () -> hurt(a) && hurt(b) && Powers.session(player).gearMove == null && Powers.session(player).snakeArms == 0);
         snaked("la trajectoire brisee trouve ceux qu'il ne vise pas", 60, () -> { a = mob(EntityType.HUSK, 5.5, 11.5); b = mob(EntityType.HUSK, -3.5, 14.5); cast(Move.GUMBROKEN); }, () -> hurt(a) && hurt(b) && Powers.session(player).snakeArms == 0);
+        with(Fruit.GOMU, "Coups : chaque forme a son impact en 3D, et seulement a mains nues", 2, () -> {
+            GumForm.setUsed(player, GumForm.ALL_USED);
+            Powers.Session s = Powers.session(player);
+            a = mob(EntityType.IRON_GOLEM, 0.5, 2.9);
+            chargedArms = impact() == GearForm.STAR;
+            cast(Move.GUMGEAR);
+            chargedArms &= impact() == GearForm.JET;
+            cast(Move.GUMGEAR3);
+            s.gearMove = null;
+            chargedArms &= impact() == GearForm.PINK;
+            s.big = 1;
+            chargedArms &= impact() == GearForm.WAVE;
+            s.big = 0;
+            cast(Move.GUMSNAKE);
+            chargedArms &= impact() == GearForm.RED;
+            player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+            chargedArms &= impact() == -1;
+            player.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        }, () -> chargedArms);
         snaked("un simple clic a mains nues touche a neuf blocs, pas avec une epee", 2, () -> {
             a = mob(EntityType.HUSK, 0.5, 9.5);
             double range = player.entityInteractionRange(), force = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
