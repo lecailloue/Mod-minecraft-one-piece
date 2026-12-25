@@ -788,7 +788,10 @@ public final class ClientTest {
     /** La vue qui montre le mieux chaque ile, pour sa fiche. Combien au sud du milieu (en rayons), la hauteur au-dessus du relief, et de combien on baisse les yeux. */
     private static void cardView(net.lecailloue.onepiece.world.Islands.Island island) {
         double[] from = switch (island.relief()) {
-            case "volcan" -> new double[]{0.6, 40, 2};
+            // de la-haut, on voit la lave dans le cratere
+            case "volcan" -> new double[]{0.25, 34, 34};
+            case "buttes" -> new double[]{0.3, 66, 24};
+            case "gorge" -> new double[]{0, 0, 40};
             case "marineford" -> new double[]{0.14, 44, 16};
             case "plateau" -> new double[]{0.88, 62, 13};
             case "laugh_tale" -> new double[]{0.46, 40, 4};
@@ -799,6 +802,12 @@ public final class ClientTest {
             p.setGameMode(GameType.SPECTATOR);
             double x = island.x(), z = island.z() + island.radius() * from[0], y = 0;
             for (int back = 0; back <= 40; back += 10) y = Math.max(y, net.lecailloue.onepiece.world.Terrain.height(x, z - back));
+            if (island.relief().equals("gorge")) {
+                int[] river = net.lecailloue.onepiece.world.Terrain.riverPoint(island);
+                x = river[0];
+                z = river[1] + 40;
+                y = 128;
+            }
             p.teleportTo(p.serverLevel(), x + 0.5, y + from[1], z + 0.5, 180, (float) from[2]);
             p.server.overworld().setDayTime(4000);
         }));
@@ -1229,7 +1238,9 @@ public final class ClientTest {
             return;
         }
         if (ONLY_ISLANDS) {
-            for (var island : net.lecailloue.onepiece.world.Islands.ALL) cardView(island);
+            for (var island : net.lecailloue.onepiece.world.Islands.ALL) if (java.util.Set.of("volcan", "geants", "corail").contains(island.key())) cardView(island);
+            var first = net.lecailloue.onepiece.world.Terrain.MICRO.get(3);
+            placeView("V_microile", first.x(), first.z(), 14, 34, 18);
             return;
         }
         slash("20_epee", net.minecraft.world.item.Items.IRON_SWORD, -1);
