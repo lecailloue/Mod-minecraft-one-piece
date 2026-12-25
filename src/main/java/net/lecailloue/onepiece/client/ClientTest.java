@@ -190,7 +190,7 @@ public final class ClientTest {
                         if (zoan.contains("_poing") && wait == 6) net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey());
                         if (zoan.contains("_inventaire") && wait == 12) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
                     }
-                    if (zoan.startsWith("M") && (wait == 16 || wait == (zoan.contains("_face") ? 9 : 5))) net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey());
+                    if (zoan.startsWith("M") && (wait == (zoan.contains("_repos") ? 18 : 16) || !zoan.contains("_repos") && wait == (zoan.contains("_face") ? 9 : 5))) net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey());
                     // sans la camera sur lui, le client n'envoie plus la place du joueur : une bete qui bondit ou qui vole a besoin qu'on le fasse
                     if ((zoan.startsWith("R") || zoan.startsWith("U")) && mc.getCameraEntity() != mc.player) mc.player.connection.send(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(
                             mc.player.getX(), mc.player.getY(), mc.player.getZ(), mc.player.getYRot(), mc.player.getXRot(), mc.player.onGround()));
@@ -1043,7 +1043,7 @@ public final class ClientTest {
 
     /** Essai avec un shader (variable SHADERTEST : le nom du pack) : quelques scenes seulement, au ralenti, l'ordinateur d'essai n'a pas de carte graphique. */
     private static final String SHADER = System.getenv("SHADERTEST");
-    private static final java.util.Set<String> SHADER_SCENES = java.util.Set.of("00", "R1", "R3", "R4", "R5", "R7", "R9", "U2", "U3", "U4", "U5", "U6", "U7");
+    private static final java.util.Set<String> SHADER_SCENES = java.util.Set.of("00", "M1", "M2", "M4", "R3");
 
     private static void scenes() {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
@@ -1067,7 +1067,7 @@ public final class ClientTest {
                     s.setup.accept(p);
                     p.server.overworld().setDayTime(6000);
                 }));
-                if (java.util.Set.of("d3", "e7", "c8", "r1", "rS", "z2", "zE", "zH", "zJ", "x1", "v1", "v3", "q1", "q4", "q5", "q6", "q7", "q8", "q9", "R1", "R3", "R5", "U4", "U6").contains(s.name.substring(0, 2))) all.add(new Scene(s.name.replaceFirst("_", "_nuit_"), s.ticks, s.camera, s.turn, p -> {
+                if (java.util.Set.of("d3", "e7", "c8", "r1", "rS", "z2", "zE", "zH", "zJ", "x1", "v1", "v3", "q1", "q4", "q5", "q6", "q7", "q8", "q9", "R1", "R3", "R5", "U4", "U6", "M1").contains(s.name.substring(0, 2))) all.add(new Scene(s.name.replaceFirst("_", "_nuit_"), s.ticks, s.camera, s.turn, p -> {
                     s.setup.accept(p);
                     p.server.overworld().setDayTime(18000);
                 }));
@@ -2056,6 +2056,7 @@ public final class ClientTest {
         iceHand("M1_lame_glace_cote", CameraType.FIRST_PERSON, 0, at(3.6, 200.2, 1.6, 6, 90));
         iceHand("M2_lame_glace_yeux", CameraType.FIRST_PERSON, 0, null);
         iceHand("M3_lame_glace_face", CameraType.THIRD_PERSON_FRONT, 34, null);
+        iceHand("M4_lame_glace_repos_yeux", CameraType.FIRST_PERSON, 0, null);
         dino("R1_rugit_cote", Move.JURAROAR, 21, 0, at(14, 201.6, 8, 6, 92), 0.5, 7.5, 2.5, 10.5);
         dino("R2_griffes_cote", Move.JURACLAW, 18, 0, at(12, 201.6, 7.5, 6, 90), 0.5, 9.5, 1.5, 13.5);
         dino("R3_seisme_cote", Move.JURAQUAKE, 34, 0, at(13, 206, 1, 22, 62), 3.5, 9.5, -3.5, 8.5);

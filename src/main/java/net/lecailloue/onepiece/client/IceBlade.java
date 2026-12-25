@@ -101,7 +101,7 @@ final class IceBlade {
         if (eyes) {
             pose.mulPose(Axis.XP.rotationDegrees(-60));
             pose.mulPose(Axis.ZP.rotationDegrees(right ? 12 : -12));
-            pose.scale(0.62F, 0.62F, 0.62F);
+            pose.scale(0.52F, 0.52F, 0.52F);
         } else pose.mulPose(Axis.XP.rotationDegrees(-112));
         ZoanShot saber = new ZoanShot("ice_saber").sky();
         (time < GROW ? saber.play("pousse", time, 1) : saber.play("luit", time - GROW, 1)).draw(pose, 0.86F, buffers, light);
