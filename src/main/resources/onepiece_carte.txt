@@ -134,7 +134,7 @@ epave -8930 -64560
 epave 2460 -67460
 temple colonnes_marbre -3510 -3840 1
 temple torii_rouge 10740 -11400 2
-temple pyramide_or -9900 -11320 0
+temple pyramide_or -9520 -11320 0
 temple rotonde_amethyste 2530 -16270 3
 temple pyramide_mer -3680 -28510 1
 temple torii_nuit 8930 -36500 1

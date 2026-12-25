@@ -39,7 +39,7 @@ EPAVES = [
 
 # (forme : TempleDesigns, x, z, quarts de tour), du depart vers Laugh Tale, la ou le fond est plat et profond
 TEMPLES = [
-    ("colonnes_marbre", -3510, -3840, 1), ("torii_rouge", 10740, -11400, 2), ("pyramide_or", -9900, -11320, 0), ("rotonde_amethyste", 2530, -16270, 3),
+    ("colonnes_marbre", -3510, -3840, 1), ("torii_rouge", 10740, -11400, 2), ("pyramide_or", -9520, -11320, 0), ("rotonde_amethyste", 2530, -16270, 3),
     ("pyramide_mer", -3680, -28510, 1), ("torii_nuit", 8930, -36500, 1), ("rotonde_cuivre", -9250, -46390, 0), ("colonnes_gres", 3800, -60690, 3)]
 
 # (x, z, rayon a la base, hauteur du bord du cratere : la mer est a 63), tout autour de l'ile du Volcan
