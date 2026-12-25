@@ -54,7 +54,7 @@ final class GumPunch {
             if (p == null) ALL.put(id, p = new GumPunch());
             else p.from = p.go(0);
             p.struck = p.clock;
-            p.far = SurgeBody.aimed(player, 4.5F, 2.4F);
+            p.far = SurgeBody.aimed(player, 2.4F);
         }
     }
 

@@ -159,7 +159,7 @@ public final class GumForm {
         }
         if (off && s.gumMove != null) finish(player, s);
         GearForm.tick(player, s, off);
-        SnakeForm.tick(player, s);
+        GearForm.arms(player, s, off);
         if (s.gear > 0 && !off) {
             if (player.tickCount % 10 == 0) {
                 player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 30, s.snake ? SnakeForm.SPEED : 2, true, false, false));
@@ -274,9 +274,12 @@ public final class GumForm {
 
     /** Un simple coup de poing a mains nues, dans n'importe quelle forme : le meme impact, plus gros si le coup est bien charge. */
     private static void punch(AttackEntityEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getTarget() instanceof LivingEntity e) || Powers.fruit(player) != Fruit.GOMU || Powers.disabled(player)
-                || !player.getMainHandItem().isEmpty() || !Moves.canHit(player, e)) return;
+        if (!(event.getEntity() instanceof ServerPlayer player) || Powers.fruit(player) != Fruit.GOMU) return;
         Powers.Session s = Powers.session(player);
+        boolean off = Powers.disabled(player);
+        // les degats se lisent juste apres : l'objet qu'il tient a pu changer depuis le dernier tick
+        GearForm.arms(player, s, off);
+        if (off || !(event.getTarget() instanceof LivingEntity e) || !player.getMainHandItem().isEmpty() || !Moves.canHit(player, e)) return;
         double size = switch (GearForm.style(s)) {
             case GearForm.STAR -> 0.55;
             case GearForm.JET, GearForm.RED -> 0.62;

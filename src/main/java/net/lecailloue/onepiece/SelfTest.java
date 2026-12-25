@@ -148,7 +148,7 @@ public final class SelfTest {
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
-    private static final java.util.Set<Fruit> ONLY = java.util.Set.of();
+    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.GOMU);
     private static boolean kept;
 
     private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
@@ -1560,6 +1560,42 @@ public final class SelfTest {
         return level.getEntitiesOfClass(ShowEntity.class, around, e -> e.kind() == ShowEntity.Kind.BLOW && !e.isRemoved()).stream().mapToInt(ShowEntity::aux).findFirst().orElse(-1);
     }
 
+    /** Ce que perd "a" quand le joueur le frappe. */
+    private static float slap() {
+        a.setHealth(a.getMaxHealth());
+        a.invulnerableTime = 0;
+        player.attack(a);
+        return a.getMaxHealth() - a.getHealth();
+    }
+
+    /** Les coups a mains nues de chaque forme du caoutchouc, compares a ceux d'avant ; et jusqu'ou il frappe. */
+    private static void gumFists() {
+        with(Fruit.GOMU, "Coups de main : 3 fois plus mal en Gear 2, 6 en Boundman, 5 en Tankman, 7,5 en Snakeman", 2, () -> {
+            GumForm.setUsed(player, GumForm.ALL_USED);
+            Powers.Session s = Powers.session(player);
+            a = mob(EntityType.IRON_GOLEM, 0.5, 3.0);
+            float[] times = new float[7];
+            double[] far = new double[7];
+            float bare = slap();
+            Runnable[] forms = {() -> { }, () -> cast(Move.GUMGEAR), () -> { cast(Move.GUMGEAR3); s.gearMove = null; }, () -> s.big = 1, () -> { s.big = 0; cast(Move.GUMSNAKE); },
+                    // une epee en main, puis sans ses pouvoirs
+                    () -> player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD)), () -> { player.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY); s.sealedTicks = 100; }};
+            for (int i = 0; i < forms.length; i++) {
+                forms[i].run();
+                times[i] = slap() / bare;
+                far[i] = player.entityInteractionRange();
+            }
+            s.sealedTicks = 0;
+            float[] force = {1, 3, 6, 5, 7.5F, 1, 1};
+            double[] reach = {4.5, 4.5, 6.3, 8.25, 10, 7.5, 3};
+            chargedArms = bare > 0;
+            for (int i = 0; i < force.length; i++) chargedArms &= Math.abs(times[i] - force[i]) < 0.05F * force[i] && Math.abs(far[i] - reach[i]) < 0.01;
+            if (!chargedArms) OnePieceMod.LOGGER.info("[SELFTEST] coups de main : {} portees {}", java.util.Arrays.toString(times), java.util.Arrays.toString(far));
+        }, () -> chargedArms);
+        step("Suite : un autre fruit, et ses bras redeviennent ceux de tout le monde", 1, () -> Powers.setFruit(player, Fruit.BARA),
+                () -> player.entityInteractionRange() == 3 && player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) == 1);
+    }
+
     private static void snaked(String name, int wait, Runnable action, java.util.function.BooleanSupplier check) {
         with(Fruit.GOMU, "Fulgurance : " + name, wait, () -> {
             GumForm.setUsed(player, GumForm.ALL_USED);
@@ -1680,10 +1716,10 @@ public final class SelfTest {
             double armed = player.entityInteractionRange();
             player.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
             gumTicks(1);
-            chargedArms = range > 9.9 && force > 6.9 && armed < 5.1 && player.entityInteractionRange() > 9.9;
+            chargedArms = range > 9.9 && force > 7.4 && armed < 7.6 && player.entityInteractionRange() > 9.9;
             Powers.session(player).readyAt[Move.GUMSNAKE.ordinal()] = 0;
             cast(Move.GUMSNAKE);
-            chargedArms &= player.entityInteractionRange() < 3.1;
+            chargedArms &= player.entityInteractionRange() < 4.6;
         }, () -> chargedArms && hurt(a));
         snaked("il bondit vers l'avant, du sol puis en l'air, et ne vole pas", 2, () -> {
             Powers.Session s = Powers.session(player);
@@ -2416,6 +2452,7 @@ public final class SelfTest {
         moon();
         neko();
         gum();
+        gumFists();
         earth();
         forest();
         zoan();

@@ -1,5 +1,6 @@
 package net.lecailloue.onepiece;
 
+import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -13,6 +14,8 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ClipContext;
@@ -44,6 +47,10 @@ public final class GearForm {
     public static final int BIG_WAIT = 400, WEAK = 200, SWELL = 10;
     /** Ce qui reste des coups recus et des coups donnes quand il est gonfle. */
     public static final float BIG_GUARD = 0.25F, BIG_FORCE = 0.5F;
+    /** Combien de fois plus mal que sans forme font ses coups a mains nues : Gear 2, Boundman, Tankman et Snakeman. */
+    public static final float FISTS_TWO = 3, FISTS_BOUND = 6, FISTS_TANK = 5, FISTS_SNAKE = 7.5F;
+    /** Avec ce fruit, dans toutes les formes, on frappe une fois et demie plus loin. */
+    public static final double STRETCH = 1.5;
     public static final double STOMP = 15, SWEEP = 20, PUSH = 10, BOOM = 30;
     /** Gonfle, il est un peu plus de deux fois plus grand ; et une chute de cette hauteur fait deja une onde quand il rebondit. */
     public static final double BIG_SIZE = 1.05, BOUNCE = 1.6;
@@ -70,7 +77,7 @@ public final class GearForm {
         Pose(int time) { this.time = time; }
     }
 
-    private static final ResourceLocation BIG = OnePieceMod.id("gear_big");
+    private static final ResourceLocation BIG = OnePieceMod.id("gear_big"), FISTS = OnePieceMod.id("gear_fists"), LONGER = OnePieceMod.id("gear_reach"), ELASTIC = OnePieceMod.id("gum_reach");
 
     // ------------------------------------------------------------------ regles
 
@@ -171,11 +178,37 @@ public final class GearForm {
         s.gear = gear;
         s.gearMove = null;
         deflate(player);
-        SnakeForm.leave(player, s);
+        SnakeForm.leave(s);
+        arms(player, s, false);
+    }
+
+    /**
+     * Ce que valent ses bras. Leur portee, avec ou sans objet en main : une fois et demie celle des autres, encore un peu plus pour les grands bras du
+     * Boundman et du Tankman, et dix blocs pour le poing nu du Snakeman. Et la force de ses coups a mains nues, plusieurs fois plus grande dans
+     * chaque forme (ses techniques, elles, ont leurs propres degats). Sans ses pouvoirs (off), rien de tout cela.
+     */
+    static void arms(ServerPlayer player, Powers.Session s, boolean off) {
+        boolean bare = player.getMainHandItem().isEmpty();
+        double more = off ? 0 : s.snake ? bare ? SnakeForm.PUNCH / STRETCH - 3 : 2 : s.big > 0 ? 2.5 : s.gear == 2 ? 1.2 : 0;
+        give(player, Attributes.ENTITY_INTERACTION_RANGE, LONGER, more, AttributeModifier.Operation.ADD_VALUE);
+        give(player, Attributes.ENTITY_INTERACTION_RANGE, ELASTIC, off ? 0 : STRETCH - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        // tout ce que donne le Tankman est ensuite reduit (GumForm.register) : ses poings, eux, gardent leur compte
+        float times = off || !bare ? 1 : s.snake ? FISTS_SNAKE : s.big > 0 ? FISTS_TANK / BIG_FORCE : s.gear == 2 ? FISTS_BOUND : s.gear == 1 ? FISTS_TWO : 1;
+        give(player, Attributes.ATTACK_DAMAGE, FISTS, times - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+    }
+
+    /** Un bonus, remis seulement quand il change ; zero l'enleve. */
+    private static void give(ServerPlayer player, Holder<Attribute> what, ResourceLocation id, double much, AttributeModifier.Operation how) {
+        AttributeInstance attribute = player.getAttribute(what);
+        AttributeModifier old = attribute == null ? null : attribute.getModifier(id);
+        if (attribute == null || (old == null ? 0 : old.amount()) == much) return;
+        if (much == 0) attribute.removeModifier(id);
+        else Powers.modifier(attribute, new AttributeModifier(id, much, how));
     }
 
     static void cleanup(ServerPlayer player) {
         leave(player, 0);
+        arms(player, Powers.session(player), true);
         Powers.session(player).gumWeak = 0;
     }
 

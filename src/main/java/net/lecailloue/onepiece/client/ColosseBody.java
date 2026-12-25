@@ -15,6 +15,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -45,6 +46,8 @@ final class ColosseBody {
     private Pose pose = Pose.REST, before;
     private int clock, at, beforeAt, air, blow = 1000, cut = -1000000;
     private float go, goO, run, runO, stride, strideO, facing, facingO, swing, spin;
+    /** Jusqu'ou part le coup de poing, en blocs depuis ses yeux. */
+    private float far;
 
     /** Des la premiere image, il fait deja le bon geste. */
     private ColosseBody(AbstractClientPlayer player) { choose(player, ClientState.gear(player.getId()), 0); }
@@ -88,7 +91,10 @@ final class ColosseBody {
         facing = Mth.clamp(facing + (faces() || blow < BLOW_TIME ? 0.34F : -0.2F), 0, 1);
         // un coup donne : le bras va presque jusqu'au bout avant d'en donner un autre
         float hand = player.getAttackAnim(1);
-        if (hand > 0 && (swing == 0 || hand < swing) && blow > BLOW_TIME * 0.6F && free()) blow = 0;
+        if (hand > 0 && (swing == 0 || hand < swing) && blow > BLOW_TIME * 0.6F && free()) {
+            blow = 0;
+            far = player.getMainHandItem().isEmpty() ? SurgeBody.aimed(player, 0) : 0;
+        }
         swing = hand;
 
         goO = go;
@@ -218,6 +224,35 @@ final class ColosseBody {
         turn(s, "tete", (Mth.clamp(up, -55, 50) * 0.85F - aim) * still, Mth.clamp(Mth.wrapDegrees(Mth.rotLerp(partialTick, player.yHeadRotO, player.yHeadRot) - yaw), -65, 65) * (pose == Pose.SPIN ? 0 : still));
     }
 
+    /** De son epaule droite au bout du poing ferme ; puis chaque morceau de cristal du bras, et ce qui en depasse avant son articulation. En pixels. */
+    private static final float ARM = 29, UPPER = 16.6F, UPPER_BACK = 5.2F, LOWER = 17, LOWER_BACK = 3.7F;
+
+    /** Ce qu'il frappe est plus loin que son bras : le cristal s'allonge tout droit jusque-la, le poing au bout. */
+    private void stretch(ZoanShot s, AbstractClientPlayer player, float yaw, float partialTick) {
+        float weight = VenomBits.smooth((hit(partialTick) - 0.25F) / 0.6F), scale = player.getScale();
+        if (far <= 0 || weight <= 0) return;
+        // de l'epaule a ce qu'il vise, dans le repere du modele
+        Vector3f way = player.getEyePosition(partialTick).subtract(player.getPosition(partialTick)).add(player.getViewVector(partialTick).scale(far)).toVector3f();
+        new Quaternionf().rotationY((yaw - 180F) * Mth.DEG_TO_RAD).transform(way).sub(s.where("torse", 10.5F, 24.9F, 0, scale)).mul(16 / scale);
+        float by = (way.length() - ARM) * weight / (UPPER + LOWER);
+        if (by <= 0) return;
+        // la meme direction, dans le repere du torse, le dessus du poing vers le haut
+        Vector3f o = s.where("torse", 0, 0, 0, 16);
+        Vector3f x = new Vector3f(s.where("torse", 1, 0, 0, 16).sub(o).dot(way), s.where("torse", 0, 1, 0, 16).sub(o).dot(way), s.where("torse", 0, 0, 1, 16).sub(o).dot(way)).normalize();
+        Vector3f up = Math.abs(x.y) > 0.98F ? new Vector3f(0, 0, 1) : new Vector3f(0, 1, 0), y = new Vector3f(x).mul(-x.dot(up)).add(up).normalize(), z = new Vector3f(x).cross(y);
+        s.hold("bras_right", new Quaternionf().setFromNormalized(new Matrix3f(x, y, z)), weight).hold("avant_bras_right", new Quaternionf(), weight).hold("main_right", new Quaternionf(), weight);
+        lengthen(s, "cristal_bras_right", UPPER_BACK * by, "avant_bras_right", UPPER * by, by);
+        lengthen(s, "cristal_avant_bras_right", LOWER_BACK * by, "main_right", LOWER * by, by);
+    }
+
+    /** Allonge un morceau du bras (le long de X) sans bouger son debut, et pousse ce qui le suit. */
+    private static void lengthen(ZoanShot s, String part, float shift, String next, float push, float by) {
+        int i = s.m.bone(part);
+        s.size[i][0] *= 1 + by;
+        s.move[i][0] += shift;
+        s.move[s.m.bone(next)][0] += push;
+    }
+
     // ------------------------------------------------------------------ vu par les autres
 
     static void draw(AbstractClientPlayer player, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
@@ -225,6 +260,7 @@ final class ColosseBody {
         float yaw = b.yaw(player, partialTick);
         ZoanShot s = b.shot(player, partialTick);
         b.aim(s, player, yaw, partialTick);
+        b.stretch(s, player, yaw, partialTick);
         pose.pushPose();
         // le jeu enfonce un joueur accroupi de deux pixels ; ici la garde a deja sa hauteur
         if (player.isCrouching()) pose.translate(0, player.getScale() / 8, 0);

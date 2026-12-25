@@ -22,6 +22,7 @@ final class ZoanShot {
     /** Une autre texture que celle du modele, avec les memes places (le Colosse, au skin de chaque joueur). */
     private net.minecraft.resources.ResourceLocation cloth;
     private boolean dull;
+    private Quaternionf[] held;
 
     ZoanShot(String model) {
         m = ZoanModel.of(model);
@@ -168,8 +169,18 @@ final class ZoanShot {
 
     private Quaternionf[] turned() {
         Quaternionf[] turn = new Quaternionf[m.name.length];
-        for (int i = 0; i < turn.length; i++) turn[i] = ZoanModel.euler(m.rest[i][0] + turns[i][0], m.rest[i][1] + turns[i][1], m.rest[i][2] + turns[i][2]);
+        for (int i = 0; i < turn.length; i++) turn[i] = held != null && held[i] != null ? held[i] : turned(i);
         return turn;
+    }
+
+    private Quaternionf turned(int i) { return ZoanModel.euler(m.rest[i][0] + turns[i][0], m.rest[i][1] + turns[i][1], m.rest[i][2] + turns[i][2]); }
+
+    /** Tourne un os exactement comme ca, par rapport a celui qui le porte, au lieu de suivre son animation (weight : 0, l'animation ; 1, ce tour). */
+    ZoanShot hold(String bone, Quaternionf turn, float weight) {
+        if (held == null) held = new Quaternionf[m.name.length];
+        int i = m.bone(bone);
+        held[i] = turned(i).slerp(turn, weight);
+        return this;
     }
 
     /** Tend une piece d'un bloc de long (faite vers -Z) entre deux points du repere courant. */

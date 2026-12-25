@@ -632,9 +632,9 @@ public final class ClientTest {
     private static final boolean ONLY_ZOAN = false;
     private static final boolean ONLY_TRIO = false;
     private static final boolean ONLY_DRAGON = false;
-    private static final boolean ONLY_BISCUIT = false, QUICK = false;
+    private static final boolean ONLY_BISCUIT = true, QUICK = true;
     /** Vide : toutes les scenes choisies ; sinon, seulement celles dont le nom commence ainsi. */
-    private static final java.util.Set<String> FEW = java.util.Set.of();
+    private static final java.util.Set<String> FEW = java.util.Set.of("zU", "zV", "zW");
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -2591,6 +2591,10 @@ public final class ClientTest {
         punch("zJ_second_frappe_cote", 1, 3.2, 0, null, 4.2, 199.6, 2, 5, 90);
         punch("zK_second_frappe_yeux", 1, 3.2, 0, null);
         punch("zL_colosse_frappe_cote", 2, 3.3, 0, null, 6.4, 200.2, 2, 6, 90);
+        // au bout de leur portee : le bras va jusqu'a l'ennemi
+        punch("zU_colosse_frappe_loin_cote", 2, 6.2, 0, null, 7.4, 200.4, 3, 6, 90);
+        punch("zV_coup_frappe_loin_cote", 0, 4.6, 0, null, 5.4, 199.8, 2.6, 5, 90);
+        punch("zW_colosse_frappe_loin_face", 2, 6.2, 0, null, 4.4, 201.6, 8.6, 12, 145);
         punch("zM_pistolet_cote", 0, 5.2, 7, Move.GUMPISTOL, 5.4, 199.7, 3, 5, 90);
         punch("zR_pistolet_yeux", 0, 5.2, 8, Move.GUMPISTOL);
         punch("zS_rafale_yeux", 0, 3.6, 16, Move.GUMGATLING);

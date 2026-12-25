@@ -1,15 +1,9 @@
 package net.lecailloue.onepiece;
 
 import net.lecailloue.onepiece.GearForm.Pose;
-import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -26,8 +20,8 @@ import java.util.Set;
 public final class SnakeForm {
     /** Les effets de vitesse et de celerite (0 : le premier niveau), et l'attente entre deux dashs. */
     static final int SPEED = 6, HASTE = 4, DASH_WAIT = 10;
-    /** Jusqu'ou part son poing quand il clique a mains nues, et de combien il frappe plus fort. */
-    public static final int PUNCH = 10, FORCE = 6;
+    /** Jusqu'ou part son poing quand il clique a mains nues (sa force est dans GearForm.arms). */
+    public static final int PUNCH = 10;
     /** Un grand bond : l'attente avant le suivant, la vitesse vers l'avant (le client la tient, AirHops) et vers le haut, en blocs par tick. */
     public static final int BOUND_WAIT = 13;
     public static final double BOUND_SPEED = 1.05, BOUND_UP = 1.05;
@@ -35,7 +29,6 @@ public final class SnakeForm {
     public static final double LUNGE = 26, BROKEN = 70, FLURRY = 26;
     /** Dans "aux" d'un bras : le gauche, il revient, c'est un poing de la rafale (sans bras jusqu'a l'epaule). */
     public static final int LEFT = 1, BACK = 2, FREE = 4;
-    private static final ResourceLocation REACH = OnePieceMod.id("snake_reach"), FIST = OnePieceMod.id("snake_fist");
 
     static boolean is(Move move) { return move == Move.GUMLUNGE || move == Move.GUMBROKEN || move == Move.GUMFLURRY; }
 
@@ -64,7 +57,7 @@ public final class SnakeForm {
             // depuis le Colosse ou le ballon, il retrouve d'abord sa taille
             GearForm.leave(player, 2);
             s.snake = true;
-            tick(player, s);
+            GearForm.arms(player, s, false);
             GearForm.ring(player, player.position(), 1.6);
             GearForm.sound(player, SoundEvents.FIRE_EXTINGUISH, 0.9F, 0.6F);
             GearForm.sound(player, SoundEvents.AMETHYST_BLOCK_RESONATE, 2F, 0.7F);
@@ -75,29 +68,9 @@ public final class SnakeForm {
     }
 
     /** Appele par GearForm.leave. */
-    static void leave(ServerPlayer player, Powers.Session s) {
+    static void leave(Powers.Session s) {
         s.snake = false;
         s.snakeArms = 0;
-        Powers.remove(player.getAttribute(Attributes.ENTITY_INTERACTION_RANGE), REACH);
-        Powers.remove(player.getAttribute(Attributes.ATTACK_DAMAGE), FIST);
-    }
-
-    /** A mains nues son poing part au loin ; avec un objet en main, son bras est seulement un peu plus long. Le Colosse et le ballon touchent aussi tout ce que leurs grands poings atteignent. */
-    static void tick(ServerPlayer player, Powers.Session s) {
-        if (!s.snake) {
-            if (s.gear == 2) give(player, Attributes.ENTITY_INTERACTION_RANGE, REACH, s.big > 0 ? 2.5 : 1.2);
-            return;
-        }
-        boolean bare = player.getMainHandItem().isEmpty();
-        give(player, Attributes.ENTITY_INTERACTION_RANGE, REACH, bare ? PUNCH - 3 : 2);
-        give(player, Attributes.ATTACK_DAMAGE, FIST, bare ? FORCE : 0);
-    }
-
-    private static void give(ServerPlayer player, Holder<Attribute> what, ResourceLocation id, double much) {
-        AttributeInstance attribute = player.getAttribute(what);
-        AttributeModifier old = attribute == null ? null : attribute.getModifier(id);
-        if (attribute == null || old != null && old.amount() == much) return;
-        Powers.modifier(attribute, new AttributeModifier(id, much, AttributeModifier.Operation.ADD_VALUE));
     }
 
     /** Un grand bond en arc vers l'avant (ou la ou poussent les touches) : il prend appui sur un nuage de vapeur, au sol comme en l'air. */

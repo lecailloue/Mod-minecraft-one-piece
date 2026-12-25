@@ -7,7 +7,6 @@ import net.lecailloue.onepiece.ClientState;
 import net.lecailloue.onepiece.GearForm;
 import net.lecailloue.onepiece.GumEntity;
 import net.lecailloue.onepiece.Net;
-import net.lecailloue.onepiece.SnakeForm;
 import net.lecailloue.onepiece.client.SuppleBody.Stance;
 import net.lecailloue.onepiece.client.SuppleMoves.Hold;
 import net.minecraft.Util;
@@ -149,7 +148,7 @@ final class SurgeBody {
             farBefore = far;
             struck = clock;
             // a mains nues : le bras s'etire jusqu'a ce qu'il vise, bien plus loin dans la Fulgurance
-            far = !flurry && player.getMainHandItem().isEmpty() && player.swingingArm == InteractionHand.MAIN_HAND ? snake ? aimed(player, SnakeForm.PUNCH, 7) : aimed(player, 4.5F, 2.6F) : 0;
+            far = !flurry && player.getMainHandItem().isEmpty() && player.swingingArm == InteractionHand.MAIN_HAND ? aimed(player, snake ? 7 : 2.6F) : 0;
             boolean main = player.getMainArm() == HumanoidArm.LEFT;
             left = player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty() ? clock - struckBefore > 30 ? main : !left : main == (player.swingingArm == InteractionHand.MAIN_HAND);
         }
@@ -495,8 +494,8 @@ final class SurgeBody {
     // ------------------------------------------------------------------ le poing envoye au loin d'un simple clic
 
     /** Jusqu'ou il part, depuis ses yeux : l'ennemi ou le mur qu'il vise a cette portee, ou "none" blocs. */
-    static float aimed(AbstractClientPlayer player, float range, float none) {
-        Vec3 eye = player.getEyePosition(), far = player.getViewVector(1).scale(range), end = eye.add(far);
+    static float aimed(AbstractClientPlayer player, float none) {
+        Vec3 eye = player.getEyePosition(), far = player.getViewVector(1).scale(player.entityInteractionRange()), end = eye.add(far);
         HitResult wall = player.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         if (wall.getType() != HitResult.Type.MISS) end = wall.getLocation();
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(player, eye, end, player.getBoundingBox().expandTowards(far).inflate(1), e -> !e.isSpectator() && e.isPickable() && !player.isPassengerOfSameVehicle(e), eye.distanceToSqr(end));
