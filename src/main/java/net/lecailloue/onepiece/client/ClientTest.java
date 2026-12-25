@@ -621,6 +621,7 @@ public final class ClientTest {
     private static final boolean ONLY_ISLANDS = false;
     /** Seulement ce que la carte du joueur ajoute a la mer : temples, volcans, icebergs, bord du monde. */
     private static final boolean ONLY_CARTE = true;
+    private static final java.util.Set<String> CARTE = java.util.Set.of("V_temple_3", "V_volcan_d", "V_volcan_c", "V_epave");
     /** Pour l'instant on ne photographie que les monstres marins et les oceans profonds. */
     private static final boolean ONLY_SEA = false;
     private static final boolean ONLY_WRECKS = false;
@@ -981,14 +982,17 @@ public final class ClientTest {
     private static void chartScenes() {
         for (var t : net.lecailloue.onepiece.world.Chart.TEMPLES) {
             // devant l'entree, un peu sur le cote
-            double x = 47, z = 27, wx = switch (t.rot() & 3) { case 1 -> -z; case 2 -> -x; case 3 -> z; default -> x; }, wz = switch (t.rot() & 3) { case 1 -> x; case 2 -> -z; case 3 -> -x; default -> z; };
+            double x = t.index() == 3 ? 33 : 47, z = t.index() == 3 ? 17 : 27, wx = switch (t.rot() & 3) { case 1 -> -z; case 2 -> -x; case 3 -> z; default -> x; }, wz = switch (t.rot() & 3) { case 1 -> x; case 2 -> -z; case 3 -> -x; default -> z; };
             double floor = net.lecailloue.onepiece.world.Terrain.height(t.x(), t.z());
             look("temple_" + t.index() + "_" + t.design(), 680, new double[]{t.x() + wx, floor + 21, t.z() + wz}, new double[]{t.x(), floor + 10, t.z()});
         }
         var big = net.lecailloue.onepiece.world.Chart.VOLCANOES.get(4);
         look("volcan_dessus", 620, new double[]{big.x() - 62, 104, big.z() + 40}, new double[]{big.x(), 50, big.z()});
-        look("volcan_cratere", 680, new double[]{big.x() + 52, 59, big.z() + 34}, new double[]{big.x(), 44, big.z()});
+        look("volcan_cratere", 680, new double[]{big.x() + 25, 61, big.z() + 20}, new double[]{big.x() - 6, 36, big.z() - 5});
         look("volcan_flanc", 680, new double[]{big.x() + 178, 14, big.z() + 60}, new double[]{big.x() + 95, 16, big.z()});
+        // la plus haute cheminee de ce volcan, de pres
+        int[] vent = net.lecailloue.onepiece.world.VolcanoShape.tallest(big);
+        look("volcan_cheminee", 680, new double[]{vent[0] + 13, vent[1] + 8, vent[2] + 12}, new double[]{vent[0], vent[1] + 7, vent[2]});
         var cold = net.lecailloue.onepiece.world.Chart.ICE.get(0);
         double far = (cold.inner() + cold.outer()) / 2.0;
         look("icebergs_haut", 620, new double[]{cold.x() + far, 112, cold.z() + 60}, new double[]{cold.x() + far - 40, 60, cold.z() - 80});
@@ -1273,6 +1277,7 @@ public final class ClientTest {
         }
         if (ONLY_CARTE) {
             chartScenes();
+            if (!CARTE.isEmpty()) SCENES.removeIf(s -> s.name.startsWith("V_") && CARTE.stream().noneMatch(s.name::startsWith));
             return;
         }
         if (ONLY_ISLANDS) {

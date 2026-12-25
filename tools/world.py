@@ -715,7 +715,7 @@ SEAS = [
      [("cod", 15, 6), ("salmon", 10, 5), ("pufferfish", 4, 3)]),
     ("icebergs", "Champ d'icebergs", "Iceberg Field", 0x3D6FD6, 0x16345E, "minecraft:gravel", "minecraft:gravel", [],
      [("cod", 15, 6), ("salmon", 16, 5)]),
-    ("volcans_marins", "Volcans sous-marins", "Undersea Volcanoes", 0x3A6E9A, 0x2A1A22, None, None, [],
+    ("volcans_marins", "Volcans sous-marins", "Undersea Volcanoes", 0x3A6E9A, 0x321308, None, None, [],
      [("cod", 6, 4)]),
     ("ilot", "Micro-île", "Tiny Isle", 0x45C6EE, 0x1A78A8, "minecraft:sand", "minecraft:sandstone", [],
      [("cod", 15, 6), ("tropical_fish", 10, 5)]),

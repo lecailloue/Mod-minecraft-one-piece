@@ -57,6 +57,17 @@ public final class VolcanoShape {
         return x == c.x && z == c.z ? c.height : d > 1.3 ? 0 : (int) Math.round(c.height * Math.max(0, 0.86 - 0.62 * d) * (0.75 + 0.5 * Shape.hash(x, z, 9426)));
     }
 
+    /** Le pied de la plus haute cheminee d'un volcan : {x, y, z}. */
+    public static int[] tallest(Chart.Volcano v) {
+        Chimney best = null;
+        int reach = v.radius() * 13 / 10;
+        for (int i = Math.floorDiv(v.x() - reach, CELL); i <= Math.floorDiv(v.x() + reach, CELL); i++) for (int k = Math.floorDiv(v.z() - reach, CELL); k <= Math.floorDiv(v.z() + reach, CELL); k++) {
+            Chimney c = chimney(i, k);
+            if (c != null && (best == null || c.height > best.height)) best = c;
+        }
+        return best == null ? new int[]{v.x(), v.top(), v.z()} : new int[]{best.x, (int) Math.ceil(Terrain.height(best.x, best.z)), best.z};
+    }
+
     static String chimneyBlock(Chimney c, int x, int y, int z) {
         if (x == c.x && z == c.z && y == c.height - 1) return "soul_sand";
         double r = Shape.hash(x * 7 + y, z * 5 - y, 9427);

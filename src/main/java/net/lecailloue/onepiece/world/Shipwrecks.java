@@ -70,9 +70,24 @@ public final class Shipwrecks extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = context.level();
         for (Wreck wreck : ALL) {
             if (wreck.x() + REACH < x0 || wreck.x() - REACH > x0 + 15 || wreck.z() + REACH < z0 || wreck.z() - REACH > z0 + 15) continue;
+            clearing(level, wreck, x0, z0);
             paste(level, RandomSource.create(wreck.seed()), wreck, baseY(wreck), true, x0, z0);
         }
         return true;
+    }
+
+    /** Une clairiere dans le kelp : sans elle, on passerait a cote de l'epave sans la voir. */
+    private static void clearing(WorldGenLevel level, Wreck wreck, int x0, int z0) {
+        double reach = wreck.design().length() / 2.0 + 9;
+        net.minecraft.core.BlockPos.MutableBlockPos pos = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int x = x0; x < x0 + 16; x++) for (int z = z0; z < z0 + 16; z++) {
+            if (Math.hypot(x - wreck.x(), z - wreck.z()) > reach + 3 * Shape.noise(x / 5.0, z / 5.0, 9601)) continue;
+            int floor = (int) Math.floor(Terrain.height(x, z)) - 1;
+            boolean tall = level.getBlockState(pos.set(x, floor + 3, z)).getBlock() instanceof SeaPlantBlock;
+            for (int y = floor; tall && y < Terrain.SEA; y++) {
+                if (level.getBlockState(pos.set(x, y, z)).getBlock() instanceof SeaPlantBlock) level.setBlock(pos, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 2);
+            }
+        }
     }
 
     /** Le dessous de l'epave : un peu enfonce dans le fond le plus haut sous elle. */
