@@ -629,7 +629,7 @@ public final class ClientTest {
     private static final boolean ONLY_DRAGON = false;
     private static final boolean ONLY_BISCUIT = true, QUICK = true;
     /** Vide : toutes les scenes choisies ; sinon, seulement celles dont le nom commence ainsi. */
-    private static final java.util.Set<String> FEW = java.util.Set.of("zH", "zI", "zL", "zM", "zO", "zP", "zQ");
+    private static final java.util.Set<String> FEW = java.util.Set.of("zJ", "zP", "zQ");
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -2531,8 +2531,8 @@ public final class ClientTest {
         punch("zM_pistolet_cote", 0, 5.2, 7, Move.GUMPISTOL, 5.4, 199.7, 3, 5, 90);
         punch("zN_rafale_cote", 0, 3.6, 16, Move.GUMGATLING, 4.6, 199.6, 2.2, 5, 90);
         punch("zO_fouet_cote", 0, 4.6, 21, Move.GUMWHIP, 6, 200, 2.8, 8, 90);
-        punch("zP_geant_cote", 1, 18, 47, Move.GUMGIANT, 20, 205, 13, 14, 90);
-        snake("zQ_ballon_frappe_cote", 40, CameraType.FIRST_PERSON, "steve", 26, p -> { }, 8, 200.4, 2.2, 6, 90);
+        punch("zP_geant_cote", 1, 18, 47, Move.GUMGIANT, 24, 208, 11, 20, 90);
+        snake("zQ_ballon_frappe_cote", 40, CameraType.FIRST_PERSON, "steve", 26, p -> p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 28), 8, 200.4, 2.2, 6, 90);
     }
 
     /** Le Bastion gonfle, la forme ballon : on gonfle au debut de la scene ; "later" arrive "when" ticks avant la photo. */

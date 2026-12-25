@@ -584,7 +584,13 @@ public final class GumForm {
         if (t == 15) {
             Vec3 eye = player.getEyePosition(), look = player.getLookAngle();
             HitResult hit = level.clip(new ClipContext(eye, eye.add(look.scale(24)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-            s.gumPoint = hit.getType() != HitResult.Type.MISS ? hit.getLocation() : player.position().add(flat(player).scale(14));
+            s.gumPoint = hit.getLocation();
+            if (hit.getType() == HitResult.Type.MISS) {
+                // il vise le ciel : le poing retombe sur le sol, quatorze blocs devant
+                Vec3 above = player.position().add(flat(player).scale(14));
+                HitResult ground = level.clip(new ClipContext(above, above.add(0, -40, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+                s.gumPoint = ground.getType() != HitResult.Type.MISS ? ground.getLocation() : above;
+            }
         }
         Vec3 from = shoulder(player, R_ARM);
         Vec3 to = s.gumPoint.subtract(from);
