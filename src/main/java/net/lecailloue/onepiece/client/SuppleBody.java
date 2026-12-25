@@ -187,6 +187,8 @@ final class SuppleBody {
     /** Chaque morceau : le centre et la rotation de ses rangees, de haut en bas. */
     final float[][][] at = new float[PARTS][ROWS + 1][3], turned = new float[PARTS][ROWS + 1][4];
     private final boolean slim;
+    /** De combien les mains et les pieds sont plus gros : un poing geant au bout d'un bras qui s'evase depuis l'epaule. */
+    private float thick = 1;
 
     /** slim : un skin a bras fins (trois pixels). "look" : ou regarde la tete par rapport au corps (tourner a gauche, lever), en degres. */
     SuppleBody(Stance pose, boolean slim, float lookYaw, float lookPitch) {
@@ -216,8 +218,9 @@ final class SuppleBody {
     }
 
     /** Un seul membre, accroche a "root" ; son bout est celui de la pose. */
-    SuppleBody(Stance pose, boolean slim, int part, float... root) {
+    SuppleBody(Stance pose, boolean slim, float thick, int part, float... root) {
         this.slim = slim;
+        this.thick = thick;
         boolean arm = part < RIGHT_LEG;
         int side = part - (arm ? RIGHT_ARM : RIGHT_LEG);
         grip[side] = Math.round(pose.v[Stance.GRIP + side]);
@@ -225,15 +228,15 @@ final class SuppleBody {
         else limb(part, root, pose.v, Stance.FEET + side * 9, HIP, KNEE, ANKLE, 1, 1 + pose.v[Stance.LONG + 1]);
     }
 
-    /** Un bras ou une jambe, de l'origine jusqu'a ce point, le poing ou le pied dans le prolongement ; "bend" : de combien il reste plie. */
-    static SuppleBody stretched(int part, boolean slim, float x, float y, float z, float bend) {
+    /** Un bras ou une jambe, de l'origine jusqu'a ce point, le poing ou le pied dans le prolongement et "thick" fois plus gros ; "bend" : de combien il reste plie. */
+    static SuppleBody stretched(int part, boolean slim, float x, float y, float z, float thick, float bend) {
         boolean arm = part < RIGHT_LEG;
         int side = part - (arm ? RIGHT_ARM : RIGHT_LEG);
         float far = Math.max(1, (float) Math.sqrt(x * x + y * y + z * z)), pitch = -90 - (float) Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, y / far)))), turn = (float) Math.toDegrees(Math.atan2(-x, -z));
         Stance s = new Stance().grip(Stance.BACK, Stance.BACK);
-        if (arm) s.hand(side, x, y, z, pitch, turn, 0, side == 0 ? 0.4F : -0.4F, -1, 0.1F).longer(Math.max(-0.7F, (far - ROWS + WRIST) / (WRIST - SHOULDER) - 1 + bend), 0);
-        else s.foot(side, x, y, z, pitch, turn, 0, 0, 1, 0).longer(0, Math.max(-0.7F, (far - ROWS + ANKLE) / (ANKLE - HIP) - 1 + bend));
-        return new SuppleBody(s, slim, part, 0, 0, 0);
+        if (arm) s.hand(side, x, y, z, pitch, turn, 0, side == 0 ? 0.4F : -0.4F, -1, 0.1F).longer(Math.max(-0.7F, (far - (ROWS - WRIST) * thick) / (WRIST - SHOULDER) - 1 + bend), 0);
+        else s.foot(side, x, y, z, pitch, turn, 0, 0, 1, 0).longer(0, Math.max(-0.7F, (far - (ROWS - ANKLE) * thick) / (ANKLE - HIP) - 1 + bend));
+        return new SuppleBody(s, slim, thick, part, 0, 0, 0);
     }
 
     private static float[] add(float[] a, float[] b) { return new float[]{a[0] + b[0], a[1] + b[1], a[2] + b[2]}; }
@@ -255,7 +258,7 @@ final class SuppleBody {
 
     /** Un bras (sense -1 : il plie vers l'avant) ou une jambe (1 : vers l'arriere) dont le bout va ou on le demande ; coude ou genou vers "pole". */
     private void limb(int part, float[] root, float[] v, int o, float pivot, float joint, float wrist, int sense, float length) {
-        float[] end = angles(v[o + 3], v[o + 4], v[o + 5]), tip = {v[o], v[o + 1], v[o + 2]}, to = add(tip, spin(end, 0, ROWS - wrist, 0));
+        float[] end = angles(v[o + 3], v[o + 4], v[o + 5]), tip = {v[o], v[o + 1], v[o + 2]}, to = add(tip, spin(end, 0, (ROWS - wrist) * thick, 0));
         float[] way = {to[0] - root[0], to[1] - root[1], to[2] - root[2]};
         float far = (float) Math.sqrt(dot(way, way)) / length, straight = wrist - pivot, stretch = length * Math.max(1, Math.min(STRETCH, far / straight));
         way = unit(way[0], way[1], way[2]);
@@ -301,7 +304,7 @@ final class SuppleBody {
                 } else {
                     float[] hand = between(times(frame(down, fore, fold(wrist, joint, bend), sense), turn(0, 1, 0, twist)), end, smooth((row - wrist + 0.4F) / 1.5F));
                     float[] d = spin(hand, 0, -1, 0);
-                    float step = row - Math.max(wrist, row - 1);
+                    float step = (row - Math.max(wrist, row - 1)) * thick;
                     for (int k = 0; k < 3; k++) c[k] += d[k] * step;
                     q = hand;
                 }
@@ -357,12 +360,16 @@ final class SuppleBody {
         return axes[part][row];
     }
 
+    /** De combien cette rangee est plus grosse : l'epaule reste normale. */
+    private float fat(int part, int row) { return thick == 1 || part < RIGHT_ARM ? 1 : 1 + (thick - 1) * smooth(row / (part < RIGHT_LEG ? WRIST : ANKLE)); }
+
     /** Le coin d'une section : x et z vont de -1 a 1 (la droite, l'arriere), "out" pixels hors de la peau ; range a partir de "to". */
     private void corner(int part, int row, float x, float z, float out, float[] to, int i) {
         float[][] shape = part == TORSO ? CHEST : part < RIGHT_LEG ? ARM : LEG;
         // les aretes sont adoucies : plus rond aux bras qu'au torse
-        float round = 1 - (part == TORSO ? 0.09F : part < RIGHT_LEG ? 0.17F : 0.13F) * x * x * z * z;
-        place(part, row, x * (width(part) * shape[0][row] + out) * round, row == 0 ? out : row == ROWS ? -out : 0, z * (2 * shape[1][row] + out) * round - shape[2][row], to, i);
+        float round = 1 - (part == TORSO ? 0.09F : part < RIGHT_LEG ? 0.17F : 0.13F) * x * x * z * z, fat = fat(part, row);
+        if (fat != 1) out *= (float) Math.pow(fat, 0.7);
+        place(part, row, x * (width(part) * shape[0][row] * fat + out) * round, row == 0 ? out : row == ROWS ? -out : 0, z * (2 * shape[1][row] * fat + out) * round - shape[2][row] * fat, to, i);
     }
 
     private void place(int part, int row, float x, float y, float z, float[] to, int i) {
@@ -499,6 +506,7 @@ final class SuppleBody {
     /** Un seul bloc autour de tout le poing, pour son lisere. */
     void mitt(int part, float out, Sink sink) {
         int hold = grip[part - RIGHT_ARM];
+        if (thick > 1) out *= (float) Math.pow(thick, -0.3);
         float half = width(part) * ARM[0][11] + out, deep = 2 * ARM[1][11] + out, far = hold == Stance.OPEN ? 0 : 0.62F;
         bone(part, 0, half, hold == Stance.OPEN ? -3.4F - out : -0.45F - out, 2.4F, hold == Stance.FRONT ? -deep - far : -deep, hold == Stance.BACK ? deep + far : deep, 4, 14, 1, 1, null, sink);
     }
@@ -509,7 +517,7 @@ final class SuppleBody {
         boolean glove = seen != null && seen[(uv[3] + (int) (v + dv / 2)) * 64 + uv[2] + (int) (u + du / 2)];
         u += uv[glove ? 2 : 0];
         v += uv[glove ? 3 : 1];
-        for (int i = 0; i < 8; i++) place(part, ROWS, x + ((i & 1) == 0 ? wide : -wide), (i & 2) == 0 ? y1 : y0, (i & 4) == 0 ? z0 : z1, grid, i * 3);
+        for (int i = 0; i < 8; i++) place(part, ROWS, (x + ((i & 1) == 0 ? wide : -wide)) * thick, ((i & 2) == 0 ? y1 : y0) * thick, ((i & 4) == 0 ? z0 : z1) * thick, grid, i * 3);
         for (int[] q : BLOCK) quad(sink, false, grid, q[0], grid, q[1], grid, q[2], grid, q[3], u / 64F, v / 64F, du / 64F, dv / 64F);
     }
 

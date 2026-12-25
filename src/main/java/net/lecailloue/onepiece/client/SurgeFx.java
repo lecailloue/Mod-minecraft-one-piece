@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.lecailloue.onepiece.OnePieceMod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -107,14 +108,17 @@ final class SurgeFx {
         VertexConsumer out = buffers.getBuffer(RenderType.entityTranslucent(SHEET));
         for (Puff p : puffs) if (!p.spark) {
             float px = (float) (Mth.lerp(partialTick, p.px, p.x) - x), py = (float) (Mth.lerp(partialTick, p.py, p.y) - y), pz = (float) (Mth.lerp(partialTick, p.pz, p.z) - z);
-            wisp(at, out, view[0], px, py, pz, p.vx, p.vz, (p.age + partialTick) / p.life, p.size, p.seed, light);
+            wisp(at, out, view[0], px, py, pz, p.vx, p.vz, (p.age + partialTick) / p.life, p.size, p.seed, white(light));
         }
         out = buffers.getBuffer(Glow.veil(SHEET));
         for (Puff p : puffs) if (p.spark) {
             float px = (float) (Mth.lerp(partialTick, p.px, p.x) - x), py = (float) (Mth.lerp(partialTick, p.py, p.y) - y), pz = (float) (Mth.lerp(partialTick, p.pz, p.z) - z);
-            spark(at, out, view, px, py, pz, (p.age + partialTick) / p.life, p.size, p.seed, light);
+            spark(at, out, view, px, py, pz, (p.age + partialTick) / p.life, p.size, p.seed);
         }
     }
+
+    /** La vapeur reste blanche a l'ombre et la nuit : elle est eclairee au moins comme pres d'une lampe. */
+    static int white(int light) { return LightTexture.pack(Math.max(LightTexture.block(light), 11), LightTexture.sky(light)); }
 
     /** Une volute debout, tournee vers l'oeil, couchee par la vitesse ; "life" va de 0 a 1. */
     static void wisp(PoseStack.Pose at, VertexConsumer out, Vector3f eye, float x, float y, float z, float leanX, float leanZ, float life, float size, float seed, int light) {
@@ -134,11 +138,11 @@ final class SurgeFx {
         put(out, at, x - side.x + up.x, y - side.y + up.y, z - side.z + up.z, u1, v0, color, light);
     }
 
-    private static void spark(PoseStack.Pose at, VertexConsumer out, Vector3f[] view, float x, float y, float z, float life, float size, float seed, int light) {
+    private static void spark(PoseStack.Pose at, VertexConsumer out, Vector3f[] view, float x, float y, float z, float life, float size, float seed) {
         float half = 0.032F * size * Math.min(1, (1 - life) * 3);
         if (half <= 0) return;
         float[] pink = PINKS[(int) (seed * 2.999F)];
-        square(at, out, view, x, y, z, half, FastColor.ARGB32.color((int) (235 * Math.min(1, life * 8)), (int) pink[0], (int) pink[1], (int) pink[2]), Glow.shaders() ? light : Glow.light());
+        square(at, out, view, x, y, z, half, FastColor.ARGB32.color((int) (235 * Math.min(1, life * 8)), (int) pink[0], (int) pink[1], (int) pink[2]), Glow.light());
     }
 
     static void square(PoseStack.Pose at, VertexConsumer out, Vector3f[] view, float x, float y, float z, float half, int color, int light) {
@@ -161,13 +165,13 @@ final class SurgeFx {
     }
 
     /** Les traits du dash : ils filent derriere lui. way : ou il va, a plat et de longueur un ; k : la force, de 0 a 1. */
-    static void streaks(PoseStack pose, MultiBufferSource buffers, float wayX, float wayZ, float k, float time, int light) {
+    static void streaks(PoseStack pose, MultiBufferSource buffers, float wayX, float wayZ, float k, float time) {
         Vector3f eye = view()[0], side = new Vector3f(wayX, 0, wayZ).cross(eye);
         if (k <= 0.02F || side.lengthSquared() < 1e-3F) return;
         side.normalize();
         PoseStack.Pose at = pose.last();
         VertexConsumer out = buffers.getBuffer(Glow.veil(SHEET));
-        int lit = Glow.shaders() ? light : Glow.light();
+        int lit = Glow.light();
         for (int i = 0; i < 16; i++) {
             float a = hash(i * 3.1F), b = hash(i * 7.7F + 1), c = hash(i * 5.3F + 2), run = (time * (0.16F + 0.1F * c) + a) % 1;
             float across = (b * 2 - 1) * 0.55F, y = 0.12F + 1.5F * ((i + 0.5F * a) / 16F), from = 0.15F + 1.1F * run, length = (0.8F + 1.5F * c) * k, thick = 0.014F + 0.022F * hash(i * 11.9F);
@@ -182,11 +186,11 @@ final class SurgeFx {
     }
 
     /** Les croissants roses autour d'un poing qui vient de frapper : "along" va du coude au poing, "life" de 0 a 1, tout en pixels du skin. */
-    static void crescents(PoseStack.Pose at, MultiBufferSource buffers, float[] fist, float[] along, float life, int light) {
+    static void crescents(PoseStack.Pose at, MultiBufferSource buffers, float[] fist, float[] along, float life) {
         if (life <= 0 || life >= 1) return;
         Vector3f axis = new Vector3f(along[0], along[1], along[2]).normalize(), u = new Vector3f(axis).cross(Math.abs(axis.y) > 0.9F ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0)).normalize(), v = new Vector3f(axis).cross(u);
         VertexConsumer out = buffers.getBuffer(Glow.veil(SHEET));
-        int lit = Glow.shaders() ? light : Glow.light();
+        int lit = Glow.light();
         for (int ring = 0; ring < 3; ring++) {
             float t = life * 1.25F - ring * 0.12F;
             if (t <= 0 || t >= 1) continue;

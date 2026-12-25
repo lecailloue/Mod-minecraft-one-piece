@@ -235,6 +235,7 @@ final class ColosseBody {
         }
         s.draw(pose, player.getScale(), buffers, light, LivingEntityRenderer.getOverlayCoords(player, 0));
         pose.popPose();
+        NamePlate.draw(player, pose, buffers, light);
     }
 
     /** Ou est son poing droit, par rapport a ses pieds ; null s'il n'a pas ce corps. */
