@@ -82,10 +82,10 @@ public final class BodyRender {
             NekoRender.draw(player, ClientState.form(player.getId()), event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
             return;
         }
-        // la troisieme forme du caoutchouc, gonflee comme un ballon
-        if (!player.isInvisible() && ClientState.gear(player.getId()) > 1) {
+        // la troisieme forme du caoutchouc, gonflee : le Bastion
+        if (!player.isInvisible() && BastionShow.on(player)) {
             event.setCanceled(true);
-            GearBody.balloon(player, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
+            BastionShow.draw(player, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
             return;
         }
         // la troisieme forme du caoutchouc : le Colosse, au skin du joueur
@@ -334,6 +334,12 @@ public final class BodyRender {
                 && BladeHand.bareHand(event, pose -> VenomSkin.arm(pose, event.getMultiBufferSource(), event.getPackedLight(),
                 mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT, mc.player.getId(), event.getPartialTick()))) {
             event.setCanceled(true);
+            return;
+        }
+        // les enormes mains du Bastion
+        if (BastionShow.on(mc.player) && !mc.player.isInvisible()) {
+            event.setCanceled(true);
+            BastionShow.eyes(event, mc.player);
             return;
         }
         // l'avant-bras de cristal du Colosse ; pendant ses attaques, ses deux bras sont dessines a part

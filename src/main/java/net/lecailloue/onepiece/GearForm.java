@@ -30,7 +30,7 @@ import java.util.Set;
 /**
  * La troisieme forme du caoutchouc. On y entre depuis la seconde, si le haki suffit. Elle vole trois secondes (puis il faut retoucher le
  * sol et attendre), et elle a six techniques : la salve, le poing charge, la chute, les poings traqueurs, le tour de jambe et le ballon qui
- * eclate. Le corps du joueur devient le Colosse elastique (client/GearBody), avec son skin : chaque technique a son geste, et les coups
+ * eclate. Le corps du joueur devient le Colosse elastique (client/ColosseBody), avec son skin : chaque technique a son geste, et les coups
  * partent au moment ou l'animation frappe. Le reste est fait de ShowEntity : modeles gum_*, sculptes dans tools/voxel/ressorts.py.
  */
 public final class GearForm {
@@ -44,6 +44,8 @@ public final class GearForm {
     /** Ce qui reste des coups recus et des coups donnes quand il est gonfle. */
     public static final float BIG_GUARD = 0.25F, BIG_FORCE = 0.5F;
     public static final double STOMP = 15, SWEEP = 20, PUSH = 10, BOOM = 30;
+    /** Gonfle, il est un peu plus de deux fois plus grand ; et une chute de cette hauteur fait deja une onde quand il rebondit. */
+    public static final double BIG_SIZE = 1.05, BOUNCE = 1.6;
     /** En combien de ticks la jambe se tend, puis fait le tour. */
     public static final int REACH = 2, TURN = 12;
     /** Le poing se charge en une seconde et demie. */
@@ -160,7 +162,7 @@ public final class GearForm {
 
     /** Accroupi au sol, sans rien lancer : les bras de cristal croises devant lui. */
     static boolean guarding(net.minecraft.world.entity.player.Player player, Powers.Session s) {
-        return s.gear == 2 && s.big == 0 && s.gearMove == null && player.isShiftKeyDown() && player.onGround();
+        return s.gear == 2 && s.gearMove == null && player.isShiftKeyDown() && player.onGround();
     }
 
     /** Quitte la troisieme forme pour celle-ci : plus de vol, plus de ballon. */
@@ -185,7 +187,10 @@ public final class GearForm {
             if (s.gear == 2) tell(player, "onepiecemod.gum.air.ready");
         }
         if (s.gear != 2) return;
-        if (s.big > 0) s.big++;
+        if (s.big > 0) {
+            s.big++;
+            bounce(player, s);
+        }
         fly(player, s, off || player.isCreative() || player.isSpectator());
     }
 
@@ -495,18 +500,48 @@ public final class GearForm {
             return true;
         }
         Vec3 p = player.position();
-        if (!player.serverLevel().noCollision(player, new AABB(p.x - 0.55, p.y + 0.01, p.z - 0.55, p.x + 0.55, p.y + 3.1, p.z + 0.55))) {
+        if (!player.serverLevel().noCollision(player, new AABB(p.x - 0.62, p.y + 0.01, p.z - 0.62, p.x + 0.62, p.y + 3.7, p.z + 0.62))) {
             tell(player, "onepiecemod.gum.noroom");
             return false;
         }
         s.big = 1;
-        Powers.modifier(player.getAttribute(Attributes.SCALE), new AttributeModifier(BIG, 0.7, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        s.bigFall = 0;
+        Powers.modifier(player.getAttribute(Attributes.SCALE), new AttributeModifier(BIG, BIG_SIZE, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
         Powers.modifier(player.getAttribute(Attributes.KNOCKBACK_RESISTANCE), new AttributeModifier(BIG, 1, AttributeModifier.Operation.ADD_VALUE));
         ring(player, p, 2);
         sound(player, SoundEvents.PUFFER_FISH_BLOW_UP, 2F, 0.6F);
         sound(player, SoundEvents.SLIME_BLOCK_PLACE, 2F, 0.5F);
         tell(player, "onepiecemod.gum.big");
         return true;
+    }
+
+    /** Le Bastion rebondit (voir client/BastionShow) : chaque chute souleve ce qui l'entoure, d'autant plus fort qu'il tombe de haut. */
+    private static void bounce(ServerPlayer player, Powers.Session s) {
+        float fell = s.bigFall;
+        s.bigFall = player.fallDistance;
+        // il tombe encore, ou il ne tombait pas d'assez haut, ou il s'est arrete en l'air
+        if (player.fallDistance >= fell - 0.01F || fell < BOUNCE || player.isInWater() || player.getAbilities().flying || !landed(player)) return;
+        double force = Math.min(1, fell / 9), radius = 3.2 + 3 * force;
+        float damage = (float) (7 + 13 * force) * GumForm.power(player, Move.GUMBALLOON);
+        for (LivingEntity e : around(player, player.position(), radius, 3)) GumForm.hurt(player, e, damage, 0.7 + 0.7 * force, outward(player.position(), e), false);
+        ring(player, player.position(), 1.4 + 1.4 * force);
+        sound(player, SoundEvents.SLIME_BLOCK_FALL, 2F, 0.5F);
+        sound(player, SoundEvents.GENERIC_EXPLODE.value(), (float) (0.3 + 0.5 * force), 1.4F);
+    }
+
+    /** Le sol est juste sous lui, meme s'il vient deja de repartir. */
+    private static boolean landed(ServerPlayer player) {
+        return player.onGround() || !player.serverLevel().noCollision(player, player.getBoundingBox().move(0, -1.6, 0));
+    }
+
+    /** En garde dans sa bulle, tout ce qu'on lui lance repart d'ou ca vient. */
+    static void deflect(net.neoforged.neoforge.event.entity.ProjectileImpactEvent event) {
+        if (!(event.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult hit) || !(hit.getEntity() instanceof ServerPlayer player) || Powers.fruit(player) != Fruit.GOMU) return;
+        Powers.Session s = Powers.session(player);
+        if (s.big == 0 || !guarding(player, s) || event.getProjectile().getOwner() == player) return;
+        event.setCanceled(true);
+        event.getProjectile().deflect(net.minecraft.world.entity.projectile.ProjectileDeflection.REVERSE, player, player, true);
+        sound(player, SoundEvents.SLIME_BLOCK_HIT, 1.4F, 0.7F);
     }
 
     private static void deflate(ServerPlayer player) {

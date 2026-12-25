@@ -253,7 +253,7 @@ final class SurgeBody {
     /** Pour l'essai en images : un autre skin que celui du joueur. */
     static PlayerSkin forced;
 
-    private static PlayerSkin skin(AbstractClientPlayer player) { return forced != null ? forced : player.getSkin(); }
+    static PlayerSkin skin(AbstractClientPlayer player) { return forced != null ? forced : player.getSkin(); }
 
     private static boolean slim(AbstractClientPlayer player) { return skin(player).model() == PlayerSkin.Model.SLIM; }
 

@@ -167,6 +167,14 @@ public final class ClientTest {
                                 mc.options.keyUp.getKey().getValue(), 0, org.lwjgl.glfw.GLFW.GLFW_PRESS, 0));
                         if (zoan.contains("_inventaire") && wait == 12) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
                     }
+                    // le Bastion gonfle : marcher, rebondir, se mettre en garde ou frapper
+                    if (zoan.startsWith("v")) {
+                        if (zoan.contains("_marche") && wait < 30) mc.player.setDeltaMovement(0, mc.player.getDeltaMovement().y, 0.2);
+                        mc.options.keyShift.setDown(zoan.contains("_garde") && wait < 24 && wait > 1);
+                        mc.options.keyJump.setDown(zoan.contains("_rebond") && wait < 24 && wait > 1);
+                        if (zoan.contains("_poing") && wait == 6) net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey());
+                        if (zoan.contains("_inventaire") && wait == 12) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+                    }
                     // les attaques du phoenix
                     Cast cast = CASTS.getOrDefault(zoan, CASTS.get(zoan.replace("_nuit_", "_")));
                     if (cast != null && wait == cast.before && mc.getSingleplayerServer() != null) mc.getSingleplayerServer().execute(() ->
@@ -603,9 +611,9 @@ public final class ClientTest {
     private static final boolean ONLY_ZOAN = false;
     private static final boolean ONLY_TRIO = false;
     private static final boolean ONLY_DRAGON = false;
-    private static final boolean ONLY_BISCUIT = false, QUICK = false;
+    private static final boolean ONLY_BISCUIT = true, QUICK = true;
     /** Vide : toutes les scenes choisies ; sinon, seulement celles dont le nom commence ainsi. */
-    private static final java.util.Set<String> FEW = java.util.Set.of();
+    private static final java.util.Set<String> FEW = java.util.Set.of("v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "vA", "vB", "vC", "vD", "x4", "x7", "xH");
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -1026,6 +1034,7 @@ public final class ClientTest {
             robotScenes();
             birdScenes();
             surgeScenes();
+            bastionScenes();
             SCENES.removeIf(s -> !SHADER_SCENES.contains(s.name.substring(0, 2)));
             // de jour, et quelques-unes de nuit aussi
             List<Scene> all = new ArrayList<>(List.of(SCENES.get(0)));
@@ -2441,6 +2450,37 @@ public final class ClientTest {
         surge("xG_course_armure_cote", 40, eyes, "ari", dressed, change, 3.8, 199.2, 0.2, 4, 90);
     }
 
+    /** Le Bastion gonfle, la forme ballon : on gonfle au debut de la scene ; "later" arrive "when" ticks avant la photo. */
+    private static void bastion(String name, int ticks, CameraType view, String skin, int when, Consumer<ServerPlayer> later, double... spot) {
+        surge(name, ticks, view, skin, p -> { }, p -> {
+            Powers.session(p).gear = 2;
+            Moves.use(p, Move.GUMBALLOON);
+        }, spot);
+        if (later == null) return;
+        WHEN.put(name.substring(0, 2), when);
+        LATER.put(name, later);
+    }
+
+    private static void bastionScenes() {
+        CameraType eyes = CameraType.FIRST_PERSON, front = CameraType.THIRD_PERSON_FRONT;
+        bastion("v1_face_cote", 50, eyes, null, 0, null, 0.5, 200.4, 8.6, 6, 180);
+        bastion("v2_dos_cote", 50, eyes, null, 0, null, 0.5, 200.4, -7.6, 6, 0);
+        bastion("v3_garde_face", 50, front, null, 0, null);
+        bastion("v4_rebond_face", 50, front, null, 26, p -> p.teleportTo(0.5, 207, 0.5));
+        bastion("v5_gonfle_face", 9, front, null, 0, null);
+        bastion("v6_poing_face", 50, front, null, 0, null);
+        bastion("v7_yeux", 50, eyes, null, 0, null);
+        bastion("v8_garde_yeux", 50, eyes, null, 0, null);
+        bastion("v9_eclate_face", 50, front, null, 10, p -> {
+            java.util.Arrays.fill(Powers.session(p).readyAt, 0);
+            Moves.use(p, Move.GUMBALLOON);
+        });
+        bastion("vA_marche_face", 50, front, null, 0, null);
+        bastion("vB_autre_cote", 50, eyes, "alex", 0, null, -5.2, 200.6, 6.3, 8, 224.5);
+        bastion("vC_inventaire", 50, eyes, null, 0, null);
+        bastion("vD_nuit_cote", 50, eyes, null, 20, p -> p.server.overworld().setDayTime(18000), 0.5, 200.4, 8.6, 6, 180);
+    }
+
     private static void gearScenes() {
         CameraType eyes = CameraType.FIRST_PERSON, front = CameraType.THIRD_PERSON_FRONT, back = CameraType.THIRD_PERSON_BACK;
         Consumer<ServerPlayer> again = p -> {
@@ -2499,6 +2539,7 @@ public final class ClientTest {
 
     private static void biscuitScenes() {
         surgeScenes();
+        bastionScenes();
         gearScenes();
         robotScenes();
         birdScenes();

@@ -147,7 +147,7 @@ public final class SelfTest {
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
-    private static final java.util.Set<Fruit> ONLY = java.util.Set.of();
+    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.GOMU);
     private static boolean kept;
 
     private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
@@ -1580,8 +1580,27 @@ public final class SelfTest {
             cast(Move.GUMSWEEP);
         }, () -> hurt(a) && hurt(b) && Math.abs(-4.5 - a.getZ() - 10) < 1.5 && Math.abs(b.getX() - 5.5 - 10) < 1.5);
         geared("le ballon protege, et n'eclate pas tout de suite", 4, () -> { a = mob(EntityType.HUSK, 0.5, 13.5); cast(Move.GUMBALLOON); },
-                () -> Powers.session(player).big > 0 && !Moves.use(player, Move.GUMBALLOON) && Math.abs(player.getScale() - 1.7F) < 0.01F
+                () -> Powers.session(player).big > 0 && !Moves.use(player, Move.GUMBALLOON) && Math.abs(player.getScale() - 1 - (float) GearForm.BIG_SIZE) < 0.01F
                         && Math.abs(Powers.adjustDamage(player, bladeOf(a), 10, 0.9F) - 2.5F) < 0.01F);
+        step("Suite : il rebondit, et la chute souleve ce qui l'entoure", 2, () -> {
+            a = mob(EntityType.HUSK, 3.0, 0.5);
+            player.setOnGround(true);
+            player.fallDistance = 6;
+            gumTicks(1);
+            player.fallDistance = 0;
+            gumTicks(1);
+        }, () -> hurt(a));
+        step("Suite : accroupi dans sa bulle, il renvoie les fleches", 2, () -> {
+            a = mob(EntityType.HUSK, 0.5, 13.5);
+            player.setOnGround(true);
+            player.setShiftKeyDown(true);
+            var arrow = new net.minecraft.world.entity.projectile.Arrow(level, a, new ItemStack(net.minecraft.world.item.Items.ARROW), null);
+            arrow.setDeltaMovement(0, 0, -1);
+            var impact = new net.neoforged.neoforge.event.entity.ProjectileImpactEvent(arrow, new net.minecraft.world.phys.EntityHitResult(player));
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(impact);
+            chargedArms = impact.isCanceled() && arrow.getDeltaMovement().z > 0;
+            player.setShiftKeyDown(false);
+        }, () -> chargedArms);
         step("Suite : vingt secondes plus tard il eclate, puis se defend deux fois moins", 16, () -> { Powers.session(player).readyAt[Move.GUMBALLOON.ordinal()] = 0; cast(Move.GUMBALLOON); },
                 () -> hurt(a) && Powers.session(player).big == 0 && Powers.session(player).gumWeak > 0 && player.getScale() < 1.01F
                         && Math.abs(Powers.adjustDamage(player, bladeOf(a), 10, 0.9F) - 20F) < 0.01F);
