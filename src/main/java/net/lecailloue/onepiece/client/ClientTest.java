@@ -613,9 +613,9 @@ public final class ClientTest {
     private static final boolean ONLY_ZOAN = false;
     private static final boolean ONLY_TRIO = false;
     private static final boolean ONLY_DRAGON = false;
-    private static final boolean ONLY_BISCUIT = true, QUICK = true;
+    private static final boolean ONLY_BISCUIT = false, QUICK = false;
     /** Vide : toutes les scenes choisies ; sinon, seulement celles dont le nom commence ainsi. */
-    private static final java.util.Set<String> FEW = java.util.Set.of("z1", "z2", "z3", "z4", "z5", "z6", "z7", "z8", "z9", "zA", "zB", "zC");
+    private static final java.util.Set<String> FEW = java.util.Set.of();
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -1024,7 +1024,7 @@ public final class ClientTest {
 
     /** Essai avec un shader (variable SHADERTEST : le nom du pack) : quelques scenes seulement, au ralenti, l'ordinateur d'essai n'a pas de carte graphique. */
     private static final String SHADER = System.getenv("SHADERTEST");
-    private static final java.util.Set<String> SHADER_SCENES = java.util.Set.of("00", "v1", "v3", "v4", "v9", "x1", "x4");
+    private static final java.util.Set<String> SHADER_SCENES = java.util.Set.of("00", "z1", "z2", "z4", "z5", "z7", "z8", "x1");
 
     private static void scenes() {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
@@ -1046,7 +1046,7 @@ public final class ClientTest {
                     s.setup.accept(p);
                     p.server.overworld().setDayTime(6000);
                 }));
-                if (java.util.Set.of("d3", "e7", "c8", "r1", "rS", "x1", "v1", "v3", "q1", "q4", "q5", "q6", "q7", "q8", "q9").contains(s.name.substring(0, 2))) all.add(new Scene(s.name.replaceFirst("_", "_nuit_"), s.ticks, s.camera, s.turn, p -> {
+                if (java.util.Set.of("d3", "e7", "c8", "r1", "rS", "z2", "x1", "v1", "v3", "q1", "q4", "q5", "q6", "q7", "q8", "q9").contains(s.name.substring(0, 2))) all.add(new Scene(s.name.replaceFirst("_", "_nuit_"), s.ticks, s.camera, s.turn, p -> {
                     s.setup.accept(p);
                     p.server.overworld().setDayTime(18000);
                 }));
