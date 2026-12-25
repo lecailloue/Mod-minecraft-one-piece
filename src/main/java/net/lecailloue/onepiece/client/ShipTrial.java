@@ -36,6 +36,7 @@ final class ShipTrial {
     private static float cap;
     private static double slip;
     private static int backs;
+    private static Vec3 last;
 
     private static Minecraft mc() { return Minecraft.getInstance(); }
 
@@ -55,7 +56,7 @@ final class ShipTrial {
             release();
             boolean ok = step.check == null || step.check.getAsBoolean();
             log(step.name + " : " + (ok ? "ok" : "ECHEC") + " ; bateau " + (ship() == null ? "absent" : ship().position() + " cap " + ship().getYRot() + " vitesse " + ship().pace())
-                    + " ; joueur " + mc.player.position() + ", a bord " + (ShipClient.mine() != null) + " en " + ShipClient.spot() + ", sol " + mc.player.onGround() + ", images " + mc.getFps());
+                    + " ; joueur " + mc.player.position() + ", a bord " + (ShipClient.mine() != null) + " en " + ShipClient.spot() + ", ecart du serveur " + Math.round(100 * mc.getSingleplayerServer().getPlayerList().getPlayers().get(0).position().distanceTo(mc.player.position())) / 100.0 + ", sol " + mc.player.onGround() + ", images " + mc.getFps());
             if (step.name.startsWith("photo")) Screenshot.grab(mc.gameDirectory, step.name.replace(' ', '_') + ".png", mc.getMainRenderTarget(), c -> { });
             if (mc.getCameraEntity() != mc.player && step.name.startsWith("photo")) mc.setCameraEntity(mc.player);
         }
@@ -137,7 +138,14 @@ final class ShipTrial {
             else if (t == 34) face(0, 5.9, 4.4);
             else if (t == 38) click();
         }, () -> ShipClient.helm() != null && at(0, 4.75, 5.25, 0.05));
-        add("il hisse les voiles", 150, () -> from = ship().position(), t -> mc.options.keyUp.setDown(t < 12), () -> {
+        add("il hisse les voiles", 150, () -> {
+            from = ship().position();
+            // une passagere, que le serveur emmene
+            server(p -> {
+                var pig = net.minecraft.world.entity.EntityType.PIG.spawn(p.serverLevel(), p.blockPosition(), net.minecraft.world.entity.MobSpawnType.COMMAND);
+                pig.setPos(ShipDeck.fleet(p.level()).get(0).toWorld(1.4, 3.3, -3.6));
+            });
+        }, t -> mc.options.keyUp.setDown(t < 12), () -> {
             double gone = ship().position().distanceTo(from);
             log("parcouru " + gone);
             return ship().sails() && gone > 60 && ship().pace() > 0.7 && at(0, 4.75, 5.25, 0.05);
@@ -161,8 +169,17 @@ final class ShipTrial {
         add("il reste debout sans glisser", 60, () -> {
             from = ShipClient.spot();
             slip = 0;
-        }, t -> slip = Math.max(slip, ShipClient.spot().distanceTo(from)), () -> {
-            log("glisse de " + slip);
+            backs = 0;
+            last = null;
+        }, t -> {
+            slip = Math.max(slip, ShipClient.spot().distanceTo(from));
+            for (var e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.animal.Pig) {
+                Vec3 at = ship().toLocal(e.position());
+                if (last != null && at.distanceTo(last) > 0.3) backs++;
+                last = at;
+            }
+        }, () -> {
+            log("glisse de " + slip + ", la bete est en " + last + ", ses sauts " + backs);
             return slip < 0.01 && ship().pace() > 0.6;
         });
         add("en route, il descend et marche jusqu'a l'avant", 110, () -> { }, t -> {
@@ -187,14 +204,14 @@ final class ShipTrial {
         }, () -> ShipClient.mine() != null && ShipClient.spot().z > -4.6);
         add("il longe le bastingage", 40, () -> { }, t -> {
             // de biais contre la paroi : il doit garder son elan
-            if (t < 12) walk(2.2, -3.4);
+            if (t < 12) walk(2.2, -4);
             else {
-                face(ShipClient.spot().x + 3, 4.8, ShipClient.spot().z - 4);
+                face(ShipClient.spot().x + 3, 4.8, ShipClient.spot().z + 3);
                 mc.options.keyUp.setDown(true);
                 if (t == 12) from = ShipClient.spot();
             }
         }, () -> {
-            log("longe sur " + (from.z - ShipClient.spot().z));
+            log("longe sur " + (ShipClient.spot().z - from.z));
             return ShipClient.mine() != null && Math.abs(ShipClient.spot().y - 3.25) < 0.01;
         });
         add("il ouvre la porte et entre dans la cabine", 130, () -> { }, t -> {
@@ -205,7 +222,10 @@ final class ShipTrial {
             else if (t > 90) walk(1.3, 3.6);
         }, () -> at(1.3, 2.25, 3.6, 0.5) && (ship().open() & ShipPlan.DOOR) != 0);
         add("photo voilier cabine", 12, () -> face(-0.6, 2.9, 6.6), null, null);
-        add("la nuit, il dort dans une couchette", 40, () -> server(p -> p.server.overworld().setDayTime(14000)), t -> {
+        add("la nuit, il dort dans une couchette", 40, () -> server(p -> {
+            p.server.overworld().setDayTime(14000);
+            p.server.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(true, p.server);
+        }), t -> {
             if (t < 20) walk(-0.7, 5.4);
             else if (t == 22) face(-1.9, 2.9, 5.6);
             else if (t == 26) click();
