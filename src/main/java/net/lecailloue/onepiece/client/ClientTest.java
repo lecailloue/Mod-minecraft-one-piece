@@ -634,7 +634,7 @@ public final class ClientTest {
     private static final boolean ONLY_DRAGON = false;
     private static final boolean ONLY_BISCUIT = true, QUICK = true;
     /** Vide : toutes les scenes choisies ; sinon, seulement celles dont le nom commence ainsi. */
-    private static final java.util.Set<String> FEW = java.util.Set.of("zW");
+    private static final java.util.Set<String> FEW = java.util.Set.of("zU", "zV", "zW");
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
