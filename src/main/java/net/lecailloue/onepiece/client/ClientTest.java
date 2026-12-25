@@ -629,7 +629,7 @@ public final class ClientTest {
     /** Seulement ce que la carte du joueur ajoute a la mer : temples, volcans, icebergs, bord du monde. */
     private static final boolean ONLY_CARTE = false;
     /** Seulement la promenade a bord du voilier (ShipTrial). */
-    private static final boolean ONLY_SHIP = true;
+    private static final boolean ONLY_SHIP = false;
     private static final java.util.Set<String> CARTE = java.util.Set.of();
     /** Pour l'instant on ne photographie que les monstres marins et les oceans profonds. */
     private static final boolean ONLY_SEA = false;
