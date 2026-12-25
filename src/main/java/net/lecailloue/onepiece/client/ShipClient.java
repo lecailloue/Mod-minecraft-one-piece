@@ -95,6 +95,8 @@ public final class ShipClient {
             SHOWS.clear();
             WAKES.clear();
             mine = helm = null;
+            if (stepped) Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
+            stepped = false;
             hinted = -200;
             target = null;
             pending = null;
