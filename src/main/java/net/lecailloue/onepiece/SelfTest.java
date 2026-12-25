@@ -1637,18 +1637,18 @@ public final class SelfTest {
         snaked("la trajectoire brisee trouve ceux qu'il ne vise pas", 60, () -> { a = mob(EntityType.HUSK, 5.5, 11.5); b = mob(EntityType.HUSK, -3.5, 14.5); cast(Move.GUMBROKEN); }, () -> hurt(a) && hurt(b) && Powers.session(player).snakeArms == 0);
         snaked("un simple clic a mains nues touche a neuf blocs, pas avec une epee", 2, () -> {
             a = mob(EntityType.HUSK, 0.5, 9.5);
-            double range = player.entityInteractionRange();
+            double range = player.entityInteractionRange(), force = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
             player.attack(a);
             player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
             gumTicks(1);
             double armed = player.entityInteractionRange();
             player.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
             gumTicks(1);
-            chargedArms = range > 9.9 && armed < 5.1 && player.entityInteractionRange() > 9.9;
+            chargedArms = range > 9.9 && force > 6.9 && armed < 5.1 && player.entityInteractionRange() > 9.9;
             Powers.session(player).readyAt[Move.GUMSNAKE.ordinal()] = 0;
             cast(Move.GUMSNAKE);
             chargedArms &= player.entityInteractionRange() < 3.1;
-        }, () -> chargedArms && a.getHealth() < a.getMaxHealth() - 3);
+        }, () -> chargedArms && hurt(a));
         snaked("il bondit vers l'avant, du sol puis en l'air, et ne vole pas", 2, () -> {
             Powers.Session s = Powers.session(player);
             player.setYRot(0);
