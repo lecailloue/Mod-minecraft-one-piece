@@ -225,6 +225,17 @@ final class SuppleBody {
         else limb(part, root, pose.v, Stance.FEET + side * 9, HIP, KNEE, ANKLE, 1, 1 + pose.v[Stance.LONG + 1]);
     }
 
+    /** Un bras ou une jambe, de l'origine jusqu'a ce point, le poing ou le pied dans le prolongement ; "bend" : de combien il reste plie. */
+    static SuppleBody stretched(int part, boolean slim, float x, float y, float z, float bend) {
+        boolean arm = part < RIGHT_LEG;
+        int side = part - (arm ? RIGHT_ARM : RIGHT_LEG);
+        float far = Math.max(1, (float) Math.sqrt(x * x + y * y + z * z)), pitch = -90 - (float) Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, y / far)))), turn = (float) Math.toDegrees(Math.atan2(-x, -z));
+        Stance s = new Stance().grip(Stance.BACK, Stance.BACK);
+        if (arm) s.hand(side, x, y, z, pitch, turn, 0, side == 0 ? 0.4F : -0.4F, -1, 0.1F).longer(Math.max(-0.7F, (far - ROWS + WRIST) / (WRIST - SHOULDER) - 1 + bend), 0);
+        else s.foot(side, x, y, z, pitch, turn, 0, 0, 1, 0).longer(0, Math.max(-0.7F, (far - ROWS + ANKLE) / (ANKLE - HIP) - 1 + bend));
+        return new SuppleBody(s, slim, part, 0, 0, 0);
+    }
+
     private static float[] add(float[] a, float[] b) { return new float[]{a[0] + b[0], a[1] + b[1], a[2] + b[2]}; }
 
     /** De combien le membre a plie a cette rangee, pour un pli de "bend" radians. */
@@ -478,6 +489,8 @@ final class SuppleBody {
                 bone(part, x, wide * 0.97F, 1.28F, 2.75F + out, face > 0 ? deep * 0.8F : -deep - far * 0.78F - out, face > 0 ? deep + far * 0.78F + out : -deep * 0.8F, col, 13.1F, wide1, 1.3F, seen, sink);
             }
         }
+        // derriere les doigts, la main : on ne voit pas a travers
+        if (hold != Stance.OPEN) bone(part, 0, half * 0.95F, -0.2F, 2.6F, face > 0 ? -deep * 0.5F : -deep - 0.26F, face > 0 ? deep + 0.26F : deep * 0.5F, 4.2F, 13.6F, w - 0.4F, 1.2F, seen, sink);
         float in = (part == RIGHT_ARM ? -1 : 1) * half, col = part == RIGHT_ARM ? 4 + w - 0.9F : 4.1F;
         if (hold == Stance.OPEN) bone(part, in * 1.12F, 0.5F + out, -0.6F - out, 2.6F, -deep * 0.5F - out, deep * 0.1F + out, col, 13.2F, 0.8F, 2, seen, sink);
         else bone(part, in * 1.03F, 0.42F + out, 0.7F, 2.9F + out, face > 0 ? -0.2F : -deep * 0.85F - out, face > 0 ? deep * 0.85F + out : 0.2F, col, 13.1F, 0.8F, 2, seen, sink);

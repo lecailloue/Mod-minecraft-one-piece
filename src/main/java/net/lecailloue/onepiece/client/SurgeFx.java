@@ -59,13 +59,13 @@ final class SurgeFx {
             // l'air retient la vapeur : elle ne suit pas celui qui court
             p.vx *= 0.8F;
             p.vz *= 0.8F;
-            p.vy = p.vy * 0.96F + (p.spark ? 0.001F : 0.0022F);
+            p.vy = p.vy * 0.96F + (p.spark ? 0.001F : 0.0018F);
         }
     }
 
     /** Une volute part de ce point du monde ; "wind" : la vitesse du joueur, dont elle garde un peu. */
     void steam(double x, double y, double z, float windX, float windY, float windZ, float size, int life) {
-        add(x, y, z, windX * 0.42F + jitter(0.012F), 0.034F + random.nextFloat() * 0.02F + Math.max(0, windY) * 0.3F, windZ * 0.42F + jitter(0.012F), size * (0.8F + 0.45F * random.nextFloat()), life + random.nextInt(8), false);
+        add(x, y, z, windX * 0.42F + jitter(0.012F), 0.02F + random.nextFloat() * 0.018F + Math.max(0, windY) * 0.3F, windZ * 0.42F + jitter(0.012F), size * (0.8F + 0.45F * random.nextFloat()), life + random.nextInt(8), false);
     }
 
     void spark(double x, double y, double z, float windX, float windZ) {

@@ -46,9 +46,9 @@ final class SurgeBody {
     /** Au-dela de cette vitesse (blocs par tick), c'est un dash ; et bien au-dela, une teleportation. */
     private static final float RUSH = 0.95F, JUMP = 8;
     /** D'ou part la vapeur : morceau, rangee, et ou dans la section. */
-    private static final float[][] VENTS = {{SuppleBody.RIGHT_ARM, 0.6F, 0.3F, 0.4F}, {SuppleBody.LEFT_ARM, 0.6F, -0.3F, 0.4F}, {SuppleBody.TORSO, 1.5F, 0.5F, 1}, {SuppleBody.TORSO, 2, -0.5F, 1},
-            {SuppleBody.TORSO, 6, 0.1F, 1}, {SuppleBody.RIGHT_ARM, 6, 0.4F, 0.6F}, {SuppleBody.LEFT_ARM, 6, -0.4F, 0.6F}, {SuppleBody.RIGHT_LEG, 5.6F, 0.4F, -0.8F}, {SuppleBody.LEFT_LEG, 5.6F, -0.4F, -0.8F},
-            {SuppleBody.RIGHT_LEG, 9, 1, 0}, {SuppleBody.LEFT_LEG, 9, -1, 0}, {SuppleBody.RIGHT_ARM, 1.5F, 1, 0}, {SuppleBody.LEFT_ARM, 1.5F, -1, 0}};
+    private static final float[][] VENTS = {{SuppleBody.RIGHT_ARM, 0.6F, 0.6F, 0.6F}, {SuppleBody.LEFT_ARM, 0.6F, -0.6F, 0.6F}, {SuppleBody.TORSO, 1.5F, 0.6F, 1}, {SuppleBody.TORSO, 2, -0.6F, 1},
+            {SuppleBody.TORSO, 6, 0.1F, 1}, {SuppleBody.TORSO, 9, -0.3F, 1}, {SuppleBody.RIGHT_ARM, 6, 0.7F, 0.7F}, {SuppleBody.LEFT_ARM, 6, -0.7F, 0.7F}, {SuppleBody.RIGHT_LEG, 5.6F, 1, 0.2F},
+            {SuppleBody.LEFT_LEG, 5.6F, -1, 0.2F}, {SuppleBody.RIGHT_LEG, 9, 1, 0.3F}, {SuppleBody.LEFT_LEG, 9, -1, 0.3F}, {SuppleBody.RIGHT_ARM, 2.5F, 1, 0.3F}, {SuppleBody.LEFT_ARM, 2.5F, -1, 0.3F}};
     private static final Map<Integer, SurgeBody> ALL = new HashMap<>();
 
     private final SurgeFx fx = new SurgeFx();
@@ -139,8 +139,8 @@ final class SurgeBody {
 
     /** La vapeur sort du corps sans arret : une grosse bouffee en entrant dans la forme, plus quand il court et a chaque coup. */
     private void breathe(AbstractClientPlayer player, float flat) {
-        steam += clock < 3 ? 7 : 0.5F + Math.min(1.2F, flat * 1.7F) + (clock - struck < 3 ? 0.7F : 0);
-        sparks += clock < 3 ? 6 : 0.34F + Math.min(0.7F, flat);
+        steam += clock < 4 ? 6 : 0.5F + Math.min(1.2F, flat * 1.7F) + (clock - struck < 3 ? 0.7F : 0);
+        sparks += clock < 4 ? 5 : 0.34F + Math.min(0.7F, flat);
         if (steam < 1 && sparks < 1) return;
         SuppleBody body = body(player, 1);
         float yaw = yaw(player, 1), tall = player.getScale();
@@ -264,8 +264,11 @@ final class SurgeBody {
 
     // ------------------------------------------------------------------ dessiner
 
+    /** D'ou on le regarde : dans le monde, par ses propres yeux, ou dans un ecran comme l'inventaire. */
+    private enum View {WORLD, EYES, MENU}
+
     /** Donne les facettes au jeu, telles quelles, d'une seule couleur, ou seulement celles qui tournent le dos (le lisere). */
-    private record Brush(VertexConsumer out, PoseStack.Pose at, int color, int light, int overlay, boolean flat, boolean edge, boolean menu) implements SuppleBody.Sink {
+    private record Brush(VertexConsumer out, PoseStack.Pose at, int color, int light, int overlay, boolean flat, boolean edge, View view) implements SuppleBody.Sink {
         @Override
         public void quad(float[] p, float[] uv, float nx, float ny, float nz) {
             if (edge && !away(p, nx, ny, nz)) return;
@@ -278,24 +281,25 @@ final class SurgeBody {
         private boolean away(float[] p, float nx, float ny, float nz) {
             Vector3f n = at.normal().transform(new Vector3f(nx, ny, nz));
             // dans l'inventaire, on le regarde tout droit
-            if (menu) return n.z < 0;
+            if (view == View.MENU) return n.z < 0;
             Vector3f c = at.pose().transformPosition(new Vector3f((p[0] + p[6]) / 2, (p[1] + p[7]) / 2, (p[2] + p[8]) / 2));
             return c.dot(n) > 0;
         }
     }
 
-    /** Le corps : le skin, un voile rose par-dessus, un lisere rose autour. "parts" : les morceaux voulus ; "menu" : dessine dans un ecran, pas dans le monde. */
-    private static void paint(SuppleBody body, int parts, PlayerSkin skin, float glow, PoseStack.Pose at, MultiBufferSource buffers, int light, int overlay, boolean menu) {
+    /** Le corps : le skin, un voile rose par-dessus, un lisere rose autour. "parts" : les morceaux voulus. */
+    private static void paint(SuppleBody body, int parts, PlayerSkin skin, float glow, PoseStack.Pose at, MultiBufferSource buffers, int light, int overlay, View view) {
         SurgeSkin.Seen seen = SurgeSkin.of(skin);
-        cover(body, parts, seen, new Brush(buffers.getBuffer(RenderType.entityTranslucent(skin.texture())), at, -1, light, overlay, false, false, menu));
+        cover(body, parts, seen, new Brush(buffers.getBuffer(RenderType.entityTranslucent(skin.texture())), at, -1, light, overlay, false, false, view));
         if (glow <= 0.01F || Glow.shadow()) return;
-        cover(body, parts, seen, new Brush(buffers.getBuffer(RenderType.entityTranslucent(SurgeFx.SHEET)), at, FastColor.ARGB32.color((int) Math.min(170, 50 * glow), 255, 84, 168), light, OverlayTexture.NO_OVERLAY, true, false, menu));
-        Brush edge = new Brush(buffers.getBuffer(Glow.veil(SurgeFx.SHEET)), at, FastColor.ARGB32.color((int) Math.min(230, 165 * glow), 255, 122, 200), Glow.shaders() ? light : Glow.light(), OverlayTexture.NO_OVERLAY, true, true, menu);
+        cover(body, parts, seen, new Brush(buffers.getBuffer(RenderType.entityTranslucent(SurgeFx.SHEET)), at, FastColor.ARGB32.color((int) Math.min(170, 60 * glow), 255, 84, 168), light, OverlayTexture.NO_OVERLAY, true, false, view));
+        Brush edge = new Brush(buffers.getBuffer(Glow.veil(SurgeFx.SHEET)), at, FastColor.ARGB32.color((int) Math.min(230, 165 * glow), 255, 122, 200), Glow.shaders() ? light : Glow.light(), OverlayTexture.NO_OVERLAY, true, true, view);
         for (int part = 0; part < SuppleBody.PARTS; part++) {
             if ((parts >> part & 1) == 0) continue;
-            boolean worn = seen.worn()[part];
-            body.skin(part, false, part == SuppleBody.HEAD ? worn ? 0.82F : 0.36F : worn ? 0.56F : 0.36F, null, edge);
-            if (part == SuppleBody.RIGHT_ARM || part == SuppleBody.LEFT_ARM) body.mitt(part, 0.2F, edge);
+            // de pres, il est bien plus fin
+            float wide = view == View.EYES ? 0.1F : part == SuppleBody.HEAD ? 0.32F : 0.36F, cloth = !seen.worn()[part] ? 0 : part == SuppleBody.HEAD ? 0.5F : 0.22F;
+            body.skin(part, false, wide + cloth, null, edge);
+            if (part == SuppleBody.RIGHT_ARM || part == SuppleBody.LEFT_ARM) body.mitt(part, view == View.EYES ? 0.05F : 0.2F, edge);
         }
     }
 
@@ -327,7 +331,7 @@ final class SurgeBody {
             if (player.isVisuallySwimming()) pose.translate(0, -1, 0.3F);
         }
         pose.scale(PIXEL * tall, PIXEL * tall, PIXEL * tall);
-        paint(body, parts, skin(player), glow, pose.last(), buffers, light, LivingEntityRenderer.getOverlayCoords(player, 0), menu);
+        paint(body, parts, skin(player), glow, pose.last(), buffers, light, LivingEntityRenderer.getOverlayCoords(player, 0), menu ? View.MENU : View.WORLD);
         SurgeGear.draw(player, body, parts, pose, buffers, light);
         if (world) {
             b.crescents(body, b.struckBefore, b.leftBefore, parts, partialTick, pose, buffers, light);
@@ -381,20 +385,9 @@ final class SurgeBody {
         pose.pushPose();
         pose.translate(root.x, root.y, root.z);
         pose.scale(k, k, k);
-        paint(stretched(part, slim(owner), reach, Stance.BACK, 0), 1 << part, skin(owner), b.glow(partialTick), pose.last(), buffers, light, OverlayTexture.NO_OVERLAY, false);
+        paint(SuppleBody.stretched(part, slim(owner), reach.x, reach.y, reach.z, 0), 1 << part, skin(owner), b.glow(partialTick), pose.last(), buffers, light, OverlayTexture.NO_OVERLAY, View.WORLD);
         pose.popPose();
         return true;
-    }
-
-    /** Un bras ou une jambe, de l'origine jusqu'a ce point (en pixels), avec le poing ou le pied dans le prolongement ; "bend" : de combien il reste plie. */
-    private static SuppleBody stretched(int part, boolean slim, Vector3f to, int grip, float bend) {
-        boolean arm = part < SuppleBody.RIGHT_LEG;
-        int side = part - (arm ? SuppleBody.RIGHT_ARM : SuppleBody.RIGHT_LEG);
-        float far = Math.max(1, to.length()), pitch = -90 - (float) Math.toDegrees(Math.asin(Mth.clamp(to.y / far, -1, 1))), turn = (float) Math.toDegrees(Math.atan2(-to.x, -to.z)), x = side == 0 ? 1 : -1;
-        Stance s = new Stance().grip(grip, grip);
-        if (arm) s.hand(side, to.x, to.y, to.z, pitch, turn, 0, x * 0.4F, -1, 0.1F).longer(Math.max(-0.7F, (far - 2.4F) / 7.6F - 1 + bend), 0);
-        else s.foot(side, to.x, to.y, to.z, pitch, turn, 0, 0, 1, 0).longer(0, Math.max(-0.7F, (far - 2.6F) / 9 - 1 + bend));
-        return new SuppleBody(s, slim, part, 0, 0, 0);
     }
 
     // ------------------------------------------------------------------ par ses propres yeux
@@ -411,14 +404,13 @@ final class SurgeBody {
             float hit = Math.max(b.left == left ? hit(t - b.struck) * SuppleBody.smooth((t - b.struck) / 1.7F) : 0, b.leftBefore == left ? hit(t - b.struckBefore) : 0), x = left ? -1 : 1;
             if (!main && hit <= 0) continue;
             float drop = event.getEquipProgress() * 10 + (main ? 0 : 9 * (1 - hit));
-            Vector3f root = new Vector3f(x * Mth.lerp(hit, 12, 9.5F), Mth.lerp(hit, -15.5F, -12.5F) - drop, Mth.lerp(hit, 3, -1));
-            Vector3f tip = new Vector3f(x * Mth.lerp(hit, 7.8F, 1.7F), Mth.lerp(hit, -8.6F + 0.16F * sway, -3.6F) - drop, Mth.lerp(hit, -12.6F, -23));
+            float[] at = SuppleMoves.eyes(hit, drop - 0.16F * sway, x);
+            int part = left ? SuppleBody.LEFT_ARM : SuppleBody.RIGHT_ARM;
             pose.pushPose();
             pose.scale(PIXEL, PIXEL, PIXEL);
-            pose.translate(root.x, root.y, root.z);
-            int part = left ? SuppleBody.LEFT_ARM : SuppleBody.RIGHT_ARM;
-            SuppleBody arm = stretched(part, slim(player), new Vector3f(tip).sub(root), Stance.BACK, 0.03F * (1 - hit));
-            paint(arm, 1 << part, skin(player), glow, pose.last(), buffers, light, OverlayTexture.NO_OVERLAY, false);
+            pose.translate(at[0], at[1], at[2]);
+            SuppleBody arm = SuppleBody.stretched(part, slim(player), at[3] - at[0], at[4] - at[1], at[5] - at[2], 0.03F * (1 - hit));
+            paint(arm, 1 << part, skin(player), glow, pose.last(), buffers, light, OverlayTexture.NO_OVERLAY, View.EYES);
             float[] fist = arm.point(part, 11, 0, 0, 0), elbow = arm.point(part, 8, 0, 0, 0);
             float since = t - (b.left == left ? b.struck : b.struckBefore);
             if (since > 0.9F && since < STRIKE) SurgeFx.crescents(pose.last(), buffers, fist, new float[]{fist[0] - elbow[0], fist[1] - elbow[1], fist[2] - elbow[2]}, (since - 0.9F) / (STRIKE - 1.4F), light);
@@ -427,7 +419,7 @@ final class SurgeBody {
             VertexConsumer out = buffers.getBuffer(RenderType.entityTranslucent(SurgeFx.SHEET));
             for (int i = 0; i < 3 && glow > 0.4F; i++) {
                 float life = (t / 26 + i / 3F) % 1, along = 0.25F + 0.27F * i, seed = (Mth.floor(t / 26 + i / 3F) * 0.37F + i * 0.31F) % 1;
-                SurgeFx.wisp(pose.last(), out, new Vector3f(0, 0, 1), PIXEL * Mth.lerp(along, tip.x, root.x) + x * (seed - 0.5F) * 0.08F, PIXEL * (Mth.lerp(along, tip.y, root.y) + 2) + 0.19F * life, PIXEL * Mth.lerp(along, tip.z, root.z), 0, 0, life, 0.42F, seed, light);
+                SurgeFx.wisp(pose.last(), out, new Vector3f(0, 0, 1), PIXEL * Mth.lerp(along, at[3], at[0]) + x * (seed - 0.5F) * 0.08F, PIXEL * (Mth.lerp(along, at[4], at[1]) + 2) + 0.19F * life, PIXEL * Mth.lerp(along, at[5], at[2]), 0, 0, life, 0.42F, seed, light);
             }
         }
     }

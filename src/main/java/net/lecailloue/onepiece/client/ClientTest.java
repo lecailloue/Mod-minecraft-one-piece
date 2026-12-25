@@ -109,7 +109,7 @@ public final class ClientTest {
                     if (FILMS.containsKey(scene.name)) rate(mc, 5);
                 }
                 case 3 -> {
-                    if (wait == (SCENES.get(index).name.contains("_solar_") ? 14 : SCENES.get(index).name.startsWith("x") ? 3 : PATES.containsKey(SCENES.get(index).name.substring(0, 2)) ? 6 : 3) && SCENES.get(index).name.endsWith("_cote")) sideCamera(mc, SCENES.get(index).name);
+                    if (wait == (SCENES.get(index).name.contains("_solar_") ? 14 : SCENES.get(index).name.startsWith("x") ? SCENES.get(index).name.contains("_dash") ? 4 : 6 : PATES.containsKey(SCENES.get(index).name.substring(0, 2)) ? 6 : 3) && SCENES.get(index).name.endsWith("_cote")) sideCamera(mc, SCENES.get(index).name);
                     // tourne la camera apres le lancement pour voir la technique de cote
                     if (wait == 3 && SCENES.get(index).turn != 0) mc.player.setYRot(SCENES.get(index).turn);
                     if (wait == 3 && SCENES.get(index).name.startsWith("I5b")) mc.options.setCameraType(CameraType.FIRST_PERSON);
@@ -163,7 +163,7 @@ public final class ClientTest {
                         }
                         if (zoan.contains("_frappe") && (wait == 9 || wait == 5)) net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey());
                         // deux appuis sur la touche pour avancer, comme un vrai joueur
-                        if (zoan.contains("_dash") && (wait == 9 || wait == 8)) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.InputEvent.Key(
+                        if (zoan.contains("_dash") && (wait == 7 || wait == 6)) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.InputEvent.Key(
                                 mc.options.keyUp.getKey().getValue(), 0, org.lwjgl.glfw.GLFW.GLFW_PRESS, 0));
                         if (zoan.contains("_inventaire") && wait == 12) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
                     }
@@ -451,8 +451,9 @@ public final class ClientTest {
         }
         if (scene.startsWith("x")) {
             // il court : la camera se place la ou il sera a la photo
-            x += mc.player.getX() - 0.5 + (mc.player.getX() - mc.player.xo) * 3;
-            z += mc.player.getZ() - 0.5 + (mc.player.getZ() - mc.player.zo) * 3;
+            double soon = scene.contains("_dash") ? 3.4 : scene.contains("_course") ? 6 : 0;
+            x += mc.player.getX() - 0.5 + (mc.player.getX() - mc.player.xo) * soon;
+            z += mc.player.getZ() - 0.5 + (mc.player.getZ() - mc.player.zo) * soon;
         }
         var eye = new net.minecraft.world.entity.decoration.ArmorStand(mc.level, x, y, z);
         eye.setNoGravity(true);
@@ -604,7 +605,7 @@ public final class ClientTest {
     private static final boolean ONLY_DRAGON = false;
     private static final boolean ONLY_BISCUIT = true, QUICK = true;
     /** Vide : toutes les scenes choisies ; sinon, seulement celles dont le nom commence ainsi. */
-    private static final java.util.Set<String> FEW = java.util.Set.of("x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "x9", "xA", "xB", "xC", "xD", "xE", "xF", "xG");
+    private static final java.util.Set<String> FEW = java.util.Set.of("x1", "x2", "x4", "x6", "x7", "x8", "x9", "xA", "xC", "xD", "xG", "xH");
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -2422,6 +2423,7 @@ public final class ClientTest {
             Moves.use(p, Move.GUMCLAP);
         }, 0.5, 199.9, 6, 8, 180);
         surge("xF_inventaire", 40, eyes, null, dressed, change);
+        surge("xH_nuit_cote", 40, eyes, null, p -> p.server.overworld().setDayTime(18000), change, -1.6, 199.5, 2.7, 15, 223.7);
         surge("xG_course_armure_cote", 40, eyes, "ari", dressed, change, 3.8, 199.2, 0.2, 4, 90);
     }
 

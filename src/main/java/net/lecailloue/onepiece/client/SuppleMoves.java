@@ -136,6 +136,14 @@ final class SuppleMoves {
         return s;
     }
 
+    /**
+     * Par ses propres yeux, en pixels (l'oeil a l'origine, on regarde vers -Z) : l'epaule puis le poing d'un bras au repos (hit 0) ou qui frappe (1).
+     * "side" : 1 pour le droit, -1 pour le gauche.
+     */
+    static float[] eyes(float hit, float drop, float side) {
+        return new float[]{side * (13.5F - 3 * hit), -14.5F + 3 * hit - drop, 4 - 4 * hit, side * (9.4F - 7.6F * hit), -7.4F + 4.6F * hit - drop, -14.4F - 9.6F * hit};
+    }
+
     /** Ce que fait la main droite avec un objet, par-dessus le reste du corps : le manger, se proteger, viser, armer un lancer. */
     enum Hold {MOUTH, SHIELD, BOW, THROW}
 

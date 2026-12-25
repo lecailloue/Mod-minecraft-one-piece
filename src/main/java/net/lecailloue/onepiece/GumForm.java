@@ -100,7 +100,7 @@ public final class GumForm {
             if (s.gear == 2) GearForm.leave(player, 0);
             else s.gear = s.gear == 0 ? 1 : 0;
             ServerLevel level = player.serverLevel();
-            level.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 0.8, player.getZ(), 16, 0.4, 0.5, 0.4, 0.09);
+            if (s.gear == 0) level.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 1.2, player.getZ(), 16, 0.35, 0.35, 0.35, 0.05);
             level.playSound(null, player.blockPosition(), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 1F, s.gear == 1 ? 0.7F : 1.3F);
             if (s.gear == 1) {
                 level.playSound(null, player.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.7F, 0.6F);
@@ -414,7 +414,8 @@ public final class GumForm {
                 || Powers.disabled(player) || player.isPassenger() || player.isSpectator() || player.isFallFlying() || player.isSleeping() || !player.isAlive()) return false;
         s.dash = DASH;
         s.dashWait = DASH_WAIT;
-        s.dashWay = Vec3.directionFromRotation(0, player.getYRot() - 90 * way);
+        // au sol il y reste, en l'air il garde sa hauteur
+        s.dashWay = Vec3.directionFromRotation(0, player.getYRot() - 90 * way).scale(DASH_SPEED).add(0, player.onGround() ? -0.12 : 0.04, 0);
         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.9F, 1.7F);
         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.35F, 1.5F);
         return true;
@@ -428,8 +429,7 @@ public final class GumForm {
             return;
         }
         s.dash--;
-        // en l'air il garde sa hauteur ; a la fin il freine
-        boost(player, s.dashWay.scale(s.dash > 0 ? DASH_SPEED : 0.45).add(0, player.onGround() ? 0 : 0.04, 0));
+        boost(player, s.dash > 0 ? s.dashWay : s.dashWay.scale(0.27));
     }
 
     private static void fire(ServerPlayer player, Powers.Session s) {
