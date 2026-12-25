@@ -141,6 +141,7 @@ public final class ClientSetup {
         NeoForge.EVENT_BUS.addListener(BastionShow::tick);
         NeoForge.EVENT_BUS.addListener(AirHops::tick);
         NeoForge.EVENT_BUS.addListener(AirHops::key);
+        NeoForge.EVENT_BUS.addListener(AirHops::view);
         NeoForge.EVENT_BUS.addListener(SurgeBody::key);
         NeoForge.EVENT_BUS.addListener(SurgeBody::far);
         NeoForge.EVENT_BUS.addListener(ColosseBody::eyes);

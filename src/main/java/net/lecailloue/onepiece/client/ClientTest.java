@@ -169,7 +169,7 @@ public final class ClientTest {
                         if (zoan.contains("_menu") && wait == 12) mc.setScreen(new MoveScreen());
                         // un saut du sol, puis un deuxieme en l'air
                         // les grands bonds : il court, puis garde la touche de saut enfoncee
-                        int from = zoan.contains("_bonds") ? 47 : 30;
+                        int from = zoan.contains("_bonds") ? 44 : 27;
                         if (zoan.contains("_bond")) {
                             mc.options.keyUp.setDown(wait > 1 && wait <= from + 6);
                             mc.options.keySprint.setDown(wait > 1 && wait <= from + 6);
@@ -2500,8 +2500,8 @@ public final class ClientTest {
         snake("zA_activation_cote", 9, eyes, "steve", 0, null, -1.7, 199.7, 2.8, 13, 223.7);
         snake("zB_profil_cote", 40, eyes, "alex", 0, null, 3.4, 199.5, 0.5, 9, 90);
         snake("zC_menu", 40, eyes, "steve", 0, null);
-        snake("zD_bonds_cote", 84, eyes, "steve", 0, null, 20, 206.4, 4, 0, 90);
-        snake("zE_bond_cote", 60, eyes, "steve", 0, null, 6.4, 198.2, -1.6, 2, 90);
+        snake("zD_bonds_cote", 84, eyes, "steve", 0, null, 23, 206.8, 8.5, 0, 90);
+        snake("zE_bond_cote", 60, eyes, "steve", 0, null, 6, 198.4, -1.4, 0, 90);
         snake("zF_poing_frappe_yeux", 40, eyes, "steve", 0, null);
     }
 

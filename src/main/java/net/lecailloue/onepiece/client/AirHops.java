@@ -9,6 +9,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
@@ -78,6 +79,13 @@ final class AirHops {
         double now = Math.atan2(v.z, v.x), turn = Math.atan2(want.z, want.x) - now, speed = Math.max(SnakeForm.BOUND_SPEED, v.horizontalDistance());
         now += Mth.clamp(Math.atan2(Math.sin(turn), Math.cos(turn)), -TURN, TURN);
         player.setDeltaMovement(Math.cos(now) * speed, v.y, Math.sin(now) * speed);
+    }
+
+    /** Si rapide que le jeu elargirait la vue meme a l'arret : on garde un regard normal, et un peu plus large quand il court. */
+    static void view(ComputeFovModifierEvent event) {
+        if (!ClientState.snake(event.getPlayer().getId()) || event.getPlayer().isUsingItem()) return;
+        float most = event.getPlayer().isSprinting() ? 1.32F : 1.1F;
+        event.setNewFovModifier(Math.min(event.getNewFovModifier(), Mth.lerp(Minecraft.getInstance().options.fovEffectScale().get().floatValue(), 1, most)));
     }
 
     private AirHops() {}

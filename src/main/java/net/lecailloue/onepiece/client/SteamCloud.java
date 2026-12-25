@@ -8,7 +8,10 @@ import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -25,8 +28,9 @@ final class SteamCloud extends TextureSheetParticle {
     static void add(AbstractClientPlayer player) {
         if (SteamPuff.sprites == null || !(player.level() instanceof ClientLevel level)) return;
         double x = player.getX(), y = player.getY(), z = player.getZ();
-        boolean ground = !level.noCollision(new AABB(x - 0.3, y - 0.9, z - 0.3, x + 0.3, y - 0.01, z + 0.3));
-        Minecraft.getInstance().particleEngine.add(new SteamCloud(level, x, ground ? y + 0.1 : y - 0.3, z));
+        HitResult ground = level.clip(new ClipContext(new Vec3(x, y + 0.3, z), new Vec3(x, y - 1.3, z), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        y = ground.getType() == HitResult.Type.MISS ? y - 0.3 : ground.getLocation().y + 0.3;
+        Minecraft.getInstance().particleEngine.add(new SteamCloud(level, x, y, z));
         for (int i = 0; i < 8; i++) {
             float a = i * Mth.PI / 4 + 0.3F;
             SteamPuff.add(x + Mth.cos(a) * 0.9, y - 0.1, z + Mth.sin(a) * 0.9, Mth.cos(a) * 0.09, 0.015, Mth.sin(a) * 0.09, 0.75F, 14);
