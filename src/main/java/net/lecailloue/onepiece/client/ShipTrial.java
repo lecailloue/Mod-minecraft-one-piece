@@ -202,7 +202,7 @@ final class ShipTrial {
             mc.options.keyShift.setDown(t < 45);
             mc.options.keyUp.setDown(t < 45);
         }, () -> ShipClient.mine() != null && ShipClient.spot().z > -4.6);
-        add("il longe le bastingage", 40, () -> { }, t -> {
+        add("il longe le bastingage", 30, () -> { }, t -> {
             // de biais contre la paroi : il doit garder son elan
             if (t < 12) walk(2.2, -4);
             else {
@@ -293,6 +293,11 @@ final class ShipTrial {
             mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
         }, t -> {
             if (t == 60) mc.createWorldOpenFlows().openWorld("op_test", () -> log("le monde ne se rouvre pas"));
+            // le jeu demande s'il faut une copie de secours : le deuxieme bouton continue sans
+            if (mc.screen instanceof net.minecraft.client.gui.screens.BackupConfirmScreen ask) for (var child : List.copyOf(ask.children())) {
+                if (child instanceof net.minecraft.client.gui.components.Button button && button.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents words
+                        && words.getKey().equals("selectWorld.backupJoinSkipButton")) button.onPress();
+            }
             if (t % 200 == 0) log("ecran " + (mc.screen == null ? "aucun" : mc.screen.getClass().getSimpleName()) + ", bateau " + (mc.level == null || ship() == null ? "absent" : "la"));
         }, () -> {
             log("etait en " + from);
