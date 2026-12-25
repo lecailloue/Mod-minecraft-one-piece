@@ -4,6 +4,7 @@ import math
 from PIL import Image
 
 OUT = "src/main/resources/assets/onepiecemod/textures/entity/surge.png"
+PARTICLE = "src/main/resources/assets/onepiecemod/textures/particle/steam_%d.png"
 
 
 def wisp(variant, frame):
@@ -48,3 +49,10 @@ for x in range(104, 120):
     for y in range(40, 56):
         sheet.putpixel((x, y), (255, 255, 255, 255))
 sheet.save(OUT)
+
+# les memes volutes, une par image : ce sont les particules du jeu
+for v in range(2):
+    for f in range(6):
+        alone = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+        alone.paste(wisp(v, f), (8, 0))
+        alone.save(PARTICLE % (v * 6 + f))

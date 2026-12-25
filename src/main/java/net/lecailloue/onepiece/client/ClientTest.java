@@ -603,9 +603,9 @@ public final class ClientTest {
     private static final boolean ONLY_ZOAN = false;
     private static final boolean ONLY_TRIO = false;
     private static final boolean ONLY_DRAGON = false;
-    private static final boolean ONLY_BISCUIT = true, QUICK = true;
+    private static final boolean ONLY_BISCUIT = false, QUICK = false;
     /** Vide : toutes les scenes choisies ; sinon, seulement celles dont le nom commence ainsi. */
-    private static final java.util.Set<String> FEW = java.util.Set.of("x4", "x6", "x7", "xE", "xH", "xI", "xJ", "xK");
+    private static final java.util.Set<String> FEW = java.util.Set.of();
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;

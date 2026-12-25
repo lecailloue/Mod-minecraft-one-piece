@@ -139,6 +139,8 @@ final class SurgeBody {
 
     /** La vapeur sort du corps sans arret : une grosse bouffee en entrant dans la forme, plus quand il court et a chaque coup. */
     private void breathe(AbstractClientPlayer player, float flat) {
+        // par ses propres yeux, elle passerait devant le regard
+        if (Minecraft.getInstance().getCameraEntity() == player && Minecraft.getInstance().options.getCameraType().isFirstPerson()) return;
         steam += clock < 4 ? 6 : 0.5F + Math.min(1.2F, flat * 1.7F) + (clock - struck < 3 ? 0.7F : 0);
         sparks += clock < 4 ? 5 : 0.34F + Math.min(0.7F, flat);
         if (steam < 1 && sparks < 1) return;
@@ -341,7 +343,7 @@ final class SurgeBody {
         if (world) {
             float dash = b.w(DASH, partialTick), a = Mth.rotLerp(partialTick, b.wayO, b.way) * Mth.DEG_TO_RAD;
             SurgeFx.streaks(pose, buffers, -Mth.sin(a), Mth.cos(a), dash, b.clock + partialTick);
-            b.fx.draw(player, partialTick, pose, buffers, light);
+            b.fx.draw(player, partialTick, pose, buffers);
         }
         pose.popPose();
         if (world) NamePlate.draw(player, pose, buffers, light);
@@ -419,7 +421,7 @@ final class SurgeBody {
             VertexConsumer out = buffers.getBuffer(RenderType.entityTranslucent(SurgeFx.SHEET));
             for (int i = 0; i < 3 && glow > 0.4F; i++) {
                 float life = (t / 26 + i / 3F) % 1, along = 0.25F + 0.27F * i, seed = (Mth.floor(t / 26 + i / 3F) * 0.37F + i * 0.31F) % 1;
-                SurgeFx.wisp(pose.last(), out, new Vector3f(0, 0, 1), PIXEL * Mth.lerp(along, at[3], at[0]) + x * (seed - 0.5F) * 0.08F, PIXEL * (Mth.lerp(along, at[4], at[1]) + 2) + 0.19F * life, PIXEL * Mth.lerp(along, at[5], at[2]), 0, 0, life, 0.42F, seed, SurgeFx.white(light));
+                SurgeFx.wisp(pose.last(), out, new Vector3f(0, 0, 1), PIXEL * Mth.lerp(along, at[3], at[0]) + x * (seed - 0.5F) * 0.08F, PIXEL * (Mth.lerp(along, at[4], at[1]) + 2) + 0.19F * life, PIXEL * Mth.lerp(along, at[5], at[2]), life, 0.42F, seed, SurgeFx.white(light));
             }
         }
     }

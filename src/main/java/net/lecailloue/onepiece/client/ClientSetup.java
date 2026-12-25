@@ -120,6 +120,7 @@ public final class ClientSetup {
                 }
             }
         });
+        modBus.addListener(SteamPuff::register);
         NeoForge.EVENT_BUS.addListener(BladeHand::tick);
         modBus.addListener((RegisterGuiLayersEvent e) -> {
             e.registerAboveAll(OnePieceMod.id("move"), ClientSetup::hud);

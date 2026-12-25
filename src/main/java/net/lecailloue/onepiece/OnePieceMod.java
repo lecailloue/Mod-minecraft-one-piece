@@ -38,8 +38,12 @@ public class OnePieceMod {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MODID);
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, MODID);
+    public static final DeferredRegister<net.minecraft.core.particles.ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, MODID);
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
     public static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, MODID);
+
+    /** La vapeur blanche du fruit de caoutchouc (client/SteamPuff). */
+    public static final Supplier<net.minecraft.core.particles.SimpleParticleType> STEAM = PARTICLES.register("steam", () -> new net.minecraft.core.particles.SimpleParticleType(true));
 
     /** Fruit mange par le joueur (cle de {@link Fruit}). Conserve apres la mort. */
     public static final Supplier<AttachmentType<String>> FRUIT = ATTACHMENTS.register("fruit",
@@ -416,6 +420,7 @@ public class OnePieceMod {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         ENTITIES.register(modBus);
+        PARTICLES.register(modBus);
         TABS.register(modBus);
         ATTACHMENTS.register(modBus);
         modBus.addListener(Net::register);

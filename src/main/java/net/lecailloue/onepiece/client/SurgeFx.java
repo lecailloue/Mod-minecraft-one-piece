@@ -21,22 +21,21 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
- * Ce qui entoure la seconde forme du caoutchouc : la vapeur blanche qui s'echappe du corps et reste derriere quand il court, les petits
- * carres roses, le halo au sol, les traits du dash et les croissants des coups. Tout vient d'une image faite par tools/surge.py.
+ * Ce qui entoure la seconde forme du caoutchouc : les petits carres roses, le halo au sol, les traits du dash et les croissants des coups (la
+ * vapeur est dans SteamPuff). Tout vient d'une image faite par tools/surge.py.
  */
 final class SurgeFx {
     static final ResourceLocation SHEET = OnePieceMod.id("textures/entity/surge.png");
     /** Le milieu du carre blanc, dans l'image. */
     static final float WHITE_U = 112 / 128F, WHITE_V = 48 / 64F;
-    private static final int MOST = 72;
+    private static final int MOST = 40;
     private static final float[][] PINKS = {{255, 110, 190}, {255, 150, 212}, {255, 196, 232}};
 
-    /** Une volute de vapeur ou un carre rose, a sa place dans le monde. */
+    /** Un carre rose, a sa place dans le monde. */
     private static final class Puff {
         double x, y, z, px, py, pz;
         float vx, vy, vz, size, seed;
         int age, life;
-        boolean spark;
     }
 
     private final List<Puff> puffs = new ArrayList<>();
@@ -57,25 +56,25 @@ final class SurgeFx {
             p.x += p.vx;
             p.y += p.vy;
             p.z += p.vz;
-            // l'air retient la vapeur : elle ne suit pas celui qui court
+            // l'air le retient : il ne suit pas celui qui court
             p.vx *= 0.8F;
             p.vz *= 0.8F;
-            p.vy = p.vy * 0.96F + (p.spark ? 0.001F : 0.0018F);
+            p.vy = p.vy * 0.96F + 0.001F;
         }
     }
 
-    /** Une volute part de ce point du monde ; "wind" : la vitesse du joueur, dont elle garde un peu. */
+    /** Une volute de vapeur part de ce point du monde ; "wind" : la vitesse du joueur, dont elle garde un peu. */
     void steam(double x, double y, double z, float windX, float windY, float windZ, float size, int life) {
-        add(x, y, z, windX * 0.42F + jitter(0.012F), 0.02F + random.nextFloat() * 0.018F + Math.max(0, windY) * 0.3F, windZ * 0.42F + jitter(0.012F), size * (0.8F + 0.45F * random.nextFloat()), life + random.nextInt(8), false);
+        SteamPuff.add(x, y, z, windX * 0.42F + jitter(0.012F), 0.02F + random.nextFloat() * 0.018F + Math.max(0, windY) * 0.3F, windZ * 0.42F + jitter(0.012F), size, life);
     }
 
     void spark(double x, double y, double z, float windX, float windZ) {
-        add(x, y, z, windX * 0.5F + jitter(0.03F), 0.012F + random.nextFloat() * 0.03F, windZ * 0.5F + jitter(0.03F), 0.7F + 0.7F * random.nextFloat(), 16 + random.nextInt(14), true);
+        add(x, y, z, windX * 0.5F + jitter(0.03F), 0.012F + random.nextFloat() * 0.03F, windZ * 0.5F + jitter(0.03F), 0.7F + 0.7F * random.nextFloat(), 16 + random.nextInt(14));
     }
 
     float jitter(float by) { return (random.nextFloat() * 2 - 1) * by; }
 
-    private void add(double x, double y, double z, float vx, float vy, float vz, float size, int life, boolean spark) {
+    private void add(double x, double y, double z, float vx, float vy, float vz, float size, int life) {
         if (puffs.size() >= MOST) return;
         Puff p = new Puff();
         p.x = p.px = x;
@@ -87,7 +86,6 @@ final class SurgeFx {
         p.size = size;
         p.life = life;
         p.seed = random.nextFloat();
-        p.spark = spark;
         puffs.add(p);
     }
 
@@ -99,33 +97,26 @@ final class SurgeFx {
         return new Vector3f[]{q.transform(new Vector3f(0, 0, 1)), q.transform(new Vector3f(1, 0, 0)), q.transform(new Vector3f(0, 1, 0))};
     }
 
-    /** La vapeur et les carres roses ; le repere est aux pieds du joueur, sans rotation. */
-    void draw(AbstractClientPlayer player, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+    /** Les carres roses ; le repere est aux pieds du joueur, sans rotation. */
+    void draw(AbstractClientPlayer player, float partialTick, PoseStack pose, MultiBufferSource buffers) {
         if (puffs.isEmpty()) return;
         double x = Mth.lerp(partialTick, player.xOld, player.getX()), y = Mth.lerp(partialTick, player.yOld, player.getY()), z = Mth.lerp(partialTick, player.zOld, player.getZ());
         Vector3f[] view = view();
         PoseStack.Pose at = pose.last();
-        VertexConsumer out = buffers.getBuffer(RenderType.entityTranslucent(SHEET));
-        for (Puff p : puffs) if (!p.spark) {
-            float px = (float) (Mth.lerp(partialTick, p.px, p.x) - x), py = (float) (Mth.lerp(partialTick, p.py, p.y) - y), pz = (float) (Mth.lerp(partialTick, p.pz, p.z) - z);
-            wisp(at, out, view[0], px, py, pz, p.vx, p.vz, (p.age + partialTick) / p.life, p.size, p.seed, white(light));
-        }
-        out = buffers.getBuffer(Glow.veil(SHEET));
-        for (Puff p : puffs) if (p.spark) {
-            float px = (float) (Mth.lerp(partialTick, p.px, p.x) - x), py = (float) (Mth.lerp(partialTick, p.py, p.y) - y), pz = (float) (Mth.lerp(partialTick, p.pz, p.z) - z);
-            spark(at, out, view, px, py, pz, (p.age + partialTick) / p.life, p.size, p.seed);
+        VertexConsumer out = buffers.getBuffer(Glow.veil(SHEET));
+        for (Puff p : puffs) {
+            spark(at, out, view, (float) (Mth.lerp(partialTick, p.px, p.x) - x), (float) (Mth.lerp(partialTick, p.py, p.y) - y), (float) (Mth.lerp(partialTick, p.pz, p.z) - z), (p.age + partialTick) / p.life, p.size, p.seed);
         }
     }
 
     /** La vapeur reste blanche a l'ombre et la nuit : elle est eclairee au moins comme pres d'une lampe. */
     static int white(int light) { return LightTexture.pack(Math.max(LightTexture.block(light), 11), LightTexture.sky(light)); }
 
-    /** Une volute debout, tournee vers l'oeil, couchee par la vitesse ; "life" va de 0 a 1. */
-    static void wisp(PoseStack.Pose at, VertexConsumer out, Vector3f eye, float x, float y, float z, float leanX, float leanZ, float life, float size, float seed, int light) {
+    /** Une volute debout, tournee vers l'oeil, pour la vapeur qu'on voit sur son propre bras ; "life" va de 0 a 1. */
+    static void wisp(PoseStack.Pose at, VertexConsumer out, Vector3f eye, float x, float y, float z, float life, float size, float seed, int light) {
         if (life >= 1) return;
         float grow = size * (0.62F + 0.7F * life), tall = 0.36F * grow, wide = 0.18F * grow;
-        // elle se couche dans le sens oppose au mouvement
-        Vector3f up = new Vector3f(-leanX * 5, 1, -leanZ * 5).normalize(), side = new Vector3f(up).cross(eye);
+        Vector3f up = new Vector3f(0, 1, 0), side = new Vector3f(up).cross(eye);
         if (side.lengthSquared() < 1e-4F) return;
         side.normalize(seed * 997 % 1 < 0.5F ? wide : -wide);
         up.mul(tall);
