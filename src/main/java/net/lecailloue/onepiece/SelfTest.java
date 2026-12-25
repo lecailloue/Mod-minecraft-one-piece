@@ -1627,6 +1627,8 @@ public final class SelfTest {
             s.dashWait = 0;
             chargedArms &= GumForm.dash(player, 0) && GearForm.hop(player, 0, 0);
             player.setOnGround(true);
+            s.hops = 0;
+            s.hopWait = 0;
             s.readyAt[Move.GUMSNAKE.ordinal()] = 0;
             cast(Move.GUMSNAKE);
             chargedArms &= s.gear == 1 && !s.snake;
