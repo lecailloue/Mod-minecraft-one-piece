@@ -260,10 +260,10 @@ final class SurgeBody {
         float step = Mth.lerp(partialTick, strideO, stride), swim = player.getSwimAmount(partialTick), rest = w(REST, partialTick), up = -Mth.lerp(partialTick, player.xRotO, player.getXRot());
         Stance s = SuppleMoves.stand(t);
         if (rest > 0) s.toward(SuppleMoves.rest(t), rest);
-        float serpent = serpent(partialTick), held = snake ? clock - snakeAt + partialTick : RISING;
+        float serpent = serpent(partialTick), since = snake ? clock - snakeAt + partialTick : RISING;
         if (serpent > 0) s.toward(SuppleMoves.hero(t), serpent);
         // l'energie monte : il se ramasse, les poings serres, puis se redresse d'un coup
-        if (held < RISING) s.toward(SuppleMoves.gather(t), SuppleBody.smooth(held / 4) * SuppleBody.smooth((RISING - held) / 4));
+        if (since < RISING) s.toward(SuppleMoves.gather(t), SuppleBody.smooth(since / 4) * SuppleBody.smooth((RISING - since) / 4));
         if (go > 0 && low < 1) s.toward(SuppleMoves.run(step, w(FAST, partialTick)), go * (1 - low));
         if (go > 0 && low > 0) s.toward(SuppleMoves.prowl(step), go * low);
         if (slide > 0) s.toward(SuppleMoves.rest(t), slide);
