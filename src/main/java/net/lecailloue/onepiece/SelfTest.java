@@ -149,7 +149,7 @@ public final class SelfTest {
 
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
     /** Seulement les essais du monde (world/WorldTest). */
-    private static final boolean WORLD = true;
+    private static final boolean WORLD = false;
     private static final java.util.Set<Fruit> ONLY = java.util.Set.of();
     private static boolean kept;
 
