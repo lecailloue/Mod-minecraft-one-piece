@@ -613,7 +613,7 @@ public final class ClientTest {
     private static final boolean ONLY_DRAGON = false;
     private static final boolean ONLY_BISCUIT = true, QUICK = true;
     /** Vide : toutes les scenes choisies ; sinon, seulement celles dont le nom commence ainsi. */
-    private static final java.util.Set<String> FEW = java.util.Set.of("v1", "v2", "v3", "v4", "v5", "v6", "v7", "v9", "vB", "vD", "x1", "x4");
+    private static final java.util.Set<String> FEW = java.util.Set.of("v1", "v2", "v3", "v4", "v5", "v6", "v7", "v9", "vB", "vD");
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -2376,7 +2376,7 @@ public final class ClientTest {
         robot("kJ_robot_poing_dos", 70, CameraType.THIRD_PERSON_BACK, 20, 0.5, 6.5);
     }
 
-    /** La seconde forme du caoutchouc ("Surpression"). skin : null pour celui du joueur, sinon le nom d'un skin a bras fins du jeu. */
+    /** La seconde forme du caoutchouc ("Surpression"). skin : null pour celui du joueur, sinon le nom d'un skin du jeu. */
     private static void surge(String name, int ticks, CameraType view, String skin, Consumer<ServerPlayer> before, Consumer<ServerPlayer> after, double... spot) {
         if (spot.length > 0) PATES.put(name.substring(0, 2), spot);
         SCENES.add(new Scene(name, ticks, view, 0, p -> {
@@ -2392,8 +2392,9 @@ public final class ClientTest {
             p.server.overworld().setDayTime(6000);
             p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 4);
             SteamPuff.always = !name.contains("_yeux");
-            SurgeBody.forced = skin == null ? null : new net.minecraft.client.resources.PlayerSkin(net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/entity/player/slim/" + skin + ".png"),
-                    null, null, null, net.minecraft.client.resources.PlayerSkin.Model.SLIM, true);
+            boolean slim = skin != null && !skin.equals("steve");
+            SurgeBody.forced = skin == null ? null : new net.minecraft.client.resources.PlayerSkin(net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/entity/player/" + (slim ? "slim/" : "wide/") + skin + ".png"),
+                    null, null, null, slim ? net.minecraft.client.resources.PlayerSkin.Model.SLIM : net.minecraft.client.resources.PlayerSkin.Model.WIDE, true);
             before.accept(p);
             p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
                 after.accept(p);
@@ -2464,12 +2465,12 @@ public final class ClientTest {
 
     private static void bastionScenes() {
         CameraType eyes = CameraType.FIRST_PERSON, front = CameraType.THIRD_PERSON_FRONT;
-        bastion("v1_face_cote", 50, eyes, null, 0, null, 0.5, 200.4, 6.9, 5, 180);
-        bastion("v2_dos_cote", 50, eyes, null, 0, null, 0.5, 200.4, -5.9, 5, 0);
-        bastion("v3_garde_face", 50, front, null, 0, null);
-        bastion("v4_rebond_face", 50, front, null, 26, p -> p.teleportTo(0.5, 207, 0.5));
-        bastion("v5_gonfle_face", 9, front, null, 0, null);
-        bastion("v6_poing_face", 50, front, null, 0, null);
+        bastion("v1_face_cote", 50, eyes, "steve", 0, null, 0.5, 201.5, 6.3, 13, 180);
+        bastion("v2_dos_cote", 50, eyes, "steve", 0, null, 0.5, 201.5, -5.3, 13, 0);
+        bastion("v3_garde_face", 50, front, "steve", 0, null);
+        bastion("v4_rebond_face", 50, front, "steve", 26, p -> p.teleportTo(0.5, 207, 0.5));
+        bastion("v5_gonfle_face", 7, front, "steve", 0, null);
+        bastion("v6_poing_face", 50, front, "steve", 0, null);
         bastion("v7_yeux", 50, eyes, null, 0, null);
         bastion("v8_garde_yeux", 50, eyes, null, 0, null);
         bastion("v9_eclate_face", 50, front, null, 10, p -> {
@@ -2477,9 +2478,9 @@ public final class ClientTest {
             Moves.use(p, Move.GUMBALLOON);
         });
         bastion("vA_marche_face", 50, front, null, 0, null);
-        bastion("vB_autre_cote", 50, eyes, "alex", 0, null, -4.2, 200.6, 5.2, 7, 225);
+        bastion("vB_autre_cote", 50, eyes, "alex", 0, null, 4.4, 201.7, 4.6, 14, 136.5);
         bastion("vC_inventaire", 50, eyes, null, 0, null);
-        bastion("vD_nuit_cote", 50, eyes, null, 20, p -> p.server.overworld().setDayTime(18000), 0.5, 200.4, 6.9, 5, 180);
+        bastion("vD_nuit_cote", 50, eyes, "steve", 20, p -> p.server.overworld().setDayTime(18000), 0.5, 201.5, 6.3, 13, 180);
     }
 
     private static void gearScenes() {
