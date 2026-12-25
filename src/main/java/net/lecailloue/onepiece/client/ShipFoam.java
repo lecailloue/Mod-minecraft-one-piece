@@ -66,6 +66,9 @@ final class ShipFoam {
         cool();
     }
 
+    /** En combien de pas aller de l'un a l'autre sans sauter une case : l'ordinateur rattrape parfois le serveur d'un bond. */
+    private static int steps(Mark a, Mark b) { return Math.min(40, Math.max(1, (int) Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.19))); }
+
     /**
      * Le grain de l'ecume : des coups de pinceau couches vers l'arriere et le dehors, comme les barbes d'une plume. "r" est le chemin fait par le bateau,
      * "out" l'ecart a la quille, "lean" la pente des coups, "slim" leur finesse. Entre 0 et 1, le plus souvent autour de la moitie.
@@ -77,7 +80,7 @@ final class ShipFoam {
 
     /** Le bouillon : la bande que la poupe vient de quitter. */
     private void wash(Mark a, Mark b) {
-        int steps = Math.max(1, (int) Math.ceil((b.run - a.run) / 0.2));
+        int steps = steps(a, b);
         for (int i = 0; i < steps; i++) {
             double k = (i + 0.5) / steps, r = lerp(k, a.run, b.run), wander = (noise(r * 0.2, 0.5, 9) - 0.5) * 1.3;
             for (double l = -5; l <= 5; l += 0.2) {
@@ -97,7 +100,7 @@ final class ShipFoam {
     private void wave(Mark next, Mark mark, int side) {
         int age = clock - mark.born;
         double from = spread(age - 1, mark.pace) - 0.12, to = spread(age, mark.pace) + 0.12, old = age / (double) WAVE;
-        int steps = Math.max(1, (int) Math.ceil((next.run - mark.run) / 0.2));
+        int steps = steps(mark, next);
         for (int i = 0; i < steps; i++) {
             double k = (i + 0.5) / steps, r = lerp(k, mark.run, next.run), lane = side > 0 ? 0 : 53;
             double shift = (noise(r * 1.1 + lane, 1.5, 7) - 0.5) * 1.3;
@@ -114,7 +117,7 @@ final class ShipFoam {
         int age = clock - mark.born;
         if (age > RIPPLE) return;
         double o = 2.7 + 0.45 * mark.pace * age, old = age / (double) RIPPLE;
-        int steps = Math.max(1, (int) Math.ceil((next.run - mark.run) / 0.24));
+        int steps = steps(mark, next);
         for (int i = 0; i < steps; i++) {
             double k = (i + 0.5) / steps, r = lerp(k, mark.run, next.run), broken = noise(r * 0.7 + 60 * side, 3.5, 12), wobble = (noise(r * 0.5 + 25 * side, 0.5, 13) - 0.5) * 0.9;
             double grain = hash((int) Math.floor(r / CELL), side, 16);

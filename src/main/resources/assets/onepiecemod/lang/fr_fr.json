@@ -1322,7 +1322,7 @@
   "item.onepiecemod.voilier.aide": "Clic droit sur la mer pour le mettre à l'eau",
   "onepiecemod.voilier.demonter": "Accroupi (%s) + clic gauche : démonter le voilier",
   "item.onepiecemod.voilier.aide2": "Accroupi + clic gauche sur la coque : le démonter",
-  "onepiecemod.voilier.vue": "%s : voir le voilier de derrière",
+  "onepiecemod.voilier.vue": "%s : changer de vue",
   "entity.onepiecemod.voilier": "Voilier d'aventure",
   "onepiecemod.voilier.vise_eau": "Vise la mer pour mettre le voilier à l'eau",
   "onepiecemod.voilier.place": "Pas assez de place : il faut 20 blocs de mer dégagée devant toi",

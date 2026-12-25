@@ -10,6 +10,7 @@ import net.lecailloue.onepiece.ship.ShipDeck;
 import net.lecailloue.onepiece.ship.ShipEntity;
 import net.lecailloue.onepiece.ship.ShipNet;
 import net.lecailloue.onepiece.ship.ShipPlan;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -249,7 +250,7 @@ public final class ShipClient {
                 return;
             }
             if (s.pilot() != me.getId()) {
-                if (helm == s && held > 20) helm = null;
+                if (helm == s && held > 20) drop(me);
             } else if (helm != s && !leaving) take(me, s);
         }
         if (helm != null) held++;
@@ -361,15 +362,28 @@ public final class ShipClient {
             me.onUpdateAbilities();
         }
         settle(me, ship, new Vec3(ShipPlan.PILOT[0], ShipPlan.PILOT[1], ShipPlan.PILOT[2]));
+        // la roue et la voile cachent la mer : on barre en voyant tout le bateau, sauf si le joueur change de vue
         Minecraft mc = Minecraft.getInstance();
-        if (mc.options.getCameraType().isFirstPerson()) me.displayClientMessage(Component.translatable("onepiecemod.voilier.vue", mc.options.keyTogglePerspective.getTranslatedKeyMessage()), true);
+        stepped = mc.options.getCameraType().isFirstPerson();
+        if (stepped) {
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            me.setXRot(20);
+            me.xRotO = 20;
+        }
+        me.displayClientMessage(Component.translatable("onepiecemod.voilier.vue", mc.options.keyTogglePerspective.getTranslatedKeyMessage()), true);
     }
+
+    /** Il voyait par ses yeux avant de prendre la barre. */
+    private static boolean stepped;
 
     private static void drop(LocalPlayer me) {
         if (helm == null) return;
         PacketDistributor.sendToServer(new ShipNet.Helm(helm.getId(), -1));
         leaving = true;
         helm = null;
+        Minecraft mc = Minecraft.getInstance();
+        if (stepped && mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK) mc.options.setCameraType(CameraType.FIRST_PERSON);
+        stepped = false;
     }
 
     private static int sentKeys, beat;
