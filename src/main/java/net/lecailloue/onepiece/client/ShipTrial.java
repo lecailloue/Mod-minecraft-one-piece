@@ -280,12 +280,38 @@ final class ShipTrial {
         add("photo voilier depuis le nid", 10, () -> {
             face(0.2, 4, 14);
         }, null, null);
+        add("il meurt et renait dans sa couchette", 300, () -> server(net.minecraft.server.level.ServerPlayer::kill), t -> {
+            if (t == 100) {
+                mc.player.respawn();
+                mc.setScreen(null);
+            }
+        }, () -> ShipClient.mine() != null && at(-0.9742, 2.25, 5.75, 0.6));
+        add("il quitte la partie et revient", 900, () -> {
+            from = ShipClient.spot();
+            mc.level.disconnect();
+            mc.disconnect(new net.minecraft.client.gui.screens.GenericMessageScreen(net.minecraft.network.chat.Component.empty()));
+            mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
+        }, t -> {
+            if (t == 60) mc.createWorldOpenFlows().openWorld("op_test", () -> log("le monde ne se rouvre pas"));
+            if (t % 200 == 0) log("ecran " + (mc.screen == null ? "aucun" : mc.screen.getClass().getSimpleName()) + ", bateau " + (mc.level == null || ship() == null ? "absent" : "la"));
+        }, () -> {
+            log("etait en " + from);
+            return ShipClient.mine() != null && ShipClient.spot().distanceTo(from) < 0.2;
+        });
+        add("il remonte sur le pont", 110, () -> { }, t -> {
+            if (t < 25) walk(1.4, 4.4);
+            else if (t < 60) walk(1.5, 1.4);
+            else walk(1.4, -1.6);
+        }, () -> at(1.4, 3.25, -1.6, 0.5));
         add("il saute a la mer", 90, () -> {
             from = ship().position();
         }, t -> {
-            face(8, 13, 0);
-            mc.options.keyUp.setDown(t < 60);
-            mc.options.keyJump.setDown(t < 40);
+            // par la coupee, a tribord
+            if (t < 20) walk(1.8, -0.3);
+            else {
+                face(12, 3, -0.3);
+                mc.options.keyUp.setDown(t < 70);
+            }
         }, () -> {
             log("dans l'eau " + mc.player.isInWater() + ", bateau a " + ship().distanceTo(mc.player));
             return ShipClient.mine() == null;

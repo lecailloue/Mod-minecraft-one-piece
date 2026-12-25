@@ -26,7 +26,7 @@ final class ShipShow {
         cloth = Mth.clamp(cloth + (hoisting ? 1 / 40F : -1 / 44F), 0, 1);
         wheel += (ship.rudder() - wheel) * 0.35F;
         // il penche un peu dans les virages
-        heel += (ship.turning() * 1.25F - heel) * 0.06F;
+        heel += (ship.turning() * 0.55F - heel) * 0.06F;
         for (int i = 0; i < lid.length; i++) {
             int kind = Math.min(i, 2);
             lidO[i] = lid[i];

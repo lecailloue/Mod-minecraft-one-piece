@@ -47,5 +47,6 @@ public final class ShipItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("item.onepiecemod.voilier.aide").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("item.onepiecemod.voilier.aide2").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

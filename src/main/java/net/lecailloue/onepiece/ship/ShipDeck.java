@@ -49,6 +49,11 @@ public final class ShipDeck {
         if (touched == ship) touched = null;
     }
 
+    /** Cote client, en changeant de monde, les bateaux de l'ancien ne disent pas adieu. */
+    public static void forget(Level now) {
+        for (ShipEntity ship : SIGHT) if (ship.level() != now) SIGHT.remove(ship);
+    }
+
     /** La partie se ferme. */
     public static void clear() {
         HARBOUR.clear();

@@ -148,7 +148,7 @@ final class ShipWake extends TextureSheetParticle {
     private void arm(Mark a, float ageA, Mark b, float ageB, int side) {
         if (ageB > ARMS) return;
         float fadeA = fade(ageA / ARMS) * a.force * Math.min(1, 0.35F + ageA / 8), fadeB = fade(ageB / ARMS) * b.force * Math.min(1, 0.35F + ageB / 8);
-        float inA = 1.95F + ageA * 0.115F * a.force, inB = 1.95F + ageB * 0.115F * b.force, wideA = 0.55F + ageA * 0.011F, wideB = 0.55F + ageB * 0.011F;
+        float inA = 1.95F + ageA * 0.115F * a.force, inB = 1.95F + ageB * 0.115F * b.force, wideA = 0.7F + ageA * 0.016F, wideB = 0.7F + ageB * 0.016F;
         TextureAtlasSprite foam = sprites.get(Math.min(FOAMS - 1, (int) (ageB / ARMS * FOAMS)), LAST);
         strip(foam, a, 4.6, side * inA, side * (inA + wideA), 0.15F * fadeA, 0.85F * fadeA, b, 4.6, side * inB, side * (inB + wideB), 0.15F * fadeB, 0.85F * fadeB, 0.035);
     }

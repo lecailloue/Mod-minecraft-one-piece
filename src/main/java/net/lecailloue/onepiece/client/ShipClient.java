@@ -122,6 +122,7 @@ public final class ShipClient {
         if (mc.level == null || mc.player == null || mc.isPaused()) return;
         ShipDeck.touched = null;
         ShipDeck.stood = false;
+        ShipDeck.forget(mc.level);
         if (clicked > 0) clicked--;
         for (ShipEntity ship : ShipDeck.fleet(mc.level)) {
             Map<Integer, Mate> crew = CREWS.get(ship);
@@ -159,7 +160,8 @@ public final class ShipClient {
             double[] l = ropes ? ShipPlan.shroud(i - 10, at.y + 0.3) : new double[]{(ShipPlan.LADDERS[i][0] + ShipPlan.LADDERS[i][3]) / 2, (ShipPlan.LADDERS[i][2] + ShipPlan.LADDERS[i][5]) / 2};
             Vec3 look = ship.toLocal(ship.position().add(me.getViewVector(1)));
             double tx = l[0] - at.x, tz = l[1] - at.z, far = Math.hypot(tx, tz), flat = Math.hypot(look.x, look.z);
-            boolean facing = far < 0.12 || flat < 0.2 || (look.x * tx + look.z * tz) / (far * flat) > 0.3;
+            // une echelle droite se monte face aux barreaux : ceux de la cale regardent l'avant, ceux du bord regardent le large
+            boolean facing = flat < 0.2 || (ropes ? far < 0.12 || (look.x * tx + look.z * tz) / (far * flat) > 0.3 : i == 0 ? look.z / flat > 0.2 : look.x / flat < -0.2);
             boolean up = me.input.jumping && !me.onGround() || me.input.jumping && ropes || me.input.forwardImpulse > 0 && facing;
             if (!up && (me.onGround() || !hung && me.getDeltaMovement().y > -0.1)) continue;
             ShipDeck.grip = true;
@@ -255,7 +257,9 @@ public final class ShipClient {
         if (ship != null && (ship.isRemoved() || ship.level() != me.level() || me.isPassenger() || me.isSpectator() || !me.isAlive() || me.isSleeping())) ship = null;
         if (ship != null) {
             Vec3 was = ShipEntity.toLocal(new Vec3(ship.xo, ship.yo, ship.zo), ship.yRotO, me.position());
-            if (helm == ship) was = new Vec3(ShipPlan.PILOT[0], ShipPlan.PILOT[1], ShipPlan.PILOT[2]);
+            // emporte ailleurs (une commande, un pouvoir) : il ne tient plus la barre
+            if (helm == ship && was.distanceToSqr(ShipPlan.PILOT[0], ShipPlan.PILOT[1], ShipPlan.PILOT[2]) > 36) ship = null;
+            else if (helm == ship) was = new Vec3(ShipPlan.PILOT[0], ShipPlan.PILOT[1], ShipPlan.PILOT[2]);
             // passe par-dessus bord, ou descendu a quai
             else if (!ShipPlan.aboard(was.x, was.y, was.z) && !ShipDeck.grip || me.onGround() && !ShipDeck.stood) ship = null;
             if (ship != null) {
@@ -483,7 +487,10 @@ public final class ShipClient {
         }
         if (target == null || target.ship.isRemoved()) return;
         if (event.isAttack()) {
-            if (!me.isShiftKeyDown()) return;
+            if (!me.isShiftKeyDown()) {
+                me.displayClientMessage(Component.translatable("onepiecemod.voilier.demonter", mc.options.keyShift.getTranslatedKeyMessage()), true);
+                return;
+            }
             PacketDistributor.sendToServer(new ShipNet.Use(target.ship.getId(), ShipEntity.STRIKE));
             event.setSwingHand(true);
             event.setCanceled(true);
