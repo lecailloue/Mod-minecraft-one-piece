@@ -126,7 +126,7 @@ public final class TitanForm {
     }
 
     /** Assemble, et libre de ses bras. */
-    private static boolean ready(Powers.Session s) { return s.form == TITAN && s.titanTicks > 0 && s.titanTicks <= TIME - ASSEMBLY; }
+    static boolean ready(Powers.Session s) { return s.form == TITAN && s.titanTicks > 0 && s.titanTicks <= TIME - ASSEMBLY; }
 
     /** Le pilote a frappe a la main : c'est le Titan qui donne le coup de poing. Le client tient le rythme ; le reseau peut serrer deux coups de quelques ticks. */
     static void punch(ServerPlayer player, boolean left) {

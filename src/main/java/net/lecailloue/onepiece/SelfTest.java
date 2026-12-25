@@ -86,6 +86,7 @@ public final class SelfTest {
 
     private static void reset() {
         EarthForm.flush();
+        FreeRule.set(level.getServer(), false);
         for (var entity : level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new AABB(-32, 190, -32, 32, 290, 32))) entity.discard();
         a = null;
         b = null;
@@ -2144,6 +2145,88 @@ public final class SelfTest {
         juraWild();
     }
 
+    /** La regle "fruits libres" : la commande debloque tout et leve les conditions ; coupee, chacun retrouve ce qu'il avait. */
+    private static void freeRule() {
+        Runnable on = () -> level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withSuppressedOutput(), "fruit libre on"),
+                off = () -> level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withSuppressedOutput(), "fruit libre off"),
+                flip = () -> level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withSuppressedOutput(), "fruit libre");
+        with(Fruit.GOMU, "Fruits libres : la commande debloque tout ; coupee, on retrouve ce qu'on avait", 2, () -> {
+            Skills.set(player, Fruit.GOMU, 2);
+            chargedArms = !Skills.has(player, Move.GUMSNAKE) && !Moves.use(player, Move.GUMSNAKE);
+            on.run();
+            chargedArms &= Skills.has(player, Move.GUMSNAKE) && Skills.count(player, Fruit.MERA) == Skills.order(Fruit.MERA).size();
+            Powers.setFruit(player, Fruit.PTERO);
+            chargedArms &= Skills.has(player, Move.PTEROVOLCANO);
+            Powers.setFruit(player, Fruit.GOMU);
+            off.run();
+            chargedArms &= Skills.count(player, Fruit.GOMU) == 2;
+            flip.run();
+        }, () -> chargedArms && FreeRule.on(player) && Skills.count(player, Fruit.GOMU) == Skills.order(Fruit.GOMU).size());
+        with(Fruit.GOMU, "Fruits libres : la seconde forme sans s'etre servi des cinq techniques", 2, () -> {
+            chargedArms = !Moves.use(player, Move.GUMGEAR);
+            on.run();
+            cast(Move.GUMGEAR);
+        }, () -> chargedArms && Powers.session(player).gear == 1);
+        with(Fruit.GOMU, "Fruits libres : la troisieme forme et la Fulgurance directement", 2, () -> {
+            on.run();
+            cast(Move.GUMSNAKE);
+            chargedArms = Powers.session(player).snake;
+            cast(Move.GUMGEAR3);
+        }, () -> chargedArms && Powers.session(player).gear == 2 && !Powers.session(player).snake);
+        with(Fruit.GOMU, "Fruits libres : une technique de la troisieme forme la prend toute seule, puis part", GearForm.CHANGE + 34, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 4.5);
+            on.run();
+            cast(Move.GUMVOLLEY);
+        }, () -> Powers.session(player).gear == 2 && hurt(a));
+        with(Fruit.NEKO, "Fruits libres : la morsure du leopard prend la forme bete", 14, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 2.5);
+            on.run();
+            cast(Move.NEKOBITE);
+        }, () -> Powers.session(player).form == NekoForm.BEAST && Powers.session(player).readyAt[Move.NEKOBITE.ordinal()] > 0);
+        with(Fruit.JURA, "Fruits libres : mordre en etant homme : il se change d'abord", 80, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 4);
+            on.run();
+            cast(Move.JURABITE);
+        }, () -> JuraForm.is(player) && a.getHealth() <= a.getMaxHealth() - 20);
+        with(Fruit.PTERO, "Fruits libres : le pterosaure aussi", 60, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 7.5);
+            on.run();
+            cast(Move.PTEROBLADES);
+        }, () -> PteroForm.is(player) && a.getHealth() <= a.getMaxHealth() - 20);
+        with(Fruit.SOLAR, "Fruits libres : le titan solaire aussi", 130, () -> {
+            on.run();
+            cast(Move.SOLARWAVE);
+        }, () -> SolarForm.is(player) && Powers.session(player).readyAt[Move.SOLARWAVE.ordinal()] > 0);
+        with(Fruit.DRAGON, "Fruits libres : le dragon aussi", 20, () -> {
+            on.run();
+            cast(Move.DRAGONBREATH);
+        }, () -> DragonForm.is(player) && Powers.session(player).readyAt[Move.DRAGONBREATH.ordinal()] > 0);
+        with(Fruit.JIKI, "Fruits libres : le poing du Titan assemble d'abord le Titan", 60, () -> {
+            on.run();
+            cast(Move.TITANSTRIKE);
+            // le faux joueur ne vieillit pas : le temps du Titan passe a la main
+            later(20, () -> Powers.session(player).titanTicks = 400);
+        }, () -> TitanForm.is(player) && Powers.session(player).readyAt[Move.TITANSTRIKE.ordinal()] > 0);
+        with(Fruit.OPE, "Fruits libres : la Room s'ouvre toute seule", 12, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 4.5);
+            on.run();
+            cast(Move.AMPUTATE);
+        }, () -> hurt(a) && Powers.session(player).room != null);
+        with(Fruit.LUNE, "Fruits libres : la lune en plein jour, sans epee et sans attendre qu'elle soit pleine", 16, () -> {
+            night(false);
+            a = mob(EntityType.IRON_GOLEM, 0.5, 6.5);
+            on.run();
+            cast(Move.MOONSLASH);
+            chargedArms = Moves.use(player, Move.BLOODMOON);
+        }, () -> chargedArms && hurt(a));
+        with(Fruit.YUKI, "Fruits libres : des soldats et des armes sans un flocon autour", 2, () -> {
+            chargedArms = !Moves.use(player, Move.SNOWMEN);
+            on.run();
+            cast(Move.SNOWMEN);
+            cast(Move.SNOWGEAR);
+        }, () -> chargedArms && !Powers.session(player).snowmen.isEmpty());
+    }
+
     /** Le fruit du titan solaire : la colonne de lumiere, le colosse, et ses quatre attaques. */
     private static void solarFruit() {
         BooleanSupplier human = () -> !ZoanForm.transformed(player) && player.getMaxHealth() == 20 && player.getScale() == 1 && player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT) < 1;
@@ -2345,6 +2428,7 @@ public final class SelfTest {
         pteroFruit();
         solarFruit();
         juraFruit();
+        freeRule();
         lasting();
     }
 

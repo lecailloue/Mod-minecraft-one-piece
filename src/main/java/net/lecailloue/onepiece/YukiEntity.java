@@ -76,6 +76,7 @@ public class YukiEntity extends PowerEntity {
 
     /** Y a-t-il assez de neige autour pour en tirer des soldats ou des armes ? */
     public static boolean hasSnow(Player player, int r) {
+        if (FreeRule.on(player)) return true;
         Level level = player.level();
         BlockPos c = player.blockPosition();
         int found = 0;
@@ -97,7 +98,7 @@ public class YukiEntity extends PowerEntity {
     public static boolean step(ServerPlayer player) {
         Powers.Session s = Powers.session(player);
         if (!s.snowMeld) {
-            if (!onSnow(player)) {
+            if (!onSnow(player) && !FreeRule.on(player)) {
                 player.displayClientMessage(Component.translatable("onepiecemod.snow.need"), true);
                 return false;
             }
@@ -126,7 +127,7 @@ public class YukiEntity extends PowerEntity {
         Level level = player.level();
         for (BlockPos c : new BlockPos[]{pos, pos.above(), pos.below()}) {
             BlockState state = level.getBlockState(c);
-            if (!isSnow(state)) continue;
+            if (!isSnow(state) && (!FreeRule.on(player) || state.getCollisionShape(level, c).isEmpty())) continue;
             double y = state.is(Blocks.SNOW) ? c.getY() + Math.max(0, state.getValue(SnowLayerBlock.LAYERS) - 1) / 8.0 : c.getY() + 1;
             Vec3 dest = new Vec3(c.getX() + 0.5, y, c.getZ() + 0.5);
             for (int up = 0; up <= 2; up++) {
@@ -241,7 +242,7 @@ public class YukiEntity extends PowerEntity {
         }
         if (s.snowMeld) {
             // a peine hors de la neige, il reprend forme
-            if (!onSnow(player)) {
+            if (!onSnow(player) && !FreeRule.on(player)) {
                 unmeld(player);
             } else {
                 player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 10, 0, false, false, false));

@@ -76,6 +76,7 @@ public final class Skills {
     public static int count(Player player, Fruit fruit) {
         if (fruit == Fruit.NONE) return 0;
         int total = order(fruit).size();
+        if (FreeRule.on(player)) return total;
         return Math.max(base(fruit), Math.min(total, player.getData(OnePieceMod.SKILLS).getOrDefault(fruit.key, base(fruit))));
     }
 

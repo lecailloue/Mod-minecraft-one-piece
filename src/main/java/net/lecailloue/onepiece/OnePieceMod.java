@@ -424,6 +424,7 @@ public class OnePieceMod {
         TABS.register(modBus);
         ATTACHMENTS.register(modBus);
         modBus.addListener(Net::register);
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(FreeRule::register));
         modBus.addListener((net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent e) -> {
             for (SeaFish.Kind kind : SeaFish.Kind.values()) {
                 e.register(FISH.get(kind).get(), net.minecraft.world.entity.SpawnPlacementTypes.IN_WATER, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR,

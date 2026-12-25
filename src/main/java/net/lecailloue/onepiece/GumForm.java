@@ -81,7 +81,7 @@ public final class GumForm {
         Powers.Session s = Powers.session(player);
         if (s.noAttack > 0) return "onepiecemod.gum.stunned";
         if (s.gumMove != null || s.gearMove != null) return "onepiecemod.gum.busy";
-        if (move == Move.GUMGEAR) return s.gear == 0 && (used(player) & ALL_USED) != ALL_USED ? "onepiecemod.gum.needused" : null;
+        if (move == Move.GUMGEAR) return s.gear == 0 && !FreeRule.on(player) && (used(player) & ALL_USED) != ALL_USED ? "onepiecemod.gum.needused" : null;
         if (gearTwo(move) && s.gear == 0) return "onepiecemod.gum.needgear";
         return GearForm.refusal(player, s, move);
     }
@@ -621,9 +621,12 @@ public final class GumForm {
             steam(level, s.gumPoint.add(0, 1, 0), 60, 6, 1);
             level.playSound(null, BlockPos.containing(s.gumPoint), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 2F, 0.5F);
             // l'effort coute huit points de vie, on revient a la premiere forme et on ne peut plus attaquer
-            player.setHealth(Math.max(1F, player.getHealth() - 8F));
-            GearForm.leave(player, 0);
-            s.noAttack = 200;
+            if (FreeRule.on(player)) GearForm.leave(player, 1);
+            else {
+                player.setHealth(Math.max(1F, player.getHealth() - 8F));
+                GearForm.leave(player, 0);
+                s.noAttack = 200;
+            }
             Powers.sync(player);
         }
         float shrink = Math.max(0.1F, 1F - (t - 40) / 8F);

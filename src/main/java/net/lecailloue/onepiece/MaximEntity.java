@@ -145,7 +145,7 @@ public class MaximEntity extends PowerEntity {
         if (charged >= 0 || owner == null) return;
         // chaque niveau d'energie reduit ce qu'il faut pour remplir l'arche
         int needed = Math.max(10, Math.round(FULL * (1 - Skills.step(Skills.Boost.ENERGY) * Skills.level(owner, Move.MAXIM, Skills.FORCE))));
-        int energy = Math.min(FULL, energy() + Math.round(gain(move) * (float) FULL / needed));
+        int energy = FreeRule.on(owner) ? FULL : Math.min(FULL, energy() + Math.round(gain(move) * (float) FULL / needed));
         setAux(energy);
         Vec3 core = core();
         GoroEntity.bolt(owner, owner.getEyePosition().add(owner.getLookAngle()), core, true);

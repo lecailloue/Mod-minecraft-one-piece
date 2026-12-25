@@ -60,6 +60,9 @@ public final class JuraForm {
         return is(player) && armor != null && armor.hasModifier(BODY);
     }
 
+    /** Change, et pas deja en train d'attaquer. */
+    static boolean ready(Player player) { return grown(player) && Powers.session(player).form == BEAST; }
+
     public static boolean use(ServerPlayer player, Move move) {
         if (move == Move.JURAFORM) return toggle(player);
         int form = Powers.session(player).form;

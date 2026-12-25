@@ -53,6 +53,9 @@ public final class PteroForm {
         return is(player) && scale != null && scale.hasModifier(BODY);
     }
 
+    /** Change, et pas deja en train d'attaquer. */
+    static boolean ready(Player player) { return born(player) && Powers.session(player).form == PTERO; }
+
     public static boolean use(ServerPlayer player, Move move) {
         if (move == Move.PTEROFORM) return toggle(player);
         int form = Powers.session(player).form;

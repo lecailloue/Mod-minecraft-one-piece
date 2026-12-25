@@ -111,6 +111,14 @@ public final class NekoForm {
         s.cutting = false;
     }
 
+    /** La forme qui manque pour cette technique ; null si celle-ci convient. */
+    static Move missing(Powers.Session s, Move move) {
+        if (move == Move.NEKOHYBRID || move == Move.NEKOBEAST || move == Move.NEKOAWAKE) return null;
+        if (move == Move.NEKOFLUID) return s.form == AWAKE ? null : Move.NEKOAWAKE;
+        if (beastMove(move)) return s.form == BEAST ? null : Move.NEKOBEAST;
+        return s.form == HYBRID || s.form == AWAKE ? null : Move.NEKOHYBRID;
+    }
+
     private static boolean beastMove(Move move) { return move == Move.NEKOBITE || move == Move.NEKOMADARA; }
 
     /** Les techniques demandent la bonne forme : bete pour la morsure et la rafale, eveil pour le fluide, hybride (ou eveil) pour le reste. */

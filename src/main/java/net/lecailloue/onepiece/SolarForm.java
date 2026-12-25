@@ -63,6 +63,9 @@ public final class SolarForm {
         return is(player) && armor != null && armor.hasModifier(BODY);
     }
 
+    /** Change, et pas deja en train d'attaquer. */
+    static boolean ready(Player player) { return grown(player) && Powers.session(player).form == TITAN; }
+
     public static boolean use(ServerPlayer player, Move move) {
         if (move == Move.SOLARFORM) return toggle(player);
         int form = Powers.session(player).form;

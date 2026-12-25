@@ -84,6 +84,10 @@ public final class Moves {
         if (now < session.readyAt[move.ordinal()]) return false;
 
         ServerLevel level = player.serverLevel();
+        // fruits libres : la forme que demande cette technique se prend toute seule, puis la technique part
+        boolean free = FreeRule.on(player);
+        Move missing = free ? FreeRule.missing(player, move) : null;
+        if (missing != null) return FreeRule.after(player, missing, move);
         // une attaque lancee sur l'arche la charge
         if (move.fruit == Fruit.GORO && move != Move.MAXIM && session.ark != null && !session.ark.isRemoved()
                 && session.ark.fedBy(player)) {
@@ -119,7 +123,7 @@ public final class Moves {
         }
         // Lune : sauf la fissure, tout se fait de nuit ; les coups d'epee demandent l'epee en main ; la lune rouge, la lune pleine
         if (move.fruit == Fruit.LUNE) {
-            String refusal = session.bloodTicks > 0 ? "onepiecemod.moon.busy"
+            String refusal = session.bloodTicks > 0 ? "onepiecemod.moon.busy" : free ? null
                     : move != Move.MOONRIFT && !LunaEntity.isNight(level) ? "onepiecemod.moon.day"
                     : LunaEntity.needsSword(move) && !LunaEntity.holding(player) ? "onepiecemod.moon.nosword"
                     : move == Move.BLOODMOON && session.moonCharge < LunaEntity.FULL ? "onepiecemod.moon.notfull" : null;

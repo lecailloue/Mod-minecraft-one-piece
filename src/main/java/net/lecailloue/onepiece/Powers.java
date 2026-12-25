@@ -1168,7 +1168,10 @@ public final class Powers {
         }
         event.getDispatcher().register(Commands.literal("fruit").requires(source -> source.hasPermission(2))
                 .then(give)
-                .then(Commands.literal("retirer").executes(context -> command(context, Fruit.NONE))));
+                .then(Commands.literal("retirer").executes(context -> command(context, Fruit.NONE)))
+                .then(Commands.literal("libre").executes(context -> FreeRule.flip(context.getSource()))
+                        .then(Commands.literal("on").executes(context -> FreeRule.command(context.getSource(), true)))
+                        .then(Commands.literal("off").executes(context -> FreeRule.command(context.getSource(), false)))));
     }
 
     private static int command(CommandContext<CommandSourceStack> context, Fruit fruit) throws CommandSyntaxException {
