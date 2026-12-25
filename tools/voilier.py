@@ -94,21 +94,11 @@ for (i, f), v in zip(where, res.reshape(-1, 4, 2)): m["cubes"][i]["l"][f] = [int
 json.dump(m, open(MODEL, "w"), separators=(",", ":"))
 print(len(m["cubes"]), "cubes", len(where), "faces ; ciel", np.bincount(res[:, 1], minlength=16).tolist(), "lanternes", np.bincount(res[:, 0], minlength=16).tolist(), os.path.getsize(MODEL)//1024, "Ko")
 
-# ------------------------------------------------------------------ l'ecume du sillage : quatre images qui se trouent peu a peu, seize pixels par bloc, puis la goutte des embruns
+# ------------------------------------------------------------------ l'ecume du sillage : un seul pixel blanc, que client/ShipFoam pose et colore
 from PIL import Image
-G = 64; rng = np.random.default_rng(11); PT = RES+"assets/onepiecemod/textures/particle/"
-def worley(count, seed):
-    pts = np.random.default_rng(seed).random((count, 2))*G; yy, xx = np.mgrid[0:G, 0:G]+.5; d = []
-    for x, y in pts:
-        dx, dy = np.abs(xx-x), np.abs(yy-y); d.append(np.hypot(np.minimum(dx, G-dx), np.minimum(dy, G-dy)))
-    d = np.sort(np.array(d), 0); return d[0], d[1]-d[0]
-_, big = worley(20, 3); _, small = worley(70, 5); near, _ = worley(9, 8); patch = 1.25-near/near.max()
-for i, t in enumerate((4.3, 2.9, 1.9, 1.15)):
-    v = np.minimum(big, small*1.7+.6*i)/(t*(.45+.95*patch)); a = np.where(v < .62, 255, np.where(v < 1, 170, 0)).astype(np.uint8)
-    im = np.dstack([np.where(v < .62, 255, 222), np.where(v < .62, 255, 240), np.full((G, G), 252), a]).astype(np.uint8); im[a == 0] = 0
-    Image.fromarray(im).save(PT+f"ecume_{i}.png"); print("ecume", i, round(float((a > 0).mean()), 2), end=" ; ")
-d = np.zeros((8, 8, 4), np.uint8); yy, xx = np.mgrid[0:8, 0:8]-3.5; k = np.hypot(yy, xx); d[k < 3.3] = (236, 246, 252, 200); d[k < 2.2] = (255, 255, 255, 255); Image.fromarray(d).save(PT+"ecume_4.png")
-json.dump({"textures": [f"onepiecemod:ecume_{i}" for i in range(5)]}, open(RES+"assets/onepiecemod/particles/ecume.json", "w"), indent=2); print()
+Image.new("RGBA", (8, 8), (255, 255, 255, 255)).save(RES+"assets/onepiecemod/textures/particle/ecume.png")
+json.dump({"textures": ["onepiecemod:ecume"]}, open(RES+"assets/onepiecemod/particles/ecume.json", "w"), indent=2)
+
 # ------------------------------------------------------------------ l'objet : un petit voilier de seize pixels, dans le style des barques du jeu
 ICON = """.......rr.......
 .......krrr.....

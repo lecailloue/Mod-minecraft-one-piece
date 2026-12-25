@@ -1,9 +1,5 @@
 {
   "textures": [
-    "onepiecemod:ecume_0",
-    "onepiecemod:ecume_1",
-    "onepiecemod:ecume_2",
-    "onepiecemod:ecume_3",
-    "onepiecemod:ecume_4"
+    "onepiecemod:ecume"
   ]
 }

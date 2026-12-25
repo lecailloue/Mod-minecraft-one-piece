@@ -32,8 +32,10 @@ final class ShipTrial {
     private static final List<Step> STEPS = new ArrayList<>();
     private static final int X = -2700, Z = -1000;
     private static final String SHADER = System.getenv("SHADERTEST");
+    /** Seulement le sillage. */
+    private static final boolean ONLY_WAKE = true;
     private static final java.util.Set<String> SHORT = java.util.Set.of("arrivee en mer", "il met le voilier a l'eau", "il monte a bord d'un clic sur la coque", "il marche jusqu'a l'avant",
-            "il monte l'escalier", "il prend la barre", "il hisse les voiles", "photo voilier sillage de cote");
+            "il monte l'escalier", "il prend la barre", "il hisse les voiles", "photo voilier sillage de cote", "photo voilier sillage vu du ciel");
     private static int index = -1, left;
     private static Vec3 from;
     private static float cap;
@@ -54,7 +56,7 @@ final class ShipTrial {
         if (STEPS.isEmpty()) {
             plan();
             // avec un shader, l'ordinateur d'essai est lent : seulement de quoi voir le sillage et les lanternes
-            if (SHADER == null) STEPS.removeIf(step -> step.name.endsWith("la nuit"));
+            if (SHADER == null) STEPS.removeIf(step -> step.name.endsWith("la nuit") || ONLY_WAKE && !SHORT.contains(step.name) && !step.name.startsWith("photo voilier sillage") && !step.name.startsWith("il vire"));
             else STEPS.removeIf(step -> !SHORT.contains(step.name) && !step.name.endsWith("la nuit"));
         }
         if (index >= 0) {
@@ -165,6 +167,7 @@ final class ShipTrial {
             mc.player.setYRot(ship().getYRot() + 22);
         }, null, null);
         add("photo voilier sillage de cote", 4, () -> outside(24, 10, 16), null, null);
+        add("photo voilier sillage vu du ciel", 4, () -> outside(9, 25, 31), null, null);
         add("photo voilier sillage la nuit", 40, () -> server(p -> p.server.overworld().setDayTime(15000)), t -> {
             if (t == 30) outside(24, 10, 16);
         }, null);
@@ -177,6 +180,7 @@ final class ShipTrial {
             log("tourne de " + turned + ", ecart du regard " + view);
             return turned > 25 && Math.abs(view) < 4;
         });
+        add("photo voilier sillage en virage", 4, () -> outside(16, 30, 22), null, null);
         add("il lache la barre, le voilier garde son cap", 40, () -> { }, t -> mc.options.keyShift.setDown(t > 2 && t < 12), () -> ShipClient.helm() == null && ShipClient.mine() != null && ship().pace() > 0.6);
         add("il reste debout sans glisser", 60, () -> {
             from = ShipClient.spot();
