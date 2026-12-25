@@ -216,6 +216,7 @@ public final class Powers {
         EarthForm.cleanup(player);
         ForestForm.cleanup(player);
         remove(player.getAttribute(Attributes.MOVEMENT_SPEED), LIGHT_SPEED);
+        remove(player.getAttribute(Attributes.ENTITY_INTERACTION_RANGE), ICE_REACH);
         SoruEntity.dismissAll(player);
         if (fruit != Fruit.YOMI) setSkeleton(player, false);
         player.setData(OnePieceMod.FRUIT, fruit.key);
@@ -244,10 +245,13 @@ public final class Powers {
         }
     }
 
-    /** Les mains nues de Mr. 1 sont des lames. */
+    /** Les mains nues de Mr. 1 sont des lames ; dans celle d'Aokiji, une lame de glace pousse a chaque coup. */
     public static float bladeBonus(Player attacker) {
-        return fruit(attacker) == Fruit.SUPA && attacker.getMainHandItem().isEmpty() && !disabled(attacker) ? BLADE_HAND_BONUS : 0;
+        return fruit(attacker) == Fruit.SUPA && attacker.getMainHandItem().isEmpty() && !disabled(attacker) || iceBlade(attacker) ? BLADE_HAND_BONUS : 0;
     }
+
+    /** Le fruit de la glace, a main nue : chaque coup part avec une lame de glace (le dessin : client/IceBlade). */
+    public static boolean iceBlade(Player player) { return fruit(player) == Fruit.HIE && player.getMainHandItem().isEmpty() && !disabled(player); }
 
     /** Spider : le corps devient un bloc d'acier, immobile. */
     public static void startSpider(Player player) {
@@ -468,6 +472,8 @@ public final class Powers {
             target.knockback(1.2, attacker.getX() - target.getX(), attacker.getZ() - target.getZ());
             GuraEntity.punch(attacker, target);
         }
+        // la lame de glace gele ce qu'elle touche
+        if (event.getSource().getDirectEntity() instanceof ServerPlayer attacker && attacker == event.getSource().getEntity() && iceBlade(attacker)) HieEntity.slash(attacker, event.getEntity());
         // le bec et les serres du phenix enflamment ce qu'ils touchent
         if (event.getSource().getDirectEntity() instanceof ServerPlayer attacker && attacker == event.getSource().getEntity() && PhoenixForm.is(attacker) && !disabled(attacker)) {
             event.getEntity().igniteForSeconds(3);
@@ -696,7 +702,7 @@ public final class Powers {
     // ---------------------------------------------------------------- Pika Pika : l'epee de lumiere
 
     public static final int SWORD_DURATION = 600;
-    private static final net.minecraft.resources.ResourceLocation LIGHT_SPEED = OnePieceMod.id("light_speed");
+    private static final net.minecraft.resources.ResourceLocation LIGHT_SPEED = OnePieceMod.id("light_speed"), ICE_REACH = OnePieceMod.id("ice_reach");
     private static final net.minecraft.resources.ResourceLocation LIGHT_EDGE = OnePieceMod.id("light_edge");
     private static final net.minecraft.resources.ResourceLocation LIGHT_REACH = OnePieceMod.id("light_reach");
 
@@ -850,6 +856,11 @@ public final class Powers {
         }
         if (!off && (fruit(server) == Fruit.MERA || fruit(server) == Fruit.MAGU) && server.getRemainingFireTicks() > 0) {
             server.clearFire();
+        }
+        // la lame de glace porte un bloc plus loin que la main
+        if (fruit(server) == Fruit.HIE) {
+            if (!off && iceBlade(server)) modifier(server.getAttribute(Attributes.ENTITY_INTERACTION_RANGE), new AttributeModifier(ICE_REACH, 1, AttributeModifier.Operation.ADD_VALUE));
+            else remove(server.getAttribute(Attributes.ENTITY_INTERACTION_RANGE), ICE_REACH);
         }
         if (!off && fruit(server) == Fruit.HIE) {
             server.setTicksFrozen(0);

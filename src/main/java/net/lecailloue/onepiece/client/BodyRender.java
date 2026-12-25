@@ -309,7 +309,7 @@ public final class BodyRender {
             return;
         }
         if (mc.player == null || !event.getItemStack().isEmpty() || event.getHand() != InteractionHand.MAIN_HAND) return;
-        if (away(mc.player).contains(PartEntity.Limb.RIGHT_ARM) || MagnetTitan.armed(mc.player, net.lecailloue.onepiece.JikiEntity.Kind.GIBSON) || SunaRenderer.armed(mc.player) || BladeHand.firstPerson(event)) {
+        if (away(mc.player).contains(PartEntity.Limb.RIGHT_ARM) || MagnetTitan.armed(mc.player, net.lecailloue.onepiece.JikiEntity.Kind.GIBSON) || SunaRenderer.armed(mc.player) || BladeHand.firstPerson(event) || IceBlade.firstPerson(event)) {
             event.setCanceled(true);
             return;
         }

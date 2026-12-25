@@ -60,6 +60,17 @@ public class HieEntity extends PowerEntity {
         bird.play(SoundEvents.GLASS_BREAK, 1.5F, 0.6F);
     }
 
+    /** La lame de glace de sa main nue : ce qu'elle touche gele et s'engourdit trois secondes. */
+    static void slash(net.minecraft.server.level.ServerPlayer owner, LivingEntity target) {
+        if (!Moves.canHit(owner, target)) return;
+        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 2, false, false), owner);
+        target.setTicksFrozen(Math.max(target.getTicksFrozen(), target.getTicksRequiredToFreeze() + 60));
+        double y = target.getY() + target.getBbHeight() * 0.6, wide = target.getBbWidth() * 0.3;
+        owner.serverLevel().sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PACKED_ICE.defaultBlockState()), target.getX(), y, target.getZ(), 16, wide, 0.3, wide, 0.1);
+        owner.serverLevel().sendParticles(ParticleTypes.SNOWFLAKE, target.getX(), y, target.getZ(), 10, wide, 0.3, wide, 0.08);
+        owner.serverLevel().playSound(null, target.getX(), y, target.getZ(), SoundEvents.GLASS_BREAK, net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 1.5F);
+    }
+
     /** Ice Time : la cible est prise dans la glace. */
     public static void iceTime(Player owner, LivingEntity target) {
         HieEntity ice = freeze(owner, target, 120);

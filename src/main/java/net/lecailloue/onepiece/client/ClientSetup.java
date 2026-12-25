@@ -109,6 +109,7 @@ public final class ClientSetup {
             for (PlayerSkin.Model skin : e.getSkins()) {
                 if (e.getSkin(skin) instanceof PlayerRenderer renderer) {
                     renderer.addLayer(new BladeHand.Layer(renderer));
+                    renderer.addLayer(new IceBlade.Layer(renderer));
                     renderer.addLayer(new GuraBody.Layer(renderer));
                     renderer.addLayer(new ItoBody.Layer(renderer));
                     renderer.addLayer(new Wings.Layer(renderer));
@@ -122,6 +123,8 @@ public final class ClientSetup {
         });
         modBus.addListener(SteamPuff::register);
         NeoForge.EVENT_BUS.addListener(BladeHand::tick);
+        NeoForge.EVENT_BUS.addListener(IceBlade::tick);
+        NeoForge.EVENT_BUS.addListener(IceBlade::arcs);
         modBus.addListener((RegisterGuiLayersEvent e) -> {
             e.registerAboveAll(OnePieceMod.id("move"), ClientSetup::hud);
             e.registerAboveAll(OnePieceMod.id("moon"), LunaHud::draw);

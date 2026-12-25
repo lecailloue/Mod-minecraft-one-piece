@@ -33,7 +33,9 @@ public class ShowEntity extends PowerEntity {
         // le predateur jurassique : le cri, les griffes, le seisme, la cage, la meteorite et son impact, un petit predateur d'energie
         ROAR, CLAW, QUAKE, FOSSIL, METEOR, CRASH, RAPTOR,
         // le pterosaure : une roche de lave et sa gerbe, la tornade, une lame de feu, le volcan, un petit pterosaure de feu
-        EMBER, SCORCH, TORNADO, BLADE, VOLCANO, BIRD
+        EMBER, SCORCH, TORNADO, BLADE, VOLCANO, BIRD,
+        // et la proie qu'il emporte (son numero dans "aux") : rien a voir, mais le client la garde dans les serres
+        GRIP
     }
 
     /** En combien de ticks il s'efface ; 0 tant qu'il reste. */

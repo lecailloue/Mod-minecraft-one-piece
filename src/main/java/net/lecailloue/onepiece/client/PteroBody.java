@@ -4,12 +4,14 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.lecailloue.onepiece.ClientState;
 import net.lecailloue.onepiece.PteroForm;
+import net.lecailloue.onepiece.ShowEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -50,6 +52,18 @@ final class PteroBody {
             ALL.computeIfAbsent(player.getId(), id -> new PteroBody()).step(player, form);
         }
         ALL.keySet().removeIf(id -> mc.level.getEntity(id) == null);
+        for (var entity : mc.level.entitiesForRendering()) if (entity instanceof ShowEntity show && show.kind() == ShowEntity.Kind.GRIP) grip(mc, show);
+    }
+
+    /** La proie emportee reste dans les serres : le serveur la voit toujours un peu en retard sur les ailes. */
+    private static void grip(Minecraft mc, ShowEntity show) {
+        if (!(mc.level.getEntity(show.ownerId()) instanceof LivingEntity owner) || !(mc.level.getEntity(show.aux()) instanceof LivingEntity prey) || prey == mc.player || ClientState.ptero(owner.getId()) != PteroForm.CARRY) return;
+        double low = 0.3 - prey.getBbHeight();
+        prey.setPos(owner.getX(), owner.getY() + low, owner.getZ());
+        prey.xo = prey.xOld = owner.xo;
+        prey.yo = prey.yOld = owner.yo + low;
+        prey.zo = prey.zOld = owner.zo;
+        prey.walkAnimation.setSpeed(0.9F);
     }
 
     private void step(AbstractClientPlayer player, int form) {

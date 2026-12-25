@@ -190,6 +190,7 @@ public final class ClientTest {
                         if (zoan.contains("_poing") && wait == 6) net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey());
                         if (zoan.contains("_inventaire") && wait == 12) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
                     }
+                    if (zoan.startsWith("M") && (wait == 16 || wait == (zoan.contains("_face") ? 9 : 5))) net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey());
                     // sans la camera sur lui, le client n'envoie plus la place du joueur : une bete qui bondit ou qui vole a besoin qu'on le fasse
                     if ((zoan.startsWith("R") || zoan.startsWith("U")) && mc.getCameraEntity() != mc.player) mc.player.connection.send(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(
                             mc.player.getX(), mc.player.getY(), mc.player.getZ(), mc.player.getYRot(), mc.player.getXRot(), mc.player.onGround()));
@@ -633,7 +634,7 @@ public final class ClientTest {
     private static final boolean ONLY_DRAGON = false;
     private static final boolean ONLY_BISCUIT = true, QUICK = true;
     /** Vide : toutes les scenes choisies ; sinon, seulement celles dont le nom commence ainsi. */
-    private static final java.util.Set<String> FEW = java.util.Set.of("R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "RA", "U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8");
+    private static final java.util.Set<String> FEW = java.util.Set.of("M1", "M2", "M3", "R2", "R3", "RA", "U2", "U7");
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -2038,7 +2039,23 @@ public final class ClientTest {
 
     private static double[] at(double... spot) { return spot; }
 
+    /** Le fruit de la glace a main nue : deux vrais clics, seize et cinq ticks avant la photo. */
+    private static void iceHand(String name, CameraType camera, float turn, double[] spot) {
+        if (spot != null) PATES.put(name.substring(0, 2), spot);
+        SCENES.add(new Scene(name, 40, camera, turn, p -> {
+            clearSky(p);
+            p.setGameMode(GameType.SURVIVAL);
+            Powers.setFruit(p, Fruit.HIE);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 6);
+            mob(p, 0.5, 3);
+            for (int x = -18; x <= 18; x++) for (int z = -10; z <= 25; z++) p.serverLevel().setBlockAndUpdate(new BlockPos(x, 199, z), Blocks.GRASS_BLOCK.defaultBlockState());
+        }));
+    }
+
     private static void dinoScenes() {
+        iceHand("M1_lame_glace_cote", CameraType.FIRST_PERSON, 0, at(3.6, 200.2, 1.6, 6, 90));
+        iceHand("M2_lame_glace_yeux", CameraType.FIRST_PERSON, 0, null);
+        iceHand("M3_lame_glace_face", CameraType.THIRD_PERSON_FRONT, 34, null);
         dino("R1_rugit_cote", Move.JURAROAR, 21, 0, at(14, 201.6, 8, 6, 92), 0.5, 7.5, 2.5, 10.5);
         dino("R2_griffes_cote", Move.JURACLAW, 18, 0, at(12, 201.6, 7.5, 6, 90), 0.5, 9.5, 1.5, 13.5);
         dino("R3_seisme_cote", Move.JURAQUAKE, 34, 0, at(13, 206, 1, 22, 62), 3.5, 9.5, -3.5, 8.5);
@@ -2050,7 +2067,7 @@ public final class ClientTest {
         dino("R9_griffes_yeux", Move.JURACLAW, 14, 6, null, 0.5, 11.5);
         dino("RA_seisme_yeux", Move.JURAQUAKE, 34, 24, null, 0.5, 13.5);
         dino("U1_lames_cote", Move.PTEROBLADES, 16, 0, at(12, 202, 9, 6, 90), 0.5, 10.5, 1.5, 14.5);
-        dino("U2_serres_cote", Move.PTEROGRAB, 25, 12, at(11, 208, 7, 0, 90), 0.5, 7.5, 2.5, 9.5);
+        dino("U2_serres_cote", Move.PTEROGRAB, 25, 12, at(11, 209, 9, 0, 90), 0.5, 7.5, 2.5, 9.5);
         dino("U3_braises_cote", Move.PTEROEMBERS, 36, 0, at(16, 204, 2, 0, 88), 3.5, 3.5, -2.5, 4.5);
         dino("U4_tornade_cote", Move.PTEROTWISTER, 40, 0, at(19, 203, 9, -2, 86), 0.5, 11.5, 2.5, 13.5);
         dino("U5_nuee_cote", Move.PTEROFLOCK, 17, 0, at(12, 203.6, 7, 8, 80), 3.5, 14.5, -3.5, 15.5, 0.5, 17.5);

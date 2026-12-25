@@ -138,6 +138,7 @@ public final class PteroWild {
 
     private static void carry(ServerPlayer player, LivingEntity prey, float crash) {
         double low = prey.getY();
+        ShowEntity.wear(player, ShowEntity.Kind.GRIP, 1, prey.getId(), CLIMB + 1);
         PteroForm.act(player, PteroForm.CARRY, CARRY_TIME, t -> {
             player.fallDistance = 0;
             if (!prey.isAlive() || prey.isRemoved()) return true;
@@ -149,6 +150,7 @@ public final class PteroWild {
                 return false;
             }
             if (t == CLIMB) {
+                ShowEntity.drop(player, ShowEntity.Kind.GRIP, 1);
                 GumForm.boost(player, new Vec3(0, 0.25, 0));
                 sound(player, SoundEvents.ENDER_DRAGON_GROWL, 1.2F, 1.8F);
                 drop(player, prey, crash);

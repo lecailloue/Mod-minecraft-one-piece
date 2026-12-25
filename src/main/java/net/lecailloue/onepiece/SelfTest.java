@@ -147,7 +147,7 @@ public final class SelfTest {
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
-    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.JURA, Fruit.PTERO);
+    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.JURA, Fruit.PTERO, Fruit.HIE);
     private static boolean kept;
 
     private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
@@ -625,6 +625,14 @@ public final class SelfTest {
             return Powers.adjustDamage(player, level.damageSources().lava(), 4, 0.9F) == 0
                     && Powers.adjustDamage(player, punch, 4, 0.1F) == 0 && Powers.adjustDamage(player, punch, 4, 0.9F) == 4;
         });
+        with(Fruit.HIE, "Glace : a main nue, un coup part avec une lame de glace ; un objet en main, non", 2, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 2.5);
+            b = mob(EntityType.IRON_GOLEM, 3.5, 2.5);
+            player.attack(a);
+            player.getInventory().setItem(player.getInventory().selected, new ItemStack(Items.STICK));
+            player.attack(b);
+            player.getInventory().clearContent();
+        }, () -> a.getHealth() <= a.getMaxHealth() - 6 && a.hasEffect(SLOW) && a.getTicksFrozen() > 0 && hurt(b) && b.getHealth() > b.getMaxHealth() - 4 && !b.hasEffect(SLOW));
         with(Fruit.HIE, "Partisan : lances de glace", 15, () -> { a = mob(EntityType.HUSK, 0.5, 8.5); cast(Move.PARTISAN); },
                 () -> hurt(a));
         with(Fruit.HIE, "Faisan de glace : il frappe et gele", 20, () -> { a = mob(EntityType.HUSK, 0.5, 9.5); cast(Move.PHEASANT); },

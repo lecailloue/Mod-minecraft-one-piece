@@ -200,6 +200,7 @@ public final class JuraWild {
         Wild.sound(player, at, SoundEvents.RAVAGER_ROAR, 1.8F, 0.6F);
         Wild.sound(player, at, SoundEvents.MACE_SMASH_GROUND_HEAVY, 2F, 0.6F);
         BlockState state = Block.stateById(soil);
+        level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, at.x, at.y + 0.2, at.z, 26, QUAKE * 0.42, 0.1, QUAKE * 0.42, 0.012);
         if (!state.isAir()) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), at.x, at.y + 0.3, at.z, 140, QUAKE * 0.45, 0.3, QUAKE * 0.45, 0.25);
         for (LivingEntity e : GearForm.around(player, at, QUAKE + 0.5, 3.5)) {
             Vec3 away = e.position().subtract(at).multiply(1, 0, 1);

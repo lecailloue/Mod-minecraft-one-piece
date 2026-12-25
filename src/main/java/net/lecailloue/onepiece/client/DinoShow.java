@@ -7,12 +7,14 @@ import net.lecailloue.onepiece.OnePieceMod;
 import net.lecailloue.onepiece.PteroWild;
 import net.lecailloue.onepiece.ShowEntity;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Vector3f;
 
@@ -37,12 +39,12 @@ final class DinoShow {
                 launched(show, new ZoanShot("jura_claw").play("file", age, 1), age, 1, 3, 7).draw(pose, 0.95F * grow(show, age) * left, buffers, glow);
             }
             case QUAKE -> {
-                new ZoanShot("jura_quake").play("frappe", age, 1).draw(pose, show.value() / CRACKS, buffers, glow);
+                dusty(show, new ZoanShot("jura_quake").play("frappe", age, 1), 16).draw(pose, show.value() / CRACKS, buffers, glow);
                 slabs(show, age, show.value() * 0.9F, 0, 22, pose, buffers, light);
                 clods(show, age, show.value() * 0.8F, pose, buffers, light);
             }
             case CRASH -> {
-                new ZoanShot("jura_quake").recolor(EMBERS).play("frappe", age, 1).draw(pose, show.value() / CRACKS, buffers, glow);
+                dusty(show, new ZoanShot("jura_quake").recolor(EMBERS).play("frappe", age, 1), 16).draw(pose, show.value() / CRACKS, buffers, glow);
                 new ZoanShot("ptero_burst").play("jaillit", age * 0.6F, 1).draw(pose, show.value() / SPLASH * 0.72F, buffers, glow);
                 // les bords du cratere se dressent
                 slabs(show, age, show.value() * 0.98F, (float) JuraWild.CRATER, 24, pose, buffers, light);
@@ -55,7 +57,7 @@ final class DinoShow {
                 else cage.play("tient", age - JuraWild.RISE, 1);
                 pose.pushPose();
                 ZoanShot.face(pose, show.getYRot(), 0);
-                cage.draw(pose, show.value(), buffers, light);
+                dusty(show, cage, 12).draw(pose, show.value(), buffers, light);
                 pose.popPose();
                 rim(show, age, left, 2.5F * show.value() * 0.9F, 14, 0.5F, pose, buffers, light);
             }
@@ -87,6 +89,8 @@ final class DinoShow {
                 pose.popPose();
                 rim(show, age, left, (float) PteroWild.FOOT, 22, 0.95F, pose, buffers, light);
             }
+            // rien a dessiner : la proie est deja la (voir PteroBody.grip)
+            case GRIP -> { }
             default -> {
                 aim(show, partialTick, pose);
                 new ZoanShot("pterosaur").play("fly_fast", age * 1.2F + 5 * show.aux(), 1).spirit(pose, show.value() * ShowRenderer.in(age, 6) * left, buffers, FLOCK, 5);
@@ -102,6 +106,14 @@ final class DinoShow {
         if (!ZoanShot.eyes(show) || age > 10) return shot;
         float size = Mth.clamp((age - 5) / 5, 0.02F, 1);
         for (int j = from; j <= to; j++) for (int i = 1; i <= trails; i++) shot.resize("trainee_" + j + "_" + i, size);
+        return shot;
+    }
+
+    /** La poussiere du modele eclaire toute seule : la nuit, elle s'efface, et les vraies particules font le reste. */
+    private static ZoanShot dusty(ShowEntity show, ZoanShot shot, int puffs) {
+        BlockPos at = show.blockPosition().above();
+        float day = show.level() instanceof ClientLevel level ? level.getSkyDarken(1) : 1, bright = Math.max(show.level().getBrightness(LightLayer.BLOCK, at), show.level().getBrightness(LightLayer.SKY, at) * day) / 15F;
+        for (int i = 1; i <= puffs; i++) shot.resize("poussiere_" + i, 0.7F * Mth.clamp(bright * 1.7F - 0.45F, 0.02F, 1));
         return shot;
     }
 
