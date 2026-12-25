@@ -129,9 +129,9 @@ final class ShipTrial {
         }, () -> at(ShipPlan.GANGWAY[0], ShipPlan.GANGWAY[1], ShipPlan.GANGWAY[2], 0.5));
         add("il marche jusqu'a l'avant", 60, () -> { }, t -> walk(0, -6), () -> at(0, 3.25, -6, 0.5));
         add("il monte l'escalier", 90, () -> { }, t -> {
-            if (t < 40) walk(-1.8, -0.4);
-            else walk(-1.8, 3.6);
-        }, () -> at(-1.8, 4.75, 3.6, 0.5));
+            if (t < 40) walk(-1.2, -0.4);
+            else walk(-1.5, 3.6);
+        }, () -> at(-1.5, 4.75, 3.6, 0.5));
         add("il prend la barre", 50, () -> { }, t -> {
             if (t < 32) walk(0.3, 5.3);
             else if (t == 34) face(0, 5.9, 4.4);
@@ -166,8 +166,8 @@ final class ShipTrial {
             return slip < 0.01 && ship().pace() > 0.6;
         });
         add("en route, il descend et marche jusqu'a l'avant", 110, () -> { }, t -> {
-            if (t < 25) walk(-1.8, 3.6);
-            else if (t < 60) walk(-1.8, -0.4);
+            if (t < 25) walk(-1.5, 3.6);
+            else if (t < 60) walk(-1.4, -0.4);
             else walk(0.6, -6);
         }, () -> at(0.6, 3.25, -6, 0.5));
         add("en route, il saute sur place", 50, () -> {
