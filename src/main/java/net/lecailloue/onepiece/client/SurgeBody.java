@@ -641,7 +641,14 @@ final class SurgeBody {
                     number(owner.zOld, owner.getZ(), partialTick) - number(gum.zOld, gum.getZ(), partialTick));
             if (root.length() > 2) root.set(0);
         }
-        Vector3f reach = new Vector3f((float) aim.x, (float) aim.y, (float) aim.z).sub(root).div(k);
+        Vector3f tip = aim.toVector3f();
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.getCameraEntity() == owner && mc.options.getCameraType().isFirstPerson() && part < SuppleBody.RIGHT_LEG && gum.thick() < 1.4F * owner.getScale() && (ClientState.gum(owner.getId()) & 16) == 0) {
+            // par ses propres yeux, un bras entre par le bas de l'image, au lieu de partir tout contre l'oeil ; court, il descend tout entier
+            root.set(SnakeArm.corner(owner, part - SuppleBody.RIGHT_ARM, partialTick).subtract(Mth.lerp(partialTick, gum.xOld, gum.getX()), Mth.lerp(partialTick, gum.yOld, gum.getY()), Mth.lerp(partialTick, gum.zOld, gum.getZ())).toVector3f());
+            tip.add(new Vector3f(root).mul(1 - Mth.clamp(gum.length() / 4, 0, 1)));
+        }
+        Vector3f reach = tip.sub(root).div(k);
         pose.pushPose();
         pose.translate(root.x, root.y, root.z);
         pose.scale(k, k, k);
