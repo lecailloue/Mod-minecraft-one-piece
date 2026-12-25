@@ -34,8 +34,7 @@ final class DinoShow {
             case ROAR -> roar(show, age, partialTick, pose, buffers, glow);
             case CLAW -> {
                 aim(show, partialTick, pose);
-                float grow = ZoanShot.eyes(show) ? Mth.clamp(age / 5, 0.12F, 1) : in;
-                new ZoanShot("jura_claw").play("file", age, 1).draw(pose, 0.95F * grow * left, buffers, glow);
+                launched(show, new ZoanShot("jura_claw").play("file", age, 1), age, 1, 3, 7).draw(pose, 0.95F * grow(show, age) * left, buffers, glow);
             }
             case QUAKE -> {
                 new ZoanShot("jura_quake").play("frappe", age, 1).draw(pose, show.value() / CRACKS, buffers, glow);
@@ -73,8 +72,8 @@ final class DinoShow {
             case TORNADO -> new ZoanShot("ptero_twister").play("tourne", age, 1).draw(pose, show.value() * VenomBits.smooth(ShowRenderer.in(age, 10)) * left, buffers, glow);
             case BLADE -> {
                 aim(show, partialTick, pose);
-                float grow = ZoanShot.eyes(show) ? Mth.clamp(age / 5, 0.12F, 1) : in;
-                new ZoanShot("ptero_blades").play("file", age, 1).draw(pose, 0.95F * grow * left, buffers, glow, BLADE[show.aux() & 1]);
+                int which = show.aux() & 1;
+                launched(show, new ZoanShot("ptero_blades").play("file", age, 1), age, which + 1, which + 1, 6).draw(pose, 0.95F * grow(show, age) * left, buffers, glow, BLADE[which]);
             }
             case VOLCANO -> {
                 pose.pushPose();
@@ -93,6 +92,17 @@ final class DinoShow {
                 new ZoanShot("pterosaur").play("fly_fast", age * 1.2F + 5 * show.aux(), 1).spirit(pose, show.value() * ShowRenderer.in(age, 6) * left, buffers, FLOCK, 5);
             }
         }
+    }
+
+    /** Lance de tout pres des yeux, c'est tout petit d'abord... */
+    private static float grow(ShowEntity show, float age) { return ZoanShot.eyes(show) ? Mth.clamp(age / 6, 0.1F, 1) : ShowRenderer.in(age, 4); }
+
+    /** ... et les trainees, qui passeraient a travers la vue du lanceur, ne poussent qu'une fois la lame au loin. */
+    private static ZoanShot launched(ShowEntity show, ZoanShot shot, float age, int from, int to, int trails) {
+        if (!ZoanShot.eyes(show) || age > 10) return shot;
+        float size = Mth.clamp((age - 5) / 5, 0.02F, 1);
+        for (int j = from; j <= to; j++) for (int i = 1; i <= trails; i++) shot.resize("trainee_" + j + "_" + i, size);
+        return shot;
     }
 
     /** Vers ou il file. */

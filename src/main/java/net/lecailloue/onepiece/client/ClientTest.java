@@ -124,9 +124,10 @@ public final class ClientTest {
                     if (FILMS.containsKey(SCENES.get(index).name)) aim(mc, SCENES.get(index));
                     // il monte a bord
                     if (SCENES.get(index).name.startsWith("VA") && wait == 25) mc.getSingleplayerServer().execute(() -> Moves.use(mc.getSingleplayerServer().getPlayerList().getPlayers().get(0), Move.MAXIM));
-                    if (wait == WHEN.getOrDefault(SCENES.get(index).name.substring(0, 2), 30) && LATER.containsKey(SCENES.get(index).name)) {
+                    if (wait == WHEN.getOrDefault(SCENES.get(index).name.substring(0, 2), 30) && later(SCENES.get(index).name) != null) {
                         MinecraftServer server = mc.getSingleplayerServer();
-                        server.execute(() -> LATER.get(SCENES.get(index).name).accept(server.getPlayerList().getPlayers().get(0)));
+                        Consumer<ServerPlayer> next = later(SCENES.get(index).name);
+                        server.execute(() -> next.accept(server.getPlayerList().getPlayers().get(0)));
                     }
                     // on garde le dragon a l'oeil
                     if (wait <= 4 && SCENES.get(index).name.contains("_suivi")) for (var e : mc.level.entitiesForRendering()) {
@@ -189,6 +190,9 @@ public final class ClientTest {
                         if (zoan.contains("_poing") && wait == 6) net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey());
                         if (zoan.contains("_inventaire") && wait == 12) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
                     }
+                    // sans la camera sur lui, le client n'envoie plus la place du joueur : une bete qui bondit ou qui vole a besoin qu'on le fasse
+                    if ((zoan.startsWith("R") || zoan.startsWith("U")) && mc.getCameraEntity() != mc.player) mc.player.connection.send(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(
+                            mc.player.getX(), mc.player.getY(), mc.player.getZ(), mc.player.getYRot(), mc.player.getXRot(), mc.player.onGround()));
                     // les attaques du phoenix
                     Cast cast = CASTS.getOrDefault(zoan, CASTS.get(zoan.replace("_nuit_", "_")));
                     if (cast != null && wait == cast.before && mc.getSingleplayerServer() != null) mc.getSingleplayerServer().execute(() ->
@@ -1038,7 +1042,7 @@ public final class ClientTest {
 
     /** Essai avec un shader (variable SHADERTEST : le nom du pack) : quelques scenes seulement, au ralenti, l'ordinateur d'essai n'a pas de carte graphique. */
     private static final String SHADER = System.getenv("SHADERTEST");
-    private static final java.util.Set<String> SHADER_SCENES = java.util.Set.of("00", "z4", "zH", "zI", "zJ", "zK", "zQ");
+    private static final java.util.Set<String> SHADER_SCENES = java.util.Set.of("00", "R1", "R3", "R4", "R5", "R7", "R9", "U2", "U3", "U4", "U5", "U6", "U7");
 
     private static void scenes() {
         scene("00_mise_en_place", 60, CameraType.FIRST_PERSON, p -> { });
@@ -1053,6 +1057,7 @@ public final class ClientTest {
             snakeScenes();
             punchScenes();
             bastionScenes();
+            dinoScenes();
             SCENES.removeIf(s -> !SHADER_SCENES.contains(s.name.substring(0, 2)));
             // de jour, et quelques-unes de nuit aussi
             List<Scene> all = new ArrayList<>(List.of(SCENES.get(0)));
@@ -1061,7 +1066,7 @@ public final class ClientTest {
                     s.setup.accept(p);
                     p.server.overworld().setDayTime(6000);
                 }));
-                if (java.util.Set.of("d3", "e7", "c8", "r1", "rS", "z2", "zE", "zH", "zJ", "x1", "v1", "v3", "q1", "q4", "q5", "q6", "q7", "q8", "q9").contains(s.name.substring(0, 2))) all.add(new Scene(s.name.replaceFirst("_", "_nuit_"), s.ticks, s.camera, s.turn, p -> {
+                if (java.util.Set.of("d3", "e7", "c8", "r1", "rS", "z2", "zE", "zH", "zJ", "x1", "v1", "v3", "q1", "q4", "q5", "q6", "q7", "q8", "q9", "R1", "R3", "R5", "U4", "U6").contains(s.name.substring(0, 2))) all.add(new Scene(s.name.replaceFirst("_", "_nuit_"), s.ticks, s.camera, s.turn, p -> {
                     s.setup.accept(p);
                     p.server.overworld().setDayTime(18000);
                 }));
@@ -1944,6 +1949,9 @@ public final class ClientTest {
         }));
     }
 
+    /** La suite d'une scene ; sa copie de nuit a la meme. */
+    private static Consumer<ServerPlayer> later(String name) { return LATER.getOrDefault(name, LATER.get(name.replace("_nuit_", "_"))); }
+
     /** Ce qui n'arrive que trente ticks avant la photo. */
     private static final java.util.Map<String, Consumer<ServerPlayer>> LATER = new java.util.HashMap<>();
 
@@ -2032,22 +2040,22 @@ public final class ClientTest {
 
     private static void dinoScenes() {
         dino("R1_rugit_cote", Move.JURAROAR, 21, 0, at(14, 201.6, 8, 6, 92), 0.5, 7.5, 2.5, 10.5);
-        dino("R2_griffes_cote", Move.JURACLAW, 14, 0, at(12, 201.6, 7.5, 6, 90), 0.5, 9.5, 1.5, 13.5);
-        dino("R3_seisme_cote", Move.JURAQUAKE, 27, 0, at(13, 206, 0, 22, 62), 3.5, 9.5, -3.5, 8.5);
+        dino("R2_griffes_cote", Move.JURACLAW, 18, 0, at(12, 201.6, 7.5, 6, 90), 0.5, 9.5, 1.5, 13.5);
+        dino("R3_seisme_cote", Move.JURAQUAKE, 34, 0, at(13, 206, 1, 22, 62), 3.5, 9.5, -3.5, 8.5);
         dino("R4_cage_cote", Move.JURACAGE, 40, 0, at(11, 202.6, 6, 10, 70), 0.5, 10.5, 5.5, 6.5);
         dino("R5_meute_cote", Move.JURAPACK, 40, 0, at(9.5, 203, 3, 14, 62), 3.5, 11.5, -3.5, 12.5);
         dino("R6_meteore_cote", Move.JURAMETEOR, 32, 0, at(31, 203, 10, -10, 88), 0.5, 15.5, 3.5, 13.5);
         dino("R7_impact_cote", Move.JURAMETEOR, 46, 0, at(21, 207, 6, 14, 70), 0.5, 15.5, 3.5, 13.5);
         dino("R8_rugit_yeux", Move.JURAROAR, 20, 6, null, 0.5, 9.5);
-        dino("R9_griffes_yeux", Move.JURACLAW, 11, 6, null, 0.5, 11.5);
-        dino("RA_seisme_yeux", Move.JURAQUAKE, 27, 24, null, 0.5, 13.5);
+        dino("R9_griffes_yeux", Move.JURACLAW, 14, 6, null, 0.5, 11.5);
+        dino("RA_seisme_yeux", Move.JURAQUAKE, 34, 24, null, 0.5, 13.5);
         dino("U1_lames_cote", Move.PTEROBLADES, 16, 0, at(12, 202, 9, 6, 90), 0.5, 10.5, 1.5, 14.5);
-        dino("U2_serres_cote", Move.PTEROGRAB, 18, 12, at(11, 207, 6, 0, 90), 0.5, 7.5, 2.5, 9.5);
+        dino("U2_serres_cote", Move.PTEROGRAB, 25, 12, at(11, 208, 7, 0, 90), 0.5, 7.5, 2.5, 9.5);
         dino("U3_braises_cote", Move.PTEROEMBERS, 36, 0, at(16, 204, 2, 0, 88), 3.5, 3.5, -2.5, 4.5);
         dino("U4_tornade_cote", Move.PTEROTWISTER, 40, 0, at(19, 203, 9, -2, 86), 0.5, 11.5, 2.5, 13.5);
         dino("U5_nuee_cote", Move.PTEROFLOCK, 17, 0, at(12, 203.6, 7, 8, 80), 3.5, 14.5, -3.5, 15.5, 0.5, 17.5);
         dino("U6_volcan_cote", Move.PTEROVOLCANO, 56, 0, at(23, 206, 7, 2, 76), 0.5, 13.5, 6.5, 8.5);
-        dino("U7_lames_yeux", Move.PTEROBLADES, 12, 0, null, 0.5, 11.5);
+        dino("U7_lames_yeux", Move.PTEROBLADES, 15, 0, null, 0.5, 11.5);
         dino("U8_volcan_yeux", Move.PTEROVOLCANO, 50, -4, null, 0.5, 15.5);
     }
 
