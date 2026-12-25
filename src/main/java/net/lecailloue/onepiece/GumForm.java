@@ -395,7 +395,8 @@ public final class GumForm {
             if (t == 0) player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1F, 0.8F);
         } else {
             int u = t - 10;
-            float pitch = -85F + 135F * Math.min(1F, u / 6F);
+            // le talon s'arrete sur le sol, devant lui
+            float pitch = -85F + 94F * Math.min(1F, u / 6F);
             Vec3 dir = Vec3.directionFromRotation(pitch, yaw);
             limb(player, s, R_LEG, dir, 5F, 1F);
             if (u == 6) {

@@ -629,7 +629,7 @@ public final class ClientTest {
     private static final boolean ONLY_DRAGON = false;
     private static final boolean ONLY_BISCUIT = true, QUICK = true;
     /** Vide : toutes les scenes choisies ; sinon, seulement celles dont le nom commence ainsi. */
-    private static final java.util.Set<String> FEW = java.util.Set.of("zH", "zI", "zJ", "zK", "zL", "zM", "zN", "zO", "zP", "z4");
+    private static final java.util.Set<String> FEW = java.util.Set.of("zH", "zI", "zL", "zM", "zO", "zP", "zQ");
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -2477,6 +2477,11 @@ public final class ClientTest {
         surge(name, ticks, view, skin, p -> { }, p -> {
             Powers.session(p).gear = 2;
             Powers.session(p).snake = true;
+            if (name.contains("_ballon")) {
+                Powers.session(p).snake = false;
+                mob(p, 0.5, 4.2);
+                Moves.use(p, Move.GUMBALLOON);
+            }
             if (name.contains("_brise")) for (double[] at : new double[][]{{4.5, 11.5}, {-4.5, 15.5}, {3.5, 18.5}}) mob(p, at[0], at[1]);
             if (name.contains("_rafale")) mob(p, 0.5, 13.5);
             if (name.contains("_poing")) mob(p, 0.5, 8.5);
@@ -2508,7 +2513,7 @@ public final class ClientTest {
 
     /** Les coups du caoutchouc dans chaque forme : les bras en 3D et les impacts. "move" part "when" ticks avant la photo. */
     private static void punch(String name, int gear, double prey, int when, Move move, double... spot) {
-        surge(name, 40, CameraType.FIRST_PERSON, "steve", p -> { }, p -> {
+        surge(name, name.contains("_geant") ? 64 : 40, CameraType.FIRST_PERSON, gear == 0 ? null : "steve", p -> { }, p -> {
             Powers.session(p).gear = gear;
             mob(p, 0.5, prey);
         }, spot);
@@ -2522,11 +2527,12 @@ public final class ClientTest {
         punch("zI_coup_frappe_yeux", 0, 3.2, 0, null);
         punch("zJ_second_frappe_cote", 1, 3.2, 0, null, 4.2, 199.6, 2, 5, 90);
         punch("zK_second_frappe_yeux", 1, 3.2, 0, null);
-        punch("zL_colosse_frappe_cote", 2, 5, 0, null, 8, 200.4, 3, 6, 90);
+        punch("zL_colosse_frappe_cote", 2, 3.3, 0, null, 6.4, 200.2, 2, 6, 90);
         punch("zM_pistolet_cote", 0, 5.2, 7, Move.GUMPISTOL, 5.4, 199.7, 3, 5, 90);
         punch("zN_rafale_cote", 0, 3.6, 16, Move.GUMGATLING, 4.6, 199.6, 2.2, 5, 90);
-        punch("zO_fouet_cote", 0, 4.4, 20, Move.GUMWHIP, 7, 200.2, 2.6, 8, 90);
-        punch("zP_catapulte_cote", 1, 6.4, 14, Move.GUMCATAPULT, 7.4, 199.9, 1.5, 5, 90);
+        punch("zO_fouet_cote", 0, 4.6, 21, Move.GUMWHIP, 6, 200, 2.8, 8, 90);
+        punch("zP_geant_cote", 1, 18, 47, Move.GUMGIANT, 20, 205, 13, 14, 90);
+        snake("zQ_ballon_frappe_cote", 40, CameraType.FIRST_PERSON, "steve", 26, p -> { }, 8, 200.4, 2.2, 6, 90);
     }
 
     /** Le Bastion gonfle, la forme ballon : on gonfle au debut de la scene ; "later" arrive "when" ticks avant la photo. */
