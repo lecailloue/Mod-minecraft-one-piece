@@ -43,14 +43,19 @@ public final class WorldTest {
             java.util.EnumMap<Terrain.Sea, Integer> found = new java.util.EnumMap<>(Terrain.Sea.class);
             for (int i = 0; i < 2500; i++) found.merge(Terrain.zone((i % 50) * 180 - 4500, (i / 50) * 180 - 4500), 1, Integer::sum);
             OnePieceMod.LOGGER.info("[SELFTEST] zones de mer sur 2500 points : {}", found);
-            return found.size() == Terrain.Sea.values().length;
+            // les icebergs et les volcans sont loin d'ici
+            return found.size() == Terrain.Sea.values().length - 2;
         });
         for (Terrain.Sea sea : Terrain.Sea.values()) {
             step.accept("Monde : mer " + sea + " (biome, sol et vie)", () -> sea(sea));
         }
-        step.accept("Monde : trente micro-iles de 20 blocs au plus", WorldTest::microIsles);
+        step.accept("Monde : les micro-iles de la carte, de 20 blocs au plus", WorldTest::microIsles);
         step.accept("Monde : les quinze epaves et les trois squelettes se construisent", WorldTest::blueprints);
-        step.accept("Monde : une epave en mer avec son butin", WorldTest::wreck);
+        step.accept("Monde : les epaves de la carte, avec leur butin", WorldTest::wreck);
+        for (Chart.Temple t : Chart.TEMPLES) step.accept("Monde : temple englouti " + t.design(), () -> temple(t));
+        step.accept("Monde : un volcan sous-marin, sa lave et ses bulles", WorldTest::seaVolcano);
+        step.accept("Monde : des icebergs autour des iles froides", WorldTest::icebergs);
+        step.accept("Monde : le bord du monde arrete un bateau", WorldTest::edge);
         step.accept("Monde : des tonneaux qui flottent", WorldTest::cargo);
         step.accept("Monde : un squelette geant sur l'ile prehistorique", () -> skeleton(true));
         step.accept("Monde : un squelette geant au fond de la mer", () -> skeleton(false));
@@ -189,7 +194,7 @@ public final class WorldTest {
     private static boolean microIsles() {
         int count = Terrain.MICRO.size();
         OnePieceMod.LOGGER.info("[SELFTEST] {} micro-iles", count);
-        if (count < 28) return false;
+        if (count != Chart.ISLETS.size() || count < 90) return false;
         ServerLevel level = level();
         int checked = 0;
         for (Terrain.Micro m : Terrain.MICRO) {
@@ -206,11 +211,17 @@ public final class WorldTest {
                 }
             }
             int topY = (int) Terrain.height(m.x(), m.z());
-            String sand = nameAt(level, m.x(), topY, m.z()).equals("sand") || nameAt(level, m.x(), topY - 1, m.z()).equals("sand") ? "sand" : nameAt(level, m.x(), topY, m.z()) + "/" + nameAt(level, m.x(), topY - 1, m.z());
+            MicroIsle.Climate climate = MicroIsle.climate(m);
+            java.util.List<String> good = switch (climate) {
+                case PALMS -> java.util.List.of("sand");
+                case SNOW -> java.util.List.of("snow_block", "packed_ice");
+                case ASH -> java.util.List.of("blackstone", "smooth_basalt", "tuff", "volcan_gravier_noir", "mer_croute");
+            };
+            String found = nameAt(level, m.x(), topY, m.z()), under = nameAt(level, m.x(), topY - 1, m.z()), sand = good.contains(found) || good.contains(under) ? "bon" : found + "/" + under;
             boolean biome = level.getBiome(new BlockPos(m.x(), 64, m.z())).is(net.minecraft.resources.ResourceKey.create(
                     net.minecraft.core.registries.Registries.BIOME, OnePieceMod.id("ilot")));
-            OnePieceMod.LOGGER.info("[SELFTEST] micro-ile {} en {} {} : largeur {}, sommet {}, sol {}, biome ok={}", m.index(), m.x(), m.z(), width, top, sand, biome);
-            if (width < 6 || width > 20 || top <= Terrain.SEA || !biome || !sand.equals("sand")) return false;
+            OnePieceMod.LOGGER.info("[SELFTEST] micro-ile {} ({}) en {} {} : largeur {}, sommet {}, sol {}, biome ok={}", m.index(), climate, m.x(), m.z(), width, top, sand, biome);
+            if (width < 6 || width > 20 || top <= Terrain.SEA || !biome || !sand.equals("bon")) return false;
             checked++;
         }
         return checked >= 2;
@@ -233,26 +244,98 @@ public final class WorldTest {
 
     private static boolean wreck() {
         ServerLevel level = level();
-        long seed = level.getSeed();
-        int found = 0;
-        int chests = 0, planks = 0;
-        for (int i = -5; i <= 5 && found < 6; i++) {
-            for (int k = -105; k <= 3 && found < 6; k++) {
-                Shipwrecks.Wreck wreck = Shipwrecks.cell(seed, i, k);
-                if (wreck == null) continue;
-                found++;
-                load(level, wreck.x(), wreck.z(), 3);
-                int base = Shipwrecks.baseY(wreck);
-                for (int dx = -26; dx <= 26; dx++) for (int dz = -26; dz <= 26; dz++) for (int dy = -1; dy <= 30; dy++) {
-                    BlockState state = level.getBlockState(new BlockPos(wreck.x() + dx, base + dy, wreck.z() + dz));
-                    if (state.is(Blocks.CHEST)) chests++;
-                    else if (state.is(net.minecraft.tags.BlockTags.PLANKS)) planks++;
-                }
-                OnePieceMod.LOGGER.info("[SELFTEST] epave {} en {} {} (fond {}) : {} planches, {} coffres", wreck.design().id(), wreck.x(), wreck.z(), base, planks, chests);
+        int chests = 0, planks = 0, seen = 0;
+        for (int i = 0; i < Shipwrecks.ALL.size(); i += 7) {
+            Shipwrecks.Wreck wreck = Shipwrecks.ALL.get(i);
+            load(level, wreck.x(), wreck.z(), 3);
+            int base = Shipwrecks.baseY(wreck), before = planks;
+            for (int dx = -26; dx <= 26; dx++) for (int dz = -26; dz <= 26; dz++) for (int dy = -1; dy <= 30; dy++) {
+                BlockState state = level.getBlockState(new BlockPos(wreck.x() + dx, base + dy, wreck.z() + dz));
+                if (state.is(Blocks.CHEST)) chests++;
+                else if (state.is(net.minecraft.tags.BlockTags.PLANKS)) planks++;
             }
+            OnePieceMod.LOGGER.info("[SELFTEST] epave {} en {} {} (fond {}) : {} planches, {} coffres en tout", wreck.design().id(), wreck.x(), wreck.z(), base, planks - before, chests);
+            seen++;
         }
-        // le monde change a chaque essai : radeaux et drakkars n'ont pas de coffre, on en regarde donc six
-        return found == 6 && planks > 40 && chests >= 1;
+        return Shipwrecks.ALL.size() == Chart.WRECKS.size() && seen == 5 && planks > 40 && chests >= 1;
+    }
+
+    /** Le temple est la, au complet : ses pierres, son conduit allume par un cadre assez grand, ses coffres et ses gardiens. */
+    private static boolean temple(Chart.Temple t) {
+        ServerLevel level = level();
+        load(level, t.x(), t.z(), 3);
+        Blueprint plan = Temples.plan(t);
+        int floor = Terrain.templeFloor(t), conduits = 0, frame = 0, chests = 0, blocks = 0, plants = 0;
+        for (int x = t.x() - 40; x <= t.x() + 40; x++) for (int z = t.z() - 40; z <= t.z() + 40; z++) for (int y = floor; y < floor + 40; y++) {
+            BlockPos pos = new BlockPos(x, y, z);
+            BlockState state = level.getBlockState(pos);
+            if (state.is(Blocks.WATER)) continue;
+            blocks++;
+            if (state.is(Blocks.CHEST)) chests++;
+            if (state.is(Blocks.CONDUIT)) {
+                conduits++;
+                for (BlockPos p : BlockPos.betweenClosed(pos.offset(-2, -2, -2), pos.offset(2, 2, 2))) if (level.getBlockState(p).is(Blocks.PRISMARINE_BRICKS) || level.getBlockState(p).is(Blocks.SEA_LANTERN)) frame++;
+            }
+            if (nameAt(level, x, y, z).startsWith("mer_kelp")) plants++;
+        }
+        int guards = level.getEntitiesOfClass(net.minecraft.world.entity.monster.Guardian.class, new net.minecraft.world.phys.AABB(t.x() - 60, -60, t.z() - 60, t.x() + 60, 80, t.z() + 60)).size();
+        OnePieceMod.LOGGER.info("[SELFTEST] temple {} en {} {} (fond {}) : {} blocs sur {} au plan, conduit {} (cadre {}), {} coffres, {} gardiens, {} algues", t.design(), t.x(), t.z(), floor, blocks, plan.size(),
+                conduits, frame, chests, guards, plants);
+        // en difficulte paisible, le jeu retire les gardiens
+        return plan.valid() && plan.reach() < Temples.REACH && blocks > plan.size() * 0.95 && conduits == 1 && frame >= 30 && chests >= 2 && floor + plan.height() < Terrain.SEA - 4;
+    }
+
+    private static boolean seaVolcano() {
+        ServerLevel level = level();
+        Chart.Volcano v = Chart.VOLCANOES.get(4);
+        load(level, v.x(), v.z(), v.radius() / 16 + 2);
+        java.util.Map<String, Integer> kinds = new java.util.TreeMap<>();
+        int high = -99, reach = v.radius() * 6 / 5;
+        for (int x = v.x() - reach; x <= v.x() + reach; x += 2) for (int z = v.z() - reach; z <= v.z() + reach; z += 2) {
+            int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, x, z) - 1;
+            high = Math.max(high, top);
+            kinds.merge(nameAt(level, x, top, z), 1, Integer::sum);
+        }
+        OnePieceMod.LOGGER.info("[SELFTEST] volcan sous-marin {} en {} {} : sommet {}, fond {}, {}", v.index(), v.x(), v.z(), high, (int) Terrain.height(v.x() + v.radius() * 1.2, v.z()), kinds);
+        return high < Terrain.SEA && high > v.top() - 6 && kinds.getOrDefault("mer_lave", 0) > 200 && kinds.getOrDefault("smooth_basalt", 0) > 2000 && kinds.getOrDefault("soul_sand", 0) > 0;
+    }
+
+    private static boolean icebergs() {
+        ServerLevel level = level();
+        boolean ok = true;
+        for (Chart.Ice field : Chart.ICE) {
+            int far = (field.inner() + field.outer()) / 2, ice = 0, snow = 0, high = 0, deep = 0, open = 0;
+            int x0 = field.x() + far, z0 = field.z();
+            load(level, x0, z0, 6);
+            for (int x = x0 - 90; x <= x0 + 90; x += 2) for (int z = z0 - 90; z <= z0 + 90; z += 2) {
+                if (level.getBlockState(new BlockPos(x, Terrain.SEA - 1, z)).is(Blocks.WATER)) open++;
+                for (int y = 30; y < 110; y++) {
+                    BlockState state = level.getBlockState(new BlockPos(x, y, z));
+                    boolean cold = state.is(Blocks.PACKED_ICE) || state.is(Blocks.BLUE_ICE);
+                    if (!cold && !state.is(Blocks.SNOW_BLOCK)) continue;
+                    if (cold) ice++;
+                    else snow++;
+                    high = Math.max(high, y);
+                    if (y < Terrain.SEA - 6) deep++;
+                }
+            }
+            OnePieceMod.LOGGER.info("[SELFTEST] icebergs autour de {} {} : {} blocs de glace, {} de neige, jusqu'a y={}, {} blocs profonds, {} % d'eau libre", field.x(), field.z(), ice, snow, high, deep, open * 100 / 8281);
+            ok &= ice > 1500 && snow > 300 && high > Terrain.SEA + 8 && deep > 300 && open > 4500;
+        }
+        return ok;
+    }
+
+    /** Le mur est au bon endroit, et un bateau lance contre lui s'arrete. */
+    private static boolean edge() {
+        ServerLevel level = level();
+        var border = level.getWorldBorder();
+        int x = Chart.EDGE[1], z = Chart.EDGE[3] - 300;
+        load(level, x, z, 1);
+        var boat = new net.minecraft.world.entity.vehicle.Boat(level, x - 3, 63, z);
+        boat.move(net.minecraft.world.entity.MoverType.SELF, new net.minecraft.world.phys.Vec3(1.4, 0, 0));
+        for (int i = 0; i < 6; i++) boat.move(net.minecraft.world.entity.MoverType.SELF, new net.minecraft.world.phys.Vec3(1.4, 0, 0));
+        OnePieceMod.LOGGER.info("[SELFTEST] bord du monde {} : x {} a {}, z {} a {} ; bateau arrete en {}", border.getClass().getSimpleName(), border.getMinX(), border.getMaxX(), border.getMinZ(), border.getMaxZ(), boat.getX());
+        return border.getMinX() == Chart.EDGE[0] && border.getMaxZ() == Chart.EDGE[3] && !border.isWithinBounds(x + 1.0, z) && border.isWithinBounds(x - 1.0, z) && boat.getX() < x && boat.getX() > x - 2;
     }
 
     private static boolean cargo() {
@@ -304,7 +387,7 @@ public final class WorldTest {
         return false;
     }
 
-    private static final String[] SEA_BIOMES = {"ocean", "kelp_dore", "kelp_sombre", "recif", "haut_fond", "herbiers", "sable"};
+    private static final String[] SEA_BIOMES = {"ocean", "kelp_dore", "kelp_sombre", "recif", "haut_fond", "herbiers", "sable", "icebergs", "volcans_marins"};
 
     private static boolean groundOk(Terrain.Sea sea, String ground) {
         return switch (sea) {
@@ -368,7 +451,7 @@ public final class WorldTest {
         boolean life = switch (sea) {
             case KELP_GOLD, KELP_DARK, CORAL, SHOAL, SEAGRASS -> plants > 40;
             case SAND -> plants >= 0;
-            case DEEP -> true;
+            case DEEP, ICE, VOLCANIC -> true;
         };
         boolean deepEnough = sea == Terrain.Sea.CORAL || sea == Terrain.Sea.SHOAL ? depth >= 10 : depth >= 35;
         boolean soil = good >= 12;

@@ -604,8 +604,8 @@ def particle(spec):
     return {"options": {"type": f"minecraft:{spec}"}, "probability": density.get(spec, 0.0025)}
 
 
-def biome(name, island_effects, temperature, rain, spawns, steps, creature_probability=0.2):
-    write(DATA / NS / f"worldgen/biome/{name}.json", {
+def biome(name, island_effects, temperature, rain, spawns, steps, creature_probability=0.2, **more):
+    write(DATA / NS / f"worldgen/biome/{name}.json", {**more,
         "has_precipitation": rain > 0, "temperature": temperature, "downfall": rain,
         "creature_spawn_probability": creature_probability,
         "effects": island_effects, "spawners": spawns, "spawn_costs": {},
@@ -639,7 +639,7 @@ def features():
     for key, *_ in SEAS:
         configured(f"mer_{key}", {"type": f"{NS}:mer_{key}", "config": {}})
         placed(f"mer_{key}", f"{NS}:mer_{key}")
-    for name in ("epaves", "tonneaux", "squelettes_mer", "squelettes_terre"):
+    for name in ("epaves", "tonneaux", "squelettes_mer", "squelettes_terre", "temples", "volcans_sous_marins", "champs_de_glace"):
         configured(name, {"type": f"{NS}:{name}", "config": {}})
         placed(name, f"{NS}:{name}")
     configured("lac_de_lave", {"type": f"{NS}:crater", "config": {}})
@@ -713,12 +713,16 @@ SEAS = [
      [("cod", 15, 6), ("salmon", 8, 4), ("tropical_fish", 8, 5)]),
     ("sable", "Plaine sableuse", "Sandy Plain", 0x45C6EE, 0x1A78A8, None, None, [],
      [("cod", 15, 6), ("salmon", 10, 5), ("pufferfish", 4, 3)]),
+    ("icebergs", "Champ d'icebergs", "Iceberg Field", 0x3D6FD6, 0x16345E, "minecraft:gravel", "minecraft:gravel", [],
+     [("cod", 15, 6), ("salmon", 16, 5)]),
+    ("volcans_marins", "Volcans sous-marins", "Undersea Volcanoes", 0x3A6E9A, 0x2A1A22, None, None, [],
+     [("cod", 6, 4)]),
     ("ilot", "Micro-île", "Tiny Isle", 0x45C6EE, 0x1A78A8, "minecraft:sand", "minecraft:sandstone", [],
      [("cod", 15, 6), ("tropical_fish", 10, 5)]),
 ]
 
 
-SEA_STRUCTURES = [f"{NS}:epaves", f"{NS}:tonneaux", f"{NS}:squelettes_mer"]
+SEA_STRUCTURES = [f"{NS}:{name}" for name in ("volcans_sous_marins", "epaves", "tonneaux", "squelettes_mer", "temples", "champs_de_glace")]
 
 
 EXTRA_WATER = {
@@ -729,6 +733,8 @@ EXTRA_WATER = {
     "haut_fond": [("crab_red", 10, 3), ("crab_spider", 6, 2)],
     "herbiers": [("manta", 5, 1), ("arapaima", 5, 1)],
     "sable": [("crab_red", 8, 3), ("crab_spider", 6, 2)],
+    "icebergs": [("jelly_bell", 5, 3), ("sunfish", 3, 1)],
+    "volcans_marins": [("angler", 6, 1), ("jelly_lantern", 8, 4), ("crab_spider", 6, 2)],
     "ilot": [("crab_red", 8, 3), ("jelly_moon", 4, 3)],
 }
 EXTRA_FISH = {
@@ -753,6 +759,8 @@ ZONE_WATER = {
     "haut_fond": [("onepiecemod:fish_lobster", 12, 3), ("onepiecemod:fish_octopus", 4, 1), ("onepiecemod:fish_moray", 5, 1), ("onepiecemod:fish_ray", 4, 1)],
     "herbiers": [("onepiecemod:fish_ray", 8, 2), ("onepiecemod:fish_dolphin", 5, 3), ("onepiecemod:fish_tuna", 8, 4), ("onepiecemod:fish_lobster", 4, 2)],
     "sable": [("onepiecemod:fish_ray", 10, 2), ("onepiecemod:fish_lobster", 8, 2), ("onepiecemod:fish_shark", 3, 1), ("onepiecemod:fish_octopus", 3, 1)],
+    "icebergs": [("onepiecemod:fish_shark", 5, 1), ("onepiecemod:fish_tuna", 8, 4)],
+    "volcans_marins": [("onepiecemod:fish_eel", 8, 2), ("onepiecemod:fish_moray", 6, 1)],
     "ilot": [("onepiecemod:fish_dolphin", 5, 3), ("onepiecemod:fish_lobster", 6, 2), ("onepiecemod:fish_ray", 4, 1)],
 }
 ZONE_FISH = {
@@ -773,10 +781,17 @@ def sea_biomes():
                  [f"minecraft:{p}" for p in plants] + [f"{NS}:mer_{key}"] + SEA_STRUCTURES, []]
         effects = {"sky_color": 0x78A7FF, "fog_color": 0xC0D8FF, "water_color": water, "water_fog_color": fog,
                    "mood_sound": {"sound": "minecraft:ambient.cave", "tick_delay": 6000, "block_search_extent": 8, "offset": 2.0}}
-        biome(key, effects, 0.8, 0.5, spawners(
+        cold = key == "icebergs"
+        if cold:
+            effects.update(sky_color=0x9DB8E0, fog_color=0xDCE8F4)
+        if key == "volcans_marins":
+            effects.update(particle=particle("ash@0.012"))
+        # comme l'ocean gele du jeu : il neige, et l'eau ne gele que par endroits
+        biome(key, effects, 0.0 if cold else 0.8, 0.5, spawners(creatures=[("polar_bear", 6, 2)] if cold else [],
             water=ZONE_WATER.get(key, []) + [(f"onepiecemod:fish_{n}", w, g) for n, w, g in EXTRA_WATER.get(key, [])] + VANILLA_WATER
             + ([("minecraft:glow_squid", 10, 4)] if key == "kelp_sombre" else []),
-            fish=ZONE_FISH.get(key, [("onepiecemod:fish_common", 14, 6)]) + [(f"onepiecemod:fish_{n}", w, g) for n, w, g in EXTRA_FISH.get(key, [])] + VANILLA_FISH, bare=True), steps, 0.0)
+            fish=ZONE_FISH.get(key, [("onepiecemod:fish_common", 14, 6)]) + [(f"onepiecemod:fish_{n}", w, g) for n, w, g in EXTRA_FISH.get(key, [])] + VANILLA_FISH, bare=True), steps, 0.12 if cold else 0.0,
+            **({"temperature_modifier": "frozen"} if cold else {}))
 
 
 def surface_rule():
@@ -970,6 +985,11 @@ def loot_tables():
                          item("map", 6), item("compass", 5), item("spyglass", 4), item("heart_of_the_sea", 2), item("nautilus_shell", 4, 1, 2),
                          item("cooked_salmon", 10, 3, 8), item("melon_slice", 8, 4, 10), item("experience_bottle", 4, 2, 5)]),
     }
+
+    tables["temple"] = (6, 10, [item("gold_ingot", 14, 3, 9), item("gold_block", 5, 1, 2), item("diamond", 9, 1, 4), item("emerald", 12, 3, 9), item("lapis_lazuli", 8, 4, 12),
+                                item("prismarine_crystals", 10, 4, 12), item("prismarine_shard", 10, 4, 12), item("sea_lantern", 6, 1, 4), item("nautilus_shell", 7, 1, 3),
+                                item("heart_of_the_sea", 4), item("trident", 3), item("golden_apple", 7, 1, 2), item("enchanted_golden_apple", 1), item("experience_bottle", 9, 3, 9),
+                                item("ender_pearl", 6, 1, 3), item("saddle", 3), item("sponge", 5, 1, 3), item("netherite_scrap", 2), item("totem_of_undying", 1)])
 
     drops = {"tuna": ("cod", 1, 3), "dolphin": ("cod", 1, 2), "eel": ("salmon", 1, 2), "ray": ("cod", 1, 3), "common": ("cod", 1, 1),
              "lobster": ("cod", 1, 2), "clown": ("tropical_fish", 1, 1), "shark": ("cod", 2, 4), "moray": ("salmon", 1, 2),

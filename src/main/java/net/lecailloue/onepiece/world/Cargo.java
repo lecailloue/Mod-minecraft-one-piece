@@ -23,7 +23,7 @@ public final class Cargo extends Feature<NoneFeatureConfiguration> {
     public static Spot cell(long worldSeed, int i, int k) {
         if (Shipwrecks.rnd(worldSeed, i, k, 201) > 0.25) return null;
         int x = i * CELL + 10 + (int) (Shipwrecks.rnd(worldSeed, i, k, 202) * (CELL - 20)), z = k * CELL + 10 + (int) (Shipwrecks.rnd(worldSeed, i, k, 203) * (CELL - 20));
-        if (Terrain.islandAt(x, z) >= 0 || Terrain.microAt(x, z) >= 0 || Terrain.height(x, z) > Terrain.SEA - 5) return null;
+        if (Terrain.islandAt(x, z) >= 0 || Terrain.microAt(x, z) >= 0 || Terrain.height(x, z) > Terrain.SEA - 5 || Terrain.ice(x, z) > 0.1) return null;
         return new Spot(x, z, (long) (Shipwrecks.rnd(worldSeed, i, k, 204) * 1e9));
     }
 

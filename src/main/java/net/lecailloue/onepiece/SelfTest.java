@@ -148,13 +148,15 @@ public final class SelfTest {
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
+    /** Seulement les essais du monde (world/WorldTest). */
+    private static final boolean WORLD = true;
     private static final java.util.Set<Fruit> ONLY = java.util.Set.of();
     private static boolean kept;
 
-    private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
+    private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (WORLD ? name.startsWith("Monde") : ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
 
     private static void with(Fruit fruit, String name, int delay, Runnable setup, BooleanSupplier check) {
-        kept = ONLY.isEmpty() || ONLY.contains(fruit);
+        kept = !WORLD && (ONLY.isEmpty() || ONLY.contains(fruit));
         if (kept) STEPS.add(new Step(name, delay, () -> {
             Powers.setFruit(player, fruit);
             setup.run();

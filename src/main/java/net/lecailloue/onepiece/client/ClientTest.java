@@ -619,6 +619,8 @@ public final class ClientTest {
 
     /** Pour l'instant on ne photographie que les iles : les pouvoirs n'ont pas change. */
     private static final boolean ONLY_ISLANDS = false;
+    /** Seulement ce que la carte du joueur ajoute a la mer : temples, volcans, icebergs, bord du monde. */
+    private static final boolean ONLY_CARTE = true;
     /** Pour l'instant on ne photographie que les monstres marins et les oceans profonds. */
     private static final boolean ONLY_SEA = false;
     private static final boolean ONLY_WRECKS = false;
@@ -963,6 +965,45 @@ public final class ClientTest {
         }));
     }
 
+    /** Un endroit de Grand Line, vu de "from" en regardant "to", sans rien a l'ecran. */
+    private static void look(String name, int ticks, double[] from, double[] to) {
+        SCENES.add(new Scene("V_" + name, ticks, CameraType.FIRST_PERSON, 0, p -> {
+            var level = p.server.getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
+            Powers.setFruit(p, Fruit.NONE);
+            p.setGameMode(GameType.SPECTATOR);
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 30000, 0, false, false, false));
+            double dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2];
+            p.teleportTo(level, from[0], from[1] - 1.62, from[2], (float) Math.toDegrees(Math.atan2(-dx, dz)), (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz))));
+            p.server.overworld().setDayTime(5000);
+        }));
+    }
+
+    private static void chartScenes() {
+        for (var t : net.lecailloue.onepiece.world.Chart.TEMPLES) {
+            // devant l'entree, un peu sur le cote
+            double x = 47, z = 27, wx = switch (t.rot() & 3) { case 1 -> -z; case 2 -> -x; case 3 -> z; default -> x; }, wz = switch (t.rot() & 3) { case 1 -> x; case 2 -> -z; case 3 -> -x; default -> z; };
+            double floor = net.lecailloue.onepiece.world.Terrain.height(t.x(), t.z());
+            look("temple_" + t.index() + "_" + t.design(), 680, new double[]{t.x() + wx, floor + 21, t.z() + wz}, new double[]{t.x(), floor + 10, t.z()});
+        }
+        var big = net.lecailloue.onepiece.world.Chart.VOLCANOES.get(4);
+        look("volcan_dessus", 620, new double[]{big.x() - 62, 104, big.z() + 40}, new double[]{big.x(), 50, big.z()});
+        look("volcan_cratere", 680, new double[]{big.x() + 52, 59, big.z() + 34}, new double[]{big.x(), 44, big.z()});
+        look("volcan_flanc", 680, new double[]{big.x() + 178, 14, big.z() + 60}, new double[]{big.x() + 95, 16, big.z()});
+        var cold = net.lecailloue.onepiece.world.Chart.ICE.get(0);
+        double far = (cold.inner() + cold.outer()) / 2.0;
+        look("icebergs_haut", 620, new double[]{cold.x() + far, 112, cold.z() + 60}, new double[]{cold.x() + far - 40, 60, cold.z() - 80});
+        look("icebergs_mer", 620, new double[]{cold.x() - far, 68, cold.z() + 40}, new double[]{cold.x() - far + 60, 72, cold.z() - 60});
+        int[] edge = net.lecailloue.onepiece.world.Chart.EDGE;
+        look("bord", 400, new double[]{edge[1] - 26, 74, 300}, new double[]{edge[1], 74, 285});
+        for (var climate : new net.lecailloue.onepiece.world.MicroIsle.Climate[]{net.lecailloue.onepiece.world.MicroIsle.Climate.SNOW, net.lecailloue.onepiece.world.MicroIsle.Climate.ASH}) {
+            var isle = net.lecailloue.onepiece.world.Terrain.MICRO.stream().filter(m -> net.lecailloue.onepiece.world.MicroIsle.climate(m) == climate).findFirst().orElseThrow();
+            look("ilot_" + climate.name().toLowerCase(java.util.Locale.ROOT), 400, new double[]{isle.x() + 17, 76, isle.z() + 21}, new double[]{isle.x(), 66, isle.z()});
+        }
+        var wreck = net.lecailloue.onepiece.world.Shipwrecks.nearest(0, 0);
+        int base = net.lecailloue.onepiece.world.Shipwrecks.baseY(wreck);
+        look("epave", 680, new double[]{wreck.x() + 26, base + 20, wreck.z() + 30}, new double[]{wreck.x(), base + 6, wreck.z()});
+    }
+
     private static void wreckScenes() {
         int slot = 0;
         for (var design : net.lecailloue.onepiece.world.Ships.ALL) {
@@ -978,14 +1019,7 @@ public final class ClientTest {
         SCENES.add(new Scene("V_vraies_choses", 20, CameraType.FIRST_PERSON, 0, p -> {
             var level = p.server.getLevel(net.lecailloue.onepiece.world.Travel.GRAND_LINE);
             long worldSeed = level.getSeed();
-            outer:
-            for (int i = -5; i <= 5; i++) for (int k = -105; k <= 3; k++) {
-                var w = net.lecailloue.onepiece.world.Shipwrecks.cell(worldSeed, i, k);
-                if (w != null) {
-                    realWreck = w;
-                    break outer;
-                }
-            }
+            realWreck = net.lecailloue.onepiece.world.Shipwrecks.nearest(0, 0);
             outer2:
             for (int i = -8; i <= 8; i++) for (int k = -192; k <= 6; k++) {
                 var c = net.lecailloue.onepiece.world.Cargo.cell(worldSeed, i, k);
@@ -1235,6 +1269,10 @@ public final class ClientTest {
         }
         if (ONLY_ENER) {
             enerScenes();
+            return;
+        }
+        if (ONLY_CARTE) {
+            chartScenes();
             return;
         }
         if (ONLY_ISLANDS) {

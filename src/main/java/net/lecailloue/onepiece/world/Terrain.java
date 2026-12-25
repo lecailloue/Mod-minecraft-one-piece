@@ -75,7 +75,7 @@ public final class Terrain {
     }
 
     /** Les zones de la mer, dans l'ordre des biomes de tools/world.py. */
-    public enum Sea { DEEP, KELP_GOLD, KELP_DARK, CORAL, SHOAL, SEAGRASS, SAND }
+    public enum Sea { DEEP, KELP_GOLD, KELP_DARK, CORAL, SHOAL, SEAGRASS, SAND, ICE, VOLCANIC }
 
     private static double reefNoise(double x, double z) { return fbm(x, z, 900, 9101); }
 
@@ -85,6 +85,8 @@ public final class Terrain {
 
     /** La zone de mer ici : foret de kelp, recif, herbiers... Elle ne depend que de la place, pas de la graine. */
     public static Sea zone(double x, double z) {
+        if (volcanoAt(x, z) != null) return Sea.VOLCANIC;
+        if (ice(x, z) > 0.12) return Sea.ICE;
         double v = reefNoise(x, z);
         if (v > 0.22) return Sea.CORAL;
         if (v > 0.10) return Sea.SHOAL;
@@ -97,6 +99,29 @@ public final class Terrain {
     /** Le fond de l'ocean : profond (autour de y = -4, soit 67 blocs d'eau), avec des fosses ; plus haut sous les
      *  forets de kelp, et en plateaux de recifs de corail a une vingtaine de blocs sous la surface. */
     private static double seabed(double x, double z) {
+        double floor = plain(x, z);
+        for (Chart.Volcano v : Chart.VOLCANOES) {
+            double reach = v.radius() * 1.9;
+            if (Math.abs(x - v.x()) > reach || Math.abs(z - v.z()) > reach) continue;
+            // le volcan se dresse au milieu d'une fosse, meme la ou le fond est haut
+            double d = Math.hypot(x - v.x(), z - v.z()) / v.radius();
+            floor = mix(floor, Math.min(floor, -7 + 3 * noise(x / 23, z / 23, 9340)), smooth((1.85 - d) / 0.6));
+            floor = cone(v, x, z, floor);
+        }
+        for (Chart.Temple t : Chart.TEMPLES) {
+            if (Math.abs(x - t.x()) > TEMPLE * 2 || Math.abs(z - t.z()) > TEMPLE * 2) continue;
+            floor = mix(floor, templeFloor(t), smooth((1.9 - Math.hypot(x - t.x(), z - t.z()) / TEMPLE) / 0.8));
+        }
+        return floor;
+    }
+
+    /** Autour d'un temple, le fond est plat jusqu'a cette distance. */
+    static final int TEMPLE = 40;
+
+    /** La hauteur du sol d'un temple : au fond, meme la ou il y a un recif. */
+    static int templeFloor(Chart.Temple t) { return (int) Math.max(-16, Math.min(6, Math.round(plain(t.x(), t.z())))); }
+
+    private static double plain(double x, double z) {
         double base = -4 + 16 * fbm(x, z, 190, 9001) + 4 * noise(x / 37, z / 37, 9002) - 18 * trench(x, z);
         double v = reefNoise(x, z);
         double kelp = smooth((-0.08 - v) / 0.15);
@@ -105,8 +130,62 @@ public final class Terrain {
         return mix(base + 18 * kelp, top, reef);
     }
 
+    /** La force du champ d'icebergs : 0 en dehors, 1 en plein dedans. */
+    public static double ice(double x, double z) {
+        double best = 0;
+        for (Chart.Ice field : Chart.ICE) {
+            double dx = x - field.x(), dz = z - field.z(), reach = field.outer() + 230;
+            if (Math.abs(dx) > reach || Math.abs(dz) > reach) continue;
+            double far = Math.hypot(dx, dz) + 170 * noise(x / 380, z / 380, 9401) + 50 * noise(x / 110, z / 110, 9402);
+            best = Math.max(best, smooth((far - field.inner()) / 140) * smooth((field.outer() - far) / 320));
+        }
+        return best;
+    }
+
+    // ------------------------------------------------------------------ les volcans sous-marins
+
+    /** Ou commence le cratere, en rayons du volcan. */
+    static final double CRATER = 0.16;
+
+    /** Le volcan sous-marin dont le pied est ici, ou null. */
+    public static Chart.Volcano volcanoAt(double x, double z) {
+        for (Chart.Volcano v : Chart.VOLCANOES) {
+            double dx = x - v.x(), dz = z - v.z(), reach = v.radius() * 1.3;
+            if (Math.abs(dx) < reach && Math.abs(dz) < reach && dx * dx + dz * dz < reach * reach) return v;
+        }
+        return null;
+    }
+
+    /** Distance au centre d'un volcan sous-marin, en rayons : 1 a son pied, avec des ravines qui descendent du sommet. */
+    static double volcanoDistance(Chart.Volcano v, double x, double z) {
+        double dx = x - v.x(), dz = z - v.z(), far = Math.hypot(dx, dz) + 1e-6;
+        double gully = noise(dx / far * 3.1 + v.index() * 9, dz / far * 3.1, 9301 + v.index()), wobble = noise(x / 12, z / 12, 9320);
+        return far / (v.radius() * (1 + 0.17 * gully + 0.05 * wobble));
+    }
+
+    private static double cone(Chart.Volcano v, double x, double z, double floor) {
+        double d = volcanoDistance(v, x, z), up = (1 - d) / (1 - CRATER);
+        if (up <= 0) return floor;
+        double rough = 2.4 * noise(x / 7, z / 7, 9330 + v.index());
+        double h = mix(floor, v.top(), Math.pow(Math.min(1, up), 1.4)) + rough * clamp(up * 4);
+        if (d < CRATER) h -= (6 + v.radius() * 0.075) * smooth((CRATER - d) / (CRATER * 0.5));
+        return Math.max(floor, h);
+    }
+
     /** Un point de cette zone, loin des iles, avec cinq points autour dans la meme zone ; null si rien en vue. */
     public static int[] findZone(Sea zone, int fromX, int fromZ) {
+        if (zone == Sea.VOLCANIC) {
+            Chart.Volcano v = Chart.nearest(Chart.VOLCANOES, o -> Math.hypot(o.x() - fromX, o.z() - fromZ));
+            return new int[]{v.x() + (int) (v.radius() * 0.6), v.z()};
+        }
+        if (zone == Sea.ICE) {
+            Chart.Ice field = Chart.nearest(Chart.ICE, o -> Math.hypot(o.x() - fromX, o.z() - fromZ));
+            int far = (field.inner() + field.outer()) / 2;
+            for (int step = 0; step < 24; step++) {
+                int x = field.x() + (int) (Math.cos(step * Math.PI / 12) * far), z = field.z() + (int) (Math.sin(step * Math.PI / 12) * far);
+                if (zone(x, z) == Sea.ICE && microAt(x, z) < 0) return new int[]{x, z};
+            }
+        }
         for (int ring = 0; ring < 60; ring++) {
             int radius = ring * 150;
             int steps = Math.max(1, ring * 8);
@@ -133,28 +212,37 @@ public final class Terrain {
         double reach() { return radius * 3.3; }
     }
 
-    /** Les trente micro-iles, un peu partout entre les grandes iles ; toujours aux memes endroits. */
+    /** Les micro-iles, la ou le joueur les a dessinees sur la carte (Chart). */
     public static final List<Micro> MICRO = makeMicro();
+    /** Les memes, rangees par cases de 512 blocs : le relief demande souvent s'il y en a une ici. */
+    private static final int GRID = 512, GRID_X = Chart.EDGE[0] - 2048, GRID_Z = Chart.EDGE[2] - 2048, GRID_W = (Chart.EDGE[1] - GRID_X) / GRID + 5, GRID_H = (Chart.EDGE[3] - GRID_Z) / GRID + 5;
+    private static final Micro[][] MICRO_GRID = grid();
 
     private static List<Micro> makeMicro() {
         java.util.Random random = new java.util.Random(0x15EA1L);
         List<Micro> found = new ArrayList<>();
-        for (int column = 0; column < 5; column++) {
-            for (int row = 0; row < 6; row++) {
-                for (int tries = 0; tries < 60; tries++) {
-                    int x = -12000 + column * 4800 + random.nextInt(4800), z = -68000 + row * 11700 + random.nextInt(11700);
-                    boolean ok = true;
-                    for (Island island : Islands.ALL) {
-                        if (Math.hypot(x - island.x(), z - island.z()) < island.radius() * 1.8 + 500) ok = false;
-                    }
-                    for (Micro other : found) if (Math.hypot(x - other.x, z - other.z) < 900) ok = false;
-                    if (!ok) continue;
-                    found.add(new Micro(found.size(), x, z, 6 + random.nextDouble() * 2, 65.4 + random.nextDouble() * 5));
-                    break;
-                }
+        for (Chart.Point p : Chart.ISLETS) found.add(new Micro(found.size(), p.x(), p.z(), 6 + random.nextDouble() * 2, 65.4 + random.nextDouble() * 5));
+        return List.copyOf(found);
+    }
+
+    private static Micro[][] grid() {
+        Micro[][] grid = new Micro[GRID_W * GRID_H][];
+        for (int i = 0; i < GRID_W; i++) {
+            for (int k = 0; k < GRID_H; k++) {
+                int x = GRID_X + i * GRID, z = GRID_Z + k * GRID;
+                List<Micro> here = MICRO.stream().filter(m -> m.x + m.reach() >= x && m.x - m.reach() <= x + GRID && m.z + m.reach() >= z && m.z - m.reach() <= z + GRID).toList();
+                if (!here.isEmpty()) grid[k * GRID_W + i] = here.toArray(new Micro[0]);
             }
         }
-        return List.copyOf(found);
+        return grid;
+    }
+
+    private static final Micro[] NONE = {};
+
+    private static Micro[] microNear(double x, double z) {
+        int i = Math.floorDiv((int) Math.floor(x) - GRID_X, GRID), k = Math.floorDiv((int) Math.floor(z) - GRID_Z, GRID);
+        Micro[] here = i < 0 || k < 0 || i >= GRID_W || k >= GRID_H ? null : MICRO_GRID[k * GRID_W + i];
+        return here == null ? NONE : here;
     }
 
     /** Distance au centre d'une micro-ile en rayons, avec une cote un peu irreguliere. */
@@ -166,7 +254,7 @@ public final class Terrain {
 
     /** L'indice de la micro-ile dont la plage et le haut-fond sont ici, ou -1. */
     public static int microAt(double x, double z) {
-        for (Micro m : MICRO) {
+        for (Micro m : microNear(x, z)) {
             if (Math.abs(x - m.x) > m.reach() || Math.abs(z - m.z) > m.reach()) continue;
             if (microDistance(m, x, z) < 2.0) return m.index;
         }
@@ -176,7 +264,7 @@ public final class Terrain {
     /** La hauteur du sol (la mer est a 63). */
     public static double height(double x, double z) {
         double h = baseHeight(x, z);
-        for (Micro m : MICRO) {
+        for (Micro m : microNear(x, z)) {
             if (Math.abs(x - m.x) > m.reach() || Math.abs(z - m.z) > m.reach()) continue;
             double d = microDistance(m, x, z);
             if (d >= 3.2) continue;

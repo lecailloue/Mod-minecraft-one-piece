@@ -145,9 +145,12 @@
     [],
     [
       "onepiecemod:mer_sable",
+      "onepiecemod:volcans_sous_marins",
       "onepiecemod:epaves",
       "onepiecemod:tonneaux",
-      "onepiecemod:squelettes_mer"
+      "onepiecemod:squelettes_mer",
+      "onepiecemod:temples",
+      "onepiecemod:champs_de_glace"
     ],
     []
   ]

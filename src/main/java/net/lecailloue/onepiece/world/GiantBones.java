@@ -247,6 +247,7 @@ public final class GiantBones extends Feature<NoneFeatureConfiguration> {
             }
             if (lo < Terrain.SEA + 3 || hi - lo > 9) return null;
         } else {
+            if (Chart.taken(x, z, 60)) return null;
             for (int dx = -30; dx <= 30; dx += 30) for (int dz = -30; dz <= 30; dz += 30) {
                 if (Terrain.islandAt(x + dx, z + dz) >= 0 || Terrain.microAt(x + dx, z + dz) >= 0) return null;
                 if (Terrain.height(x + dx, z + dz) > Terrain.SEA - 10) return null;

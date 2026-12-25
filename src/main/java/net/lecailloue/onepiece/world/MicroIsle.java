@@ -17,7 +17,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConf
 
 import java.util.Random;
 
-/** Le decor des trente micro-iles : quelques palmiers penches, des buissons, des rochers et parfois un coffre au tresor. */
+/** Le decor des micro-iles : quelques palmiers penches, des buissons, des rochers et parfois un coffre au tresor. Pres des glaces, des sapins dans la neige ; pres du volcan, de la cendre et des arbres morts. */
 public final class MicroIsle extends Feature<NoneFeatureConfiguration> {
     public MicroIsle() { super(NoneFeatureConfiguration.CODEC); }
 
@@ -49,15 +49,66 @@ public final class MicroIsle extends Feature<NoneFeatureConfiguration> {
         return null;
     }
 
+    public enum Climate { PALMS, SNOW, ASH }
+
+    /** Son climat : celui des iles qui l'entourent. */
+    public static Climate climate(Terrain.Micro m) {
+        for (Chart.Ice field : Chart.ICE) if (Math.hypot(field.x() - m.x(), field.z() - m.z()) < field.outer() + 1100) return Climate.SNOW;
+        for (Chart.Volcano v : Chart.VOLCANOES) if (Math.hypot(v.x() - m.x(), v.z() - m.z()) < 2000) return Climate.ASH;
+        return Climate.PALMS;
+    }
+
+    /** Le sable de la plage devient de la neige ou de la cendre. */
+    private static void ground(WorldGenLevel level, Terrain.Micro m, Climate climate, int x0, int z0) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = Math.max(x0, m.x() - 12); x <= Math.min(x0 + 15, m.x() + 12); x++) for (int z = Math.max(z0, m.z() - 12); z <= Math.min(z0 + 15, m.z() + 12); z++) {
+            int top = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1;
+            if (top < Terrain.SEA - 4 || Terrain.microAt(x, z) != m.index()) continue;
+            double r = Shape.hash(x, z, 9501);
+            for (int depth = 0; depth < 4; depth++) {
+                String name = climate == Climate.SNOW ? depth == 0 && top >= Terrain.SEA - 1 ? "snow_block" : depth < 2 ? "packed_ice" : "stone"
+                        : depth == 0 && r < 0.05 ? "onepiecemod:mer_croute" : r < 0.3 ? "blackstone" : r < 0.42 ? "tuff" : depth == 0 && r < 0.75 ? "onepiecemod:volcan_gravier_noir" : "smooth_basalt";
+                level.setBlock(pos.set(x, top - depth, z), Blueprint.state(name), 2);
+            }
+        }
+    }
+
+    /** Un petit sapin enneige, ou un arbre mort. */
+    private static void tree(WorldGenLevel level, int x, int y, int z, int h, boolean snow, Random r, int x0, int z0) {
+        BlockState log = Blueprint.state(snow ? "spruce_log" : "stripped_dark_oak_log"), leaves = Blocks.SPRUCE_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true), white = Blocks.SNOW.defaultBlockState();
+        for (int i = 0; i < h; i++) set(level, x, y + i, z, log, x0, z0);
+        if (!snow) {
+            for (int i = 0; i < 3; i++) {
+                Direction d = Direction.Plane.HORIZONTAL.getRandomDirection(RandomSource.create(r.nextLong()));
+                int up = h - 1 - i;
+                set(level, x + d.getStepX(), y + up, z + d.getStepZ(), log, x0, z0);
+                set(level, x + d.getStepX() * 2, y + up + 1, z + d.getStepZ() * 2, log, x0, z0);
+            }
+            return;
+        }
+        for (int i = 1; i <= h + 1; i++) {
+            int wide = i > h ? 0 : (h - i) % 2 == 0 ? 1 : Math.min(2, (h - i + 2) / 2);
+            for (int a = -wide; a <= wide; a++) for (int c = -wide; c <= wide; c++) {
+                if (Math.abs(a) == wide && Math.abs(c) == wide && wide > 0) continue;
+                set(level, x + a, y + i, z + c, leaves, x0, z0);
+                if (i > h || wide > 0 && Math.max(Math.abs(a), Math.abs(c)) == wide) set(level, x + a, y + i + 1, z + c, white, x0, z0);
+            }
+        }
+    }
+
     private static void decorate(WorldGenLevel level, Terrain.Micro m, long seed, int x0, int z0) {
         Random r = new Random(seed ^ (m.index() * 0x9E3779B97F4AL));
+        Climate climate = climate(m);
+        if (climate != Climate.PALMS) ground(level, m, climate, x0, z0);
         int palms = 2 + r.nextInt(4);
         for (int i = 0; i < palms; i++) {
             int[] s = spot(level, m, r, 0.6);
             int h = 5 + r.nextInt(4), lx = r.nextInt(3) - 1, lz = r.nextInt(3) - 1;
-            if (s != null) palm(level, s[0], s[1], s[2], h, lx, lz, x0, z0);
+            if (s == null) continue;
+            if (climate == Climate.PALMS) palm(level, s[0], s[1], s[2], h, lx, lz, x0, z0);
+            else tree(level, s[0], s[1], s[2], h - 1, climate == Climate.SNOW, new Random(r.nextLong()), x0, z0);
         }
-        int bushes = 4 + r.nextInt(6);
+        int bushes = climate == Climate.PALMS ? 4 + r.nextInt(6) : 0;
         for (int i = 0; i < bushes; i++) {
             int[] s = spot(level, m, r, 0.75);
             if (s == null) continue;

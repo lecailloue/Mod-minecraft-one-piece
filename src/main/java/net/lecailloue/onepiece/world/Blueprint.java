@@ -25,16 +25,17 @@ import java.util.Map;
  * Un plan de construction : des blocs en coordonnees locales (x vers l'avant, y vers le haut, z sur le cote), poses
  * dans le monde avec une rotation, une inclinaison, et eventuellement decoupes sur un seul chunk (les formes
  * deviennent ainsi identiques d'un chunk a l'autre). Les noms speciaux : "@chest" (coffre de butin d'epave),
- * "@barrel" (tonneau de butin), "@barrelplain" (tonneau vide) ; "nom|x" ou "nom|z" tourne un tronc.
+ * "@tresor" (coffre d'un temple), "@barrel" (tonneau de butin), "@barrelplain" (tonneau vide) ; "nom|x" ou "nom|z" tourne un tronc.
  */
 public final class Blueprint {
     public static final ResourceKey<LootTable> WRECK = loot("chests/wreck");
     public static final ResourceKey<LootTable> CARGO = loot("chests/cargo");
     public static final ResourceKey<LootTable> ISLET = loot("chests/islet");
+    public static final ResourceKey<LootTable> TEMPLE = loot("chests/temple");
 
     private static ResourceKey<LootTable> loot(String path) { return ResourceKey.create(Registries.LOOT_TABLE, OnePieceMod.id(path)); }
 
-    private static final Map<String, BlockState> STATES = new HashMap<>();
+    private static final Map<String, BlockState> STATES = new java.util.concurrent.ConcurrentHashMap<>();
 
     final Map<Long, String> blocks = new HashMap<>();
     int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE;
@@ -99,7 +100,7 @@ public final class Blueprint {
         for (int x = x0; x <= x1; x++) for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) set(x, y, z, name);
     }
 
-    private static synchronized BlockState state(String name) {
+    static BlockState state(String name) {
         return STATES.computeIfAbsent(name, n -> {
             String base = n;
             Direction.Axis axis = null;
@@ -187,7 +188,8 @@ public final class Blueprint {
         boolean water = old.getFluidState().is(FluidTags.WATER);
         if (name.startsWith("@")) {
             BlockState state;
-            if (name.equals("@chest")) {
+            boolean chest = name.equals("@chest") || name.equals("@tresor");
+            if (chest) {
                 state = Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.Plane.HORIZONTAL.getRandomDirection(random))
                         .setValue(BlockStateProperties.WATERLOGGED, water);
             } else {
@@ -195,7 +197,7 @@ public final class Blueprint {
             }
             level.setBlock(pos, state, 2);
             if (!name.equals("@barrelplain")) {
-                RandomizableContainer.setBlockEntityLootTable(level, random, pos, name.equals("@chest") ? WRECK : CARGO);
+                RandomizableContainer.setBlockEntityLootTable(level, random, pos, name.equals("@tresor") ? TEMPLE : chest ? WRECK : CARGO);
             }
             return;
         }

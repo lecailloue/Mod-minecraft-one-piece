@@ -115,9 +115,9 @@ public final class Travel {
                         .executes(context -> monster(context.getSource().getPlayerOrException(), StringArgumentType.getString(context, "nom")))));
     }
 
-    private static final String[] PLACES = {"ocean", "kelp_dore", "kelp_sombre", "recif", "haut_fond", "herbiers", "sable", "ilot", "epave", "squelette"};
+    private static final String[] PLACES = {"ocean", "kelp_dore", "kelp_sombre", "recif", "haut_fond", "herbiers", "sable", "icebergs", "volcan", "ilot", "epave", "squelette", "temple"};
 
-    /** /mer <endroit> : va au plus proche des zones de mer, micro-ile, epave ou squelette geant. */
+    /** /mer <endroit> : va au plus proche des zones de mer, micro-ile, epave, temple, volcan, champ d'icebergs ou squelette geant. */
     private static int sea(ServerPlayer player, String place) {
         ServerLevel level = player.server.getLevel(GRAND_LINE);
         if (level == null) return 0;
@@ -132,7 +132,7 @@ public final class Travel {
         for (int i = 0; i < Terrain.Sea.values().length; i++) {
             if (PLACES[i].equals(place)) {
                 spot = Terrain.findZone(Terrain.Sea.values()[i], x, z);
-                up = place.equals("ocean") ? 10 : 12;
+                up = switch (place) { case "ocean" -> 10; case "volcan" -> 30; default -> 12; };
             }
         }
         switch (place) {
@@ -143,16 +143,15 @@ public final class Travel {
                 up = 6;
             }
             case "epave" -> {
-                double bestD = 1e18;
-                long seed = level.getSeed();
-                for (int i = Math.floorDiv(x, 600) - 6; i <= Math.floorDiv(x, 600) + 6; i++) for (int k = Math.floorDiv(z, 600) - 6; k <= Math.floorDiv(z, 600) + 6; k++) {
-                    Shipwrecks.Wreck w = Shipwrecks.cell(seed, i, k);
-                    if (w != null && Math.hypot(w.x() - x, w.z() - z) < bestD) {
-                        bestD = Math.hypot(w.x() - x, w.z() - z);
-                        spot = new int[]{w.x(), w.z() - 40};
-                    }
-                }
+                Shipwrecks.Wreck w = Shipwrecks.nearest(x, z);
+                spot = new int[]{w.x(), w.z() - 40};
                 up = 14;
+            }
+            case "temple" -> {
+                double fromX = x, fromZ = z;
+                Chart.Temple t = Chart.nearest(Chart.TEMPLES, o -> Math.hypot(o.x() - fromX, o.z() - fromZ));
+                spot = new int[]{t.x(), t.z() - 52};
+                up = 24;
             }
             case "squelette" -> {
                 double bestD = 1e18;
@@ -175,7 +174,9 @@ public final class Travel {
         for (int cx = (spot[0] >> 4) - 1; cx <= (spot[0] >> 4) + 1; cx++) for (int cz = (spot[1] >> 4) - 1; cz <= (spot[1] >> 4) + 1; cz++) level.getChunk(cx, cz);
         ground = Terrain.height(spot[0], spot[1]);
         player.stopRiding();
-        player.teleportTo(level, spot[0] + 0.5, Math.max(ground + up, Terrain.SEA - 2), spot[1] + 0.5, 0, 10);
+        // sur la glace, pas dedans
+        double y = place.equals("icebergs") ? level.getHeight(Heightmap.Types.MOTION_BLOCKING, spot[0], spot[1]) : Math.max(ground + up, Terrain.SEA - 2);
+        player.teleportTo(level, spot[0] + 0.5, y, spot[1] + 0.5, 0, 10);
         player.fallDistance = 0;
         return 1;
     }

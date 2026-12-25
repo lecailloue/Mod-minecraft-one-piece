@@ -92,11 +92,20 @@ public final class WorldContent {
         FEATURES.register("decor", Decor::new);
         FEATURES.register("sucreries", Sweets::new);
         for (Terrain.Sea sea : Terrain.Sea.values()) {
-            String[] keys = {"ocean", "kelp_dore", "kelp_sombre", "recif", "haut_fond", "herbiers", "sable"};
+            String[] keys = {"ocean", "kelp_dore", "kelp_sombre", "recif", "haut_fond", "herbiers", "sable", "icebergs", "volcans_marins"};
             FEATURES.register("mer_" + keys[sea.ordinal()], () -> new SeaFlora(sea));
         }
         FEATURES.register("mer_ilot", MicroIsle::new);
         FEATURES.register("epaves", Shipwrecks::new);
+        FEATURES.register("temples", Temples::new);
+        FEATURES.register("volcans_sous_marins", SeaVolcano::new);
+        FEATURES.register("champs_de_glace", IceField::new);
+        // la lave du fond des mers : elle luit et brule les pieds, mais l'eau ne l'eteint pas
+        for (String name : List.of("mer_lave", "mer_croute")) {
+            DeferredBlock<Block> lava = OnePieceMod.BLOCKS.register(name, () -> new net.minecraft.world.level.block.MagmaBlock(BlockBehaviour.Properties.of().strength(1.5F, 6F)
+                    .sound(SoundType.BASALT).requiresCorrectToolForDrops().lightLevel(state -> name.equals("mer_lave") ? 15 : 7).isValidSpawn((state, level, pos, type) -> false)));
+            TAB_ITEMS.add(OnePieceMod.ITEMS.registerSimpleBlockItem(lava));
+        }
         FEATURES.register("tonneaux", Cargo::new);
         FEATURES.register("squelettes_mer", () -> new GiantBones(false));
         FEATURES.register("squelettes_terre", () -> new GiantBones(true));
@@ -226,6 +235,7 @@ public final class WorldContent {
         SeaMonsters.init();
         StormLair.init();
         SeaLife.init();
+        SeaBorder.init();
     }
 
     private WorldContent() {}

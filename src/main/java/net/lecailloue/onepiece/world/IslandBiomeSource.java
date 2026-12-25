@@ -39,7 +39,7 @@ public final class IslandBiomeSource extends BiomeSource {
         int bx = QuartPos.toBlock(x) + 2, bz = QuartPos.toBlock(z) + 2;
         int index = Terrain.islandAt(bx, bz);
         if (index >= 0 && index < islands.size()) return islands.get(index);
-        // la huitieme "mer" est le biome des micro-iles
+        // la "mer" d'apres est le biome des micro-iles
         if (seas.size() > Terrain.Sea.values().length && Terrain.microAt(bx, bz) >= 0) return seas.get(Terrain.Sea.values().length);
         return seas.get(Terrain.zone(bx, bz).ordinal());
     }

@@ -6,15 +6,14 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
-/**
- * Les epaves de bateaux, posees au fond de la mer sur une grille de cases de 600 blocs. Quinze plans differents (voir
- * Ships). Chaque chunk ne pose que ses propres blocs.
- */
+/** Les epaves de bateaux, au fond de la mer, la ou le joueur les a dessinees sur la carte (Chart). Quinze plans (voir Ships). Chaque chunk ne pose que ses propres blocs. */
 public final class Shipwrecks extends Feature<NoneFeatureConfiguration> {
-    static final int CELL = 600, REACH = 42;
+    static final int REACH = 42;
 
     public record Wreck(Ships.Design design, int x, int z, int rot, long seed, double roll) {}
 
@@ -35,20 +34,22 @@ public final class Shipwrecks extends Feature<NoneFeatureConfiguration> {
         return (h >>> 11) * (1.0 / (1L << 53));
     }
 
-    /** L'epave de la case (i, k), ou null. */
-    public static Wreck cell(long worldSeed, int i, int k) {
-        if (rnd(worldSeed, i, k, 101) > 0.2) return null;
-        int x = i * CELL + 40 + (int) (rnd(worldSeed, i, k, 102) * (CELL - 80)), z = k * CELL + 40 + (int) (rnd(worldSeed, i, k, 103) * (CELL - 80));
-        if (Terrain.islandAt(x, z) >= 0 || Terrain.microAt(x, z) >= 0) return null;
-        for (int[] d : new int[][]{{0, 0}, {30, 0}, {-30, 0}, {0, 30}, {0, -30}}) {
-            if (Terrain.islandAt(x + d[0], z + d[1]) >= 0 || Terrain.microAt(x + d[0], z + d[1]) >= 0) return null;
-            if (Terrain.height(x + d[0], z + d[1]) > Terrain.SEA - 5) return null;
+    /** Les epaves de la carte, toujours aux memes endroits : les quinze navires a tour de role, et des petits la ou l'eau est peu profonde. */
+    public static final List<Wreck> ALL = all();
+
+    private static List<Wreck> all() {
+        List<Wreck> found = new ArrayList<>();
+        List<Ships.Design> small = Ships.ALL.stream().filter(d -> d.length() <= 18 || d.masts() == 0).toList();
+        for (Chart.Point p : Chart.WRECKS) {
+            int i = found.size();
+            double floor = Terrain.height(p.x(), p.z());
+            Ships.Design design = floor > 30 ? small.get(i % small.size()) : Ships.ALL.get(i * 7 % Ships.ALL.size());
+            found.add(new Wreck(design, p.x(), p.z(), (int) (rnd(7, i, 0, 107) * 4), (long) (rnd(7, i, 0, 105) * 1e9), design.tilt() * (rnd(7, i, 0, 106) < 0.5 ? 1 : -1)));
         }
-        int design = (int) (rnd(worldSeed, i, k, 104) * Ships.ALL.size());
-        long seed = (long) (rnd(worldSeed, i, k, 105) * 1e9);
-        double roll = Ships.ALL.get(design).tilt() * (rnd(worldSeed, i, k, 106) < 0.5 ? 1 : -1);
-        return new Wreck(Ships.ALL.get(design), x, z, (int) (rnd(worldSeed, i, k, 107) * 4), seed, roll);
+        return List.copyOf(found);
     }
+
+    public static Wreck nearest(double x, double z) { return Chart.nearest(ALL, w -> Math.hypot(w.x() - x, w.z() - z)); }
 
     public static Blueprint plan(Ships.Design design, long seed) {
         long key = seed * 31 + design.id().hashCode();
@@ -67,14 +68,9 @@ public final class Shipwrecks extends Feature<NoneFeatureConfiguration> {
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         int x0 = context.origin().getX() & ~15, z0 = context.origin().getZ() & ~15;
         WorldGenLevel level = context.level();
-        long seed = level.getSeed();
-        for (int i = Math.floorDiv(x0 - REACH, CELL); i <= Math.floorDiv(x0 + 15 + REACH, CELL); i++) {
-            for (int k = Math.floorDiv(z0 - REACH, CELL); k <= Math.floorDiv(z0 + 15 + REACH, CELL); k++) {
-                Wreck wreck = cell(seed, i, k);
-                if (wreck == null) continue;
-                int base = baseY(wreck);
-                paste(level, RandomSource.create(seed ^ wreck.seed()), wreck, base, true, x0, z0);
-            }
+        for (Wreck wreck : ALL) {
+            if (wreck.x() + REACH < x0 || wreck.x() - REACH > x0 + 15 || wreck.z() + REACH < z0 || wreck.z() - REACH > z0 + 15) continue;
+            paste(level, RandomSource.create(wreck.seed()), wreck, baseY(wreck), true, x0, z0);
         }
         return true;
     }
