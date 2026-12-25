@@ -82,9 +82,12 @@ public final class SnakeForm {
         Powers.remove(player.getAttribute(Attributes.ATTACK_DAMAGE), FIST);
     }
 
-    /** A mains nues son poing part au loin ; avec un objet en main, son bras est seulement un peu plus long. */
+    /** A mains nues son poing part au loin ; avec un objet en main, son bras est seulement un peu plus long. Le Colosse et le ballon touchent aussi tout ce que leurs grands poings atteignent. */
     static void tick(ServerPlayer player, Powers.Session s) {
-        if (!s.snake) return;
+        if (!s.snake) {
+            if (s.gear == 2) give(player, Attributes.ENTITY_INTERACTION_RANGE, REACH, s.big > 0 ? 2.5 : 1.2);
+            return;
+        }
         boolean bare = player.getMainHandItem().isEmpty();
         give(player, Attributes.ENTITY_INTERACTION_RANGE, REACH, bare ? PUNCH - 3 : 2);
         give(player, Attributes.ATTACK_DAMAGE, FIST, bare ? FORCE : 0);
