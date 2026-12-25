@@ -1624,6 +1624,7 @@ public final class SelfTest {
             cast(Move.GUMSNAKE);
             chargedArms &= s.gear == 2 && s.snake && GumForm.refusal(player, Move.GUMLUNGE) == null && GumForm.refusal(player, Move.GUMVOLLEY) != null;
             player.setOnGround(false);
+            s.dashWait = 0;
             chargedArms &= GumForm.dash(player, 0) && GearForm.hop(player, 0, 0);
             player.setOnGround(true);
             s.readyAt[Move.GUMSNAKE.ordinal()] = 0;
@@ -1631,7 +1632,7 @@ public final class SelfTest {
             chargedArms &= s.gear == 1 && !s.snake;
         }, () -> chargedArms);
         snaked("la frappe traverse deux ennemis en ligne", 14, () -> { a = mob(EntityType.HUSK, 0.5, 8.5); b = mob(EntityType.HUSK, 0.5, 18.5); cast(Move.GUMLUNGE); }, () -> hurt(a) && hurt(b) && Powers.session(player).gearMove == null && Powers.session(player).snakeArms == 0);
-        snaked("la trajectoire brisee trouve ceux qu'il ne vise pas", 60, () -> { a = mob(EntityType.HUSK, 5.5, 11.5); b = mob(EntityType.HUSK, -3.5, 14.5); Moves.use(player, Move.GUMBROKEN); }, () -> hurt(a) && hurt(b) && Powers.session(player).snakeArms == 0);
+        snaked("la trajectoire brisee trouve ceux qu'il ne vise pas", 60, () -> { a = mob(EntityType.HUSK, 5.5, 11.5); b = mob(EntityType.HUSK, -3.5, 14.5); cast(Move.GUMBROKEN); }, () -> hurt(a) && hurt(b) && Powers.session(player).snakeArms == 0);
         snaked("la rafale frappe sans arret", 70, () -> { a = mob(EntityType.IRON_GOLEM, 0.5, 10.5); cast(Move.GUMFLURRY); }, () -> a.getHealth() < a.getMaxHealth() - 25);
         geared("en l'air, dix sauts tres hauts, un par seconde, puis il faut retoucher le sol", 2, () -> {
             Powers.Session s = Powers.session(player);

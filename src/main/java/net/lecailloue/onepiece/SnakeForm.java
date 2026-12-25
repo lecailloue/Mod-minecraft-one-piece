@@ -186,7 +186,7 @@ public final class SnakeForm {
         int side = next(player);
         float damage = 12F * GumForm.power(player, move);
         Vec3 from = shoulder(player, side), aim = goal(player, 28);
-        LivingEntity[] prey = {target != null ? target : closest(player, aim, 8, Set.of())};
+        LivingEntity[] prey = {target != null ? target : ahead(player, 28)};
         Arm arm = new Arm(player, side, from, player.getLookAngle());
         // combien de virages, combien de ticks avant le prochain, combien de proies encore
         int[] turns = {0}, leg = {0}, more = {3};
@@ -194,7 +194,8 @@ public final class SnakeForm {
         GearForm.sound(player, SoundEvents.PISTON_EXTEND, 1.4F, 1.1F);
         GearForm.begin(player, move, (j, t) -> {
             if (arm.back) return arm.home(8);
-            if (prey[0] != null && !prey[0].isAlive()) prey[0] = closest(player, arm.at, 14, arm.hit);
+            // sa proie est morte, ou il n'en avait pas encore : la plus proche de son poing
+            if (prey[0] == null ? more[0] > 0 : !prey[0].isAlive()) prey[0] = closest(player, arm.at, prey[0] == null ? 7 : 14, arm.hit);
             Vec3 end = prey[0] != null ? prey[0].getBoundingBox().getCenter() : aim, straight = toward(arm.at, end, arm.way);
             double far = end.distanceTo(arm.at), speed = Math.min(4.2, 2.3 + 0.3 * turns[0]);
             boolean direct = turns[0] > 3 || far < 5;
@@ -225,6 +226,20 @@ public final class SnakeForm {
             if (arm.length > BROKEN || t > 60 || prey[0] == null && direct && far < 1.5) return arm.home(0.5);
             return false;
         }, arm::end);
+    }
+
+    /** Celui qu'il a le plus devant lui, meme s'il ne le vise pas vraiment. */
+    private static LivingEntity ahead(ServerPlayer player, double range) {
+        LivingEntity best = null;
+        double most = 0.62;
+        for (LivingEntity e : player.serverLevel().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(range), e -> Moves.canHit(player, e) && player.hasLineOfSight(e))) {
+            Vec3 way = e.getBoundingBox().getCenter().subtract(player.getEyePosition());
+            double score = way.normalize().dot(player.getLookAngle()) - 0.006 * way.length();
+            if (score <= most) continue;
+            most = score;
+            best = e;
+        }
+        return best;
     }
 
     private static LivingEntity closest(ServerPlayer player, Vec3 at, double range, Set<Integer> but) {
