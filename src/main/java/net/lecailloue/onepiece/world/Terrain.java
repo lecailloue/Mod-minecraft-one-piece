@@ -99,7 +99,9 @@ public final class Terrain {
     /** Le fond de l'ocean : profond (autour de y = -4, soit 67 blocs d'eau), avec des fosses ; plus haut sous les
      *  forets de kelp, et en plateaux de recifs de corail a une vingtaine de blocs sous la surface. */
     private static double seabed(double x, double z) {
-        double floor = plain(x, z);
+        double floor = plain(x, z), ice = ice(x, z);
+        // les icebergs flottent au-dessus d'une mer profonde, sans recif
+        if (ice > 0) floor = mix(floor, Math.min(floor, -5 + 6 * noise(x / 60, z / 60, 9403)), smooth(ice / 0.3));
         for (Chart.Volcano v : Chart.VOLCANOES) {
             double reach = v.radius() * 1.9;
             if (Math.abs(x - v.x()) > reach || Math.abs(z - v.z()) > reach) continue;

@@ -133,9 +133,9 @@ epave -4320 -63410
 epave -8930 -64560
 epave 2460 -67460
 temple colonnes_marbre -3510 -3840 1
-temple torii_rouge 9080 -10960 0
-temple pyramide_or -8690 -11390 2
-temple rotonde_amethyste 4020 -17210 3
+temple torii_rouge 10740 -11400 2
+temple pyramide_or -9900 -11320 0
+temple rotonde_amethyste 2530 -16270 3
 temple pyramide_mer -3680 -28510 1
 temple torii_nuit 8930 -36500 1
 temple rotonde_cuivre -9250 -46390 0
@@ -145,6 +145,6 @@ volcan -5600 -19000 95 33
 volcan -7150 -20480 120 44
 volcan -5430 -20120 90 30
 volcan -8200 -19850 165 55
-volcan -6350 -18300 100 41
+volcan -6480 -20900 100 41
 glace 0 -13000 620 1800
 glace 0 -19500 620 1800

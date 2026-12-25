@@ -39,13 +39,13 @@ EPAVES = [
 
 # (forme : TempleDesigns, x, z, quarts de tour), du depart vers Laugh Tale, la ou le fond est plat et profond
 TEMPLES = [
-    ("colonnes_marbre", -3510, -3840, 1), ("torii_rouge", 9080, -10960, 0), ("pyramide_or", -8690, -11390, 2), ("rotonde_amethyste", 4020, -17210, 3),
+    ("colonnes_marbre", -3510, -3840, 1), ("torii_rouge", 10740, -11400, 2), ("pyramide_or", -9900, -11320, 0), ("rotonde_amethyste", 2530, -16270, 3),
     ("pyramide_mer", -3680, -28510, 1), ("torii_nuit", 8930, -36500, 1), ("rotonde_cuivre", -9250, -46390, 0), ("colonnes_gres", 3800, -60690, 3)]
 
 # (x, z, rayon a la base, hauteur du bord du cratere : la mer est a 63), tout autour de l'ile du Volcan
 VOLCANS = [
     (-7450, -19050, 105, 38), (-5600, -19000, 95, 33), (-7150, -20480, 120, 44), (-5430, -20120, 90, 30), (-8200, -19850, 165, 55),
-    (-6350, -18300, 100, 41)]
+    (-6480, -20900, 100, 41)]
 
 # autour de l'ile des Neiges et de l'ile de Cristal : (x, z, debut, fin), en blocs depuis le milieu de l'ile
 GLACE = [(0, -13000, 620, 1800), (0, -19500, 620, 1800)]
