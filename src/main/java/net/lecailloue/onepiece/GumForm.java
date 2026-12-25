@@ -100,8 +100,12 @@ public final class GumForm {
             if (s.gear == 2) GearForm.leave(player, 0);
             else s.gear = s.gear == 0 ? 1 : 0;
             ServerLevel level = player.serverLevel();
-            level.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 1, player.getZ(), 40, 0.5, 0.8, 0.5, 0.08);
+            level.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 0.8, player.getZ(), 16, 0.4, 0.5, 0.4, 0.09);
             level.playSound(null, player.blockPosition(), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 1F, s.gear == 1 ? 0.7F : 1.3F);
+            if (s.gear == 1) {
+                level.playSound(null, player.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.7F, 0.6F);
+                GearForm.tell(player, "onepiecemod.gum.dash");
+            }
             Powers.sync(player);
             return;
         }
@@ -157,10 +161,8 @@ public final class GumForm {
                 player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 30, 2, true, false, false));
                 player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 30, 2, true, false, false));
             }
-            if (s.gear == 1 && player.tickCount % 3 == 0) {
-                player.serverLevel().sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 0.9, player.getZ(), 2, 0.3, 0.6, 0.3, 0.01);
-            }
         }
+        rush(player, s, off);
         if (s.gumMove != null) {
             int t = s.gumTick++;
             switch (s.gumMove) {
@@ -400,6 +402,35 @@ public final class GumForm {
     }
 
     // ------------------------------------------------------------------ deuxieme forme
+
+    /** Le dash : cinq ticks de pointe, puis presque une seconde d'attente. */
+    public static final int DASH = 5, DASH_WAIT = 16;
+    private static final double DASH_SPEED = 1.7;
+
+    /** Le dash, dans une direction par rapport a son regard : 0 devant, 1 a gauche, 2 derriere, 3 a droite. Faux s'il ne part pas. */
+    public static boolean dash(ServerPlayer player, int way) {
+        Powers.Session s = Powers.session(player);
+        if (way < 0 || way > 3 || Powers.fruit(player) != Fruit.GOMU || s.gear != 1 || s.gumMove != null || s.gearMove != null || s.dashWait > 0
+                || Powers.disabled(player) || player.isPassenger() || player.isSpectator() || player.isFallFlying() || player.isSleeping() || !player.isAlive()) return false;
+        s.dash = DASH;
+        s.dashWait = DASH_WAIT;
+        s.dashWay = Vec3.directionFromRotation(0, player.getYRot() - 90 * way);
+        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.9F, 1.7F);
+        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.35F, 1.5F);
+        return true;
+    }
+
+    private static void rush(ServerPlayer player, Powers.Session s, boolean off) {
+        if (s.dashWait > 0) s.dashWait--;
+        if (s.dash == 0) return;
+        if (off || s.gear != 1 || s.gumMove != null || player.horizontalCollision) {
+            s.dash = 0;
+            return;
+        }
+        s.dash--;
+        // en l'air il garde sa hauteur ; a la fin il freine
+        boost(player, s.dashWay.scale(s.dash > 0 ? DASH_SPEED : 0.45).add(0, player.onGround() ? 0 : 0.04, 0));
+    }
 
     private static void fire(ServerPlayer player, Powers.Session s) {
         s.gumFire = true;

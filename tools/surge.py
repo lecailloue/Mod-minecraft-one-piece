@@ -1,0 +1,50 @@
+"""Les effets de la seconde forme du caoutchouc ("Surpression") : volutes de vapeur, halo rose, point blanc. Une seule image de 128 x 64."""
+import math
+
+from PIL import Image
+
+OUT = "src/main/resources/assets/onepiecemod/textures/entity/surge.png"
+
+
+def wisp(variant, frame):
+    """Une volute de 8 x 16 carres (deux fois plus gros sur l'image) : un ruban qui serpente, epais en bas, fin et troue en haut."""
+    w, h = 8, 16
+    img = Image.new("RGBA", (w * 2, h * 2), (0, 0, 0, 0))
+    flip = -1 if variant else 1
+    for y in range(h):
+        up = y / (h - 1)                     # 0 en bas, 1 en haut
+        middle = 3.5 + flip * (0.4 + 1.9 * up) * math.sin(y * 0.62 + variant * 1.1 - frame * 1.05)
+        thick = (1.9 - 0.85 * up) * (1 - 0.055 * frame) + 0.25 * math.sin(y * 1.7 + variant * 2)
+        for x in range(w):
+            d = abs(x - middle)
+            if d > thick:
+                continue
+            # les bords sont un peu gris rose, le coeur est blanc ; les deux bouts s'effacent
+            fade = min(1, (y + 1) / 3) * min(1, (h - y) / 6)
+            core = d < thick - 0.75
+            alpha = (228 if core else 150) * fade
+            if up > 0.55 and (x * 3 + y * 5 + variant * 7 + frame) % (9 - frame // 2) == 0:
+                alpha *= 0.35
+            c = (255, 255, 255) if core else (244, 230, 240)
+            for i in range(2):
+                for j in range(2):
+                    img.putpixel((x * 2 + i, (h - 1 - y) * 2 + j), (*c, int(alpha // 16 * 16)))
+    return img
+
+
+sheet = Image.new("RGBA", (128, 64), (0, 0, 0, 0))
+for v in range(2):
+    for f in range(6):
+        sheet.paste(wisp(v, f), (f * 16, v * 32))
+# le halo au sol : un disque qui s'efface vers le bord, par carres
+for x in range(16):
+    for y in range(16):
+        r = math.hypot(x - 7.5, y - 7.5) / 8
+        a = max(0, 1 - r) ** 1.3
+        for i in range(4):
+            sheet.putpixel((96 + x * 2 + i % 2, y * 2 + i // 2), (255, 255, 255, int(a * 255 // 12 * 12)))
+# un carre blanc : la teinte, le lisere, les traits de vitesse et les etincelles sont colories par le jeu
+for x in range(104, 120):
+    for y in range(40, 56):
+        sheet.putpixel((x, y), (255, 255, 255, 255))
+sheet.save(OUT)

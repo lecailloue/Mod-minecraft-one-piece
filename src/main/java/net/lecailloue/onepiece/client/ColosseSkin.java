@@ -99,8 +99,11 @@ final class ColosseSkin {
         }
     }
 
+    /** Les pixels du skin, avec des bras de quatre pixels. */
+    private static int[] pixels(PlayerSkin skin) throws IOException { return skin.model() == PlayerSkin.Model.SLIM ? widen(raw(skin)) : raw(skin); }
+
     /** Les pixels du skin tel que la carte graphique l'a : le meme chemin pour un skin en ligne, un skin par defaut ou un skin plus fin. */
-    private static int[] pixels(PlayerSkin skin) throws IOException {
+    static int[] raw(PlayerSkin skin) throws IOException {
         AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(skin.texture());
         texture.bind();
         int w = GlStateManager._getTexLevelParameter(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH), h = GlStateManager._getTexLevelParameter(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
@@ -110,7 +113,7 @@ final class ColosseSkin {
             image.downloadTexture(0, false);
             for (int i = 0; i < out.length; i++) out[i] = swap(image.getPixelRGBA(i % SKIN * w / SKIN, i / SKIN * h / SKIN));
         }
-        return skin.model() == PlayerSkin.Model.SLIM ? widen(out) : out;
+        return out;
     }
 
     /** Un skin a bras fins (trois pixels) : la carte attend des bras de quatre, on double la colonne du milieu. */

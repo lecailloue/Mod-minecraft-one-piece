@@ -109,7 +109,7 @@ public final class ClientTest {
                     if (FILMS.containsKey(scene.name)) rate(mc, 5);
                 }
                 case 3 -> {
-                    if (wait == (SCENES.get(index).name.contains("_solar_") ? 14 : PATES.containsKey(SCENES.get(index).name.substring(0, 2)) ? 6 : 3) && SCENES.get(index).name.endsWith("_cote")) sideCamera(mc, SCENES.get(index).name);
+                    if (wait == (SCENES.get(index).name.contains("_solar_") ? 14 : SCENES.get(index).name.startsWith("x") ? 3 : PATES.containsKey(SCENES.get(index).name.substring(0, 2)) ? 6 : 3) && SCENES.get(index).name.endsWith("_cote")) sideCamera(mc, SCENES.get(index).name);
                     // tourne la camera apres le lancement pour voir la technique de cote
                     if (wait == 3 && SCENES.get(index).turn != 0) mc.player.setYRot(SCENES.get(index).turn);
                     if (wait == 3 && SCENES.get(index).name.startsWith("I5b")) mc.options.setCameraType(CameraType.FIRST_PERSON);
@@ -154,6 +154,18 @@ public final class ClientTest {
                         mc.options.keySprint.setDown(zoan.contains("_course") && wait < 34 && wait > 1);
                         mc.options.keyShift.setDown(zoan.contains("_garde") && wait < 24 && wait > 1);
                         if (zoan.contains("_frappe") && wait == 4) mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                    }
+                    // la seconde forme : courir, dasher ou frapper
+                    if (zoan.startsWith("x")) {
+                        if (zoan.contains("_course") && wait < 30) {
+                            mc.player.setSprinting(true);
+                            mc.player.setDeltaMovement(0, mc.player.getDeltaMovement().y, 0.449);
+                        }
+                        if (zoan.contains("_frappe") && (wait == 9 || wait == 5)) net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey());
+                        // deux appuis sur la touche pour avancer, comme un vrai joueur
+                        if (zoan.contains("_dash") && (wait == 9 || wait == 8)) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.InputEvent.Key(
+                                mc.options.keyUp.getKey().getValue(), 0, org.lwjgl.glfw.GLFW.GLFW_PRESS, 0));
+                        if (zoan.contains("_inventaire") && wait == 12) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
                     }
                     // les attaques du phoenix
                     Cast cast = CASTS.getOrDefault(zoan, CASTS.get(zoan.replace("_nuit_", "_")));
@@ -378,7 +390,7 @@ public final class ClientTest {
             "O3", new double[]{13, 207, 17, 24, 142}, "O4", new double[]{-9.5, 201, 15, -4, -140}, "O5", new double[]{4, 201, 19, -9, 169}, "O6", new double[]{12, 200, 10, -10, 130});
 
     /** Mochi, cire et neige : x, hauteur des pieds, z, inclinaison, angle. */
-    private static final java.util.Map<String, double[]> PATES = java.util.Map.ofEntries(java.util.Map.entry("m1", new double[]{6.5, 200, 6, 4, 90}), java.util.Map.entry("m2", new double[]{6, 200, 6, 4, 90}),
+    private static final java.util.Map<String, double[]> PATES = new java.util.HashMap<>(java.util.Map.ofEntries(java.util.Map.entry("m1", new double[]{6.5, 200, 6, 4, 90}), java.util.Map.entry("m2", new double[]{6, 200, 6, 4, 90}),
             java.util.Map.entry("m3", new double[]{5.5, 200, 5, 4, 90}), java.util.Map.entry("m4", new double[]{9, 202, 13, 12, 125}), java.util.Map.entry("m5", new double[]{3.5, 199.8, 17, 4, 163}), java.util.Map.entry("m6", new double[]{7.5, 200.6, 9, -4, 131}),
             java.util.Map.entry("m7", new double[]{4.5, 200, 8.5, 4, 122}), java.util.Map.entry("w1", new double[]{5, 200, 6.5, 2, 90}), java.util.Map.entry("w2", new double[]{2.6, 199.6, 1.8, 14, 38}), java.util.Map.entry("w3", new double[]{6, 200.6, -4.5, 0, 36}),
             java.util.Map.entry("w4", new double[]{3.2, 200, 6.6, 6, 151}), java.util.Map.entry("w6", new double[]{8, 202, 4.5, 8, 50}), java.util.Map.entry("n1", new double[]{4.6, 200, 5, 2, 90}), java.util.Map.entry("n2", new double[]{8, 202, 18, 16, 138}),
@@ -404,7 +416,7 @@ public final class ClientTest {
             java.util.Map.entry("a1", new double[]{3.4, 200.2, 3.8, 6, 138}), java.util.Map.entry("a2", new double[]{5.4, 200.2, 6, 2, 90}), java.util.Map.entry("a3", new double[]{2.6, 200, 3.4, 8, 145}), java.util.Map.entry("a4", new double[]{4.6, 200, 7.5, 6, 105}), java.util.Map.entry("a5", new double[]{4.6, 200.4, 11, 2, 140}), java.util.Map.entry("g1", new double[]{8.5, 201, 9, 4, 92}), java.util.Map.entry("g2", new double[]{10, 206, 3, 28, 52}), java.util.Map.entry("g3", new double[]{15, 209, -9, 28, 48}), java.util.Map.entry("g4", new double[]{-19, 206, -13, 8, -58}), java.util.Map.entry("g5", new double[]{4, 200.4, 10, 0, 120}), java.util.Map.entry("g6", new double[]{11, 201, 11.5, 2, 92}), java.util.Map.entry("i1", new double[]{3.2, 200.3, 6, 2, 118}), java.util.Map.entry("i2", new double[]{8, 204, 9, 20, 128}), java.util.Map.entry("i3", new double[]{6, 200.5, 7.5, 2, 95}), java.util.Map.entry("i4", new double[]{5, 200.4, 5.5, -2, 95}), java.util.Map.entry("i5", new double[]{34, 213, -22, 12, 55}), java.util.Map.entry("i7", new double[]{6.5, 201, 11, 4, 95}),
             java.util.Map.entry("b1", new double[]{6.5, 200, 4.8, 2, 90}), java.util.Map.entry("b2", new double[]{11, 206, -7, 27, 51}), java.util.Map.entry("b3", new double[]{8, 201.2, 0.5, 6, 90}), java.util.Map.entry("b5", new double[]{4.6, 200.2, 2.6, 4, 90}), java.util.Map.entry("c1", new double[]{5, 200.4, 7, 2, 90}), java.util.Map.entry("c2", new double[]{6, 200.4, 9, 2, 90}), java.util.Map.entry("c3", new double[]{9, 201, 27.5, 4, 90}), java.util.Map.entry("f6", new double[]{2.6, 200, 2.6, 4, 135}), java.util.Map.entry("c4", new double[]{6, 200.6, 9.5, 4, 90}), java.util.Map.entry("c5", new double[]{10, 201, 9.5, 4, 90}), java.util.Map.entry("c6", new double[]{13, 202, 0.5, -4, 90}), java.util.Map.entry("c8", new double[]{9, 201.5, 0.5, -12, 90}), java.util.Map.entry("c9", new double[]{11, 203, 8, -2, 90}), java.util.Map.entry("cA", new double[]{18, 204, 14.5, 6, 90}), java.util.Map.entry("d1", new double[]{4.6, 200.3, 8.5, 4, 100}), java.util.Map.entry("d2", new double[]{5.5, 200.6, 11.5, 2, 112}), java.util.Map.entry("d3", new double[]{4, 200.2, 5.2, 6, 57}), java.util.Map.entry("d4", new double[]{13, 207, -10, 28, 50}), java.util.Map.entry("d6", new double[]{13, 207, -10, 28, 50}), java.util.Map.entry("e1", new double[]{7, 200.6, 11, 2, 106}), java.util.Map.entry("e2", new double[]{4.2, 200.2, 2.5, 4, 90}), java.util.Map.entry("e3", new double[]{5, 200.4, 9.5, 2, 112}), java.util.Map.entry("e4", new double[]{15, 203, 0, 2, 45}), java.util.Map.entry("e6", new double[]{10, 201, 9.5, 4, 90}), java.util.Map.entry("e7", new double[]{8, 206, 6, 36, 47}), java.util.Map.entry("f1", new double[]{8.5, 200.6, 8, 2, 90}), java.util.Map.entry("f2", new double[]{3.4, 200.4, 6, 0, 152}), java.util.Map.entry("f3", new double[]{5, 200.4, 6, 2, 90}), java.util.Map.entry("f4", new double[]{3.2, 200, 4.6, 2, 147}), java.util.Map.entry("f5", new double[]{5, 200.3, 9.6, 2, 90}),
             java.util.Map.entry("p1", new double[]{3.2, 200.2, 8.6, 4, 120}), java.util.Map.entry("p2", new double[]{2.6, 200.4, 6.2, 2, 130}), java.util.Map.entry("p3", new double[]{3.4, 200.6, 7.6, 12, 137}), java.util.Map.entry("p4", new double[]{4.6, 200.4, 9.6, 0, 116}), java.util.Map.entry("p7", new double[]{2.6, 200.4, 4.4, 2, 130}), java.util.Map.entry("s2", new double[]{5.6, 202, -3, 24, 56}), java.util.Map.entry("s3", new double[]{2.4, 200.2, 2, 2, 54}), java.util.Map.entry("s4", new double[]{7, 205, 2, 34, 45}), java.util.Map.entry("s6", new double[]{4.6, 200.6, 11, 8, 105}), java.util.Map.entry("l2", new double[]{7.5, 201.5, 8, 4, 70}), java.util.Map.entry("l3", new double[]{9, 201, 5.5, 2, 90}), java.util.Map.entry("l5", new double[]{8, 201, 7, 2, 90}), java.util.Map.entry("l6", new double[]{9, 205, -9, 22, 42}), java.util.Map.entry("l7", new double[]{9, 202, 5.5, 4, 90}), java.util.Map.entry("o1", new double[]{24, 206, -14, 10, 58}), java.util.Map.entry("o3", new double[]{7, 201.6, 3, 2, 58}), java.util.Map.entry("o4", new double[]{7, 201.6, 3, 6, 58}), java.util.Map.entry("o5", new double[]{10, 206, -6, 20, 36}), java.util.Map.entry("o8", new double[]{4.6, 200.3, 2.6, 2, 90}), java.util.Map.entry("oA", new double[]{8.5, 201, 4.5, 2, 90}), java.util.Map.entry("t1", new double[]{8, 202, 3, 4, 85}), java.util.Map.entry("t2", new double[]{9, 203, 10, 4, 90}), java.util.Map.entry("t3", new double[]{8, 203, 12, 12, 75}), java.util.Map.entry("t4", new double[]{8, 203, 2, 8, 58}), java.util.Map.entry("t5", new double[]{8, 203, 2, 14, 58}), java.util.Map.entry("t6", new double[]{5, 205, 14, 24, 145}), java.util.Map.entry("t7", new double[]{5, 205, 14, 24, 145}), java.util.Map.entry("t8", new double[]{7, 206, 16, 24, 141}), java.util.Map.entry("t9", new double[]{7, 206, 16, 24, 141}), java.util.Map.entry("tA", new double[]{4, 216, -16, 40, 12}), java.util.Map.entry("tC", new double[]{12, 202, -6, -4, 60}), java.util.Map.entry("tD", new double[]{13, 203, 8, 0, 80}), java.util.Map.entry("u1", new double[]{5.5, 200.6, 4, 2, 90}), java.util.Map.entry("u3", new double[]{3.4, 200.4, 8.6, 4, 126}), java.util.Map.entry("u5", new double[]{14, 204, -8, 6, 57}), java.util.Map.entry("u6", new double[]{13, 204, 8, 0, 80}), java.util.Map.entry("u7", new double[]{10, 202, 12.5, 4, 90}), java.util.Map.entry("u8", new double[]{30, 204, -12, -30, 53}), java.util.Map.entry("u9", new double[]{30, 204, -12, -30, 53}), java.util.Map.entry("uA", new double[]{16, 204, 0, 0, 60}), java.util.Map.entry("uB", new double[]{6, 201, 8, 2, 90}), java.util.Map.entry("uC", new double[]{6.4, 202, -3.4, 18, 56}), java.util.Map.entry("uD", new double[]{6, 202, 3, 6, 58}), java.util.Map.entry("uE", new double[]{9, 205, -7, 24, 50}),
-            java.util.Map.entry("j4", new double[]{6.5, 203, 6, 24, 133}), java.util.Map.entry("j5", new double[]{7, 200.2, -1, 2, 92}), java.util.Map.entry("j6", new double[]{7, 200.4, 1, 2, 90}));
+            java.util.Map.entry("j4", new double[]{6.5, 203, 6, 24, 133}), java.util.Map.entry("j5", new double[]{7, 200.2, -1, 2, 92}), java.util.Map.entry("j6", new double[]{7, 200.4, 1, 2, 90})));
 
     /** Combien de ticks avant la photo part la suite de ces scenes. */
     private static final java.util.Map<String, Integer> WHEN = new java.util.HashMap<>(java.util.Map.of("t2", 6, "l8", 38, "O4", 21, "O8", 21, "j3", 9, "j4", 11, "j5", 15, "j7", 8, "j8", 10, "j9", 13));
@@ -436,6 +448,11 @@ public final class ClientTest {
             y = spot[1];
             z = spot[2];
             pitch = (float) spot[3];
+        }
+        if (scene.startsWith("x")) {
+            // il court : la camera se place la ou il sera a la photo
+            x += mc.player.getX() - 0.5 + (mc.player.getX() - mc.player.xo) * 3;
+            z += mc.player.getZ() - 0.5 + (mc.player.getZ() - mc.player.zo) * 3;
         }
         var eye = new net.minecraft.world.entity.decoration.ArmorStand(mc.level, x, y, z);
         eye.setNoGravity(true);
@@ -585,9 +602,9 @@ public final class ClientTest {
     private static final boolean ONLY_ZOAN = false;
     private static final boolean ONLY_TRIO = false;
     private static final boolean ONLY_DRAGON = false;
-    private static final boolean ONLY_BISCUIT = false, QUICK = false;
+    private static final boolean ONLY_BISCUIT = true, QUICK = true;
     /** Vide : toutes les scenes choisies ; sinon, seulement celles dont le nom commence ainsi. */
-    private static final java.util.Set<String> FEW = java.util.Set.of();
+    private static final java.util.Set<String> FEW = java.util.Set.of("x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "x9", "xA", "xB", "xC", "xD", "xE", "xF", "xG");
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -2348,6 +2365,66 @@ public final class ClientTest {
         robot("kJ_robot_poing_dos", 70, CameraType.THIRD_PERSON_BACK, 20, 0.5, 6.5);
     }
 
+    /** La seconde forme du caoutchouc ("Surpression"). skin : null pour celui du joueur, sinon le nom d'un skin a bras fins du jeu. */
+    private static void surge(String name, int ticks, CameraType view, String skin, Consumer<ServerPlayer> before, Consumer<ServerPlayer> after, double... spot) {
+        if (spot.length > 0) PATES.put(name.substring(0, 2), spot);
+        SCENES.add(new Scene(name, ticks, view, 0, p -> {
+            clearSky(p);
+            clearSoldiers(p);
+            p.setGameMode(GameType.SURVIVAL);
+            Powers.setFruit(p, Fruit.GOMU);
+            net.lecailloue.onepiece.GumForm.cleanup(p);
+            net.lecailloue.onepiece.Skills.unlockAll(p);
+            net.lecailloue.onepiece.GumForm.setUsed(p, net.lecailloue.onepiece.GumForm.ALL_USED);
+            java.util.Arrays.fill(Powers.session(p).readyAt, 0);
+            p.getInventory().clearContent();
+            p.server.overworld().setDayTime(6000);
+            p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, 4);
+            SurgeBody.forced = skin == null ? null : new net.minecraft.client.resources.PlayerSkin(net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/entity/player/slim/" + skin + ".png"),
+                    null, null, null, net.minecraft.client.resources.PlayerSkin.Model.SLIM, true);
+            before.accept(p);
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
+                after.accept(p);
+                Powers.sync(p);
+            }));
+        }));
+    }
+
+    private static void surgeScenes() {
+        CameraType eyes = CameraType.FIRST_PERSON, front = CameraType.THIRD_PERSON_FRONT;
+        Consumer<ServerPlayer> none = p -> { }, change = p -> Moves.use(p, Move.GUMGEAR);
+        Consumer<ServerPlayer> dressed = p -> {
+            p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+            p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE));
+            p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEATHER_LEGGINGS));
+            p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLDEN_BOOTS));
+            p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD));
+            p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHIELD));
+        };
+        surge("x1_repos_face_cote", 40, eyes, null, none, change, 0.5, 199.3, 3.5, 10, 180);
+        surge("x2_repos_profil_cote", 40, eyes, null, none, change, 3.5, 199.1, 0.5, 4, 90);
+        surge("x3_repos_quart_cote", 40, eyes, null, none, change, -1.6, 199.5, 2.7, 15, 223.7);
+        surge("x4_course_cote", 40, eyes, null, none, change, 3.8, 199.2, 0.2, 4, 90);
+        surge("x5_course_face", 40, front, null, none, change);
+        surge("x6_dash_cote", 40, eyes, null, none, change, 4.6, 199.2, -0.6, 4, 90);
+        surge("x7_frappe_cote", 40, eyes, null, none, change, -2.2, 199.5, 2.9, 8, 228.4);
+        surge("x8_yeux", 40, eyes, null, none, change);
+        surge("x9_frappe_yeux", 40, eyes, null, none, change);
+        surge("xA_fin_cote", 40, eyes, "alex", none, change, -1.6, 199.5, 2.7, 15, 223.7);
+        surge("xB_armure_cote", 40, eyes, null, dressed, change, -1.6, 199.5, 2.7, 15, 223.7);
+        surge("xC_activation_cote", 11, eyes, null, none, change, 0.5, 199.3, 3.8, 6, 180);
+        surge("xD_catapulte_cote", 34, eyes, null, none, p -> {
+            Moves.use(p, Move.GUMGEAR);
+            Moves.use(p, Move.GUMCATAPULT);
+        }, 5.6, 199.4, -1.4, 6, 90);
+        surge("xE_claque_cote", 44, eyes, null, none, p -> {
+            Moves.use(p, Move.GUMGEAR);
+            Moves.use(p, Move.GUMCLAP);
+        }, 0.5, 199.9, 6, 8, 180);
+        surge("xF_inventaire", 40, eyes, null, dressed, change);
+        surge("xG_course_armure_cote", 40, eyes, "ari", dressed, change, 3.8, 199.2, 0.2, 4, 90);
+    }
+
     private static void gearScenes() {
         CameraType eyes = CameraType.FIRST_PERSON, front = CameraType.THIRD_PERSON_FRONT, back = CameraType.THIRD_PERSON_BACK;
         Consumer<ServerPlayer> again = p -> {
@@ -2405,6 +2482,7 @@ public final class ClientTest {
     }
 
     private static void biscuitScenes() {
+        surgeScenes();
         gearScenes();
         robotScenes();
         birdScenes();

@@ -86,6 +86,13 @@ public final class Net {
     }
 
     /** Serveur vers client : le geste que fait le Colosse de ce joueur (voir GearForm.Pose), ou le poing que lance son Titan (1 : gauche, 2 : droit). */
+    /** La seconde forme du caoutchouc : deux appuis sur une direction (0 devant, 1 a gauche, 2 derriere, 3 a droite). */
+    public record GumDash(int way) implements CustomPacketPayload {
+        public static final Type<GumDash> TYPE = new Type<>(OnePieceMod.id("gum_dash"));
+        public static final StreamCodec<ByteBuf, GumDash> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, GumDash::way, GumDash::new);
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     public record GearPose(int entity, int pose) implements CustomPacketPayload {
         public static final Type<GearPose> TYPE = new Type<>(OnePieceMod.id("gear_pose"));
         public static final StreamCodec<ByteBuf, GearPose> CODEC = StreamCodec.composite(
@@ -120,6 +127,9 @@ public final class Net {
         registrar.playToClient(State.TYPE, State.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> ClientState.set(payload.entity(), payload.flags())));
         registrar.playToServer(TitanPunch.TYPE, TitanPunch.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer player) TitanForm.punch(player, payload.left());
+        }));
+        registrar.playToServer(GumDash.TYPE, GumDash.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer player) GumForm.dash(player, payload.way());
         }));
         registrar.playToClient(GearPose.TYPE, GearPose.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> ClientState.gearPose(payload.entity(), payload.pose())));
         registrar.playToClient(Split.TYPE, Split.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> ClientState.split(payload.entity(), payload.cut())));

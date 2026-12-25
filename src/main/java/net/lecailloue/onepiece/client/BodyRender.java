@@ -94,6 +94,12 @@ public final class BodyRender {
             ColosseBody.draw(player, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
             return;
         }
+        // la seconde forme du caoutchouc : le skin du joueur sur un corps souple
+        if (!player.isInvisible() && SurgeBody.shown(player)) {
+            event.setCanceled(true);
+            SurgeBody.draw(player, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
+            return;
+        }
         // le mode fantome : le meme corps, a demi transparent
         if (GhostBody.draw(event, player)) return;
         // le phoenix, le kitsune et le dragon
@@ -165,6 +171,7 @@ public final class BodyRender {
         if (steelBody(event.getPlayer()) || ClientState.solar(event.getPlayer().getId()) != 0) event.setNewFovModifier(1F);
         // il court tres vite : la vue s'elargit un peu, pas plus
         if (ClientState.jura(event.getPlayer().getId()) != 0) event.setNewFovModifier(Math.min(event.getNewFovModifier(), 1.12F));
+        if (event.getPlayer() instanceof AbstractClientPlayer player && SurgeBody.on(player)) event.setNewFovModifier(Math.min(event.getNewFovModifier(), 1.2F));
     }
 
     private static boolean steelBody(Entity player) {
@@ -209,7 +216,7 @@ public final class BodyRender {
     }
 
     /** Fait tourner le joueur autour de son axe lateral (sens : 1 pour tourner, -1 pour defaire). */
-    private static void spin(AbstractClientPlayer player, float partialTick, PoseStack pose, int sense) {
+    static void spin(AbstractClientPlayer player, float partialTick, PoseStack pose, int sense) {
         float yaw = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
         float angle = (player.tickCount + partialTick) * 55F * sense;
         pose.translate(0, 0.9, 0);
@@ -334,6 +341,12 @@ public final class BodyRender {
             event.setCanceled(true);
             if (!ColosseBody.busy(mc.player)) BladeHand.otherHand(event, pose -> ColosseBody.arm(pose, event.getMultiBufferSource(), event.getPackedLight(),
                     mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT, mc.player));
+            return;
+        }
+        // la seconde forme : son bras souple, et l'autre quand il frappe
+        if (SurgeBody.on(mc.player) && !mc.player.isInvisible()) {
+            event.setCanceled(true);
+            SurgeBody.eyes(event, mc.player);
             return;
         }
         // le gantelet de cire

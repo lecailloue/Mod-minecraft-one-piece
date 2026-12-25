@@ -147,7 +147,7 @@ public final class SelfTest {
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
-    private static final java.util.Set<Fruit> ONLY = java.util.Set.of();
+    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.GOMU);
     private static boolean kept;
 
     private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
@@ -1511,6 +1511,15 @@ public final class SelfTest {
             Moves.use(player, Move.GUMCATAPULT);
             gumTicks(12);
         }, () -> chargedArms && hurt(a) && Powers.session(player).gumMove == null);
+        with(Fruit.GOMU, "Seconde forme : pas de dash sans elle", 2, () -> {}, () -> !GumForm.dash(player, 0));
+        with(Fruit.GOMU, "Seconde forme : le dash file dans la direction demandee, puis il faut attendre", 2, () -> {
+            GumForm.setUsed(player, GumForm.ALL_USED);
+            cast(Move.GUMGEAR);
+            player.setYRot(0);
+            chargedArms = GumForm.dash(player, 1) && !GumForm.dash(player, 1);
+            gumTicks(2);
+        }, () -> chargedArms && player.getDeltaMovement().x > 1.5 && Math.abs(player.getDeltaMovement().z) < 0.01);
+        step("Suite : il freine tout seul, et on peut repartir", 2, () -> gumTicks(GumForm.DASH_WAIT), () -> player.getDeltaMovement().horizontalDistance() < 0.5 && GumForm.dash(player, 0));
         with(Fruit.GOMU, "Caoutchouc : le poing geant demande la seconde forme", 2, () -> {},
                 () -> !Moves.use(player, Move.GUMGIANT));
         with(Fruit.GOMU, "Caoutchouc : un cratere se creuse", 2, () -> {

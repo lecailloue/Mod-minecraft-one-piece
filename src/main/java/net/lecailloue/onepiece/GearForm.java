@@ -628,7 +628,7 @@ public final class GearForm {
         player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, volume, pitch);
     }
 
-    private static void tell(ServerPlayer player, String key, Object... with) { player.displayClientMessage(Component.translatable(key, with), true); }
+    static void tell(ServerPlayer player, String key, Object... with) { player.displayClientMessage(Component.translatable(key, with), true); }
 
     private GearForm() {}
 }

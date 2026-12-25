@@ -22,6 +22,8 @@ public class GumRenderer extends EntityRenderer<GumEntity> {
 
     @Override
     public void render(GumEntity gum, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        // dans la seconde forme, le membre est celui du corps souple, teinte de rose
+        if (gum.level().getEntity(gum.ownerId()) instanceof AbstractClientPlayer owner && SurgeBody.limb(gum, owner, partialTick, pose, buffers, light)) return;
         float yRot = Mth.rotLerp(partialTick, gum.yRotO, gum.getYRot());
         float xRot = Mth.rotLerp(partialTick, gum.xRotO, gum.getXRot());
         float length = Math.max(0.2F, gum.length());

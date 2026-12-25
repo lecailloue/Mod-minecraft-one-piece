@@ -129,7 +129,8 @@ public final class Powers {
         public boolean cutting;
         public final java.util.Set<Integer> nekoHit = new java.util.HashSet<>();
         /** Caoutchouc : la forme (0, 1 ou 2), la technique en cours et son avancement, les membres tendus. */
-        public int gear, gumTick, gumCharge, noAttack, limbMask, gumFlags;
+        public int gear, gumTick, gumCharge, noAttack, limbMask, gumFlags, dash, dashWait;
+        public net.minecraft.world.phys.Vec3 dashWay = net.minecraft.world.phys.Vec3.ZERO;
         public float gumYaw;
         public boolean gumFire;
         public Move gumMove;
