@@ -183,6 +183,8 @@ final class ColosseBody {
             case PUNCH -> s.play("compressed_punch", ARMED + t, weight);
             case BARRAGE -> s.play("barrage", t, weight);
             case DODGE -> s.play("air_dodge", t, weight);
+            // en l'air : il se ramasse a peine, puis se detend
+            case HOP -> s.play("leap", t < 3 ? 4 + t : Math.min(28, 7 + (t - 3) * 2.4F), weight);
             case GUARD -> s.play("guard", t, weight);
             default -> {
                 float walks = VenomBits.smooth(Mth.lerp(partialTick, goO, go)), runs = VenomBits.smooth(Mth.lerp(partialTick, runO, run)), step = Mth.lerp(partialTick, strideO, stride);

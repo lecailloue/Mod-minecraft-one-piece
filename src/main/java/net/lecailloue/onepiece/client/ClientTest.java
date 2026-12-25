@@ -166,6 +166,8 @@ public final class ClientTest {
                         if (zoan.contains("_dash") && (wait == 7 || wait == 6)) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.InputEvent.Key(
                                 mc.options.keyUp.getKey().getValue(), 0, org.lwjgl.glfw.GLFW.GLFW_PRESS, 0));
                         if (zoan.contains("_inventaire") && wait == 12) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+                        // un saut du sol, puis un deuxieme en l'air
+                        mc.options.keyJump.setDown(zoan.contains("_saut") && (wait == 15 || wait == 14 || wait == 8 || wait == 7));
                     }
                     // le Bastion gonfle : marcher, rebondir, se mettre en garde ou frapper
                     if (zoan.startsWith("v")) {
@@ -433,7 +435,6 @@ public final class ClientTest {
         WHEN.put("rC", 8);
         WHEN.put("rD", 19);
         WHEN.put("rN", 17);
-        WHEN.put("rI", 26);
     }
 
     /** Regarde de pres, par le cote, ce qui se passe devant le joueur. */
@@ -611,9 +612,9 @@ public final class ClientTest {
     private static final boolean ONLY_ZOAN = false;
     private static final boolean ONLY_TRIO = false;
     private static final boolean ONLY_DRAGON = false;
-    private static final boolean ONLY_BISCUIT = false, QUICK = false;
+    private static final boolean ONLY_BISCUIT = true, QUICK = true;
     /** Vide : toutes les scenes choisies ; sinon, seulement celles dont le nom commence ainsi. */
-    private static final java.util.Set<String> FEW = java.util.Set.of();
+    private static final java.util.Set<String> FEW = java.util.Set.of("xL", "xM");
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -2288,7 +2289,6 @@ public final class ClientTest {
             p.teleportTo(p.serverLevel(), 0.5, 200, 0.5, 0, pitch);
             for (int i = 0; i < prey.length; i += 2) mob(p, prey[i], prey[i + 1]);
             Powers.session(p).gear = 2;
-            Powers.session(p).airLeft = net.lecailloue.onepiece.GearForm.AIR;
             p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + 1, () -> {
                 after.accept(p);
                 Powers.sync(p);
@@ -2510,12 +2510,8 @@ public final class ClientTest {
         gear("rM_chute_yeux", 34, eyes, 12, cast(Move.GUMSTOMP), 0.5, 9.5);
         gear("rN_explosion_yeux", 60, eyes, 8, cast(Move.GUMBALLOON), 0.5, 14.5);
         LATER.put("rN_explosion_yeux", again);
-        gear("rI_vol", 46, back, 12, p -> { });
-        LATER.put("rI_vol", p -> {
-            p.teleportTo(0.5, 203, 0.5);
-            p.getAbilities().flying = true;
-            p.onUpdateAbilities();
-        });
+        surge("xL_saut_cote", 40, eyes, "steve", p -> { }, p -> Powers.session(p).gear = 2, 11, 201.4, 0.5, -4, 90);
+        surge("xM_saut_dos", 40, back, "steve", p -> { }, p -> Powers.session(p).gear = 2);
         gear("rJ_menu", 20, eyes, 5, p -> { });
         gear("rK_arbre", 24, eyes, 5, p -> { });
         Consumer<ServerPlayer> change = p -> {

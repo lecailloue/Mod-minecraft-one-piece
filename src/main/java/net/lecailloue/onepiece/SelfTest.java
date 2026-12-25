@@ -147,7 +147,7 @@ public final class SelfTest {
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
-    private static final java.util.Set<Fruit> ONLY = java.util.Set.of();
+    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.GOMU);
     private static boolean kept;
 
     private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
@@ -1604,21 +1604,35 @@ public final class SelfTest {
         step("Suite : vingt secondes plus tard il eclate, puis se defend deux fois moins", 16, () -> { Powers.session(player).readyAt[Move.GUMBALLOON.ordinal()] = 0; cast(Move.GUMBALLOON); },
                 () -> hurt(a) && Powers.session(player).big == 0 && Powers.session(player).gumWeak > 0 && player.getScale() < 1.01F
                         && Math.abs(Powers.adjustDamage(player, bladeOf(a), 10, 0.9F) - 20F) < 0.01F);
-        geared("trois secondes de vol, puis retoucher le sol et attendre trente secondes", 2, () -> {
+        geared("en l'air, dix sauts tres hauts, un par seconde, puis il faut retoucher le sol", 2, () -> {
             Powers.Session s = Powers.session(player);
-            player.setOnGround(false);
-            gumTicks(1);
-            chargedArms = s.airOn;
-            player.getAbilities().flying = true;
-            gumTicks(GearForm.AIR + 1);
-            chargedArms &= !player.getAbilities().flying && s.airLeft == 0 && !s.airOn;
-            gumTicks(5);
-            chargedArms &= s.airWait == 0 && s.airUsed;
+            player.setYRot(0);
             player.setOnGround(true);
             gumTicks(1);
-            chargedArms &= s.airWait == GearForm.AIR_WAIT;
-            gumTicks(GearForm.AIR_WAIT + 1);
-        }, () -> chargedArms && Powers.session(player).airLeft == GearForm.AIR && Powers.session(player).airOn);
+            chargedArms = !GearForm.hop(player, 0, 0);
+            player.setOnGround(false);
+            chargedArms &= GearForm.hop(player, 1, 0) && player.getDeltaMovement().y > 1.2 && player.getDeltaMovement().z > 0.4;
+            for (int i = 1; i < GearForm.HOPS; i++) {
+                gumTicks(GearForm.HOP_WAIT - GearForm.HOP_EARLY - 1);
+                chargedArms &= !GearForm.hop(player, 0, 0) && !s.hopSoon;
+                gumTicks(GearForm.HOP_EARLY + 1);
+                chargedArms &= s.hops == i && GearForm.hop(player, 0, 0);
+            }
+            gumTicks(GearForm.HOP_WAIT);
+            chargedArms &= s.hops == GearForm.HOPS && !GearForm.hop(player, 0, 0);
+            player.setOnGround(true);
+            gumTicks(1);
+            player.setOnGround(false);
+            chargedArms &= s.hops == 0 && GearForm.hop(player, 0, 0);
+        }, () -> chargedArms && flight() == 0);
+        step("Suite : presse un peu trop tot, le saut part des que la seconde est passee", 2, () -> {
+            Powers.Session s = Powers.session(player);
+            gumTicks(GearForm.HOP_WAIT - 3);
+            chargedArms = !GearForm.hop(player, 0, 1) && s.hops == 1;
+            gumTicks(3);
+            chargedArms &= s.hops == 2 && player.getDeltaMovement().x > 0.4;
+            player.setOnGround(true);
+        }, () -> chargedArms);
     }
 
 

@@ -19,7 +19,6 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -28,8 +27,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * La troisieme forme du caoutchouc. On y entre depuis la seconde, si le haki suffit. Elle vole trois secondes (puis il faut retoucher le
- * sol et attendre), et elle a six techniques : la salve, le poing charge, la chute, les poings traqueurs, le tour de jambe et le ballon qui
+ * La troisieme forme du caoutchouc. On y entre depuis la seconde, si le haki suffit. Elle saute dix fois en l'air, un saut par seconde, avant
+ * de devoir retoucher le sol, et elle a six techniques : la salve, le poing charge, la chute, les poings traqueurs, le tour de jambe et le ballon qui
  * eclate. Le corps du joueur devient le Colosse elastique (client/ColosseBody), avec son skin : chaque technique a son geste, et les coups
  * partent au moment ou l'animation frappe. Le reste est fait de ShowEntity : modeles gum_*, sculptes dans tools/voxel/ressorts.py.
  */
@@ -37,8 +36,10 @@ public final class GearForm {
     /** Le niveau de haki qu'il faut avoir atteint. Il n'est pas encore choisi : 0 laisse passer tout le monde. */
     public static final int HAKI_NEEDED = 0;
     private static final String HAKI = "onepiecemod_haki";
-    /** Le vol : trois secondes ; puis, une fois le sol retrouve, trente secondes d'attente. */
-    public static final int AIR = 60, AIR_WAIT = 600;
+    /** Les sauts en l'air : dix avant de retoucher le sol, un par seconde ; et de combien de ticks on peut appuyer trop tot. */
+    public static final int HOPS = 10, HOP_WAIT = 20, HOP_EARLY = 6;
+    /** Leur force (neuf blocs de haut : au bout d'une seconde, il n'est pas encore redescendu) et la poussee des touches. */
+    public static final double HOP = 1.3, HOP_PUSH = 0.6;
     /** Le ballon : vingt secondes avant de pouvoir eclater ; ensuite, la defense divisee par deux pendant dix secondes. */
     public static final int BIG_WAIT = 400, WEAK = 200, SWELL = 10;
     /** Ce qui reste des coups recus et des coups donnes quand il est gonfle. */
@@ -62,14 +63,14 @@ public final class GearForm {
      * jamais envoyes : le client les trouve lui-meme.
      */
     public enum Pose {
-        REST(0), TRANSFORM(56), LEAP(0), SLAM(0), IMPACT(25), CHARGE(0), PUNCH(19), BARRAGE(0), DODGE(18), SPIN(0), AIR(0), GUARD(0), REVERT(0);
+        REST(0), TRANSFORM(56), LEAP(0), SLAM(0), IMPACT(25), CHARGE(0), PUNCH(19), BARRAGE(0), DODGE(18), SPIN(0), HOP(12), AIR(0), GUARD(0), REVERT(0);
 
         public final int time;
 
         Pose(int time) { this.time = time; }
     }
 
-    private static final ResourceLocation FLIGHT = OnePieceMod.id("gear_flight"), BIG = OnePieceMod.id("gear_big");
+    private static final ResourceLocation BIG = OnePieceMod.id("gear_big");
 
     // ------------------------------------------------------------------ regles
 
@@ -129,8 +130,6 @@ public final class GearForm {
             sound(player, SoundEvents.FIREWORK_ROCKET_BLAST, 1F, 1.3F);
         } else {
             s.gear = 2;
-            s.airUsed = false;
-            if (s.airWait == 0) s.airLeft = AIR;
             ring(player, player.position(), 1.7);
             sound(player, SoundEvents.PISTON_EXTEND, 1.4F, 0.6F);
             pose(player, Pose.TRANSFORM);
@@ -165,13 +164,12 @@ public final class GearForm {
         return s.gear == 2 && s.gearMove == null && player.isShiftKeyDown() && player.onGround();
     }
 
-    /** Quitte la troisieme forme pour celle-ci : plus de vol, plus de ballon. */
+    /** Quitte la troisieme forme pour celle-ci : plus de ballon. */
     static void leave(ServerPlayer player, int gear) {
         Powers.Session s = Powers.session(player);
         s.gear = gear;
         s.gearMove = null;
         deflate(player);
-        air(player, false);
     }
 
     static void cleanup(ServerPlayer player) {
@@ -181,62 +179,64 @@ public final class GearForm {
 
     static void tick(ServerPlayer player, Powers.Session s, boolean off) {
         if (s.gumWeak > 0 && --s.gumWeak == 0) tell(player, "onepiecemod.gum.weak.over");
-        // l'attente continue meme si on a quitte la forme
-        if (s.airWait > 0 && --s.airWait == 0) {
-            s.airLeft = AIR;
-            if (s.gear == 2) tell(player, "onepiecemod.gum.air.ready");
-        }
+        // meme s'il a quitte la forme : la reprendre en l'air ne rend pas les sauts
+        hops(player, s);
         if (s.gear != 2) return;
         if (s.big > 0) {
             s.big++;
             bounce(player, s);
         }
-        fly(player, s, off || player.isCreative() || player.isSpectator());
     }
 
-    // ------------------------------------------------------------------ le vol
+    // ------------------------------------------------------------------ les sauts en l'air
 
-    private static void air(ServerPlayer player, boolean on) {
+    /** Pose quelque part : le sol, l'eau, une echelle ou une monture lui rendent ses dix sauts. */
+    private static boolean rests(ServerPlayer player) { return player.onGround() || player.isInWater() || player.onClimbable() || player.isPassenger(); }
+
+    /**
+     * Un saut en l'air : il se detend sur l'air comme sur un sol, et monte de neuf blocs. "ahead" et "left" : ou poussent les touches (-1, 0
+     * ou 1). Faux s'il ne part pas ; presse un peu trop tot, il partira des que la seconde sera passee.
+     */
+    public static boolean hop(ServerPlayer player, int ahead, int left) {
         Powers.Session s = Powers.session(player);
-        if (s.airOn == on) return;
-        s.airOn = on;
-        if (on) {
-            Powers.modifier(player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT), new AttributeModifier(FLIGHT, 1, AttributeModifier.Operation.ADD_VALUE));
-            return;
+        if (!ready(player) || rests(player) || s.bursting || s.gearMove == Move.GUMSTOMP || s.gearMove == Move.GUMGEAR3
+                || player.isSpectator() || player.isFallFlying() || player.getAbilities().flying) return false;
+        if (s.hops >= HOPS) {
+            tell(player, "onepiecemod.gum.hop.none");
+            return false;
         }
-        Powers.remove(player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT), FLIGHT);
-        if (!player.isCreative() && !player.isSpectator() && player.getAbilities().flying) {
-            player.getAbilities().flying = false;
-            player.onUpdateAbilities();
-        }
+        s.hopAhead = Integer.signum(ahead);
+        s.hopLeft = Integer.signum(left);
+        s.hopSoon = s.hopWait > 0 && s.hopWait <= HOP_EARLY;
+        if (s.hopWait > 0) return false;
+        s.hops++;
+        s.hopWait = HOP_WAIT;
+        s.bigFall = 0;
+        // il garde son elan, et part surtout ou poussent les touches
+        Vec3 front = EarthForm.flat(player), way = front.scale(s.hopAhead).add(new Vec3(front.z, 0, -front.x).scale(s.hopLeft)), run = player.getKnownMovement().multiply(1, 0, 1);
+        if (run.length() > 0.6) run = run.normalize().scale(0.6);
+        run = way.lengthSqr() < 0.01 ? run.scale(0.9) : run.scale(0.5).add(way.normalize().scale(HOP_PUSH));
+        GumForm.boost(player, new Vec3(run.x, HOP, run.z));
+        ring(player, player.position().add(0, -0.1, 0), 1.3 * player.getScale());
+        sound(player, SoundEvents.SLIME_JUMP, 1.3F, 0.7F + 0.05F * s.hops);
+        sound(player, SoundEvents.PISTON_EXTEND, 0.9F, 0.8F + 0.05F * s.hops);
+        sound(player, SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.8F, 0.9F);
+        if (s.gearMove == null) pose(player, s.hopLeft != 0 || s.hopAhead < 0 ? Pose.DODGE : Pose.HOP);
+        tell(player, s.hops < HOPS ? "onepiecemod.gum.hop.left" : "onepiecemod.gum.hop.last", String.valueOf(HOPS - s.hops));
+        return true;
     }
 
-    /** Trois secondes de vol en tout ; elles ne reviennent que le sol retrouve, et trente secondes plus tard. */
-    private static void fly(ServerPlayer player, Powers.Session s, boolean off) {
-        air(player, !off && s.airWait == 0 && s.airLeft > 0);
-        boolean flying = player.getAbilities().flying;
-        if (s.airOn && flying) {
-            if (!s.airUsed) {
-                sound(player, SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.2F, 0.7F);
-                if (s.gearMove == null) pose(player, Pose.DODGE);
-            }
-            if (s.airLeft % 8 == 4 || !s.airUsed) ring(player, player.position().add(0, -0.1, 0), 0.9 * player.getScale());
-            s.airUsed = true;
-            player.fallDistance = 0;
-            s.airLeft--;
-            if (s.airLeft == 0) {
-                air(player, false);
-                tell(player, "onepiecemod.gum.air.land");
-            } else if (s.airLeft % 10 == 0) tell(player, "onepiecemod.gum.air.left", String.valueOf(s.airLeft / 20F));
-            return;
+    /** Compte la seconde d'attente, et rend les sauts des qu'il est pose. */
+    private static void hops(ServerPlayer player, Powers.Session s) {
+        if (rests(player)) {
+            s.hops = 0;
+            s.hopSoon = false;
         }
-        if (s.airUsed && player.onGround() && !flying) {
-            s.airUsed = false;
-            s.airLeft = 0;
-            s.airWait = AIR_WAIT;
-            air(player, false);
-            tell(player, "onepiecemod.gum.air.wait", String.valueOf(AIR_WAIT / 20));
-        }
+        if (s.hopWait == 0) return;
+        s.hopWait--;
+        // l'elan est parti chez le joueur : le serveur ne doit pas le lui rendre au prochain coup recu
+        if (s.hopWait == HOP_WAIT - 3 && s.gearMove == null) player.setDeltaMovement(Vec3.ZERO);
+        if (s.hopWait == 0 && s.hopSoon) hop(player, s.hopAhead, s.hopLeft);
     }
 
     // ------------------------------------------------------------------ les poings
@@ -393,10 +393,6 @@ public final class GearForm {
             player.fallDistance = 0;
             if (t == 0) {
                 sound(player, SoundEvents.PISTON_CONTRACT, 1.5F, 0.5F);
-                if (player.getAbilities().flying && !player.isCreative()) {
-                    player.getAbilities().flying = false;
-                    player.onUpdateAbilities();
-                }
             }
             if (t == CROUCH) {
                 ring(player, player.position(), 1.8);

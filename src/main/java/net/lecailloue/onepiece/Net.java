@@ -93,6 +93,13 @@ public final class Net {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** La troisieme forme du caoutchouc : saut presse en l'air ; ou poussent les touches (devant et a gauche, -1, 0 ou 1). */
+    public record GumHop(int ahead, int left) implements CustomPacketPayload {
+        public static final Type<GumHop> TYPE = new Type<>(OnePieceMod.id("gum_hop"));
+        public static final StreamCodec<ByteBuf, GumHop> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, GumHop::ahead, ByteBufCodecs.VAR_INT, GumHop::left, GumHop::new);
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     public record GearPose(int entity, int pose) implements CustomPacketPayload {
         public static final Type<GearPose> TYPE = new Type<>(OnePieceMod.id("gear_pose"));
         public static final StreamCodec<ByteBuf, GearPose> CODEC = StreamCodec.composite(
@@ -127,6 +134,9 @@ public final class Net {
         registrar.playToClient(State.TYPE, State.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> ClientState.set(payload.entity(), payload.flags())));
         registrar.playToServer(TitanPunch.TYPE, TitanPunch.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer player) TitanForm.punch(player, payload.left());
+        }));
+        registrar.playToServer(GumHop.TYPE, GumHop.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer player) GearForm.hop(player, payload.ahead(), payload.left());
         }));
         registrar.playToServer(GumDash.TYPE, GumDash.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer player) GumForm.dash(player, payload.way());

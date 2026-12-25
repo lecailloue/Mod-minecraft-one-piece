@@ -139,9 +139,9 @@ public final class Powers {
         public LivingEntity gumTarget;
         public final GumEntity[] limbs = new GumEntity[4];
         public final java.util.Set<Integer> gumHit = new java.util.HashSet<>();
-        /** Troisieme forme : le vol (ce qu'il en reste, l'attente), le ballon (depuis quand), la defense affaiblie. */
-        public int airLeft, airWait, big, gumWeak;
-        public boolean airOn, airUsed, bursting;
+        /** Troisieme forme : les sauts en l'air (combien deja, l'attente, ou poussent les touches), le ballon (depuis quand), la defense affaiblie. */
+        public int hops, hopWait, hopAhead, hopLeft, big, gumWeak;
+        public boolean hopSoon, bursting;
         public Move gearMove;
         /** Foret : l'immobilite (position et duree) et la forme d'arbre geant. */
         public Vec3 stillAt = Vec3.ZERO;

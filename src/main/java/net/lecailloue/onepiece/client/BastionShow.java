@@ -42,7 +42,7 @@ final class BastionShow {
     private int clock, air, struck = -100, struckBefore = -100, burst = -1;
     private boolean left, leftBefore = true;
     /** Le ressort de la boule : de combien elle est tassee, et a quelle vitesse ca change ; puis la gelee qui tremble. */
-    private float squash, squashO, spring, shake, shakeO, stride, strideO, rise, riseO, fall, steam;
+    private float squash, squashO, spring, shake, shakeO, stride, strideO, rise, riseO, fall, last, steam;
 
     // ------------------------------------------------------------------ a chaque tick
 
@@ -84,6 +84,9 @@ final class BastionShow {
         // il touche le sol : il s'ecrase, tremble, et repart s'il est a nous
         if (ground && air > 0 && fall < -0.3F) land(player);
         if (!held && air == 0 && dy > 0.2F) spring -= 0.1F;
+        // un saut en l'air l'etire d'un coup
+        if (air > 1 && dy - last > 0.35F) spring -= 0.12F;
+        last = dy;
         air = held ? 0 : air + 1;
         fall = held ? 0 : Math.min(fall, dy);
         spring = (spring - squash * 0.34F) * 0.76F;
