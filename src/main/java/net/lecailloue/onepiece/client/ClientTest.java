@@ -168,7 +168,18 @@ public final class ClientTest {
                         if (zoan.contains("_inventaire") && wait == 12) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
                         if (zoan.contains("_menu") && wait == 12) mc.setScreen(new MoveScreen());
                         // un saut du sol, puis un deuxieme en l'air
-                        mc.options.keyJump.setDown(zoan.contains("_saut") && (wait == 15 || wait == 14 || wait == 8 || wait == 7));
+                        // les grands bonds : il court, puis garde la touche de saut enfoncee
+                        int from = zoan.contains("_bonds") ? 47 : 30;
+                        if (zoan.contains("_bond")) {
+                            mc.options.keyUp.setDown(wait > 1 && wait <= from + 6);
+                            mc.options.keySprint.setDown(wait > 1 && wait <= from + 6);
+                        }
+                        mc.options.keyJump.setDown(zoan.contains("_saut") && (wait == 15 || wait == 14 || wait == 8 || wait == 7) || zoan.contains("_bond") && wait > 1 && wait <= from);
+                        // la camera le suit
+                        if (zoan.contains("_bond_") && wait < 6 && mc.getCameraEntity() instanceof net.minecraft.world.entity.decoration.ArmorStand eye) {
+                            double[] at = PATES.get(zoan.substring(0, 2));
+                            eye.moveTo(mc.player.getX() + at[0] - 0.5, mc.player.getY() + at[1] - 200, mc.player.getZ() + at[2] - 0.5, (float) at[4], (float) at[3]);
+                        }
                     }
                     // le Bastion gonfle : marcher, rebondir, se mettre en garde ou frapper
                     if (zoan.startsWith("v")) {
@@ -460,10 +471,13 @@ public final class ClientTest {
             pitch = (float) spot[3];
         }
         if (gum(scene)) {
-            // il court : la camera se place la ou il sera a la photo
+            // il court : la camera se place la ou il sera a la photo ; pour les bonds, elle reste plantee la
+            if (scene.contains("_bonds")) mc.options.hideGui = true;
             double soon = scene.contains("_dash") ? 3.4 : scene.contains("_course") ? 6 : 0;
-            x += mc.player.getX() - 0.5 + (mc.player.getX() - mc.player.xo) * soon;
-            z += mc.player.getZ() - 0.5 + (mc.player.getZ() - mc.player.zo) * soon;
+            if (!scene.contains("_bonds")) {
+                x += mc.player.getX() - 0.5 + (mc.player.getX() - mc.player.xo) * soon;
+                z += mc.player.getZ() - 0.5 + (mc.player.getZ() - mc.player.zo) * soon;
+            }
         }
         var eye = new net.minecraft.world.entity.decoration.ArmorStand(mc.level, x, y, z);
         eye.setNoGravity(true);
@@ -613,9 +627,9 @@ public final class ClientTest {
     private static final boolean ONLY_ZOAN = false;
     private static final boolean ONLY_TRIO = false;
     private static final boolean ONLY_DRAGON = false;
-    private static final boolean ONLY_BISCUIT = false, QUICK = false;
+    private static final boolean ONLY_BISCUIT = true, QUICK = true;
     /** Vide : toutes les scenes choisies ; sinon, seulement celles dont le nom commence ainsi. */
-    private static final java.util.Set<String> FEW = java.util.Set.of();
+    private static final java.util.Set<String> FEW = java.util.Set.of("z2", "z4", "zD", "zE", "zF");
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -2464,6 +2478,8 @@ public final class ClientTest {
             Powers.session(p).snake = true;
             if (name.contains("_brise")) for (double[] at : new double[][]{{4.5, 11.5}, {-4.5, 15.5}, {3.5, 18.5}}) mob(p, at[0], at[1]);
             if (name.contains("_rafale")) mob(p, 0.5, 13.5);
+            if (name.contains("_poing")) mob(p, 0.5, 8.5);
+            if (name.contains("_bonds")) p.teleportTo(p.serverLevel(), 0.5, 200, -17.5, 0, 4);
         }, spot);
         if (later == null) return;
         WHEN.put(name.substring(0, 2), when);
@@ -2475,7 +2491,7 @@ public final class ClientTest {
         snake("z1_face_cote", 40, eyes, "steve", 0, null, 0.5, 199.5, 3.5, 9, 180);
         snake("z2_quart_cote", 40, eyes, "steve", 0, null, -1.7, 199.7, 2.8, 13, 223.7);
         snake("z3_course_cote", 40, eyes, "steve", 0, null, 4, 199.3, 0.2, 4, 90);
-        snake("z4_frappe_cote", 40, eyes, "steve", 0, null, -2.4, 199.6, 3.4, 8, 225);
+        snake("z4_poing_frappe_cote", 40, eyes, "steve", 0, null, 6.4, 199.8, 4.4, 4, 90);
         snake("z5_extensible_cote", 40, eyes, "steve", 8, cast(Move.GUMLUNGE), 9.5, 199.9, 7.5, 4, 90);
         snake("z6_brise_cote", 40, eyes, "steve", 12, cast(Move.GUMBROKEN), 11.5, 203.5, 7.5, 26, 90);
         snake("z7_rafale_cote", 60, eyes, "steve", 26, cast(Move.GUMFLURRY), 7.5, 199.9, 5.5, 5, 100);
@@ -2484,6 +2500,9 @@ public final class ClientTest {
         snake("zA_activation_cote", 9, eyes, "steve", 0, null, -1.7, 199.7, 2.8, 13, 223.7);
         snake("zB_profil_cote", 40, eyes, "alex", 0, null, 3.4, 199.5, 0.5, 9, 90);
         snake("zC_menu", 40, eyes, "steve", 0, null);
+        snake("zD_bonds_cote", 84, eyes, "steve", 0, null, 20, 206.4, 4, 0, 90);
+        snake("zE_bond_cote", 60, eyes, "steve", 0, null, 6.4, 198.2, -1.6, 2, 90);
+        snake("zF_poing_frappe_yeux", 40, eyes, "steve", 0, null);
     }
 
     /** Le Bastion gonfle, la forme ballon : on gonfle au debut de la scene ; "later" arrive "when" ticks avant la photo. */

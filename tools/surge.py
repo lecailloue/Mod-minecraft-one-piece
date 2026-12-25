@@ -80,3 +80,23 @@ def ribbon():
 
 
 ribbon().save(PARTICLE % 12)
+
+
+def lump():
+    """Une boule de nuage en gros carres : blanche, un peu grise et mauve par en dessous."""
+    img = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    for x in range(16):
+        for y in range(16):
+            dx, dy = x - 7.5, y - 7.5
+            r = math.hypot(dx, dy) + .5 * math.sin(math.atan2(dy, dx) * 5 + .7)
+            if r > 7.3:
+                continue
+            low = dy + .35 * abs(dx)
+            c = (208, 200, 220) if low > 5.6 else (228, 222, 236) if low > 3.4 else (244, 241, 248) if r > 6 or low > 1.6 and (x + y) % 5 == 0 else (255, 255, 255)
+            for i in range(2):
+                for j in range(2):
+                    img.putpixel((x * 2 + i, y * 2 + j), (*c, 200 if r > 6.4 else 244))
+    return img
+
+
+lump().save(PARTICLE % 13)

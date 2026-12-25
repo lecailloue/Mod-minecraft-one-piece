@@ -29,14 +29,16 @@ final class SteamRibbon extends TextureSheetParticle {
         start = kind * 2.1F + random.nextFloat();
         lifetime = Integer.MAX_VALUE;
         hasPhysics = false;
-        setSprite(SteamPuff.sprites.get(SteamPuff.LAST, SteamPuff.LAST));
+        setSprite(SteamPuff.sprites.get(SteamPuff.RIBBON, SteamPuff.LAST));
     }
 
     /** A chaque tick, tant que la forme dure : la vitesse du joueur, dont le ruban garde la trace. */
     void keep(float windX, float windZ) {
         kept = true;
-        this.windX = windX;
-        this.windZ = windZ;
+        // au-dela d'une course, il ne s'allonge plus
+        float k = Math.min(1, 0.72F / Math.max(0.01F, Mth.sqrt(windX * windX + windZ * windZ)));
+        this.windX = windX * k;
+        this.windZ = windZ * k;
     }
 
     @Override

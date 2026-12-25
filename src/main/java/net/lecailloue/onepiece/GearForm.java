@@ -63,7 +63,7 @@ public final class GearForm {
      * jamais envoyes : le client les trouve lui-meme.
      */
     public enum Pose {
-        REST(0), TRANSFORM(56), LEAP(0), SLAM(0), IMPACT(25), CHARGE(0), PUNCH(19), BARRAGE(0), DODGE(18), SPIN(0), HOP(12), AIR(0), GUARD(0), REVERT(0);
+        REST(0), TRANSFORM(56), LEAP(0), SLAM(0), IMPACT(25), CHARGE(0), PUNCH(19), BARRAGE(0), DODGE(18), SPIN(0), HOP(12), AIR(0), GUARD(0), REVERT(0), BOUND(22);
 
         public final int time;
 
@@ -201,7 +201,9 @@ public final class GearForm {
      */
     public static boolean hop(ServerPlayer player, int ahead, int left) {
         Powers.Session s = Powers.session(player);
-        if (!ready(player) || rests(player) || s.bursting || s.gearMove == Move.GUMSTOMP || s.gearMove == Move.GUMGEAR3
+        // la Fulgurance bondit aussi depuis le sol
+        boolean held = s.snake ? player.isInWater() || player.onClimbable() || player.isPassenger() : rests(player);
+        if (!ready(player) || held || s.bursting || s.gearMove == Move.GUMSTOMP || s.gearMove == Move.GUMGEAR3
                 || player.isSpectator() || player.isFallFlying() || player.getAbilities().flying) return false;
         if (s.hops >= HOPS) {
             tell(player, "onepiecemod.gum.hop.none");
@@ -212,8 +214,12 @@ public final class GearForm {
         s.hopSoon = s.hopWait > 0 && s.hopWait <= HOP_EARLY;
         if (s.hopWait > 0) return false;
         s.hops++;
-        s.hopWait = HOP_WAIT;
         s.bigFall = 0;
+        if (s.snake) {
+            SnakeForm.bound(player, s);
+            return true;
+        }
+        s.hopWait = HOP_WAIT;
         // il garde son elan, et part surtout ou poussent les touches
         Vec3 front = EarthForm.flat(player), way = front.scale(s.hopAhead).add(new Vec3(front.z, 0, -front.x).scale(s.hopLeft)), run = player.getKnownMovement().multiply(1, 0, 1);
         if (run.length() > 0.6) run = run.normalize().scale(0.6);
@@ -237,7 +243,7 @@ public final class GearForm {
         if (s.hopWait == 0) return;
         s.hopWait--;
         // l'elan est parti chez le joueur : le serveur ne doit pas le lui rendre au prochain coup recu
-        if (s.hopWait == HOP_WAIT - 3 && s.gearMove == null) player.setDeltaMovement(Vec3.ZERO);
+        if (s.hopWait == (s.snake ? SnakeForm.BOUND_WAIT : HOP_WAIT) - 3 && s.gearMove == null) player.setDeltaMovement(Vec3.ZERO);
         if (s.hopWait == 0 && s.hopSoon) hop(player, s.hopAhead, s.hopLeft);
     }
 

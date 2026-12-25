@@ -91,6 +91,9 @@ public final class ClientState {
     /** Le numero du dernier geste recu, tel quel (0 : aucun). */
     public static int gesture(int entityId) { return GEAR_POSES.containsKey(entityId) ? GEAR_POSES.get(entityId)[0] : 0; }
 
+    /** Quand le dernier geste a ete recu : deux gestes pareils de suite n'ont pas la meme heure. */
+    public static int gearPoseAt(int entityId) { return GEAR_POSES.containsKey(entityId) ? GEAR_POSES.get(entityId)[1] : -1; }
+
     public static int gearPoseAge(int entityId) { return GEAR_POSES.containsKey(entityId) ? clock - GEAR_POSES.get(entityId)[1] : 10000; }
 
     /** La forme de leopard de ce joueur (0 : homme). */

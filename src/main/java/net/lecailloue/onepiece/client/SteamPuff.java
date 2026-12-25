@@ -19,8 +19,8 @@ import org.joml.Vector3f;
 final class SteamPuff extends TextureSheetParticle {
     /** Deux volutes de six images (tools/surge.py). */
     private static final int KINDS = 2, FRAMES = 6;
-    /** La derniere image est celle des rubans (SteamRibbon). */
-    static final int LAST = KINDS * FRAMES;
+    /** Apres les volutes : l'image des rubans (SteamRibbon), et celle des nuages (SteamCloud). */
+    static final int RIBBON = KINDS * FRAMES, CLOUD = RIBBON + 1, LAST = CLOUD;
     static SpriteSet sprites;
     private final int kind;
     private final boolean flip;

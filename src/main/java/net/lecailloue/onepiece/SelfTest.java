@@ -147,7 +147,7 @@ public final class SelfTest {
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
-    private static final java.util.Set<Fruit> ONLY = java.util.Set.of();
+    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.GOMU);
     private static boolean kept;
 
     private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
@@ -1635,6 +1635,42 @@ public final class SelfTest {
         }, () -> chargedArms);
         snaked("la frappe traverse deux ennemis en ligne", 14, () -> { a = mob(EntityType.HUSK, 0.5, 8.5); b = mob(EntityType.HUSK, 0.5, 18.5); cast(Move.GUMLUNGE); }, () -> hurt(a) && hurt(b) && Powers.session(player).gearMove == null && Powers.session(player).snakeArms == 0);
         snaked("la trajectoire brisee trouve ceux qu'il ne vise pas", 60, () -> { a = mob(EntityType.HUSK, 5.5, 11.5); b = mob(EntityType.HUSK, -3.5, 14.5); cast(Move.GUMBROKEN); }, () -> hurt(a) && hurt(b) && Powers.session(player).snakeArms == 0);
+        snaked("un simple clic a mains nues touche a neuf blocs, pas avec une epee", 2, () -> {
+            a = mob(EntityType.HUSK, 0.5, 9.5);
+            double range = player.entityInteractionRange();
+            player.attack(a);
+            player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+            gumTicks(1);
+            double armed = player.entityInteractionRange();
+            player.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+            gumTicks(1);
+            chargedArms = range > 9.9 && armed < 5.1 && player.entityInteractionRange() > 9.9;
+            Powers.session(player).readyAt[Move.GUMSNAKE.ordinal()] = 0;
+            cast(Move.GUMSNAKE);
+            chargedArms &= player.entityInteractionRange() < 3.1;
+        }, () -> chargedArms && a.getHealth() < a.getMaxHealth() - 3);
+        snaked("il bondit vers l'avant, du sol puis en l'air, et ne vole pas", 2, () -> {
+            Powers.Session s = Powers.session(player);
+            player.setYRot(0);
+            player.setOnGround(true);
+            gumTicks(SnakeForm.BOUND_WAIT);
+            chargedArms = GearForm.hop(player, 1, 0) && player.getDeltaMovement().z > 1 && player.getDeltaMovement().y > 1 && player.getDeltaMovement().y < 1.1;
+            player.setOnGround(false);
+            gumTicks(SnakeForm.BOUND_WAIT - GearForm.HOP_EARLY - 1);
+            chargedArms &= !GearForm.hop(player, 0, 0) && !s.hopSoon;
+            gumTicks(GearForm.HOP_EARLY + 1);
+            int before = s.hops;
+            chargedArms &= GearForm.hop(player, 0, 0) && s.hops == before + 1 && player.getDeltaMovement().z > 1 && Math.abs(player.getDeltaMovement().x) < 0.01;
+            while (s.hops < GearForm.HOPS) {
+                gumTicks(SnakeForm.BOUND_WAIT);
+                chargedArms &= GearForm.hop(player, 0, 1) && player.getDeltaMovement().x > 1;
+            }
+            gumTicks(SnakeForm.BOUND_WAIT);
+            chargedArms &= !GearForm.hop(player, 1, 0);
+            player.setOnGround(true);
+            gumTicks(1);
+            chargedArms &= s.hops == 0;
+        }, () -> chargedArms);
         snaked("la rafale frappe sans arret", 70, () -> { a = mob(EntityType.IRON_GOLEM, 0.5, 10.5); cast(Move.GUMFLURRY); }, () -> a.getHealth() < a.getMaxHealth() - 25);
         geared("en l'air, dix sauts tres hauts, un par seconde, puis il faut retoucher le sol", 2, () -> {
             Powers.Session s = Powers.session(player);

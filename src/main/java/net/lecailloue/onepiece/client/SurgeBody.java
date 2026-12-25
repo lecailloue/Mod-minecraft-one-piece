@@ -7,25 +7,33 @@ import net.lecailloue.onepiece.ClientState;
 import net.lecailloue.onepiece.GearForm;
 import net.lecailloue.onepiece.GumEntity;
 import net.lecailloue.onepiece.Net;
+import net.lecailloue.onepiece.SnakeForm;
 import net.lecailloue.onepiece.client.SuppleBody.Stance;
 import net.lecailloue.onepiece.client.SuppleMoves.Hold;
 import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
@@ -44,11 +52,13 @@ import java.util.Map;
 final class SurgeBody {
     /** Un pixel du skin, en blocs. */
     static final float PIXEL = 0.9375F / 16;
-    private static final int REST = 0, GO = 1, FAST = 2, LOW = 3, AIR = 4, RISE = 5, DASH = 6, SLIDE = 7, SIT = 8, FACE = 9, USE = 10, RIGHT = 11, LEFT = 12, COUNT = 13;
+    private static final int REST = 0, GO = 1, FAST = 2, LOW = 3, AIR = 4, RISE = 5, DASH = 6, SLIDE = 7, SIT = 8, FACE = 9, USE = 10, RIGHT = 11, LEFT = 12, BOUND = 13, COUNT = 14;
     /** En combien de ticks il redevient comme avant ; combien dure un coup ; au bout de combien de ticks sans bouger il s'accroupit. */
     private static final int FADE = 8, STRIKE = 7, STILL = 4;
     /** La Fulgurance : la montee de l'energie, quand le cristal commence a sortir, et combien de ticks separent deux coups de la rafale. */
     private static final int RISING = 16, HARDEN = 7, FLURRY = 3;
+    /** Sous cette part du chemin, un poing envoye au loin n'est encore qu'un coup ordinaire. */
+    private static final float NEAR = 0.05F;
     /** Au-dela de cette vitesse (blocs par tick), c'est un dash ; et bien au-dela, une teleportation. */
     private static final float RUSH = 0.95F, JUMP = 8;
     /** D'ou part la vapeur : morceau, rangee, et ou dans la section. */
@@ -65,6 +75,11 @@ final class SurgeBody {
     private boolean snake;
     private int snakeAt;
     private float crystal, crystalO;
+    /** Jusqu'ou partent les poings de ses deux derniers coups, en blocs depuis ses yeux (0 : des coups ordinaires). */
+    private float far, farBefore;
+    /** Ses deux derniers grands bonds, et la jambe qui a pousse ; la fin de la rafale ; l'heure du dernier geste annonce par le serveur. */
+    private int boundAt = -100, boundBefore = -100, flurryTo, told = -1;
+    private boolean boundLeft;
     private final SteamRibbon[] ribbons = new SteamRibbon[SuppleMoves.RIBBONS];
 
     // ------------------------------------------------------------------ a chaque tick
@@ -112,35 +127,57 @@ final class SurgeBody {
         crystalO = crystal;
         crystal = Mth.clamp(crystal + (snake && clock - snakeAt >= HARDEN ? 0.13F : snake ? 0 : -0.2F), 0, 1);
         air = player.onGround() || wet || seat || player.onClimbable() ? 0 : air + 1;
+        // ce que le serveur annonce : la rafale, sa fin, ou un grand bond
+        int at = ClientState.gearPoseAt(player.getId());
+        if (at != told) {
+            told = at;
+            GearForm.Pose what = ClientState.gearPoseAge(player.getId()) < 3 ? ClientState.gearPose(player.getId()) : GearForm.Pose.REST;
+            if (what == GearForm.Pose.BARRAGE) flurryTo = clock + 62;
+            else if (what != GearForm.Pose.BOUND) flurryTo = 0;
+            else if (snake) {
+                boundBefore = boundAt;
+                boundAt = clock;
+                boundLeft = !boundLeft;
+                SteamCloud.add(player);
+            }
+        }
+        boolean flurry = snake && clock < flurryTo;
         // un coup part : un poing puis l'autre, ou toujours la main qui tient quelque chose
         if (player.swinging && player.swingTime <= 0 && clock - struck > 1) {
             struckBefore = struck;
             leftBefore = left;
+            farBefore = far;
             struck = clock;
+            // la Fulgurance, a mains nues : le poing part au loin
+            far = snake && !flurry && player.getMainHandItem().isEmpty() && player.swingingArm == InteractionHand.MAIN_HAND ? aimed(player) : 0;
             boolean main = player.getMainArm() == HumanoidArm.LEFT;
             left = player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty() ? clock - struckBefore > 30 ? main : !left : main == (player.swingingArm == InteractionHand.MAIN_HAND);
         }
         // la rafale : ses deux poings a tour de role, sans arret
-        boolean flurry = snake && ClientState.gearPose(player.getId()) == GearForm.Pose.BARRAGE && ClientState.gearPoseAge(player.getId()) < 62;
         if (flurry && clock - struck >= FLURRY) {
             struckBefore = struck;
             leftBefore = left;
+            farBefore = far;
             struck = clock;
             left = !left;
+            far = 0;
         }
         go(RIGHT, snake && (gum & 1) != 0, 0.6F, 0.25F);
         go(LEFT, snake && (gum & 2) != 0, 0.6F, 0.25F);
         idle = flat < 0.012F && player.onGround() && !wet && !seat && !using && !stretched && clock - struck > 12 ? idle + 1 : 0;
 
-        boolean rush = flat > RUSH;
+        // un grand bond va presque aussi vite qu'un dash
+        boolean bounding = clock - boundAt < 22 && air > 0, rush = flat > (bounding ? 1.5F * RUSH : RUSH);
         float to = (float) Math.toDegrees(Math.atan2(-dx, dz));
         // vers l'arriere, il ne se retourne pas : il glisse accroupi, le poing au sol
         boolean back = rush && Math.abs(Mth.wrapDegrees(to - player.yHeadRot)) > 110;
         wayO = way;
-        if (rush && !back) {
-            way = now[DASH] == 0 ? to : Mth.rotLerp(0.5F, way, to);
-            if (now[DASH] == 0) wayO = way;
+        if (rush && !back || bounding && flat > 0.2F) {
+            boolean first = now[DASH] == 0 && now[BOUND] == 0;
+            way = first ? to : Mth.rotLerp(0.5F, way, to);
+            if (first) wayO = way;
         }
+        go(BOUND, bounding, 0.6F, 0.2F);
         go(DASH, rush && !back, 0.5F, 0.2F);
         go(SLIDE, back, 0.5F, 0.14F);
         go(REST, idle > STILL, 0.2F, 0.34F);
@@ -251,7 +288,7 @@ final class SurgeBody {
 
     private float yaw(AbstractClientPlayer player, float partialTick) {
         float head = Mth.rotLerp(partialTick, player.yHeadRotO, player.yHeadRot);
-        float yaw = Mth.rotLerp(w(FACE, partialTick), Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot), head), dash = w(DASH, partialTick);
+        float yaw = Mth.rotLerp(w(FACE, partialTick), Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot), head), dash = Math.max(w(DASH, partialTick), w(BOUND, partialTick));
         return dash > 0 ? Mth.rotLerp(dash, yaw, head + Mth.clamp(Mth.wrapDegrees(Mth.rotLerp(partialTick, wayO, way) - head), -90, 90)) : yaw;
     }
 
@@ -268,6 +305,13 @@ final class SurgeBody {
         if (go > 0 && low > 0) s.toward(SuppleMoves.prowl(step), go * low);
         if (slide > 0) s.toward(SuppleMoves.rest(t), slide);
         if (fly > 0) s.toward(SuppleMoves.leap(Mth.lerp(partialTick, old[RISE], now[RISE]), t), fly * (1 - slide));
+        float bound = w(BOUND, partialTick);
+        if (bound > 0) {
+            // d'une jambe sur l'autre : la fin d'un bond se fond dans l'appui du suivant
+            float after = clock - boundAt + partialTick, chained = boundAt - boundBefore < 30 ? SuppleBody.smooth(after / 2.4F) : 1;
+            if (chained < 1) s.toward(bounding(clock - boundBefore + partialTick, !boundLeft), bound);
+            s.toward(bounding(after, boundLeft), bound * chained);
+        }
         if (seat > 0) s.toward(SuppleMoves.sit(t), seat);
         if (swim > 0) s.toward(SuppleMoves.swim(t / 19), swim);
         if (dash > 0) s.toward(SuppleMoves.dash(t), dash);
@@ -302,6 +346,8 @@ final class SurgeBody {
         if (plain > 0) s.toward(SuppleMoves.plain(), plain);
         return s;
     }
+
+    private static Stance bounding(float t, boolean left) { return left ? SuppleMoves.bound(t).mirror() : SuppleMoves.bound(t); }
 
     private static void strike(Stance s, float t, boolean left, float whole, float up, float reach) {
         float k = hit(t);
@@ -415,6 +461,7 @@ final class SurgeBody {
         float yaw = b.yaw(player, partialTick), tall = player.getScale(), glow = look.glow, swim = player.getSwimAmount(partialTick);
         SuppleBody body = b.body(player, partialTick);
         int parts = whole(player);
+        for (int k = 0; k < 2; k++) if (b.sent(k, partialTick) > NEAR) parts &= ~(1 << SuppleBody.RIGHT_ARM + b.arm(k));
         boolean menu = Math.abs(pose.last().pose().determinant3x3()) > 4, world = !menu && !Glow.shadow();
         pose.pushPose();
         // le jeu enfonce un joueur accroupi de deux pixels ; ici sa pose a deja sa hauteur
@@ -436,12 +483,80 @@ final class SurgeBody {
         }
         pose.popPose();
         if (world) {
-            float dash = b.w(DASH, partialTick), a = Mth.rotLerp(partialTick, b.wayO, b.way) * Mth.DEG_TO_RAD;
+            float dash = Math.max(b.w(DASH, partialTick), 0.75F * b.w(BOUND, partialTick) * SuppleBody.smooth((16 - (b.clock - b.boundAt + partialTick)) / 8)), a = Mth.rotLerp(partialTick, b.wayO, b.way) * Mth.DEG_TO_RAD;
             SurgeFx.streaks(pose, buffers, -Mth.sin(a), Mth.cos(a), dash, b.clock + partialTick, b.snake);
             b.fx.draw(player, partialTick, pose, buffers, b.snake);
         }
         pose.popPose();
+        if (!menu) for (int k = 0; k < 2; k++) b.send(player, k, body, yaw, partialTick, false, pose, buffers, light);
         if (world) NamePlate.draw(player, pose, buffers, light);
+    }
+
+    // ------------------------------------------------------------------ le poing envoye au loin d'un simple clic
+
+    /** Jusqu'ou il part, depuis ses yeux : l'ennemi ou le mur qu'il vise, ou sept blocs. */
+    private static float aimed(AbstractClientPlayer player) {
+        Vec3 eye = player.getEyePosition(), far = player.getViewVector(1).scale(SnakeForm.PUNCH), end = eye.add(far);
+        HitResult wall = player.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        if (wall.getType() != HitResult.Type.MISS) end = wall.getLocation();
+        EntityHitResult hit = ProjectileUtil.getEntityHitResult(player, eye, end, player.getBoundingBox().expandTowards(far).inflate(1), e -> !e.isSpectator() && e.isPickable() && !player.isPassengerOfSameVehicle(e), eye.distanceToSqr(end));
+        return (float) Math.max(1, hit != null ? eye.distanceTo(hit.getLocation()) : wall.getType() != HitResult.Type.MISS ? eye.distanceTo(end) - 0.3 : 7);
+    }
+
+    /** Le bras du dernier coup (0) ou de celui d'avant (1). */
+    private int arm(int k) { return (k == 0 ? left : leftBefore) ? 1 : 0; }
+
+    /** Ou en est ce poing : 0, pres de lui ; 1, au bout. */
+    private float sent(int k, float partialTick) {
+        float t = clock - (k == 0 ? struck : struckBefore) + partialTick;
+        if (!snake || (k == 0 ? far : farBefore) <= 0 || t <= 0 || t >= STRIKE || k == 1 && left == leftBefore) return 0;
+        return SuppleBody.smooth(t / 1.7F) * SuppleBody.smooth((STRIKE - t) / 4);
+    }
+
+    /** Le bras de cristal s'etire de son epaule jusqu'a ce qu'il visait. Le repere est a ses pieds, sans rotation ; "eyes" : par ses propres yeux. */
+    private void send(AbstractClientPlayer player, int k, SuppleBody body, float yaw, float partialTick, boolean eyes, PoseStack pose, MultiBufferSource buffers, int light) {
+        float go = sent(k, partialTick), t = clock - (k == 0 ? struck : struckBefore) + partialTick, tall = player.getScale();
+        if (go <= NEAR) return;
+        int side = arm(k);
+        Vec3 feet = player.getPosition(partialTick), look = player.getViewVector(partialTick);
+        Vector3f root, near, tip = player.getEyePosition(partialTick).subtract(feet).add(look.scale(k == 0 ? far : farBefore)).toVector3f();
+        if (eyes) {
+            root = SnakeArm.corner(player, side, partialTick).subtract(feet).toVector3f();
+            near = look.scale(0.6).toVector3f().add(root);
+        } else {
+            float[] fist = body.point(SuppleBody.RIGHT_ARM + side, 11, 0, 0, 0);
+            root = joint(player, side, partialTick);
+            near = new Vector3f(fist[0], fist[1], fist[2]).mul(PIXEL * tall).rotateY((180 - yaw) * Mth.DEG_TO_RAD);
+        }
+        near.lerp(tip, go);
+        SnakeArm.punch(player, side, root, near, Mth.lerp(go, 0.3F, 0.7F) * tall, eyes, clock + partialTick, pose, buffers, light);
+        if (Glow.shadow() || t < 0.9F) return;
+        // les croissants rouges, autour du gros poing
+        float wide = PIXEL * 1.7F * tall;
+        Vector3f way = new Vector3f(near).sub(root);
+        pose.pushPose();
+        pose.scale(wide, wide, wide);
+        SurgeFx.crescents(pose.last(), buffers, new float[]{near.x / wide, near.y / wide, near.z / wide}, new float[]{way.x, way.y, way.z}, (t - 0.9F) / (STRIKE - 1.4F), true);
+        pose.popPose();
+    }
+
+    /** Par ses propres yeux, ces poings sont dessines dans le monde, pas avec la main. */
+    static void far(RenderLevelStageEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || mc.player == null || mc.level == null || mc.getCameraEntity() != mc.player || !mc.options.getCameraType().isFirstPerson()
+                || mc.options.hideGui || mc.player.isInvisible() || !ALL.containsKey(mc.player.getId()) || !shown(mc.player)) return;
+        SurgeBody b = of(mc.player);
+        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(true);
+        if (b.sent(0, partial) <= NEAR && b.sent(1, partial) <= NEAR) return;
+        Vec3 feet = mc.player.getPosition(partial).subtract(event.getCamera().getPosition());
+        PoseStack pose = event.getPoseStack();
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        int light = LevelRenderer.getLightColor(mc.level, BlockPos.containing(mc.player.getEyePosition()));
+        pose.pushPose();
+        pose.translate(feet.x, feet.y, feet.z);
+        for (int k = 0; k < 2; k++) b.send(mc.player, k, null, 0, partial, true, pose, buffers, light);
+        pose.popPose();
+        buffers.endLastBatch();
     }
 
     private void crescents(SuppleBody body, int since, boolean left, int parts, float partialTick, PoseStack pose, MultiBufferSource buffers) {
@@ -519,7 +634,7 @@ final class SurgeBody {
             boolean left = side == 1, main = left == (player.getMainArm() == HumanoidArm.LEFT);
             float hit = Math.max(b.left == left ? hit(t - b.struck) * SuppleBody.smooth((t - b.struck) / 1.7F) : 0, b.leftBefore == left ? hit(t - b.struckBefore) : 0), x = left ? -1 : 1;
             // ce bras-la est etire loin devant lui (SnakeArm)
-            if (!main && hit <= 0 || b.snake && (ClientState.gum(player.getId()) >> side & 1) != 0) continue;
+            if (!main && hit <= 0 || b.snake && (ClientState.gum(player.getId()) >> side & 1) != 0 || b.arm(0) == side && b.sent(0, partial) > NEAR || b.arm(1) == side && b.sent(1, partial) > NEAR) continue;
             float drop = event.getEquipProgress() * 10 + (main ? 0 : 9 * (1 - hit));
             float[] at = SuppleMoves.eyes(hit, drop - 0.16F * sway, x);
             int part = left ? SuppleBody.LEFT_ARM : SuppleBody.RIGHT_ARM;

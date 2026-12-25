@@ -1,14 +1,18 @@
 package net.lecailloue.onepiece;
 
 import net.lecailloue.onepiece.GearForm.Pose;
+import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 
 import java.util.HashSet;
 import java.util.List;
@@ -16,18 +20,23 @@ import java.util.Set;
 
 /**
  * La Fulgurance elastique : l'autre visage de la troisieme forme du caoutchouc, tout en vitesse. Le joueur garde son skin et sa taille, ses
- * avant-bras et ses jambes deviennent de cristal (client/SurgeBody). Il court bien plus vite, dashe comme dans la seconde forme et saute en
- * l'air comme le Colosse. Trois techniques : la frappe qui file tout droit, celle qui change de direction jusqu'a trouver sa proie, et la
+ * avant-bras et ses jambes deviennent de cristal (client/SurgeBody). C'est la forme la plus rapide : il dashe comme dans la seconde, file par
+ * grands bonds d'un nuage de vapeur a l'autre, et a mains nues un simple clic envoie son poing a dix blocs. Trois techniques : la frappe qui file tout droit, celle qui change de direction jusqu'a trouver sa proie, et la
  * rafale. Un bras est un ShowEntity : sa place est celle du poing, sa valeur la longueur sortie ; le client retient son chemin (client/SnakeArm).
  */
 public final class SnakeForm {
     /** Les effets de vitesse et de celerite (0 : le premier niveau), et l'attente entre deux dashs. */
-    static final int SPEED = 4, HASTE = 3, DASH_WAIT = 10;
+    static final int SPEED = 6, HASTE = 4, DASH_WAIT = 10;
+    /** Jusqu'ou part son poing quand il clique a mains nues, et de combien il frappe plus fort. */
+    public static final int PUNCH = 10, FORCE = 6;
+    /** Un grand bond : l'attente avant le suivant, la vitesse vers l'avant (le client la tient, AirHops) et vers le haut, en blocs par tick. */
+    public static final int BOUND_WAIT = 13;
+    public static final double BOUND_SPEED = 1.05, BOUND_UP = 1.05;
     /** Jusqu'ou vont la frappe, le chemin brise (en tout) et la rafale. */
     public static final double LUNGE = 26, BROKEN = 70, FLURRY = 26;
     /** Dans "aux" d'un bras : le gauche, il revient, c'est un poing de la rafale (sans bras jusqu'a l'epaule). */
     public static final int LEFT = 1, BACK = 2, FREE = 4;
-    private static final ResourceLocation REACH = OnePieceMod.id("snake_reach");
+    private static final ResourceLocation REACH = OnePieceMod.id("snake_reach"), FIST = OnePieceMod.id("snake_fist");
 
     static boolean is(Move move) { return move == Move.GUMLUNGE || move == Move.GUMBROKEN || move == Move.GUMFLURRY; }
 
@@ -56,7 +65,7 @@ public final class SnakeForm {
             // depuis le Colosse ou le ballon, il retrouve d'abord sa taille
             GearForm.leave(player, 2);
             s.snake = true;
-            Powers.modifier(player.getAttribute(Attributes.ENTITY_INTERACTION_RANGE), new AttributeModifier(REACH, 2, AttributeModifier.Operation.ADD_VALUE));
+            tick(player, s);
             GearForm.ring(player, player.position(), 1.6);
             GearForm.sound(player, SoundEvents.FIRE_EXTINGUISH, 0.9F, 0.6F);
             GearForm.sound(player, SoundEvents.AMETHYST_BLOCK_RESONATE, 2F, 0.7F);
@@ -71,6 +80,43 @@ public final class SnakeForm {
         s.snake = false;
         s.snakeArms = 0;
         Powers.remove(player.getAttribute(Attributes.ENTITY_INTERACTION_RANGE), REACH);
+        Powers.remove(player.getAttribute(Attributes.ATTACK_DAMAGE), FIST);
+    }
+
+    /** A mains nues son poing part au loin ; avec un objet en main, son bras est seulement un peu plus long. */
+    static void tick(ServerPlayer player, Powers.Session s) {
+        if (!s.snake) return;
+        boolean bare = player.getMainHandItem().isEmpty();
+        give(player, Attributes.ENTITY_INTERACTION_RANGE, REACH, bare ? PUNCH - 3 : 2);
+        give(player, Attributes.ATTACK_DAMAGE, FIST, bare ? FORCE : 0);
+    }
+
+    private static void give(ServerPlayer player, Holder<Attribute> what, ResourceLocation id, double much) {
+        AttributeInstance attribute = player.getAttribute(what);
+        AttributeModifier old = attribute == null ? null : attribute.getModifier(id);
+        if (attribute == null || old != null && old.amount() == much) return;
+        Powers.modifier(attribute, new AttributeModifier(id, much, AttributeModifier.Operation.ADD_VALUE));
+    }
+
+    /** Son poing vient de toucher : un eclat rouge devant l'ennemi. */
+    static void punch(AttackEntityEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getTarget() instanceof LivingEntity e) || Powers.fruit(player) != Fruit.GOMU || !Powers.session(player).snake
+                || !player.getMainHandItem().isEmpty() || !Moves.canHit(player, e)) return;
+        GearForm.blow(player, GearForm.near(e, player.getEyePosition()), player.getLookAngle(), 0.6);
+        player.serverLevel().playSound(null, e.blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, net.minecraft.sounds.SoundSource.PLAYERS, 1F, 1.1F);
+    }
+
+    /** Un grand bond en arc vers l'avant (ou la ou poussent les touches) : il prend appui sur un nuage de vapeur, au sol comme en l'air. */
+    static void bound(ServerPlayer player, Powers.Session s) {
+        s.hopWait = BOUND_WAIT;
+        Vec3 front = EarthForm.flat(player), way = front.scale(s.hopAhead).add(new Vec3(front.z, 0, -front.x).scale(s.hopLeft));
+        way = way.lengthSqr() < 0.01 ? front : way.normalize();
+        GumForm.boost(player, way.scale(BOUND_SPEED).add(0, BOUND_UP, 0));
+        GearForm.pose(player, Pose.BOUND);
+        GearForm.sound(player, SoundEvents.SLIME_JUMP, 1.1F, 1.1F + 0.04F * s.hops);
+        GearForm.sound(player, SoundEvents.FIRE_EXTINGUISH, 0.45F, 1.5F);
+        GearForm.sound(player, SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.8F, 1.1F + 0.04F * s.hops);
+        GearForm.tell(player, s.hops < GearForm.HOPS ? "onepiecemod.gum.hop.left" : "onepiecemod.gum.hop.last", String.valueOf(GearForm.HOPS - s.hops));
     }
 
     // ------------------------------------------------------------------ un bras

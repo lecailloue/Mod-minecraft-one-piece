@@ -41,6 +41,7 @@ public final class GumForm {
             else if (event.getSource().getEntity() instanceof ServerPlayer big && Powers.fruit(big) == Fruit.GOMU && Powers.session(big).big > 0) event.setAmount(event.getAmount() * GearForm.BIG_FORCE);
         });
         NeoForge.EVENT_BUS.addListener(GearForm::deflect);
+        NeoForge.EVENT_BUS.addListener(SnakeForm::punch);
         // manger soigne
         NeoForge.EVENT_BUS.addListener((LivingEntityUseItemEvent.Finish event) -> {
             if (event.getEntity() instanceof ServerPlayer player && Powers.fruit(player) == Fruit.GOMU) {
@@ -157,6 +158,7 @@ public final class GumForm {
         }
         if (off && s.gumMove != null) finish(player, s);
         GearForm.tick(player, s, off);
+        SnakeForm.tick(player, s);
         if (s.gear > 0 && !off) {
             if (player.tickCount % 10 == 0) {
                 player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 30, s.snake ? SnakeForm.SPEED : 2, true, false, false));

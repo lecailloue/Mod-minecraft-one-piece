@@ -151,6 +151,54 @@ final class SuppleMoves {
                 .foot(0, 6.4F, 0, 0.6F, 0, -26, 0, 0.5F, 0.4F, -1).foot(1, -6.4F, 0, 0.6F, 0, 26, 0, -0.5F, 0.4F, -1).longer(0, 0.06F);
     }
 
+    // ------------------------------------------------------------------ les grands bonds de la Fulgurance
+
+    /** "t" ticks apres l'appui : il pousse sur la jambe droite, file couche, les jambes ecartees et les bras en arriere, puis tend l'autre pied vers le prochain nuage. */
+    static Stance bound(float t) {
+        float flap = 0.3F * sin(t / 6);
+        Stance push = new Stance().set(Stance.HIPS, 0, 12.6F, 1).set(Stance.LEAN, 26, 0, 0).set(Stance.WAIST, 10, -14, 0).set(Stance.HEAD, 4, 0, 0)
+                .hand(0, 6.4F, 19.6F, -9, -96, -10, 0, 0.7F, -0.2F, 0.6F).hand(1, -9.6F, 14.4F, 8, 52, 12, 0, -0.6F, 0.5F, -0.2F)
+                .foot(0, 2.2F, -1.2F, 8.6F, 44, 0, 0, 0.15F, 0.2F, -1).foot(1, -2.6F, 6.8F, -4.6F, 4, 0, 0, -0.2F, 0.3F, -1).longer(0.08F, 0.2F);
+        Stance fly = new Stance().set(Stance.HIPS, 0, 12.8F, 3.2F).set(Stance.LEAN, 44, 0, 0).set(Stance.WAIST, 14, 0, 0).set(Stance.HEAD, 8, 0, 0)
+                .hand(0, 10.4F, 17.4F + flap, 9.6F, 78, -16, 0, 0.6F, 0.6F, -0.4F).hand(1, -10.4F, 17.4F - flap, 9.6F, 78, 16, 0, -0.6F, 0.6F, -0.4F)
+                .foot(0, 2.4F, 6, 17, 82, 0, 0, 0.15F, -0.2F, -1).foot(1, -2.6F, 6.6F, -7.2F, -4, 0, 0, -0.2F, 0.4F, -1).longer(0.14F, 0.18F);
+        Stance reach = new Stance().set(Stance.HIPS, 0, 12.4F, 1).set(Stance.LEAN, 12, 0, 0).set(Stance.WAIST, 10, 0, 0).set(Stance.HEAD, 4, 0, 0)
+                .hand(0, 13.2F, 20 + flap, 1.6F, -30, 0, -60, 0.2F, -0.3F, 1).hand(1, -13.2F, 20 - flap, 1.6F, -30, 0, 60, -0.2F, -0.3F, 1)
+                .foot(0, 2.8F, 5, 7, 48, 0, 0, 0.2F, 0.3F, -1).foot(1, -2.6F, 0.4F, -6.4F, -16, 0, 0, -0.2F, 0.2F, -1);
+        return push.toward(fly, SuppleBody.smooth((t - 1.5F) / 4)).toward(reach, SuppleBody.smooth((t - 11) / 6));
+    }
+
+    /** Le nuage de vapeur ou il prend appui : combien de boules. */
+    static final int LUMPS = 14;
+
+    /** Une boule du nuage, "age" ticks apres : son milieu et sa demi-taille, en blocs. Ecrase par l'appui, il rebondit, s'etale, et ses boules s'en vont l'une apres l'autre. */
+    static float[] cloud(int i, float age, float life) {
+        float turn, wide, high, size;
+        if (i == 0) {
+            turn = wide = 0;
+            high = 0;
+            size = 0.52F;
+        } else if (i < 9) {
+            turn = i * 0.785F + 0.3F * hash(i);
+            wide = 0.74F;
+            high = -0.1F + 0.12F * hash(i + 20);
+            size = 0.32F + 0.13F * hash(i + 7);
+        } else {
+            turn = i * 1.257F + 0.5F;
+            wide = 0.38F;
+            high = 0.2F + 0.1F * hash(i + 3);
+            size = 0.33F + 0.12F * hash(i + 5);
+        }
+        float spring = (float) (Math.exp(-age / 3.2F) * Math.cos(age * 0.8F)), out = 1 + 0.4F * spring + 0.2F * age / life, end = life * (0.6F + 0.4F * hash(i + 11));
+        return new float[]{(float) Math.cos(turn) * wide * out, high * (1 - 0.8F * spring) - 0.26F * (float) Math.exp(-age / 3.2F), (float) Math.sin(turn) * wide * out,
+                size * Math.min(1, age / 1.5F) * (1 - 0.3F * spring) * SuppleBody.smooth((end - age) / (0.3F * life))};
+    }
+
+    private static float hash(float n) {
+        double s = Math.sin(n * 127.1 + 311.7) * 43758.547;
+        return (float) (s - Math.floor(s));
+    }
+
     // ------------------------------------------------------------------ les rubans de vapeur de la Fulgurance
 
     static final int RIBBONS = 3;

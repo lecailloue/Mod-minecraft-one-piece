@@ -37,27 +37,45 @@ final class SnakeArm {
         List<Vector3f> line = line(show.path, me, reach, free ? Math.max(0, reach - TAIL) : 0);
         if (line.size() < 2) return;
         AbstractClientPlayer owner = !free && ShowRenderer.owner(show) instanceof AbstractClientPlayer player && SurgeBody.shown(player) ? player : null;
-        if (owner != null && eyes) {
-            // par ses propres yeux, il entre par le bas de l'image, du bon cote
-            Vec3 look = owner.getViewVector(partialTick), up = owner.getUpVector(partialTick), root = owner.getEyePosition(partialTick).add(look.scale(0.15)).add(up.scale(-0.5)).add(look.cross(up).scale(side == 0 ? 0.55 : -0.55));
-            line.set(0, local(root, me));
-        } else if (owner != null) {
-            // le bras part de sa vraie epaule, avec le haut du bras de son skin
-            Vector3f root = SurgeBody.joint(owner, side, partialTick).add((float) (Mth.lerp(partialTick, owner.xOld, owner.getX()) - me.x), (float) (Mth.lerp(partialTick, owner.yOld, owner.getY()) - me.y),
-                    (float) (Mth.lerp(partialTick, owner.zOld, owner.getZ()) - me.z)), way = new Vector3f(line.get(1)).sub(root);
-            if (way.lengthSquared() > 0.01F) {
-                way.normalize();
-                SurgeBody.sleeve(owner, side, root, way, pose, buffers, light);
-                line.set(0, root.add(way.mul(0.19F * owner.getScale())));
-            }
+        if (owner != null && eyes) line.set(0, local(corner(owner, side, partialTick), me));
+        else if (owner != null) {
+            line.set(0, SurgeBody.joint(owner, side, partialTick).add((float) (Mth.lerp(partialTick, owner.xOld, owner.getX()) - me.x), (float) (Mth.lerp(partialTick, owner.yOld, owner.getY()) - me.y),
+                    (float) (Mth.lerp(partialTick, owner.zOld, owner.getZ()) - me.z)));
+            shoulder(owner, side, line, pose, buffers, light);
         }
         // tout pres des yeux, il commence petit
         float size = left * (eyes ? Mth.clamp(reach / 7, 0.3F, 1) : Mth.clamp(0.45F + reach / 5, 0.45F, 1)) * (free ? 0.72F : 1);
+        show(line, side, size, free, free ? 4 : 9, left * (eyes ? 0.5F : 1), show.tickCount + partialTick, pose, buffers, light);
+    }
+
+    /** Le poing qu'un simple clic envoie (SurgeBody) : de "root", l'epaule ou le bas de l'image, a "tip", dans le repere courant. */
+    static void punch(AbstractClientPlayer owner, int side, Vector3f root, Vector3f tip, float size, boolean eyes, float time, PoseStack pose, MultiBufferSource buffers, int light) {
+        List<Vector3f> line = new ArrayList<>(List.of(root, tip));
+        if (!eyes) shoulder(owner, side, line, pose, buffers, light);
+        show(line, side, size, false, 5, eyes ? 0.5F : 1, time, pose, buffers, light);
+    }
+
+    /** Par ses propres yeux, un bras entre par le bas de l'image, du bon cote. */
+    static Vec3 corner(AbstractClientPlayer owner, int side, float partialTick) {
+        Vec3 look = owner.getViewVector(partialTick), up = owner.getUpVector(partialTick);
+        return owner.getEyePosition(partialTick).add(look.scale(0.15)).add(up.scale(-0.5)).add(look.cross(up).scale(side == 0 ? 0.55 : -0.55));
+    }
+
+    /** Le bras part de sa vraie epaule (le premier point), avec le haut du bras de son skin ; le cristal commence apres. */
+    private static void shoulder(AbstractClientPlayer owner, int side, List<Vector3f> line, PoseStack pose, MultiBufferSource buffers, int light) {
+        Vector3f root = line.get(0), way = new Vector3f(line.get(1)).sub(root);
+        if (way.lengthSquared() < 0.01F) return;
+        way.normalize();
+        SurgeBody.sleeve(owner, side, root, way, pose, buffers, light);
+        line.set(0, new Vector3f(way).mul(0.19F * owner.getScale()).add(root));
+    }
+
+    private static void show(List<Vector3f> line, int side, float size, boolean free, int streaks, float fade, float time, PoseStack pose, MultiBufferSource buffers, int light) {
         PoseStack.Pose at = pose.last();
         paint(line, side, size, free, at, buffers.getBuffer(RenderType.entityCutoutNoCull(SHEET)), light, false);
         if (Glow.shadow()) return;
         paint(line, side, size, free, at, buffers.getBuffer(Glow.veil(SHEET)), Glow.light(), true);
-        lines(line, side, free ? 4 : 9, left * (eyes ? 0.5F : 1), at, buffers.getBuffer(Glow.veil(SurgeFx.SHEET)), show.tickCount + partialTick);
+        lines(line, side, streaks, fade, at, buffers.getBuffer(Glow.veil(SurgeFx.SHEET)), time);
     }
 
     /** Le chemin, par rapport a "me", de "from" a "to" blocs de son debut ; les points d'une meme ligne droite n'en font qu'un. */
