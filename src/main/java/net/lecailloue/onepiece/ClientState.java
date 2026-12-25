@@ -17,6 +17,8 @@ public final class ClientState {
     public static final int GUM_SHIFT = 23;
     /** Le sixieme bit du numero du fruit, et le mode fantome. */
     public static final int FRUIT_HIGH = 29, GHOST = 1 << 30;
+    /** Caoutchouc : la Fulgurance elastique. */
+    public static final int SNAKE = 1 << 31;
     private static final Map<Integer, Integer> FLAGS = new HashMap<>();
     /** Ticks de recharge restants des techniques du joueur local. */
     public static final int[] COOLDOWNS = new int[Move.values().length];
@@ -68,6 +70,8 @@ public final class ClientState {
 
     /** Caoutchouc, troisieme forme : 0 non, 1 oui, 2 gonfle comme un ballon, 3 sur le point d'eclater (les memes bits que les formes). */
     public static int gear(int entityId) { return fruit(entityId) == Fruit.GOMU ? (FLAGS.getOrDefault(entityId, 0) >> FORM_SHIFT) & 3 : 0; }
+
+    public static boolean snake(int entityId) { return fruit(entityId) == Fruit.GOMU && has(entityId, SNAKE); }
 
     /** Le moment ou cet aspect a change. */
     private static final Map<Integer, Integer> GEAR_SINCE = new HashMap<>();

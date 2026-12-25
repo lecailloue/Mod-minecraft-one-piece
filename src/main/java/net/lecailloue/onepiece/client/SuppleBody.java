@@ -150,7 +150,7 @@ final class SuppleBody {
     static float[] angles(float pitch, float yaw, float roll) { return times(turn(0, 1, 0, yaw), times(turn(0, 0, 1, -roll), turn(1, 0, 0, -pitch))); }
 
     /** La rotation dont voici les axes (a angle droit). */
-    private static float[] basis(float[] x, float[] y, float[] z) {
+    static float[] basis(float[] x, float[] y, float[] z) {
         float t = x[0] + y[1] + z[2], s;
         if (t > 0) {
             s = (float) Math.sqrt(t + 1) * 2;
@@ -189,6 +189,8 @@ final class SuppleBody {
     private final boolean slim;
     /** De combien les mains et les pieds sont plus gros : un poing geant au bout d'un bras qui s'evase depuis l'epaule. */
     private float thick = 1;
+    /** De combien les muscles ressortent : 1 pour la seconde forme, plus pour la Fulgurance. */
+    float bulk = 1;
 
     /** slim : un skin a bras fins (trois pixels). "look" : ou regarde la tete par rapport au corps (tourner a gauche, lever), en degres. */
     SuppleBody(Stance pose, boolean slim, float lookYaw, float lookPitch) {
@@ -369,7 +371,12 @@ final class SuppleBody {
         // les aretes sont adoucies : plus rond aux bras qu'au torse
         float round = 1 - (part == TORSO ? 0.09F : part < RIGHT_LEG ? 0.17F : 0.13F) * x * x * z * z, fat = fat(part, row);
         if (fat != 1) out *= (float) Math.pow(fat, 0.7);
-        place(part, row, x * (width(part) * shape[0][row] * fat + out) * round, row == 0 ? out : row == ROWS ? -out : 0, z * (2 * shape[1][row] * fat + out) * round - shape[2][row] * fat, to, i);
+        float side = shape[0][row], deep = shape[1][row];
+        if (bulk != 1 && part < RIGHT_LEG) {
+            side = 1 + (side - 1) * bulk;
+            deep = 1 + (deep - 1) * bulk;
+        }
+        place(part, row, x * (width(part) * side * fat + out) * round, row == 0 ? out : row == ROWS ? -out : 0, z * (2 * deep * fat + out) * round - shape[2][row] * fat, to, i);
     }
 
     private void place(int part, int row, float x, float y, float z, float[] to, int i) {
@@ -393,9 +400,12 @@ final class SuppleBody {
      * Donne toutes les facettes de ce morceau. "layer" : la couche du dessus du skin (veste, manches...), "out" pixels hors du corps. "seen" : les
      * pixels du skin (64 x 64) qui ne sont pas transparents, pour ne pas dessiner les autres ; null si on ne sait pas.
      */
-    void skin(int part, boolean layer, float out, boolean[] seen, Sink sink) {
+    void skin(int part, boolean layer, float out, boolean[] seen, Sink sink) { skin(part, layer, out, ROWS, seen, sink); }
+
+    /** Seulement jusqu'a cette rangee. */
+    void skin(int part, boolean layer, float out, int to, boolean[] seen, Sink sink) {
         int[] uv = SKIN[part];
-        part(part, uv[layer ? 2 : 0], uv[layer ? 3 : 1], 64, false, out, 0, ROWS, layer ? seen : null, sink);
+        part(part, uv[layer ? 2 : 0], uv[layer ? 3 : 1], 64, false, out, 0, to, layer ? seen : null, sink);
     }
 
     /** Quels morceaux ont quelque chose sur la couche du dessus : un chapeau, une veste, des manches... */
@@ -501,6 +511,61 @@ final class SuppleBody {
         float in = (part == RIGHT_ARM ? -1 : 1) * half, col = part == RIGHT_ARM ? 4 + w - 0.9F : 4.1F;
         if (hold == Stance.OPEN) bone(part, in * 1.12F, 0.5F + out, -0.6F - out, 2.6F, -deep * 0.5F - out, deep * 0.1F + out, col, 13.2F, 0.8F, 2, seen, sink);
         else bone(part, in * 1.03F, 0.42F + out, 0.7F, 2.9F + out, face > 0 ? -0.2F : -deep * 0.85F - out, face > 0 ? deep * 0.85F + out : 0.2F, col, 13.1F, 0.8F, 2, seen, sink);
+    }
+
+    // ------------------------------------------------------------------ les gants et les bottes de cristal
+
+    /** Chaque anneau : sa rangee, sa demi-largeur et sa demi-profondeur. */
+    private static final float[][] GLOVE = {{5, 2.5F, 2.5F}, {6, 3.05F, 3}, {8, 3, 3}, {10, 2.45F, 2.45F}}, BOOT = {{5, 2.6F, 2.6F}, {6, 3.1F, 3.2F}, {8, 3, 3.25F}, {10, 2.45F, 2.55F}};
+    /** Ou commence ce qu'ils cachent du skin, et la taille du poing. */
+    static final int COVERED = 6;
+    private static final float FIST = 0.35F;
+    private static final BastionBody HANDS = new BastionBody(new BastionBody.Pose());
+
+    /**
+     * Du coude au poing, ou du genou au bout du pied, dans l'image fulgur.png. "grow" : de 0 (il sort a peine de la peau) a 1. edges : seulement
+     * les aretes vives ; flat : tout uni, "out" pixels au-dessus, pour un lisere.
+     */
+    void crystal(int part, float grow, float out, boolean edges, boolean flat, Sink sink) {
+        boolean arm = part < RIGHT_LEG;
+        float[][] rings = arm ? GLOVE : BOOT;
+        float k = (0.7F + 0.3F * grow) * (arm && slim ? 0.92F : 1);
+        for (int r = 0; r + 1 < rings.length; r++) for (int i = 0; i < 8; i++) {
+            facet(part, rings[r], i + 1, k, out, 0);
+            facet(part, rings[r + 1], i + 1, k, out, 1);
+            facet(part, rings[r + 1], i, k, out, 2);
+            facet(part, rings[r], i, k, out, 3);
+            // surtout du noir a filet, quelques facettes rougeoyantes, de rares vives
+            int pick = (i * 5 + r * 7 + part * 3) % 11, kind = pick < 4 ? 0 : pick < 7 ? 1 : pick < 10 ? 2 : 3;
+            if (flat) quad(sink, false, grid, 0, grid, 3, grid, 6, grid, 9, BastionBody.WHITE_U, BastionBody.WHITE_V, 0, 0);
+            else quad(sink, false, grid, 0, grid, 3, grid, 6, grid, 9, kind * 6 / 128F, (edges ? 8 : 0) / 64F, 6 / 128F, 6 / 64F);
+        }
+        if (arm) {
+            int side = part - RIGHT_ARM;
+            boolean back = grip[side] == Stance.BACK;
+            // le poing du Bastion a les doigts vers le haut et la paume devant lui
+            float[] q = times(turned[part][ROWS], back ? new float[]{1, 0, 0, 0} : new float[]{0, 0, 1, 0});
+            HANDS.fist(at[part][9], q, back ? side : 1 - side, FIST * k * thick, edges, out / (FIST * thick), flat, sink);
+            return;
+        }
+        gem(part, 2.75F * k + out, -0.15F - out, 2.7F + out, -2.7F * k - out, 2.75F * k + out, 0, edges, flat, sink);
+        gem(part, 2.5F * k + out, -0.15F - out, 1.75F + out, -4.4F * k - out, -2.6F * k, 1, edges, flat, sink);
+    }
+
+    /** Un coin d'un anneau a huit pans, un peu carre. */
+    private void facet(int part, float[] ring, int i, float k, float out, int to) {
+        double a = Math.PI / 4 * (i + 0.5);
+        float c = (float) Math.cos(a), s = (float) Math.sin(a), fat = fat(part, (int) ring[0]), square = (float) Math.pow(Math.max(Math.abs(c), Math.abs(s)), -0.4);
+        place(part, (int) ring[0], c * square * (ring[1] * k * fat + out), 0, s * square * (ring[2] * k * fat + out) - (part < RIGHT_LEG ? 0 : LEG[2][(int) ring[0]]), grid, to * 3);
+    }
+
+    /** Un bloc du pied : sa demi-largeur, de y0 a y1 au-dessus de la semelle, de z0 a z1. */
+    private void gem(int part, float wide, float y0, float y1, float z0, float z1, int kind, boolean edges, boolean flat, Sink sink) {
+        for (int i = 0; i < 8; i++) place(part, ROWS, ((i & 1) == 0 ? wide : -wide) * thick, ((i & 2) == 0 ? y1 : y0) * thick, ((i & 4) == 0 ? z0 : z1) * thick, grid, i * 3);
+        for (int[] q : BLOCK) {
+            if (flat) quad(sink, false, grid, q[0], grid, q[1], grid, q[2], grid, q[3], BastionBody.WHITE_U, BastionBody.WHITE_V, 0, 0);
+            else quad(sink, false, grid, q[0], grid, q[1], grid, q[2], grid, q[3], (64 + (kind & 1) * 12) / 128F, (edges ? 24 : 0) / 64F, 12 / 128F, 12 / 64F);
+        }
     }
 
     /** Un seul bloc autour de tout le poing, pour son lisere. */

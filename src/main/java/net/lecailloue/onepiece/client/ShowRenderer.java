@@ -52,6 +52,7 @@ public class ShowRenderer extends EntityRenderer<ShowEntity> {
             switch (show.kind()) {
                 case GHOST, HAUNT, POP, STUN, CLOAK, MIST -> ghost(show, age, left, partialTick, pose, buffers, lit);
                 case SLIDE, SPIN, SOAP, FLOOR, PEARL, PUCK, BUMP -> slip(show, age, left, partialTick, pose, buffers);
+                case ARM -> SnakeArm.draw(show, left, partialTick, pose, buffers, lit);
                 case FIST, CANNON, BLOW, RING, LAND, KICK, BOOM, DAZE -> GearShow.draw(show, age, left, partialTick, pose, buffers, lit);
                 case FEATHER, FLARE, PLUNGE, BIND, WHIRL, LIFE, EGG, NOVA, WINGS -> PhoenixShow.draw(show, age, left, partialTick, pose, buffers);
                 case BOULDER, CRACK, SHOCK, CREST, SLAB, OBELISK, SEAL -> earth(show, age, left, partialTick, pose, buffers, lit);

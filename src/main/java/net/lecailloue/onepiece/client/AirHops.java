@@ -28,7 +28,7 @@ final class AirHops {
         boolean held = mc.options.keyJump.isDown(), pressed = tapped || held && !down, rested = resting;
         down = held;
         tapped = false;
-        if (player == null || ClientState.gear(player.getId()) == 0) {
+        if (player == null || ClientState.gear(player.getId()) == 0 && !ClientState.snake(player.getId())) {
             resting = true;
             return;
         }

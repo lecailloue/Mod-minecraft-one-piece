@@ -142,6 +142,9 @@ public final class Powers {
         /** Troisieme forme : les sauts en l'air (combien deja, l'attente, ou poussent les touches), le ballon (depuis quand), la defense affaiblie. */
         public int hops, hopWait, hopAhead, hopLeft, big, gumWeak;
         public boolean hopSoon, bursting;
+        /** La Fulgurance elastique : la forme, les bras sortis (1 : le droit, 2 : le gauche), et lequel a servi le dernier. */
+        public boolean snake, snakeLeft;
+        public int snakeArms;
         public Move gearMove;
         /** Foret : l'immobilite (position et duree) et la forme d'arbre geant. */
         public Vec3 stillAt = Vec3.ZERO;
@@ -1086,7 +1089,7 @@ public final class Powers {
                 | (s.moonCharge << ClientState.MOON_SHIFT) | (s.growTicks > 0 ? ClientState.MOON_GROW : 0) | (s.bloodTicks > 0 ? ClientState.MOON_BLOOD : 0)
                 | (fruit(player) == Fruit.NEKO || fruit(player) == Fruit.JIKI || ZoanForm.is(fruit(player)) ? s.form << ClientState.FORM_SHIFT : 0)
                 | (fruit(player) == Fruit.DOKU && s.venomTicks > 0 ? (s.venomTicks > 10 ? 1 : 2) << ClientState.FORM_SHIFT : 0)
-                | (fruit(player) == Fruit.GOMU ? (s.gumFlags & 63) << ClientState.GUM_SHIFT | (s.gumFlags >> 6) << ClientState.FORM_SHIFT : 0);
+                | (fruit(player) == Fruit.GOMU ? (s.gumFlags & 63) << ClientState.GUM_SHIFT | (s.gumFlags >> 6 & 3) << ClientState.FORM_SHIFT | ((s.gumFlags & 256) != 0 ? ClientState.SNAKE : 0) : 0);
     }
 
     public static void sync(ServerPlayer player) {

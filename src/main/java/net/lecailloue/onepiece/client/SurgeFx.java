@@ -29,7 +29,7 @@ final class SurgeFx {
     /** Le milieu du carre blanc, dans l'image. */
     static final float WHITE_U = 112 / 128F, WHITE_V = 48 / 64F;
     private static final int MOST = 40;
-    private static final float[][] PINKS = {{255, 110, 190}, {255, 150, 212}, {255, 196, 232}};
+    private static final float[][] PINKS = {{255, 110, 190}, {255, 150, 212}, {255, 196, 232}}, WHITES = {{255, 255, 255}, {238, 232, 242}, {255, 120, 124}};
 
     /** Un carre rose, a sa place dans le monde. */
     private static final class Puff {
@@ -97,15 +97,15 @@ final class SurgeFx {
         return new Vector3f[]{q.transform(new Vector3f(0, 0, 1)), q.transform(new Vector3f(1, 0, 0)), q.transform(new Vector3f(0, 1, 0))};
     }
 
-    /** Les carres roses ; le repere est aux pieds du joueur, sans rotation. */
-    void draw(AbstractClientPlayer player, float partialTick, PoseStack pose, MultiBufferSource buffers) {
+    /** Les carres roses, ou blancs pour la Fulgurance ; le repere est aux pieds du joueur, sans rotation. */
+    void draw(AbstractClientPlayer player, float partialTick, PoseStack pose, MultiBufferSource buffers, boolean snake) {
         if (puffs.isEmpty()) return;
         double x = Mth.lerp(partialTick, player.xOld, player.getX()), y = Mth.lerp(partialTick, player.yOld, player.getY()), z = Mth.lerp(partialTick, player.zOld, player.getZ());
         Vector3f[] view = view();
         PoseStack.Pose at = pose.last();
         VertexConsumer out = buffers.getBuffer(Glow.veil(SHEET));
         for (Puff p : puffs) {
-            spark(at, out, view, (float) (Mth.lerp(partialTick, p.px, p.x) - x), (float) (Mth.lerp(partialTick, p.py, p.y) - y), (float) (Mth.lerp(partialTick, p.pz, p.z) - z), (p.age + partialTick) / p.life, p.size, p.seed);
+            spark(at, out, view, (float) (Mth.lerp(partialTick, p.px, p.x) - x), (float) (Mth.lerp(partialTick, p.py, p.y) - y), (float) (Mth.lerp(partialTick, p.pz, p.z) - z), (p.age + partialTick) / p.life, p.size, p.seed, snake);
         }
     }
 
@@ -129,10 +129,10 @@ final class SurgeFx {
         put(out, at, x - side.x + up.x, y - side.y + up.y, z - side.z + up.z, u1, v0, color, light);
     }
 
-    private static void spark(PoseStack.Pose at, VertexConsumer out, Vector3f[] view, float x, float y, float z, float life, float size, float seed) {
+    private static void spark(PoseStack.Pose at, VertexConsumer out, Vector3f[] view, float x, float y, float z, float life, float size, float seed, boolean snake) {
         float half = 0.032F * size * Math.min(1, (1 - life) * 3);
         if (half <= 0) return;
-        float[] pink = PINKS[(int) (seed * 2.999F)];
+        float[] pink = (snake ? WHITES : PINKS)[(int) (seed * 2.999F)];
         square(at, out, view, x, y, z, half, FastColor.ARGB32.color((int) (235 * Math.min(1, life * 8)), (int) pink[0], (int) pink[1], (int) pink[2]), Glow.light());
     }
 
@@ -156,7 +156,7 @@ final class SurgeFx {
     }
 
     /** Les traits du dash : ils filent derriere lui. way : ou il va, a plat et de longueur un ; k : la force, de 0 a 1. */
-    static void streaks(PoseStack pose, MultiBufferSource buffers, float wayX, float wayZ, float k, float time) {
+    static void streaks(PoseStack pose, MultiBufferSource buffers, float wayX, float wayZ, float k, float time, boolean snake) {
         Vector3f eye = view()[0], side = new Vector3f(wayX, 0, wayZ).cross(eye);
         if (k <= 0.02F || side.lengthSquared() < 1e-3F) return;
         side.normalize();
@@ -166,7 +166,7 @@ final class SurgeFx {
         for (int i = 0; i < 16; i++) {
             float a = hash(i * 3.1F), b = hash(i * 7.7F + 1), c = hash(i * 5.3F + 2), run = (time * (0.16F + 0.1F * c) + a) % 1;
             float across = (b * 2 - 1) * 0.55F, y = 0.12F + 1.5F * ((i + 0.5F * a) / 16F), from = 0.15F + 1.1F * run, length = (0.8F + 1.5F * c) * k, thick = 0.014F + 0.022F * hash(i * 11.9F);
-            int[] pink = i % 4 == 0 ? new int[]{255, 226, 242} : i % 2 == 0 ? new int[]{255, 120, 196} : new int[]{255, 84, 168};
+            int[] pink = snake ? i % 3 == 0 ? new int[]{255, 70, 84} : new int[]{250, 246, 252} : i % 4 == 0 ? new int[]{255, 226, 242} : i % 2 == 0 ? new int[]{255, 120, 196} : new int[]{255, 84, 168};
             int bright = FastColor.ARGB32.color((int) (215 * k * Math.min(1, run * 5) * (1 - run * 0.6F)), pink[0], pink[1], pink[2]), clear = FastColor.ARGB32.color(0, pink[0], pink[1], pink[2]);
             float x0 = -wayX * from - wayZ * across, z0 = -wayZ * from + wayX * across, x1 = x0 - wayX * length, z1 = z0 - wayZ * length;
             put(out, at, x0 + side.x * thick, y + side.y * thick, z0 + side.z * thick, WHITE_U, WHITE_V, bright, lit);
@@ -177,7 +177,7 @@ final class SurgeFx {
     }
 
     /** Les croissants roses autour d'un poing qui vient de frapper : "along" va du coude au poing, "life" de 0 a 1, tout en pixels du skin. */
-    static void crescents(PoseStack.Pose at, MultiBufferSource buffers, float[] fist, float[] along, float life) {
+    static void crescents(PoseStack.Pose at, MultiBufferSource buffers, float[] fist, float[] along, float life, boolean snake) {
         if (life <= 0 || life >= 1) return;
         Vector3f axis = new Vector3f(along[0], along[1], along[2]).normalize(), u = new Vector3f(axis).cross(Math.abs(axis.y) > 0.9F ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0)).normalize(), v = new Vector3f(axis).cross(u);
         VertexConsumer out = buffers.getBuffer(Glow.veil(SHEET));
@@ -189,13 +189,13 @@ final class SurgeFx {
             int steps = 14;
             for (int i = 0; i < steps; i++) {
                 float a = i / (float) steps, b = (i + 1) / (float) steps;
-                arc(out, at, fist, axis, u, v, radius, back, start + a * 3.9F, start + b * 3.9F, Mth.sin(a * Mth.PI), Mth.sin(b * Mth.PI), fade, lit);
+                arc(out, at, fist, axis, u, v, radius, back, start + a * 3.9F, start + b * 3.9F, Mth.sin(a * Mth.PI), Mth.sin(b * Mth.PI), fade, lit, snake);
             }
         }
     }
 
-    private static void arc(VertexConsumer out, PoseStack.Pose at, float[] c, Vector3f axis, Vector3f u, Vector3f v, float radius, float back, float a, float b, float wa, float wb, float fade, int light) {
-        int inner = FastColor.ARGB32.color((int) (40 * fade), 255, 70, 160), outer = FastColor.ARGB32.color((int) (240 * fade), 255, 168, 220);
+    private static void arc(VertexConsumer out, PoseStack.Pose at, float[] c, Vector3f axis, Vector3f u, Vector3f v, float radius, float back, float a, float b, float wa, float wb, float fade, int light, boolean snake) {
+        int inner = snake ? FastColor.ARGB32.color((int) (40 * fade), 255, 60, 76) : FastColor.ARGB32.color((int) (40 * fade), 255, 70, 160), outer = snake ? FastColor.ARGB32.color((int) (235 * fade), 255, 222, 224) : FastColor.ARGB32.color((int) (240 * fade), 255, 168, 220);
         for (int k = 0; k < 4; k++) {
             boolean second = k > 1, far = k == 1 || k == 2;
             float angle = second ? b : a, r = radius + (far ? 1.5F : -0.6F) * (second ? wb : wa), x = r * Mth.cos(angle), y = r * Mth.sin(angle);

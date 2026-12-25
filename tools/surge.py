@@ -56,3 +56,27 @@ for v in range(2):
         alone = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
         alone.paste(wisp(v, f), (8, 0))
         alone.save(PARTICLE % (v * 6 + f))
+
+
+def ribbon():
+    """Un morceau de ruban de vapeur, couche, qui se repete tous les 32 points : le coeur blanc, des plis gris rose, des bords en marches."""
+    img = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    turn = 2 * math.pi / 16
+    for x in range(16):
+        top = 3.4 + .9 * math.sin(x * turn + 1) + .7 * math.sin(3 * x * turn)
+        low = 3.4 + .9 * math.sin(x * turn + 3) + .7 * math.sin(2 * x * turn + 2)
+        fold = 1.2 * math.sin(2 * x * turn + .6)
+        for y in range(16):
+            d = y - 7.5
+            if d < -top or d > low:
+                continue
+            edge = d < -top + 1 or d > low - 1
+            crease = abs(d - fold) < .8 and x % 5 != 0
+            c = (226, 218, 232) if crease else (246, 240, 248) if edge else (255, 255, 255)
+            for i in range(2):
+                for j in range(2):
+                    img.putpixel((x * 2 + i, y * 2 + j), (*c, 128 if edge else 216))
+    return img
+
+
+ribbon().save(PARTICLE % 12)

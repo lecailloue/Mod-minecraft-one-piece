@@ -82,12 +82,13 @@ public final class GearForm {
 
     /** Pourquoi cette technique est refusee (cle de texte), ou null. */
     static String refusal(ServerPlayer player, Powers.Session s, Move move) {
-        if (move == Move.GUMGEAR3) return s.gear == 0 ? "onepiecemod.gum.needgear" : s.gear == 1 && haki(player) < HAKI_NEEDED ? "onepiecemod.gum.needhaki" : null;
-        return is(move) && s.gear < 2 ? "onepiecemod.gum.needgear3" : null;
+        if (move == Move.GUMGEAR3 || move == Move.GUMSNAKE) return s.gear == 0 ? "onepiecemod.gum.needgear" : s.gear == 1 && haki(player) < HAKI_NEEDED ? "onepiecemod.gum.needhaki" : null;
+        if (SnakeForm.is(move)) return s.snake ? null : "onepiecemod.gum.needsnake";
+        return is(move) && (s.gear < 2 || s.snake) ? "onepiecemod.gum.needgear3" : null;
     }
 
     /** Ce que le client doit dessiner : 0 rien, 1 la troisieme forme, 2 gonfle, 3 sur le point d'eclater. */
-    static int look(Powers.Session s) { return s.gear < 2 ? 0 : s.bursting ? 3 : s.big > 0 ? 2 : 1; }
+    static int look(Powers.Session s) { return s.gear < 2 || s.snake ? 0 : s.bursting ? 3 : s.big > 0 ? 2 : 1; }
 
     /** Gonfle, la technique n'attend que le moment de pouvoir eclater. */
     static int wait(ServerPlayer player, Move move) {
@@ -125,11 +126,11 @@ public final class GearForm {
 
     private static void toggle(ServerPlayer player) {
         Powers.Session s = Powers.session(player);
-        if (s.gear == 2) {
+        if (s.gear == 2 && !s.snake) {
             leave(player, 1);
             sound(player, SoundEvents.FIREWORK_ROCKET_BLAST, 1F, 1.3F);
         } else {
-            s.gear = 2;
+            leave(player, 2);
             ring(player, player.position(), 1.7);
             sound(player, SoundEvents.PISTON_EXTEND, 1.4F, 0.6F);
             pose(player, Pose.TRANSFORM);
@@ -161,7 +162,7 @@ public final class GearForm {
 
     /** Accroupi au sol, sans rien lancer : les bras de cristal croises devant lui. */
     static boolean guarding(net.minecraft.world.entity.player.Player player, Powers.Session s) {
-        return s.gear == 2 && s.gearMove == null && player.isShiftKeyDown() && player.onGround();
+        return s.gear == 2 && !s.snake && s.gearMove == null && player.isShiftKeyDown() && player.onGround();
     }
 
     /** Quitte la troisieme forme pour celle-ci : plus de ballon. */
@@ -170,6 +171,7 @@ public final class GearForm {
         s.gear = gear;
         s.gearMove = null;
         deflate(player);
+        SnakeForm.leave(player, s);
     }
 
     static void cleanup(ServerPlayer player) {
@@ -576,7 +578,7 @@ public final class GearForm {
     /** Une technique qui prend du temps : une seule a la fois, et elle s'arrete si on quitte la forme. */
     private static void begin(ServerPlayer player, Move move, EarthForm.Step step) { begin(player, move, step, () -> { }); }
 
-    private static void begin(ServerPlayer player, Move move, EarthForm.Step step, Runnable end) {
+    static void begin(ServerPlayer player, Move move, EarthForm.Step step, Runnable end) {
         Powers.Session s = Powers.session(player);
         s.gearMove = move;
         EarthForm.start(player.serverLevel(), player, (j, t) -> !ready(player) || step.run(j, t)).onEnd = () -> {
@@ -632,7 +634,7 @@ public final class GearForm {
     }
 
     /** Etourdi : ni bouger, ni sauter, ni frapper. "after" : le temps qu'il finisse d'etre projete. */
-    private static void daze(ServerPlayer owner, LivingEntity target, int ticks, int after) {
+    static void daze(ServerPlayer owner, LivingEntity target, int ticks, int after) {
         int all = ticks + after;
         target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, all, 9, true, false, true));
         target.addEffect(new MobEffectInstance(MobEffects.JUMP, all, 200, true, false, false));
@@ -648,14 +650,14 @@ public final class GearForm {
         });
     }
 
-    private static void blow(ServerPlayer player, Vec3 at, Vec3 way, double size) { ShowEntity.show(player, ShowEntity.Kind.BLOW, at, way, size, 0, 10); }
+    static void blow(ServerPlayer player, Vec3 at, Vec3 way, double size) { ShowEntity.show(player, ShowEntity.Kind.BLOW, at, way, size, 0, 10); }
 
-    private static void ring(ServerPlayer player, Vec3 at, double size) {
+    static void ring(ServerPlayer player, Vec3 at, double size) {
         ShowEntity.show(player, ShowEntity.Kind.RING, at, EarthForm.flat(player), size, 0, 10);
         player.serverLevel().sendParticles(ParticleTypes.CLOUD, at.x, at.y + 0.2, at.z, 6, 0.5, 0.1, 0.5, 0.05);
     }
 
-    private static void sound(ServerPlayer player, SoundEvent sound, float volume, float pitch) {
+    static void sound(ServerPlayer player, SoundEvent sound, float volume, float pitch) {
         player.serverLevel().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, volume, pitch);
     }
 

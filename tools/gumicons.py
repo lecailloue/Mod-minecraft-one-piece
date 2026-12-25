@@ -231,6 +231,54 @@ def balloon():
     save(i, "gum_balloon")
 
 
+# la Fulgurance elastique : cristal noir et rouge, vapeur blanche
+DARK = (34, 11, 20, 255)
+BLOOD = (134, 21, 42, 255)
+LIVE = (236, 60, 72, 255)
+HOT = (255, 150, 140, 255)
+
+
+def claw(d, x, y, s=6):
+    """Un poing de cristal, les doigts vers la droite."""
+    d.rectangle((x, y, x + s, y + s), fill=BLOOD); d.rectangle((x, y, x + s, y), fill=LIVE); d.rectangle((x + s, y, x + s, y + s), fill=LIVE)
+    for k in range(2, s, 2): d.line([(x + s // 2, y + k), (x + s - 1, y + k)], fill=DARK)
+    d.rectangle((x, y + s, x + s, y + s), fill=DARK); d.point((x + s - 1, y + 1), fill=HOT)
+
+
+def tube(d, points, w=3):
+    d.line(points, fill=DARK, width=w); d.line([(x, y - 1) for x, y in points], fill=LIVE)
+
+
+def snake():
+    i = layer(); d = ImageDraw.Draw(i)
+    d.arc((1, 1, 18, 18), 150, 330, fill=WHITE, width=2); d.arc((2, 5, 17, 19), 330, 480, fill=WHITE, width=1)
+    d.rectangle((8, 2, 12, 6), fill=SKIN); d.rectangle((8, 2, 12, 3), fill=(92, 56, 40, 255)); d.rectangle((8, 7, 12, 12), fill=(60, 96, 108, 255))
+    d.rectangle((8, 13, 9, 18), fill=BLOOD); d.rectangle((11, 13, 12, 18), fill=BLOOD); d.line([(8, 13), (8, 18)], fill=LIVE); d.line([(12, 13), (12, 18)], fill=LIVE)
+    for x in (4, 14): d.rectangle((x, 8, x + 2, 13), fill=BLOOD); d.rectangle((x, 8, x + 2, 8), fill=LIVE); d.point((x + 1, 12), fill=HOT)
+    save(i, "gum_snake")
+
+
+def lunge():
+    i = layer(); d = ImageDraw.Draw(i)
+    tube(d, [(0, 10), (12, 10)], 4); claw(d, 12, 6, 7)
+    for y, a, b in ((3, 2, 9), (16, 4, 11), (18, 1, 6)): d.line([(a, y), (b, y)], fill=WHITE)
+    save(i, "gum_lunge")
+
+
+def broken():
+    i = layer(); d = ImageDraw.Draw(i)
+    tube(d, [(0, 16), (5, 6), (10, 15), (14, 6)], 3); claw(d, 12, 1, 6)
+    for x, y in ((5, 6), (10, 15)): d.rectangle((x - 1, y - 1, x + 1, y + 1), fill=HOT)
+    save(i, "gum_broken")
+
+
+def flurry():
+    i = layer(); d = ImageDraw.Draw(i)
+    for x, y in ((11, 0), (13, 7), (9, 13), (5, 6)): claw(d, x, y, 5); d.line([(max(0, x - 6), y + 2), (x - 1, y + 2)], fill=WHITE); d.line([(max(0, x - 4), y + 4), (x - 1, y + 4)], fill=HOT)
+    save(i, "gum_flurry")
+
+
 if __name__ == "__main__":
+    snake(); lunge(); broken(); flurry()
     fruit(); pistol(); rocket(); gatling(); whip(); tornado(); gear(); catapult(); ram(); saw(); clap(); giant()
     gear3(); volley(); cannon(); stomp(); hunt(); sweep(); balloon()

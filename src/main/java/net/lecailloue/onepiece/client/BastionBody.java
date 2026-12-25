@@ -256,7 +256,10 @@ final class BastionBody {
     // ------------------------------------------------------------------ les mains
 
     /** Elles sont enormes : une fois et quart ces mesures. */
-    private static final float HUGE = 1.26F, FINGER = 3.1F, LONG = 5.4F;
+    static final float HUGE = 1.26F;
+    private static final float FINGER = 3.1F, LONG = 5.4F;
+    /** La taille des mains, et de combien descendre dans l'image pour n'avoir que les aretes (fulgur.png). */
+    private float size = HUGE, down;
 
     /** Le repere d'une main : ou est son poignet, et sa rotation (les doigts vers +Y, la paume vers -Z). */
     private float[] wrist(int side) {
@@ -272,8 +275,21 @@ final class BastionBody {
     /** Une main : la paume, quatre doigts a deux phalanges et le pouce. */
     void hand(int side, float out, boolean flat, Sink sink) {
         int at = Pose.HANDS + side * Pose.HAND;
-        float curl = Math.max(0, Math.min(1, v[at + Pose.CURL])), spread = v[at + Pose.SPREAD], in = side == 0 ? -1 : 1;
-        float[] o = wrist(side), q = facing(side);
+        fist(wrist(side), facing(side), side, v[at + Pose.CURL], v[at + Pose.SPREAD], out, flat, sink);
+    }
+
+    /** Un poing de cristal n'importe ou : son repere (les doigts vers +Y, la paume vers -Z), sa taille ; "edges" : seulement ses aretes. */
+    void fist(float[] o, float[] q, int side, float size, boolean edges, float out, boolean flat, Sink sink) {
+        this.size = size;
+        down = edges ? 24 / SHEET_H : 0;
+        fist(o, q, side, 1, 0, out, flat, sink);
+        this.size = HUGE;
+        down = 0;
+    }
+
+    private void fist(float[] o, float[] q, int side, float curl, float spread, float out, boolean flat, Sink sink) {
+        curl = Math.max(0, Math.min(1, curl));
+        float in = side == 0 ? -1 : 1;
         block(o, q, 0, 5.2F, 0, 6 + out, 5.4F + out, 2.9F + out, 1, flat, sink);
         // le talon de la main, un peu plus large
         block(o, q, 0, 1.2F, 0.2F, 5 + out, 2.2F + out, 3.3F + out, 3, flat, sink);
@@ -281,14 +297,14 @@ final class BastionBody {
             // du cote du pouce vers le petit doigt
             float x = in * (4.6F - 3.05F * i), far = i == 0 ? 0.93F : i == 3 ? 0.84F : i == 1 ? 1.04F : 1, fan = (in * (1.4F - i)) * 14 * spread * (1 - curl);
             float[] turn = SuppleBody.times(q, SuppleBody.times(SuppleBody.turn(0, 0, 1, -fan), SuppleBody.turn(1, 0, 0, -88 * curl - 6)));
-            float[] root = add(o, SuppleBody.spin(q, HUGE * x, HUGE * 10.4F, HUGE * -0.4F)), second = add(root, SuppleBody.spin(turn, 0, HUGE * LONG * far, 0));
+            float[] root = add(o, SuppleBody.spin(q, size * x, size * 10.4F, size * -0.4F)), second = add(root, SuppleBody.spin(turn, 0, size * LONG * far, 0));
             float[] bend = SuppleBody.times(turn, SuppleBody.turn(1, 0, 0, -96 * curl - 8));
             block(root, turn, 0, LONG * far * 0.5F, 0, FINGER / 2 + out, LONG * far * 0.54F + out, 1.75F + out, i & 1, flat, sink);
             block(second, bend, 0, LONG * far * 0.46F, 0, FINGER / 2 - 0.12F + out, LONG * far * 0.52F + out, 1.62F + out, 2 + (i & 1), flat, sink);
         }
         // le pouce part du cote de l'interieur, et se couche sur les doigts quand le poing se ferme
         float[] turn = SuppleBody.times(q, SuppleBody.times(SuppleBody.turn(0, 0, 1, -in * (52 - 22 * curl)), SuppleBody.turn(1, 0, 0, -20 - 45 * curl)));
-        float[] root = add(o, SuppleBody.spin(q, HUGE * in * 5.2F, HUGE * 3.6F, HUGE * -1.4F)), second = add(root, SuppleBody.spin(turn, 0, HUGE * 5.2F, 0)), bend = SuppleBody.times(turn, SuppleBody.times(SuppleBody.turn(0, 0, 1, in * (18 + 58 * curl)), SuppleBody.turn(1, 0, 0, -10)));
+        float[] root = add(o, SuppleBody.spin(q, size * in * 5.2F, size * 3.6F, size * -1.4F)), second = add(root, SuppleBody.spin(turn, 0, size * 5.2F, 0)), bend = SuppleBody.times(turn, SuppleBody.times(SuppleBody.turn(0, 0, 1, in * (18 + 58 * curl)), SuppleBody.turn(1, 0, 0, -10)));
         block(root, turn, 0, 2.4F, 0, 1.8F + out, 3 + out, 1.9F + out, 0, flat, sink);
         block(second, bend, 0, 2, 0, 1.65F + out, 2.5F + out, 1.75F + out, 3, flat, sink);
     }
@@ -325,7 +341,7 @@ final class BastionBody {
             around(a, ax, ay, e, 1);
             around(a, ax, ay, f, 2);
             around(b, bx, by, f, 3);
-            float u = kind == 0 ? 64 + (i & 1) * 12 : 88, w = kind == 0 ? 12 : 0;
+            float u = kind == 0 ? 64 + (i & 1) * 12 : 88, w = (kind == 0 ? 12 : 0) + down * SHEET_H;
             if (flat) put(sink, WHITE_U, WHITE_V, 0, 0);
             else put(sink, (u + 0.1F) / SHEET_W, (w + 0.1F) / SHEET_H, 11.8F / SHEET_W, 11.8F / SHEET_H);
         }
@@ -338,8 +354,8 @@ final class BastionBody {
     /** Un bloc de cristal : son repere, son milieu, ses demi-tailles, et laquelle des quatre images. */
     private void block(float[] o, float[] q, float x, float y, float z, float hx, float hy, float hz, int kind, boolean flat, Sink sink) {
         float[][] p = new float[8][];
-        for (int i = 0; i < 8; i++) p[i] = add(o, SuppleBody.spin(q, HUGE * (x + ((i & 1) == 0 ? hx : -hx)), HUGE * (y + ((i & 2) == 0 ? hy : -hy)), HUGE * (z + ((i & 4) == 0 ? -hz : hz))));
-        float u = (64 + (kind & 1) * 12) / SHEET_W, w = (kind >> 1) * 12 / SHEET_H;
+        for (int i = 0; i < 8; i++) p[i] = add(o, SuppleBody.spin(q, size * (x + ((i & 1) == 0 ? hx : -hx)), size * (y + ((i & 2) == 0 ? hy : -hy)), size * (z + ((i & 4) == 0 ? -hz : hz))));
+        float u = (64 + (kind & 1) * 12) / SHEET_W, w = (kind >> 1) * 12 / SHEET_H + down;
         for (int[] f : FACES) {
             for (int k = 0; k < 4; k++) System.arraycopy(p[f[k]], 0, xyz, k * 3, 3);
             put(sink, flat ? WHITE_U : u, flat ? WHITE_V : w, flat ? 0 : 12 / SHEET_W, flat ? 0 : 12 / SHEET_H);

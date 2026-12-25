@@ -33,8 +33,9 @@ import java.util.List;
 final class SurgeGear {
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.HEAD};
 
-    static void draw(AbstractClientPlayer player, SuppleBody body, int parts, PoseStack pose, MultiBufferSource buffers, int light) {
-        for (EquipmentSlot slot : ARMOR) armor(player, slot, body, parts, pose.last(), buffers, light);
+    /** crystal : ses avant-bras et le bas de ses jambes sont de cristal, l'armure s'arrete au-dessus. */
+    static void draw(AbstractClientPlayer player, SuppleBody body, int parts, boolean crystal, PoseStack pose, MultiBufferSource buffers, int light) {
+        for (EquipmentSlot slot : ARMOR) if (!crystal || slot != EquipmentSlot.FEET) armor(player, slot, body, parts, crystal ? SuppleBody.COVERED : 12, pose.last(), buffers, light);
         ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
         boolean skull = head.getItem() instanceof BlockItem block && block.getBlock() instanceof AbstractSkullBlock;
         if (!head.isEmpty() && !skull && !(head.getItem() instanceof ArmorItem worn && worn.getEquipmentSlot() == EquipmentSlot.HEAD)) {
@@ -68,7 +69,7 @@ final class SurgeGear {
         pose.scale(-16, -16, 16);
     }
 
-    private static void armor(AbstractClientPlayer player, EquipmentSlot slot, SuppleBody body, int parts, PoseStack.Pose at, MultiBufferSource buffers, int light) {
+    private static void armor(AbstractClientPlayer player, EquipmentSlot slot, SuppleBody body, int parts, int to, PoseStack.Pose at, MultiBufferSource buffers, int light) {
         ItemStack stack = player.getItemBySlot(slot);
         // les armures du mod ont leur propre modele, rigide
         if (!(stack.getItem() instanceof ArmorItem item) || item.getEquipmentSlot() != slot || BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(OnePieceMod.MODID)) return;
@@ -78,18 +79,18 @@ final class SurgeGear {
         int dye = look.getDefaultDyeColor(stack);
         for (int i = 0; i < layers.size(); i++) {
             int tint = look.getArmorLayerTintColor(stack, player, layers.get(i), i, dye);
-            if (tint != 0) plates(slot, body, parts, at, buffers.getBuffer(RenderType.armorCutoutNoCull(ClientHooks.getArmorTexture(player, stack, layers.get(i), inner, slot))), tint, light);
+            if (tint != 0) plates(slot, body, parts, to, at, buffers.getBuffer(RenderType.armorCutoutNoCull(ClientHooks.getArmorTexture(player, stack, layers.get(i), inner, slot))), tint, light);
         }
         ArmorTrim trim = stack.get(DataComponents.TRIM);
         if (trim != null) {
             TextureAtlasSprite sprite = Minecraft.getInstance().getModelManager().getAtlas(Sheets.ARMOR_TRIMS_SHEET).getSprite(inner ? trim.innerTexture(item.getMaterial()) : trim.outerTexture(item.getMaterial()));
-            plates(slot, body, parts, at, sprite.wrap(buffers.getBuffer(Sheets.armorTrimsSheet(trim.pattern().value().decal()))), -1, light);
+            plates(slot, body, parts, to, at, sprite.wrap(buffers.getBuffer(Sheets.armorTrimsSheet(trim.pattern().value().decal()))), -1, light);
         }
-        if (stack.hasFoil()) plates(slot, body, parts, at, buffers.getBuffer(RenderType.armorEntityGlint()), -1, light);
+        if (stack.hasFoil()) plates(slot, body, parts, to, at, buffers.getBuffer(RenderType.armorEntityGlint()), -1, light);
     }
 
     /** Les memes morceaux que le jeu, a la meme distance de la peau. */
-    private static void plates(EquipmentSlot slot, SuppleBody body, int parts, PoseStack.Pose at, VertexConsumer out, int color, int light) {
+    private static void plates(EquipmentSlot slot, SuppleBody body, int parts, int to, PoseStack.Pose at, VertexConsumer out, int color, int light) {
         SuppleBody.Sink sink = (p, uv, nx, ny, nz) -> {
             for (int i = 0; i < 4; i++) out.addVertex(at, p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).setColor(color).setUv(uv[i * 2], uv[i * 2 + 1]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(at, nx, ny, nz);
         };
@@ -103,10 +104,10 @@ final class SurgeGear {
                     body.plate(part, 32, 0, 1.5F, 0, 12, sink);
                 }
                 case CHEST -> {
-                    if (arm || part == SuppleBody.TORSO) body.plate(part, 1, 0, 12, sink);
+                    if (arm || part == SuppleBody.TORSO) body.plate(part, 1, 0, arm ? to : 12, sink);
                 }
                 case LEGS -> {
-                    if (leg || part == SuppleBody.TORSO) body.plate(part, leg ? 0.4F : 0.5F, 0, 12, sink);
+                    if (leg || part == SuppleBody.TORSO) body.plate(part, leg ? 0.4F : 0.5F, 0, leg ? to : 12, sink);
                 }
                 default -> {
                     if (leg) body.plate(part, 0.9F, 0, 12, sink);

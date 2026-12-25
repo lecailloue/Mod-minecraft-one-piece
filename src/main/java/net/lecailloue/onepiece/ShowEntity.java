@@ -26,6 +26,8 @@ public class ShowEntity extends PowerEntity {
         ROOTS, CAGE, VINE, SPIRIT, GUST, BURST, LEAVES, SEED, SPROUT, GROVE, SKY, FALL,
         // le caoutchouc, troisieme forme : un poing, le poing charge, un choc, l'anneau d'un bond, l'ecrasement, la jambe, l'explosion, les etoiles
         FIST, CANNON, BLOW, RING, LAND, KICK, BOOM, DAZE,
+        // sa Fulgurance elastique : un poing de cristal, et le chemin de son bras
+        ARM,
         // le phenix : une plume, son impact, l'enveloppe du pique, les chaines, la tornade, le cercle de vie, le cocon, l'explosion, l'oiseau de flammes
         FEATHER, FLARE, PLUNGE, BIND, WHIRL, LIFE, EGG, NOVA, WINGS
     }
@@ -38,7 +40,21 @@ public class ShowEntity extends PowerEntity {
     /** Cote client : quand il a commence a s'effacer. */
     private int leftAt = -1;
 
+    /** Cote client, pour un bras : toutes les places du poing, dans l'ordre. */
+    public final java.util.List<Vec3> path = new java.util.ArrayList<>();
+    /** Cote client : la longueur sortie au tick d'avant et a celui-ci. */
+    public float lengthO, length;
+
     public ShowEntity(EntityType<? extends ShowEntity> type, Level level) { super(type, level); }
+
+    @Override
+    public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
+        super.lerpTo(x, y, z, yaw, pitch, steps);
+        if (kind() != Kind.ARM || (aux() & SnakeForm.BACK) != 0) return;
+        if (path.isEmpty()) path.add(position());
+        Vec3 next = new Vec3(x, y, z);
+        if (next.distanceToSqr(path.get(path.size() - 1)) > 1e-4) path.add(next);
+    }
 
     public Kind kind() { return Kind.values()[kindId()]; }
 
@@ -118,6 +134,8 @@ public class ShowEntity extends PowerEntity {
     public void tick() {
         super.tick();
         if (level().isClientSide && leftAt < 0 && entityData.get(LEAVING) > 0) leftAt = tickCount;
+        lengthO = length;
+        length = value();
     }
 
     @Override

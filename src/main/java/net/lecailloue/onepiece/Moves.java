@@ -287,6 +287,7 @@ public final class Moves {
             case MOONFALL -> LunaEntity.fall(player);
             case BLOODMOON -> LunaEntity.blood(player);
             case GUMPISTOL, GUMROCKET, GUMGATLING, GUMWHIP, GUMTORNADO, GUMGEAR, GUMCATAPULT, GUMRAM, GUMSAW, GUMCLAP, GUMGIANT -> GumForm.start(player, move);
+            case GUMSNAKE, GUMLUNGE, GUMBROKEN, GUMFLURRY -> { if (!SnakeForm.use(player, move, target)) return false; }
             case GUMGEAR3, GUMVOLLEY, GUMCANNON, GUMSTOMP, GUMHUNT, GUMSWEEP, GUMBALLOON -> { if (!GearForm.use(player, move, target)) return false; }
             case EARTHROCK, EARTHWAVE, EARTHCRUSH, EARTHCLAP, EARTHARENA, EARTHLAND, EARTHMAX -> { if (!EarthForm.use(player, move, target)) return false; }
             case FORESTROOTS, FORESTBIND, FORESTTREE, FORESTOAKS, FORESTSKY, FORESTVINE, FORESTLEAVES, FORESTSEED, FORESTGROVE -> { if (!ForestForm.use(player, move, target)) return false; }

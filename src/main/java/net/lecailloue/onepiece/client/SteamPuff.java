@@ -19,7 +19,9 @@ import org.joml.Vector3f;
 final class SteamPuff extends TextureSheetParticle {
     /** Deux volutes de six images (tools/surge.py). */
     private static final int KINDS = 2, FRAMES = 6;
-    private static SpriteSet sprites;
+    /** La derniere image est celle des rubans (SteamRibbon). */
+    static final int LAST = KINDS * FRAMES;
+    static SpriteSet sprites;
     private final int kind;
     private final boolean flip;
     private final float size;
@@ -56,7 +58,7 @@ final class SteamPuff extends TextureSheetParticle {
         flip = random.nextBoolean();
         this.size = size * (0.8F + 0.45F * random.nextFloat());
         hasPhysics = false;
-        setSprite(sprites.get(kind * FRAMES, KINDS * FRAMES - 1));
+        setSprite(sprites.get(kind * FRAMES, LAST));
     }
 
     @Override
@@ -73,7 +75,7 @@ final class SteamPuff extends TextureSheetParticle {
         xd *= 0.8;
         zd *= 0.8;
         yd = yd * 0.96 + 0.0018;
-        setSprite(sprites.get(kind * FRAMES + Math.min(FRAMES - 1, age * FRAMES / lifetime), KINDS * FRAMES - 1));
+        setSprite(sprites.get(kind * FRAMES + Math.min(FRAMES - 1, age * FRAMES / lifetime), LAST));
     }
 
     @Override

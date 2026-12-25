@@ -147,7 +147,7 @@ public final class SelfTest {
     private static boolean hurt(LivingEntity e) { return e.getHealth() < e.getMaxHealth(); }
 
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
-    private static final java.util.Set<Fruit> ONLY = java.util.Set.of();
+    private static final java.util.Set<Fruit> ONLY = java.util.Set.of(Fruit.GOMU);
     private static boolean kept;
 
     private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
@@ -1543,6 +1543,15 @@ public final class SelfTest {
         }, check);
     }
 
+    private static void snaked(String name, int wait, Runnable action, java.util.function.BooleanSupplier check) {
+        with(Fruit.GOMU, "Fulgurance : " + name, wait, () -> {
+            GumForm.setUsed(player, GumForm.ALL_USED);
+            cast(Move.GUMGEAR);
+            cast(Move.GUMSNAKE);
+            action.run();
+        }, check);
+    }
+
     private static net.minecraft.world.damagesource.DamageSource bladeOf(Mob mob) {
         mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
         return level.damageSources().mobAttack(mob);
@@ -1604,6 +1613,26 @@ public final class SelfTest {
         step("Suite : vingt secondes plus tard il eclate, puis se defend deux fois moins", 16, () -> { Powers.session(player).readyAt[Move.GUMBALLOON.ordinal()] = 0; cast(Move.GUMBALLOON); },
                 () -> hurt(a) && Powers.session(player).big == 0 && Powers.session(player).gumWeak > 0 && player.getScale() < 1.01F
                         && Math.abs(Powers.adjustDamage(player, bladeOf(a), 10, 0.9F) - 20F) < 0.01F);
+        with(Fruit.GOMU, "Fulgurance : pas depuis la premiere forme, mais depuis la seconde et la troisieme", 2, () -> {
+            Powers.Session s = Powers.session(player);
+            GumForm.setUsed(player, GumForm.ALL_USED);
+            chargedArms = GumForm.refusal(player, Move.GUMSNAKE) != null;
+            cast(Move.GUMGEAR);
+            cast(Move.GUMGEAR3);
+            s.gearMove = null;
+            chargedArms &= GumForm.refusal(player, Move.GUMLUNGE) != null;
+            cast(Move.GUMSNAKE);
+            chargedArms &= s.gear == 2 && s.snake && GumForm.refusal(player, Move.GUMLUNGE) == null && GumForm.refusal(player, Move.GUMVOLLEY) != null;
+            player.setOnGround(false);
+            chargedArms &= GumForm.dash(player, 0) && GearForm.hop(player, 0, 0);
+            player.setOnGround(true);
+            s.readyAt[Move.GUMSNAKE.ordinal()] = 0;
+            cast(Move.GUMSNAKE);
+            chargedArms &= s.gear == 1 && !s.snake;
+        }, () -> chargedArms);
+        snaked("la frappe traverse deux ennemis en ligne", 14, () -> { a = mob(EntityType.HUSK, 0.5, 8.5); b = mob(EntityType.HUSK, 0.5, 18.5); cast(Move.GUMLUNGE); }, () -> hurt(a) && hurt(b) && Powers.session(player).gearMove == null && Powers.session(player).snakeArms == 0);
+        snaked("la trajectoire brisee trouve ceux qu'il ne vise pas", 60, () -> { a = mob(EntityType.HUSK, 5.5, 11.5); b = mob(EntityType.HUSK, -3.5, 14.5); Moves.use(player, Move.GUMBROKEN); }, () -> hurt(a) && hurt(b) && Powers.session(player).snakeArms == 0);
+        snaked("la rafale frappe sans arret", 70, () -> { a = mob(EntityType.IRON_GOLEM, 0.5, 10.5); cast(Move.GUMFLURRY); }, () -> a.getHealth() < a.getMaxHealth() - 25);
         geared("en l'air, dix sauts tres hauts, un par seconde, puis il faut retoucher le sol", 2, () -> {
             Powers.Session s = Powers.session(player);
             player.setYRot(0);

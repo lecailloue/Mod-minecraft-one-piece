@@ -29,7 +29,7 @@ public class MoveScreen extends Screen {
     protected void init() {
         List<Move> moves = Skills.order(fruit);
         // une longue liste se range en colonnes de six : une par forme pour le caoutchouc
-        int rows = moves.size() > 11 ? 6 : moves.size(), columns = (moves.size() + rows - 1) / Math.max(1, rows);
+        int rows = moves.size() > 18 ? 8 : moves.size() > 11 ? 6 : moves.size(), columns = (moves.size() + rows - 1) / Math.max(1, rows);
         int wide = columns == 1 ? 260 : Math.min(200, (width - 12) / columns - 4), first = columns == 1 ? height / 2 - 100 : height / 2 - rows * 10 - 8;
         top = first;
         for (int i = 0; i < moves.size(); i++) {

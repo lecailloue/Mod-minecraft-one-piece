@@ -189,6 +189,10 @@ public enum Move {
     GUMHUNT(Fruit.GOMU, "gum_hunt", 280),
     GUMSWEEP(Fruit.GOMU, "gum_sweep", 400),
     GUMBALLOON(Fruit.GOMU, "gum_balloon", 1200),
+    GUMSNAKE(Fruit.GOMU, "gum_snake", 60),
+    GUMLUNGE(Fruit.GOMU, "gum_lunge", 60),
+    GUMBROKEN(Fruit.GOMU, "gum_broken", 160),
+    GUMFLURRY(Fruit.GOMU, "gum_flurry", 260),
 
     EARTHROCK(Fruit.TSUCHI, "earth_rock", 80),
     EARTHWAVE(Fruit.TSUCHI, "earth_wave", 120),

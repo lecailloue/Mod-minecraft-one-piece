@@ -39,6 +39,16 @@ final class SuppleMoves {
                 .foot(1, -4.2F, 0, -2.6F, 0, 10, 0, -0.3F, 0.2F, -1);
     }
 
+    /** La garde de la Fulgurance : campe sur ses jambes, les deux poings de cristal le long du corps, pret a partir. */
+    static Stance hero(float t) {
+        float breath = sin(t / 48), beat = sin(t / 24);
+        return new Stance().set(Stance.HIPS, 0, 11.7F + 0.1F * beat, 0.6F).set(Stance.LEAN, 4, 0, 0).set(Stance.WAIST, 7 - 1.2F * breath, 0, 0).set(Stance.HEAD, 4, 0, 0)
+                .hand(0, 10.2F, 11.8F + 0.2F * breath, -2.6F, -20, 8, -12, 1, 0, 0.9F)
+                .hand(1, -10.2F, 11.8F + 0.2F * breath, -2.6F, -20, -8, 12, -1, 0, 0.9F)
+                .foot(0, 4.4F, 0, 0.8F, 0, -18, 0, 0.4F, 0.2F, -1)
+                .foot(1, -4.4F, 0, 0.2F, 0, 18, 0, -0.4F, 0.2F, -1);
+    }
+
     /** La course : p compte les tours (deux foulees), fast va du petit trot (0) a la course rapide (1). */
     static Stance run(float p, float fast) {
         float wide = 0.62F + 0.38F * fast, up = 0.62F + 0.38F * fast, slow = 1 - fast, sway = cos(p), bob = cos(2 * (p - 0.44F));
@@ -124,6 +134,21 @@ final class SuppleMoves {
     static Stance plain() {
         return new Stance().set(Stance.HIPS, 0, 12, 0).hand(0, 6.1F, 12.2F, 0, 0, 0, 0, 0.2F, 0, 1).hand(1, -6.1F, 12.2F, 0, 0, 0, 0, -0.2F, 0, 1)
                 .foot(0, 2, 0, 0, 0, 0, 0, 0.1F, 0, -1).foot(1, -2, 0, 0, 0, 0, 0, -0.1F, 0, -1);
+    }
+
+    /** Le poing droit va "reach" fois plus loin devant lui. */
+    static Stance further(Stance s, float reach) {
+        s.v[Stance.HANDS + 2] = -4 + (s.v[Stance.HANDS + 2] + 4) * reach;
+        s.v[Stance.LONG] += (reach - 1) * 1.6F;
+        return s;
+    }
+
+    /** L'energie monte : ramasse sur ses jambes, les coudes en arriere, les poings serres ; il tremble. */
+    static Stance gather(float t) {
+        float shake = 0.22F * sin(t / 2.3F);
+        return new Stance().set(Stance.HIPS, shake, 9.6F, 1.6F).set(Stance.LEAN, 14, 0, 0).set(Stance.WAIST, 14, 0, 0).set(Stance.HEAD, 14, 0, 0)
+                .hand(0, 8.6F + shake, 13, -5.4F, -86, -10, 0, 0.8F, -0.1F, 1).hand(1, -8.6F + shake, 13, -5.4F, -86, 10, 0, -0.8F, -0.1F, 1)
+                .foot(0, 6.4F, 0, 0.6F, 0, -26, 0, 0.5F, 0.4F, -1).foot(1, -6.4F, 0, 0.6F, 0, 26, 0, -0.5F, 0.4F, -1).longer(0, 0.06F);
     }
 
     /** Le bras droit vise plus haut ou plus bas (degres) : le coup part vers ce qu'on regarde. */

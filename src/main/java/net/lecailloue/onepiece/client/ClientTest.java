@@ -109,7 +109,7 @@ public final class ClientTest {
                     if (FILMS.containsKey(scene.name)) rate(mc, 5);
                 }
                 case 3 -> {
-                    if (wait == (SCENES.get(index).name.contains("_solar_") ? 14 : SCENES.get(index).name.startsWith("x") ? SCENES.get(index).name.contains("_dash") ? 4 : 6 : PATES.containsKey(SCENES.get(index).name.substring(0, 2)) ? 6 : 3) && SCENES.get(index).name.endsWith("_cote")) sideCamera(mc, SCENES.get(index).name);
+                    if (wait == (SCENES.get(index).name.contains("_solar_") ? 14 : gum(SCENES.get(index).name) ? SCENES.get(index).name.contains("_dash") ? 4 : 6 : PATES.containsKey(SCENES.get(index).name.substring(0, 2)) ? 6 : 3) && SCENES.get(index).name.endsWith("_cote")) sideCamera(mc, SCENES.get(index).name);
                     // tourne la camera apres le lancement pour voir la technique de cote
                     if (wait == 3 && SCENES.get(index).turn != 0) mc.player.setYRot(SCENES.get(index).turn);
                     if (wait == 3 && SCENES.get(index).name.startsWith("I5b")) mc.options.setCameraType(CameraType.FIRST_PERSON);
@@ -156,7 +156,7 @@ public final class ClientTest {
                         if (zoan.contains("_frappe") && wait == 4) mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
                     }
                     // la seconde forme : courir, dasher ou frapper
-                    if (zoan.startsWith("x")) {
+                    if (gum(zoan)) {
                         if (zoan.contains("_course") && wait < 30) {
                             mc.player.setSprinting(true);
                             mc.player.setDeltaMovement(0, mc.player.getDeltaMovement().y, 0.449);
@@ -166,6 +166,7 @@ public final class ClientTest {
                         if (zoan.contains("_dash") && (wait == 7 || wait == 6)) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.InputEvent.Key(
                                 mc.options.keyUp.getKey().getValue(), 0, org.lwjgl.glfw.GLFW.GLFW_PRESS, 0));
                         if (zoan.contains("_inventaire") && wait == 12) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+                        if (zoan.contains("_menu") && wait == 12) mc.setScreen(new MoveScreen());
                         // un saut du sol, puis un deuxieme en l'air
                         mc.options.keyJump.setDown(zoan.contains("_saut") && (wait == 15 || wait == 14 || wait == 8 || wait == 7));
                     }
@@ -458,7 +459,7 @@ public final class ClientTest {
             z = spot[2];
             pitch = (float) spot[3];
         }
-        if (scene.startsWith("x")) {
+        if (gum(scene)) {
             // il court : la camera se place la ou il sera a la photo
             double soon = scene.contains("_dash") ? 3.4 : scene.contains("_course") ? 6 : 0;
             x += mc.player.getX() - 0.5 + (mc.player.getX() - mc.player.xo) * soon;
@@ -612,9 +613,9 @@ public final class ClientTest {
     private static final boolean ONLY_ZOAN = false;
     private static final boolean ONLY_TRIO = false;
     private static final boolean ONLY_DRAGON = false;
-    private static final boolean ONLY_BISCUIT = false, QUICK = false;
+    private static final boolean ONLY_BISCUIT = true, QUICK = true;
     /** Vide : toutes les scenes choisies ; sinon, seulement celles dont le nom commence ainsi. */
-    private static final java.util.Set<String> FEW = java.util.Set.of();
+    private static final java.util.Set<String> FEW = java.util.Set.of("z1", "z2", "z3", "z4", "z5", "z6", "z7", "z8", "z9", "zA", "zB", "zC");
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -1035,6 +1036,7 @@ public final class ClientTest {
             robotScenes();
             birdScenes();
             surgeScenes();
+            snakeScenes();
             bastionScenes();
             SCENES.removeIf(s -> !SHADER_SCENES.contains(s.name.substring(0, 2)));
             // de jour, et quelques-unes de nuit aussi
@@ -2376,6 +2378,9 @@ public final class ClientTest {
         robot("kJ_robot_poing_dos", 70, CameraType.THIRD_PERSON_BACK, 20, 0.5, 6.5);
     }
 
+    /** Les scenes de la seconde forme (x) et de la Fulgurance (z) : on y court, dashe, saute et frappe de la meme facon. */
+    private static boolean gum(String scene) { return scene.startsWith("x") || scene.startsWith("z"); }
+
     /** La seconde forme du caoutchouc ("Surpression"). skin : null pour celui du joueur, sinon le nom d'un skin du jeu. */
     private static void surge(String name, int ticks, CameraType view, String skin, Consumer<ServerPlayer> before, Consumer<ServerPlayer> after, double... spot) {
         if (spot.length > 0) PATES.put(name.substring(0, 2), spot);
@@ -2450,6 +2455,35 @@ public final class ClientTest {
         WHEN.put("xK", 36);
         LATER.put("xK_poing_geant", p -> Moves.use(p, Move.GUMGIANT));
         surge("xG_course_armure_cote", 40, eyes, "ari", dressed, change, 3.8, 199.2, 0.2, 4, 90);
+    }
+
+    /** La Fulgurance elastique ; "later" arrive "when" ticks avant la photo. */
+    private static void snake(String name, int ticks, CameraType view, String skin, int when, Consumer<ServerPlayer> later, double... spot) {
+        surge(name, ticks, view, skin, p -> { }, p -> {
+            Powers.session(p).gear = 2;
+            Powers.session(p).snake = true;
+            if (name.contains("_brise")) for (double[] at : new double[][]{{4.5, 11.5}, {-4.5, 15.5}, {3.5, 18.5}}) mob(p, at[0], at[1]);
+            if (name.contains("_rafale")) mob(p, 0.5, 13.5);
+        }, spot);
+        if (later == null) return;
+        WHEN.put(name.substring(0, 2), when);
+        LATER.put(name, later);
+    }
+
+    private static void snakeScenes() {
+        CameraType eyes = CameraType.FIRST_PERSON;
+        snake("z1_face_cote", 40, eyes, "steve", 0, null, 0.5, 199.5, 3.5, 9, 180);
+        snake("z2_quart_cote", 40, eyes, "steve", 0, null, -1.7, 199.7, 2.8, 13, 223.7);
+        snake("z3_course_cote", 40, eyes, "steve", 0, null, 4, 199.3, 0.2, 4, 90);
+        snake("z4_frappe_cote", 40, eyes, "steve", 0, null, -2.4, 199.6, 3.4, 8, 225);
+        snake("z5_extensible_cote", 40, eyes, "steve", 8, cast(Move.GUMLUNGE), 9.5, 199.9, 7.5, 4, 90);
+        snake("z6_brise_cote", 40, eyes, "steve", 12, cast(Move.GUMBROKEN), 11.5, 203.5, 7.5, 26, 90);
+        snake("z7_rafale_cote", 60, eyes, "steve", 26, cast(Move.GUMFLURRY), 7.5, 199.9, 5.5, 5, 100);
+        snake("z8_extensible_yeux", 40, eyes, "steve", 7, cast(Move.GUMLUNGE));
+        snake("z9_rafale_yeux", 60, eyes, "steve", 24, cast(Move.GUMFLURRY));
+        snake("zA_activation_cote", 13, eyes, "steve", 0, null, -1.7, 199.7, 2.8, 13, 223.7);
+        snake("zB_nuit_cote", 40, eyes, "alex", 20, p -> p.server.overworld().setDayTime(18000), -1.7, 199.7, 2.8, 13, 223.7);
+        snake("zC_menu", 40, eyes, "steve", 0, null);
     }
 
     /** Le Bastion gonfle, la forme ballon : on gonfle au debut de la scene ; "later" arrive "when" ticks avant la photo. */
@@ -2537,6 +2571,7 @@ public final class ClientTest {
 
     private static void biscuitScenes() {
         surgeScenes();
+        snakeScenes();
         bastionScenes();
         gearScenes();
         robotScenes();

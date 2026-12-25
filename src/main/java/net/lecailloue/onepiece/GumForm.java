@@ -150,7 +150,7 @@ public final class GumForm {
     // ------------------------------------------------------------------ chaque tick
 
     public static void tick(ServerPlayer player, Powers.Session s, boolean off) {
-        s.limbMask = 0;
+        s.limbMask = s.snakeArms;
         if (s.noAttack > 0) {
             s.noAttack--;
             player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 5, 9, true, false, false));
@@ -159,8 +159,8 @@ public final class GumForm {
         GearForm.tick(player, s, off);
         if (s.gear > 0 && !off) {
             if (player.tickCount % 10 == 0) {
-                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 30, 2, true, false, false));
-                player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 30, 2, true, false, false));
+                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 30, s.snake ? SnakeForm.SPEED : 2, true, false, false));
+                player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 30, s.snake ? SnakeForm.HASTE : 2, true, false, false));
             }
         }
         rush(player, s, off);
@@ -181,7 +181,7 @@ public final class GumForm {
             }
         }
         dropLimbs(s, s.limbMask);
-        int flags = s.limbMask | (s.gumMove == Move.GUMSAW ? 16 : 0) | (s.gear > 0 ? 32 : 0) | GearForm.look(s) << 6;
+        int flags = s.limbMask | (s.gumMove == Move.GUMSAW ? 16 : 0) | (s.gear > 0 ? 32 : 0) | GearForm.look(s) << 6 | (s.snake ? 256 : 0);
         if (flags != s.gumFlags) {
             s.gumFlags = flags;
             Powers.sync(player);
@@ -411,10 +411,10 @@ public final class GumForm {
     /** Le dash, dans une direction par rapport a son regard : 0 devant, 1 a gauche, 2 derriere, 3 a droite. Faux s'il ne part pas. */
     public static boolean dash(ServerPlayer player, int way) {
         Powers.Session s = Powers.session(player);
-        if (way < 0 || way > 3 || Powers.fruit(player) != Fruit.GOMU || s.gear != 1 || s.gumMove != null || s.gearMove != null || s.dashWait > 0
+        if (way < 0 || way > 3 || Powers.fruit(player) != Fruit.GOMU || !SnakeForm.swift(s) || s.gumMove != null || s.gearMove != null || s.dashWait > 0
                 || Powers.disabled(player) || player.isPassenger() || player.isSpectator() || player.isFallFlying() || player.isSleeping() || !player.isAlive()) return false;
         s.dash = DASH;
-        s.dashWait = DASH_WAIT;
+        s.dashWait = s.snake ? SnakeForm.DASH_WAIT : DASH_WAIT;
         // au sol il y reste, en l'air il garde sa hauteur
         s.dashWay = Vec3.directionFromRotation(0, player.getYRot() - 90 * way).scale(DASH_SPEED).add(0, player.onGround() ? -0.12 : 0.04, 0);
         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.9F, 1.7F);
@@ -425,7 +425,7 @@ public final class GumForm {
     private static void rush(ServerPlayer player, Powers.Session s, boolean off) {
         if (s.dashWait > 0) s.dashWait--;
         if (s.dash == 0) return;
-        if (off || s.gear != 1 || s.gumMove != null || player.horizontalCollision) {
+        if (off || !SnakeForm.swift(s) || s.gumMove != null || player.horizontalCollision) {
             s.dash = 0;
             return;
         }
