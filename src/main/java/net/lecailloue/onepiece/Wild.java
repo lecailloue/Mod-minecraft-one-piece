@@ -55,6 +55,11 @@ final class Wild {
         e.fallDistance = 0;
     }
 
+    /** Ce que choisissent d'eux-memes la meute, la nuee, les braises et le volcan : les monstres, les joueurs, et ce qu'on a deja commence a frapper ; jamais une vache qui passait par la. */
+    static boolean foe(ServerPlayer player, LivingEntity e) {
+        return Moves.canHit(player, e) && (e instanceof net.minecraft.world.entity.monster.Enemy || e instanceof net.minecraft.world.entity.player.Player || e == player.getLastHurtMob() || e.getHealth() < e.getMaxHealth());
+    }
+
     /** Une explosion qui ne casse rien : moitie moins forte au bord. */
     static void blast(ServerPlayer player, Vec3 at, double radius, double high, float damage, double push, int fire) {
         for (LivingEntity e : GearForm.around(player, at, radius, high)) {

@@ -211,7 +211,7 @@ public final class PteroWild {
             var r = player.getRandom();
             Vec3 heart = player.position().add(0, 0.5, 0), from = heart.add((r.nextDouble() - 0.5) * 3, 0, (r.nextDouble() - 0.5) * 3), to = null;
             if (t % 2 == 0) {
-                var below = GearForm.around(player, player.position(), 9, 40).stream().filter(e -> e.getY() < player.getY()).toList();
+                var below = GearForm.around(player, player.position(), 9, 40).stream().filter(e -> e.getY() < player.getY() && Wild.foe(player, e)).toList();
                 if (!below.isEmpty()) to = below.get(r.nextInt(below.size())).position();
             }
             if (to == null) {
@@ -317,8 +317,7 @@ public final class PteroWild {
 
     /** Le plus proche ; mais chacun commence par le sien, s'il y en a assez. */
     private static LivingEntity target(ServerPlayer player, Vec3 at, int i) {
-        var near = player.serverLevel().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(26, 18, 26), e -> Moves.canHit(player, e)
-                        && (e instanceof net.minecraft.world.entity.monster.Enemy || e instanceof net.minecraft.world.entity.player.Player || e == player.getLastHurtMob() || e.getHealth() < e.getMaxHealth())).stream()
+        var near = player.serverLevel().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(26, 18, 26), e -> Wild.foe(player, e)).stream()
                 .sorted(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(at))).toList();
         return near.isEmpty() ? null : near.get(i % near.size());
     }
@@ -376,7 +375,7 @@ public final class PteroWild {
     /** Une roche de lave en cloche : deux fois sur trois vers un ennemi, sinon au hasard autour. */
     private static void spit(ServerPlayer player, Vec3 at, Vec3 mouth, float damage) {
         var r = player.getRandom();
-        var near = r.nextInt(3) == 0 ? java.util.List.<LivingEntity>of() : GearForm.around(player, at, 16, 8);
+        var near = r.nextInt(3) == 0 ? java.util.List.<LivingEntity>of() : GearForm.around(player, at, 16, 8).stream().filter(e -> Wild.foe(player, e)).toList();
         Vec3 to;
         if (!near.isEmpty()) to = near.get(r.nextInt(near.size())).position();
         else {

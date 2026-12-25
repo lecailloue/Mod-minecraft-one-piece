@@ -99,6 +99,11 @@ public final class JuraWild {
     /** Il lache sa cible et s'enfuit ; pendant ce temps, il ne peut plus blesser le predateur. */
     private static void scare(ServerPlayer player, LivingEntity e) {
         ServerLevel level = player.serverLevel();
+        // un boss en a vu d'autres : il est affaibli, mais il reste
+        if (e.getMaxHealth() > 250) {
+            e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, FEAR, 1, true, false, true));
+            return;
+        }
         Powers.session(player).afraid.put(e.getUUID(), level.getGameTime() + FEAR);
         e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, FEAR, 1, true, false, true));
         if (!(e instanceof Mob mob)) {
@@ -332,11 +337,10 @@ public final class JuraWild {
     private static LivingEntity quarry(ServerPlayer player, Vec3 at, int i, Map<Integer, Integer> chased) {
         LivingEntity best = null;
         double least = Double.MAX_VALUE;
-        for (LivingEntity e : player.serverLevel().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(20, 6, 20), e -> Moves.canHit(player, e) && !e.isInWater())) {
+        for (LivingEntity e : player.serverLevel().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(20, 6, 20), e -> Wild.foe(player, e) && !e.isInWater())) {
             long others = chased.entrySet().stream().filter(c -> c.getKey() != i && c.getValue() == e.getId()).count();
-            // les betes paisibles ne l'interessent que si le joueur les vise
-            double score = Math.sqrt(e.distanceToSqr(at)) + 5 * others + (e instanceof net.minecraft.world.entity.monster.Enemy || e instanceof net.minecraft.world.entity.player.Player || e == player.getLastHurtMob() || e.getHealth() < e.getMaxHealth() ? 0 : 60);
-            if (score < least && score < 40) {
+            double score = Math.sqrt(e.distanceToSqr(at)) + 5 * others;
+            if (score < least) {
                 least = score;
                 best = e;
             }
