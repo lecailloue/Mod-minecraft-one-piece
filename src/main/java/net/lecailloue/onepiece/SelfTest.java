@@ -2557,6 +2557,7 @@ public final class SelfTest {
         surgery();
         skills();
         net.lecailloue.onepiece.world.WorldTest.steps((name, check) -> step(name, 1, () -> {}, check));
+        step("Monde : une cheminee des volcans sous-marins souffle ses bulles jusqu'a la surface", 70, () -> net.lecailloue.onepiece.world.WorldTest.vent(true), net.lecailloue.onepiece.world.WorldTest::bubbles);
         seaMonsters();
         seaFish();
         step("Corps en mochi", 2, () -> {

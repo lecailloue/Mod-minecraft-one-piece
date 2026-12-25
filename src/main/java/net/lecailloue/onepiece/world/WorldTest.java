@@ -300,6 +300,26 @@ public final class WorldTest {
         return high < Terrain.SEA && high > v.top() - 6 && kinds.getOrDefault("mer_lave", 0) > 200 && kinds.getOrDefault("smooth_basalt", 0) > 2000 && kinds.getOrDefault("soul_sand", 0) > 0;
     }
 
+    /** Garde eveille le morceau de mer de la plus haute cheminee : sa colonne de bulles met une seconde a monter. */
+    public static void vent(boolean on) {
+        int[] at = VolcanoShape.tallest(Chart.VOLCANOES.get(4));
+        for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) level().setChunkForced((at[0] >> 4) + cx, (at[2] >> 4) + cz, on);
+        if (on) load(level(), at[0], at[2], 1);
+    }
+
+    public static boolean bubbles() {
+        int[] at = VolcanoShape.tallest(Chart.VOLCANOES.get(4));
+        int sand = -99, bubbles = 0;
+        for (int y = at[1]; y < Terrain.SEA; y++) {
+            BlockState state = level().getBlockState(new BlockPos(at[0], y, at[2]));
+            if (state.is(Blocks.SOUL_SAND)) sand = y;
+            if (state.is(Blocks.BUBBLE_COLUMN)) bubbles++;
+        }
+        vent(false);
+        OnePieceMod.LOGGER.info("[SELFTEST] cheminee en {} {} : sable des ames a y={}, {} blocs de bulles", at[0], at[2], sand, bubbles);
+        return sand > at[1] && bubbles == Terrain.SEA - 1 - sand;
+    }
+
     private static boolean icebergs() {
         ServerLevel level = level();
         boolean ok = true;

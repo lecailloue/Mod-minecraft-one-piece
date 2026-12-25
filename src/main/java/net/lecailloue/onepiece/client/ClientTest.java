@@ -621,7 +621,7 @@ public final class ClientTest {
     private static final boolean ONLY_ISLANDS = false;
     /** Seulement ce que la carte du joueur ajoute a la mer : temples, volcans, icebergs, bord du monde. */
     private static final boolean ONLY_CARTE = true;
-    private static final java.util.Set<String> CARTE = java.util.Set.of("V_temple_3", "V_volcan_d", "V_volcan_c", "V_epave");
+    private static final java.util.Set<String> CARTE = java.util.Set.of("V_volcan_cheminee", "V_epave");
     /** Pour l'instant on ne photographie que les monstres marins et les oceans profonds. */
     private static final boolean ONLY_SEA = false;
     private static final boolean ONLY_WRECKS = false;
@@ -1003,9 +1003,11 @@ public final class ClientTest {
             var isle = net.lecailloue.onepiece.world.Terrain.MICRO.stream().filter(m -> net.lecailloue.onepiece.world.MicroIsle.climate(m) == climate).findFirst().orElseThrow();
             look("ilot_" + climate.name().toLowerCase(java.util.Locale.ROOT), 400, new double[]{isle.x() + 17, 76, isle.z() + 21}, new double[]{isle.x(), 66, isle.z()});
         }
-        var wreck = net.lecailloue.onepiece.world.Shipwrecks.nearest(0, 0);
-        int base = net.lecailloue.onepiece.world.Shipwrecks.baseY(wreck);
-        look("epave", 680, new double[]{wreck.x() + 26, base + 20, wreck.z() + 30}, new double[]{wreck.x(), base + 6, wreck.z()});
+        for (int[] at : new int[][]{{4210, -25360}, {-9470, -52700}}) {
+            var wreck = net.lecailloue.onepiece.world.Shipwrecks.nearest(at[0], at[1]);
+            int base = net.lecailloue.onepiece.world.Shipwrecks.baseY(wreck);
+            look("epave_" + wreck.design().id(), 680, new double[]{wreck.x() + 21, base + 15, wreck.z() + 18}, new double[]{wreck.x(), base + 7, wreck.z()});
+        }
     }
 
     private static void wreckScenes() {
