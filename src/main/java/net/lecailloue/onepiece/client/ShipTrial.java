@@ -31,6 +31,9 @@ final class ShipTrial {
 
     private static final List<Step> STEPS = new ArrayList<>();
     private static final int X = -2700, Z = -1000;
+    private static final String SHADER = System.getenv("SHADERTEST");
+    private static final java.util.Set<String> SHORT = java.util.Set.of("arrivee en mer", "il met le voilier a l'eau", "il monte a bord d'un clic sur la coque", "il marche jusqu'a l'avant",
+            "il monte l'escalier", "il prend la barre", "il hisse les voiles", "photo voilier sillage de cote");
     private static int index = -1, left;
     private static Vec3 from;
     private static float cap;
@@ -48,7 +51,12 @@ final class ShipTrial {
     }
 
     static boolean tick(Minecraft mc) {
-        if (STEPS.isEmpty()) plan();
+        if (STEPS.isEmpty()) {
+            plan();
+            // avec un shader, l'ordinateur d'essai est lent : seulement de quoi voir le sillage et les lanternes
+            if (SHADER == null) STEPS.removeIf(step -> step.name.endsWith("la nuit"));
+            else STEPS.removeIf(step -> !SHORT.contains(step.name) && !step.name.endsWith("la nuit"));
+        }
         if (index >= 0) {
             Step step = STEPS.get(index);
             if (step.each != null) step.each.accept(step.ticks - left);
@@ -57,7 +65,7 @@ final class ShipTrial {
             boolean ok = step.check == null || step.check.getAsBoolean();
             log(step.name + " : " + (ok ? "ok" : "ECHEC") + " ; bateau " + (ship() == null ? "absent" : ship().position() + " cap " + ship().getYRot() + " vitesse " + ship().pace())
                     + " ; joueur " + mc.player.position() + ", a bord " + (ShipClient.mine() != null) + " en " + ShipClient.spot() + ", ecart du serveur " + Math.round(100 * mc.getSingleplayerServer().getPlayerList().getPlayers().get(0).position().distanceTo(mc.player.position())) / 100.0 + ", sol " + mc.player.onGround() + ", images " + mc.getFps());
-            if (step.name.startsWith("photo")) Screenshot.grab(mc.gameDirectory, step.name.replace(' ', '_') + ".png", mc.getMainRenderTarget(), c -> { });
+            if (step.name.startsWith("photo")) Screenshot.grab(mc.gameDirectory, (SHADER == null ? "" : SHADER + "_") + step.name.replace(' ', '_') + ".png", mc.getMainRenderTarget(), c -> { });
             if (mc.getCameraEntity() != mc.player && step.name.startsWith("photo")) mc.setCameraEntity(mc.player);
         }
         if (++index >= STEPS.size()) return true;
@@ -156,6 +164,9 @@ final class ShipTrial {
             mc.player.setYRot(ship().getYRot() + 22);
         }, null, null);
         add("photo voilier sillage de cote", 4, () -> outside(24, 10, 16), null, null);
+        add("photo voilier sillage la nuit", 40, () -> server(p -> p.server.overworld().setDayTime(15000)), t -> {
+            if (t == 30) outside(24, 10, 16);
+        }, null);
         add("il vire a tribord, son regard tourne avec le pont", 60, () -> {
             mc.options.setCameraType(CameraType.FIRST_PERSON);
             mc.player.setYRot(ship().getYRot());
