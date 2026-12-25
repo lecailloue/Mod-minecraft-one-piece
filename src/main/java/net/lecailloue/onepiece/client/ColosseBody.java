@@ -224,8 +224,8 @@ final class ColosseBody {
         turn(s, "tete", (Mth.clamp(up, -55, 50) * 0.85F - aim) * still, Mth.clamp(Mth.wrapDegrees(Mth.rotLerp(partialTick, player.yHeadRotO, player.yHeadRot) - yaw), -65, 65) * (pose == Pose.SPIN ? 0 : still));
     }
 
-    /** De son epaule droite au bout du poing ferme ; puis chaque morceau de cristal du bras, et ce qui en depasse avant son articulation. En pixels. */
-    private static final float ARM = 29, UPPER = 16.6F, UPPER_BACK = 5.2F, LOWER = 17, LOWER_BACK = 3.7F;
+    /** En pixels : de son epaule droite au bout du poing ferme, du bord de l'epaule au coude (et de ce bord a l'articulation), puis du coude au poignet. */
+    private static final float ARM = 29, UPPER = 13.3F, BACK = 5.2F, LOWER = 10;
 
     /** Ce qu'il frappe est plus loin que son bras : le cristal s'allonge tout droit jusque-la, le poing au bout. */
     private void stretch(ZoanShot s, AbstractClientPlayer player, float yaw, float partialTick) {
@@ -241,15 +241,15 @@ final class ColosseBody {
         Vector3f x = new Vector3f(s.where("torse", 1, 0, 0, 16).sub(o).dot(way), s.where("torse", 0, 1, 0, 16).sub(o).dot(way), s.where("torse", 0, 0, 1, 16).sub(o).dot(way)).normalize();
         Vector3f up = Math.abs(x.y) > 0.98F ? new Vector3f(0, 0, 1) : new Vector3f(0, 1, 0), y = new Vector3f(x).mul(-x.dot(up)).add(up).normalize(), z = new Vector3f(x).cross(y);
         s.hold("bras_right", new Quaternionf().setFromNormalized(new Matrix3f(x, y, z)), weight).hold("avant_bras_right", new Quaternionf(), weight).hold("main_right", new Quaternionf(), weight);
-        lengthen(s, "cristal_bras_right", UPPER_BACK * by, "avant_bras_right", UPPER * by, by);
-        lengthen(s, "cristal_avant_bras_right", LOWER_BACK * by, "main_right", LOWER * by, by);
+        // les deux morceaux restent emboites au coude, et le bord de l'epaule ne bouge pas
+        s.move[s.m.bone("cristal_bras_right")][0] += BACK * by;
+        lengthen(s, "cristal_bras_right", "avant_bras_right", UPPER * by, by);
+        lengthen(s, "cristal_avant_bras_right", "main_right", LOWER * by, by);
     }
 
-    /** Allonge un morceau du bras (le long de X) sans bouger son debut, et pousse ce qui le suit. */
-    private static void lengthen(ZoanShot s, String part, float shift, String next, float push, float by) {
-        int i = s.m.bone(part);
-        s.size[i][0] *= 1 + by;
-        s.move[i][0] += shift;
+    /** Allonge un morceau du bras (le long de X) depuis son articulation, et pousse ce qui le suit. */
+    private static void lengthen(ZoanShot s, String part, String next, float push, float by) {
+        s.size[s.m.bone(part)][0] *= 1 + by;
         s.move[s.m.bone(next)][0] += push;
     }
 

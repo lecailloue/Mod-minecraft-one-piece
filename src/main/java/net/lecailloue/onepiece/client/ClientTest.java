@@ -618,7 +618,7 @@ public final class ClientTest {
     }
 
     /** Pour l'instant on ne photographie que les iles : les pouvoirs n'ont pas change. */
-    private static final boolean ONLY_ISLANDS = true;
+    private static final boolean ONLY_ISLANDS = false;
     /** Pour l'instant on ne photographie que les monstres marins et les oceans profonds. */
     private static final boolean ONLY_SEA = false;
     private static final boolean ONLY_WRECKS = false;
@@ -632,9 +632,9 @@ public final class ClientTest {
     private static final boolean ONLY_ZOAN = false;
     private static final boolean ONLY_TRIO = false;
     private static final boolean ONLY_DRAGON = false;
-    private static final boolean ONLY_BISCUIT = false, QUICK = false;
+    private static final boolean ONLY_BISCUIT = true, QUICK = true;
     /** Vide : toutes les scenes choisies ; sinon, seulement celles dont le nom commence ainsi. */
-    private static final java.util.Set<String> FEW = java.util.Set.of();
+    private static final java.util.Set<String> FEW = java.util.Set.of("zW");
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -1238,7 +1238,7 @@ public final class ClientTest {
             return;
         }
         if (ONLY_ISLANDS) {
-            for (var island : net.lecailloue.onepiece.world.Islands.ALL) if (java.util.Set.of("volcan", "geants", "corail").contains(island.key())) cardView(island);
+            for (var island : net.lecailloue.onepiece.world.Islands.ALL) cardView(island);
             var first = net.lecailloue.onepiece.world.Terrain.MICRO.get(3);
             placeView("V_microile", first.x(), first.z(), 14, 34, 18);
             return;
