@@ -627,9 +627,9 @@ public final class ClientTest {
     private static final boolean ONLY_ZOAN = false;
     private static final boolean ONLY_TRIO = false;
     private static final boolean ONLY_DRAGON = false;
-    private static final boolean ONLY_BISCUIT = false, QUICK = false;
+    private static final boolean ONLY_BISCUIT = true, QUICK = true;
     /** Vide : toutes les scenes choisies ; sinon, seulement celles dont le nom commence ainsi. */
-    private static final java.util.Set<String> FEW = java.util.Set.of();
+    private static final java.util.Set<String> FEW = java.util.Set.of("zR", "zS", "zN");
     private static final boolean ONLY_TERRE = false;
     private static final boolean ONLY_FORET = false;
     private static final boolean ONLY_GUM = false;
@@ -2529,6 +2529,8 @@ public final class ClientTest {
         punch("zK_second_frappe_yeux", 1, 3.2, 0, null);
         punch("zL_colosse_frappe_cote", 2, 3.3, 0, null, 6.4, 200.2, 2, 6, 90);
         punch("zM_pistolet_cote", 0, 5.2, 7, Move.GUMPISTOL, 5.4, 199.7, 3, 5, 90);
+        punch("zR_pistolet_yeux", 0, 5.2, 8, Move.GUMPISTOL);
+        punch("zS_rafale_yeux", 0, 3.6, 16, Move.GUMGATLING);
         punch("zN_rafale_cote", 0, 3.6, 16, Move.GUMGATLING, 4.6, 199.6, 2.2, 5, 90);
         punch("zO_fouet_cote", 0, 4.6, 21, Move.GUMWHIP, 6, 200, 2.8, 8, 90);
         punch("zP_geant_cote", 1, 18, 47, Move.GUMGIANT, 24, 208, 11, 20, 90);

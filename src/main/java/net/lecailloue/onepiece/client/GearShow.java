@@ -50,10 +50,10 @@ final class GearShow {
                 size *= Mth.clamp(near, 0.4F, 1);
                 ZoanShot.face(pose, show.getYRot(), show.getXRot());
                 switch (show.aux()) {
-                    case GearForm.STAR -> new ZoanShot("gum_pow").play("eclate", age, 1).draw(pose, size, buffers, light);
-                    case GearForm.JET -> new ZoanShot("gum_jet").play("eclate", age, 1).draw(pose, size, buffers, light);
-                    case GearForm.RED -> new ZoanShot("gum_shard").play("eclate", age, 1).draw(pose, size, buffers, light);
-                    case GearForm.WAVE -> new ZoanShot("gum_boing").play("eclate", age, 1).draw(pose, 0.8F * size, buffers, light);
+                    case GearForm.STAR -> new ZoanShot("gum_pow").play("eclate", age, 1).draw(pose, size, buffers, BRIGHT);
+                    case GearForm.JET -> new ZoanShot("gum_jet").play("eclate", age, 1).draw(pose, size, buffers, BRIGHT);
+                    case GearForm.RED -> new ZoanShot("gum_shard").play("eclate", age, 1).draw(pose, size, buffers, BRIGHT);
+                    case GearForm.WAVE -> new ZoanShot("gum_boing").play("eclate", age, 1).draw(pose, 0.8F * size, buffers, BRIGHT);
                     default -> new ZoanShot("gum_burst").play("eclate", age, 1).draw(pose, size, buffers, BRIGHT, BLOW);
                 }
             }
