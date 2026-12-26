@@ -83,6 +83,8 @@ public class ShipEntity extends Entity {
     final ShipGear gear;
     /** Les betes et les objets a bord (cote serveur). */
     final Set<Entity> riders = new HashSet<>();
+    /** Ceux a qui l'on redit leur place, et jusqu'a quand. */
+    private final java.util.Map<java.util.UUID, Integer> late = new java.util.HashMap<>();
     private double speed, fall;
     private float rudder, damage;
     private int keys, heard, idle, bumps, dull;
@@ -241,6 +243,7 @@ public class ShipEntity extends Entity {
         }
         damage = Math.max(0, damage - 1);
         bunks();
+        welcome();
         gear.tick();
         sail();
     }
@@ -587,6 +590,8 @@ public class ShipEntity extends Entity {
             return;
         }
         ShipDeck.sit(player, this, step.x(), step.y(), step.z(), (step.feet() & 1) != 0, (step.feet() & 2) != 0);
+        double[] at = awaited(player);
+        if (at != null && Math.abs(step.x() - at[0]) < 1.5 && Math.abs(step.y() - at[1]) < 0.9 && Math.abs(step.z() - at[2]) < 1.5) settled(player);
     }
 
     public void use(ServerPlayer player, int zone) {
@@ -712,10 +717,32 @@ public class ShipEntity extends Entity {
     @Override
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
-        String[] w = player.getData(OnePieceMod.SHIP_PLACE).split(" ");
-        if (w.length != 4 || !w[0].equals(getUUID().toString())) return;
+        double[] at = awaited(player);
+        if (at != null) put(player, at[0], at[1], at[2]);
+    }
+
+    /** La place ou ce joueur doit se retrouver sur ce bateau, ou "null". */
+    private double[] awaited(Player player) {
+        String place = player.getData(OnePieceMod.SHIP_PLACE);
+        if (place.isEmpty() || !place.startsWith(getStringUUID())) return null;
+        String[] w = place.split(" ");
+        return w.length != 4 ? null : new double[]{Double.parseDouble(w[1]), Double.parseDouble(w[2]), Double.parseDouble(w[3])};
+    }
+
+    /** Le bateau peut s'effacer et revenir pendant que le joueur arrive : on lui redit sa place tant qu'il n'y est pas. */
+    private void welcome() {
+        if (tickCount % 5 != 0) return;
+        for (Player who : level().players()) {
+            double[] at = awaited(who);
+            if (at == null || !(who instanceof ServerPlayer player) || !player.isAlive()) continue;
+            if (tickCount > late.computeIfAbsent(player.getUUID(), id -> tickCount + 200)) settled(player);
+            else put(player, at[0], at[1], at[2]);
+        }
+    }
+
+    private void settled(Player player) {
+        late.remove(player.getUUID());
         player.setData(OnePieceMod.SHIP_PLACE, "");
-        put(player, Double.parseDouble(w[1]), Double.parseDouble(w[2]), Double.parseDouble(w[3]));
     }
 
     // ------------------------------------------------------------------ le mettre a l'eau, le demonter
