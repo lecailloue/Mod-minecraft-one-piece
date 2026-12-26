@@ -27,6 +27,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -135,8 +136,23 @@ public final class ShipClient {
             if (mc.level == null || !(mc.level.getEntity(cue.ship()) instanceof ShipEntity ship)) return;
             ShipShow show = show(ship);
             if (cue.what() == ShipNet.Cue.ROAR) show.roar = 0;
-            else if (cue.what() >= 0 && cue.what() < show.shots.length) show.shots[cue.what()] = 0;
+            else if (cue.what() >= 0 && cue.what() < show.shots.length) {
+                show.shots[cue.what()] = 0;
+                blast(mc, ship, ship.plan.muzzles[cue.what()]);
+            }
         };
+    }
+
+    /** La fumee et l'eclair a la bouche d'un canon ; on les voit de loin, car celui qui barre recule sa vue de tout le bateau. */
+    private static void blast(Minecraft mc, ShipEntity ship, double[] m) {
+        Vec3 at = ship.toWorld(m[0], m[1], m[2]), way = ship.toWorld(m[3], m[4], m[5]).subtract(ship.position());
+        var random = mc.level.random;
+        mc.level.addAlwaysVisibleParticle(ParticleTypes.EXPLOSION, true, at.x + way.x * 0.6, at.y, at.z + way.z * 0.6, 0, 0, 0);
+        for (int i = 0; i < 16; i++) {
+            double go = 0.12 + random.nextDouble() * 0.5;
+            mc.level.addAlwaysVisibleParticle(i < 5 ? ParticleTypes.FLAME : i < 13 ? ParticleTypes.CLOUD : ParticleTypes.CAMPFIRE_COSY_SMOKE, true, at.x + way.x * go * 2, at.y, at.z + way.z * go * 2,
+                    way.x * go * 0.6 + random.nextGaussian() * 0.03, random.nextGaussian() * 0.03, way.z * go * 0.6 + random.nextGaussian() * 0.03);
+        }
     }
 
     /** Pour l'essai en images : raconte ce qui arrive au joueur. */

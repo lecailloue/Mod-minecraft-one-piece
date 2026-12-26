@@ -406,8 +406,6 @@ public final class ShipGear {
         level().addFreshEntity(new Cannonball(ship, by, at, way.scale(2.3).add(sail).add(0, 0.17, 0)));
         PacketDistributor.sendToPlayersTrackingEntity(ship, new ShipNet.Cue(ship.getId(), i));
         sound(SoundEvents.GENERIC_EXPLODE.value(), at, 2.4F, 1.25F + ship.level().random.nextFloat() * 0.2F);
-        for (int k = 1; k < 5; k++) level().sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, at.x + way.x * k * 0.7, at.y + 0.1 * k, at.z + way.z * k * 0.7, 3, 0.2, 0.15, 0.2, 0.01);
-        level().sendParticles(ParticleTypes.FLAME, at.x + way.x, at.y, at.z + way.z, 10, 0.25, 0.2, 0.25, 0.06);
     }
 
     // ------------------------------------------------------------------ le coeur de brume

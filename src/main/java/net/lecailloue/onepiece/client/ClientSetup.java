@@ -50,7 +50,7 @@ public final class ClientSetup {
             e.registerEntityRenderer(OnePieceMod.RAVEN.get(), ShipRenderer::new);
             e.registerEntityRenderer(OnePieceMod.SCARLET.get(), ShipRenderer::new);
             e.registerEntityRenderer(OnePieceMod.CAPSULE.get(), CapsuleRenderer::new);
-            e.registerEntityRenderer(OnePieceMod.CANNONBALL.get(), context -> new ThrownItemRenderer<>(context, 1.4F, false));
+            e.registerEntityRenderer(OnePieceMod.CANNONBALL.get(), context -> new ThrownItemRenderer<>(context, 2.2F, false));
             e.registerEntityRenderer(OnePieceMod.GUM.get(), GumRenderer::new);
             e.registerEntityRenderer(OnePieceMod.MOCHI.get(), MochiRenderer::new);
             e.registerEntityRenderer(OnePieceMod.HANA.get(), HanaRenderer::new);

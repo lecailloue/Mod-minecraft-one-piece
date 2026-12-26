@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import java.util.HashMap;
 import java.util.Map;
+import net.lecailloue.onepiece.OnePieceMod;
 import net.lecailloue.onepiece.ship.ShipDeck;
 import net.lecailloue.onepiece.ship.ShipEntity;
 import net.lecailloue.onepiece.ship.ShipGear;
@@ -22,7 +23,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /**
  * Les bateaux du createur du mod, avec leurs propres animations : au mouillage et en route, melangees selon la vitesse, et par-dessus les voiles qu'on
@@ -42,7 +45,7 @@ final class ShipRenderer extends EntityRenderer<ShipEntity> {
         final int[] wheels, sails;
         final boolean[] hide;
         /** Les os qu'on ne voit que de l'interieur ; ceux que la carte graphique garde en memoire ; la fumee, les canons, la brume. */
-        final boolean[] room, fixed, smoke, battery, mist;
+        final boolean[] room, fixed, smoke, battery, mist, loose;
         /** Pour l'eclair d'un canon, le numero de ce canon ; -1 pour les autres os. */
         final int[] flash;
         /** Ce que les vitrines montrent tant qu'elles sont vides, et la capsule de chaque bord. */
@@ -84,6 +87,9 @@ final class ShipRenderer extends EntityRenderer<ShipEntity> {
                 mist[i] = m.name[i].startsWith("brume_");
                 flash[i] = m.name[i].startsWith("feu_") ? Integer.parseInt(m.name[i].substring(4)) - 1 : -1;
             }
+            // ce qui peut disparaitre d'un instant a l'autre ne va pas avec le reste de l'interieur
+            loose = new boolean[n];
+            for (int i = 0; i < n; i++) loose[i] = m.name[i].startsWith("relique_") || m.name[i].equals("capsule_baie");
             relics = java.util.stream.IntStream.rangeClosed(1, 5).map(i -> m.bone("relique_" + i)).toArray();
             pod = m.bone("capsule");
             bay = m.bone("capsule_baie");
@@ -93,7 +99,7 @@ final class ShipRenderer extends EntityRenderer<ShipEntity> {
             int faces = 0;
             for (float[] v : m.solid) faces += v.length / ZoanModel.STRIDE / 4;
             // un petit bateau se dessine face apres face ; les autres sont confies a la carte graphique
-            still = faces > 9000 ? new ShipHull(m, hull, room, battery) : null;
+            still = faces > 9000 ? new ShipHull(m, hull, room, battery, loose) : null;
             fixed = still == null ? new boolean[n] : still.fixed;
             float tilt = 0;
             for (String name : new String[]{"float", "sail"}) {
@@ -218,7 +224,7 @@ final class ShipRenderer extends EntityRenderer<ShipEntity> {
         VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(m.texture));
         for (int i = 0; i < m.name.length; i++) if (m.parent[i] < 0) bone(rig, i, pose, out, sky, torch, rooms || shadow);
         if (!shadow && rooms && rig.relics[0] >= 0) relics(ship, rig, time, pose, buffers, sky, torch);
-        if (!shadow && show.mist >= 0 && show.lid[show.mist] > 0) fog(rig, time, pose, buffers.getBuffer(RenderType.entityTranslucent(m.texture)), light);
+        if (!shadow && show.mist >= 0 && show.lid[show.mist] > 0) fog(rig, Mth.lerp(partial, show.lidO[show.mist], show.lid[show.mist]), time, pose, buffers.getBuffer(RenderType.entityTranslucent(MIST)), light);
         pose.popPose();
     }
 
@@ -257,23 +263,27 @@ final class ShipRenderer extends EntityRenderer<ShipEntity> {
         }
     }
 
-    /** La brume du Corbeau : de grands voiles pales, a demi transparents, qui derivent autour de lui. */
-    private static void fog(Rig rig, float time, PoseStack pose, VertexConsumer out, int light) {
+    private static final ResourceLocation MIST = OnePieceMod.id("textures/entity/brume.png");
+
+    /** La brume du Corbeau : de grands lambeaux pales, a demi transparents, tournes vers celui qui regarde. Ils sont la ou l'animation du modele pousse ses voiles, et derivent un peu. */
+    private static void fog(Rig rig, float grown, float time, PoseStack pose, VertexConsumer out, int light) {
         ZoanModel m = rig.m;
-        pose.pushPose();
-        enter(rig, rig.hull, pose);
+        var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        Vector3f left = camera.getLeftVector(), up = camera.getUpVector(), at = new Vector3f();
+        Matrix4f place = pose.last().pose();
+        int alpha = (int) (92 * Math.min(1, grown * 2));
         for (int i = 0; i < m.name.length; i++) {
             if (!rig.mist[i]) continue;
-            pose.pushPose();
-            rig.turn[i] = ZoanModel.euler(rig.r[i][0], rig.r[i][1] + 20 * Mth.sin(time * 0.35F + i), rig.r[i][2]);
-            enter(rig, i, pose);
-            PoseStack.Pose at = pose.last();
-            for (float[] v : new float[][]{m.solid[i], m.glow[i]}) for (int p = 0; p < v.length; p += ZoanModel.STRIDE) {
-                out.addVertex(at, v[p], v[p + 1], v[p + 2]).setColor(255, 255, 255, 64).setUv(v[p + 3], v[p + 4]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(at, 0, 1, 0);
+            float[] o = m.pivot[i], d = rig.move[i];
+            place.transformPosition(o[0] + d[0] + 20 * Mth.sin(time * 0.21F + i * 1.7F), o[1] + d[1] + 10 * Mth.sin(time * 0.3F + i), o[2] + d[2] + 24 * Mth.sin(time * 0.17F + i * 2.3F), at);
+            float wide = rig.size[i][0] * 0.125F, tall = rig.size[i][0] * 0.085F;
+            boolean flip = i % 2 == 0;
+            for (int k = 0; k < 4; k++) {
+                float x = k == 0 || k == 3 ? wide : -wide, y = k < 2 ? -tall : tall;
+                out.addVertex(at.x + left.x() * x + up.x() * y, at.y + left.y() * x + up.y() * y, at.z + left.z() * x + up.z() * y).setColor(255, 255, 255, alpha)
+                        .setUv(x > 0 == flip ? 0 : 1, k < 2 ? 1 : 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
             }
-            pose.popPose();
         }
-        pose.popPose();
     }
 
     /** "floors" : avec les pieces, qu'on les voie ou qu'elles fassent de l'ombre. */

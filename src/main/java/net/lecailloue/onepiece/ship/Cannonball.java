@@ -79,6 +79,10 @@ public final class Cannonball extends ThrowableProjectile implements ItemSupplie
         level().explode(this, getX(), getY() + 0.1, getZ(), 2.6F, Level.ExplosionInteraction.NONE);
     }
 
+    /** On le suit des yeux depuis la barre, loin derriere le bateau. */
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) { return distance < 180 * 180; }
+
     @Override
     public ItemStack getItem() { return new ItemStack(Items.HEAVY_CORE); }
 }

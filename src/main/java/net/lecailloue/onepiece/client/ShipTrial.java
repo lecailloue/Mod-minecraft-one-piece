@@ -848,7 +848,7 @@ final class ShipTrial {
         Minecraft mc = mc();
         sea("raie", OnePieceMod.RAY_ITEM, STEPS.isEmpty() ? 700 : 400, gx, gz);
         add("photo raie au mouillage", 30, () -> view(-46, 20, -44, 0, 10, -2), null, null);
-        look("raie baie", v(-3.4, 1.25, -7.6), v(0, 2.6, -2));
+        look("raie baie", v(3.4, 1.25, -5), v(0, 2.4, -2));
         press("raie : l'enclume de l'atelier", v(-1.17, 5.25, 0.69), v(-2.75, 5.94, 2.25), 10, () -> mc.player.containerMenu instanceof net.minecraft.world.inventory.AnvilMenu);
         press("raie : il regarde dans le telescope", v(1.72, 16.5, 22.81), v(0, 17.5, 23.69), 14, ShipClient::scoping);
         press("raie : la potence met la capsule a l'eau", v(-5.02, 9.25, 2.67), v(-4.38, 10.19, 4.88), 170, () -> {
@@ -874,6 +874,7 @@ final class ShipTrial {
             log("parti de " + gone + ", coque " + pod().hull() + ", effets " + mc.player.getActiveEffects().size());
             return pod() != null && gone.horizontalDistance() > 6 && gone.y < 0.2;
         });
+        add("photo raie poste de pilotage de la capsule", 3, () -> { }, null, null);
         add("photo raie capsule sous l'eau", 6, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK), null, null);
         add("raie : il en sort et se retrouve dans la baie", 30, () -> mc.options.setCameraType(CameraType.FIRST_PERSON), t -> mc.options.keyShift.setDown(t > 2 && t < 8),
                 () -> pod() == null && at(0, 1.25, -4.375, 0.5) && !ship().state(net.lecailloue.onepiece.ship.ShipGear.BAY));

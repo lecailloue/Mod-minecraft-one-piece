@@ -53,11 +53,11 @@ final class ShipHull {
 
     private final List<Copy> copies = new ArrayList<>();
 
-    ShipHull(ZoanModel model, int root, boolean[] room, boolean[] battery) {
+    ShipHull(ZoanModel model, int root, boolean[] room, boolean[] battery, boolean[] loose) {
         this.model = model;
         fixed = new boolean[model.name.length];
         for (int i = 0; i < fixed.length; i++) {
-            if (model.solid[i].length == 0) continue;
+            if (model.solid[i].length == 0 || loose[i]) continue;
             boolean still = true;
             for (int b = i; b != root && still; b = model.parent[b]) {
                 if (b < 0) still = false;
