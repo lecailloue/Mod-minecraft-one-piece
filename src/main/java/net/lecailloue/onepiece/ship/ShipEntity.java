@@ -269,7 +269,11 @@ public class ShipEntity extends Entity {
         int id = pilot();
         if (id == 0) return null;
         ServerPlayer player = level().getEntity(id) instanceof ServerPlayer p ? p : null;
-        if (player != null && player.isAlive() && !player.isSleeping() && tickCount - heard < 60 && holds(player)) return player;
+        if (player != null && player.isAlive() && !player.isSleeping() && tickCount - heard < ShipDeck.FROZEN && holds(player)) {
+            // fige, il ne tourne plus la roue : le bateau va droit
+            if (tickCount - heard > 30) keys &= ~(LEFT | RIGHT);
+            return player;
+        }
         entityData.set(PILOT, 0);
         keys = 0;
         return null;
@@ -342,7 +346,10 @@ public class ShipEntity extends Entity {
         double gone = (getX() - was.x) * wayX + (getZ() - was.z) * wayZ;
         publish(Math.abs(gone) < 1.0E-4 ? 0 : (float) gone, Mth.wrapDegrees(getYRot() - before));
         if (tickCount % 20 == 0 || speed == 0) ShipLog.of(level().getServer()).write(this);
-        if (gone != 0 || getYRot() != before) crew();
+        if (gone != 0 || getYRot() != before) {
+            ShipDeck.haul(this);
+            crew();
+        }
     }
 
     private void publish(float pace, float turn) {
