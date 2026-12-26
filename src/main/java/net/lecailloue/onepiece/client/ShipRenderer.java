@@ -73,7 +73,7 @@ final class ShipRenderer extends EntityRenderer<ShipEntity> {
             int faces = 0;
             for (float[] v : m.solid) faces += v.length / ZoanModel.STRIDE / 4;
             // un petit bateau se dessine face apres face ; les autres sont confies a la carte graphique
-            still = faces > 7000 ? new ShipHull(m, hull, room) : null;
+            still = faces > 9000 ? new ShipHull(m, hull, room) : null;
             fixed = still == null ? new boolean[n] : still.fixed;
             float tilt = 0;
             for (String name : new String[]{"float", "sail"}) {

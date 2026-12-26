@@ -76,6 +76,7 @@ final class ShipHull {
     private static VertexBuffer build(ZoanModel m, List<Integer> bones, int sky, int torch) {
         int n = 0;
         for (int i : bones) n += m.solid[i].length / ZoanModel.STRIDE;
+        if (n == 0) return null;
         try (ByteBufferBuilder room = new ByteBufferBuilder(n * 60)) {
             BufferBuilder out = new BufferBuilder(room, VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
             for (int i : bones) {
@@ -95,12 +96,14 @@ final class ShipHull {
         }
     }
 
+    private static void free(Copy copy) { for (VertexBuffer part : copy.parts) if (part != null) part.close(); }
+
     private Copy copy(int sky, int torch) {
         int light = sky << 4 | torch;
         boolean shaders = Glow.shaders();
         // un shader qu'on allume ou qu'on eteint change la forme des donnees
         if (!copies.isEmpty() && copies.get(0).shaders != shaders) {
-            for (Copy old : copies) for (VertexBuffer part : old.parts) part.close();
+            for (Copy old : copies) free(old);
             copies.clear();
         }
         Copy found = null;
@@ -109,7 +112,7 @@ final class ShipHull {
             if (copies.size() < 2) copies.add(found = new Copy());
             else {
                 found = copies.get(0).used <= copies.get(1).used ? copies.get(0) : copies.get(1);
-                for (VertexBuffer part : found.parts) part.close();
+                free(found);
             }
             found.light = light;
             found.shaders = shaders;
@@ -130,6 +133,7 @@ final class ShipHull {
         if (shader == paint) paint.safeGetUniform("Place").set(place);
         else view.mul(place);
         for (int i = 0; i < (rooms ? 2 : 1); i++) {
+            if (copy.parts[i] == null) continue;
             copy.parts[i].bind();
             copy.parts[i].drawWithShader(view, RenderSystem.getProjectionMatrix(), shader);
         }
