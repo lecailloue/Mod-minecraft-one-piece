@@ -270,13 +270,31 @@ public class OnePieceMod {
             () -> EntityType.Builder.<net.lecailloue.onepiece.ship.ShipEntity>of((type, level) -> new net.lecailloue.onepiece.ship.ShipEntity(type, level, "voilier"), MobCategory.MISC)
                     .sized(5.5F, 4.5F).clientTrackingRange(20).updateInterval(1).fireImmune().build("voilier"));
     public static final DeferredItem<Item> SHIP_ITEM = ITEMS.register("voilier",
-            () -> new net.lecailloue.onepiece.ship.ShipItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON), SHIP, "onepiecemod.voilier.place"));
+            () -> new net.lecailloue.onepiece.ship.ShipItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON), SHIP, "onepiecemod.bateau.place", 20));
     /** Le grand navire : soixante-quatre blocs de long, sept etages. */
     public static final DeferredHolder<EntityType<?>, EntityType<net.lecailloue.onepiece.ship.ShipEntity>> GREAT_SHIP = ENTITIES.register("navire",
             () -> EntityType.Builder.<net.lecailloue.onepiece.ship.ShipEntity>of((type, level) -> new net.lecailloue.onepiece.ship.ShipEntity(type, level, "navire"), MobCategory.MISC)
                     .sized(16, 18).clientTrackingRange(24).updateInterval(1).fireImmune().build("navire"));
     public static final DeferredItem<Item> GREAT_SHIP_ITEM = ITEMS.register("navire",
-            () -> new net.lecailloue.onepiece.ship.ShipItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant(), GREAT_SHIP, "onepiecemod.navire.place"));
+            () -> new net.lecailloue.onepiece.ship.ShipItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant(), GREAT_SHIP, "onepiecemod.bateau.place_profonde", 70));
+    /** L'Hirondelle : trente blocs de long, une ancre, un canot, une longue-vue et une table des cartes. */
+    public static final DeferredHolder<EntityType<?>, EntityType<net.lecailloue.onepiece.ship.ShipEntity>> SWALLOW = ENTITIES.register("hirondelle",
+            () -> EntityType.Builder.<net.lecailloue.onepiece.ship.ShipEntity>of((type, level) -> new net.lecailloue.onepiece.ship.ShipEntity(type, level, "hirondelle"), MobCategory.MISC)
+                    .sized(9, 9).clientTrackingRange(22).updateInterval(1).fireImmune().build("hirondelle"));
+    public static final DeferredItem<Item> SWALLOW_ITEM = ITEMS.register("hirondelle",
+            () -> new net.lecailloue.onepiece.ship.ShipItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), SWALLOW, "onepiecemod.bateau.place", 45));
+    /** Le Crabe Rouge : un restaurant flottant, avec sa terrasse qui se replie et ses pinces. */
+    public static final DeferredHolder<EntityType<?>, EntityType<net.lecailloue.onepiece.ship.ShipEntity>> CRAB = ENTITIES.register("crabe",
+            () -> EntityType.Builder.<net.lecailloue.onepiece.ship.ShipEntity>of((type, level) -> new net.lecailloue.onepiece.ship.ShipEntity(type, level, "crabe"), MobCategory.MISC)
+                    .sized(12, 10).clientTrackingRange(22).updateInterval(1).fireImmune().build("crabe"));
+    public static final DeferredItem<Item> CRAB_ITEM = ITEMS.register("crabe",
+            () -> new net.lecailloue.onepiece.ship.ShipItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), CRAB, "onepiecemod.bateau.place", 50));
+    /** La Tortue d'Ambre : un marche flottant, avec sa grue et ses etals. */
+    public static final DeferredHolder<EntityType<?>, EntityType<net.lecailloue.onepiece.ship.ShipEntity>> TURTLE = ENTITIES.register("tortue",
+            () -> EntityType.Builder.<net.lecailloue.onepiece.ship.ShipEntity>of((type, level) -> new net.lecailloue.onepiece.ship.ShipEntity(type, level, "tortue"), MobCategory.MISC)
+                    .sized(12, 12).clientTrackingRange(22).updateInterval(1).fireImmune().build("tortue"));
+    public static final DeferredItem<Item> TURTLE_ITEM = ITEMS.register("tortue",
+            () -> new net.lecailloue.onepiece.ship.ShipItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), TURTLE, "onepiecemod.bateau.place_profonde", 55));
 
     public static final DeferredHolder<EntityType<?>, EntityType<PartEntity>> PART = ENTITIES.register("part",
             () -> EntityType.Builder.<PartEntity>of(PartEntity::new, MobCategory.MISC)
@@ -427,6 +445,9 @@ public class OnePieceMod {
                 out.accept(JURA_FRUIT.get());
                 out.accept(SHIP_ITEM.get());
                 out.accept(GREAT_SHIP_ITEM.get());
+                out.accept(SWALLOW_ITEM.get());
+                out.accept(CRAB_ITEM.get());
+                out.accept(TURTLE_ITEM.get());
                 out.accept(MOON_SWORD.get());
                 out.accept(KAIROSEKI_ITEM.get());
                 out.accept(AZURE_SCALE.get());

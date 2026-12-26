@@ -1,12 +1,24 @@
 package net.lecailloue.onepiece.client;
 
+import java.util.ArrayList;
+import java.util.List;
 import net.lecailloue.onepiece.ship.ShipEntity;
+import net.lecailloue.onepiece.ship.ShipGear;
 import net.minecraft.util.Mth;
 
-/** Ce qui bouge sur un bateau, tick apres tick : les voiles, la roue, le roulis, les machines, les portes et les coffres. */
+/** Ce qui bouge sur un bateau, tick apres tick : les voiles, la roue, le roulis, les machines, les portes, les coffres et les engins. */
 final class ShipShow {
-    /** D'abord les portes et les trappes, puis les coffres : ouverts a combien, et le nom de leur animation. */
+    /** Les engins qui bougent : leur nom dans le plan, l'etat qui les commande, et leurs deux animations, a l'aller et au retour. */
+    private static final Object[][] GEARS = {{"terrasse", ShipGear.TERRACE, "terrace_close", "terrace_open"}, {"ancre", ShipGear.ANCHOR, "anchor_down", "anchor_up"},
+            {"canot", ShipGear.CANOE, "canoe_down", "canoe_up"}, {"grue", ShipGear.ARM, "crane_swing", "crane_swing_back"}, {"grue", ShipGear.HOOK, "crane_lower", "crane_raise"}};
+    /** D'abord les portes et les trappes, puis les coffres, puis les engins : ouverts a combien, et leurs animations. */
     final float[] lid, lidO;
+    private final int[] state;
+    /** Le canot, dans cette liste, ou -1. */
+    int canoe = -1;
+    /** Le claquement des pinces : ou il en est, en ticks, ou -1. */
+    float clap = -1;
+    private int claps;
     final boolean[] opening;
     final ZoanModel.Anim[] opens, closes;
     float clock, steam, steamO, way, wayO, cloth, clothO, wheel, wheelO, heel, heelO;
@@ -16,7 +28,10 @@ final class ShipShow {
 
     ShipShow(ShipEntity ship) {
         ZoanModel model = ShipRenderer.model(ship);
-        int doors = ship.plan.doors.length, n = doors + ship.plan.chests.length;
+        List<Object[]> gears = new ArrayList<>();
+        for (Object[] gear : GEARS) if (List.of(ship.plan.gearNames).contains(gear[0])) gears.add(gear);
+        int doors = ship.plan.doors.length, chests = doors + ship.plan.chests.length, n = chests + gears.size();
+        state = new int[n];
         lid = new float[n];
         lidO = new float[n];
         opening = new boolean[n];
@@ -24,9 +39,13 @@ final class ShipShow {
         closes = new ZoanModel.Anim[n];
         for (int i = 0; i < n; i++) {
             String name = i < doors ? ship.plan.doorNames[i] : "chest_" + (i - doors + 1);
-            opens[i] = model.anims.get(name + "_open");
-            closes[i] = model.anims.get(name + "_close");
+            Object[] gear = i < chests ? null : gears.get(i - chests);
+            state[i] = i < doors ? i : i < chests ? -1 : (int) gear[1];
+            opens[i] = model.anims.get(gear == null ? name + "_open" : (String) gear[2]);
+            closes[i] = model.anims.get(gear == null ? name + "_close" : (String) gear[3]);
+            if (state[i] == ShipGear.CANOE) canoe = i;
         }
+        claps = ship.claps();
     }
 
     void tick(ShipEntity ship) {
@@ -45,9 +64,12 @@ final class ShipShow {
         heel += (ship.turning() * 0.55F - heel) * 0.06F;
         for (int i = 0, doors = ship.plan.doors.length; i < lid.length; i++) {
             lidO[i] = lid[i];
-            opening[i] = i < doors ? (ship.open() >> i & 1) != 0 : ship.lid(i - doors);
+            opening[i] = state[i] < 0 ? ship.lid(i - doors) : ship.state(state[i]);
             lid[i] = Mth.clamp(lid[i] + (opening[i] ? 1 / (20 * opens[i].length) : -1 / (20 * closes[i].length)), 0, 1);
         }
+        if (clap >= 0 && ++clap > 36) clap = -1;
+        if (claps != ship.claps()) clap = 0;
+        claps = ship.claps();
         if (!fresh) return;
         // vu pour la premiere fois : tout est deja a sa place
         fresh = false;

@@ -19,7 +19,13 @@ final class ShipFoam {
     private static final float[] HEAT = {0.86F, 0.62F, 0.34F, 0.05F};
 
     /** Un endroit ou le bateau est passe, son cap, le chemin fait, l'elan et l'allure qu'il avait. */
-    private record Mark(double x, double z, double fx, double fz, double run, int born, float force, double pace) {}
+    private record Mark(double x, double z, double fx, double fz, double run, int born, float force, double pace) {
+        /** Lance a pleine vitesse, il laisse une ecume qui refroidit plus vite : le sillage garde la meme longueur et le meme dessin. */
+        double quick() { return Math.max(1, pace / 0.8); }
+
+        /** Le meme bateau, un peu plus tot sur sa route. */
+        Mark toward(Mark b, double k) { return new Mark(lerp(k, x, b.x), lerp(k, z, b.z), lerp(k, fx, b.fx), lerp(k, fz, b.fz), lerp(k, run, b.run), b.born, b.force, b.pace); }
+    }
 
     private final ArrayDeque<Mark> marks = new ArrayDeque<>();
     private double run;
@@ -78,7 +84,12 @@ final class ShipFoam {
             }
             next = mark;
         }
-        if (force > 0.04F) hull(now, line);
+        if (force > 0.04F) {
+            // une etrave rapide ne saute pas d'un tick a l'autre : elle blanchit aussi l'eau entre les deux
+            int between = before == null || clock - before.born != 1 ? 1 : Math.min(4, (int) Math.ceil(Math.abs(pace) / 0.7));
+            for (int i = 1; i < between; i++) hull(before.toward(now, i / (double) between), line);
+            hull(now, line);
+        }
         cool();
     }
 
@@ -97,6 +108,9 @@ final class ShipFoam {
     /** Le bouillon : la bande que la poupe vient de quitter. */
     private void wash(Mark a, Mark b) {
         int steps = steps(a, b);
+        float quick = (float) b.quick();
+        // il commence sous la poupe : meme a pleine vitesse, il n'y a jamais de trou derriere le bateau
+        double lead = Math.min(1.2, 0.5 * b.pace);
         for (int i = 0; i < steps; i++) {
             double k = (i + 0.5) / steps, r = lerp(k, a.run, b.run), wander = (noise(r * 0.2, 0.5, 9) - 0.5) * 1.3;
             for (double l = -wide - 0.6; l <= wide + 0.6; l += 0.2) {
@@ -104,7 +118,7 @@ final class ShipFoam {
                 double feather = stroke(r * 1.35 + lane, al * 1.35, 0.95, 0.95, 1), clump = noise(r * 0.36 + lane, l * 0.40, 3), grain = hash((int) Math.floor(r / CELL), (int) Math.floor(l / CELL), 4);
                 double edge = 1 - Math.pow(Math.min(1, al / wide), 2.4);
                 double h = 0.76 * edge + 2.7 * (feather - 0.5) * (0.4 + 0.6 * edge) + 0.5 * (clump - 0.5) * edge + 0.46 * (grain - 0.5) - 0.12;
-                put(0, a, b, k, -stern, l, h * b.force, 1 / (84F + 40F * (float) clump));
+                put(0, a, b, k, lead - stern, l, h * b.force, quick / (84F + 40F * (float) clump));
             }
         }
     }
@@ -115,7 +129,8 @@ final class ShipFoam {
     /** Une des deux grandes vagues : elle blanchit par touffes l'eau qu'elle gagne, et laisse derriere elle des barbes qui s'effacent. */
     private void wave(Mark next, Mark mark, int side) {
         int age = clock - mark.born;
-        double from = spread(age - 1, mark.pace) - 0.12, to = spread(age, mark.pace) + 0.12, old = age / (double) WAVE;
+        double quick = mark.quick(), from = spread(age - 1, mark.pace) - 0.12, to = spread(age, mark.pace) + 0.12, old = age * quick / WAVE;
+        if (old > 1) return;
         int steps = steps(mark, next);
         for (int i = 0; i < steps; i++) {
             double k = (i + 0.5) / steps, r = lerp(k, mark.run, next.run), lane = side > 0 ? 0 : 53;
@@ -123,7 +138,7 @@ final class ShipFoam {
             for (double o = from; o <= to; o += 0.2) {
                 double feather = stroke(r + lane, o, 0.42, 1.5, 5), clump = noise(r * 0.33 + lane, o * 0.2, 6), grain = hash((int) Math.floor(r / CELL) + (int) lane, (int) Math.floor(o / CELL), 8);
                 double h = 1.02 - 0.92 * old + 2.1 * (feather - 0.5) + 0.6 * (clump - 0.5) + 0.50 * (grain - 0.5);
-                put(1, mark, next, k, 0.4 - stern, side * (o + shift), h * mark.force, 1 / (float) (10 + 14 * clump));
+                put(1, mark, next, k, 0.4 - stern, side * (o + shift), h * mark.force, (float) (quick / (10 + 14 * clump)));
             }
         }
     }
@@ -131,14 +146,14 @@ final class ShipFoam {
     /** La ride du dehors : un fil de pixels pales, coupe ici et la, qui part de l'epaule de la coque. */
     private void ripple(Mark next, Mark mark, int side) {
         int age = clock - mark.born;
-        if (age > RIPPLE) return;
-        double o = beam + 0.6 + 0.45 * mark.pace * age, old = age / (double) RIPPLE;
+        double o = beam + 0.6 + 0.45 * mark.pace * age, old = age * mark.quick() / RIPPLE;
+        if (old > 1) return;
         int steps = steps(mark, next);
         for (int i = 0; i < steps; i++) {
             double k = (i + 0.5) / steps, r = lerp(k, mark.run, next.run), broken = noise(r * 0.7 + 60 * side, 3.5, 12), wobble = (noise(r * 0.5 + 25 * side, 0.5, 13) - 0.5) * 0.9;
             double grain = hash((int) Math.floor(r / CELL), side, 16);
             if (broken < 0.28 + 0.2 * old || grain < 0.18) continue;
-            put(1, mark, next, k, -shoulder, side * (o + wobble), (0.86 - 0.5 * old + 0.2 * grain) * mark.force, 0.34F);
+            put(1, mark, next, k, -shoulder, side * (o + wobble), (0.86 - 0.5 * old + 0.2 * grain) * mark.force, 0.34F * (float) mark.quick());
         }
     }
 
@@ -151,7 +166,7 @@ final class ShipFoam {
                     double wide = 0.30 + 0.95 * bow * now.force + 0.35 * noise((now.run - at) * 0.7, side * 9, 14);
                     for (double o = half - 0.1; o < half + wide; o += 0.2) {
                         double h = 1.15 - 0.72 * (o - half) / wide + 0.6 * (noise((now.run - at) * 0.9, o * 1.3 + 30 * side, 15) - 0.5);
-                        put(1, now, now, 0, -at, side * o, h * now.force, 0.24F);
+                        put(1, now, now, 0, -at, side * o, h * now.force, 0.24F * (float) now.quick());
                     }
                 }
             }

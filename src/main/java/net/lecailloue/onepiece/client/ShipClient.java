@@ -2,13 +2,17 @@ package net.lecailloue.onepiece.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
-import net.lecailloue.onepiece.OnePieceMod;
 import net.lecailloue.onepiece.ship.ShipDeck;
 import net.lecailloue.onepiece.ship.ShipEntity;
+import net.lecailloue.onepiece.ship.ShipGear;
+import net.lecailloue.onepiece.ship.ShipItem;
 import net.lecailloue.onepiece.ship.ShipNet;
 import net.lecailloue.onepiece.ship.ShipPlan;
 import net.minecraft.Util;
@@ -23,7 +27,9 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -38,11 +44,14 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
+import net.neoforged.neoforge.client.event.CalculatePlayerTurnEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
@@ -92,6 +101,9 @@ public final class ShipClient {
         NeoForge.EVENT_BUS.addListener(ShipClient::steer);
         NeoForge.EVENT_BUS.addListener(ShipClient::click);
         NeoForge.EVENT_BUS.addListener(ShipClient::distance);
+        NeoForge.EVENT_BUS.addListener(ShipClient::zoom);
+        NeoForge.EVENT_BUS.addListener(ShipClient::aimSlowly);
+        NeoForge.EVENT_BUS.addListener((RenderHandEvent event) -> { if (scope != null) event.setCanceled(true); });
         NeoForge.EVENT_BUS.addListener(ShipClient::pillow);
         NeoForge.EVENT_BUS.addListener(ShipRenderer::shade);
         NeoForge.EVENT_BUS.addListener(ShipClient::lie);
@@ -101,6 +113,7 @@ public final class ShipClient {
             SHOWS.clear();
             WAKES.clear();
             mine = helm = null;
+            scope = null;
             if (stepped) Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
             stepped = false;
             hinted = -200;
@@ -140,7 +153,8 @@ public final class ShipClient {
         ShipDeck.forget(mc.level);
         if (clicked > 0) clicked--;
         if (mc.player.tickCount % 100 == 0) WAKES.values().removeIf(ShipWake::over);
-        if (!warm && mc.player.tickCount % 20 == 0 && mc.player.getInventory().contains(new ItemStack(OnePieceMod.GREAT_SHIP_ITEM.get()))) warm(mc);
+        if (mc.player.tickCount % 20 == 0) for (ItemStack stack : mc.player.getInventory().items) if (stack.getItem() instanceof ShipItem) warm(mc, BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath());
+        if (scope != null && (mc.player.position().distanceToSqr(scope) > 4 && mine == null || mine != null && spot.distanceToSqr(scope) > 0.1 || mc.player.isShiftKeyDown() || mc.screen != null || helm != null)) scope = null;
         for (ShipEntity ship : ShipDeck.fleet(mc.level)) {
             Map<Integer, Mate> crew = CREWS.get(ship);
             if (crew == null || ship.level() != mc.level) continue;
@@ -162,13 +176,13 @@ public final class ShipClient {
         climb(mc.player);
     }
 
-    private static boolean warm;
+    private static final Set<String> WARM = new HashSet<>();
 
-    /** Le grand navire est lourd a lire : des qu'on l'a en poche, le jeu s'y prepare sans attendre qu'il soit a l'eau. */
-    private static void warm(Minecraft mc) {
-        warm = true;
+    /** Un grand bateau est lourd a lire : des qu'on l'a en poche, le jeu s'y prepare sans attendre qu'il soit a l'eau. */
+    private static void warm(Minecraft mc, String name) {
+        if (!WARM.add(name)) return;
         Util.backgroundExecutor().execute(() -> {
-            ZoanModel model = ZoanModel.of("navire");
+            ZoanModel model = ZoanModel.of(name);
             mc.execute(() -> mc.getTextureManager().preload(model.texture, Util.backgroundExecutor()));
         });
     }
@@ -182,7 +196,7 @@ public final class ShipClient {
             if (ship.level() != me.level() || !ship.close(me)) continue;
             Vec3 at = ship.toLocal(me.position());
             if (ship == mine && nest(me, ship, at)) return;
-            int i = ship.plan.ladder(at.x, at.y, at.z);
+            int i = ship.plan.ladder(at.x, at.y, at.z, ship.open());
             if (i < 0) continue;
             boolean ropes = i >= 100;
             // une echelle droite : sa boite, l'axe qui lui fait face, et le cote ou l'on se tient
@@ -212,7 +226,7 @@ public final class ShipClient {
                     int face = (int) b[6], other = 2 - face;
                     double front = b[7] > 0 ? b[face + 3] + 0.34 : b[face] - 0.34, there = wide ? at.z : at.x;
                     off = Mth.clamp((front - (wide ? at.x : at.z)) * 0.5, -0.14, 0.14);
-                    along = Mth.clamp(((b.length > 9 ? b[9] : Mth.clamp(there, b[other] + 0.17, b[other + 3] - 0.17)) - there) * 0.5, -0.14, 0.14);
+                    along = Mth.clamp(((b.length > 9 && b[9] > -900 ? b[9] : Mth.clamp(there, b[other] + 0.17, b[other + 3] - 0.17)) - there) * 0.5, -0.14, 0.14);
                 } else {
                     off = -0.13 * b[7];
                     along = 0;
@@ -547,7 +561,19 @@ public final class ShipClient {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer me = mc.player;
         if (me == null || !event.isUseItem() && !event.isAttack()) return;
+        if (scope != null) {
+            // un clic, et il baisse la longue-vue
+            scope = null;
+            clicked = 7;
+            event.setSwingHand(false);
+            event.setCanceled(true);
+            return;
+        }
         if (helm != null) {
+            if (event.isAttack() && claws(helm) && clicked == 0) {
+                clicked = 7;
+                PacketDistributor.sendToServer(new ShipNet.Use(helm.getId(), ShipPlan.SNAP));
+            }
             // il a les mains prises
             event.setSwingHand(false);
             event.setCanceled(true);
@@ -581,9 +607,57 @@ public final class ShipClient {
             for (int i = 1; i < ways.length; i++) if (at.distanceToSqr(ways[i][0], ways[i][1], ways[i][2]) < at.distanceToSqr(ways[best][0], ways[best][1], ways[best][2])) best = i;
             PacketDistributor.sendToServer(new ShipNet.Use(target.ship.getId(), ShipPlan.BOARD + best));
         } else {
-            leaving = false;
-            PacketDistributor.sendToServer(new ShipNet.Use(target.ship.getId(), target.zone));
+            String gear = target.zone >= ShipPlan.GEAR ? target.ship.plan.gearNames[target.zone - ShipPlan.GEAR] : "";
+            // la carte et la longue-vue ne regardent que celui qui s'en sert
+            if (gear.equals("carte")) mc.setScreen(new ChartScreen(target.ship));
+            else if (gear.equals("longue_vue")) {
+                scope = mine == null ? me.position() : spot;
+                me.playSound(SoundEvents.SPYGLASS_USE, 1, 1);
+            } else {
+                leaving = false;
+                PacketDistributor.sendToServer(new ShipNet.Use(target.ship.getId(), target.zone));
+            }
         }
+    }
+
+    private static boolean claws(ShipEntity ship) { return ship.plan.name.equals("crabe"); }
+
+    /** Ou se tient celui qui regarde dans la longue-vue du bord ; "null" s'il n'y regarde pas. */
+    private static Vec3 scope;
+    private static final ResourceLocation LENS = ResourceLocation.withDefaultNamespace("textures/misc/spyglass_scope.png");
+
+    static boolean scoping() { return scope != null; }
+
+    private static void zoom(ComputeFovModifierEvent event) { if (scope != null && event.getPlayer() == Minecraft.getInstance().player) event.setNewFovModifier(0.1F); }
+
+    private static void aimSlowly(CalculatePlayerTurnEvent event) {
+        if (scope == null) return;
+        event.setMouseSensitivity(event.getMouseSensitivity() * 0.4 - 0.12);
+        event.setCinematicCameraEnabled(true);
+    }
+
+    /** Le rond de la longue-vue, avec du noir autour. */
+    private static void lens(GuiGraphics graphics) {
+        int w = graphics.guiWidth(), h = graphics.guiHeight(), side = Math.min(w, h), x = (w - side) / 2, y = (h - side) / 2;
+        RenderSystem.enableBlend();
+        graphics.blit(LENS, x, y, 0, 0, side, side, side, side);
+        RenderSystem.disableBlend();
+        graphics.fill(0, y + side, w, h, 0xFF000000);
+        graphics.fill(0, 0, w, y, 0xFF000000);
+        graphics.fill(0, y, x, y + side, 0xFF000000);
+        graphics.fill(x + side, y, w, y + side, 0xFF000000);
+    }
+
+    /** Ce que dit l'engin qu'on vise, selon l'etat ou il est. */
+    private static String gear(ShipEntity ship, String name) {
+        return switch (name) {
+            case "terrasse" -> ship.state(ShipGear.TERRACE) ? "deplier_terrasse" : "replier_terrasse";
+            case "ancre" -> ship.state(ShipGear.ANCHOR) ? "lever_ancre" : "jeter_ancre";
+            case "canot" -> ship.state(ShipGear.CANOE) ? "remonter_canot" : "mettre_canot";
+            case "canne" -> ship.state(ShipGear.BITE) ? "ferrer" : ship.state(ShipGear.LINE) ? "remonter_ligne" : "pecher";
+            case "etal_1", "etal_2", "comptoir" -> "echanger";
+            default -> name;
+        };
     }
 
     // ------------------------------------------------------------------ dormir, s'abriter et s'eclairer
@@ -668,6 +742,7 @@ public final class ShipClient {
     static void hud(GuiGraphics graphics, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
+        if (scope != null && mc.options.getCameraType().isFirstPerson()) lens(graphics);
         int middle = graphics.guiWidth() / 2;
         if (helm != null) {
             float pace = helm.pace() * 20;
@@ -676,6 +751,7 @@ public final class ShipClient {
             graphics.drawCenteredString(mc.font, state, middle, 8, 0xFFE9A8);
             graphics.drawCenteredString(mc.font, Component.translatable("onepiecemod.voilier.touches", mc.options.keyUp.getTranslatedKeyMessage(), mc.options.keyDown.getTranslatedKeyMessage(),
                     mc.options.keyLeft.getTranslatedKeyMessage(), mc.options.keyRight.getTranslatedKeyMessage(), mc.options.keyShift.getTranslatedKeyMessage()), middle, 20, 0xD0D0D0);
+            if (claws(helm)) graphics.drawCenteredString(mc.font, Component.translatable("onepiecemod.bateau.pinces", mc.options.keyAttack.getTranslatedKeyMessage()), middle, 32, 0xD0D0D0);
             return;
         }
         String line = null;
@@ -684,7 +760,10 @@ public final class ShipClient {
             int zone = target.zone;
             ShipPlan plan = target.ship.plan;
             if (target.outside) line = "monter";
-            else if (zone >= ShipPlan.BERTH) line = "dormir";
+            else if (zone >= ShipPlan.GEAR) {
+                graphics.drawCenteredString(mc.font, Component.translatable("onepiecemod.bateau." + gear(target.ship, plan.gearNames[zone - ShipPlan.GEAR])), middle, graphics.guiHeight() / 2 + 14, 0xFFFFFF);
+                return;
+            } else if (zone >= ShipPlan.BERTH) line = "dormir";
             else if (zone >= ShipPlan.CHEST) {
                 line = "coffre";
                 more = zone - ShipPlan.CHEST + 1;

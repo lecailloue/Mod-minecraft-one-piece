@@ -61,7 +61,7 @@ final class ShipWake extends TextureSheetParticle {
         unit = shape[0];
         this.line = new double[line.length][];
         for (int i = 0; i < line.length; i++) this.line[i] = new double[]{line[i][0] / unit, line[i][1] / unit};
-        foam = new ShipFoam(shape, unit < 1 ? 1 << 13 : 1 << 15);
+        foam = new ShipFoam(shape, unit < 1 ? 1 << 13 : 1 << 16);
         px = ship.getX();
         pz = ship.getZ();
         lifetime = Integer.MAX_VALUE;
@@ -116,10 +116,10 @@ final class ShipWake extends TextureSheetParticle {
         // une barque file moins vite, mais son ecume est aussi vive
         force += (Mth.clamp((Math.abs(pace) - 0.04F) / (unit < 1 ? 0.26F : 0.5F), 0, 1) - force) * 0.2F;
         // les vagues d'un petit bateau battent plus vite que celles d'un grand
-        int beats = unit < 1 ? (int) Math.round(1 / unit) : age % (int) Math.round(unit) == 0 ? 1 : 0;
+        int every = Math.max(1, (int) Math.round(unit)), beats = unit < 1 ? (int) Math.round(1 / unit) : age % every == 0 ? 1 : 0;
         for (int i = 1; i <= beats; i++) {
             double k = i / (double) beats;
-            foam.tick((px + dx * k) / unit, (pz + dz * k) / unit, fx, fz, pace * Math.max(1, unit) / beats / unit, ship.isRemoved() ? 0 : force, line);
+            foam.tick((px + dx * k) / unit, (pz + dz * k) / unit, fx, fz, pace * every / beats / unit, ship.isRemoved() ? 0 : force, line);
         }
         if (beats > 0) {
             px += dx;

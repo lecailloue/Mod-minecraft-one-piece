@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.Map;
 import net.lecailloue.onepiece.ship.ShipDeck;
 import net.lecailloue.onepiece.ship.ShipEntity;
+import net.lecailloue.onepiece.ship.ShipGear;
 import net.lecailloue.onepiece.ship.ShipPlan;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
@@ -38,9 +39,13 @@ final class ShipRenderer extends EntityRenderer<ShipEntity> {
         final Quaternionf[] turn;
         final int hull;
         final int[] wheels, sails;
+        final boolean[] hide;
         /** Les os qu'on ne voit que de l'interieur ; ceux que la carte graphique garde en memoire. */
-        final boolean[] room, fixed;
+        final boolean[] room, fixed, smoke;
         final ShipHull still;
+        /** Un grand bateau tangue a peine : le pont reste sous les pieds jusqu'a la proue. */
+        final float bob;
+        final int canoe;
 
         Rig(ShipPlan plan) {
             m = ZoanModel.of(plan.name);
@@ -51,6 +56,7 @@ final class ShipRenderer extends EntityRenderer<ShipEntity> {
             furl = new float[n][3];
             none = new float[n][3];
             turn = new Quaternionf[n];
+            hide = new boolean[n];
             hull = m.bone("coque");
             wheels = new int[plan.wheels.length];
             for (int i = 0; i < wheels.length; i++) wheels[i] = m.bone(plan.wheels[i]);
@@ -61,8 +67,20 @@ final class ShipRenderer extends EntityRenderer<ShipEntity> {
                 String name = m.name[i];
                 room[i] = name.startsWith("int_") || name.startsWith("couvercle_") || name.startsWith("poisson_") || name.startsWith("roue_") || name.equals("volant") || name.equals("barre_int");
             }
-            still = plan.deck > 10 ? new ShipHull(m, hull, room) : null;
+            smoke = new boolean[n];
+            for (int i = 0; i < n; i++) smoke[i] = m.name[i].startsWith("fumee_");
+            canoe = m.bone("canot");
+            int faces = 0;
+            for (float[] v : m.solid) faces += v.length / ZoanModel.STRIDE / 4;
+            // un petit bateau se dessine face apres face ; les autres sont confies a la carte graphique
+            still = faces > 7000 ? new ShipHull(m, hull, room) : null;
             fixed = still == null ? new boolean[n] : still.fixed;
+            float tilt = 0;
+            for (String name : new String[]{"float", "sail"}) {
+                float[] keys = m.anims.get(name).turn[hull];
+                for (int i = 0; keys != null && i < keys.length; i += 4) tilt = Math.max(tilt, Math.abs(keys[i + 1]));
+            }
+            bob = still == null ? 1 : Math.min(1, 0.1F / (float) (plan.reach * Math.toRadians(Math.max(0.01F, tilt))));
         }
 
         void reset() {
@@ -137,37 +155,41 @@ final class ShipRenderer extends EntityRenderer<ShipEntity> {
             for (int i : rig.sails) for (int a = 0; a < 3; a++) rig.size[i][a] *= rig.furl[i][a];
         }
         for (int i : rig.wheels) rig.r[i][2] -= 135 * Mth.lerp(partial, show.wheelO, show.wheel);
-        boolean great = rig.still != null, rooms = true;
+        boolean great = rig.still != null, rooms = true, fire = ship.state(ShipGear.FIRE);
         if (great) {
-            // un grand navire tangue a peine : le pont reste sous les pieds jusqu'a la proue
             for (int a = 0; a < 3; a++) {
-                rig.r[rig.hull][a] *= 0.3F;
-                rig.move[rig.hull][a] *= 0.5F;
+                rig.r[rig.hull][a] *= rig.bob;
+                rig.move[rig.hull][a] *= rig.bob;
             }
             Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             double dx = Math.max(0, Math.hypot(eye.x - ship.getX(), eye.z - ship.getZ()) - ship.plan.reach), dy = Math.max(0, eye.y - ship.getY() - ship.plan.deck - 8);
             rooms = !shadow && dx * dx + dy * dy < ROOMS * ROOMS;
-            if (rooms) {
+            if (rooms && m.anims.containsKey("engine")) {
                 m.anims.get("engine").apply(Mth.lerp(partial, show.steamO, show.steam) / 20F, 1, rig.r, rig.move, rig.size);
                 m.anims.get("aquarium").apply(time, 1, rig.r, rig.move, rig.size);
             }
+            if (fire && m.anims.containsKey("smoke")) m.anims.get("smoke").apply(time, 1, rig.r, rig.move, rig.size);
+            if (show.clap >= 0) m.anims.get("claws_snap").apply((show.clap + partial) / 20F, 1, rig.r, rig.move, rig.size);
         }
-        rig.r[rig.hull][2] += (great ? 0.4F : 1) * Mth.lerp(partial, show.heelO, show.heel);
+        // un canot a la mer est une vraie barque ; un four eteint ne fume pas
+        boolean afloat = show.canoe >= 0 && show.lid[show.canoe] >= 1 && show.opening[show.canoe];
+        for (int i = 0; i < rig.hide.length; i++) rig.hide[i] = !rooms && rig.room[i] || rig.smoke[i] && !fire || i == rig.canoe && afloat;
+        rig.r[rig.hull][2] += (great ? 0.5F : 1) * Mth.lerp(partial, show.heelO, show.heel);
         for (int i = 0; i < rig.turn.length; i++) rig.turn[i] = ZoanModel.euler(m.rest[i][0] + rig.r[i][0], m.rest[i][1] + rig.r[i][1], m.rest[i][2] + rig.r[i][2]);
 
         int sky = LightTexture.sky(light), torch = LightTexture.block(light);
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(180 - Mth.rotLerp(partial, ship.yRotO, ship.getYRot())));
-        if (great && !shadow) bilge(ship.plan, pose.last(), buffers.getBuffer(RenderType.waterMask()));
+        if (ship.plan.draft > 1 && !shadow) bilge(ship.plan, pose.last(), buffers.getBuffer(RenderType.waterMask()));
         pose.scale(1 / 16F, 1 / 16F, 1 / 16F);
         VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(m.texture));
-        for (int i = 0; i < m.name.length; i++) if (m.parent[i] < 0) bone(rig, i, pose, out, sky, torch, rooms, rooms || shadow);
+        for (int i = 0; i < m.name.length; i++) if (m.parent[i] < 0) bone(rig, i, pose, out, sky, torch, rooms || shadow);
         pose.popPose();
     }
 
-    /** "rooms" : ce qu'il y a dans les pieces ; "floors" : les pieces elles-memes, qui font de l'ombre. */
-    private static void bone(Rig rig, int i, PoseStack pose, VertexConsumer out, int sky, int torch, boolean rooms, boolean floors) {
-        if (!rooms && rig.room[i]) return;
+    /** "floors" : avec les pieces, qu'on les voie ou qu'elles fassent de l'ombre. */
+    private static void bone(Rig rig, int i, PoseStack pose, VertexConsumer out, int sky, int torch, boolean floors) {
+        if (rig.hide[i]) return;
         ZoanModel m = rig.m;
         float[] o = m.pivot[i], d = rig.move[i], k = rig.size[i];
         pose.pushPose();
@@ -187,7 +209,7 @@ final class ShipRenderer extends EntityRenderer<ShipEntity> {
         }
         // le verre des lanternes
         ZoanRender.shine(m.glow[i], at, out, OverlayTexture.NO_OVERLAY);
-        for (int child : m.children[i]) bone(rig, child, pose, out, sky, torch, rooms, floors);
+        for (int child : m.children[i]) bone(rig, child, pose, out, sky, torch, floors);
         pose.popPose();
     }
 

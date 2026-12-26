@@ -9,6 +9,7 @@ import net.lecailloue.onepiece.OnePieceMod;
 import net.lecailloue.onepiece.Powers;
 import net.lecailloue.onepiece.ship.ShipDeck;
 import net.lecailloue.onepiece.ship.ShipEntity;
+import net.lecailloue.onepiece.ship.ShipPlan;
 import net.lecailloue.onepiece.world.Travel;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
@@ -32,11 +33,14 @@ final class ShipTrial {
     private static final int X = -2700, Z = -1000;
     private static final String SHADER = System.getenv("SHADERTEST");
     /** Lesquels essayer ; et seulement le sillage. */
-    private static final boolean VOILIER = true, NAVIRE = true, ONLY_WAKE = false;
+    private static final boolean VOILIER = false, NAVIRE = false, ONLY_WAKE = false;
     private static final java.util.Set<String> SHORT = java.util.Set.of("arrivee en mer", "il met le voilier a l'eau", "il monte a bord d'un clic sur la coque", "il marche jusqu'a l'avant",
             "il monte l'escalier", "il prend la barre", "il hisse les voiles", "photo voilier sillage de cote", "photo voilier sillage vu du ciel",
             "navire : arrivee en mer", "navire : a l'eau", "photo navire au mouillage", "navire : a bord", "photo navire salle commune", "navire : dans la cale", "photo navire cale", "photo navire escalier de la cale", "navire : a la barre", "navire : voiles", "photo navire pont",
-            "photo navire sillage de cote", "photo navire sillage vu du ciel", "photo navire a la barre");
+            "photo navire sillage de cote", "photo navire sillage vu du ciel", "photo navire a la barre",
+            "tortue : arrivee en mer", "tortue : a l'eau", "photo tortue au mouillage", "tortue : a bord", "tortue : dans la cale", "photo tortue cale", "photo tortue marche", "tortue : devant la barre", "tortue : prend la barre", "tortue : voiles", "photo tortue sillage",
+            "crabe : arrivee en mer", "crabe : a l'eau", "photo crabe au mouillage", "crabe : a bord", "photo crabe restaurant",
+            "hirondelle : arrivee en mer", "hirondelle : a l'eau", "photo hirondelle au mouillage", "hirondelle : a bord", "photo hirondelle cale");
     private static int index = -1, left;
     private static Vec3 from;
     private static float cap;
@@ -57,6 +61,7 @@ final class ShipTrial {
         if (STEPS.isEmpty()) {
             if (VOILIER) plan();
             if (NAVIRE) great();
+            others();
             // avec un shader, l'ordinateur d'essai est lent : seulement de quoi voir le sillage et les lanternes
             if (SHADER == null) STEPS.removeIf(step -> step.name.endsWith("la nuit") || ONLY_WAKE && !SHORT.contains(step.name) && !step.name.startsWith("photo voilier sillage") && !step.name.startsWith("il vire"));
             else STEPS.removeIf(step -> !SHORT.contains(step.name) && !step.name.endsWith("la nuit"));
@@ -454,7 +459,7 @@ final class ShipTrial {
         add("photo navire salle commune", 20, () -> {
             server(p -> {
                 ShipEntity s = ShipDeck.fleet(p.level()).get(0);
-                for (int i = 0; i < s.plan.doors.length; i++) if ((s.open() >> i & 1) == 0) s.use(p, net.lecailloue.onepiece.ship.ShipPlan.DOOR + i);
+                for (int i = 0; i < s.plan.doors.length; i++) if ((s.open() >> i & 1) == 0) s.use(p, ShipPlan.DOOR + i);
             });
             face(-2, 7.2, 12);
         }, null, null);
@@ -571,6 +576,191 @@ final class ShipTrial {
             mc.options.keyUp.setDown(true);
             mc.options.keyRight.setDown(true);
         }, null);
+    }
+
+    // ------------------------------------------------------------------ le Crabe Rouge, la Tortue d'Ambre et l'Hirondelle
+
+    /** Lesquels essayer. */
+    private static final java.util.Set<String> OTHERS = java.util.Set.of("crabe", "tortue", "hirondelle");
+    /** De la coupee a la barre, a pied. */
+    private static final double[][] CRAB_UP = {{2.51, 3.65}, {0.54, -0.6}, {0.46, 5.69}, {0.83, 8.04}, {-0.81, 15.65}, {-3.125, 15.9}}, CRAB_ROOF = {{-2.9, 8.52}, {-4.57, 0.04}, {-0.14, -5.53}},
+            TURTLE_UP = {{4.39, 0.73}, {0.53, 0.55}, {-2.85, -0.79}, {-5.11, 6.05}, {-5.1, 8.07}, {-4.2, 10.76}, {-0.12, 13.04}}, SWALLOW_UP = {{-0.6, -6.04}, {-3.36, -1.77}, {-3.77, 3.03}, {1.6, 4.41}};
+
+    /** Le serveur le pose la, toutes portes ouvertes. */
+    private static void put(double x, double y, double z) {
+        server(p -> {
+            ShipEntity s = ShipDeck.fleet(p.level()).get(0);
+            for (int i = 0; i < s.plan.doors.length; i++) if (!s.state(i)) s.use(p, ShipPlan.DOOR + i);
+            s.put(p, x, y, z);
+        });
+    }
+
+    /** Pose la, il vise ce point et clique. */
+    private static void press(String name, double[] from, double[] to, int wait, BooleanSupplier check) {
+        add(name, 26 + wait, () -> {
+            mc().player.closeContainer();
+            mc().setScreen(null);
+            put(from[0], from[1], from[2]);
+        }, t -> {
+            if (t == 14) face(to[0], to[1], to[2]);
+            else if (t == 20) click();
+        }, check);
+    }
+
+    private static double[] v(double... v) { return v; }
+
+    /** Une photo prise par ses propres yeux, de cette place. */
+    private static void look(String name, double[] from, double[] to) {
+        add("photo " + name, 30, () -> {
+            mc().player.closeContainer();
+            mc().setScreen(null);
+            mc().options.setCameraType(CameraType.FIRST_PERSON);
+            put(from[0], from[1], from[2]);
+        }, t -> {
+            if (t == 14) face(to[0], to[1], to[2]);
+        }, null);
+    }
+
+    private static void sea(String name, java.util.function.Supplier<? extends net.minecraft.world.item.Item> item, int wait, int gx, int gz) {
+        Minecraft mc = mc();
+        add(name + " : arrivee en mer", wait, () -> {
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            server(p -> {
+                var level = p.server.getLevel(Travel.GRAND_LINE);
+                for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) level.setBlockAndUpdate(new BlockPos(gx + x, 63, gz + z), Blocks.OAK_PLANKS.defaultBlockState());
+                Powers.setFruit(p, Fruit.NONE);
+                p.stopRiding();
+                p.setGameMode(GameType.SURVIVAL);
+                for (ShipEntity old : ShipDeck.fleet(level)) old.discard();
+                p.teleportTo(level, gx + 0.5, 64, gz + 0.5, 90, 24);
+                p.setInvulnerable(true);
+                p.server.overworld().setDayTime(4000);
+                p.getInventory().setItem(0, new ItemStack(item.get()));
+                p.getInventory().selected = 0;
+            });
+        }, null, null);
+        add(name + " : a l'eau", 60, () -> {
+            mc.player.getInventory().selected = 0;
+            mc.player.setYRot(90);
+            mc.player.setXRot(24);
+        }, t -> {
+            if (t == 8) click();
+        }, () -> ship() != null && ship().plan.name.equals(name) && Math.abs(ship().getY() + ship().plan.draft - 62 - 8 / 9.0) < 0.01);
+        add(name + " : a bord", 30, () -> {
+            Vec3 at = ship().toLocal(mc.player.position());
+            log("le joueur est en " + at);
+            face(Math.signum(at.x) * (ship().plan.beam - 0.6), ship().plan.draft + 1.6, at.z);
+        }, t -> {
+            if (t == 5) click();
+        }, () -> ShipClient.mine() != null && java.util.Arrays.stream(ship().plan.gangways).anyMatch(g -> at(g[0], g[1], g[2], 0.3)));
+    }
+
+    /** Il prend la barre et file toutes voiles dehors. */
+    private static void sail(String name, double[] seat, double[] wheel) {
+        Minecraft mc = mc();
+        if (SHADER != null) add(name + " : devant la barre", 20, () -> put(seat[0], seat[1], seat[2]), null, null);
+        add(name + " : prend la barre", 40, () -> { }, t -> {
+            if (t == 4) face(wheel[0], wheel[1], wheel[2]);
+            else if (t == 8) click();
+        }, () -> ShipClient.helm() != null && at(seat[0], seat[1], seat[2], 0.05) && !mc.options.getCameraType().isFirstPerson());
+        add(name + " : voiles", 260, () -> from = ship().position(), t -> mc.options.keyUp.setDown(t < 12), () -> {
+            log(name + " parcouru " + ship().position().distanceTo(from) + ", " + ship().pace() * 20 + " blocs par seconde");
+            return ship().sails() && ship().pace() > 1.15;
+        });
+    }
+
+    private static void others() {
+        Minecraft mc = mc();
+        int[] spot = deep();
+        int gx = spot[0], gz = spot[1];
+        if (OTHERS.contains("crabe")) {
+            sea("crabe", OnePieceMod.CRAB_ITEM, 700, gx, gz);
+            add("photo crabe au mouillage", 30, () -> view(-33, 13, -31, 0, 6, -1), null, null);
+            look("crabe restaurant", v(0.8, 2, -4.5), v(-0.5, 2.9, -13));
+            press("crabe : le four s'ouvre", v(1.1, 2, -12.64), v(0, 3.38, -14.75), 10, () -> {
+                boolean stove = mc.player.containerMenu instanceof net.minecraft.world.inventory.SmokerMenu;
+                server(p -> {
+                    p.containerMenu.getSlot(0).set(new ItemStack(net.minecraft.world.item.Items.COD, 8));
+                    p.containerMenu.getSlot(1).set(new ItemStack(net.minecraft.world.item.Items.COAL, 4));
+                });
+                return stove;
+            });
+            press("crabe : l'ilot de cuisine sert d'etabli", v(1.68, 2, -11.63), v(0, 2.63, -10.25), 10, () -> mc.player.containerMenu instanceof net.minecraft.world.inventory.CraftingMenu);
+            press("crabe : la terrasse se replie", v(-4.4, 2, 1.4), v(-5.6, 3.25, 3.63), 64, () -> ship().state(net.lecailloue.onepiece.ship.ShipGear.TERRACE) && ship().state(net.lecailloue.onepiece.ship.ShipGear.FIRE));
+            add("photo crabe terrasse repliee", 4, () -> view(-30, 12, 20, 0, 6, 2), null, null);
+            add("crabe : il monte a pied, puis par l'echelle, jusqu'a la barre", 520, () -> put(5.125, 2, 1.25), t -> {
+                Vec3 at = ShipClient.spot();
+                if (t < 12) return;
+                if (t < 240) route(t - 12 == 0 ? 0 : t, CRAB_UP);
+                else if (at.y < 9.4 || at.z > 14.4 && t < 320) {
+                    face(-3.125, at.y + 1.8, 13.6);
+                    mc.options.keyUp.setDown(true);
+                    leg = 0;
+                } else route(t, CRAB_ROOF);
+            }, () -> at(-0.14, 9.5, -5.53, 0.6));
+            sail("crabe", v(0, 9.5, -5.5), v(0, 11, -6.5));
+            add("photo crabe a la barre et ses pinces", 9, () -> KeyMapping.click(mc.options.keyAttack.getKey()), null, () -> ship().claps() > 0);
+            add("photo crabe sillage", 4, () -> view(40, 26, 44, 0, 4, 10), null, null);
+            add("crabe : la nuit, il dort en route", 60, () -> {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                server(p -> {
+                    p.server.overworld().setDayTime(13500);
+                    p.server.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(true, p.server);
+                });
+            }, t -> {
+                mc.options.keyShift.setDown(t > 2 && t < 14);
+                if (t == 18) put(2.43, 6, 6.01);
+                else if (t == 34) face(4.22, 6.49, 6.63);
+                else if (t == 40) click();
+            }, () -> mc.player.isSleeping());
+            add("crabe : se reveille au pied du lit", 130, () -> { }, null, () -> !mc.player.isSleeping() && at(3.25, 6, 6.625, 0.4));
+        }
+        if (OTHERS.contains("tortue")) {
+            sea("tortue", OnePieceMod.TURTLE_ITEM, OTHERS.contains("crabe") ? 260 : 700, gx, gz);
+            add("photo tortue au mouillage", 30, () -> view(35, 17, -36, 0, 9, -2), null, null);
+            add("tortue : dans la cale", 40, () -> put(-1.2, 1.25, 2.16), null, ShipTrial::dry);
+            add("photo tortue cale", 16, () -> face(0.4, 2.4, -9), null, null);
+            look("tortue marche", v(2.1, 9.25, 7.4), v(0, 10, -6));
+            press("tortue : le comptoir vend", v(1.6, 5.25, 5.9), v(2.5, 6.19, 8.25), 12, () -> {
+                log("menu " + mc.player.containerMenu.getClass().getSimpleName() + ", ecran " + mc.screen);
+                return mc.player.containerMenu instanceof net.minecraft.world.inventory.MerchantMenu menu && menu.getOffers().size() == 8;
+            });
+            add("photo tortue comptoir", 4, () -> { }, null, null);
+            press("tortue : la grue descend sa caisse", v(2.35, 10.25, -13.64), v(0, 11.38, -13.56), 118, () -> ship().state(net.lecailloue.onepiece.ship.ShipGear.HOOK));
+            add("photo tortue grue", 4, () -> view(24, 12, -34, 3, 8, -13), null, null);
+            add("tortue : il monte a pied a la barre", 260, () -> put(5.5, 9.25, -1.5), t -> {
+                if (t >= 12) route(t - 12, TURTLE_UP);
+            }, () -> at(-0.12, 12.875, 13.04, 0.6));
+            sail("tortue", v(0, 12.875, 13), v(0, 14.4, 12));
+            add("photo tortue a la barre", 4, () -> { }, null, null);
+            add("photo tortue sillage", 4, () -> view(42, 28, 46, 0, 6, 10), null, null);
+        }
+        if (OTHERS.contains("hirondelle")) {
+            sea("hirondelle", OnePieceMod.SWALLOW_ITEM, OTHERS.size() > 1 ? 260 : 700, gx, gz);
+            add("photo hirondelle au mouillage", 30, () -> view(-28, 12, -26, 0, 6, -1), null, null);
+            look("hirondelle cale", v(0.4, 1.25, -3.9), v(0.3, 2.2, 8));
+            press("hirondelle : il lit la carte", v(-1.03, 4.75, -2.1), v(0.38, 5.75, -0.25), 6, () -> mc.screen instanceof ChartScreen);
+            add("photo hirondelle carte", 4, () -> { }, null, null);
+            press("hirondelle : il jette l'ancre", v(0.54, 4.75, -9.27), v(2.13, 5.63, -7.63), 4, () -> ship().state(net.lecailloue.onepiece.ship.ShipGear.ANCHOR));
+            press("hirondelle : il met le canot a l'eau", v(-1.43, 10.625, 13.07), v(0, 11.18, 14.7), 84, () -> {
+                for (var e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.vehicle.Boat) return true;
+                return false;
+            });
+            add("photo hirondelle canot et ancre", 4, () -> view(20, 11, 34, 0, 5, 8), null, null);
+            press("hirondelle : il regarde dans la longue-vue", v(0.39, 10.625, 11.04), v(-1.88, 11.75, 10.44), 14, ShipClient::scoping);
+            add("photo hirondelle longue-vue", 14, () -> {
+                mc.player.setYRot(-60);
+                mc.player.setXRot(3);
+            }, null, ShipClient::scoping);
+            press("hirondelle : il remonte le canot", v(-1.43, 10.625, 13.07), v(0, 11.18, 14.7), 80, () -> !ship().state(net.lecailloue.onepiece.ship.ShipGear.CANOE));
+            press("hirondelle : il leve l'ancre", v(0.54, 4.75, -9.27), v(2.13, 5.63, -7.63), 4, () -> !ship().state(net.lecailloue.onepiece.ship.ShipGear.ANCHOR));
+            add("hirondelle : il monte a pied a la barre", 220, () -> put(3.5, 4.75, -2.125), t -> {
+                if (t >= 12) route(t - 12, SWALLOW_UP);
+            }, () -> at(1.6, 7.875, 4.41, 0.6));
+            sail("hirondelle", v(1.75, 7.875, 4.5), v(1.75, 9.4, 3.5));
+            add("photo hirondelle a la barre", 4, () -> { }, null, null);
+            add("photo hirondelle sillage", 4, () -> view(32, 20, 38, 0, 4, 8), null, null);
+        }
     }
 
     private ShipTrial() {}

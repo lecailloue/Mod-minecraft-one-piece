@@ -24,13 +24,15 @@ import net.minecraft.world.phys.Vec3;
 /** Un bateau, plie dans la poche : un clic droit sur la mer, et il est a l'eau. */
 public final class ShipItem extends Item {
     private final Supplier<EntityType<ShipEntity>> type;
-    /** Le nom de son message quand la place manque. */
+    /** Le nom de son message quand la place manque, et combien de blocs il lui faut. */
     private final String room;
+    private final int blocks;
 
-    public ShipItem(Properties properties, Supplier<EntityType<ShipEntity>> type, String room) {
+    public ShipItem(Properties properties, Supplier<EntityType<ShipEntity>> type, String room, int blocks) {
         super(properties);
         this.type = type;
         this.room = room;
+        this.blocks = blocks;
     }
 
     @Override
@@ -45,7 +47,7 @@ public final class ShipItem extends Item {
         }
         if (level instanceof ServerLevel server) {
             if (ShipEntity.launch(type.get(), server, player, hit.getBlockPos().getY() + fluid.getHeight(level, hit.getBlockPos())) == null) {
-                player.displayClientMessage(Component.translatable(room), true);
+                player.displayClientMessage(Component.translatable(room, blocks), true);
                 return InteractionResultHolder.fail(stack);
             }
             stack.consume(1, player);

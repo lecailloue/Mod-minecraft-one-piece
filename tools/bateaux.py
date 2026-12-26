@@ -1,7 +1,7 @@
 """Les bateaux ou l'on marche : leur plan (onepiece_<nom>.txt, lu par ship/ShipPlan) et la lumiere de leur modele.
 
 Usage : python3 tools/dragonconvert.py <modele.bbmodel> <texture> <glowmask> <nom>
-        python3 tools/bateaux.py <nom> <points.json>          (nom : voilier ou navire)
+        python3 tools/bateaux.py <nom> <points.json>          (nom : voilier, navire, crabe, tortue ou hirondelle)
 Les parois, les portes, les coffres, les lits et les echelles sont repris tels quels du fichier du createur. La lumiere est calculee une fois pour
 toutes : pour chaque coin de face, la part de ciel qu'il voit et ce que lui donnent les lanternes, a travers les parois.
 """
@@ -14,6 +14,22 @@ n = lambda v: " ".join(("%.4f" % x).rstrip("0").rstrip(".") if abs(x) > 1e-9 els
 FACES = [((1, 1, 0), (0, 1, 0), (0, 0, 0), (1, 0, 0)), ((0, 1, 1), (1, 1, 1), (1, 0, 1), (0, 0, 1)), ((1, 1, 1), (1, 1, 0), (1, 0, 0), (1, 0, 1)),
          ((0, 1, 0), (0, 1, 1), (0, 0, 1), (0, 0, 0)), ((0, 1, 0), (1, 1, 0), (1, 1, 1), (0, 1, 1)), ((0, 0, 1), (1, 0, 1), (1, 0, 0), (0, 0, 0))]
 OUTER = [(2, 0), (2, 1), (0, 1), (0, 0), (1, 1), (1, 0)]  # l'axe et le cote de chaque face
+# pour les bateaux recents : flottaison, pont principal, allure, sillage, vue (voir ship/ShipPlan), bouts ; les echelles (axe qui leur fait face, cote ou l'on monte, plancher
+# d'en haut, puis ou monter et l'etat du bateau dont elles dependent) ; les niveaux de la coque ou l'on cherche la rive ; les os de la figure de proue ; les mats et les vergues
+FLEET = {
+    "navire": dict(eau=6, pont=14.25, allure="1.25 0.12 0.2 0.8 0.02", sillage="2 13 3.7 5.8 9", vue="58 1", demi="37 28", bouts=(-29, 27.4), niveaux=(-.3, .6, 1.5, 2.4, 3.3, 4.2, 5.1, 5.95, 7.2, 9, 11, 13), pas=.85, tete=(["lion"], -26),
+                   mats=((0, 16, 47, 4.4), (0, 16, 38, -13.9), (0, 24, 34, 18)), vergues=((35, 4.5, 12), (34, -13.5, 11)), echelles={
+                       "toit du poste de pilotage": (2, 1, 20.6875, 2.0775), "terrasse du manoir": (2, 1, 23.25), "passerelle des machines": (2, 1, 3.75), "échelle de bord tribord": (0, 1, 6.25), "échelle de bord bâbord": (0, -1, 6.25)}),
+    "crabe": dict(eau=1, pont=6, allure="1.25 0.12 0.35 0.95 0.025", sillage="1.5 11.3 3 5 5", vue="36 1", demi="23.4 21.8", bouts=(-19, 19), niveaux=(-.3, .5, 1.3, 2.2, 3.2, 4.4, 5.6, 6.6), pas=.8, tete=(["crabe", "pince_t_haut", "pince_b_haut"], -16),
+                  mats=((0, 9.6, 21.5, -11.9), (0, 9.6, 21.5, 7)), vergues=((17.3, -12.4, 6), (17.3, 6.5, 6)), echelles={
+                      "toit": (2, 1, 9.5), "échelle de la terrasse": (0, -1, 2, -1000, 20), "échelle de bord tribord": (0, 1, 2)}),
+    "tortue": dict(eau=3.25, pont=9.25, allure="1.25 0.12 0.3 0.85 0.022", sillage="1.5 12.8 3.3 5.4 6", vue="40 1", demi="24.9 22.2", bouts=(-20, 20.3), niveaux=(-.3, .6, 1.5, 2.4, 3.2, 4.4, 6, 8, 10), pas=.8, tete=(["tete"], -18),
+                   mats=((0, 9.3, 25.5, -5.8), (0, 9.3, 26, 8.2)), vergues=((20.4, -6.7, 7.4), (21, 7.3, 7.4)), echelles={"échelle de bord tribord": (0, 1, 9.75), "échelle de bord bâbord": (0, -1, 9.75)}),
+    "hirondelle": dict(eau=1.125, pont=4.75, allure="1.25 0.12 0.45 1.15 0.034", sillage="1.25 10.7 2.5 4.6 4", vue="30 1", demi="20.4 19.2", bouts=(-15.2, 15.2), niveaux=(-.3, .5, 1.3, 2.2, 3.2, 4.4, 6), pas=.75, tete=(["tete"], -13.5),
+                       mats=((0, 8, 20.5, 8), (0, 10.7, 16, 12.2)), vergues=(), echelles={"échelle de bord tribord": (0, 1, 5.25), "échelle de bord bâbord": (0, -1, 5.25)}),
+}
+# les engins : leur nom dans ShipGear, d'apres celui du fichier de points
+GEAR = {"terrasse depliante": "terrasse", "four": "four", "ilot de cuisine": "ilot", "grue": "grue", "etal 1": "etal_1", "etal 2": "etal_2", "comptoir": "comptoir", "canne a peche": "canne", "treuil et ancre": "ancre", "canot": "canot", "longue-vue": "longue_vue", "table des cartes": "carte"}
 def rot(r):
     x, y, z = np.radians(r); cx, sx, cy, sy, cz, sz = math.cos(x), math.sin(x), math.cos(y), math.sin(y), math.cos(z), math.sin(z)
     return np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])@np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]])@np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]])
@@ -28,20 +44,20 @@ def faces(keep):
 
 # ------------------------------------------------------------------ les reglages de chaque bateau
 if SMALL:
-    out = ["eau 0.625", "pont 3.25", "allure 0.8 0.1 0.45 1.15 0.028", "sillage 1 7 2.1 4.4 2.5", "vue 17 1", "demi 12.2 9.2"]
+    out = ["eau 0.625", "pont 3.25", "allure 1.25 0.12 0.45 1.15 0.028", "sillage 1 7 2.1 4.4 2.5", "vue 17 1", "demi 12.2 9.2"]
     door, hatch = P["mobiles"]["porte"]["boite"], P["mobiles"]["trappe"]["boite"]
     out += ["porte "+n(door+[1.85, 2.25, 2.55, 2.15, 4.1875, 3.7])+" door", "porte "+n(hatch+[-.5625, 3.3, -1.95, .5625, 4.6, -1.3])+" hatch"]
     LADDER = {"echelle_cale": (2, -1, 3.25), "echelle_bord": (0, 1, 3.25)}; HELMS = [(P["barre"], "barre")]; GANG = [P["embarquement"]["pont"]]; LAMPS = P["lanternes"]
     key = lambda e: e.get("nom", "")
 else:
-    out = ["eau 6", "pont 14.25", "allure 0.9 0.12 0.2 0.8 0.02", "sillage 2 13 3.7 5.8 9", "vue 58 1", "demi 37 28"]
+    C = FLEET[NAME]; out = [f"eau {C['eau']}", f"pont {C['pont']}", "allure "+C["allure"], "sillage "+C["sillage"], "vue "+C["vue"], "demi "+C["demi"]]
     def swung(d):  # la porte tournee de tout son angle autour de son gond
         i = BONES.index(d["os"]); piv = np.array(m["bones"][i]["o"])/16; R = rot(m["anims"][d["ouvrir"]]["ch"][str(i)]["r"][-3:]); b = np.array(d["boite_fermee"])
         q = [R@(np.array([b[3*(k & 1)], b[1+3*(k >> 1 & 1)], b[2+3*(k >> 2)]])-piv)+piv for k in range(8)]
         return np.concatenate([np.min(q, 0)-.04, np.max(q, 0)+.04]).tolist()
     for d in P["portes"]: out.append("porte "+n(d["boite_fermee"]+swung(d))+" "+d["ouvrir"][:-5])
-    LADDER = {"toit du poste de pilotage": (2, 1, 20.6875), "terrasse du manoir": (2, 1, 23.25), "passerelle des machines": (2, 1, 3.75), "échelle de bord tribord": (0, 1, 6.25), "échelle de bord bâbord": (0, -1, 6.25)}
-    HELMS = [(P["barre"], "barre"), (P["barre_interieure"], "barre_int")]; GANG = [e["entree"] for e in P["embarquement"]]
+    LADDER = C["echelles"]
+    HELMS = [(P["barre"], "barre")]+([(P["barre_interieure"], "barre_int")] if "barre_interieure" in P else []); GANG = [e["entree"] for e in P["embarquement"]]
     key = lambda e: e["nom"]
     # les lampes : le milieu de chaque groupe de cubes qui brillent
     c = np.array([rot(c["r"])@((np.array(c["f"])+np.array(c["t"]))/2-np.array(c["o"]))+np.array(c["o"]) for c in m["cubes"] if "g" in c])/16; LAMPS = []; left = list(range(len(c)))
@@ -49,14 +65,22 @@ else:
         group = [left.pop(0)]
         for i in group: near = [j for j in left if np.linalg.norm(c[j]-c[i]) < .9]; group += near; left = [j for j in left if j not in near]
         LAMPS.append(c[group].mean(0).tolist())
-out += ["paroi "+n(b) for b in P["solides"]]+["coffre "+n(c["zone_clic"]) for c in P["coffres"]]
+FOLD = [b for g in P.get("mecanismes", []) for b in g.get("solides_ouverte", [])]
+out += ["paroi "+n(b) for b in P["solides"] if b not in FOLD]+["coffre "+n(c["zone_clic"]) for c in P["coffres"]]
 for b in P["lits"]: out += ["couchette "+n(b["zone_clic"]), "dormeur "+n(b["tete"]+b["pieds"]+b["reveil"])]
 for i, e in enumerate(P["echelles"]):
-    # une rambarde barre la moitie du haut de l'echelle du poste de pilotage : on y monte a gauche
-    if "boite" in e: out.append("echelle "+n(e["boite"]+list(LADDER.get(key(e)) or list(LADDER.values())[i])+([2.0775] if e.get("nom") == "toit du poste de pilotage" else [])))
+    if "boite" in e:  # elle depasse un peu du plancher d'en haut : on l'agrippe encore en mettant le pied dessus
+        side = list(LADDER.get(key(e)) or list(LADDER.values())[i]); box = list(e["boite"]); box[4] = max(box[4], side[2]+.45); out.append("echelle "+n(box+side))
     else: out.append("haubans "+n(e["bas"]+e["haut"]+[e.get("largeur", .875)]+e["arrivee"]))
 for h, bone in HELMS: c = h["centre"]; out.append("barre "+n([c[0]-.75, c[1]-.8, c[2]-.3, c[0]+.75, c[1]+.8, c[2]+.35]+h["pilote"])+" "+bone)
 out += ["coupee "+n(g) for g in GANG]+["lanterne "+n(p) for p in LAMPS]
+for g in P.get("mecanismes", []):
+    if g["nom"] not in GEAR: continue
+    out.append("engin "+n(g["zone_clic"])+" "+GEAR[g["nom"]])
+    if g["nom"] == "canot": out.append("engin "+n([-1.4, 10.6, 14.45, 1.4, 11.75, 14.95])+" canot")  # du toit, on ne voit que la balustrade
+    # une terrasse qui se replie : ses planches n'existent que deployee, sa face que repliee ; et l'on y est a bord
+    for k, when in (("solides_ouverte", 0), ("solides_fermee", 1)): out += ["volet "+n(b+[20, when]) for b in g.get(k, [])]
+    if "solides_ouverte" in g: q = np.array(g["solides_ouverte"]); out.append("annexe "+n([q[:, 0].min(), q[:, 1].min(), q[:, 2].min(), q[:, 3].max(), 4.6, q[:, 5].max()]))
 
 # ------------------------------------------------------------------ la peau de la coque : ce qui bute contre la terre ; le contour a fleur d'eau
 if SMALL:
@@ -71,7 +95,7 @@ else:
             for j in range(b+1):
                 p = q[0]+(q[1]-q[0])*i/a+(q[3]-q[0])*j/b; k = (round(p[1]*2), round(p[2]*2)); W[k] = max(W.get(k, 0), abs(p[0])); k = (round(p[0]), round(p[2])); LOW[k] = min(LOW.get(k, 99), p[1])
     half = lambda y, z: max(W.get((round(y*2)+d, round(z*2)), 0) for d in (0, 1))
-    Z0, Z1, LEVELS, STEP = -29, 27.4, (-.3, .6, 1.5, 2.4, 3.3, 4.2, 5.1, 5.95, 7.2, 9, 11, 13), .85
+    (Z0, Z1), LEVELS, STEP = C["bouts"], C["niveaux"], C["pas"]
 skin = set(); r2 = lambda x: round(float(x), 2)
 for y in LEVELS:
     zs = [z for z in np.arange(Z0, Z1, .15) if half(y, z) > 0]
@@ -89,17 +113,17 @@ if SMALL:
 else:
     for (x, z), y in LOW.items():
         if y < 2 and (x+z) % 2 == 0: skin.add((x, r2(y+.05), z))
-    lion = faces(lambda c: BONES[c["b"]] == "lion").reshape(-1, 3); seen = set()
-    for p in lion:
+    figure = faces(lambda c: BONES[c["b"]] in C["tete"][0]).reshape(-1, 3); seen = set()
+    for p in figure:
         k = tuple(np.round(p/1.6).astype(int))
-        if k not in seen and p[2] < -26: seen.add(k); skin.add((r2(p[0]*.96), r2(p[1]), r2(p[2]+.1)))
-    for x, y0, y1, z in ((0, 16, 47, 4.4), (0, 16, 38, -13.9), (0, 24, 34, 18)):
+        if k not in seen and p[2] < C["tete"][1]: seen.add(k); skin.add((r2(p[0]*.96), r2(p[1]), r2(p[2]+.1)))
+    for x, y0, y1, z in C["mats"]:
         for y in np.arange(y0, y1, 1.3): skin.add((x, r2(y), z))
-    for y, z, w in ((35, 4.5, 12), (34, -13.5, 11)):
+    for y, z, w in C["vergues"]:
         for x in np.arange(-w, w+.1, 1.5): skin.add((r2(x), y, z))
 out += ["peau "+n(p) for p in sorted(skin)]
-D = .625 if SMALL else 5.9
-out += ["flottaison "+n([z, half(D, z)]) for z in np.arange(-6.5 if SMALL else -28, 8.01 if SMALL else 27.4, .5 if SMALL else 1) if half(D, z)]
+D = .625 if SMALL else C["eau"]-.1
+out += ["flottaison "+n([z, half(D, z)]) for z in np.arange(-6.5 if SMALL else math.ceil(Z0)+(NAME == "navire"), 8.01 if SMALL else Z1, .5 if SMALL else 1) if half(D, z)]
 open(RES+f"onepiece_{NAME}.txt", "w").write("\n".join(out)+"\n"); print(NAME, len(P["solides"]), "parois", len(skin), "points de coque", len(LAMPS), "lampes")
 
 # ------------------------------------------------------------------ les longues planches se coupent en morceaux, pour que la lumiere y varie
@@ -183,12 +207,58 @@ gyyo.....o..dddd
 ..hbbhbbhbbhbbho
 ..orrrrrrrrrrro.
 ...ohhhhhhhhho..
-....ooooooooo..."""}
-INK = {"w": (252, 232, 190), "s": (222, 196, 156), "r": (140, 38, 42), "o": (52, 30, 18), "e": (232, 226, 210), "b": (156, 92, 48), "h": (110, 62, 36), "g": (250, 214, 110), "y": (226, 158, 56), "d": (208, 180, 148)}
+....ooooooooo...""", "crabe": """...c........c...
+...occ......occ.
+.wwo......wwo...
+.wrwo..t..wrwo..
+.wwwo..tt.www...
+.sso..crcr.so...
+...o.crwcwro....
+.c.o.yyyyyyo..c.
+c..ocwcwcwcwco..
+cc.oylylyylyyo..
+.cceeeeeeeeeeeeo
+c.cmmmmmmmmmmmoo
+cccmyyymmyyymmo.
+.c.omymmmmymmo..
+...ommmmmmmmo...
+....oooooooo....""", "tortue": """...n.......n....
+...onn.....onn..
+..noo.....noo...
+.nwwo....nwwwo..
+.wnwwo..nwwnwo..
+.wnnwo..nwnnwo..
+.wwnno..nwwnno..
+..nno....nnno.y.
+...o.......o.yll
+.a.o.......o.bll
+aaayyyyyyyyyybbb
+akannnnynnnynnno
+.yyynnnnnnnnnnyo
+..ohhbhhbhhbhho.
+...ohhhhhhhhho..
+....ooooooooo...""", "hirondelle": """.............ob.
+............obo.
+...........obo..
+..........obo...
+..wwwwwwwobo....
+...wwuuwobwo..u.
+....wwuobuwo.uu.
+.....wobuwwo.o..
+.....obwwwwouuo.
+.uu.ob..wwwuylu.
+uku.o.bbbbouuuuo
+quuueeeeeeeeuuuo
+..uuuuewuuuuuuo.
+...euuuweuuuuo..
+...obhhbhhbho...
+....oooooooo...."""}
+INK = {"w": (252, 232, 190), "s": (222, 196, 156), "r": (140, 38, 42), "o": (52, 30, 18), "e": (232, 226, 210), "b": (156, 92, 48), "h": (110, 62, 36), "g": (250, 214, 110), "y": (226, 158, 56), "d": (208, 180, 148),
+       "c": (214, 62, 44), "m": (150, 30, 40), "t": (120, 120, 128), "l": (255, 222, 120), "n": (66, 124, 62), "a": (92, 160, 92), "k": (24, 22, 26), "u": (22, 92, 118), "q": (190, 196, 204)}
 if NAME in ICONS:
     from PIL import Image
     im = np.zeros((16, 16, 4), np.uint8)
     for y, row in enumerate(ICONS[NAME].split("\n")):
         for x, k in enumerate(row):
-            if k != ".": im[y, x] = ((30, 38, 92) if k == "b" and y < 2 else INK[k])+(255,)
+            if k != ".": im[y, x] = ((30, 38, 92) if NAME == "navire" and k == "b" and y < 2 else INK[k])+(255,)
     Image.fromarray(im).save(RES+f"assets/onepiecemod/textures/item/{NAME}.png")

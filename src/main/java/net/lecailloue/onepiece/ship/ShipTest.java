@@ -109,6 +109,7 @@ public final class ShipTest {
             return ship.isRemoved() && diamonds;
         });
         great(steps, player);
+        crafts(steps, player);
     }
 
     private static final double HIGH = 261 + 8 / 9.0;
@@ -176,8 +177,97 @@ public final class ShipTest {
             pig.discard();
             swimmer.discard();
             apple.discard();
-            for (int x = -6; x <= -1; x++) for (int z = -4; z <= 5; z++) if (x < -4 || z < -2 || z > 4) level.setChunkForced(x, z, false);
             return ok && ship.isRemoved() && diamonds;
+        });
+    }
+
+    /** Dans le meme bassin, les trois autres et leurs engins. */
+    private static void launch(EntityType<ShipEntity> type, FakePlayer player) {
+        if (ship != null && !ship.isRemoved()) ship.discard();
+        player.moveTo(-49, 263, -57, 0, 20);
+        ship = ShipEntity.launch(type, level, player, HIGH);
+        start = ship.position();
+        say(ship.plan.name + " a l'eau en " + start + " cap " + ship.getYRot());
+    }
+
+    private static boolean floats() { return Math.abs(ship.getY() + ship.plan.draft - HIGH) < 0.01; }
+
+    private static void press(FakePlayer player, String gear) {
+        int i = java.util.List.of(ship.plan.gearNames).indexOf(gear);
+        double[] z = ship.plan.gears[i];
+        player.setPos(ship.toWorld((z[0] + z[3]) / 2, z[1], (z[2] + z[5]) / 2));
+        ship.use(player, ShipPlan.GEAR + i);
+    }
+
+    private static ShipEntity copy() {
+        CompoundTag tag = new CompoundTag();
+        ship.saveWithoutId(tag);
+        ShipEntity copy = (ShipEntity) ship.getType().create(level);
+        copy.load(tag);
+        return copy;
+    }
+
+    private static void crafts(Steps steps, FakePlayer player) {
+        steps.add("Suite voilier, crabe : le four cuit et fume, la terrasse se replie, les pinces frappent", 140, () -> {
+            launch(OnePieceMod.CRAB.get(), player);
+            press(player, "terrasse");
+            ship.gear.cook(new ItemStack(Items.COD, 3), new ItemStack(Items.COAL, 1));
+            pig = EntityType.IRON_GOLEM.spawn(level, BlockPos.containing(ship.position()), MobSpawnType.COMMAND);
+            ((net.minecraft.world.entity.Mob) pig).setNoAi(true);
+            pig.setPos(ship.toWorld(0, 1, -25.5));
+            player.setPos(ship.toWorld(0, 9.5, -5.5));
+            ship.use(player, ShipPlan.HELM);
+            ship.use(player, ShipPlan.SNAP);
+        }, () -> {
+            float health = ((net.minecraft.world.entity.LivingEntity) pig).getHealth();
+            ShipEntity copy = copy();
+            say("crabe a " + ship.getY() + ", poisson cuit " + ship.gear.cooked() + ", feu " + ship.state(ShipGear.FIRE) + ", terrasse repliee " + ship.state(ShipGear.TERRACE) + " et apres sauvegarde " + copy.state(ShipGear.TERRACE)
+                    + " " + copy.gear.cooked() + ", pinces " + ship.claps() + ", golem " + health + " en " + ship.toLocal(pig.position()));
+            pig.discard();
+            return floats() && ship.gear.cooked().is(Items.COOKED_COD) && copy.gear.cooked().is(Items.COOKED_COD) && ship.state(ShipGear.FIRE) && copy.state(ShipGear.TERRACE) && ship.claps() == 1 && health < 90;
+        });
+        steps.add("Suite voilier, tortue : la grue range ce qui flotte dans les coffres, l'etal vend, la ligne est a l'eau", 320, () -> {
+            launch(OnePieceMod.TURTLE.get(), player);
+            apple = new ItemEntity(level, 0, 0, 0, new ItemStack(Items.EMERALD, 5), 0, 0, 0);
+            apple.setPos(ship.toWorld(8.6, 3.4, -17));
+            level.addFreshEntity(apple);
+            press(player, "grue");
+            press(player, "etal_1");
+            press(player, "canne");
+        }, () -> {
+            boolean line = ship.state(ShipGear.LINE) || ship.state(ShipGear.BITE);
+            say("tortue a " + ship.getY() + ", coffre 1 " + ship.chest(0).getItem(0) + ", etal " + ship.gear.offers(java.util.List.of(ship.plan.gearNames).indexOf("etal_1")).size() + ", emeraudes " + (apple.isRemoved() ? "prises" : ship.toLocal(apple.position()).toString())
+                    + ", bras " + ship.state(ShipGear.ARM) + ", ligne " + line);
+            return floats() && ship.chest(0).getItem(0).is(Items.EMERALD) && ship.chest(0).getItem(0).getCount() == 5 && apple.isRemoved() && ship.gear.offers(java.util.List.of(ship.plan.gearNames).indexOf("etal_1")).size() == 8 && !ship.state(ShipGear.ARM);
+        });
+        steps.add("Suite voilier, hirondelle : a l'ancre elle ne bouge pas, son canot devient une barque", 100, () -> {
+            launch(OnePieceMod.SWALLOW.get(), player);
+            press(player, "ancre");
+            press(player, "canot");
+            ship.ghost = ShipEntity.AHEAD;
+        }, () -> {
+            boolean boat = !level.getEntitiesOfClass(net.minecraft.world.entity.vehicle.Boat.class, new AABB(ship.position(), ship.position()).inflate(30)).isEmpty();
+            say("hirondelle a " + ship.getY() + ", bougee de " + ship.position().distanceTo(start) + ", ancre " + ship.state(ShipGear.ANCHOR) + ", barque " + boat + ", apres sauvegarde " + copy().state(ShipGear.CANOE));
+            return floats() && ship.position().distanceTo(start) < 0.05 && !ship.sails() && ship.state(ShipGear.ANCHOR) && boat && copy().state(ShipGear.CANOE);
+        });
+        steps.add("Suite voilier, hirondelle : l'ancre et le canot remontes, elle file a vingt-cinq blocs par seconde", 90, () -> {
+            ship.ghost = 0;
+            press(player, "ancre");
+            press(player, "canot");
+        }, () -> {
+            boolean boat = !level.getEntitiesOfClass(net.minecraft.world.entity.vehicle.Boat.class, new AABB(ship.position(), ship.position()).inflate(30)).isEmpty();
+            say("ancre " + ship.state(ShipGear.ANCHOR) + ", barque " + boat + ", canot " + ship.state(ShipGear.CANOE));
+            ship.ghost = ShipEntity.AHEAD;
+            return !ship.state(ShipGear.ANCHOR) && !boat && !ship.state(ShipGear.CANOE);
+        });
+        steps.add("Suite voilier, hirondelle : elle a pris de la vitesse", 65, () -> { }, () -> {
+            double gone = ship.position().distanceTo(start);
+            say("hirondelle partie de " + gone + ", vitesse " + ship.pace() * 20 + " blocs par seconde");
+            ship.ghost = 0;
+            boolean ok = gone > 30 && ship.pace() > 0.9;
+            ship.discard();
+            for (int x = -6; x <= -1; x++) for (int z = -4; z <= 5; z++) if (x < -4 || z < -2 || z > 4) level.setChunkForced(x, z, false);
+            return ok;
         });
     }
 

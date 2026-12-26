@@ -17,8 +17,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * calcule et s'essaie a part.
  */
 public final class ShipPlan {
-    /** Ce qu'on peut viser ou demander : une simple paroi, une barre, une porte, un coffre, une couchette ; puis monter a bord, et cogner la coque. */
-    public static final int HULL = 0, HELM = 100, DOOR = 200, CHEST = 1000, BERTH = 2000, BOARD = 8000, STRIKE = 9000;
+    /** Ce qu'on peut viser ou demander : une simple paroi, une barre, une porte, un coffre, une couchette, un engin ; puis monter a bord, cogner la coque, et claquer des pinces. */
+    public static final int HULL = 0, HELM = 100, DOOR = 200, CHEST = 1000, BERTH = 2000, GEAR = 3000, BOARD = 8000, STRIKE = 9000, SNAP = 9001;
     private static final double E = 1.0E-7;
     private static final Map<String, ShipPlan> PLANS = new ConcurrentHashMap<>();
 
@@ -48,7 +48,7 @@ public final class ShipPlan {
     public final double[][] sleepers;
     /**
      * Les echelles droites : leur boite, l'axe qui leur fait face (0 : x, 2 : z), de quel cote on y monte (1 ou -1), la hauteur du plancher en haut, et
-     * parfois l'endroit exact ou monter, quand une rambarde barre une partie du haut.
+     * parfois l'endroit exact ou monter, quand une rambarde barre une partie du haut (-1000 sinon), puis l'etat du bateau qui la fait disparaitre.
      */
     public final double[][] ladders;
     /** Celles qui trempent dans la mer : un nageur les attrape de plus loin. A bord, on passe a cote d'une echelle sans s'y accrocher. */
@@ -60,6 +60,13 @@ public final class ShipPlan {
     public final String[] wheels;
     /** Ou arrive celui qui monte a bord. */
     public final double[][] gangways;
+    /** Les engins a cliquer (la grue, le four...) et leur nom : voir ShipGear. */
+    public final double[][] gears;
+    public final String[] gearNames;
+    /** Ce qui se deplie : des parois qui n'existent que si cet etat du bateau (un bit de "open") est eteint (0) ou allume (1). */
+    public final double[][] flaps;
+    /** Ce qui depasse de la coque, et ou l'on est pourtant a bord. */
+    public final double[][] wings;
     /** Les points de la coque et des mats qui butent contre le decor. */
     public final double[][] skin;
     /** Les lanternes. */
@@ -112,6 +119,10 @@ public final class ShipPlan {
         shrouds = all(read, "haubans");
         helms = all(read, "barre");
         gangways = all(read, "coupee");
+        gears = all(read, "engin");
+        gearNames = words.getOrDefault("engin", List.of()).toArray(new String[0]);
+        flaps = all(read, "volet");
+        wings = all(read, "annexe");
         skin = all(read, "peau");
         lamps = all(read, "lanterne");
         waterline = all(read, "flottaison");
@@ -201,6 +212,7 @@ public final class ShipPlan {
             }
         }
         for (int i = 0; i < doors.length; i++) if ((open >> i & 1) == 0 && touches(doors[i], x0, y0, z0, x1, y1, z1)) out.add(doors[i]);
+        for (double[] f : flaps) if ((open >> (int) f[6] & 1) == (int) f[7] && touches(f, x0, y0, z0, x1, y1, z1)) out.add(f);
     }
 
     private static boolean touches(double[] s, double x0, double y0, double z0, double x1, double y1, double z1) {
@@ -340,7 +352,12 @@ public final class ShipPlan {
     public boolean aboard(double x, double y, double z) {
         if (y < 0.3 || y > top + 4) return false;
         double w = at(span, y, z, gz);
-        return w > 0 && Math.abs(x) < w + (y > deck - 0.6 ? 0.65 : -0.05);
+        return w > 0 && Math.abs(x) < w + (y > deck - 0.6 ? 0.65 : -0.05) || wing(x, y, z, 0.4);
+    }
+
+    private boolean wing(double x, double y, double z, double margin) {
+        for (double[] w : wings) if (x > w[0] - margin && x < w[3] + margin && z > w[2] - margin && z < w[5] + margin && y > w[1] - 0.2 && y < w[4]) return true;
+        return false;
     }
 
     /** La meme chose, plus large d'un bon pas : celui qui etait deja a bord y reste, meme si son ordinateur ou le serveur a un peu de retard. */
@@ -350,7 +367,7 @@ public final class ShipPlan {
             double w = at(span, Math.max(y, deck), z + d, gz);
             if (w > 0 && Math.abs(x) < w + 1.2) return true;
         }
-        return false;
+        return wing(x, y, z, 1.2);
     }
 
     /** L'interieur du bateau sous le niveau de la mer : il n'y a pas d'eau. */
@@ -363,8 +380,9 @@ public final class ShipPlan {
     /** A l'interieur de la coque ou d'une cabine : on y voit les pieces. */
     public boolean inside(double x, double y, double z) {
         if (!aboard(x, y, z)) return false;
+        if (y < deck && Math.abs(x) < at(wide, y, z, gz) - 0.05) return true;
         // une poutre ou une corde au-dessus de la tete ne font pas un toit
-        return y < deck || sheltered(x, y, z) && sheltered(x + 0.7, y, z) && sheltered(x - 0.7, y, z) && sheltered(x, y, z + 0.7) && sheltered(x, y, z - 0.7);
+        return sheltered(x, y, z) && sheltered(x + 0.7, y, z) && sheltered(x - 0.7, y, z) && sheltered(x, y, z + 0.7) && sheltered(x, y, z - 0.7);
     }
 
     /** Sous un toit : quelque chose de plein passe au-dessus, a moins de cinq blocs. */
@@ -388,10 +406,10 @@ public final class ShipPlan {
     // ------------------------------------------------------------------ les echelles
 
     /** L'echelle a portee de main : 0 et plus pour une echelle droite, 100 et plus pour des haubans, -1 si aucune. */
-    public int ladder(double x, double y, double z) {
+    public int ladder(double x, double y, double z, int open) {
         for (int i = 0; i < ladders.length; i++) {
             double[] l = ladders[i];
-            if (y < l[1] - 0.9 || y > l[4]) continue;
+            if (y < l[1] - 0.9 || y > l[4] || l.length > 10 && (open >> (int) l[10] & 1) != 0) continue;
             int face = (int) l[6], other = 2 - face;
             double off = ((face == 0 ? x : z) - (l[face] + l[face + 3]) / 2) * l[7], across = other == 0 ? x : z, margin = sea[i] ? 0.5 : -0.05;
             if (off < -0.3 || off > (sea[i] ? 0.85 : 0.5) || across < l[other] - margin || across > l[other + 3] + margin) continue;
@@ -463,14 +481,24 @@ public final class ShipPlan {
                 zone = HULL;
             }
         }
-        for (int kind = 0; kind < 4; kind++) {
-            double[][] list = kind == 0 ? helms : kind == 1 ? doors : kind == 2 ? chests : berths;
+        for (double[] f : flaps) {
+            double t = (open >> (int) f[6] & 1) == (int) f[7] ? enter(f, x, y, z, dx, dy, dz) : reach;
+            if (t < best) {
+                best = t;
+                zone = HULL;
+            }
+        }
+        // une porte grande ouverte passe en dernier : elle ne cache pas le coffre qui est derriere son battant
+        for (int kind = 0; kind < 6; kind++) {
+            if (kind == 5 && zone > HULL) break;
+            double[][] list = kind == 0 ? helms : kind == 1 ? doors : kind == 2 ? chests : kind == 3 ? berths : kind == 4 ? gears : ajar;
             for (int i = 0; i < list.length; i++) {
-                double t = enter(kind == 1 && (open >> i & 1) != 0 ? ajar[i] : list[i], x, y, z, dx, dy, dz);
+                if (kind == 1 && (open >> i & 1) != 0 || kind == 5 && (open >> i & 1) == 0) continue;
+                double t = enter(list[i], x, y, z, dx, dy, dz);
                 // un meuble depasse un peu de ses propres parois : c'est lui qu'on vise
                 if (t < best + (zone == HULL ? 0.12 : 0) && t < reach) {
                     best = t;
-                    zone = (kind == 0 ? HELM : kind == 1 ? DOOR : kind == 2 ? CHEST : BERTH) + i;
+                    zone = (kind == 0 ? HELM : kind == 2 ? CHEST : kind == 3 ? BERTH : kind == 4 ? GEAR : DOOR) + i;
                 }
             }
         }
