@@ -40,7 +40,10 @@ final class ShipTrial {
             "photo navire sillage de cote", "photo navire sillage vu du ciel", "photo navire a la barre",
             "tortue : arrivee en mer", "tortue : a l'eau", "photo tortue au mouillage", "tortue : a bord", "tortue : dans la cale", "photo tortue cale", "photo tortue marche", "tortue : devant la barre", "tortue : prend la barre", "tortue : voiles", "photo tortue sillage",
             "crabe : arrivee en mer", "crabe : a l'eau", "photo crabe au mouillage", "crabe : a bord", "photo crabe restaurant",
-            "hirondelle : arrivee en mer", "hirondelle : a l'eau", "photo hirondelle au mouillage", "hirondelle : a bord", "photo hirondelle cale");
+            "hirondelle : arrivee en mer", "hirondelle : a l'eau", "photo hirondelle au mouillage", "hirondelle : a bord", "photo hirondelle cale",
+            "raie : arrivee en mer", "raie : a l'eau", "photo raie au mouillage", "raie : a bord", "photo raie baie", "raie : il plonge avec celle de la baie", "raie : la capsule va ou il regarde", "photo raie capsule sous l'eau", "raie : il en sort et se retrouve dans la baie",
+            "corbeau : arrivee en mer", "corbeau : a l'eau", "photo corbeau au mouillage", "corbeau : a bord", "corbeau : il leve la brume", "photo corbeau brume", "photo corbeau pont dans la brume",
+            "ecarlate : arrivee en mer", "ecarlate : a l'eau", "photo ecarlate au mouillage", "ecarlate : a bord", "photo ecarlate batterie", "ecarlate : devant la barre", "ecarlate : prend la barre", "ecarlate : voiles", "ecarlate : la bordee", "photo ecarlate bordee");
     private static int index = -1, left;
     private static Vec3 from;
     private static float cap;
