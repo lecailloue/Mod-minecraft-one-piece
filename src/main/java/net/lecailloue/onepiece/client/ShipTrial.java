@@ -33,7 +33,7 @@ final class ShipTrial {
     private static final int X = -2700, Z = -1000;
     private static final String SHADER = System.getenv("SHADERTEST");
     /** Lesquels essayer ; et seulement le sillage. */
-    private static final boolean VOILIER = false, NAVIRE = false, ONLY_WAKE = false;
+    private static final boolean VOILIER = true, NAVIRE = true, ONLY_WAKE = false;
     private static final java.util.Set<String> SHORT = java.util.Set.of("arrivee en mer", "il met le voilier a l'eau", "il monte a bord d'un clic sur la coque", "il marche jusqu'a l'avant",
             "il monte l'escalier", "il prend la barre", "il hisse les voiles", "photo voilier sillage de cote", "photo voilier sillage vu du ciel",
             "navire : arrivee en mer", "navire : a l'eau", "photo navire au mouillage", "navire : a bord", "photo navire salle commune", "navire : dans la cale", "photo navire cale", "photo navire escalier de la cale", "navire : a la barre", "navire : voiles", "photo navire pont",
@@ -725,7 +725,27 @@ final class ShipTrial {
                 log("menu " + mc.player.containerMenu.getClass().getSimpleName() + ", ecran " + mc.screen);
                 return mc.player.containerMenu instanceof net.minecraft.world.inventory.MerchantMenu menu && menu.getOffers().size() == 8;
             });
-            add("photo tortue comptoir", 4, () -> { }, null, null);
+            add("photo tortue comptoir", 4, () -> server(p -> p.getInventory().setItem(20, new ItemStack(net.minecraft.world.item.Items.EMERALD, 9))), null, null);
+            add("tortue : il achete trois perles d'un coup", 40, () -> { }, t -> {
+                if (t == 6) mc.getConnection().send(new net.minecraft.network.protocol.game.ServerboundSelectTradePacket(2));
+                else if (t == 14) mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, 2, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, mc.player);
+                else if (t == 24) mc.player.closeContainer();
+            }, () -> {
+                int pearls = mc.player.getInventory().countItem(net.minecraft.world.item.Items.ENDER_PEARL), left = mc.player.getInventory().countItem(net.minecraft.world.item.Items.EMERALD);
+                log("perles " + pearls + ", emeraudes " + left);
+                return pearls == 3 && left == 0;
+            });
+            press("tortue : il jette la ligne", v(-3.24, 10.5625, 19.86), v(-2.75, 10.5, 21.5), 4, () -> ship().state(net.lecailloue.onepiece.ship.ShipGear.LINE));
+            add("tortue : ca mord, il ferre", 380, () -> backs = 0, t -> {
+                if (ship().state(net.lecailloue.onepiece.ship.ShipGear.BITE)) backs++;
+                else if (backs > 0) backs = -1;
+                if (backs == 8) click();
+            }, () -> {
+                StringBuilder all = new StringBuilder();
+                for (ItemStack stack : mc.player.getInventory().items) if (!stack.isEmpty()) all.append(stack).append(' ');
+                log("dans la poche : " + all + ", ligne " + ship().state(net.lecailloue.onepiece.ship.ShipGear.LINE));
+                return backs == -1 && !ship().state(net.lecailloue.onepiece.ship.ShipGear.LINE);
+            });
             press("tortue : la grue descend sa caisse", v(2.35, 10.25, -13.64), v(0, 11.38, -13.56), 118, () -> ship().state(net.lecailloue.onepiece.ship.ShipGear.HOOK));
             add("photo tortue grue", 4, () -> view(24, 12, -34, 3, 8, -13), null, null);
             add("tortue : il monte a pied a la barre", 260, () -> put(5.5, 9.25, -1.5), t -> {
