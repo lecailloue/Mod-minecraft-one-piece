@@ -206,7 +206,8 @@ public final class ClientSetup {
             PacketDistributor.sendToServer(wants ? new Net.UseMove(Move.SWING.ordinal()) : new Net.Release());
         }
         while (SKILLS_KEY.consumeClick()) {
-            if (fruit && mc.screen == null) mc.setScreen(new SkillScreen());
+            // meme sans fruit : on y ameliore aussi son bateau
+            if (mc.player != null && mc.screen == null) mc.setScreen(new SkillScreen());
         }
         while (MENU_KEY.consumeClick()) {
             if (fruit && mc.screen == null) mc.setScreen(new MoveScreen());

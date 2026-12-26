@@ -10,6 +10,8 @@ from PIL import Image, ImageDraw
 
 W, H = 400, 226
 TABS = [(8, 44 + i * 24, 70, 20) for i in range(5)]
+# le sixieme onglet, celui du bateau : une planche qui flotte sur les vagues
+SHIP = (8, 164, 70, 20)
 CENTER = (84, 36, 392, 210)
 TITLE = (14, 6, 222, 32)
 POINTS = (244, 8, 344, 28)
@@ -181,6 +183,19 @@ def waves(img, rng):
         d.ellipse((x - r, y - r, x + r, y + r), fill=(236, 246, 255, 255))
 
 
+def afloat(img, box):
+    """L'ecume autour de la planche du bateau : sa ligne de flottaison, et deux rides dessous."""
+    px = img.load()
+    x, y, w, h = box
+    for k in range(-4, w + 4):
+        crest = y + h - 2 + round(1.3 * math.sin(k / 3.7))
+        for j, c in ((0, (244, 250, 255)), (1, (186, 224, 244)), (2, (120, 190, 226))):
+            px[x + k, crest + j] = c + (255,)
+        for drop, on, c in ((6, (k // 9) % 3 == 1, (120, 190, 226)), (10, (k // 7) % 4 == 2, (90, 166, 214))):
+            if on and px[x + k, crest + drop][2] > px[x + k, crest + drop][0] + 30:
+                px[x + k, crest + drop] = c + (255,)
+
+
 def map_details(img, rng, box):
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
@@ -224,5 +239,7 @@ def generate(save):
     plate(img, BUTTON)
     frame(img, ICON)
     waves(img, rng)
+    tab_plate(img, SHIP)
+    afloat(img, SHIP)
     wheel(img, WHEEL)
     save(img, "gui/skills")

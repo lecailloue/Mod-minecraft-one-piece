@@ -72,6 +72,13 @@ public final class ShipNet {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Client vers serveur : je paie le niveau suivant de cette amelioration (voir ShipRefit). */
+    public record Refit(int ship, int what) implements CustomPacketPayload {
+        public static final Type<Refit> TYPE = new Type<>(OnePieceMod.id("voilier_ameliore"));
+        public static final StreamCodec<ByteBuf, Refit> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Refit::ship, ByteBufCodecs.VAR_INT, Refit::what, Refit::new);
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Branches par le client (ShipClient). */
     public static Consumer<Place> onPlace = place -> { };
     public static Consumer<Crew> onCrew = crew -> { };
@@ -83,6 +90,9 @@ public final class ShipNet {
         }));
         registrar.playToServer(Use.TYPE, Use.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer player && player.level().getEntity(payload.ship()) instanceof ShipEntity ship) ship.use(player, payload.zone());
+        }));
+        registrar.playToServer(Refit.TYPE, Refit.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer player && player.level().getEntity(payload.ship()) instanceof ShipEntity ship) ShipRefit.buy(player, ship, payload.what());
         }));
         registrar.playToServer(Step.TYPE, Step.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer player)) return;

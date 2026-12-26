@@ -363,6 +363,27 @@ public final class ShipTest {
             say("oeufs " + eggs + ", nid vide " + ship.state(ShipGear.LAID) + ", apres sauvegarde " + copy().state(ShipGear.LAID));
             return (eggs == 2 || eggs == 3) && ship.state(ShipGear.LAID) && copy().state(ShipGear.LAID) && steady();
         });
+        steps.add("Suite voilier, radeau : quatre-vingt-dix niveaux paient ses voiles et ses coffres, et il les garde demonte", 110, () -> {
+            launch(OnePieceMod.RAFT.get(), player);
+            player.getInventory().clearContent();
+            player.setPos(ship.toWorld(0, 0.8, 1));
+            player.experienceLevel = 4;
+            say("trop pauvre " + ShipRefit.buy(player, ship, ShipRefit.SPEED) + ", coffre " + (ship.chest(0).addItem(new ItemStack(Items.DIRT, 64 * 30)).getCount() / 64));
+            player.experienceLevel = 90;
+            for (int i = 0; i < 6; i++) ShipRefit.buy(player, ship, ShipRefit.SPEED);
+            for (int i = 0; i < 4; i++) ShipRefit.buy(player, ship, ShipRefit.HOLD);
+            ship.ghost = ShipEntity.AHEAD;
+        }, () -> {
+            ItemStack left = ship.chest(0).addItem(new ItemStack(Items.STONE, 64));
+            boolean full = left.isEmpty() && ship.chest(0).getItem(27).is(Items.STONE);
+            ShipEntity copy = copy(), other = OnePieceMod.RAFT.get().create(level);
+            ItemStack item = ShipRefit.pack(ship, new ItemStack(OnePieceMod.RAFT_ITEM.get()));
+            ShipRefit.unpack(item, other);
+            say("niveaux restants " + player.experienceLevel + ", voiles " + ship.refit(ShipRefit.SPEED) + ", cale " + ship.refit(ShipRefit.HOLD) + ", " + ship.pace() * 20 + " blocs par seconde, case 28 " + full + ", apres sauvegarde " + copy.refit(ShipRefit.SPEED) + " " + copy.refit(ShipRefit.HOLD)
+                    + " " + copy.chest(0).getItem(27) + ", dans l'objet " + item.getComponentsPatch() + ", remis a l'eau " + other.cruise() * 20);
+            return player.experienceLevel == 5 && ship.refit(ShipRefit.SPEED) == 5 && ship.refit(ShipRefit.HOLD) == 3 && ship.pace() * 20 > 20.3 && ship.pace() * 20 < 21.76 && full && copy.refit(ShipRefit.SPEED) == 5 && copy.refit(ShipRefit.HOLD) == 3
+                    && copy.chest(0).getItem(27).is(Items.STONE) && Math.abs(other.cruise() * 20 - 21.75) < 0.01 && other.refit(ShipRefit.HOLD) == 3;
+        });
         steps.add("Suite voilier, espadon : il charge, embroche un golem, et file", 22, () -> {
             launch(OnePieceMod.SWORDFISH.get(), player);
             pig = EntityType.IRON_GOLEM.spawn(level, BlockPos.containing(ship.position()), MobSpawnType.COMMAND);
@@ -400,7 +421,7 @@ public final class ShipTest {
         Vec3 at = ship.toLocal(pig.position());
         say(ship.plan.name + " a " + ship.pace() * 20 + " blocs par seconde, cochon " + at + " mouille " + pig.isInWater());
         pig.discard();
-        return floats() && Math.abs(ship.pace() - ship.plan.cruise) < 0.04 && Math.abs(at.y - ship.plan.deck) < 0.3 && ship.plan.aboard(at.x, at.y, at.z) && !pig.isInWater();
+        return floats() && Math.abs(ship.pace() - ship.cruise()) < 0.04 && Math.abs(at.y - ship.plan.deck) < 0.3 && ship.plan.aboard(at.x, at.y, at.z) && !pig.isInWater();
     }
 
     private static void basin() {

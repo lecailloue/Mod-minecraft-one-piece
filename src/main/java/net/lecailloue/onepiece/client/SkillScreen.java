@@ -25,7 +25,7 @@ import java.util.Map;
  * L'arbre de competences du fruit, sur une carte au tresor : le fruit en bas, ses techniques en eventail au milieu
  * (de la plus faible a la plus forte) et, au-dessus de chacune, deux branches de 5 niveaux : recharge plus rapide a
  * gauche, plus de degats a droite. On clique un element pour le lire en bas, et le bouton le debloque ou l'ameliore.
- * Le fond est dessine par tools/skillgui.py : les positions ci-dessous doivent rester les memes.
+ * Le sixieme onglet est celui du bateau (ShipPanel). Le fond est dessine par tools/skillgui.py : les positions ci-dessous doivent rester les memes.
  */
 public class SkillScreen extends Screen {
     private static final ResourceLocation BG = OnePieceMod.id("textures/gui/skills.png");
@@ -37,7 +37,12 @@ public class SkillScreen extends Screen {
     private static final int COOL = 0xFF3CB4F0, FORCE = 0xFFF0643C;
     private static final Map<String, Boolean> ICONS = new HashMap<>();
 
-    private int tab = 1;
+    private static final int TABS = 6, SHIP = 5;
+    /** Le dernier onglet ouvert : on y revient. */
+    private static int last = 1;
+
+    private int tab = fruit() == Fruit.NONE ? SHIP : last;
+    private final ShipPanel ships = new ShipPanel();
     private int selIndex = -1, selKind = 0, lastHave = -1;
     private float scale = 1;
     private int left, top;
@@ -47,11 +52,16 @@ public class SkillScreen extends Screen {
     /** Pour les captures : ouvre l'arbre avec un element deja choisi. */
     public SkillScreen(int index, int kind) {
         this();
+        tab = 1;
         selIndex = index;
         selKind = kind;
     }
 
-    private Fruit fruit() { return MoveScreen.current(); }
+    /** Le fruit de ce joueur, ou NONE s'il n'en a mange aucun. */
+    private static Fruit fruit() {
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        return player == null || ClientState.fruit(player.getId()) == Fruit.NONE ? Fruit.NONE : MoveScreen.current();
+    }
 
     private boolean free() { return minecraft != null && minecraft.player != null && minecraft.player.getAbilities().instabuild; }
 
@@ -90,7 +100,7 @@ public class SkillScreen extends Screen {
         return new float[]{nodeX(i, count) + dx, NODE_Y - NODE / 2f - 9 - 9 * l};
     }
 
-    private static void line(GuiGraphics g, float x0, float y0, float x1, float y1, int color, int thick) {
+    static void line(GuiGraphics g, float x0, float y0, float x1, float y1, int color, int thick) {
         int steps = Math.max(1, (int) Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)));
         for (int s = 0; s <= steps; s++) {
             int x = Math.round(x0 + (x1 - x0) * s / steps), y = Math.round(y0 + (y1 - y0) * s / steps);
@@ -99,7 +109,7 @@ public class SkillScreen extends Screen {
     }
 
     /** Du texte centre, reduit s'il ne tient pas dans la largeur donnee. */
-    private void text(GuiGraphics g, String text, int cx, int y, int color, int max, float size, boolean shadow) {
+    void text(GuiGraphics g, String text, int cx, int y, int color, int max, float size, boolean shadow) {
         float f = Math.min(size, max / (float) Math.max(1, font.width(text)));
         g.pose().pushPose();
         g.pose().translate(cx, y + (8 * (size - f)) / 2f, 0);
@@ -109,7 +119,7 @@ public class SkillScreen extends Screen {
     }
 
     /** Du texte aligne a gauche, en petits caracteres, a la ligne dans la largeur donnee. Rend la ligne suivante. */
-    private int paragraph(GuiGraphics g, String text, int x, int y, int width, int color, float size, int maxLines) {
+    int paragraph(GuiGraphics g, String text, int x, int y, int width, int color, float size, int maxLines) {
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
         g.pose().scale(size, size, 1f);
@@ -183,7 +193,7 @@ public class SkillScreen extends Screen {
         text(g, points, 294, 14, 0xFFFFD54A, 92, 1f, true);
 
         // les onglets
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < TABS; i++) {
             int x = TAB_X, y = TAB_Y + i * TAB_STEP;
             boolean over = mx >= x && mx < x + TAB_W && my >= y && my < y + TAB_H;
             if (i == tab) {
@@ -196,6 +206,11 @@ public class SkillScreen extends Screen {
                     i == tab ? 0xFFFFFFFF : 0xFFF3DCA8, TAB_W - 8, 1f, true);
         }
 
+        if (tab == SHIP) {
+            ships.render(this, g, mx, my, free(), levels());
+            g.pose().popPose();
+            return;
+        }
         if (tab != 1 || fruit == Fruit.NONE || moves.isEmpty()) {
             Component message = Component.translatable(tab != 1 ? "onepiecemod.skills.soon" : "onepiecemod.skills.nofruit");
             int row = 0;
@@ -411,11 +426,15 @@ public class SkillScreen extends Screen {
             }
         }
         text(g, status, 330, 166, statusColor, 108, 1f, false);
-        boolean over = active && mx >= BUTTON[0] && mx < BUTTON[0] + BUTTON[2] && my >= BUTTON[1] && my < BUTTON[1] + BUTTON[3];
-        if (over) back = brighten(back);
-        g.fill(BUTTON[0], BUTTON[1], BUTTON[0] + BUTTON[2], BUTTON[1] + BUTTON[3], back);
-        g.fill(BUTTON[0], BUTTON[1], BUTTON[0] + BUTTON[2], BUTTON[1] + 1, 0x40FFFFFF);
+        button(g, active && onButton(mx, my), back);
         text(g, label, BUTTON[0] + BUTTON[2] / 2, BUTTON[1] + 4, ink, BUTTON[2] - 8, 1f, false);
+    }
+
+    static boolean onButton(double mx, double my) { return mx >= BUTTON[0] && mx < BUTTON[0] + BUTTON[2] && my >= BUTTON[1] && my < BUTTON[1] + BUTTON[3]; }
+
+    static void button(GuiGraphics g, boolean over, int back) {
+        g.fill(BUTTON[0], BUTTON[1], BUTTON[0] + BUTTON[2], BUTTON[1] + BUTTON[3], over ? brighten(back) : back);
+        g.fill(BUTTON[0], BUTTON[1], BUTTON[0] + BUTTON[2], BUTTON[1] + 1, 0x40FFFFFF);
     }
 
     private static int brighten(int color) {
@@ -426,19 +445,20 @@ public class SkillScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         double mx = ux(mouseX), my = uy(mouseY);
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < TABS; i++) {
             int x = TAB_X, y = TAB_Y + i * TAB_STEP;
             if (mx >= x && mx < x + TAB_W && my >= y && my < y + TAB_H) {
-                tab = i;
+                last = tab = i;
                 return true;
             }
         }
+        if (tab == SHIP) return ships.click(mx, my) || super.mouseClicked(mouseX, mouseY, button);
         Fruit fruit = fruit();
         if (tab != 1 || fruit == Fruit.NONE) return super.mouseClicked(mouseX, mouseY, button);
         List<Move> moves = Skills.order(fruit);
         int size = moves.size(), have = have(fruit, size);
         // le bouton : debloquer ou ameliorer ce qui est choisi
-        if (mx >= BUTTON[0] && mx < BUTTON[0] + BUTTON[2] && my >= BUTTON[1] && my < BUTTON[1] + BUTTON[3] && selIndex >= 0 && selIndex < size) {
+        if (onButton(mx, my) && selIndex >= 0 && selIndex < size) {
             if (selKind == 0) {
                 if (selIndex == have && have < size) PacketDistributor.sendToServer(new Net.Unlock());
             } else if (selIndex < have) {

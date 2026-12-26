@@ -627,6 +627,27 @@ final class ShipTrial {
 
     private static double[] v(double... v) { return v; }
 
+    /** L'onglet Bateau, vu de ce bateau. */
+    private static void tab(String name) {
+        Minecraft mc = mc();
+        add(name + " : ouvre l'onglet Bateau", 12, () -> {
+            mc.player.closeContainer();
+            mc.setScreen(new SkillScreen());
+        }, t -> {
+            if (t == 4) poke(43, 174);
+        }, () -> mc.screen instanceof SkillScreen);
+        add("photo " + name + " onglet bateau", 3, () -> { }, null, null);
+        add(name + " : le referme", 3, () -> mc.setScreen(null), null, null);
+    }
+
+    /** Clique dans l'arbre de competences, en pixels de son dessin de 400 sur 226. */
+    private static void poke(double x, double y) {
+        Minecraft mc = mc();
+        if (!(mc.screen instanceof SkillScreen screen)) return;
+        float scale = Math.min(1F, Math.min((screen.width - 6) / 400F, (screen.height - 6) / 226F));
+        screen.mouseClicked(Math.round((screen.width - 400 * scale) / 2F) + x * scale, Math.round((screen.height - 226 * scale) / 2F) + y * scale, 0);
+    }
+
     /** Une photo prise par ses propres yeux, de cette place. */
     private static void look(String name, double[] from, double[] to) {
         add("photo " + name, 30, () -> {
@@ -684,7 +705,7 @@ final class ShipTrial {
         }, () -> ShipClient.helm() != null && at(seat[0], seat[1], seat[2], 0.05) && !mc.options.getCameraType().isFirstPerson());
         add(name + " : voiles", 260, () -> from = ship().position(), t -> mc.options.keyUp.setDown(t < 12), () -> {
             log(name + " parcouru " + ship().position().distanceTo(from) + ", " + ship().pace() * 20 + " blocs par seconde");
-            return ship().sails() && ship().pace() > 0.96 * ship().plan.cruise;
+            return ship().sails() && ship().pace() > 0.96 * ship().cruise();
         });
     }
 
@@ -699,7 +720,7 @@ final class ShipTrial {
             }
         }, null, () -> {
             log("apres le gel : bateau " + (ship() == null ? "absent" : ship().position().distanceTo(from) + " plus loin, " + ship().pace() * 20 + " blocs par seconde") + ", a la barre " + (ShipClient.helm() != null));
-            return ship() != null && ShipClient.helm() != null && ship().position().distanceTo(from) > seconds * 20 * 0.8 * ship().plan.cruise;
+            return ship() != null && ShipClient.helm() != null && ship().position().distanceTo(from) > seconds * 20 * 0.8 * ship().cruise();
         });
     }
 
@@ -834,6 +855,7 @@ final class ShipTrial {
         if (OTHERS.contains("hirondelle")) {
             sea("hirondelle", OnePieceMod.SWALLOW_ITEM, OTHERS.size() > 1 ? 260 : 700, gx, gz);
             add("photo hirondelle au mouillage", 30, () -> view(-28, 12, -26, 0, 6, -1), null, null);
+            tab("hirondelle");
             look("hirondelle cale", v(0.4, 1.25, -3.9), v(0.3, 2.2, 8));
             press("hirondelle : il lit la carte", v(-1.03, 4.75, -2.1), v(0.38, 5.75, -0.25), 6, () -> mc.screen instanceof ChartScreen);
             add("photo hirondelle carte", 4, () -> { }, null, null);
@@ -880,6 +902,27 @@ final class ShipTrial {
             });
             return stove;
         });
+        // l'onglet Bateau : il paie un niveau de voiles et deux de coffres
+        add("radeau : l'onglet Bateau", 24, () -> {
+            mc.player.closeContainer();
+            server(p -> {
+                p.experienceLevel = 0;
+                p.giveExperienceLevels(23);
+            });
+        }, t -> {
+            if (t == 6) mc.setScreen(new SkillScreen());
+            else if (t == 8) poke(110, 99);
+            else if (t == 10) poke(330, 193);
+            else if (t == 14) poke(366, 134);
+            else if (t == 16) poke(330, 193);
+            else if (t == 20) poke(330, 193);
+        }, () -> {
+            log("voiles " + ship().refit(0) + ", cale " + ship().refit(1) + ", niveaux " + mc.player.experienceLevel);
+            return ship().refit(0) == 1 && ship().refit(1) == 2 && mc.player.experienceLevel == 2;
+        });
+        add("photo radeau onglet bateau", 3, () -> { }, null, null);
+        press("radeau : son coffre a cinq rangees", v(0.5, 0.76, 1.05), v(1.5, 1.05, 1.05), 8, () -> mc.player.containerMenu instanceof ChestMenu menu && menu.getRowCount() == 5);
+        add("photo radeau coffre agrandi", 3, () -> { }, null, null);
         add("photo radeau au mouillage", 40, () -> {
             mc.player.closeContainer();
             mc.setScreen(null);
@@ -921,6 +964,7 @@ final class ShipTrial {
             mc.setScreen(null);
             view(-6.8, 4.2, -8, 0, 1.9, -0.3);
         }, null, null);
+        tab("cocotte");
         look("cocotte pont", v(0, 0.95, 2.45), v(0.4, 1.4, -1.5));
         sail("cocotte", v(0, 0.95, 2.45), v(0, 2.05, 1.75));
         add("photo cocotte a la barre", 4, () -> { }, null, null);

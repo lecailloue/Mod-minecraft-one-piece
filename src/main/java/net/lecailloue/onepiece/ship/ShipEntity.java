@@ -79,6 +79,8 @@ public class ShipEntity extends Entity {
     /** Ce que montrent ses vitrines ("0" a "4"). */
     private static final EntityDataAccessor<CompoundTag> RELICS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.COMPOUND_TAG);
     static final int CASES = 5;
+    /** Ses ameliorations, quatre bits chacune (voir ShipRefit). */
+    private static final EntityDataAccessor<Integer> REFIT = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
 
     public final ShipPlan plan;
     /** Ses coffres, crees quand on les ouvre. */
@@ -234,6 +236,14 @@ public class ShipEntity extends Entity {
 
     public int claps() { return entityData.get(CLAPS); }
 
+    /** Le niveau de ses voiles ou de ses coffres (ShipRefit.SPEED ou HOLD). */
+    public int refit(int what) { return Math.min(entityData.get(REFIT) >> 4 * what & 15, ShipRefit.max(plan, what)); }
+
+    void refit(int what, int level) { entityData.set(REFIT, entityData.get(REFIT) & ~(15 << 4 * what) | Mth.clamp(level, 0, ShipRefit.max(plan, what)) << 4 * what); }
+
+    /** Son allure toutes voiles dehors, avec les voiles qu'il a. */
+    public double cruise() { return ShipRefit.cruise(plan, refit(ShipRefit.SPEED)); }
+
     void clap() { entityData.set(CLAPS, claps() + 1); }
 
     /** Range dans les coffres du bord ; rend ce qui n'y tient pas. */
@@ -299,7 +309,7 @@ public class ShipEntity extends Entity {
 
         double water = waterline();
         boolean afloat = !Double.isNaN(water);
-        double goal = !afloat || moored ? 0 : sails() ? plan.cruise * lead() : (held & BACK) != 0 ? -plan.astern : 0;
+        double goal = !afloat || moored ? 0 : sails() ? cruise() * lead() : (held & BACK) != 0 ? -plan.astern : 0;
         // l'Espadon qui charge : vingt-cinq blocs par seconde, le temps d'un elan
         boolean dash = afloat && !moored && gear.dashing();
         if (dash) goal = 1.25 * lead();
@@ -648,7 +658,7 @@ public class ShipEntity extends Entity {
                     toWorld((d[0] + d[3]) / 2, (d[1] + d[4]) / 2, (d[2] + d[5]) / 2), 1);
         } else if (zone >= ShipPlan.CHEST && zone < ShipPlan.CHEST + plan.chests.length) {
             Chest chest = chest(zone - ShipPlan.CHEST);
-            player.openMenu(new SimpleMenuProvider((id, inventory, who) -> ChestMenu.threeRows(id, inventory, chest), Component.translatable("onepiecemod.voilier.coffre", chest.index + 1)));
+            player.openMenu(new SimpleMenuProvider((id, inventory, who) -> ShipRefit.menu(refit(ShipRefit.HOLD), id, inventory, chest), Component.translatable("onepiecemod.voilier.coffre", chest.index + 1)));
             player.awardStat(Stats.OPEN_CHEST);
         } else if (zone >= ShipPlan.BERTH && zone < ShipPlan.BERTH + plan.berths.length) sleep(player, zone - ShipPlan.BERTH);
     }
@@ -657,14 +667,33 @@ public class ShipEntity extends Entity {
         level().playSound(null, at.x, at.y, at.z, sound, net.minecraft.sounds.SoundSource.BLOCKS, volume, 0.9F + random.nextFloat() * 0.1F);
     }
 
-    /** Un coffre du bord : vingt-sept cases, sauvees avec le bateau. */
+    /** Un coffre du bord : vingt-sept cases, ou jusqu'a cinquante-quatre une fois agrandi, sauvees avec le bateau. */
     public final class Chest extends SimpleContainer {
         final int index;
         private int users;
 
         Chest(int index) {
-            super(27);
+            super(ShipRefit.room(ShipRefit.max(plan, ShipRefit.HOLD)));
             this.index = index;
+        }
+
+        /** Range ce qui tient dans les cases qu'il a aujourd'hui : d'abord avec ses pareils, puis dans une case vide. */
+        @Override
+        public ItemStack addItem(ItemStack stack) {
+            ItemStack left = stack.copy();
+            for (int pass = 0; pass < 2; pass++) for (int i = 0; i < ShipRefit.room(refit(ShipRefit.HOLD)) && !left.isEmpty(); i++) {
+                ItemStack there = getItem(i);
+                if (pass == 0 ? !ItemStack.isSameItemSameComponents(there, left) : !there.isEmpty()) continue;
+                int more = Math.min(left.getCount(), getMaxStackSize(left) - there.getCount());
+                if (more <= 0) continue;
+                if (there.isEmpty()) setItem(i, left.split(more));
+                else {
+                    there.grow(more);
+                    left.shrink(more);
+                    setChanged();
+                }
+            }
+            return left;
         }
 
         private Vec3 middle() {
@@ -818,7 +847,7 @@ public class ShipEntity extends Entity {
             Vec3 p = toWorld((random.nextDouble() * 1.6 - 0.8) * plan.beam, random.nextDouble() * (plan.deck + 2), (random.nextDouble() * 1.6 - 0.8) * plan.aft);
             ((ServerLevel) level()).sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SPRUCE_PLANKS.defaultBlockState()), p.x, p.y, p.z, 6, 0.4, 0.4, 0.4, 0.1);
         }
-        if (!player.isCreative()) spawnAtLocation(new ItemStack(BuiltInRegistries.ITEM.get(OnePieceMod.id(plan.name))), (float) plan.draft);
+        if (!player.isCreative()) spawnAtLocation(ShipRefit.pack(this, new ItemStack(BuiltInRegistries.ITEM.get(OnePieceMod.id(plan.name)))), (float) plan.draft);
         remove(RemovalReason.KILLED);
     }
 
@@ -839,7 +868,7 @@ public class ShipEntity extends Entity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(HEADING, 0F).define(SPEED, 0F).define(TURN, 0F).define(RUDDER, 0F).define(SAILS, false).define(OPEN, 0).define(PILOT, 0)
-                .define(WHEEL, 0).define(LIDS_A, 0L).define(LIDS_B, 0L).define(CLAPS, 0).define(BUNKS, new CompoundTag()).define(RELICS, new CompoundTag());
+                .define(WHEEL, 0).define(LIDS_A, 0L).define(LIDS_B, 0L).define(CLAPS, 0).define(BUNKS, new CompoundTag()).define(RELICS, new CompoundTag()).define(REFIT, 0);
     }
 
     @Override
@@ -847,6 +876,7 @@ public class ShipEntity extends Entity {
         entityData.set(HEADING, getYRot());
         entityData.set(OPEN, tag.getInt("Ouvert") & ((1 << plan.doors.length) - 1 | ShipGear.KEPT));
         gear.load(tag);
+        ShipRefit.read(tag, this);
         entityData.set(RELICS, tag.getCompound("Vitrines"));
         unwrap();
         ListTag list = tag.getList("Coffres", Tag.TAG_COMPOUND);
@@ -861,6 +891,7 @@ public class ShipEntity extends Entity {
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putInt("Ouvert", open());
         gear.save(tag);
+        ShipRefit.write(tag, this);
         if (!entityData.get(RELICS).isEmpty()) tag.put("Vitrines", entityData.get(RELICS));
         ListTag list = new ListTag();
         for (Chest chest : chests) {

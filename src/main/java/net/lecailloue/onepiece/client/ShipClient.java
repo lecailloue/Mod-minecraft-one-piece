@@ -16,6 +16,7 @@ import net.lecailloue.onepiece.ship.ShipGear;
 import net.lecailloue.onepiece.ship.ShipItem;
 import net.lecailloue.onepiece.ship.ShipNet;
 import net.lecailloue.onepiece.ship.ShipPlan;
+import net.lecailloue.onepiece.ship.ShipRefit;
 import net.minecraft.Util;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.DeltaTracker;
@@ -167,6 +168,16 @@ public final class ShipClient {
     static ShipEntity helm() { return helm; }
 
     static ShipEntity mine() { return mine; }
+
+    /** Le bateau qu'on ameliore d'ici : celui ou je suis, sinon le plus proche ; "null" s'il n'y en a pas. */
+    static ShipEntity closest() {
+        LocalPlayer me = Minecraft.getInstance().player;
+        if (me == null) return null;
+        if (mine != null && !mine.isRemoved()) return mine;
+        ShipEntity best = null;
+        for (ShipEntity ship : ShipDeck.fleet(me.level())) if (ShipRefit.near(me, ship) && (best == null || me.distanceToSqr(ship) < me.distanceToSqr(best))) best = ship;
+        return best;
+    }
 
     static Vec3 spot() { return spot; }
 

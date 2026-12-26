@@ -47,10 +47,12 @@ public final class ShipItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
         if (level instanceof ServerLevel server) {
-            if (ShipEntity.launch(type.get(), server, player, hit.getBlockPos().getY() + fluid.getHeight(level, hit.getBlockPos())) == null) {
+            ShipEntity ship = ShipEntity.launch(type.get(), server, player, hit.getBlockPos().getY() + fluid.getHeight(level, hit.getBlockPos()));
+            if (ship == null) {
                 player.displayClientMessage(Component.translatable(room, blocks), true);
                 return InteractionResultHolder.fail(stack);
             }
+            ShipRefit.unpack(stack, ship);
             stack.consume(1, player);
             player.awardStat(Stats.ITEM_USED.get(this));
         }
@@ -60,7 +62,8 @@ public final class ShipItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         ShipPlan plan = ShipPlan.of(BuiltInRegistries.ENTITY_TYPE.getKey(type.get()).getPath());
-        lines.add(Component.translatable("item.onepiecemod.bateau.vitesse", Math.round(plan.cruise * 20)).withStyle(ChatFormatting.AQUA));
+        lines.add(Component.translatable("item.onepiecemod.bateau.vitesse", ShipRefit.knots(ShipRefit.cruise(plan, Math.min(ShipRefit.of(stack, ShipRefit.SPEED), ShipRefit.max(plan, ShipRefit.SPEED))))).withStyle(ChatFormatting.AQUA));
+        for (int i = 0; i < 2; i++) if (ShipRefit.of(stack, i) > 0) lines.add(Component.translatable("item.onepiecemod.bateau.ameliore." + i, ShipRefit.of(stack, i), ShipRefit.max(plan, i)).withStyle(ChatFormatting.GOLD));
         lines.add(Component.translatable("item.onepiecemod.voilier.aide").withStyle(ChatFormatting.GRAY));
         // les touches ne s'ecrivent plus a l'ecran : elles sont ici
         lines.add(Component.translatable("item.onepiecemod.bateau.touches", Component.keybind("key.forward"), Component.keybind("key.back"), Component.keybind("key.left"), Component.keybind("key.right"),
