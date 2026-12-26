@@ -388,3 +388,4 @@ Les îles 1.2, 3.3 et 6.1 reprennent la forêt elfique, la forêt de cyprès et 
 
 `tools/resources.py` génère les textures et les fichiers JSON. Chaque envoi sur `main` compile le mod,
 lance un test automatique et publie le résultat sur la branche `ci-results`.
+
