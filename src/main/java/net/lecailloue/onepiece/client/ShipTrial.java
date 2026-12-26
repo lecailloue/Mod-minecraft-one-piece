@@ -43,7 +43,7 @@ final class ShipTrial {
             "hirondelle : arrivee en mer", "hirondelle : a l'eau", "photo hirondelle au mouillage", "hirondelle : a bord", "photo hirondelle cale",
             "raie : arrivee en mer", "raie : a l'eau", "photo raie au mouillage", "raie : a bord", "photo raie baie", "raie : il plonge avec celle de la baie", "raie : la capsule va ou il regarde", "photo raie capsule sous l'eau", "raie : il en sort et se retrouve dans la baie",
             "corbeau : arrivee en mer", "corbeau : a l'eau", "photo corbeau au mouillage", "corbeau : a bord", "corbeau : il leve la brume", "photo corbeau brume", "photo corbeau pont dans la brume",
-            "ecarlate : arrivee en mer", "ecarlate : a l'eau", "photo ecarlate au mouillage", "ecarlate : a bord", "photo ecarlate batterie", "ecarlate : devant la barre", "ecarlate : prend la barre", "ecarlate : voiles", "ecarlate : la bordee", "photo ecarlate bordee");
+            "ecarlate : arrivee en mer", "ecarlate : a l'eau", "photo ecarlate au mouillage", "ecarlate : a bord", "photo ecarlate batterie", "ecarlate : devant la barre", "ecarlate : prend la barre", "ecarlate : voiles", "ecarlate : la bordee", "photo ecarlate bordee", "photo ecarlate sous voiles");
     private static int index = -1, left;
     private static Vec3 from;
     private static float cap;
@@ -903,6 +903,7 @@ final class ShipTrial {
         sail("raie", v(0, 13, 14.5), v(0, 14.5, 13.5));
         freeze("raie", 5);
         add("photo raie a la barre", 4, () -> { }, null, null);
+        add("photo raie sous voiles", 5, () -> view(-30, 15, -42, 0, 11, -4), null, null);
         add("photo raie sillage", 4, () -> view(48, 28, 52, 0, 6, 10), null, null);
     }
 
@@ -945,6 +946,7 @@ final class ShipTrial {
         }, () -> at(0.18, 13.25, 15.7, 0.6));
         sail("corbeau", v(0, 13.25, 15.75), v(0, 14.75, 14.75));
         add("photo corbeau a la barre", 4, () -> { }, null, null);
+        add("photo corbeau sous voiles", 5, () -> view(-32, 16, -46, 0, 12, -6), null, null);
         add("photo corbeau sillage", 4, () -> view(48, 28, 52, 0, 6, 10), null, null);
     }
 
@@ -986,6 +988,7 @@ final class ShipTrial {
             return firing > 3 && ShipClient.show(ship()).roar >= 0;
         });
         add("photo ecarlate bordee", 3, () -> view(52, 22, -30, 4, 12, -4), null, null);
+        add("photo ecarlate sous voiles", 5, () -> view(-36, 20, -52, 0, 17, -6), null, null);
         add("photo ecarlate sillage", 4, () -> view(56, 32, 60, 0, 8, 10), null, null);
     }
 
