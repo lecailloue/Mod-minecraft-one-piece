@@ -97,7 +97,7 @@ final class ShipMist extends TextureSheetParticle {
             float px = (float) (at.x - c * lx + s * lz), py = (float) (at.y + ly), pz = (float) (at.z - s * lx - c * lz), wide = size[i][0] * 0.16F, tall = size[i][0] * 0.105F;
             // tout contre l'oeil, un lambeau s'efface : il ne coupe pas la vue
             double near = Math.sqrt(px * px + py * py + pz * pz);
-            int a = (int) (alpha * Mth.clamp((near - 2) / 7, 0, 1));
+            int a = (int) (alpha * Mth.clamp((near - 4) / 11, 0, 1));
             if (a < 4) continue;
             boolean flip = i % 2 == 0;
             for (int k = 0; k < 4; k++) {
