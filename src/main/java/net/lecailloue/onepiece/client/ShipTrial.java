@@ -667,7 +667,7 @@ final class ShipTrial {
         add(name + " : a bord", 30, () -> {
             Vec3 at = ship().toLocal(mc.player.position());
             log("le joueur est en " + at);
-            if (ship().plan.reach < 11) face(Math.signum(at.x) * 1.6, ship().plan.deck, at.z);
+            if (ship().plan.reach < 11) face(Math.signum(at.x) * Math.max(0.3, Math.abs(at.x) - 3.2), ship().plan.deck + 0.2, at.z);
             else face(Math.signum(at.x) * (ship().plan.beam - 0.6), ship().plan.draft + 1.6, at.z);
         }, t -> {
             if (t == 5) click();
