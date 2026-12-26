@@ -201,6 +201,8 @@ public final class ShipTest {
         ship.use(player, ShipPlan.GEAR + i);
     }
 
+    private static java.util.List<Capsule> pods() { return level.getEntitiesOfClass(Capsule.class, new AABB(ship.position(), ship.position()).inflate(60)); }
+
     private static ShipEntity copy() {
         CompoundTag tag = new CompoundTag();
         ship.saveWithoutId(tag);
@@ -241,6 +243,73 @@ public final class ShipTest {
             say("tortue a " + ship.getY() + ", coffre 1 " + ship.chest(0).getItem(0) + ", etal " + ship.gear.offers(java.util.List.of(ship.plan.gearNames).indexOf("etal_1")).size() + ", emeraudes " + (apple.isRemoved() ? "prises" : ship.toLocal(apple.position()).toString())
                     + ", bras " + ship.state(ShipGear.ARM) + ", ligne " + line);
             return floats() && ship.chest(0).getItem(0).is(Items.EMERALD) && ship.chest(0).getItem(0).getCount() == 5 && apple.isRemoved() && ship.gear.offers(java.util.List.of(ship.plan.gearNames).indexOf("etal_1")).size() == 8 && !ship.state(ShipGear.ARM);
+        });
+        steps.add("Suite voilier, raie : la potence met la capsule a l'eau", 175, () -> {
+            launch(OnePieceMod.RAY.get(), player);
+            press(player, "capsule");
+        }, () -> {
+            java.util.List<Capsule> pods = pods();
+            say("raie a " + ship.getY() + ", capsules " + pods.stream().map(p -> p.which() + " en " + ship.toLocal(p.position())).toList() + ", apres sauvegarde " + copy().state(ShipGear.POD));
+            return floats() && ship.state(ShipGear.POD) && pods.size() == 1 && pods.get(0).isInWater() && Math.abs(ship.toLocal(pods.get(0).position()).x + 9.4) < 2 && copy().state(ShipGear.POD);
+        });
+        steps.add("Suite voilier, raie : elle remonte la capsule, et l'on plonge par la baie", 40, () -> {
+            press(player, "capsule");
+            press(player, "baie");
+        }, () -> {
+            java.util.List<Capsule> pods = pods();
+            say("dehors " + pods.stream().map(p -> p.which() + " en " + ship.toLocal(p.position())).toList() + ", il est dans " + player.getVehicle() + ", potence " + ship.state(ShipGear.POD) + ", baie " + ship.state(ShipGear.BAY));
+            boolean ok = pods.size() == 1 && pods.get(0).which() == 1 && player.getVehicle() == pods.get(0) && !ship.state(ShipGear.POD) && ship.state(ShipGear.BAY);
+            player.stopRiding();
+            return ok;
+        });
+        steps.add("Suite voilier, raie : il en sort pres du bateau, elle rentre et lui aussi", 5, () -> { }, () -> {
+            Vec3 at = ship.toLocal(player.position());
+            say("baie " + ship.state(ShipGear.BAY) + ", capsules " + pods().size() + ", il est en " + at);
+            return !ship.state(ShipGear.BAY) && pods().isEmpty() && at.distanceTo(new Vec3(0, 1.25, -4.375)) < 0.5;
+        });
+        steps.add("Suite voilier, corbeau : la brume le cache aux monstres, la vitrine garde l'objet", 30, () -> {
+            launch(OnePieceMod.RAVEN.get(), player);
+            pig = EntityType.ZOMBIE.spawn(level, BlockPos.containing(ship.position()), MobSpawnType.COMMAND);
+            pig.setPos(ship.toWorld(11, 9, 0));
+            pig.setNoGravity(true);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND));
+            press(player, "vitrine_2");
+            ShipDeck.sit(player, ship, 0, 9.25, 0, true, false);
+            ((net.minecraft.world.entity.Mob) pig).setTarget(player);
+            say("avant la brume, il vise " + ((net.minecraft.world.entity.Mob) pig).getTarget());
+            press(player, "brume");
+        }, () -> {
+            net.minecraft.world.entity.Mob zombie = (net.minecraft.world.entity.Mob) pig;
+            net.minecraft.world.entity.LivingEntity then = zombie.getTarget();
+            zombie.setTarget(player);
+            say("corbeau a " + ship.getY() + ", brume " + ship.state(ShipGear.CLOAK) + ", cible " + then + " puis " + zombie.getTarget() + ", vitrine " + ship.relic(1) + ", apres sauvegarde " + copy().relic(1) + ", en main " + player.getMainHandItem());
+            boolean ok = floats() && ship.state(ShipGear.CLOAK) && then == null && zombie.getTarget() == null && copy().relic(1).is(Items.DIAMOND) && player.getMainHandItem().isEmpty();
+            pig.discard();
+            return ok;
+        });
+        steps.add("Suite voilier, ecarlate : un canon touche, puis la bordee part a tribord, et le cabestan l'arrete", 80, () -> {
+            launch(OnePieceMod.SCARLET.get(), player);
+            pig = EntityType.IRON_GOLEM.spawn(level, BlockPos.containing(ship.position()), MobSpawnType.COMMAND);
+            ((net.minecraft.world.entity.Mob) pig).setNoAi(true);
+            pig.setNoGravity(true);
+            pig.setPos(ship.toWorld(22, 8.6, -12.5));
+            press(player, "canon_3");
+            press(player, "cabestan");
+        }, () -> {
+            float health = ((net.minecraft.world.entity.LivingEntity) pig).getHealth();
+            say("ecarlate a " + ship.getY() + ", golem " + health + " en " + ship.toLocal(pig.position()) + ", ancre " + ship.state(ShipGear.ANCHOR));
+            pig.discard();
+            double[] helm = ship.plan.helms[0];
+            player.setPos(ship.toWorld(helm[6], helm[7], helm[8]));
+            player.setYRot(ship.getYRot() + 90);
+            player.setXRot(0);
+            ship.use(player, ShipPlan.HELM);
+            ship.use(player, ShipPlan.SNAP);
+            return floats() && health < 90 && ship.state(ShipGear.ANCHOR);
+        });
+        steps.add("Suite voilier, ecarlate : onze canons ont tire", 34, () -> { }, () -> {
+            say("canons qui rechargent " + ship.gear.spent() + ", regard " + ship.toLocal(ship.position().add(player.getViewVector(1))));
+            return ship.gear.spent() == 11;
         });
         steps.add("Suite voilier, hirondelle : a l'ancre elle ne bouge pas, son canot devient une barque", 100, () -> {
             launch(OnePieceMod.SWALLOW.get(), player);

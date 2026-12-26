@@ -41,6 +41,14 @@ public final class ShipNet {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Serveur vers client : un canon tire (son numero, a partir de 0), ou la figure de proue rugit (ROAR). */
+    public record Cue(int ship, int what) implements CustomPacketPayload {
+        public static final int ROAR = 100;
+        public static final Type<Cue> TYPE = new Type<>(OnePieceMod.id("voilier_signal"));
+        public static final StreamCodec<ByteBuf, Cue> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Cue::ship, ByteBufCodecs.VAR_INT, Cue::what, Cue::new);
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Serveur vers client, pendant que le bateau avance : la place de tous les autres a bord, pour qu'ils ne glissent pas sur le pont. */
     public record Crew(int ship, int[] who, float[] at) implements CustomPacketPayload {
         public static final Type<Crew> TYPE = new Type<>(OnePieceMod.id("voilier_equipage"));
@@ -67,6 +75,7 @@ public final class ShipNet {
     /** Branches par le client (ShipClient). */
     public static Consumer<Place> onPlace = place -> { };
     public static Consumer<Crew> onCrew = crew -> { };
+    public static Consumer<Cue> onCue = cue -> { };
 
     public static void register(PayloadRegistrar registrar) {
         registrar.playToServer(Helm.TYPE, Helm.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
@@ -82,6 +91,7 @@ public final class ShipNet {
         }));
         registrar.playToClient(Place.TYPE, Place.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> onPlace.accept(payload)));
         registrar.playToClient(Crew.TYPE, Crew.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> onCrew.accept(payload)));
+        registrar.playToClient(Cue.TYPE, Cue.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> onCue.accept(payload)));
     }
 
     private ShipNet() {}

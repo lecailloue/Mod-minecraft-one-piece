@@ -48,7 +48,8 @@ public final class ShipPlan {
     public final double[][] sleepers;
     /**
      * Les echelles droites : leur boite, l'axe qui leur fait face (0 : x, 2 : z), de quel cote on y monte (1 ou -1), la hauteur du plancher en haut, et
-     * parfois l'endroit exact ou monter, quand une rambarde barre une partie du haut (-1000 sinon), puis l'etat du bateau qui la fait disparaitre.
+     * parfois l'endroit exact ou monter, quand une rambarde barre une partie du haut (-1000 sinon), puis l'etat du bateau qui la fait disparaitre (31 : aucun),
+     * et enfin la place (x, z) de celui qui arrive en haut par un trou du plancher.
      */
     public final double[][] ladders;
     /** Celles qui trempent dans la mer : un nageur les attrape de plus loin. A bord, on passe a cote d'une echelle sans s'y accrocher. */
@@ -69,6 +70,8 @@ public final class ShipPlan {
     public final double[][] wings;
     /** Les points de la coque et des mats qui butent contre le decor. */
     public final double[][] skin;
+    /** La bouche de chaque canon, puis la direction ou il tire. */
+    public final double[][] muzzles;
     /** Les lanternes. */
     public final double[][] lamps;
     /** Le contour de la coque a fleur d'eau : z, puis la demi-largeur. */
@@ -125,6 +128,7 @@ public final class ShipPlan {
         wings = all(read, "annexe");
         skin = all(read, "peau");
         lamps = all(read, "lanterne");
+        muzzles = all(read, "bouche");
         waterline = all(read, "flottaison");
         wheels = words.get("barre").toArray(new String[0]);
         doorNames = words.get("porte").toArray(new String[0]);
@@ -463,8 +467,12 @@ public final class ShipPlan {
     /** A cette hauteur, celui qui grimpe ces haubans se glisse dans le nid de pie. */
     public double crest(int i) { return Math.min(shrouds[i][4] - 0.3, shrouds[i][8] - 2.2); }
 
-    /** Le nid de pie ou se tient celui-ci : le numero de ses haubans, du cote ou il est ; -1 s'il n'est dans aucun. */
+    /** Le nid de pie ou se tient celui-ci : le numero de ses haubans, du cote ou il est, ou 1000 et le numero de son echelle ; -1 s'il n'est dans aucun. */
     public int nest(double x, double y, double z) {
+        for (int i = 0; i < ladders.length; i++) {
+            double[] l = ladders[i];
+            if (l.length > 12 && y > l[8] - 0.1 && y < l[8] + 0.4 && Math.abs(x) < 2.3 && Math.abs(z - l[12]) < 2.3) return 1000 + i;
+        }
         int best = -1;
         for (int i = 0; i < shrouds.length; i++) {
             double[] s = shrouds[i];

@@ -1,5 +1,7 @@
 package net.lecailloue.onepiece.ship;
 
+import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -12,19 +14,24 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.stats.Stats;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.EnchantmentMenu;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.inventory.SmokerMenu;
 import net.minecraft.world.item.BoatItem;
@@ -34,6 +41,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.crafting.SmokingRecipe;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.Merchant;
 import net.minecraft.world.item.trading.MerchantOffer;
@@ -45,16 +53,19 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.enchanting.EnchantmentLevelSetEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Les engins des bateaux, cote serveur : l'ancre et le canot de l'Hirondelle ; la terrasse, le four, l'ilot de cuisine et les pinces du Crabe Rouge ; la
- * grue, les etals, le comptoir et la canne de la Tortue d'Ambre. Leur place est dans le plan du bateau (ShipPlan.gears).
+ * grue, les etals, le comptoir et la canne de la Tortue d'Ambre ; les deux capsules de plongee et l'enclume de la Raie d'Orage ; la table d'enchantements,
+ * le coeur de brume et les vitrines du Corbeau des Brumes ; les canons et le cabestan de l'Ecarlate. Leur place est dans le plan du bateau (ShipPlan.gears).
  */
 public final class ShipGear {
     /** Leurs etats, que tout le monde voit : des bits de ShipEntity.open(), apres ceux des portes. */
-    public static final int TERRACE = 20, ANCHOR = 21, CANOE = 22, HOOK = 23, ARM = 24, FIRE = 25, LINE = 26, BITE = 27;
+    public static final int TERRACE = 20, ANCHOR = 21, CANOE = 22, HOOK = 23, ARM = 24, FIRE = 25, LINE = 26, BITE = 27, POD = 28, CLOAK = 29, BAY = 30;
     /** Ceux qui restent d'une partie a l'autre. */
-    static final int KEPT = 1 << TERRACE | 1 << ANCHOR | 1 << CANOE;
+    static final int KEPT = 1 << TERRACE | 1 << ANCHOR | 1 << CANOE | 1 << POD | 1 << CLOAK | 1 << BAY;
     /** Ou la grue pose sa caisse, et ou flotte le canot : dans le repere du bateau. */
     private static final Vec3 QUAY = new Vec3(6.85, 4.5, -17.3), STERN = new Vec3(0, 0, 17.75);
 
@@ -67,10 +78,20 @@ public final class ShipGear {
     private ServerPlayer snapper;
     private final Stove stove = new Stove();
     private final Stall[] stalls;
+    /** Les capsules : celle de la potence, puis celle de la baie. Lesquelles sont dehors, et l'etat de leur coque quand elles sont a bord. */
+    private final UUID[] pods = new UUID[2];
+    private final float[] plating = {Capsule.WHOLE, Capsule.WHOLE};
+    private final List<Object[]> leavers = new ArrayList<>();
+    private int winding, sinking, veiling;
+    /** Le temps qu'il faut encore a chaque canon ; la bordee en cours : dans combien de ticks, quel canon. */
+    private final int[] reload;
+    private final List<int[]> volley = new ArrayList<>();
+    private LivingEntity gunner;
 
     ShipGear(ShipEntity ship) {
         this.ship = ship;
         stalls = new Stall[ship.plan.gears.length];
+        reload = new int[ship.plan.muzzles.length];
     }
 
     private ServerLevel level() { return (ServerLevel) ship.level(); }
@@ -101,7 +122,7 @@ public final class ShipGear {
                 sound(SoundEvents.CHAIN_PLACE, at, 1.4F, 0.6F);
                 sound(SoundEvents.WOODEN_TRAPDOOR_OPEN, at, 1.2F, 0.6F);
             }
-            case "ancre" -> {
+            case "ancre", "cabestan" -> {
                 if (mooring > 0) return;
                 ship.state(ANCHOR, !is(ANCHOR));
                 mooring = 70;
@@ -145,7 +166,37 @@ public final class ShipGear {
                 loaded = 0;
                 sound(SoundEvents.CHAIN_PLACE, at, 1.4F, 0.7F);
             }
-            default -> { }
+            case "capsule" -> winch(player, at);
+            case "baie" -> dive(player, at);
+            case "enclume" -> player.openMenu(new SimpleMenuProvider((id, inventory, who) -> new AnvilMenu(id, inventory, ContainerLevelAccess.create(ship.level(), BlockPos.containing(at))) {
+                @Override
+                public boolean stillValid(Player player) { return near(player, i); }
+            }, Component.translatable("container.repair")));
+            case "enchantement" -> player.openMenu(new SimpleMenuProvider((id, inventory, who) -> new EnchantmentMenu(id, inventory, ContainerLevelAccess.create(ship.level(), BlockPos.containing(at))) {
+                @Override
+                public boolean stillValid(Player player) { return near(player, i); }
+
+                @Override
+                public void slotsChanged(Container table) {
+                    reader = who;
+                    try {
+                        super.slotsChanged(table);
+                    } finally {
+                        reader = null;
+                    }
+                }
+            }, Component.translatable("container.enchant")));
+            case "brume" -> {
+                if (veiling > 0) return;
+                veiling = 100;
+                ship.state(CLOAK, !is(CLOAK));
+                sound(is(CLOAK) ? SoundEvents.BEACON_ACTIVATE : SoundEvents.BEACON_DEACTIVATE, at, 2, 0.6F);
+                tell(player, is(CLOAK) ? "brume_levee" : "brume_dissipee");
+            }
+            default -> {
+                if (name.startsWith("canon_")) fire(Integer.parseInt(name.substring(6)) - 1, player);
+                else if (name.startsWith("vitrine_")) showcase(player, Integer.parseInt(name.substring(8)) - 1, at);
+            }
         }
     }
 
@@ -155,6 +206,19 @@ public final class ShipGear {
         if (folding > 0) folding--;
         if (mooring > 0) mooring--;
         if (hoisting > 0) hoisting--;
+        if (winding > 0) winding--;
+        if (veiling > 0) veiling--;
+        if (sinking > 0 && --sinking == 0) release(0, ship.toWorld(BUOY));
+        for (Object[] one : leavers) moor((Capsule) one[0], (ServerPlayer) one[1]);
+        leavers.clear();
+        for (int i = 0; i < reload.length; i++) if (reload[i] > 0) reload[i]--;
+        for (Iterator<int[]> it = volley.iterator(); it.hasNext(); ) {
+            int[] shot = it.next();
+            if (--shot[0] > 0) continue;
+            it.remove();
+            fire(shot[1], gunner);
+        }
+        if (is(CLOAK) && ship.tickCount % 10 == 0) forget();
         if (lowering > 0 && --lowering == 0) float_();
         if (crane >= 0) crane();
         if (is(LINE)) line();
@@ -292,9 +356,13 @@ public final class ShipGear {
 
     // ------------------------------------------------------------------ les pinces
 
-    /** Celui qui tient la barre du Crabe Rouge fait claquer ses pinces, a l'avant. */
+    /** Celui qui tient la barre du Crabe Rouge fait claquer ses pinces, a l'avant ; celui qui tient l'Ecarlate lache une bordee, du cote ou il regarde. */
     void snap(ServerPlayer player) {
         if (rest > 0 || ship.pilot() != player.getId()) return;
+        if (reload.length > 0) {
+            broadside(player);
+            return;
+        }
         rest = 40;
         snap = 7;
         snapper = player;
@@ -312,6 +380,188 @@ public final class ShipGear {
             Vec3 push = ship.toWorld(0, 0, -1).subtract(ship.position());
             prey.push(push.x * 0.9, 0.3, push.z * 0.9);
         }
+    }
+
+    // ------------------------------------------------------------------ les canons
+
+    /** Les onze canons d'un bord tirent l'un apres l'autre, a ces ticks-la. */
+    private static final int[] CASCADE = {1, 2, 5, 7, 10, 13, 15, 18, 20, 23, 26};
+
+    private void broadside(ServerPlayer player) {
+        int half = reload.length / 2, first = ship.toLocal(ship.position().add(player.getViewVector(1))).x >= 0 ? 0 : half;
+        rest = 120;
+        gunner = player;
+        for (int i = 0; i < half; i++) volley.add(new int[]{CASCADE[i % CASCADE.length], first + i});
+        PacketDistributor.sendToPlayersTrackingEntity(ship, new ShipNet.Cue(ship.getId(), ShipNet.Cue.ROAR));
+        sound(SoundEvents.ENDER_DRAGON_GROWL, ship.toWorld(0, 23, -30), 4, 0.9F);
+    }
+
+    private void fire(int i, LivingEntity by) {
+        if (i >= reload.length || reload[i] > 0) return;
+        reload[i] = 50;
+        double[] m = ship.plan.muzzles[i];
+        Vec3 at = ship.toWorld(m[0], m[1], m[2]), way = ship.toWorld(m[3], m[4], m[5]).subtract(ship.position());
+        // le boulet part avec l'elan du bateau
+        Vec3 sail = ship.toWorld(0, 0, -ship.pace()).subtract(ship.position());
+        level().addFreshEntity(new Cannonball(ship, by, at, way.scale(2.3).add(sail).add(0, 0.17, 0)));
+        PacketDistributor.sendToPlayersTrackingEntity(ship, new ShipNet.Cue(ship.getId(), i));
+        sound(SoundEvents.GENERIC_EXPLODE.value(), at, 2.4F, 1.25F + ship.level().random.nextFloat() * 0.2F);
+        for (int k = 1; k < 5; k++) level().sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, at.x + way.x * k * 0.7, at.y + 0.1 * k, at.z + way.z * k * 0.7, 3, 0.2, 0.15, 0.2, 0.01);
+        level().sendParticles(ParticleTypes.FLAME, at.x + way.x, at.y, at.z + way.z, 10, 0.25, 0.2, 0.25, 0.06);
+    }
+
+    // ------------------------------------------------------------------ le coeur de brume
+
+    /** Celui qui enchante a bord, le temps du calcul : la bibliotheque du Corbeau vaut quinze etageres. */
+    private static Player reader;
+
+    static void study(EnchantmentLevelSetEvent event) {
+        if (reader == null) return;
+        int row = event.getEnchantRow();
+        event.setEnchantLevel(EnchantmentHelper.getEnchantmentCost(RandomSource.create(reader.getEnchantmentSeed() * 31L + row), row, 15, event.getItem()));
+    }
+
+    /** Sous la brume, les monstres qui ne sont pas a bord perdent de vue l'equipage. */
+    private void forget() {
+        Vec3 at = ship.position();
+        for (Mob mob : level().getEntitiesOfClass(Mob.class, new AABB(at, at).inflate(ship.plan.reach + 60, 60, ship.plan.reach + 60), mob -> mob.getTarget() instanceof ServerPlayer p && ShipDeck.of(p) == ship)) {
+            if (!stowed(mob)) mob.setTarget(null);
+        }
+    }
+
+    boolean stowed(Entity e) {
+        Vec3 at = ship.toLocal(e.position());
+        return ship.plan.aboard(at.x, at.y, at.z);
+    }
+
+    // ------------------------------------------------------------------ les vitrines
+
+    private void showcase(ServerPlayer player, int i, Vec3 at) {
+        ItemStack inside = ship.relic(i), hand = player.getMainHandItem();
+        if (inside.isEmpty()) {
+            if (hand.isEmpty()) {
+                tell(player, "vitrine_vide");
+                return;
+            }
+            ship.relic(i, hand.copyWithCount(1));
+            hand.consume(1, player);
+            sound(SoundEvents.ITEM_FRAME_ADD_ITEM, at, 1, 0.8F);
+        } else {
+            ship.relic(i, ItemStack.EMPTY);
+            if (!player.getInventory().add(inside)) player.drop(inside, false);
+            sound(SoundEvents.ITEM_FRAME_REMOVE_ITEM, at, 1, 0.8F);
+        }
+    }
+
+    // ------------------------------------------------------------------ les capsules de plongee
+
+    /** Ou la potence pose la sienne sur l'eau ; ou sort celle de la baie, sous la quille ; et ou se retrouve celui qui rentre avec. */
+    private static final Vec3 BUOY = new Vec3(-9.38, 3.4, 6.25), HATCH = new Vec3(0, -3.1, -2.12);
+    private static final double[][] HOME = {{-4.375, 9.25, 3.5}, {0, 1.25, -4.375}};
+
+    private Capsule pod(int which) { return pods[which] != null && level().getEntity(pods[which]) instanceof Capsule pod ? pod : null; }
+
+    boolean owns(Capsule pod) { return pod.getUUID().equals(pods[pod.which()]); }
+
+    /** Assez pres du bateau pour y rentrer. */
+    private boolean beside(Capsule pod) {
+        Vec3 at = ship.toLocal(pod.position());
+        return Math.abs(at.x) < ship.plan.beam + 12 && at.z > -ship.plan.fore - 10 && at.z < ship.plan.aft + 10 && at.y > -18 && at.y < ship.plan.deck + 2;
+    }
+
+    private void release(int which, Vec3 at) {
+        Capsule pod = new Capsule(ship, which, at, plating[which]);
+        level().addFreshEntity(pod);
+        pods[which] = pod.getUUID();
+        sound(SoundEvents.GENERIC_SPLASH, at, 1, 0.8F);
+    }
+
+    /** Elle rentre a bord : la potence la remonte, ou la trappe de la baie se referme sur elle. */
+    private void dock(int which, Capsule pod) {
+        if (pod != null) {
+            plating[which] = pod.hull();
+            pod.discard();
+        }
+        pods[which] = null;
+        ship.state(which == 0 ? POD : BAY, false);
+        Vec3 at = ship.toWorld(HOME[which][0], HOME[which][1], HOME[which][2]);
+        if (which == 0) winding = 164;
+        sound(which == 0 ? SoundEvents.CHAIN_PLACE : SoundEvents.IRON_TRAPDOOR_CLOSE, at, 1.4F, 0.6F);
+    }
+
+    /** On demande qu'elle rentre : vide et tout pres, ou introuvable. */
+    private void recall(ServerPlayer player, int which) {
+        Capsule pod = pod(which);
+        if (pod != null && pod.isVehicle()) tell(player, "capsule_occupee");
+        else if (pod != null && !beside(pod)) tell(player, "capsule_loin", Math.round(pod.position().distanceTo(ship.position())));
+        else dock(which, pod);
+    }
+
+    private boolean mend(ServerPlayer player, int which, Vec3 at) {
+        if (!player.getMainHandItem().is(Items.IRON_INGOT) || plating[which] >= Capsule.WHOLE) return false;
+        plating[which] = Math.min(Capsule.WHOLE, plating[which] + 34);
+        player.getMainHandItem().consume(1, player);
+        sound(SoundEvents.ANVIL_USE, at, 0.7F, 1.3F);
+        tell(player, "capsule_reparee", Math.round(plating[which]));
+        return true;
+    }
+
+    private void winch(ServerPlayer player, Vec3 at) {
+        if (winding > 0) return;
+        if (is(POD)) {
+            recall(player, 0);
+            return;
+        }
+        if (mend(player, 0, at)) return;
+        ship.state(POD, true);
+        winding = 164;
+        sinking = 160;
+        sound(SoundEvents.CHAIN_PLACE, at, 1.4F, 0.7F);
+        tell(player, "capsule_descend");
+    }
+
+    private void dive(ServerPlayer player, Vec3 at) {
+        if (is(BAY)) {
+            recall(player, 1);
+            return;
+        }
+        if (mend(player, 1, at)) return;
+        // sous la quille s'il y a du fond, sinon le long du bord
+        Vec3 out = null;
+        for (Vec3 way : new Vec3[]{HATCH, new Vec3(-ship.plan.beam - 2.2, 0.6, -2), new Vec3(ship.plan.beam + 2.2, 0.6, -2)}) if (out == null && open(ship.toWorld(way))) out = ship.toWorld(way);
+        if (out == null) {
+            tell(player, "capsule_fond");
+            return;
+        }
+        ship.state(BAY, true);
+        release(1, out);
+        if (pod(1) == null || !pod(1).board(player)) dock(1, pod(1));
+    }
+
+    /** De l'eau, et rien d'autre, la ou va sortir la capsule. */
+    private boolean open(Vec3 at) {
+        for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(at.x - 1.3, at.y, at.z - 1.3), BlockPos.containing(at.x + 1.3, at.y + 2.4, at.z + 1.3))) {
+            if (!level().getFluidState(p).is(FluidTags.WATER) || !level().getBlockState(p).getCollisionShape(level(), p).isEmpty()) return false;
+        }
+        return true;
+    }
+
+    /** Quelqu'un vient d'en sortir : au prochain tick, si elle est vide et pres du bateau, elle rentre, et lui aussi. */
+    void leave(Capsule pod, ServerPlayer player) { leavers.add(new Object[]{pod, player}); }
+
+    private void moor(Capsule pod, ServerPlayer player) {
+        if (pod.isRemoved() || pod.isVehicle() || !player.isAlive() || player.level() != ship.level()) return;
+        if (!owns(pod)) {
+            pod.discard();
+            return;
+        }
+        if (!beside(pod)) {
+            tell(player, "capsule_dehors");
+            return;
+        }
+        int which = pod.which();
+        dock(which, pod);
+        ship.put(player, HOME[which][0], HOME[which][1], HOME[which][2]);
     }
 
     // ------------------------------------------------------------------ le four
@@ -467,6 +717,10 @@ public final class ShipGear {
             tag.put("Four", one);
         }
         if (canoe != null) tag.putUUID("Canot", canoe);
+        for (int i = 0; i < 2; i++) {
+            if (pods[i] != null) tag.putUUID("Capsule" + i, pods[i]);
+            if (plating[i] < Capsule.WHOLE) tag.putFloat("Coque" + i, plating[i]);
+        }
     }
 
     void load(CompoundTag tag) {
@@ -481,9 +735,21 @@ public final class ShipGear {
             }
         }
         if (tag.hasUUID("Canot")) canoe = tag.getUUID("Canot");
+        for (int i = 0; i < 2; i++) {
+            if (tag.hasUUID("Capsule" + i)) pods[i] = tag.getUUID("Capsule" + i);
+            if (tag.contains("Coque" + i)) plating[i] = tag.getFloat("Coque" + i);
+        }
     }
 
-    void drop() { Containers.dropContents(ship.level(), BlockPos.containing(ship.getX(), ship.getY() + ship.plan.draft, ship.getZ()), stove); }
+    void drop() {
+        BlockPos at = BlockPos.containing(ship.getX(), ship.getY() + ship.plan.draft, ship.getZ());
+        Containers.dropContents(ship.level(), at, stove);
+        for (int i = 0; i < ShipEntity.CASES; i++) Containers.dropItemStack(ship.level(), at.getX(), at.getY(), at.getZ(), ship.relic(i));
+        for (int i = 0; i < 2; i++) if (pod(i) != null) pod(i).discard();
+    }
+
+    /** Pour les essais : combien de canons viennent de tirer. */
+    int spent() { return (int) java.util.Arrays.stream(reload).filter(t -> t > 0).count(); }
 
     /** Pour les essais. */
     void cook(ItemStack raw, ItemStack fuel) {

@@ -295,6 +295,31 @@ public class OnePieceMod {
                     .sized(12, 12).clientTrackingRange(22).updateInterval(1).fireImmune().build("tortue"));
     public static final DeferredItem<Item> TURTLE_ITEM = ITEMS.register("tortue",
             () -> new net.lecailloue.onepiece.ship.ShipItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), TURTLE, "onepiecemod.bateau.place_profonde", 55));
+    /** La Raie d'Orage : elle explore les fonds avec ses deux capsules de plongee. */
+    public static final DeferredHolder<EntityType<?>, EntityType<net.lecailloue.onepiece.ship.ShipEntity>> RAY = ENTITIES.register("raie",
+            () -> EntityType.Builder.<net.lecailloue.onepiece.ship.ShipEntity>of((type, level) -> new net.lecailloue.onepiece.ship.ShipEntity(type, level, "raie"), MobCategory.MISC)
+                    .sized(13, 14).clientTrackingRange(24).updateInterval(1).fireImmune().build("raie"));
+    public static final DeferredItem<Item> RAY_ITEM = ITEMS.register("raie",
+            () -> new net.lecailloue.onepiece.ship.ShipItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), RAY, "onepiecemod.bateau.place_profonde", 65));
+    /** Le Corbeau des Brumes : une bibliotheque ou l'on enchante, des vitrines, et la brume qui le cache. */
+    public static final DeferredHolder<EntityType<?>, EntityType<net.lecailloue.onepiece.ship.ShipEntity>> RAVEN = ENTITIES.register("corbeau",
+            () -> EntityType.Builder.<net.lecailloue.onepiece.ship.ShipEntity>of((type, level) -> new net.lecailloue.onepiece.ship.ShipEntity(type, level, "corbeau"), MobCategory.MISC)
+                    .sized(13, 16).clientTrackingRange(24).updateInterval(1).fireImmune().build("corbeau"));
+    public static final DeferredItem<Item> RAVEN_ITEM = ITEMS.register("corbeau",
+            () -> new net.lecailloue.onepiece.ship.ShipItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC), RAVEN, "onepiecemod.bateau.place_profonde", 72));
+    /** L'Ecarlate : vingt-deux canons, sept etages, et un dragon a la proue. */
+    public static final DeferredHolder<EntityType<?>, EntityType<net.lecailloue.onepiece.ship.ShipEntity>> SCARLET = ENTITIES.register("ecarlate",
+            () -> EntityType.Builder.<net.lecailloue.onepiece.ship.ShipEntity>of((type, level) -> new net.lecailloue.onepiece.ship.ShipEntity(type, level, "ecarlate"), MobCategory.MISC)
+                    .sized(16, 20).clientTrackingRange(24).updateInterval(1).fireImmune().build("ecarlate"));
+    public static final DeferredItem<Item> SCARLET_ITEM = ITEMS.register("ecarlate",
+            () -> new net.lecailloue.onepiece.ship.ShipItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC), SCARLET, "onepiecemod.bateau.place_profonde", 74));
+    /** Une capsule de plongee de la Raie d'Orage, et un boulet de l'Ecarlate. */
+    public static final DeferredHolder<EntityType<?>, EntityType<net.lecailloue.onepiece.ship.Capsule>> CAPSULE = ENTITIES.register("capsule",
+            () -> EntityType.Builder.<net.lecailloue.onepiece.ship.Capsule>of(net.lecailloue.onepiece.ship.Capsule::new, MobCategory.MISC)
+                    .sized(2.3F, 2.4F).clientTrackingRange(12).updateInterval(2).fireImmune().build("capsule"));
+    public static final DeferredHolder<EntityType<?>, EntityType<net.lecailloue.onepiece.ship.Cannonball>> CANNONBALL = ENTITIES.register("boulet",
+            () -> EntityType.Builder.<net.lecailloue.onepiece.ship.Cannonball>of(net.lecailloue.onepiece.ship.Cannonball::new, MobCategory.MISC)
+                    .sized(0.6F, 0.6F).clientTrackingRange(12).updateInterval(1).noSave().fireImmune().build("boulet"));
 
     public static final DeferredHolder<EntityType<?>, EntityType<PartEntity>> PART = ENTITIES.register("part",
             () -> EntityType.Builder.<PartEntity>of(PartEntity::new, MobCategory.MISC)
@@ -448,6 +473,9 @@ public class OnePieceMod {
                 out.accept(SWALLOW_ITEM.get());
                 out.accept(CRAB_ITEM.get());
                 out.accept(TURTLE_ITEM.get());
+                out.accept(RAY_ITEM.get());
+                out.accept(RAVEN_ITEM.get());
+                out.accept(SCARLET_ITEM.get());
                 out.accept(MOON_SWORD.get());
                 out.accept(KAIROSEKI_ITEM.get());
                 out.accept(AZURE_SCALE.get());

@@ -40,12 +40,12 @@ final class ShipHull {
     private final ZoanModel model;
     /** Les os dessines ici : fixes par rapport a la coque. */
     final boolean[] fixed;
-    /** Les os du dehors, puis ceux du dedans. */
-    private final List<List<Integer>> groups = List.of(new ArrayList<>(), new ArrayList<>());
+    /** Les os du dehors, ceux du dedans, puis les canons au repos : quand l'un d'eux tire, ils se dessinent a part. */
+    private final List<List<Integer>> groups = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
 
     /** Une copie de la coque pour un eclairage donne ; deux suffisent, meme quand deux navires se croisent au bord d'une ile. */
     private static final class Copy {
-        final VertexBuffer[] parts = new VertexBuffer[2];
+        final VertexBuffer[] parts = new VertexBuffer[3];
         int light;
         boolean shaders;
         long used;
@@ -53,7 +53,7 @@ final class ShipHull {
 
     private final List<Copy> copies = new ArrayList<>();
 
-    ShipHull(ZoanModel model, int root, boolean[] room) {
+    ShipHull(ZoanModel model, int root, boolean[] room, boolean[] battery) {
         this.model = model;
         fixed = new boolean[model.name.length];
         for (int i = 0; i < fixed.length; i++) {
@@ -63,13 +63,13 @@ final class ShipHull {
                 if (b < 0) still = false;
                 else {
                     int bone = b;
-                    still = model.rest[b][0] == 0 && model.rest[b][1] == 0 && model.rest[b][2] == 0
+                    still = battery[b] || model.rest[b][0] == 0 && model.rest[b][1] == 0 && model.rest[b][2] == 0
                             && model.anims.values().stream().noneMatch(a -> a.turn[bone] != null || a.move[bone] != null || a.size[bone] != null);
                 }
             }
             if (!still) continue;
             fixed[i] = true;
-            groups.get(room[i] ? 1 : 0).add(i);
+            groups.get(battery[i] ? 2 : room[i] ? 1 : 0).add(i);
         }
     }
 
@@ -116,14 +116,14 @@ final class ShipHull {
             }
             found.light = light;
             found.shaders = shaders;
-            for (int i = 0; i < 2; i++) found.parts[i] = build(model, groups.get(i), sky, torch);
+            for (int i = 0; i < 3; i++) found.parts[i] = build(model, groups.get(i), sky, torch);
         }
         found.used = System.nanoTime();
         return found;
     }
 
-    /** Dessine la coque la ou se trouve son os ("at" : en seiziemes de bloc), et l'interieur si on peut le voir. */
-    void draw(PoseStack.Pose at, int sky, int torch, boolean rooms) {
+    /** Dessine la coque la ou se trouve son os ("at" : en seiziemes de bloc), l'interieur si on peut le voir, et les canons s'ils sont au repos. */
+    void draw(PoseStack.Pose at, int sky, int torch, boolean rooms, boolean battery) {
         RenderSystem.assertOnRenderThread();
         Copy copy = copy(sky, torch);
         RenderType type = RenderType.entityCutoutNoCull(model.texture);
@@ -132,8 +132,8 @@ final class ShipHull {
         ShaderInstance shader = Glow.shaders() || paint == null ? RenderSystem.getShader() : paint;
         if (shader == paint) paint.safeGetUniform("Place").set(place);
         else view.mul(place);
-        for (int i = 0; i < (rooms ? 2 : 1); i++) {
-            if (copy.parts[i] == null) continue;
+        for (int i = 0; i < 3; i++) {
+            if (copy.parts[i] == null || i == 1 && !rooms || i == 2 && !battery) continue;
             copy.parts[i].bind();
             copy.parts[i].drawWithShader(view, RenderSystem.getProjectionMatrix(), shader);
         }
