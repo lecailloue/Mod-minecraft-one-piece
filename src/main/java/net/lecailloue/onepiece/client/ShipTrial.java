@@ -280,7 +280,16 @@ final class ShipTrial {
             mc.setScreen(null);
             face(-1, 1.2, -5.4);
         }, null, null);
-        add("il remonte par l'echelle", 90, () -> mc.player.closeContainer(), t -> {
+        add("dans la cale, il passe a cote de l'echelle sans y monter", 110, () -> mc.player.closeContainer(), t -> {
+            if (t < 30) walk(-0.8, -2.8);
+            else if (t < 70) walk(-0.8, 1.2);
+            else walk(-0.8, -2.8);
+            slip = t == 0 ? 9 : t >= 30 && t < 70 ? Math.max(slip == 9 ? -9 : slip, ShipClient.spot().z) : slip;
+        }, () -> {
+            log("alle jusqu'en " + slip);
+            return slip > 0.5 && Math.abs(ShipClient.spot().y - 0.75) < 0.3;
+        });
+        add("il remonte par l'echelle", 90, () -> { }, t -> {
             if (t < 30) walk(0, -2.35);
             else {
                 face(0, 6, 3);

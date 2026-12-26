@@ -183,8 +183,8 @@ public final class ShipClient {
             boolean wide = !ropes && b[6] == 0;
             Vec3 look = ship.toLocal(ship.position().add(me.getViewVector(1)));
             double tx = l[0] - at.x, tz = l[1] - at.z, far = Math.hypot(tx, tz), flat = Math.hypot(look.x, look.z);
-            // une echelle droite se monte face aux barreaux
-            boolean facing = flat < 0.2 || (ropes ? far < 0.12 || (look.x * tx + look.z * tz) / (far * flat) > 0.3 : (wide ? look.x : look.z) * b[7] / flat < -0.2);
+            // une echelle droite se monte face aux barreaux ; a bord, il faut vraiment la regarder, sinon on passe son chemin
+            boolean facing = flat < 0.2 || (ropes ? far < 0.12 || (look.x * tx + look.z * tz) / (far * flat) > 0.3 : (wide ? look.x : look.z) * b[7] / flat < (ship.plan.sea[i] ? -0.2 : -0.6));
             boolean up = me.input.jumping && !me.onGround() || me.input.jumping && ropes || me.input.forwardImpulse > 0 && facing;
             if (!up && (me.onGround() || !hung && me.getDeltaMovement().y > -0.1)) continue;
             ShipDeck.grip = true;
@@ -205,7 +205,7 @@ public final class ShipClient {
                     int face = (int) b[6], other = 2 - face;
                     double front = b[7] > 0 ? b[face + 3] + 0.34 : b[face] - 0.34, there = wide ? at.z : at.x;
                     off = Mth.clamp((front - (wide ? at.x : at.z)) * 0.5, -0.14, 0.14);
-                    along = Mth.clamp((Mth.clamp(there, b[other] + 0.17, b[other + 3] - 0.17) - there) * 0.5, -0.14, 0.14);
+                    along = Mth.clamp(((b.length > 9 ? b[9] : Mth.clamp(there, b[other] + 0.17, b[other + 3] - 0.17)) - there) * 0.5, -0.14, 0.14);
                 } else {
                     off = -0.13 * b[7];
                     along = 0;

@@ -52,8 +52,8 @@ else:
 out += ["paroi "+n(b) for b in P["solides"]]+["coffre "+n(c["zone_clic"]) for c in P["coffres"]]
 for b in P["lits"]: out += ["couchette "+n(b["zone_clic"]), "dormeur "+n(b["tete"]+b["pieds"]+b["reveil"])]
 for i, e in enumerate(P["echelles"]):
-    if e.get("nom") == "toit du poste de pilotage": e["boite"][0], e["boite"][3] = 1.89, 2.265  # une rambarde barre la moitie du haut
-    if "boite" in e: out.append("echelle "+n(e["boite"]+list(LADDER.get(key(e)) or list(LADDER.values())[i])))
+    # une rambarde barre la moitie du haut de l'echelle du poste de pilotage : on y monte a gauche
+    if "boite" in e: out.append("echelle "+n(e["boite"]+list(LADDER.get(key(e)) or list(LADDER.values())[i])+([2.0775] if e.get("nom") == "toit du poste de pilotage" else [])))
     else: out.append("haubans "+n(e["bas"]+e["haut"]+[e.get("largeur", .875)]+e["arrivee"]))
 for h, bone in HELMS: c = h["centre"]; out.append("barre "+n([c[0]-.75, c[1]-.8, c[2]-.3, c[0]+.75, c[1]+.8, c[2]+.35]+h["pilote"])+" "+bone)
 out += ["coupee "+n(g) for g in GANG]+["lanterne "+n(p) for p in LAMPS]

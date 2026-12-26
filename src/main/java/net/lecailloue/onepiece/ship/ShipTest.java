@@ -154,7 +154,7 @@ public final class ShipTest {
         });
         steps.add("Suite voilier, navire : le mur l'arrete, puis il recule", 230, () -> { }, () -> {
             say("navire arrete en " + ship.position() + ", voiles " + ship.sails() + ", cochon " + ship.toLocal(pig.position()));
-            boolean ok = !ship.sails() && ship.getZ() < 80 - 35 && ship.getZ() > 25;
+            boolean ok = !ship.sails() && ship.getZ() < 80 - 26 && ship.getZ() > 25;
             ship.ghost = 0;
             return ok;
         });

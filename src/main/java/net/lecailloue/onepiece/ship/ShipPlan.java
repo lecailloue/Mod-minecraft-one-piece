@@ -46,8 +46,13 @@ public final class ShipPlan {
     public final String[] doorNames;
     /** Par couchette : la tete du dormeur, ses pieds, puis l'endroit ou il se releve (x y z chacun). */
     public final double[][] sleepers;
-    /** Les echelles droites : leur boite, l'axe qui leur fait face (0 : x, 2 : z), de quel cote on y monte (1 ou -1), et la hauteur du plancher en haut. */
+    /**
+     * Les echelles droites : leur boite, l'axe qui leur fait face (0 : x, 2 : z), de quel cote on y monte (1 ou -1), la hauteur du plancher en haut, et
+     * parfois l'endroit exact ou monter, quand une rambarde barre une partie du haut.
+     */
     public final double[][] ladders;
+    /** Celles qui trempent dans la mer : un nageur les attrape de plus loin. A bord, on passe a cote d'une echelle sans s'y accrocher. */
+    public final boolean[] sea;
     /** Les haubans : le pied, la tete, la largeur, puis la place du nid de pie. */
     public final double[][] shrouds;
     /** Les barres : la boite a cliquer, puis la place de celui qui barre ; l'os de chaque roue. */
@@ -158,6 +163,12 @@ public final class ShipPlan {
         for (int i = 0; i < grid.length; i++) grid[i] = cells.get(i) == null ? none : cells.get(i).stream().mapToInt(Integer::intValue).toArray();
         span = new double[rows][8 * gz];
         for (int y = 0; y < rows; y++) for (int z = 0; z < 8 * gz; z++) span[y][z] = Math.max(wide[y][z], y > 0 ? span[y - 1][z] : 0);
+        sea = new boolean[ladders.length];
+        for (int i = 0; i < sea.length; i++) {
+            double[] l = ladders[i];
+            double front = (l[7] > 0 ? l[(int) l[6] + 3] : l[(int) l[6]]) + 0.34 * l[7], middle = (l[2 - (int) l[6]] + l[5 - (int) l[6]]) / 2;
+            sea[i] = l[6] == 0 && !aboard(front, l[1] + 0.5, middle);
+        }
     }
 
     private static double[] one(Map<String, List<double[]>> read, String key) { return read.get(key).get(0); }
@@ -372,8 +383,8 @@ public final class ShipPlan {
             double[] l = ladders[i];
             if (y < l[1] - 0.9 || y > l[4]) continue;
             int face = (int) l[6], other = 2 - face;
-            double off = ((face == 0 ? x : z) - (l[face] + l[face + 3]) / 2) * l[7], across = other == 0 ? x : z;
-            if (off < -0.3 || off > 0.85 || across < l[other] - 0.5 || across > l[other + 3] + 0.5) continue;
+            double off = ((face == 0 ? x : z) - (l[face] + l[face + 3]) / 2) * l[7], across = other == 0 ? x : z, margin = sea[i] ? 0.5 : -0.05;
+            if (off < -0.3 || off > (sea[i] ? 0.85 : 0.5) || across < l[other] - margin || across > l[other + 3] + margin) continue;
             // au ras du plancher d'en haut, on passe a cote sans s'y accrocher
             if (y > l[8] - 0.05 && off < 0.12) continue;
             return i;
