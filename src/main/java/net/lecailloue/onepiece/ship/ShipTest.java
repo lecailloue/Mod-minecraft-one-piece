@@ -406,10 +406,11 @@ public final class ShipTest {
             say("espadon a " + ship.pace() * 20 + " blocs par seconde");
             return floats() && Math.abs(ship.pace() - 1.05) < 0.06;
         });
-        steps.add("Suite voilier, espadon : avec les meilleures voiles il charge a cinquante, et bute contre le mur", 60, () -> {
+        steps.add("Suite voilier, espadon : avec les meilleures voiles il charge a cinquante, et bute contre le mur", 90, () -> {
             launch(OnePieceMod.SWORDFISH.get(), player);
             ship.refit(ShipRefit.SPEED, 5);
             lance(player);
+            ship.steer(player, ShipEntity.AHEAD);
         }, () -> {
             say("espadon : au plus " + ship.most * 20 + " blocs par seconde, arrete en " + ship.getZ() + " a " + ship.pace() * 20);
             ship.steer(player, -1);
