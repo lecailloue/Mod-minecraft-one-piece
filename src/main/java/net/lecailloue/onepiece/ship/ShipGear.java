@@ -59,8 +59,9 @@ public final class ShipGear {
     private static final Vec3 QUAY = new Vec3(6.85, 4.5, -17.3), STERN = new Vec3(0, 0, 17.75);
 
     private final ShipEntity ship;
-    /** Le temps qu'il reste a la terrasse, a l'ancre ou au canot pour finir leur mouvement. */
-    private int busy, lowering, crane = -1, loaded;
+    /** Le temps qu'il reste a la terrasse, a l'ancre et au canot pour finir leur mouvement. */
+    private int folding, mooring, hoisting;
+    private int lowering, crane = -1, loaded;
     private UUID canoe, angler;
     private int wait, bite, rest, snap;
     private ServerPlayer snapper;
@@ -94,16 +95,16 @@ public final class ShipGear {
         Vec3 at = middle(i);
         switch (name) {
             case "terrasse" -> {
-                if (busy > 0) return;
+                if (folding > 0) return;
                 ship.state(TERRACE, !is(TERRACE));
-                busy = 60;
+                folding = 60;
                 sound(SoundEvents.CHAIN_PLACE, at, 1.4F, 0.6F);
                 sound(SoundEvents.WOODEN_TRAPDOOR_OPEN, at, 1.2F, 0.6F);
             }
             case "ancre" -> {
-                if (busy > 0) return;
+                if (mooring > 0) return;
                 ship.state(ANCHOR, !is(ANCHOR));
-                busy = 70;
+                mooring = 70;
                 sound(SoundEvents.CHAIN_BREAK, at, 1.4F, 0.5F);
                 tell(player, is(ANCHOR) ? "ancre_jetee" : "ancre_levee");
             }
@@ -151,7 +152,9 @@ public final class ShipGear {
     // ------------------------------------------------------------------ a chaque tick
 
     void tick() {
-        if (busy > 0) busy--;
+        if (folding > 0) folding--;
+        if (mooring > 0) mooring--;
+        if (hoisting > 0) hoisting--;
         if (lowering > 0 && --lowering == 0) float_();
         if (crane >= 0) crane();
         if (is(LINE)) line();
@@ -169,11 +172,11 @@ public final class ShipGear {
     // ------------------------------------------------------------------ le canot
 
     private void canoe(ServerPlayer player) {
-        if (busy > 0) return;
+        if (hoisting > 0) return;
         Vec3 stern = ship.toWorld(STERN.add(0, ship.plan.draft, 0));
         if (!is(CANOE)) {
             ship.state(CANOE, true);
-            busy = 74;
+            hoisting = 74;
             lowering = 68;
             sound(SoundEvents.CHAIN_PLACE, stern, 1.4F, 0.8F);
             return;
@@ -187,7 +190,7 @@ public final class ShipGear {
         }
         canoe = null;
         ship.state(CANOE, false);
-        busy = 78;
+        hoisting = 78;
         sound(SoundEvents.CHAIN_PLACE, stern, 1.4F, 0.7F);
     }
 

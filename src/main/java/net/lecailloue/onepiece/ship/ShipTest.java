@@ -186,6 +186,8 @@ public final class ShipTest {
         if (ship != null && !ship.isRemoved()) ship.discard();
         player.moveTo(-49, 263, -57, 0, 20);
         ship = ShipEntity.launch(type, level, player, HIGH);
+        // dans le sens du bassin, avec de l'eau devant lui
+        ship.moveTo(-49, HIGH - ship.plan.draft, -56 + ship.plan.reach, 0, 0);
         start = ship.position();
         say(ship.plan.name + " a l'eau en " + start + " cap " + ship.getYRot());
     }
