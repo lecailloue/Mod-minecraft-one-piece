@@ -102,7 +102,9 @@
     [],
     [],
     [],
-    [],
+    [
+      "onepiecemod:villes"
+    ],
     [],
     [
       "minecraft:ore_dirt",

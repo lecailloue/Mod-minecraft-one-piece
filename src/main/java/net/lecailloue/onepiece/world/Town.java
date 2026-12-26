@@ -1,0 +1,252 @@
+package net.lecailloue.onepiece.world;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonParser;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.lecailloue.onepiece.OnePieceMod;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.RandomizableContainer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import net.minecraft.world.level.storage.loot.LootTable;
+
+import java.io.BufferedInputStream;
+import java.io.DataInputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.zip.GZIPInputStream;
+
+/**
+ * L'ile 0 et ses quatre villes, dessinees d'avance par tools/ile0/ile.py (onepiece_ile0.bin.gz) : la hauteur du terrain bloc par bloc, puis pour chaque
+ * chunk le sol exact et les blocs des batiments. Chaque chunk ne pose que les siens.
+ */
+public final class Town extends Feature<NoneFeatureConfiguration> {
+    private static final ResourceKey<LootTable> CHEST = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "chests/ville"));
+    private static final ResourceKey<LootTable> BARREL = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "chests/cargo"));
+
+    /** Un chunk : hauteur, dessus et dessous de chaque colonne, puis les suites de blocs (place, longueur, bloc). */
+    private record Piece(byte[] high, short[] top, short[] under, short[] runs) {}
+
+    private record Data(int x0, int z0, int n, int y0, short[] ground, Map<Integer, Piece> pieces, String[] names, BlockState[] states, JsonArray signs, JsonArray mobs) {}
+
+    private static final class Holder { static final Data DATA = read(); }
+
+    public Town() { super(NoneFeatureConfiguration.CODEC); }
+
+    private static short[] shorts(DataInputStream in, int n) throws IOException {
+        byte[] raw = new byte[n * 2];
+        in.readFully(raw);
+        short[] out = new short[n];
+        ByteBuffer.wrap(raw).asShortBuffer().get(out);
+        return out;
+    }
+
+    private static Data read() {
+        try (DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(Town.class.getResourceAsStream("/onepiece_ile0.bin.gz"), 1 << 16), 1 << 16))) {
+            byte[] head = new byte[in.readInt()];
+            in.readFully(head);
+            var o = JsonParser.parseString(new String(head, StandardCharsets.UTF_8)).getAsJsonObject();
+            int n = o.get("n").getAsInt();
+            short[] ground = shorts(in, n * n);
+            for (int x = 0; x < n; x++) for (int z = 1; z < n; z++) ground[x * n + z] += ground[x * n + z - 1];
+            Map<Integer, Piece> pieces = new HashMap<>();
+            for (int count = in.readInt(); count > 0; count--) {
+                int cx = in.readUnsignedShort(), cz = in.readUnsignedShort();
+                byte[] high = new byte[256];
+                in.readFully(high);
+                short[] top = shorts(in, 256), under = shorts(in, 256);
+                pieces.put(cx << 16 | cz, new Piece(high, top, under, shorts(in, in.readInt() * 3)));
+            }
+            JsonArray list = o.getAsJsonArray("palette");
+            String[] names = new String[list.size()];
+            for (int i = 0; i < names.length; i++) names[i] = list.get(i).getAsString();
+            return new Data(o.get("x0").getAsInt(), o.get("z0").getAsInt(), n, o.get("y0").getAsInt(), ground, pieces, names, new BlockState[names.length], o.getAsJsonArray("signs"), o.getAsJsonArray("mobs"));
+        } catch (IOException e) {
+            throw new UncheckedIOException("onepiece_ile0.bin.gz illisible", e);
+        }
+    }
+
+    // ------------------------------------------------------------------ le terrain
+
+    static boolean covers(double x, double z) { return x >= -960 && z >= -960 && x < 959 && z < 959; }
+
+    /** La hauteur dessinee ; a n'appeler que si covers(x, z). */
+    static double height(double x, double z) {
+        Data d = Holder.DATA;
+        return (d.ground[((int) Math.floor(x) - d.x0) * d.n + (int) Math.floor(z) - d.z0] & 0xFFFF) / 16.0;
+    }
+
+    private static Piece piece(int x, int z) {
+        Data d = Holder.DATA;
+        int i = x - d.x0, k = z - d.z0;
+        return i < 0 || k < 0 || i >= d.n || k >= d.n ? null : d.pieces.get((i >> 4) << 16 | k >> 4);
+    }
+
+    private static boolean built(int x, int z) {
+        Piece p = piece(x, z);
+        return p != null && p.top[(x & 15) << 4 | z & 15] != 0;
+    }
+
+    /** Vrai la ou la nature ne doit rien planter : dans les villes, sur les routes et a cinq blocs autour. */
+    static boolean busy(int x, int z) {
+        if (!covers(x, z)) return false;
+        for (int i = -5; i <= 5; i += 5) for (int k = -5; k <= 5; k += 5) if (built(x + i, z + k)) return true;
+        return false;
+    }
+
+    private static int surface(int x, int z) { return covers(x, z) ? (int) Math.ceil(height(x, z)) - 1 : 0; }
+
+    // ------------------------------------------------------------------ les blocs
+
+    private static BlockState state(int i) {
+        Data d = Holder.DATA;
+        BlockState state = d.states[i];
+        if (state == null) {
+            try {
+                state = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), d.names[i], false).blockState();
+            } catch (CommandSyntaxException e) {
+                OnePieceMod.LOGGER.error("ile 0 : bloc inconnu {}", d.names[i], e);
+                state = Blocks.AIR.defaultBlockState();
+            }
+            d.states[i] = state;
+        }
+        return state;
+    }
+
+    /** Pour les essais : combien de noms de la palette n'existent pas dans le jeu. */
+    static int unknown() {
+        int bad = 0;
+        Data d = Holder.DATA;
+        for (int i = 1; i < d.names.length; i++) if (!d.names[i].startsWith("@") && !d.names[i].endsWith(":air") && state(i).isAir()) bad++;
+        return bad;
+    }
+
+    static String odd = "";
+
+    /** Pour les essais : les blocs du chunk qui sont, ou non, ceux du plan. */
+    static int[] compare(net.minecraft.world.level.Level level, int cx, int cz) {
+        Data d = Holder.DATA;
+        Piece piece = piece(cx << 4, cz << 4);
+        int[] out = new int[2];
+        odd = "";
+        if (piece == null) return out;
+        for (int r = 0; r < piece.runs.length; r += 3) {
+            int at = piece.runs[r] & 0xFFFF, id = piece.runs[r + 2] & 0xFFFF;
+            if (d.names[id].startsWith("@")) continue;
+            for (int i = at; i < at + (piece.runs[r + 1] & 0xFFFF); i++) {
+                BlockPos pos = new BlockPos((cx << 4) + (i / 160 >> 4), d.y0 + i % 160, (cz << 4) + (i / 160 & 15));
+                boolean same = level.getBlockState(pos) == state(id);
+                out[same ? 0 : 1]++;
+                if (!same && out[1] <= 6) odd += d.names[id] + " -> " + level.getBlockState(pos) + " ; ";
+            }
+        }
+        return out;
+    }
+
+    @Override
+    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
+        int x0 = context.origin().getX() & ~15, z0 = context.origin().getZ() & ~15;
+        if (!covers(x0, z0) || !covers(x0 + 15, z0 + 15) && (x0 > 944 || z0 > 944)) return false;
+        Piece piece = piece(x0, z0);
+        if (piece == null) return false;
+        WorldGenLevel level = context.level();
+        RandomSource random = RandomSource.create(x0 * 341873128712L + z0 * 132897987541L);
+        for (int i = 0; i < 256; i++) if (piece.top[i] != 0) column(level, piece, i, x0 + (i >> 4), z0 + (i & 15));
+        Data d = Holder.DATA;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int r = 0; r < piece.runs.length; r += 3) {
+            int at = piece.runs[r] & 0xFFFF, n = piece.runs[r + 1] & 0xFFFF, id = piece.runs[r + 2] & 0xFFFF;
+            for (int i = at; i < at + n; i++) {
+                int column = i / 160;
+                pos.set(x0 + (column >> 4), d.y0 + i % 160, z0 + (column & 15));
+                if (d.names[id].startsWith("@")) {
+                    boolean chest = d.names[id].equals("@chest");
+                    level.setBlock(pos, (chest ? Blocks.CHEST : Blocks.BARREL).defaultBlockState(), 2);
+                    RandomizableContainer.setBlockEntityLootTable(level, random, pos, chest ? CHEST : BARREL);
+                } else {
+                    level.setBlock(pos, state(id), 2);
+                }
+            }
+        }
+        signs(level, x0, z0);
+        mobs(level, x0, z0, random);
+        return true;
+    }
+
+    /** Le sol exact d'une colonne : on degage au-dessus, on remplit dessous jusqu'au pied de ses voisines. */
+    private static void column(WorldGenLevel level, Piece piece, int i, int x, int z) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int high = piece.high[i] & 255, old = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
+        for (int y = Math.max(old, high) + 1; y > high; y--) {
+            BlockState there = level.getBlockState(pos.set(x, y, z)), want = y < Terrain.SEA ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState();
+            if (there != want) level.setBlock(pos, want, 2);
+        }
+        for (int y = high + 1; y < Terrain.SEA; y++) if (!level.getBlockState(pos.set(x, y, z)).is(Blocks.WATER)) level.setBlock(pos, Blocks.WATER.defaultBlockState(), 2);
+        level.setBlock(pos.set(x, high, z), state(piece.top[i] & 0xFFFF), 2);
+        int foot = Math.min(high - 3, Math.min(Math.min(surface(x - 1, z), surface(x + 1, z)), Math.min(surface(x, z - 1), surface(x, z + 1))) - 1);
+        BlockState under = state(piece.under[i] & 0xFFFF);
+        for (int y = high - 1; y > high - 80; y--) {
+            if (y < foot && level.getBlockState(pos.set(x, y, z)).isSolid()) break;
+            level.setBlock(pos.set(x, y, z), under, 2);
+        }
+    }
+
+    private static void signs(WorldGenLevel level, int x0, int z0) {
+        for (var element : Holder.DATA.signs) {
+            JsonArray s = element.getAsJsonArray();
+            BlockPos pos = new BlockPos(s.get(0).getAsInt(), s.get(1).getAsInt(), s.get(2).getAsInt());
+            if ((pos.getX() & ~15) != x0 || (pos.getZ() & ~15) != z0) continue;
+            CompoundTag tag = new CompoundTag();
+            tag.putString("id", "minecraft:sign");
+            tag.putInt("x", pos.getX());
+            tag.putInt("y", pos.getY());
+            tag.putInt("z", pos.getZ());
+            tag.putBoolean("is_waxed", true);
+            for (String side : List.of("front_text", "back_text")) {
+                ListTag lines = new ListTag();
+                for (int i = 0; i < 4; i++) lines.add(StringTag.valueOf(i == 1 || i == 2 ? "{\"translate\":\"" + s.get(3).getAsString() + "." + i + "\"}" : "\"\""));
+                CompoundTag text = new CompoundTag();
+                text.put("messages", lines);
+                text.putString("color", "black");
+                text.putBoolean("has_glowing_text", false);
+                tag.put(side, text);
+            }
+            level.getChunk(pos).setBlockEntityNbt(tag);
+        }
+    }
+
+    private static void mobs(WorldGenLevel level, int x0, int z0, RandomSource random) {
+        for (var element : Holder.DATA.mobs) {
+            JsonArray m = element.getAsJsonArray();
+            int x = m.get(0).getAsInt(), y = m.get(1).getAsInt(), z = m.get(2).getAsInt();
+            if ((x & ~15) != x0 || (z & ~15) != z0) continue;
+            if (!(EntityType.byString("minecraft:" + m.get(3).getAsString()).orElseThrow().create(level.getLevel()) instanceof Mob mob)) continue;
+            mob.moveTo(x + 0.5, y, z + 0.5, random.nextFloat() * 360, 0);
+            mob.setPersistenceRequired();
+            mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.STRUCTURE, null);
+            level.addFreshEntityWithPassengers(mob);
+        }
+    }
+}

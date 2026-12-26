@@ -53,7 +53,7 @@ ISLANDS = [
     isle("0", "aube", "Île de l'Aube", "Dawn Island", "collines",
          soil=((112, 190, 72), (150, 212, 84)), log=((122, 88, 52), (96, 68, 40), (186, 148, 96)),
          leaves=((86, 160, 52), (126, 190, 62), (176, 214, 78)), flower=("fleur", (232, 60, 44), (255, 214, 60)),
-         trees=[("rond", 1), ("large", "rare:3")], creatures=FARM + [("horse", 6, 4)], radius=600,
+         trees=[("rond", 1), ("large", "rare:3")], creatures=FARM + [("horse", 6, 4)], radius=800,  # le relief et les villes : tools/ile0/ile.py
          plants=["patch_grass_plain", "flower_default", "patch_tall_grass_2", "patch_sugar_cane", "citrouilles"],
          names=("Herbe d'aube", "Tronc d'aubier", "Feuillage d'aube", "Coquelicot d'aube")),
     isle("1.1", "cerisiers", "Île des Cerisiers", "Blossom Island", "collines",

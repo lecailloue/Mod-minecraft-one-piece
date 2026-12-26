@@ -1,0 +1,28 @@
+{
+  "values": [
+    "onepiecemod:chaume",
+    "onepiecemod:chaume_escalier",
+    "onepiecemod:chaume_dalle",
+    "onepiecemod:toile_rouge",
+    "onepiecemod:toile_rouge_escalier",
+    "onepiecemod:toile_rouge_dalle",
+    "onepiecemod:toile_blanche",
+    "onepiecemod:toile_blanche_escalier",
+    "onepiecemod:toile_blanche_dalle",
+    "onepiecemod:toile_bleue",
+    "onepiecemod:toile_bleue_escalier",
+    "onepiecemod:toile_bleue_dalle",
+    "onepiecemod:toile_jaune",
+    "onepiecemod:toile_jaune_escalier",
+    "onepiecemod:toile_jaune_dalle",
+    "onepiecemod:lierre",
+    "onepiecemod:lierre_fleuri",
+    "onepiecemod:filet",
+    "onepiecemod:etendard_rouge",
+    "onepiecemod:etendard_rouge_bas",
+    "onepiecemod:etendard_violet",
+    "onepiecemod:etendard_violet_bas",
+    "onepiecemod:feuilles_palmier",
+    "onepiecemod:feuilles_pommier"
+  ]
+}

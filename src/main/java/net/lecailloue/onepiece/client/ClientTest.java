@@ -630,6 +630,8 @@ public final class ClientTest {
     private static final boolean ONLY_CARTE = false;
     /** Seulement la promenade a bord du voilier (ShipTrial). */
     private static final boolean ONLY_SHIP = false;
+    /** Les quatre villes de l'ile 0. */
+    private static final boolean ONLY_TOWN = false;
     private static final java.util.Set<String> CARTE = java.util.Set.of();
     /** Pour l'instant on ne photographie que les monstres marins et les oceans profonds. */
     private static final boolean ONLY_SEA = false;
@@ -821,6 +823,16 @@ public final class ClientTest {
                 y = 128;
             }
             p.teleportTo(p.serverLevel(), x + 0.5, y + from[1], z + 0.5, 180, (float) from[2]);
+            p.server.overworld().setDayTime(4000);
+        }));
+    }
+
+    /** Une vue des villes ; une hauteur negative se compte au-dessus du sol. */
+    private static void townView(String name, double x, double y, double z, float yaw, float pitch) {
+        SCENES.add(new Scene("W_" + name, 420, CameraType.FIRST_PERSON, 0, p -> {
+            net.lecailloue.onepiece.world.Travel.go(p, net.lecailloue.onepiece.world.Islands.ALL.get(0));
+            p.setGameMode(GameType.SPECTATOR);
+            p.teleportTo(p.serverLevel(), x + 0.5, y > 0 ? y : net.lecailloue.onepiece.world.Terrain.height(x, z) - y - 1, z + 0.5, yaw, pitch);
             p.server.overworld().setDayTime(4000);
         }));
     }
@@ -1289,6 +1301,18 @@ public final class ClientTest {
         if (ONLY_CARTE) {
             chartScenes();
             if (!CARTE.isEmpty()) SCENES.removeIf(s -> s.name.startsWith("V_") && CARTE.stream().noneMatch(s.name::startsWith));
+            return;
+        }
+        if (ONLY_TOWN) {
+            townView("1_commerce", -290, 128, -360, 110, 18);
+            townView("2_place", -468, 88, -437, 90, -14);
+            townView("3_salle", -553, 91, -440, 90, -4);
+            townView("4_port", 590, 100, -455, 6, 12);
+            townView("5_quai", 474, 69, -316, -88, -4);
+            townView("6_moulin", -528, 100, 300, 137, 4);
+            townView("7_taverne", -388, -3, 361, 78, 6);
+            townView("8_collines", 390, 132, 246, 0, 10);
+            townView("9_carrefour", -3, -4, 1, 150, 6);
             return;
         }
         if (ONLY_ISLANDS) {

@@ -223,7 +223,7 @@ public final class Decor extends Feature<Decor.Config> {
         }
 
         private boolean mine(int x, int z) {
-            return level.getBiome(pos.set(x, 80, z)).is(biome);
+            return level.getBiome(pos.set(x, 80, z)).is(biome) && !(island.index() == 0 && Town.busy(x, z));
         }
 
         private boolean soil(BlockState state) { return state.is(BlockTags.DIRT) || state.is(BlockTags.SAND); }

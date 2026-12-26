@@ -1,0 +1,150 @@
+package net.lecailloue.onepiece.world;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.MapCodec;
+import net.lecailloue.onepiece.OnePieceMod;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+/** Les blocs des villes de l'ile 0 (onepiece_ville.json, ecrit par tools/ile0_blocs.py) : tuiles, chaume, crepis, volets, etendards, ailes de moulin... */
+public final class TownBlocks {
+    static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, OnePieceMod.MODID);
+    private static DeferredBlock<Block> millBlock;
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MillBlock.Entity>> MILL = ENTITIES.register("moulin",
+            () -> BlockEntityType.Builder.of(MillBlock.Entity::new, millBlock.get()).build(null));
+
+    private static SoundType sound(String name) {
+        return switch (name) {
+            case "wood" -> SoundType.WOOD;
+            case "wool" -> SoundType.WOOL;
+            case "grass" -> SoundType.GRASS;
+            case "vine" -> SoundType.VINE;
+            case "glass" -> SoundType.GLASS;
+            default -> SoundType.STONE;
+        };
+    }
+
+    static void register(Consumer<DeferredItem<?>> tab) {
+        try (var in = TownBlocks.class.getResourceAsStream("/onepiece_ville.json")) {
+            for (var element : JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonArray()) {
+                var o = element.getAsJsonObject();
+                String name = o.get("name").getAsString(), kind = o.get("kind").getAsString();
+                float hard = o.get("hard").getAsFloat();
+                SoundType sound = sound(o.get("sound").getAsString());
+                boolean stone = sound == SoundType.STONE, solid = o.get("solid").getAsBoolean();
+                JsonArray boxes = o.getAsJsonArray("boxes");
+                Supplier<BlockBehaviour.Properties> base = () -> {
+                    BlockBehaviour.Properties p = BlockBehaviour.Properties.of().strength(hard, stone ? 6 : hard).sound(sound);
+                    return stone ? p.requiresCorrectToolForDrops() : p.ignitedByLava();
+                };
+                Supplier<Block> make = switch (kind) {
+                    case "panneau" -> () -> new Facing(solid ? base.get().noOcclusion() : base.get().noOcclusion().noCollission(), boxes);
+                    case "vitre", "jardiniere" -> () -> new Facing(base.get().noOcclusion(), boxes);
+                    case "face" -> () -> new Facing(base.get(), boxes);
+                    case "table", "tabouret" -> () -> new Shaped(base.get().noOcclusion(), boxes);
+                    case "tronc" -> () -> new RotatedPillarBlock(base.get());
+                    case "moulin" -> () -> new MillBlock(base.get());
+                    case "feuilles" -> () -> new LeavesBlock(base.get().noOcclusion().randomTicks().isValidSpawn((s, l, p, t) -> false).isSuffocating((s, l, p) -> false)
+                            .isViewBlocking((s, l, p) -> false));
+                    default -> () -> new Block(base.get());
+                };
+                DeferredBlock<Block> block = OnePieceMod.BLOCKS.register(name, make);
+                if (kind.equals("moulin")) millBlock = block;
+                tab.accept(OnePieceMod.ITEMS.registerSimpleBlockItem(block));
+                if (kind.equals("plein")) {
+                    tab.accept(OnePieceMod.ITEMS.registerSimpleBlockItem(OnePieceMod.BLOCKS.register(name + "_escalier", () -> new StairBlock(block.get().defaultBlockState(), base.get()))));
+                    tab.accept(OnePieceMod.ITEMS.registerSimpleBlockItem(OnePieceMod.BLOCKS.register(name + "_dalle", () -> new SlabBlock(base.get()))));
+                }
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("onepiece_ville.json illisible", e);
+        }
+    }
+
+    /** La forme decrite en seiziemes, tournee : r quarts de tour depuis le nord. */
+    private static VoxelShape shape(JsonArray boxes, int r) {
+        VoxelShape all = Shapes.empty();
+        for (var b : boxes) {
+            JsonArray q = b.getAsJsonArray();
+            double[] v = new double[6];
+            for (int i = 0; i < 6; i++) v[i] = q.get(i).getAsDouble();
+            for (int i = 0; i < r; i++) v = new double[] {16 - v[5], v[1], v[0], 16 - v[2], v[4], v[3]};
+            all = Shapes.or(all, Block.box(v[0], v[1], v[2], v[3], v[4], v[5]));
+        }
+        return all;
+    }
+
+    /** Un bloc a forme fixe : table, tabouret. */
+    static final class Shaped extends Block {
+        private final VoxelShape shape;
+
+        Shaped(Properties properties, JsonArray boxes) {
+            super(properties);
+            shape = shape(boxes, 0);
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return shape; }
+    }
+
+    /** Un bloc tourne vers le joueur : volet, fenetre, etendard, lierre, jardiniere, etagere. */
+    static final class Facing extends HorizontalDirectionalBlock {
+        private final List<VoxelShape> shapes = new ArrayList<>();
+        private final JsonArray boxes;
+
+        Facing(Properties properties, JsonArray boxes) {
+            super(properties);
+            this.boxes = boxes;
+            for (int i = 0; i < 4; i++) shapes.add(shape(boxes, i));
+            registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH));
+        }
+
+        @Override
+        protected MapCodec<? extends HorizontalDirectionalBlock> codec() { return simpleCodec(p -> new Facing(p, boxes)); }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(FACING); }
+
+        @Override
+        public BlockState getStateForPlacement(BlockPlaceContext context) {
+            return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+            return shapes.get((state.getValue(FACING).get2DDataValue() + 2) % 4);
+        }
+    }
+
+    private TownBlocks() {}
+}

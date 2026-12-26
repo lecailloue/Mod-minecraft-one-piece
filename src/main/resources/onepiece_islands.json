@@ -4,7 +4,7 @@
     "key": "aube",
     "x": 0,
     "z": 0,
-    "radius": 600,
+    "radius":800,
     "relief": "collines",
     "sound": "grass",
     "flowerLight": 0,

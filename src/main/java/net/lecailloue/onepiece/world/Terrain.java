@@ -278,7 +278,10 @@ public final class Terrain {
         return h;
     }
 
-    private static double baseHeight(double x, double z) {
+    private static double baseHeight(double x, double z) { return Town.covers(x, z) ? Town.height(x, z) : natural(x, z); }
+
+    /** Le relief calcule, sans les villes de l'ile 0 : tools/ile0/nature.py en est la copie. */
+    static double natural(double x, double z) {
         Island island = near(x, z);
         if (island == null) return seabed(x, z);
         double d = distance(island, x, z);

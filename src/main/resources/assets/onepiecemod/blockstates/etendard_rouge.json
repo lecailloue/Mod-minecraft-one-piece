@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/etendard_rouge"},"facing=east":{"model":"onepiecemod:block/ville/etendard_rouge","y":90},"facing=south":{"model":"onepiecemod:block/ville/etendard_rouge","y":180},"facing=west":{"model":"onepiecemod:block/ville/etendard_rouge","y":270}}}

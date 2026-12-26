@@ -98,6 +98,7 @@ public final class WorldContent {
         FEATURES.register("mer_ilot", MicroIsle::new);
         FEATURES.register("epaves", Shipwrecks::new);
         FEATURES.register("temples", Temples::new);
+        FEATURES.register("villes", Town::new);
         FEATURES.register("volcans_sous_marins", SeaVolcano::new);
         FEATURES.register("champs_de_glace", IceField::new);
         // la lave du fond des mers : elle luit et brule les pieds, mais l'eau ne l'eteint pas
@@ -110,6 +111,7 @@ public final class WorldContent {
         FEATURES.register("squelettes_mer", () -> new GiantBones(false));
         FEATURES.register("squelettes_terre", () -> new GiantBones(true));
         registerDecorBlocks();
+        TownBlocks.register(TAB_ITEMS::add);
     }
 
     private static SoundType sound(String name) {
@@ -231,6 +233,7 @@ public final class WorldContent {
         DENSITIES.register(modBus);
         BIOME_SOURCES.register(modBus);
         FEATURES.register(modBus);
+        TownBlocks.ENTITIES.register(modBus);
         Travel.init();
         SeaMonsters.init();
         StormLair.init();
