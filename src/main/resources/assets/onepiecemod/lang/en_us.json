@@ -1354,7 +1354,7 @@
   "onepiecemod.bateau.lever_ancre": "Raise the anchor",
   "onepiecemod.bateau.ancre_jetee": "The anchor goes down: the ship stays put",
   "onepiecemod.bateau.ancre_levee": "The anchor comes up",
-  "onepiecemod.bateau.ancre_au_fond": "The anchor is down: raise it at the winch first",
+  "onepiecemod.bateau.ancre_au_fond": "The anchor is down: raise it first",
   "onepiecemod.bateau.mettre_canot": "Launch the dinghy",
   "onepiecemod.bateau.remonter_canot": "Hoist the dinghy",
   "onepiecemod.bateau.canot_loin": "Bring the empty dinghy back to the stern to hoist it",

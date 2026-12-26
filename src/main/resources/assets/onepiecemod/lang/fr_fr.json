@@ -1354,7 +1354,7 @@
   "onepiecemod.bateau.lever_ancre": "Lever l'ancre",
   "onepiecemod.bateau.ancre_jetee": "L'ancre descend : le bateau ne bouge plus",
   "onepiecemod.bateau.ancre_levee": "L'ancre remonte",
-  "onepiecemod.bateau.ancre_au_fond": "L'ancre est au fond : remonte-la d'abord au treuil",
+  "onepiecemod.bateau.ancre_au_fond": "L'ancre est au fond : relève-la d'abord",
   "onepiecemod.bateau.mettre_canot": "Mettre le canot à l'eau",
   "onepiecemod.bateau.remonter_canot": "Remonter le canot",
   "onepiecemod.bateau.canot_loin": "Ramène le canot vide contre la poupe pour le remonter",

@@ -42,7 +42,7 @@ public final class Capsule extends Entity {
     /** Cote client, celui qui pilote : ce que disent ses touches. */
     public float ahead;
     public boolean rise, sink;
-    private int steps;
+    private int steps, greet;
     private double goalX, goalY, goalZ, goalYaw, goalPitch;
 
     public Capsule(EntityType<? extends Capsule> type, Level level) { super(type, level); }
@@ -93,6 +93,7 @@ public final class Capsule extends Entity {
             living.resetFallDistance();
             if (tickCount % 40 == 0 && hull() > 0) living.addEffect(new MobEffectInstance(MobEffects.CONDUIT_POWER, 90, 0, true, false, false));
         }
+        if (greet > 0 && --greet == 0) greet();
         if (tickCount % 40 == 0 && !isVehicle()) {
             // son bateau l'a deja rentree, ou en a une autre
             ShipEntity ship = ship();
@@ -167,9 +168,15 @@ public final class Capsule extends Entity {
     boolean board(Player player) {
         if (!player.startRiding(this)) return false;
         playSound(SoundEvents.IRON_TRAPDOOR_CLOSE, 0.8F, 0.7F);
-        player.displayClientMessage(hull() <= 0 ? Component.translatable("onepiecemod.bateau.capsule_en_panne")
-                : Component.translatable("onepiecemod.bateau.capsule_aide", Component.keybind("key.jump"), Component.keybind("key.sprint"), Component.keybind("key.sneak")), true);
+        greet = 15;
         return true;
+    }
+
+    /** Le jeu ecrit d'abord comment descendre ; ceci vient juste apres. */
+    private void greet() {
+        Component help = hull() <= 0 ? Component.translatable("onepiecemod.bateau.capsule_en_panne")
+                : Component.translatable("onepiecemod.bateau.capsule_aide", Component.keybind("key.jump"), Component.keybind("key.sprint"), Component.keybind("key.sneak"));
+        for (Entity rider : getPassengers()) if (rider instanceof Player player) player.displayClientMessage(help, true);
     }
 
     @Override
