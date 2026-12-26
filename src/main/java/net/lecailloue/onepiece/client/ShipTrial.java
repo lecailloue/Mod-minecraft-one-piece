@@ -686,6 +686,21 @@ final class ShipTrial {
         });
     }
 
+    /** Son ordinateur se fige pendant que le bateau file : quand il se reveille, il est toujours a la barre. */
+    private static void freeze(String name, int seconds) {
+        add(name + " : son ordinateur se fige " + seconds + " secondes", 50, () -> {
+            from = ship().position();
+            try {
+                Thread.sleep(seconds * 1000L);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }, null, () -> {
+            log("apres le gel : bateau " + (ship() == null ? "absent" : ship().position().distanceTo(from) + " plus loin, " + ship().pace() * 20 + " blocs par seconde") + ", a la barre " + (ShipClient.helm() != null));
+            return ship() != null && ShipClient.helm() != null && ship().position().distanceTo(from) > seconds * 20 * 0.8 * ship().plan.cruise;
+        });
+    }
+
     /** Seulement la course : tient-il ses vingt-cinq blocs par seconde dans une mer jamais vue, quelle que soit la distance de rendu ? */
     private static final boolean COURSE = false;
     private static double least, sum, worst;
@@ -837,6 +852,7 @@ final class ShipTrial {
                 if (t >= 12) route(t - 12, SWALLOW_UP);
             }, () -> at(1.72, 7.875, 4.45, 0.6));
             sail("hirondelle", v(1.75, 7.875, 4.5), v(1.75, 9.4, 3.5));
+            freeze("hirondelle", 5);
             add("photo hirondelle a la barre", 4, () -> { }, null, null);
             add("photo hirondelle sillage", 4, () -> view(32, 20, 38, 0, 4, 8), null, null);
         }
@@ -885,6 +901,7 @@ final class ShipTrial {
             if (t >= 12) route(t - 12, RAY_UP);
         }, () -> at(0.15, 13, 14.46, 0.6));
         sail("raie", v(0, 13, 14.5), v(0, 14.5, 13.5));
+        freeze("raie", 5);
         add("photo raie a la barre", 4, () -> { }, null, null);
         add("photo raie sillage", 4, () -> view(48, 28, 52, 0, 6, 10), null, null);
     }
