@@ -411,10 +411,11 @@ public final class ShipTest {
             launch(OnePieceMod.SWORDFISH.get(), player);
             ship.refit(ShipRefit.SPEED, 5);
             lance(player);
-            ship.steer(player, ShipEntity.AHEAD);
+            // le joueur factice ne tient pas la barre longtemps : une touche fantome
+            ship.ghost = ShipEntity.AHEAD;
         }, () -> {
             say("espadon : au plus " + ship.most * 20 + " blocs par seconde, arrete en " + ship.getZ() + " a " + ship.pace() * 20);
-            ship.steer(player, -1);
+            ship.ghost = 0;
             beyond(false);
             return ship.most > 2.4 && ship.most <= ShipRefit.TOP + 1.0E-6 && ship.getZ() < 80 - 9 && ship.getZ() > 40;
         });
