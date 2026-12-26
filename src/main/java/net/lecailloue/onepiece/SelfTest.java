@@ -151,7 +151,7 @@ public final class SelfTest {
     /** Seulement les essais du monde (world/WorldTest). */
     private static final boolean WORLD = false;
     /** Seulement les essais du voilier (ship/ShipTest). */
-    private static final boolean SHIP = true;
+    private static final boolean SHIP = false;
     private static final java.util.Set<Fruit> ONLY = java.util.Set.of();
     private static boolean kept;
 
