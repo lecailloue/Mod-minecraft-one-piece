@@ -89,12 +89,12 @@ final class ShipMist extends TextureSheetParticle {
         Vec3 eye = camera.getPosition(), at = ship.getPosition(partial).subtract(eye);
         double yaw = Math.toRadians(Mth.rotLerp(partial, ship.yRotO, ship.getYRot())), c = Math.cos(yaw), s = Math.sin(yaw);
         Vector3f left = camera.getLeftVector(), up = camera.getUpVector();
-        int light = getLightColor(partial), tint = Glow.tint(), alpha = (int) (165 * Math.min(1, grown * 2));
+        int light = getLightColor(partial), tint = Glow.tint(), alpha = (int) (205 * Math.min(1, grown * 2));
         float u0 = getU0(), u1 = getU1(), v0 = getV0(), v1 = getV1(), time = age + partial;
         for (int i : puffs) {
             float[] o = model.pivot[i], d = move[i];
             double lx = (o[0] + d[0] + 20 * Mth.sin(time * 0.011F + i * 1.7F)) / 16, ly = (o[1] + d[1] + 10 * Mth.sin(time * 0.015F + i)) / 16, lz = (o[2] + d[2] + 24 * Mth.sin(time * 0.009F + i * 2.3F)) / 16;
-            float px = (float) (at.x - c * lx + s * lz), py = (float) (at.y + ly), pz = (float) (at.z - s * lx - c * lz), wide = size[i][0] * 0.13F, tall = size[i][0] * 0.09F;
+            float px = (float) (at.x - c * lx + s * lz), py = (float) (at.y + ly), pz = (float) (at.z - s * lx - c * lz), wide = size[i][0] * 0.16F, tall = size[i][0] * 0.105F;
             // tout contre l'oeil, un lambeau s'efface : il ne coupe pas la vue
             double near = Math.sqrt(px * px + py * py + pz * pz);
             int a = (int) (alpha * Mth.clamp((near - 2) / 7, 0, 1));
