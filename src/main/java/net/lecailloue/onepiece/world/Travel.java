@@ -56,6 +56,7 @@ public final class Travel {
     public static BlockPos arrival(ServerLevel level, Island island) {
         double south = switch (island.relief()) {
             case "marineford" -> -0.55;
+            case "collines" -> island.index() == 0 ? 0.905 : 0.66;
             case "atoll" -> 0.74;
             case "plateau" -> 0.93;
             default -> 0.66;

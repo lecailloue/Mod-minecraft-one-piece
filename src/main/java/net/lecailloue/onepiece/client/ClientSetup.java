@@ -40,6 +40,7 @@ public final class ClientSetup {
             e.register(SWING_KEY);
         });
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
+            e.registerBlockEntityRenderer(net.lecailloue.onepiece.world.TownBlocks.MILL.get(), MillRenderer::new);
             e.registerEntityRenderer(OnePieceMod.PART.get(), PartRenderer::new);
             e.registerEntityRenderer(OnePieceMod.SHIP.get(), ShipRenderer::new);
             e.registerEntityRenderer(OnePieceMod.GREAT_SHIP.get(), ShipRenderer::new);

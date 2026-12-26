@@ -1,0 +1,195 @@
+"""Le moteur de l'ile 0 : le volume de blocs, le sol, un « crayon » que l'on tourne d'un quart de tour, les finitions
+(coins d'escaliers, clotures reliees), l'ecriture du fichier que lit world/Town.java, et un apercu en image."""
+import ctypes, gzip, json, os, re, struct
+import numpy as np
+from functools import lru_cache
+X0 = Z0 = -960; N = 1920; Y0 = 40; NY = 160
+V = np.zeros((N, N, NY), np.uint16); H = np.zeros((N, N), np.int16); T = np.zeros((N, N), np.uint16); U = np.zeros((N, N), np.uint16)
+USED = np.zeros((N, N), bool)      # la place prise : maisons, rues
+PAL = ["", "air", "water", "stone"]; IDS = {n: i for i, n in enumerate(PAL)}
+SIGNS, MOBS, SAILS = [], [], []
+NSEW = ["north", "east", "south", "west"]
+def pid(s):
+    if s not in IDS: IDS[s] = len(PAL); PAL.append(s)
+    return IDS[s]
+@lru_cache(None)
+def turned(s, r, m=False):
+    if m and "[" in s:  # le miroir gauche-droite
+        s = re.sub(r"facing=(east|west)", lambda q: "facing="+("west" if q[1] == "east" else "east"), s); s = re.sub(r"hinge=(left|right)", lambda q: "hinge="+("left" if q[1] == "right" else "right"), s)
+    if r and "[" in s:
+        s = re.sub(r"facing=(north|east|south|west)", lambda m: "facing="+NSEW[(NSEW.index(m[1])+r) % 4], s)
+        if r % 2: s = re.sub(r"axis=([xz])", lambda m: "axis="+("z" if m[1] == "x" else "x"), s)
+        s = re.sub(r"rotation=(\d+)", lambda m: f"rotation={(int(m[1])+4*r) % 16}", s)
+    return pid(s)
+SPECIAL = {"stone_bricks": "stone_brick", "mossy_stone_bricks": "mossy_stone_brick", "bricks": "brick", "quartz_block": "quartz", "deepslate_bricks": "deepslate_brick", "deepslate_tiles": "deepslate_tile"}
+def stem(m): return SPECIAL.get(m, m[:-7] if m.endswith("_planks") else m)
+def esc(m, f, top=False): return (m+"_escalier" if m[:2] == "o:" else stem(m)+"_stairs")+f"[facing={f},half={'top' if top else 'bottom'},shape=straight]"
+def dal(m, top=False): return (m+"_dalle" if m[:2] == "o:" else stem(m)+"_slab")+f"[type={'top' if top else 'bottom'}]"
+class P:
+    """Un crayon : x vers la droite, y vers le haut, z vers le fond ; la facade regarde le nord avant la rotation."""
+    def __init__(s, x, y, z, r=0, m=False): s.x, s.y, s.z, s.r, s.m = x, y, z, r % 4, m
+    def at(s, a, b): r = s.r; a = -a if s.m else a; return (s.x+a, s.z+b) if r == 0 else (s.x-b, s.z+a) if r == 1 else (s.x-a, s.z-b) if r == 2 else (s.x+b, s.z-a)
+    def sub(s, a, y, b, r=0): x, z = s.at(a, b); return P(x, s.y+y, z, s.r+r, s.m)
+    def rect(s, a0, b0, a1, b1):
+        x, z = s.at(a0, b0); u, w = s.at(a1, b1); x, u = min(x, u)-X0, max(x, u)-X0; z, w = min(z, w)-Z0, max(z, w)-Z0; return slice(max(x, 0), u+1), slice(max(z, 0), w+1)
+    def box(s, a0, y0, b0, a1, y1, b1, st):
+        if a1 < a0 or y1 < y0 or b1 < b0: return
+        i, k = s.rect(a0, b0, a1, b1); V[i, k, max(0, s.y+y0-Y0):max(0, s.y+y1-Y0+1)] = turned(st, s.r, s.m)
+    def set(s, a, y, b, st):
+        x, z = s.at(a, b); q = s.y+y-Y0
+        if 0 <= q < NY and 0 <= x-X0 < N and 0 <= z-Z0 < N: V[x-X0, z-Z0, q] = turned(st, s.r, s.m)
+    def get(s, a, y, b): x, z = s.at(a, b); return int(V[x-X0, z-Z0, s.y+y-Y0])
+    def libre(s, a, y, b, st):
+        if s.get(a, y, b) <= 1: s.set(a, y, b, st)
+    def murs(s, a0, y0, b0, a1, y1, b1, st): s.box(a0, y0, b0, a1, y1, b0, st); s.box(a0, y0, b1, a1, y1, b1, st); s.box(a0, y0, b0, a0, y1, b1, st); s.box(a1, y0, b0, a1, y1, b1, st)
+    def coins(s, a0, y0, b0, a1, y1, b1, st):
+        for a in {a0, a1}:
+            for b in {b0, b1}: s.box(a, y0, b, a, y1, b, st)
+    def sol(s, a0, b0, a1, b1, top=None, under="stone_bricks", y=0, use=True):
+        q = s.rect(a0, b0, a1, b1); H[q] = s.y+y; U[q] = pid(under)
+        if top: T[q] = pid(top)
+        if use: USED[q] = True
+    def libre_sol(s, a0, b0, a1, b1): return not USED[s.rect(a0, b0, a1, b1)].any()
+    def h(s, a, b): x, z = s.at(a, b); return int(H[x-X0, z-Z0])-s.y
+    def signe(s, a, y, b, rot, *lines, bois="spruce"): s.set(a, y, b, f"{bois}_sign[rotation={rot}]"); x, z = s.at(a, b); SIGNS.append([x, s.y+y, z, *lines])
+    def bete(s, a, b, kind, y=1): x, z = s.at(a, b); MOBS.append([x, s.y+y, z, kind])
+    # ---- toits
+    def pignon(s, a0, b0, a1, b1, y, m, ax="x", ov=1, mur=None, ov2=None, faite=None):
+        """Toit a deux pans, faitage le long de ax."""
+        e = ov if ov2 is None else ov2; i = 0
+        if ax == "x":
+            lo, hi = b0-ov, b1+ov
+            while lo < hi:
+                if mur and hi-lo > 1:
+                    for a in (a0, a1): s.box(a, y+i, max(lo+1, b0), a, y+i, min(hi-1, b1), mur)
+                s.box(a0-e, y+i, lo, a1+e, y+i, lo, esc(m, "south")); s.box(a0-e, y+i, hi, a1+e, y+i, hi, esc(m, "north")); lo += 1; hi -= 1; i += 1
+            if lo == hi: s.box(a0-e, y+i, lo, a1+e, y+i, lo, faite or dal(m)); mur and [s.set(a, y+i-1, lo, mur) for a in (a0, a1)]
+        else:
+            lo, hi = a0-ov, a1+ov
+            while lo < hi:
+                if mur and hi-lo > 1:
+                    for b in (b0, b1): s.box(max(lo+1, a0), y+i, b, min(hi-1, a1), y+i, b, mur)
+                s.box(lo, y+i, b0-e, lo, y+i, b1+e, esc(m, "east")); s.box(hi, y+i, b0-e, hi, y+i, b1+e, esc(m, "west")); lo += 1; hi -= 1; i += 1
+            if lo == hi: s.box(lo, y+i, b0-e, lo, y+i, b1+e, faite or dal(m)); mur and [s.set(lo, y+i-1, b, mur) for b in (b0, b1)]
+        return y+i
+    def pyramide(s, a0, b0, a1, b1, y, m, raide=0):
+        """Toit a quatre pans ; raide = blocs pleins sous chaque rang."""
+        while a0 < a1 and b0 < b1:
+            if raide: s.murs(a0, y, b0, a1, y+raide-1, b1, m); y += raide
+            s.box(a0, y, b0, a1, y, b0, esc(m, "south")); s.box(a0, y, b1, a1, y, b1, esc(m, "north")); s.box(a0, y, b0+1, a0, y, b1-1, esc(m, "east")); s.box(a1, y, b0+1, a1, y, b1-1, esc(m, "west")); y += 1; a0 += 1; b0 += 1; a1 -= 1; b1 -= 1
+        if a0 == a1 or b0 == b1: s.box(a0, y, b0, a1, y, b1, m if raide else dal(m)); y += 1
+        return y
+    def arche(s, a0, a1, y0, y1, b0, b1, m, vide="air"):
+        """Ouverture en arc dans un mur plein, le cintre fait d'escaliers renverses."""
+        s.box(a0, y0, b0, a1, y1, b1, vide); s.box(a0, y1, b0, a0, y1, b1, esc(m, "west", True)); s.box(a1, y1, b0, a1, y1, b1, esc(m, "east", True))
+        if a1-a0 >= 5: s.box(a0, y1, b0, a0, y1, b1, m); s.box(a1, y1, b0, a1, y1, b1, m); s.box(a0, y1-1, b0, a0, y1-1, b1, esc(m, "west", True)); s.box(a1, y1-1, b0, a1, y1-1, b1, esc(m, "east", True)); s.box(a0+1, y1, b0, a0+1, y1, b1, esc(m, "west", True)); s.box(a1-1, y1, b0, a1-1, y1, b1, esc(m, "east", True))
+    def lampe(s, a, b, y=1, h=3, m="spruce_fence"): s.box(a, y, b, a, y+h-1, b, m); s.set(a, y+h, b, "lantern[hanging=false]")
+    def pend(s, a, y, b, n=1):
+        for i in range(n): s.set(a, y-i, b, "chain[axis=y]")
+        s.set(a, y-n, b, "lantern[hanging=true]")
+# ---------------------------------------------------------------- finitions
+D4 = {"north": (0, -1), "east": (1, 0), "south": (0, 1), "west": (-1, 0)}
+OPAQUE_NO = re.compile(r"stairs|escalier|slab|dalle|fence|wall\b|wall\[|pane|torch|lantern|chain|sign|banner|carpet|door|bed|flower|grass|poppy|dandelion|tulip|daisy|cornflower|allium|orchid|bluet|lilac|peony|rose_bush|sunflower|fern|leaves|feuilles|vine|lierre|etendard|filet|volet|fenetre|jardiniere|table_bois|tabouret|campfire|wheat|carrots|potatoes|beetroots|rail|bell|lectern|cauldron|button|ladder|air|water|glass|candle|pot|azalea|bars|chest|anvil|grindstone|stonecutter|hopper|brewing|moyeu|cobweb|lily|trapdoor|scaffold|rod|cake|enchant")
+def finir():
+    plein = np.array([i > 1 and not OPAQUE_NO.search(n) for i, n in enumerate(PAL)]); names = list(PAL)
+    def cell(x, z, y): 
+        v = int(V[x, z, y])
+        if v == 0 and y+Y0 <= H[x, z] : return 3
+        return v
+    st = {i: re.search(r"facing=(\w+),half=(\w+)", n).groups() for i, n in enumerate(names) if ("stairs[" in n or "escalier[" in n)}
+    def where(ids):
+        m = np.zeros(len(PAL), bool); m[list(ids)] = True; out = []
+        for x in range(1, N-1):
+            if V[x].any(): c = np.argwhere(m[V[x]]); out += [(x, int(a), int(b)) for a, b in c]
+        return out
+    todo = []
+    if st:
+        for x, z, y in where(st):
+            i = int(V[x, z, y]); f, half = st[i]; dx, dz = D4[f]; ccw = NSEW[(NSEW.index(f)+3) % 4]; shape = None
+            def take(g): a, b = D4[g]; q = st.get(int(V[x+a, z+b, y])); return q is None or q != (f, half)
+            opp = lambda g: NSEW[(NSEW.index(g)+2) % 4]
+            q = st.get(int(V[x+dx, z+dz, y]))
+            if q and q[1] == half and NSEW.index(q[0]) % 2 != NSEW.index(f) % 2 and take(opp(q[0])): shape = "outer_left" if q[0] == ccw else "outer_right"
+            else:
+                q = st.get(int(V[x-dx, z-dz, y]))
+                if q and q[1] == half and NSEW.index(q[0]) % 2 != NSEW.index(f) % 2 and take(q[0]): shape = "inner_left" if q[0] == ccw else "inner_right"
+            if shape: todo.append((x, z, y, pid(names[i].replace("shape=straight", "shape="+shape))))
+    fam = {i: ("wall" if re.search(r"_wall$", n) else "pane" if re.search(r"pane$|iron_bars$", n) else "fence") for i, n in enumerate(names) if re.search(r"(_fence|_wall|_pane|iron_bars)$", n)}; gate = {i for i, n in enumerate(names) if "fence_gate" in n}
+    for x, z, y in where(fam) if fam else []:
+        i = int(V[x, z, y]); k = fam[i]; on = {}
+        for g, (a, b) in D4.items(): c = cell(x+a, z+b, y); on[g] = c < len(plein) and (bool(plein[c]) or c in fam and (fam[c] == k or {fam[c], k} == {"wall", "pane"}) or c in gate)
+        if k == "wall": up = cell(x, z, y+1) > 1 or not ((on["north"] and on["south"] and not on["east"] and not on["west"]) or (on["east"] and on["west"] and not on["north"] and not on["south"])); s = ",".join(f"{g}={'low' if o else 'none'}" for g, o in on.items())+f",up={str(up).lower()}"
+        else: s = ",".join(f"{g}={str(o).lower()}" for g, o in on.items())
+        todo.append((x, z, y, pid(names[i]+"["+s+"]")))
+    for x, z, y, v in todo: V[x, z, y] = v
+    print("finitions", len(todo), "palette", len(PAL))
+# ---------------------------------------------------------------- fichier du jeu
+def ecrire(path, dens):
+    """dens : hauteur du terrain (1/16 bloc), au pas de 1. Format gros-boutien, voir Town.java."""
+    full = [("onepiecemod:"+n[2:] if n[:2] == "o:" else "minecraft:"+n if n and n[0] != "@" else n) for n in PAL]; out = bytearray(); head = json.dumps({"x0": X0, "z0": Z0, "n": N, "y0": Y0, "palette": full, "signs": SIGNS, "mobs": MOBS, "sails": SAILS}, ensure_ascii=False).encode()
+    q = np.clip(np.rint(dens*16), 0, 65535).astype(np.int32); dz = np.diff(q, axis=1, prepend=0).astype(np.int16)
+    chunks = []
+    for cx in range(N//16):
+        for cz in range(N//16):
+            s = (slice(cx*16, cx*16+16), slice(cz*16, cz*16+16)); t = T[s]; v = V[s]
+            if not t.any() and not v.any(): continue
+            b = bytearray(struct.pack(">HH", cx, cz)); b += H[s].astype(np.uint8).tobytes()+t.astype(">u2").tobytes()+U[s].astype(">u2").tobytes(); f = v.reshape(-1); e = np.flatnonzero(np.diff(f, prepend=f[0]+1)); ln = np.diff(np.append(e, f.size)); vals = f[e]; keep = vals != 0
+            b += struct.pack(">I", int(keep.sum())); r = np.zeros(int(keep.sum()), dtype=[("p", ">u2"), ("n", ">u2"), ("v", ">u2")]); r["p"], r["n"], r["v"] = e[keep] & 65535, ln[keep], vals[keep]; b += r.tobytes(); chunks.append(bytes(b))
+    out += struct.pack(">I", len(head))+head+dz.astype(">i2").tobytes()+struct.pack(">I", len(chunks))+b"".join(chunks); os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as f: f.write(gzip.compress(bytes(out), 9, mtime=0))
+    print("fichier", round(os.path.getsize(path)/1e6, 2), "Mo,", len(chunks), "chunks,", int((V > 1).sum()), "blocs")
+# ---------------------------------------------------------------- apercu
+COL = [(r"dark_oak_log|dark_oak_wood", (62, 44, 24)), (r"dark_oak", (68, 44, 22)), (r"spruce_leaves", (52, 84, 52)), (r"spruce_log|spruce_wood", (62, 42, 22)), (r"stripped_spruce", (118, 92, 54)), (r"spruce|barrel|composter", (114, 84, 48)), (r"stripped_oak", (178, 144, 88)), (r"oak_leaves|azalea", (72, 122, 40)), (r"oak_log|oak_wood", (108, 86, 52)), (r"oak|bookshelf|ladder|scaffold|lectern|crafting|cartography|loom|fletching", (162, 130, 78)), (r"birch_leaves", (106, 140, 72)), (r"mud_brick", (138, 104, 80)), (r"lily", (40, 110, 40)), (r"birch", (194, 178, 122)), (r"jungle", (160, 114, 80)), (r"mossy", (112, 122, 98)), (r"chiseled_quartz|quartz|calcite", (236, 230, 222)), (r"deepslate", (80, 80, 84)), (r"polished_andesite|andesite", (134, 136, 136)), (r"smooth_stone", (160, 160, 160)), (r"stone_brick", (122, 122, 122)), (r"cobble", (124, 124, 124)), (r"sandstone", (218, 206, 158)), (r"^sand", (220, 208, 162)), (r"brick", (150, 92, 78)), (r"terracotta", (156, 92, 66)), (r"white_|snow", (234, 236, 238)), (r"red_|poppy|crimson", (164, 40, 36)), (r"purple", (122, 42, 172)), (r"blue_ice|packed_ice", (120, 164, 246)), (r"light_blue", (60, 170, 214)), (r"blue", (54, 58, 158)), (r"yellow|dandelion|sunflower|hay|gold|honey", (232, 190, 50)), (r"pink|peony|allium|lilac", (220, 140, 180)), (r"lantern|torch|campfire|glowstone|shroomlight|candle|sea_lantern|froglight", (255, 206, 116)), (r"iron|chain|anvil|cauldron|bars", (150, 152, 156)), (r"coarse_dirt|rooted", (120, 86, 58)), (r"dirt_path", (150, 122, 66)), (r"dirt|farmland", (112, 78, 52)), (r"wheat", (206, 182, 80)), (r"carrots|potatoes|beetroots|short_grass|tall_grass|fern|vine|moss|bush|grass", (96, 148, 60)), (r"aube_soil", (100, 156, 58)), (r"gravel", (132, 126, 124)), (r"water", (52, 110, 190)), (r"glass", (200, 224, 236)), (r"bell", (240, 200, 70)), (r"stone", (128, 128, 128)), (r"tulip", (226, 110, 60)), (r"oxeye|bluet", (230, 230, 220)), (r"cornflower", (80, 110, 220))]
+def modele(n):
+    """boites et texture d'un etat"""
+    base = n.split("[")[0]; pr = dict(p.split("=") for p in n.split("[")[1][:-1].split(",")) if "[" in n else {}; r = np.random.default_rng(abs(hash_(base)) % 2**32); own = n[:2] == "o:"
+    fam = re.sub(r"_(escalier|dalle)$", "", base[2:]) if own else base; f = f"src/main/resources/assets/onepiecemod/textures/block/ville/{fam}.png"
+    if own and os.path.exists(f): from PIL import Image; tx = np.array(Image.open(f).convert("RGBA"))
+    else:
+        c = next((c for k, c in COL if re.search(k, base[2:] if own else base)), (255, 0, 255)); k = .92+.16*r.random((16, 16)); Y, X = np.mgrid[0:16, 0:16]
+        if "brick" in base: k = np.where((Y % 8 == 7) | ((X+8*(Y//8)) % 16 == 15), .74, k)
+        elif re.search("planks|stairs|slab|barrel|trapdoor|door", base) and "stone" not in base: k = np.where(Y % 4 == 3, .74, k)
+        elif "log" in base: k = np.where(X % 3 == 0, .8, k)
+        tx = np.zeros((16, 16, 4), np.uint8); tx[..., :3] = np.clip(np.array(c)*k[..., None], 0, 255); tx[..., 3] = 255
+        if re.search("leaves", base): tx[r.random((16, 16)) < .2, 3] = 0
+        if re.search(r"glass", base): tx[2:14, 2:14, 3] = np.where((X+Y)[2:14, 2:14] % 9 == 0, 255, 0)
+    full = [0, 0, 0, 16, 16, 16]; b = [full]
+    if "stairs" in base or "escalier" in base:
+        lo = pr["half"] == "bottom"; b = [[0, 0, 0, 16, 8, 16] if lo else [0, 8, 0, 16, 16, 16]]; f = NSEW.index(pr["facing"]); sh = pr.get("shape", "straight"); y0, y1 = (8, 16) if lo else (0, 8); q = set()
+        half_ = lambda g: {"north": {(0, 0), (1, 0)}, "south": {(0, 1), (1, 1)}, "east": {(1, 0), (1, 1)}, "west": {(0, 0), (0, 1)}}[NSEW[g % 4]]
+        a = half_(f); side = half_(f+(3 if sh.endswith("left") else 1)); q = a if sh == "straight" else a & side if sh[0] == "o" else a | side
+        b += [[i*8, y0, j*8, i*8+8, y1, j*8+8] for i, j in q]
+    elif "type" in pr: b = [[0, 0, 0, 16, 8, 16] if pr["type"] == "bottom" else [0, 8, 0, 16, 16, 16] if pr["type"] == "top" else full]
+    elif re.search(r"_fence$|_wall$|_pane$|iron_bars$", base):
+        w, h = (6, 16) if "fence" in base else (4, 16) if "wall" in base else (7, 16); b = [[w, 0, w, 16-w, 16, 16-w]]; t = (7, 6, 15) if "fence" in base else (5, 0, 14) if "wall" in base else (7, 0, 16); on = lambda g: pr.get(g, "false") not in ("false", "none")
+        if on("north") or on("south"): b.append([t[0], t[1], 0 if on("north") else 8, 16-t[0], t[2], 16 if on("south") else 8])
+        if on("east") or on("west"): b.append([0 if on("west") else 8, t[1], t[0], 16 if on("east") else 8, t[2], 16-t[0]])
+    elif re.search("volet|lierre|etendard|filet|wall_banner|ladder|wall_sign", base): b = [{"north": [0, 0, 15, 16, 16, 16], "south": [0, 0, 0, 16, 16, 1], "east": [0, 0, 0, 1, 16, 16], "west": [15, 0, 0, 16, 16, 16]}[pr["facing"]]]
+    elif "fenetre" in base: b = [[0, 0, 7, 16, 16, 9] if pr["facing"] in ("north", "south") else [7, 0, 0, 9, 16, 16]]
+    elif "jardiniere" in base: b = [{"north": [0, 0, 8, 16, 13, 16], "south": [0, 0, 0, 16, 13, 8], "east": [0, 0, 0, 8, 13, 16], "west": [8, 0, 0, 16, 13, 16]}[pr["facing"]]]
+    elif "trapdoor" in base: b = [[0, 13, 0, 16, 16, 16] if pr.get("half") == "top" else [0, 0, 0, 16, 3, 16]] if pr.get("open") != "true" else [{"south": [0, 0, 0, 16, 16, 3], "north": [0, 0, 13, 16, 16, 16], "west": [13, 0, 0, 16, 16, 16], "east": [0, 0, 0, 3, 16, 16]}[pr["facing"]]]
+    elif "_door" in base: b = [{"south": [0, 0, 0, 16, 16, 3], "north": [0, 0, 13, 16, 16, 16], "west": [13, 0, 0, 16, 16, 16], "east": [0, 0, 0, 3, 16, 16]}[pr["facing"]]]
+    elif re.search("carpet|pressure", base): b = [[0, 0, 0, 16, 1, 16]]
+    elif "lantern" in base and "sea" not in base or "torch" in base or "candle" in base: b = [[5, 0, 5, 11, 9, 11]]
+    elif re.search("chain|rod", base): a = pr.get("axis", "y"); b = [[0 if a == "x" else 7, 0 if a == "y" else 7, 0 if a == "z" else 7, 16 if a == "x" else 9, 16 if a == "y" else 9, 16 if a == "z" else 9]]
+    elif re.search("poppy|dandelion|tulip|daisy|bluet|cornflower|allium|orchid|fern|short_grass|tall_grass|rose_bush|peony|lilac|pot|sign|button|bell", base) and "potatoes" not in base: b = [[4, 0, 4, 12, 12, 12]]
+    elif re.search("wheat|carrots|potatoes|beetroots", base): b = [[1, 0, 1, 15, 12 if "wheat" in base else 7, 15]]
+    elif "_bed" in base: b = [[0, 0, 0, 16, 9, 16]]
+    elif "campfire" in base: b = [[0, 0, 0, 16, 7, 16]]
+    elif "table_bois" in base: b = [[0, 13, 0, 16, 16, 16], [6, 0, 6, 10, 13, 10]]
+    elif "tabouret" in base: b = [[2, 0, 2, 14, 10, 14]]
+    return b[:5], tx
+def hash_(s): h = 7
+def hash_(s):
+    h = 7
+    for c in s: h = (h*31+ord(c)) & 0x7fffffff
+    return h
+_so = None
+def vue(path, cam, to, w=1100, h=620, fov=62, far=1500):
+    global _so
+    _so = _so or ctypes.CDLL("/tmp/ile/rendu.so"); n = len(PAL); box = np.zeros((n, 5, 6), np.uint8); nb = np.zeros(n, np.uint8); tex = np.zeros((n, 16, 16, 4), np.uint8)
+    for i in range(2, n): b, t = modele(PAL[i]); nb[i] = len(b); box[i, :len(b)] = b; tex[i] = t
+    top = T.copy(); g = pid_ro("o:aube_soil"); s = pid_ro("sand"); top[(top == 0) & (H >= 65)] = g; top[top == 0] = s; out = np.zeros((h, w, 3), np.uint8); c = np.array([cam[0]-X0, cam[1], cam[2]-Z0, to[0]-X0, to[1], to[2]-Z0], float); q = lambda a: a.ctypes.data_as(ctypes.c_void_p)
+    _so.rendu(q(V), q(H), q(top), q(U), N, NY, Y0, q(box), q(nb), q(tex), q(c), w, h, ctypes.c_double(fov), ctypes.c_double(far), q(out)); from PIL import Image; Image.fromarray(out).save(path)
+def pid_ro(s): return IDS[s] if s in IDS else 3
+pid("o:aube_soil"); pid("sand"); pid("dirt")

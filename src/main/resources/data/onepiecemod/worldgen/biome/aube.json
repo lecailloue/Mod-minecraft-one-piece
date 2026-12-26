@@ -138,7 +138,9 @@
       "minecraft:amethyst_geode"
     ],
     [],
-    [],
+    [
+      "onepiecemod:villes"
+    ],
     [],
     [
       "minecraft:ore_dirt",
