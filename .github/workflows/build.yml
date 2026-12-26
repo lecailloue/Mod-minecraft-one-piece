@@ -1,7 +1,7 @@
 name: build
 on:
   push:
-    branches: [main]
+    branches: [main, essai-shader]
   workflow_dispatch:
 permissions:
   contents: write
@@ -70,7 +70,7 @@ jobs:
             rm -rf run/saves run/screenshots
             printf "lang:fr_fr\nonboardAccessibility:false\ntutorialStep:none\nrenderDistance:4\nsimulationDistance:5\nnarrator:0\nsoundCategory_master:0.0\njoinedFirstServer:true\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nmaxFps:60\ngraphicsMode:1\nenableVsync:false\nguiScale:2\nfullscreen:false\noverrideWidth:800\noverrideHeight:450\n" > run/options.txt
             printf "earlyWindowWidth = 800\nearlyWindowHeight = 450\n" > run/config/fml.toml
-            printf "enableShaders=true\nshaderPack=${pack}\n" > run/config/iris.properties
+            printf "enableShaders=false\nshaderPack=${pack}\n" > run/config/iris.properties
             nom=$(echo "$pack" | cut -c1-3 | tr 'A-Z' 'a-z')
             rm -f run/logs/latest.log
             ( for i in $(seq 1 60); do sleep 5; if grep -q "Error during pre-loading" run/logs/latest.log 2>/dev/null; then sleep 5; pkill java; break; fi; done ) &
@@ -94,9 +94,9 @@ jobs:
           echo "${{ github.sha }}" > /tmp/out/COMMIT
           echo "build=${{ steps.build.outcome }} selftest=${{ steps.selftest.outcome }}" > /tmp/out/STATUS
           cd /tmp/out
-          git init -q -b ci-results
+          git init -q -b ci-essai3
           git config user.name "ci"
           git config user.email "ci@users.noreply.github.com"
           git add -A
           git commit -q -m "Resultats pour ${{ github.sha }}"
-          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-results
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-essai3
