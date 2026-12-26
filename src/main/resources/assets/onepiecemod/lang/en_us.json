@@ -1341,5 +1341,8 @@
   "onepiecemod.voilier.ouvrir_trappe": "Open the hatch",
   "onepiecemod.voilier.fermer_trappe": "Close the hatch",
   "onepiecemod.voilier.dormir": "Sleep",
-  "onepiecemod.voilier.redescendre": "Hold %s to climb down"
+  "onepiecemod.voilier.redescendre": "Hold %s to climb down",
+  "item.onepiecemod.navire": "Great Solar Ship",
+  "entity.onepiecemod.navire": "Great Solar Ship",
+  "onepiecemod.navire.place": "Not enough room: you need 70 blocks of deep, open sea in front of you"
 }

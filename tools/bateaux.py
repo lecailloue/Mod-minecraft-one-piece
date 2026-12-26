@@ -1,0 +1,194 @@
+"""Les bateaux ou l'on marche : leur plan (onepiece_<nom>.txt, lu par ship/ShipPlan) et la lumiere de leur modele.
+
+Usage : python3 tools/dragonconvert.py <modele.bbmodel> <texture> <glowmask> <nom>
+        python3 tools/bateaux.py <nom> <points.json>          (nom : voilier ou navire)
+Les parois, les portes, les coffres, les lits et les echelles sont repris tels quels du fichier du createur. La lumiere est calculee une fois pour
+toutes : pour chaque coin de face, la part de ciel qu'il voit et ce que lui donnent les lanternes, a travers les parois.
+"""
+import ctypes, json, math, os, subprocess, sys, tempfile
+import numpy as np
+NAME = sys.argv[1]; P = json.load(open(sys.argv[2])); RES = "src/main/resources/"; MODEL = RES+f"assets/onepiecemod/zoan/{NAME}.json"
+SMALL = NAME == "voilier"; m = json.load(open(MODEL)); BONES = [b["n"] for b in m["bones"]]
+S = np.array(P["solides"], float)
+n = lambda v: " ".join(("%.4f" % x).rstrip("0").rstrip(".") if abs(x) > 1e-9 else "0" for x in v)
+FACES = [((1, 1, 0), (0, 1, 0), (0, 0, 0), (1, 0, 0)), ((0, 1, 1), (1, 1, 1), (1, 0, 1), (0, 0, 1)), ((1, 1, 1), (1, 1, 0), (1, 0, 0), (1, 0, 1)),
+         ((0, 1, 0), (0, 1, 1), (0, 0, 1), (0, 0, 0)), ((0, 1, 0), (1, 1, 0), (1, 1, 1), (0, 1, 1)), ((0, 0, 1), (1, 0, 1), (1, 0, 0), (0, 0, 0))]
+OUTER = [(2, 0), (2, 1), (0, 1), (0, 0), (1, 1), (1, 0)]  # l'axe et le cote de chaque face
+def rot(r):
+    x, y, z = np.radians(r); cx, sx, cy, sy, cz, sz = math.cos(x), math.sin(x), math.cos(y), math.sin(y), math.cos(z), math.sin(z)
+    return np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])@np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]])@np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]])
+def faces(keep):
+    out = []
+    for c in m["cubes"]:
+        if not keep(c): continue
+        a, b, o, R = np.array(c["f"]), np.array(c["t"]), np.array(c["o"]), rot(c["r"])
+        for f, uv in zip(FACES, c["uv"]):
+            if uv is not None: out.append(np.array([R@(a+(b-a)*np.array(q)-o)+o for q in f])/16)
+    return np.array(out)
+
+# ------------------------------------------------------------------ les reglages de chaque bateau
+if SMALL:
+    out = ["eau 0.625", "pont 3.25", "allure 0.8 0.1 0.45 1.15 0.028", "sillage 1 7 2.1 4.4 2.5", "vue 17 1", "demi 12.2 9.2"]
+    door, hatch = P["mobiles"]["porte"]["boite"], P["mobiles"]["trappe"]["boite"]
+    out += ["porte "+n(door+[1.85, 2.25, 2.55, 2.15, 4.1875, 3.7])+" door", "porte "+n(hatch+[-.5625, 3.3, -1.95, .5625, 4.6, -1.3])+" hatch"]
+    LADDER = {"echelle_cale": (2, -1, 3.25), "echelle_bord": (0, 1, 3.25)}; HELMS = [(P["barre"], "barre")]; GANG = [P["embarquement"]["pont"]]; LAMPS = P["lanternes"]
+    key = lambda e: e.get("nom", "")
+else:
+    out = ["eau 6", "pont 14.25", "allure 0.9 0.12 0.2 0.8 0.02", "sillage 2 13 3.7 5.8 9", "vue 58 0", "demi 37 28"]
+    def swung(d):  # la porte tournee de tout son angle autour de son gond
+        i = BONES.index(d["os"]); piv = np.array(m["bones"][i]["o"])/16; R = rot(m["anims"][d["ouvrir"]]["ch"][str(i)]["r"][-3:]); b = np.array(d["boite_fermee"])
+        q = [R@(np.array([b[3*(k & 1)], b[1+3*(k >> 1 & 1)], b[2+3*(k >> 2)]])-piv)+piv for k in range(8)]
+        return np.concatenate([np.min(q, 0)-.04, np.max(q, 0)+.04]).tolist()
+    for d in P["portes"]: out.append("porte "+n(d["boite_fermee"]+swung(d))+" "+d["ouvrir"][:-5])
+    LADDER = {"toit du poste de pilotage": (2, 1, 20.6875), "terrasse du manoir": (2, 1, 23.25), "passerelle des machines": (2, 1, 3.75), "échelle de bord tribord": (0, 1, 6.25), "échelle de bord bâbord": (0, -1, 6.25)}
+    HELMS = [(P["barre"], "barre"), (P["barre_interieure"], "barre_int")]; GANG = [e["entree"] for e in P["embarquement"]]
+    key = lambda e: e["nom"]
+    # les lampes : le milieu de chaque groupe de cubes qui brillent
+    c = np.array([rot(c["r"])@((np.array(c["f"])+np.array(c["t"]))/2-np.array(c["o"]))+np.array(c["o"]) for c in m["cubes"] if "g" in c])/16; LAMPS = []; left = list(range(len(c)))
+    while left:
+        group = [left.pop(0)]
+        for i in group: near = [j for j in left if np.linalg.norm(c[j]-c[i]) < .9]; group += near; left = [j for j in left if j not in near]
+        LAMPS.append(c[group].mean(0).tolist())
+out += ["paroi "+n(b) for b in P["solides"]]+["coffre "+n(c["zone_clic"]) for c in P["coffres"]]
+for b in P["lits"]: out += ["couchette "+n(b["zone_clic"]), "dormeur "+n(b["tete"]+b["pieds"]+b["reveil"])]
+for i, e in enumerate(P["echelles"]):
+    if e.get("nom") == "toit du poste de pilotage": e["boite"][0], e["boite"][3] = 1.89, 2.265  # une rambarde barre la moitie du haut
+    if "boite" in e: out.append("echelle "+n(e["boite"]+list(LADDER.get(key(e)) or list(LADDER.values())[i])))
+    else: out.append("haubans "+n(e["bas"]+e["haut"]+[e.get("largeur", .875)]+e["arrivee"]))
+for h, bone in HELMS: c = h["centre"]; out.append("barre "+n([c[0]-.75, c[1]-.8, c[2]-.3, c[0]+.75, c[1]+.8, c[2]+.35]+h["pilote"])+" "+bone)
+out += ["coupee "+n(g) for g in GANG]+["lanterne "+n(p) for p in LAMPS]
+
+# ------------------------------------------------------------------ la peau de la coque : ce qui bute contre la terre ; le contour a fleur d'eau
+if SMALL:
+    def half(y, z):
+        k = (S[:, 1] <= y) & (S[:, 4] >= y) & (S[:, 2] <= z) & (S[:, 5] >= z); return float(np.abs(S[k][:, [0, 3]]).max()) if k.any() else 0
+    Z0, Z1, LEVELS, STEP = -9.2, 8.6, (.1, .9, 1.7, 2.5, 3.3, 4.1), .7
+else:
+    hull = faces(lambda c: BONES[c["b"]] == "bordes"); W = {}; LOW = {}
+    for q in hull:
+        a, b = max(1, int(np.linalg.norm(q[1]-q[0])/.2)), max(1, int(np.linalg.norm(q[3]-q[0])/.2))
+        for i in range(a+1):
+            for j in range(b+1):
+                p = q[0]+(q[1]-q[0])*i/a+(q[3]-q[0])*j/b; k = (round(p[1]*2), round(p[2]*2)); W[k] = max(W.get(k, 0), abs(p[0])); k = (round(p[0]), round(p[2])); LOW[k] = min(LOW.get(k, 99), p[1])
+    half = lambda y, z: max(W.get((round(y*2)+d, round(z*2)), 0) for d in (0, 1))
+    Z0, Z1, LEVELS, STEP = -29, 27.4, (-.3, .6, 1.5, 2.4, 3.3, 4.2, 5.1, 5.95, 7.2, 9, 11, 13), .85
+skin = set(); r2 = lambda x: round(float(x), 2)
+for y in LEVELS:
+    zs = [z for z in np.arange(Z0, Z1, .15) if half(y, z) > 0]
+    if not zs: continue
+    for z in np.arange(zs[0], zs[-1]+.01, STEP):
+        w = half(y, z)
+        if w: skin |= {(r2(w-.05), y, r2(z)), (r2(.05-w), y, r2(z))}
+    for z in (zs[0], zs[-1]):
+        for x in np.arange(-half(y, z)+.1, half(y, z), .8 if not SMALL else .7): skin.add((r2(x), y, r2(z)))
+if SMALL:
+    for z in np.arange(-6, 7.6, .9): skin |= {(0, .02, r2(z)), (.8, .02, r2(z)), (-.8, .02, r2(z))}
+    for y in (3.4, 4.2, 5): skin |= {(.5, y, -11.3), (-.5, y, -11.3), (.5, y, -10.4), (-.5, y, -10.4)}
+    for y in np.arange(5, 15.3, .9): skin.add((0, r2(y), 0))
+    for y in np.arange(5, 10, .9): skin.add((0, r2(y), 6.5))
+else:
+    for (x, z), y in LOW.items():
+        if y < 2 and (x+z) % 2 == 0: skin.add((x, r2(y+.05), z))
+    lion = faces(lambda c: BONES[c["b"]] == "lion").reshape(-1, 3); seen = set()
+    for p in lion:
+        k = tuple(np.round(p/1.6).astype(int))
+        if k not in seen and p[2] < -26: seen.add(k); skin.add((r2(p[0]*.96), r2(p[1]), r2(p[2]+.1)))
+    for x, y0, y1, z in ((0, 16, 47, 4.4), (0, 16, 38, -13.9), (0, 24, 34, 18)):
+        for y in np.arange(y0, y1, 1.3): skin.add((x, r2(y), z))
+    for y, z, w in ((35, 4.5, 12), (34, -13.5, 11)):
+        for x in np.arange(-w, w+.1, 1.5): skin.add((r2(x), y, z))
+out += ["peau "+n(p) for p in sorted(skin)]
+D = .625 if SMALL else 5.9
+out += ["flottaison "+n([z, half(D, z)]) for z in np.arange(-6.5 if SMALL else -28, 8.01 if SMALL else 27.4, .5 if SMALL else 1) if half(D, z)]
+open(RES+f"onepiece_{NAME}.txt", "w").write("\n".join(out)+"\n"); print(NAME, len(P["solides"]), "parois", len(skin), "points de coque", len(LAMPS), "lampes")
+
+# ------------------------------------------------------------------ les longues planches se coupent en morceaux, pour que la lumiere y varie
+CUT = 32 if SMALL else 48
+def cut(c, axis):
+    size = c["t"][axis]-c["f"][axis]; k = math.ceil(size/CUT-1e-6)
+    if k <= 1 or "g" in c: return [c]
+    parts = []
+    for i in range(k):
+        a, b = i/k, (i+1)/k; d = dict(c); d["f"], d["t"] = list(c["f"]), list(c["t"]); d["f"][axis] = round(c["f"][axis]+size*a, 4); d["t"][axis] = round(c["f"][axis]+size*b, 4); d["uv"] = []
+        for f, uv in enumerate(c["uv"]):
+            if uv is None or OUTER[f][0] == axis and not (i == 0 if OUTER[f][1] == 0 else i == k-1): d["uv"].append(None); continue
+            uv = list(uv)
+            if OUTER[f][0] != axis:
+                for q, (lo, hi) in ((1, (0, 2)), (3, (1, 3))):  # le bord p0-p1 porte u, le bord p0-p3 porte v
+                    c0, c1 = FACES[f][0][axis], FACES[f][q][axis]
+                    if c0 == c1: continue
+                    s, e = (a, b) if c0 == 0 else (1-b, 1-a); u0, u1 = uv[lo], uv[hi]; uv[lo], uv[hi] = round(u0+(u1-u0)*s, 4), round(u0+(u1-u0)*e, 4)
+            d["uv"].append(uv)
+        parts.append(d)
+    return parts
+if any("l" in c for c in m["cubes"]): print("lumiere deja faite"); sys.exit()
+m["cubes"] = [e for c in m["cubes"] for x in cut(c, 0) for y in cut(x, 1) for e in cut(y, 2)]
+points, normals, where = [], [], []
+for i, c in enumerate(m["cubes"]):
+    a, b, o, R = np.array(c["f"]), np.array(c["t"]), np.array(c["o"]), rot(c["r"])
+    for f, uv in enumerate(c["uv"]):
+        if uv is None: continue
+        N = np.zeros(3); N[OUTER[f][0]] = 1 if OUTER[f][1] else -1; N = R@N; p = np.array([R@(a+(b-a)*np.array(q)-o)+o for q in FACES[f]])/16; mid = p.mean(0)
+        for v in p: points.append(v+(mid-v)*.06+N*.05); normals.append(N)
+        where.append((i, f))
+CODE = r'''
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+/* un arbre de boites : on ne regarde que celles que le rayon peut toucher */
+typedef struct{double b[6];int l,r,s,n;}Node;static Node T[20000];static int nt,*ID;static const double*Q;static int AX;
+static int cmp(const void*a,const void*b){double x=Q[6**(int*)a+AX]+Q[6**(int*)a+AX+3],y=Q[6**(int*)b+AX]+Q[6**(int*)b+AX+3];return x<y?-1:x>y;}
+static int build(int s,int n){int me=nt++;Node*t=T+me;for(int k=0;k<3;k++)t->b[k]=1e9,t->b[k+3]=-1e9;for(int i=s;i<s+n;i++)for(int k=0;k<3;k++){double*b=t->b;const double*q=Q+6*ID[i];if(q[k]<b[k])b[k]=q[k];if(q[k+3]>b[k+3])b[k+3]=q[k+3];}
+t->s=s;t->n=n;t->l=-1;if(n>4){double w=0;int ax=0;for(int k=0;k<3;k++)if(t->b[k+3]-t->b[k]>w)w=t->b[k+3]-t->b[k],ax=k;AX=ax;qsort(ID+s,n,sizeof(int),cmp);int h=n/2;int l=build(s,h);int r=build(s+h,n-h);T[me].l=l;T[me].r=r;}return me;}
+static int box(const double*s,const double*o,const double*d,double max){double a=1e-4,b=max;for(int k=0;k<3;k++){if(fabs(d[k])<1e-9){if(o[k]<s[k]||o[k]>s[k+3])return 0;continue;}double t0=(s[k]-o[k])/d[k],t1=(s[k+3]-o[k])/d[k];if(t0>t1){double t=t0;t0=t1;t1=t;}if(t0>a)a=t0;if(t1<b)b=t1;if(a>b)return 0;}return 1;}
+static int hit(const double*o,const double*d,double max){int st[64],sp=0;st[sp++]=0;while(sp){Node*t=T+st[--sp];if(!box(t->b,o,d,max))continue;if(t->l<0){for(int i=t->s;i<t->s+t->n;i++)if(box(Q+6*ID[i],o,d,max))return 1;}else{st[sp++]=t->l;st[sp++]=t->r;}}return 0;}
+static int in(const double*S,int n,const double*o){for(int i=0;i<n;i++){const double*s=S+6*i;if(o[0]>s[0]&&o[0]<s[3]&&o[1]>s[1]&&o[1]<s[4]&&o[2]>s[2]&&o[2]<s[5])return 1;}return 0;}
+void bake(const double*S,int n,const double*P,const double*N,int np,const double*L,int nl,const double*D,int nd,unsigned char*out){Q=S;ID=malloc(n*sizeof(int));for(int i=0;i<n;i++)ID[i]=i;nt=0;build(0,n);
+#pragma omp parallel for schedule(dynamic,256)
+for(int i=0;i<np;i++){const double*q=N+3*i;double p[3]={P[3*i],P[3*i+1],P[3*i+2]};/* une paroi deborde souvent un peu du dessin : on en sort par le devant de la face */for(int k=0;k<14&&in(S,n,p);k++)for(int a=0;a<3;a++)p[a]+=q[a]*.05;double sky=0,all=0;for(int k=0;k<nd;k++){const double*d=D+3*k;double w=.35+.65*fmax(0,d[0]*q[0]+d[1]*q[1]+d[2]*q[2]);all+=w;if(!hit(p,d,90))sky+=w;}
+double best=0;for(int l=0;l<nl;l++){double d[3]={L[3*l]-p[0],L[3*l+1]-p[1],L[3*l+2]-p[2]};double r=sqrt(d[0]*d[0]+d[1]*d[1]+d[2]*d[2]);if(r>13)continue;double e[3]={d[0]/r,d[1]/r,d[2]/r};double v=15-1.25*r;if(e[0]*q[0]+e[1]*q[1]+e[2]*q[2]<-.15)v-=2;if(v<=best)continue;if(r>.5&&hit(p,e,r-.35))v-=5;if(v>best)best=v;}
+double s=sky/all;out[2*i]=(unsigned char)(best+.5);out[2*i+1]=(unsigned char)(5+10*fmin(1,pow(s*1.35,.6))+.5);}}
+'''
+tmp = tempfile.mkdtemp(); open(tmp+"/b.c", "w").write(CODE); subprocess.check_call(["gcc", "-O3", "-march=native", "-ffast-math", "-fopenmp", "-shared", "-fPIC", tmp+"/b.c", "-o", tmp+"/b.so", "-lm"])
+lib = ctypes.CDLL(tmp+"/b.so"); D = []; ND = 160 if SMALL else 96
+for k in range(ND):  # une demi-sphere de directions vers le ciel
+    y = (k+.5)/ND; r = math.sqrt(1-y*y); a = k*math.pi*(3-math.sqrt(5)); D.append((r*math.cos(a), y, r*math.sin(a)))
+arr = lambda x: np.ascontiguousarray(np.array(x, float)); ptr = lambda x: x.ctypes.data_as(ctypes.c_void_p)
+Sc, Pt, No, La, Di = arr(S), arr(points), arr(normals), arr(LAMPS), arr(D); res = np.zeros((len(points), 2), np.uint8)
+lib.bake(ptr(Sc), len(Sc), ptr(Pt), ptr(No), len(Pt), ptr(La), len(La), ptr(Di), len(Di), ptr(res))
+for c in m["cubes"]: c["l"] = [None]*6
+for (i, f), v in zip(where, res.reshape(-1, 4, 2)): m["cubes"][i]["l"][f] = [int(b)*16+int(s) for b, s in v]
+for c in m["cubes"]:  # une vitre dont une partie brille : on la voit eclairee du dedans
+    if c.pop("m", None): c["l"] = [None if l is None else [max(v >> 4, 13)*16+(v & 15) for v in l] for l in c["l"]]
+if not SMALL:  # un pixel de texture sur seize suffit pour placer un bord : les nombres se raccourcissent
+    for c in m["cubes"]:
+        for k in "fto": c[k] = [round(x, 2) for x in c[k]]
+        c["r"] = [round(x, 2) for x in c["r"]]; c["uv"] = [None if u is None else [round(x, 2) for x in u] for u in c["uv"]]
+json.dump(m, open(MODEL, "w"), separators=(",", ":"))
+print(len(m["cubes"]), "cubes", len(where), "faces ; ciel", np.bincount(res[:, 1], minlength=16).tolist(), "lanternes", np.bincount(res[:, 0], minlength=16).tolist(), os.path.getsize(MODEL)//1024, "Ko")
+
+# ------------------------------------------------------------------ l'image de l'objet, dans la poche
+ICONS = {"navire": """...b.....bb.....
+...o.....obb....
+..www....o......
+.wwwwws.wwwws...
+.wrrrws.wwwwws..
+.wwwwws.wrrrws..
+.sssss..wwwwws..
+...o....sssss.d.
+...o.....o..ddd.
+g..o.....o..drd.
+gyyo.....o..dddd
+.yyeeeeeeeeeeeeo
+..hbbhbbhbbhbbho
+..orrrrrrrrrrro.
+...ohhhhhhhhho..
+....ooooooooo..."""}
+INK = {"w": (252, 232, 190), "s": (222, 196, 156), "r": (140, 38, 42), "o": (52, 30, 18), "e": (232, 226, 210), "b": (156, 92, 48), "h": (110, 62, 36), "g": (250, 214, 110), "y": (226, 158, 56), "d": (208, 180, 148)}
+if NAME in ICONS:
+    from PIL import Image
+    im = np.zeros((16, 16, 4), np.uint8)
+    for y, row in enumerate(ICONS[NAME].split("\n")):
+        for x, k in enumerate(row):
+            if k != ".": im[y, x] = ((30, 38, 92) if k == "b" and y < 2 else INK[k])+(255,)
+    Image.fromarray(im).save(RES+f"assets/onepiecemod/textures/item/{NAME}.png")

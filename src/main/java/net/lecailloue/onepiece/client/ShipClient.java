@@ -6,10 +6,12 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.lecailloue.onepiece.OnePieceMod;
 import net.lecailloue.onepiece.ship.ShipDeck;
 import net.lecailloue.onepiece.ship.ShipEntity;
 import net.lecailloue.onepiece.ship.ShipNet;
 import net.lecailloue.onepiece.ship.ShipPlan;
+import net.minecraft.Util;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -29,6 +31,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -47,7 +51,7 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Le voilier vu par celui qui joue : il l'emporte quand il bouge, lui donne la barre, les echelles, les portes et les coffres a cliquer. Chaque tick, le
+ * Les bateaux ou l'on marche, vus par celui qui joue : il l'emporte quand il bouge, lui donne la barre, les echelles, les portes et les coffres a cliquer. Chaque tick, le
  * jeu fait d'abord bouger tout le monde pendant que les bateaux ne bougent pas ; puis les bateaux glissent, et ceux qui sont a bord avec eux.
  */
 public final class ShipClient {
@@ -76,10 +80,11 @@ public final class ShipClient {
 
     private static final Map<ShipEntity, Map<Integer, Mate>> CREWS = new WeakHashMap<>();
     private static final Map<ShipEntity, ShipShow> SHOWS = new WeakHashMap<>();
-    private static final Map<ShipEntity, ShipWake> WAKES = new WeakHashMap<>();
+    private static final Map<Entity, ShipWake> WAKES = new WeakHashMap<>();
 
     static void init(IEventBus modBus) {
         modBus.addListener(ShipWake::register);
+        ShipHull.init(modBus);
         NeoForge.EVENT_BUS.addListener(ShipClient::before);
         NeoForge.EVENT_BUS.addListener(ShipClient::after);
         NeoForge.EVENT_BUS.addListener(ShipClient::frame);
@@ -110,7 +115,7 @@ public final class ShipClient {
         ShipNet.onCrew = ShipClient::crew;
     }
 
-    static ShipShow show(ShipEntity ship) { return SHOWS.computeIfAbsent(ship, s -> new ShipShow()); }
+    static ShipShow show(ShipEntity ship) { return SHOWS.computeIfAbsent(ship, ShipShow::new); }
 
     /** Le bateau que je barre, ou "null" (pour l'essai en images). */
     static ShipEntity helm() { return helm; }
@@ -128,6 +133,7 @@ public final class ShipClient {
         ShipDeck.stood = false;
         ShipDeck.forget(mc.level);
         if (clicked > 0) clicked--;
+        if (!warm && mc.player.tickCount % 20 == 0 && mc.player.getInventory().contains(new ItemStack(OnePieceMod.GREAT_SHIP_ITEM.get()))) warm(mc);
         for (ShipEntity ship : ShipDeck.fleet(mc.level)) {
             Map<Integer, Mate> crew = CREWS.get(ship);
             if (crew == null || ship.level() != mc.level) continue;
@@ -149,48 +155,62 @@ public final class ShipClient {
         climb(mc.player);
     }
 
+    private static boolean warm;
+
+    /** Le grand navire est lourd a lire : des qu'on l'a en poche, le jeu s'y prepare sans attendre qu'il soit a l'eau. */
+    private static void warm(Minecraft mc) {
+        warm = true;
+        Util.backgroundExecutor().execute(() -> {
+            ZoanModel model = ZoanModel.of("navire");
+            mc.execute(() -> mc.getTextureManager().preload(model.texture, Util.backgroundExecutor()));
+        });
+    }
+
     /** Les echelles : on y monte en avancant vers elles ou en sautant, on y descend doucement, on s'y tient accroupi. */
     private static void climb(LocalPlayer me) {
         boolean hung = ShipDeck.grip;
         ShipDeck.grip = false;
         if (helm != null || me.isPassenger() || me.isSpectator() || me.isSleeping() || me.getAbilities().flying) return;
         for (ShipEntity ship : ShipDeck.fleet(me.level())) {
-            if (ship.level() != me.level() || ship.distanceToSqr(me) > 500) continue;
+            if (ship.level() != me.level() || !ship.close(me)) continue;
             Vec3 at = ship.toLocal(me.position());
             if (ship == mine && nest(me, ship, at)) return;
-            int i = ShipPlan.ladder(at.x, at.y, at.z);
+            int i = ship.plan.ladder(at.x, at.y, at.z);
             if (i < 0) continue;
-            boolean ropes = i >= 10;
-            double[] l = ropes ? ShipPlan.shroud(i - 10, at.y + 0.3) : new double[]{(ShipPlan.LADDERS[i][0] + ShipPlan.LADDERS[i][3]) / 2, (ShipPlan.LADDERS[i][2] + ShipPlan.LADDERS[i][5]) / 2};
+            boolean ropes = i >= 100;
+            // une echelle droite : sa boite, l'axe qui lui fait face, et le cote ou l'on se tient
+            double[] b = ropes ? ship.plan.shrouds[i - 100] : ship.plan.ladders[i], l = ropes ? ship.plan.shroud(i - 100, at.y + 0.3) : new double[]{(b[0] + b[3]) / 2, (b[2] + b[5]) / 2};
+            boolean wide = !ropes && b[6] == 0;
             Vec3 look = ship.toLocal(ship.position().add(me.getViewVector(1)));
             double tx = l[0] - at.x, tz = l[1] - at.z, far = Math.hypot(tx, tz), flat = Math.hypot(look.x, look.z);
-            // une echelle droite se monte face aux barreaux : ceux de la cale regardent l'avant, ceux du bord regardent le large
-            boolean facing = flat < 0.2 || (ropes ? far < 0.12 || (look.x * tx + look.z * tz) / (far * flat) > 0.3 : i == 0 ? look.z / flat > 0.2 : look.x / flat < -0.2);
+            // une echelle droite se monte face aux barreaux
+            boolean facing = flat < 0.2 || (ropes ? far < 0.12 || (look.x * tx + look.z * tz) / (far * flat) > 0.3 : (wide ? look.x : look.z) * b[7] / flat < -0.2);
             boolean up = me.input.jumping && !me.onGround() || me.input.jumping && ropes || me.input.forwardImpulse > 0 && facing;
             if (!up && (me.onGround() || !hung && me.getDeltaMovement().y > -0.1)) continue;
             ShipDeck.grip = true;
             Vec3 v = me.getDeltaMovement();
             if (ropes) {
                 // les haubans penchent : on les suit, a l'interieur, jusque sous le nid
-                if (up && at.y > 10.1) {
-                    settle(me, ship, new Vec3(ShipPlan.NEST[0] * Math.signum(at.x), ShipPlan.NEST[1], ShipPlan.NEST[2]));
+                if (up && at.y > ship.plan.crest(i - 100)) {
+                    settle(me, ship, new Vec3(b[7] * Math.signum(at.x), b[8], b[9]));
                     return;
                 }
                 double lx = Mth.clamp((l[0] - Math.signum(l[0]) * 0.34 - at.x) * 0.5, -0.12, 0.12), lz = Mth.clamp((l[1] - at.z) * 0.5, -0.12, 0.12);
                 Vec3 to = ship.toWorld(lx, 0, lz).subtract(ship.position());
                 v = new Vec3(to.x, v.y, to.z);
             } else if (up) {
-                // il reste devant les barreaux, du bon cote, puis met le pied sur le pont
-                double[] b = ShipPlan.LADDERS[i];
-                double lx, lz;
-                if (at.y < 3.24) {
-                    lx = ((i == 0 ? Mth.clamp(at.x, b[0] + 0.14, b[3] - 0.14) : b[3] + 0.34) - at.x) * 0.5;
-                    lz = ((i == 0 ? b[2] - 0.34 : Mth.clamp(at.z, b[2] + 0.2, b[5] - 0.2)) - at.z) * 0.5;
+                // il reste devant les barreaux, du bon cote, puis met le pied sur le plancher d'en haut
+                double off, along;
+                if (at.y < b[8] - 0.01) {
+                    int face = (int) b[6], other = 2 - face;
+                    double front = b[7] > 0 ? b[face + 3] + 0.34 : b[face] - 0.34, there = wide ? at.z : at.x;
+                    off = Mth.clamp((front - (wide ? at.x : at.z)) * 0.5, -0.14, 0.14);
+                    along = Mth.clamp((Mth.clamp(there, b[other] + 0.17, b[other + 3] - 0.17) - there) * 0.5, -0.14, 0.14);
                 } else {
-                    lx = i == 0 ? 0 : -0.13;
-                    lz = i == 0 ? 0.13 : 0;
+                    off = -0.13 * b[7];
+                    along = 0;
                 }
-                Vec3 to = ship.toWorld(Mth.clamp(lx, -0.14, 0.14), 0, Mth.clamp(lz, -0.14, 0.14)).subtract(ship.position());
+                Vec3 to = ship.toWorld(wide ? off : along, 0, wide ? along : off).subtract(ship.position());
                 v = new Vec3(to.x, v.y, to.z);
             }
             me.setDeltaMovement(v.x, up ? 0.2 : Math.max(v.y, -0.15), v.z);
@@ -201,12 +221,12 @@ public final class ShipClient {
 
     /** Dans le nid de pie, s'accroupir un moment fait redescendre par les haubans. */
     private static boolean nest(LocalPlayer me, ShipEntity ship, Vec3 at) {
-        boolean there = Math.abs(at.x) < 1 && Math.abs(at.z) < 1 && at.y > 12.2 && at.y < 12.7;
-        down = there && me.input.shiftKeyDown ? down + 1 : 0;
-        if (!there || down < 8) return false;
-        int side = at.x >= 0 ? 0 : 1;
-        double[] l = ShipPlan.shroud(side, 10.2);
-        settle(me, ship, new Vec3(l[0] - Math.signum(l[0]) * 0.34, 10.05, l[1]));
+        int i = ship.plan.nest(at.x, at.y, at.z);
+        down = i >= 0 && me.input.shiftKeyDown ? down + 1 : 0;
+        if (i < 0 || down < 8) return false;
+        double y = ship.plan.crest(i) - 0.05;
+        double[] l = ship.plan.shroud(i, y + 0.15);
+        settle(me, ship, new Vec3(l[0] - Math.signum(l[0]) * 0.34, y, l[1]));
         ShipDeck.grip = true;
         down = 0;
         return true;
@@ -228,12 +248,17 @@ public final class ShipClient {
             if (ship.level() != mc.level) continue;
             ship.glide();
             show(ship).tick(ship);
-            wake(mc, ship);
+            wake(ship, Math.abs(ship.pace()));
+            splash(mc, ship);
             Map<Integer, Mate> crew = CREWS.get(ship);
             if (crew != null) crew.forEach((id, mate) -> {
                 Entity e = mc.level.getEntity(id);
                 if (e != null && e != mc.player && !e.isPassenger()) e.setPos(ship.toWorld(mate.now));
             });
+        }
+        for (Entity e : mc.level.entitiesForRendering()) if (e instanceof Boat boat && boat.distanceToSqr(mc.player) < 96 * 96) {
+            double dx = boat.getX() - boat.xo, dz = boat.getZ() - boat.zo;
+            wake(boat, Double.isNaN(ShipWake.surface(boat)) ? 0 : (float) Math.sqrt(dx * dx + dz * dz));
         }
         ride(mc.player);
         report();
@@ -244,7 +269,7 @@ public final class ShipClient {
         for (ShipEntity s : ShipDeck.fleet(me.level())) {
             int berth = me.isSleeping() ? s.berth(me) : -1;
             if (berth >= 0) {
-                double[] at = ShipPlan.BERTHS_AT[berth];
+                double[] at = s.plan.sleepers[berth];
                 mine = s;
                 helm = null;
                 spot = new Vec3(at[0], at[1], at[2]);
@@ -261,11 +286,12 @@ public final class ShipClient {
         if (ship != null && (ship.isRemoved() || ship.level() != me.level() || me.isPassenger() || me.isSpectator() || !me.isAlive() || me.isSleeping())) ship = null;
         if (ship != null) {
             Vec3 was = ShipEntity.toLocal(new Vec3(ship.xo, ship.yo, ship.zo), ship.yRotO, me.position());
+            Vec3 post = post(ship);
             // emporte ailleurs (une commande, un pouvoir) : il ne tient plus la barre
-            if (helm == ship && was.distanceToSqr(ShipPlan.PILOT[0], ShipPlan.PILOT[1], ShipPlan.PILOT[2]) > 36) ship = null;
-            else if (helm == ship) was = new Vec3(ShipPlan.PILOT[0], ShipPlan.PILOT[1], ShipPlan.PILOT[2]);
+            if (helm == ship && was.distanceToSqr(post) > 36) ship = null;
+            else if (helm == ship) was = post;
             // passe par-dessus bord, ou descendu a quai
-            else if (!ShipPlan.aboard(was.x, was.y, was.z) && !ShipDeck.grip || me.onGround() && !ShipDeck.stood) ship = null;
+            else if (!ship.plan.aboard(was.x, was.y, was.z) && !ShipDeck.grip || me.onGround() && !ShipDeck.stood) ship = null;
             if (ship != null) {
                 if (ship == mine && ShipDeck.stood && !me.isShiftKeyDown() && helm == null) steps(me, was);
                 spot = was;
@@ -276,12 +302,18 @@ public final class ShipClient {
         if (ship == null) {
             if (helm != null) drop(me);
             for (ShipEntity s : ShipDeck.fleet(me.level())) {
-                if (me.isPassenger() || me.isSpectator() || me.noPhysics || s.level() != me.level() || s.distanceToSqr(me) > 300) continue;
+                if (me.isPassenger() || me.isSpectator() || me.noPhysics || s.level() != me.level() || !s.close(me)) continue;
                 Vec3 pushed = s.shove(me, new Vec3(s.xo, s.yo, s.zo), s.yRotO);
                 if (pushed != null) me.setPos(pushed);
             }
         }
         mine = ship;
+    }
+
+    /** La place de celui qui tient la barre de ce bateau. */
+    private static Vec3 post(ShipEntity ship) {
+        double[] h = ship.helm();
+        return new Vec3(h[6], h[7], h[8]);
     }
 
     /** Le bois sonne sous les pas. */
@@ -338,14 +370,20 @@ public final class ShipClient {
         }
     }
 
-    /** Le sillage, les embruns et le bruit de l'eau contre l'etrave. */
-    private static void wake(Minecraft mc, ShipEntity ship) {
+    /** Le sillage de tout ce qui navigue : il nait des que le bateau avance, et s'efface quand l'eau est redevenue lisse. */
+    private static void wake(Entity ship, float pace) {
         ShipWake wake = WAKES.get(ship);
-        if (Math.abs(ship.pace()) > 0.03F && (wake == null || wake.over())) WAKES.put(ship, ShipWake.of(ship));
-        else if (wake != null && wake.over()) WAKES.remove(ship);
+        if (pace > (ship instanceof ShipEntity ? 0.03F : 0.08F) && (wake == null || wake.over())) {
+            wake = ShipWake.of(ship);
+            if (wake != null) WAKES.put(ship, wake);
+        } else if (wake != null && wake.over()) WAKES.remove(ship);
+    }
+
+    /** Les embruns et le bruit de l'eau contre l'etrave. */
+    private static void splash(Minecraft mc, ShipEntity ship) {
         ShipWake.spray(ship, mc.level.random);
         if (ship.pace() > 0.12F && mc.level.random.nextInt(11) == 0) {
-            Vec3 bow = ship.toWorld(0, ShipPlan.DRAFT, -5);
+            Vec3 bow = ship.toWorld(0, ship.plan.draft, -0.42 * ship.plan.fore);
             mc.level.playLocalSound(bow.x, bow.y, bow.z, SoundEvents.BOAT_PADDLE_WATER, SoundSource.NEUTRAL, 0.25F + 0.5F * ship.pace(), 0.55F + 0.3F * mc.level.random.nextFloat(), false);
         }
     }
@@ -363,10 +401,10 @@ public final class ShipClient {
             me.getAbilities().flying = false;
             me.onUpdateAbilities();
         }
-        settle(me, ship, new Vec3(ShipPlan.PILOT[0], ShipPlan.PILOT[1], ShipPlan.PILOT[2]));
-        // la roue et la voile cachent la mer : on barre en voyant tout le bateau, sauf si le joueur change de vue
+        settle(me, ship, post(ship));
+        // sur le voilier, la roue et la voile cachent la mer : on barre en voyant tout le bateau, sauf si le joueur change de vue
         Minecraft mc = Minecraft.getInstance();
-        stepped = mc.options.getCameraType().isFirstPerson();
+        stepped = ship.plan.behind && mc.options.getCameraType().isFirstPerson();
         if (stepped) {
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             me.setXRot(20);
@@ -424,7 +462,7 @@ public final class ShipClient {
             pose.translate(at.x, at.y, at.z);
             mc.getEntityRenderDispatcher().getRenderer(ship).render(ship, 0, partial, pose, buffers, mc.getEntityRenderDispatcher().getPackedLightCoords(ship, partial));
             pose.popPose();
-            buffers.endBatch(RenderType.entityCutoutNoCull(ShipRenderer.model().texture));
+            buffers.endBatch(RenderType.entityCutoutNoCull(ShipRenderer.model(ship).texture));
         }
     }
 
@@ -453,7 +491,7 @@ public final class ShipClient {
 
     /** Vu de derriere, on recule assez pour voir tout le bateau. */
     private static void distance(CalculateDetachedCameraDistanceEvent event) {
-        if (helm != null) event.setDistance(Math.max(event.getDistance(), 17));
+        if (helm != null) event.setDistance((float) Math.max(event.getDistance(), helm.plan.far));
     }
 
     /** Appele par la greffe de HumanoidModel : les mains suivent la roue. */
@@ -481,14 +519,14 @@ public final class ShipClient {
         Vec3 eye = me.getEyePosition(partial), look = me.getViewVector(partial);
         double reach = me.blockInteractionRange();
         for (ShipEntity ship : ShipDeck.fleet(mc.level)) {
-            if (ship.level() != mc.level || ship.distanceToSqr(me) > 700) continue;
+            if (ship.level() != mc.level || !ship.close(me)) continue;
             Vec3 at = new Vec3(Mth.lerp(partial, ship.xo, ship.getX()), Mth.lerp(partial, ship.yo, ship.getY()), Mth.lerp(partial, ship.zo, ship.getZ()));
             float yaw = Mth.rotLerp(partial, ship.yRotO, ship.getYRot());
             Vec3 from = ShipEntity.toLocal(at, yaw, eye), way = ShipEntity.toLocal(at, yaw, eye.add(look)).subtract(from), feet = ship.toLocal(me.position());
-            ShipPlan.Sight sight = ShipPlan.look(from.x, from.y, from.z, way.x, way.y, way.z, reach, ship.open());
+            ShipPlan.Sight sight = ship.plan.look(from.x, from.y, from.z, way.x, way.y, way.z, reach, ship.open());
             if (sight == null || mc.hitResult != null && mc.hitResult.getType() != HitResult.Type.MISS && mc.hitResult.getLocation().distanceTo(eye) <= sight.distance()) continue;
             Vec3 hit = eye.add(look.scale(sight.distance()));
-            target = new Target(ship, sight.zone(), ship != mine && !ShipPlan.aboard(feet.x, feet.y, feet.z));
+            target = new Target(ship, sight.zone(), ship != mine && !ship.plan.aboard(feet.x, feet.y, feet.z));
             mc.hitResult = BlockHitResult.miss(hit, Direction.getNearest(look.x, look.y, look.z).getOpposite(), BlockPos.containing(hit));
             mc.crosshairPickEntity = null;
         }
@@ -514,7 +552,7 @@ public final class ShipClient {
                 }
                 return;
             }
-            PacketDistributor.sendToServer(new ShipNet.Use(target.ship.getId(), ShipEntity.STRIKE));
+            PacketDistributor.sendToServer(new ShipNet.Use(target.ship.getId(), ShipPlan.STRIKE));
             event.setSwingHand(true);
             event.setCanceled(true);
             return;
@@ -524,8 +562,14 @@ public final class ShipClient {
         event.setSwingHand(event.getHand() == InteractionHand.MAIN_HAND && clicked == 0);
         if (clicked > 0 || event.getHand() != InteractionHand.MAIN_HAND) return;
         clicked = 7;
-        if (target.outside) settle(me, target.ship, new Vec3(ShipPlan.GANGWAY[0], ShipPlan.GANGWAY[1], ShipPlan.GANGWAY[2]));
-        else {
+        if (target.outside) {
+            // il monte par la coupee la plus proche
+            double[][] ways = target.ship.plan.gangways;
+            Vec3 at = target.ship.toLocal(me.position());
+            int best = 0;
+            for (int i = 1; i < ways.length; i++) if (at.distanceToSqr(ways[i][0], ways[i][1], ways[i][2]) < at.distanceToSqr(ways[best][0], ways[best][1], ways[best][2])) best = i;
+            PacketDistributor.sendToServer(new ShipNet.Use(target.ship.getId(), ShipPlan.BOARD + best));
+        } else {
             leaving = false;
             PacketDistributor.sendToServer(new ShipNet.Use(target.ship.getId(), target.zone));
         }
@@ -536,9 +580,9 @@ public final class ShipClient {
     /** Appele par la greffe de EntityRenderer : les lanternes du bord eclairent aussi ceux qui s'y trouvent, et la main de celui qui joue. */
     public static int lamp(Entity e, int light) {
         for (ShipEntity ship : ShipDeck.fleet(e.level())) {
-            if (ship == e || ship.level() != e.level() || ship.distanceToSqr(e) > 400) continue;
+            if (ship == e || ship.level() != e.level() || !ship.close(e)) continue;
             Vec3 at = ship.toLocal(e.position());
-            if (ShipPlan.aboard(at.x, at.y, at.z)) light = Math.max(light, ShipPlan.lamp(at.x, at.y + e.getBbHeight() * 0.6, at.z));
+            if (ship.plan.aboard(at.x, at.y, at.z)) light = Math.max(light, ship.plan.lamp(at.x, at.y + e.getBbHeight() * 0.6, at.z));
         }
         return light;
     }
@@ -551,14 +595,28 @@ public final class ShipClient {
         return false;
     }
 
-    /** Ce point est-il sous le pont ou dans la cabine d'un voilier ? */
+    /** Ce point est-il dans une cale au sec, sous le niveau de la mer ? */
+    public static boolean dry(Vec3 at) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return false;
+        for (ShipEntity ship : ShipDeck.fleet(mc.level)) {
+            if (ship.plan.draft < 1 || ship.level() != mc.level || ship.distanceToSqr(at) > Mth.square(ship.plan.reach + 8)) continue;
+            // la camera se promene entre deux ticks, et le bateau avec elle
+            float partial = mc.getTimer().getGameTimeDeltaPartialTick(true);
+            Vec3 l = ShipEntity.toLocal(ship.getPosition(partial), Mth.rotLerp(partial, ship.yRotO, ship.getYRot()), at);
+            if (ship.plan.dry(l.x, l.y, l.z)) return true;
+        }
+        return false;
+    }
+
+    /** Ce point est-il sous le pont ou dans une cabine ? */
     public static boolean sheltered(double x, double y, double z) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return false;
         for (ShipEntity ship : ShipDeck.fleet(mc.level)) {
             if (ship.level() != mc.level) continue;
             Vec3 at = ship.toLocal(new Vec3(x, y, z));
-            if (ShipPlan.sheltered(at.x, at.y, at.z)) return true;
+            if (ship.plan.inside(at.x, at.y, at.z)) return true;
         }
         return false;
     }
@@ -612,18 +670,17 @@ public final class ShipClient {
         String line = null;
         Object more = "";
         if (target != null && mc.screen == null) {
-            int zone = target.zone, open = target.ship.open();
+            int zone = target.zone;
+            ShipPlan plan = target.ship.plan;
             if (target.outside) line = "monter";
-            else if (zone == ShipPlan.HELM) line = "barrer";
-            else if (zone == ShipPlan.GATE) line = (open & ShipPlan.DOOR) == 0 ? "ouvrir_porte" : "fermer_porte";
-            else if (zone == ShipPlan.LID) line = (open & ShipPlan.HATCH) == 0 ? "ouvrir_trappe" : "fermer_trappe";
-            else if (zone >= ShipPlan.BERTHS) line = "dormir";
-            else if (zone >= ShipPlan.CHESTS) {
+            else if (zone >= ShipPlan.BERTH) line = "dormir";
+            else if (zone >= ShipPlan.CHEST) {
                 line = "coffre";
-                more = zone - ShipPlan.CHESTS + 1;
-            }
+                more = zone - ShipPlan.CHEST + 1;
+            } else if (zone >= ShipPlan.DOOR) line = ((target.ship.open() >> zone - ShipPlan.DOOR & 1) == 0 ? "ouvrir_" : "fermer_") + (plan.doorNames[zone - ShipPlan.DOOR].equals("hatch") ? "trappe" : "porte");
+            else if (zone >= ShipPlan.HELM) line = "barrer";
         }
-        if (line == null && mine != null && Math.abs(spot.x) < 1 && Math.abs(spot.z) < 1 && spot.y > 12.2 && spot.y < 12.7) {
+        if (line == null && mine != null && mine.plan.nest(spot.x, spot.y, spot.z) >= 0) {
             line = "redescendre";
             more = mc.options.keyShift.getTranslatedKeyMessage();
         }

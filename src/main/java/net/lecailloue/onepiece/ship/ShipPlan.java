@@ -6,107 +6,165 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Le plan du voilier (tools/voilier.py le tire de voilier_points.json) : ses parois, ses meubles et ses echelles, en blocs, dans le repere du
- * bateau. L'origine est sous la quille, X+ a tribord, Y+ en haut, Z- vers l'etrave. Aucune classe du jeu ici : tout se calcule et s'essaie a part.
+ * Le plan d'un bateau ou l'on marche (tools/bateaux.py le tire du fichier de points du createur) : ses parois, ses portes, ses meubles et ses echelles,
+ * en blocs, dans le repere du bateau. L'origine est sous la quille, X+ a tribord, Y+ en haut, Z- vers l'etrave. Aucune classe du jeu ici : tout se
+ * calcule et s'essaie a part.
  */
 public final class ShipPlan {
-    /** De la quille a la surface de l'eau. */
-    public static final double DRAFT = 0.625;
-    /** Ce qui est ouvert : la porte, la trappe, puis les cinq coffres. */
-    public static final int DOOR = 1, HATCH = 2, CHEST = 4;
-    /** Ce qu'on peut viser : rien d'utile, la barre, la porte, la trappe, les coffres, les couchettes. */
-    public static final int HULL = 0, HELM = 1, GATE = 2, LID = 3, CHESTS = 4, BERTHS = 9, ZONES = 12;
+    /** Ce qu'on peut viser ou demander : une simple paroi, une barre, une porte, un coffre, une couchette ; puis monter a bord, et cogner la coque. */
+    public static final int HULL = 0, HELM = 100, DOOR = 200, CHEST = 1000, BERTH = 2000, BOARD = 8000, STRIKE = 9000;
     private static final double E = 1.0E-7;
+    private static final Map<String, ShipPlan> PLANS = new ConcurrentHashMap<>();
 
-    /** Une boite : x0 y0 z0 x1 y1 z1. */
-    public static final double[][] SOLIDS, CHEST_ZONES, BERTH_ZONES, LADDERS;
-    /** Les haubans : le pied (x y z), puis la tete. */
-    public static final double[][] SHROUDS;
-    /** Par couchette : la tete du dormeur (x y z), puis l'endroit ou il se releve. */
-    public static final double[][] BERTHS_AT;
+    public static ShipPlan of(String name) { return PLANS.computeIfAbsent(name, ShipPlan::new); }
+
+    public final String name;
+    /** De la quille a la surface de l'eau ; la hauteur du pont principal. */
+    public final double draft, deck;
+    /** Blocs par tick toutes voiles dehors et a reculons ; degres par tick a l'arret, et ce que la vitesse y ajoute ; la vivacite du depart. */
+    public final double cruise, astern, pivot, swing, surge;
+    /** Le sillage : le cote de ses pixels (en quarts de bloc), puis, dans cette unite, la poupe, sa demi-largeur, celle du bouillon, et l'epaule de l'etrave. */
+    public final double[] wake;
+    /** De combien reculer pour voir tout le bateau ; et si la barre se tient mieux en le voyant de derriere. */
+    public final double far;
+    public final boolean behind;
+    /** Du milieu a l'etrave et a la poupe ; du milieu au bout le plus loin ; la demi-largeur ; la hauteur. */
+    public final double fore, aft, reach, beam, top;
+    /** Les endroits de la quille ou l'on cherche l'eau (x, z). */
+    public final double[][] floats;
+
+    /** Des boites : x0 y0 z0 x1 y1 z1. */
+    public final double[][] solids, chests, berths;
+    /** Les portes et les trappes, fermees puis ouvertes, et le nom de leur animation. */
+    public final double[][] doors, ajar;
+    public final String[] doorNames;
+    /** Par couchette : la tete du dormeur, ses pieds, puis l'endroit ou il se releve (x y z chacun). */
+    public final double[][] sleepers;
+    /** Les echelles droites : leur boite, l'axe qui leur fait face (0 : x, 2 : z), de quel cote on y monte (1 ou -1), et la hauteur du plancher en haut. */
+    public final double[][] ladders;
+    /** Les haubans : le pied, la tete, la largeur, puis la place du nid de pie. */
+    public final double[][] shrouds;
+    /** Les barres : la boite a cliquer, puis la place de celui qui barre ; l'os de chaque roue. */
+    public final double[][] helms;
+    public final String[] wheels;
+    /** Ou arrive celui qui monte a bord. */
+    public final double[][] gangways;
     /** Les points de la coque et des mats qui butent contre le decor. */
-    public static final double[][] SKIN;
-    /** Les neuf lanternes. */
-    public static final double[][] LAMPS;
+    public final double[][] skin;
+    /** Les lanternes. */
+    public final double[][] lamps;
     /** Le contour de la coque a fleur d'eau : z, puis la demi-largeur. */
-    public static final double[][] WATERLINE;
-    public static final double[] GATE_BOX, LID_BOX, HELM_ZONE, PILOT, GANGWAY, NEST;
-    /** La porte et la trappe une fois ouvertes, pour les viser. */
-    private static final double[] GATE_OPEN, LID_OPEN;
+    public final double[][] waterline;
 
     /** Les parois rangees par case d'un bloc de cote. */
-    private static final int GX = 7, GZ = 13;
-    private static final int[][] GRID = new int[2 * GX * 2 * GZ][], FIRST;
+    private final int gx, gz;
+    private final int[][] grid, first;
+    /** La demi-largeur de ce qui est plein, par bloc de hauteur et par quart de bloc de longueur ; et la plus grande depuis la quille. */
+    private final double[][] wide, span;
 
-    static {
-        List<double[]> solids = new ArrayList<>(), chests = new ArrayList<>(), berths = new ArrayList<>(), sleepers = new ArrayList<>(), ladders = new ArrayList<>(),
-                shrouds = new ArrayList<>(), skin = new ArrayList<>(), water = new ArrayList<>(), lamps = new ArrayList<>();
-        double[][] one = new double[8][];
-        try (BufferedReader in = new BufferedReader(new InputStreamReader(ShipPlan.class.getResourceAsStream("/onepiece_voilier.txt"), StandardCharsets.UTF_8))) {
+    private ShipPlan(String name) {
+        this.name = name;
+        Map<String, List<double[]>> read = new HashMap<>();
+        Map<String, List<String>> words = new HashMap<>();
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(ShipPlan.class.getResourceAsStream("/onepiece_" + name + ".txt"), StandardCharsets.UTF_8))) {
             for (String line; (line = in.readLine()) != null; ) {
                 String[] w = line.split(" ");
-                double[] v = new double[w.length - 1];
+                // une ligne finit parfois par un nom
+                boolean named = w.length > 1 && Character.isLetter(w[w.length - 1].charAt(0));
+                double[] v = new double[w.length - (named ? 2 : 1)];
                 for (int i = 0; i < v.length; i++) v[i] = Double.parseDouble(w[i + 1]);
-                switch (w[0]) {
-                    case "paroi" -> solids.add(v);
-                    case "coffre" -> chests.add(v);
-                    case "couchette" -> berths.add(v);
-                    case "dormeur" -> sleepers.add(v);
-                    case "echelle" -> ladders.add(v);
-                    case "haubans" -> shrouds.add(v);
-                    case "peau" -> skin.add(v);
-                    case "flottaison" -> water.add(v);
-                    case "lanterne" -> lamps.add(v);
-                    case "porte" -> one[0] = v;
-                    case "trappe" -> one[1] = v;
-                    case "barre" -> one[2] = v;
-                    case "pilote" -> one[3] = v;
-                    case "coupee" -> one[4] = v;
-                    case "nid" -> one[5] = v;
-                    case "porte_ouverte" -> one[6] = v;
-                    case "trappe_ouverte" -> one[7] = v;
-                    default -> { }
-                }
+                read.computeIfAbsent(w[0], k -> new ArrayList<>()).add(v);
+                words.computeIfAbsent(w[0], k -> new ArrayList<>()).add(named ? w[w.length - 1] : "");
             }
         } catch (IOException | RuntimeException e) {
-            throw new IllegalStateException("le plan du voilier est illisible", e);
+            throw new IllegalStateException("le plan du bateau " + name + " est illisible", e);
         }
-        SOLIDS = solids.toArray(new double[0][]);
-        CHEST_ZONES = chests.toArray(new double[0][]);
-        BERTH_ZONES = berths.toArray(new double[0][]);
-        BERTHS_AT = sleepers.toArray(new double[0][]);
-        LADDERS = ladders.toArray(new double[0][]);
-        SHROUDS = shrouds.toArray(new double[0][]);
-        SKIN = skin.toArray(new double[0][]);
-        WATERLINE = water.toArray(new double[0][]);
-        LAMPS = lamps.toArray(new double[0][]);
-        GATE_BOX = one[0];
-        LID_BOX = one[1];
-        HELM_ZONE = one[2];
-        PILOT = one[3];
-        GANGWAY = one[4];
-        NEST = one[5];
-        GATE_OPEN = one[6];
-        LID_OPEN = one[7];
-        FIRST = new int[SOLIDS.length][];
-        for (int i = 0; i < SOLIDS.length; i++) FIRST[i] = new int[]{(int) Math.floor(SOLIDS[i][0]) + GX, (int) Math.floor(SOLIDS[i][2]) + GZ};
-        int[] none = new int[0];
-        for (int cx = 0; cx < 2 * GX; cx++) {
-            for (int cz = 0; cz < 2 * GZ; cz++) {
-                int[] found = new int[SOLIDS.length];
-                int n = 0;
-                double x = cx - GX, z = cz - GZ;
-                for (int i = 0; i < SOLIDS.length; i++) {
-                    double[] s = SOLIDS[i];
-                    if (s[0] < x + 1 && s[3] > x && s[2] < z + 1 && s[5] > z) found[n++] = i;
+        draft = one(read, "eau")[0];
+        deck = one(read, "pont")[0];
+        double[] pace = one(read, "allure"), view = one(read, "vue"), half = one(read, "demi");
+        cruise = pace[0];
+        astern = pace[1];
+        pivot = pace[2];
+        swing = pace[3];
+        surge = pace[4];
+        wake = one(read, "sillage");
+        far = view[0];
+        behind = view[1] > 0;
+        fore = half[0];
+        aft = half[1];
+        reach = Math.max(fore, aft);
+        solids = all(read, "paroi");
+        chests = all(read, "coffre");
+        berths = all(read, "couchette");
+        sleepers = all(read, "dormeur");
+        ladders = all(read, "echelle");
+        shrouds = all(read, "haubans");
+        helms = all(read, "barre");
+        gangways = all(read, "coupee");
+        skin = all(read, "peau");
+        lamps = all(read, "lanterne");
+        waterline = all(read, "flottaison");
+        wheels = words.get("barre").toArray(new String[0]);
+        doorNames = words.get("porte").toArray(new String[0]);
+        double[][] both = all(read, "porte");
+        doors = new double[both.length][];
+        ajar = new double[both.length][];
+        for (int i = 0; i < both.length; i++) {
+            doors[i] = Arrays.copyOfRange(both[i], 0, 6);
+            ajar[i] = Arrays.copyOfRange(both[i], 6, 12);
+        }
+
+        double bx = 0, bz = 0, high = 0;
+        for (double[] s : solids) {
+            bx = Math.max(bx, Math.max(-s[0], s[3]));
+            bz = Math.max(bz, Math.max(-s[2], s[5]));
+            high = Math.max(high, s[4]);
+        }
+        top = high;
+        beam = bx;
+        double z0 = waterline[0][0], z1 = waterline[waterline.length - 1][0];
+        floats = new double[9][];
+        for (int i = 0; i < 5; i++) floats[i] = new double[]{0, z0 + (z1 - z0) * (0.06 + 0.22 * i)};
+        for (int i = 0; i < 4; i++) floats[5 + i] = new double[]{(i % 2 * 2 - 1) * waterline[waterline.length / 2][1] * 0.85, z0 + (z1 - z0) * (i < 2 ? 0.32 : 0.74)};
+        gx = (int) Math.ceil(bx) + 1;
+        gz = (int) Math.ceil(bz) + 1;
+        grid = new int[2 * gx * 2 * gz][];
+        first = new int[solids.length][];
+        for (int i = 0; i < solids.length; i++) first[i] = new int[]{(int) Math.floor(solids[i][0]) + gx, (int) Math.floor(solids[i][2]) + gz};
+        List<List<Integer>> cells = new ArrayList<>();
+        for (int i = 0; i < grid.length; i++) cells.add(null);
+        int rows = (int) Math.ceil(high) + 1;
+        wide = new double[rows][8 * gz];
+        for (int i = 0; i < solids.length; i++) {
+            double[] s = solids[i];
+            for (int cz = first[i][1]; cz < 2 * gz && cz - gz < s[5]; cz++) {
+                for (int cx = first[i][0]; cx < 2 * gx && cx - gx < s[3]; cx++) {
+                    int c = cx * 2 * gz + cz;
+                    if (cells.get(c) == null) cells.set(c, new ArrayList<>());
+                    cells.get(c).add(i);
                 }
-                GRID[cx * 2 * GZ + cz] = n == 0 ? none : Arrays.copyOf(found, n);
+            }
+            for (int y = Math.max(0, (int) Math.floor(s[1])); y < rows && y < s[4]; y++) {
+                for (int z = (int) Math.floor((s[2] + gz) * 4 + 0.01); z < 8 * gz && z / 4.0 - gz < s[5] - 0.01; z++) wide[y][z] = Math.max(wide[y][z], Math.max(-s[0], s[3]));
             }
         }
+        int[] none = new int[0];
+        for (int i = 0; i < grid.length; i++) grid[i] = cells.get(i) == null ? none : cells.get(i).stream().mapToInt(Integer::intValue).toArray();
+        span = new double[rows][8 * gz];
+        for (int y = 0; y < rows; y++) for (int z = 0; z < 8 * gz; z++) span[y][z] = Math.max(wide[y][z], y > 0 ? span[y - 1][z] : 0);
     }
+
+    private static double[] one(Map<String, List<double[]>> read, String key) { return read.get(key).get(0); }
+
+    private static double[][] all(Map<String, List<double[]>> read, String key) { return read.getOrDefault(key, List.of()).toArray(new double[0][]); }
+
+    // ------------------------------------------------------------------ marcher
 
     /** Ce qui reste d'un deplacement une fois les parois rencontrees. */
     public static final class Step {
@@ -117,23 +175,21 @@ public final class ShipPlan {
         private final List<double[]> near = new ArrayList<>();
     }
 
-    /** Les parois qui touchent cette region. */
-    private static void gather(double x0, double y0, double z0, double x1, double y1, double z1, int open, List<double[]> out) {
+    /** Les parois et les portes fermees qui touchent cette region ("open" : un bit par porte ouverte). */
+    private void gather(double x0, double y0, double z0, double x1, double y1, double z1, int open, List<double[]> out) {
         out.clear();
-        int cx0 = Math.max(0, (int) Math.floor(x0) + GX), cx1 = Math.min(2 * GX - 1, (int) Math.floor(x1) + GX);
-        int cz0 = Math.max(0, (int) Math.floor(z0) + GZ), cz1 = Math.min(2 * GZ - 1, (int) Math.floor(z1) + GZ);
+        int cx0 = Math.max(0, (int) Math.floor(x0) + gx), cx1 = Math.min(2 * gx - 1, (int) Math.floor(x1) + gx);
+        int cz0 = Math.max(0, (int) Math.floor(z0) + gz), cz1 = Math.min(2 * gz - 1, (int) Math.floor(z1) + gz);
         for (int cx = cx0; cx <= cx1; cx++) {
             for (int cz = cz0; cz <= cz1; cz++) {
-                for (int i : GRID[cx * 2 * GZ + cz]) {
-                    double[] s = SOLIDS[i];
+                for (int i : grid[cx * 2 * gz + cz]) {
                     // une paroi a cheval sur plusieurs cases ne compte qu'une fois, dans la premiere
-                    if (cx != Math.max(cx0, FIRST[i][0]) || cz != Math.max(cz0, FIRST[i][1])) continue;
-                    if (touches(s, x0, y0, z0, x1, y1, z1)) out.add(s);
+                    if (cx != Math.max(cx0, first[i][0]) || cz != Math.max(cz0, first[i][1])) continue;
+                    if (touches(solids[i], x0, y0, z0, x1, y1, z1)) out.add(solids[i]);
                 }
             }
         }
-        if ((open & DOOR) == 0 && touches(GATE_BOX, x0, y0, z0, x1, y1, z1)) out.add(GATE_BOX);
-        if ((open & HATCH) == 0 && touches(LID_BOX, x0, y0, z0, x1, y1, z1)) out.add(LID_BOX);
+        for (int i = 0; i < doors.length; i++) if ((open >> i & 1) == 0 && touches(doors[i], x0, y0, z0, x1, y1, z1)) out.add(doors[i]);
     }
 
     private static boolean touches(double[] s, double x0, double y0, double z0, double x1, double y1, double z1) {
@@ -182,7 +238,7 @@ public final class ShipPlan {
      * Deplace a bord quelqu'un dont les pieds sont en (x, y, z). Il monte les marches comme sur des blocs ; s'il a les pieds pris dans un plancher
      * (il vient d'arriver, le bateau aussi), il est remis dessus.
      */
-    public static void move(double x, double y, double z, double half, double tall, double mx, double my, double mz, double up, boolean grounded, int open, Step out) {
+    public void move(double x, double y, double z, double half, double tall, double mx, double my, double mz, double up, boolean grounded, int open, Step out) {
         double[] b = out.box;
         List<double[]> near = out.near;
         out.x = mx;
@@ -212,8 +268,8 @@ public final class ShipPlan {
             // les hauteurs de marche possibles, de la plus basse a la plus haute
             int n = 0;
             for (double[] s : near) {
-                double top = s[4] - (out.start[1] + base);
-                if (top > E && top <= up + E && n < out.tops.length) out.tops[n++] = top;
+                double height = s[4] - (out.start[1] + base);
+                if (height > E && height <= up + E && n < out.tops.length) out.tops[n++] = height;
             }
             Arrays.sort(out.tops, 0, n);
             boolean climbed = false;
@@ -257,50 +313,102 @@ public final class ShipPlan {
     }
 
     /** Y a-t-il un plancher sous ces pieds, a cette profondeur au plus ? */
-    public static boolean floor(double x, double y, double z, double half, double depth, int open, Step tool) {
+    public boolean floor(double x, double y, double z, double half, double depth, int open, Step tool) {
         gather(x - half, y - depth - 1.0E-5, z - half, x + half, y, z + half, open, tool.near);
         return !tool.near.isEmpty();
     }
 
-    /** Quelqu'un qui est a cet endroit est-il a bord ? */
-    public static boolean aboard(double x, double y, double z) { return Math.abs(x) < 3.9 && y > 0.3 && y < 17.5 && z > -12.2 && z < 9.2; }
+    // ------------------------------------------------------------------ dedans, dehors, dessous
 
-    /** Sous un toit : dans la cale ou dans la cabine. */
-    public static boolean sheltered(double x, double y, double z) { return Math.abs(x) < 3 && y > 0 && (y < 3.1 && z > -8 && z < 8.6 || y < 4.7 && z > 2.5 && z < 8.6); }
-
-    /** La lumiere que les lanternes donnent a cet endroit, de 0 a 14. */
-    public static int lamp(double x, double y, double z) {
-        double best = 0;
-        for (double[] l : LAMPS) best = Math.max(best, 15 - 1.25 * Math.sqrt((l[0] - x) * (l[0] - x) + (l[1] - y) * (l[1] - y) + (l[2] - z) * (l[2] - z)));
-        return (int) Math.min(14, best);
+    private static double at(double[][] map, double y, double z, int gz) {
+        int r = (int) Math.floor(y), c = (int) Math.floor((z + gz) * 4);
+        return c < 0 || c >= 8 * gz ? 0 : map[Math.max(0, Math.min(map.length - 1, r))][c];
     }
 
-    /** L'echelle a portee de main : 0 et plus pour une echelle droite, 10 et plus pour des haubans, -1 si aucune. */
-    public static int ladder(double x, double y, double z) {
-        for (int i = 0; i < LADDERS.length; i++) {
-            double[] l = LADDERS[i];
-            // de part et d'autre d'une echelle, on se tient au plus a deux tiers de bloc
-            if (x < l[0] - 0.62 || x > l[3] + 0.62 || z < l[2] - 0.5 || z > l[5] + 0.5 || y < l[1] - 0.9 || y > l[4]) continue;
-            // debout sur le pont, a cote de la trappe ou de la coupee, on passe sans s'y accrocher
-            if (y > 3.2 && (i == 0 ? Math.abs(x) > 0.6 || z > -1.7 : x < 2.95)) continue;
+    /** Quelqu'un qui est a cet endroit est-il a bord ? Celui qui nage contre la coque n'y est pas. */
+    public boolean aboard(double x, double y, double z) {
+        if (y < 0.3 || y > top + 4) return false;
+        double w = at(span, y, z, gz);
+        return w > 0 && Math.abs(x) < w + (y > deck - 0.6 ? 0.65 : -0.05);
+    }
+
+    /** L'interieur du bateau sous le niveau de la mer : il n'y a pas d'eau. */
+    public boolean dry(double x, double y, double z) {
+        if (draft < 1 || y < 0.2 || y > draft + 1) return false;
+        double w = at(wide, Math.max(y, 1), z, gz);
+        return w > 0 && Math.abs(x) < w - 0.05;
+    }
+
+    /** A l'interieur de la coque ou d'une cabine : on y voit les pieces. */
+    public boolean inside(double x, double y, double z) {
+        if (!aboard(x, y, z)) return false;
+        // une poutre ou une corde au-dessus de la tete ne font pas un toit
+        return y < deck || sheltered(x, y, z) && sheltered(x + 0.7, y, z) && sheltered(x - 0.7, y, z) && sheltered(x, y, z + 0.7) && sheltered(x, y, z - 0.7);
+    }
+
+    /** Sous un toit : quelque chose de plein passe au-dessus, a moins de cinq blocs. */
+    public boolean sheltered(double x, double y, double z) {
+        int cx = (int) Math.floor(x) + gx, cz = (int) Math.floor(z) + gz;
+        if (cx < 0 || cz < 0 || cx >= 2 * gx || cz >= 2 * gz) return false;
+        for (int i : grid[cx * 2 * gz + cz]) {
+            double[] s = solids[i];
+            if (s[1] >= y - 0.01 && s[1] < y + 5 && x >= s[0] && x <= s[3] && z >= s[2] && z <= s[5]) return true;
+        }
+        return false;
+    }
+
+    /** La lumiere que les lanternes donnent a cet endroit, de 0 a 14. */
+    public int lamp(double x, double y, double z) {
+        double best = 144;
+        for (double[] l : lamps) best = Math.min(best, (l[0] - x) * (l[0] - x) + (l[1] - y) * (l[1] - y) + (l[2] - z) * (l[2] - z));
+        return (int) Math.max(0, Math.min(14, 15 - 1.25 * Math.sqrt(best)));
+    }
+
+    // ------------------------------------------------------------------ les echelles
+
+    /** L'echelle a portee de main : 0 et plus pour une echelle droite, 100 et plus pour des haubans, -1 si aucune. */
+    public int ladder(double x, double y, double z) {
+        for (int i = 0; i < ladders.length; i++) {
+            double[] l = ladders[i];
+            if (y < l[1] - 0.9 || y > l[4]) continue;
+            int face = (int) l[6], other = 2 - face;
+            double off = ((face == 0 ? x : z) - (l[face] + l[face + 3]) / 2) * l[7], across = other == 0 ? x : z;
+            if (off < -0.3 || off > 0.85 || across < l[other] - 0.5 || across > l[other + 3] + 0.5) continue;
+            // au ras du plancher d'en haut, on passe a cote sans s'y accrocher
+            if (y > l[8] - 0.05 && off < 0.12) continue;
             return i;
         }
-        for (int i = 0; i < SHROUDS.length; i++) {
-            double[] s = SHROUDS[i];
-            double t = (y - s[1]) / (s[4] - s[1]);
-            if (t < -0.12 || t > 1) continue;
-            double ax = s[0] + (s[3] - s[0]) * t, az = s[2] + (s[5] - s[2]) * t;
-            if (Math.abs(x - ax) < 0.75 && Math.abs(z - az) < 0.7) return 10 + i;
+        for (int i = 0; i < shrouds.length; i++) {
+            double[] s = shrouds[i];
+            if (y < s[1] - 1.05 || y > s[4]) continue;
+            double t = (y - s[1]) / (s[4] - s[1]), ax = s[0] + (s[3] - s[0]) * t, az = s[2] + (s[5] - s[2]) * t;
+            if (Math.abs(x - ax) < 0.75 && Math.abs(z - az) < s[6] / 2 + 0.3) return 100 + i;
         }
         return -1;
     }
 
-    /** Ou passe ce hauban a cette hauteur (x, z). */
-    public static double[] shroud(int i, double y) {
-        double[] s = SHROUDS[i];
+    /** Ou passe le milieu de ce hauban a cette hauteur (x, z). */
+    public double[] shroud(int i, double y) {
+        double[] s = shrouds[i];
         double t = Math.max(0, Math.min(1, (y - s[1]) / (s[4] - s[1])));
         return new double[]{s[0] + (s[3] - s[0]) * t, s[2] + (s[5] - s[2]) * t};
     }
+
+    /** A cette hauteur, celui qui grimpe ces haubans se glisse dans le nid de pie. */
+    public double crest(int i) { return Math.min(shrouds[i][4] - 0.3, shrouds[i][8] - 2.2); }
+
+    /** Le nid de pie ou se tient celui-ci : le numero de ses haubans, du cote ou il est ; -1 s'il n'est dans aucun. */
+    public int nest(double x, double y, double z) {
+        int best = -1;
+        for (int i = 0; i < shrouds.length; i++) {
+            double[] s = shrouds[i];
+            if (y < s[8] - 0.1 || y > s[8] + 0.4 || Math.abs(x - s[7] * Math.signum(s[0])) > 1.9 || Math.abs(z - s[9]) > 1.9) continue;
+            if (best < 0 || Math.signum(s[0]) == (x >= 0 ? 1 : -1)) best = i;
+        }
+        return best;
+    }
+
+    // ------------------------------------------------------------------ viser
 
     /** Ou le regard entre dans cette boite, ou l'infini. */
     private static double enter(double[] s, double x, double y, double z, double dx, double dy, double dz) {
@@ -318,35 +426,33 @@ public final class ShipPlan {
         return in <= out ? in : Double.POSITIVE_INFINITY;
     }
 
-    /** Ce que le regard rencontre a bord : la distance, et la zone (HULL pour une simple paroi) ; "null" si rien. */
+    /** Ce que le regard rencontre a bord : la distance, et la zone (HULL pour une simple paroi). */
     public record Sight(double distance, int zone) {}
 
-    public static Sight look(double x, double y, double z, double dx, double dy, double dz, double reach, int open) {
+    /** "null" si le regard ne rencontre rien d'ici "reach" blocs. */
+    public Sight look(double x, double y, double z, double dx, double dy, double dz, double reach, int open) {
         double best = reach;
         int zone = -1;
-        for (double[] s : SOLIDS) {
+        for (double[] s : solids) {
+            // rien a chercher dans ce qui est trop loin
+            if (s[0] > x + reach || s[3] < x - reach || s[2] > z + reach || s[5] < z - reach || s[1] > y + reach || s[4] < y - reach) continue;
             double t = enter(s, x, y, z, dx, dy, dz);
             if (t < best) {
                 best = t;
                 zone = HULL;
             }
         }
-        // un meuble depasse un peu de ses propres parois : c'est lui qu'on vise
-        for (int i = HELM; i < ZONES; i++) {
-            double[] s = switch (i) {
-                case HELM -> HELM_ZONE;
-                case GATE -> (open & DOOR) == 0 ? GATE_BOX : GATE_OPEN;
-                case LID -> (open & HATCH) == 0 ? LID_BOX : LID_OPEN;
-                default -> i < BERTHS ? CHEST_ZONES[i - CHESTS] : BERTH_ZONES[i - BERTHS];
-            };
-            double t = enter(s, x, y, z, dx, dy, dz);
-            if (t < best + (zone == HULL ? 0.12 : 0) && t < reach) {
-                best = t;
-                zone = i;
+        for (int kind = 0; kind < 4; kind++) {
+            double[][] list = kind == 0 ? helms : kind == 1 ? doors : kind == 2 ? chests : berths;
+            for (int i = 0; i < list.length; i++) {
+                double t = enter(kind == 1 && (open >> i & 1) != 0 ? ajar[i] : list[i], x, y, z, dx, dy, dz);
+                // un meuble depasse un peu de ses propres parois : c'est lui qu'on vise
+                if (t < best + (zone == HULL ? 0.12 : 0) && t < reach) {
+                    best = t;
+                    zone = (kind == 0 ? HELM : kind == 1 ? DOOR : kind == 2 ? CHEST : BERTH) + i;
+                }
             }
         }
         return zone < 0 ? null : new Sight(best, zone);
     }
-
-    private ShipPlan() {}
 }

@@ -50,19 +50,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Le voilier : vingt blocs de long, une cale, une cabine, une barre. Le serveur le fait naviguer ; chaque client le fait glisser jusqu'a sa place, une
+ * Un bateau ou l'on marche : le voilier d'aventure ou le grand navire, selon son plan ({@link ShipPlan}). Le serveur le fait naviguer ; chaque client le fait glisser jusqu'a sa place, une
  * fois que tout le monde a bouge ({@link #glide}), et emporte alors ceux qui sont a bord.
  */
 public class ShipEntity extends Entity {
     /** Les touches de la barre. */
     public static final int AHEAD = 1, BACK = 2, LEFT = 4, RIGHT = 8;
-    /** Un coup donne a la coque : suit les zones de ShipPlan. */
-    public static final int STRIKE = 20;
-    /** Blocs par tick : toutes voiles dehors (deux fois plus vite qu'une barque), et a reculons. */
-    public static final double CRUISE = 0.8, ASTERN = 0.1;
-    /** Ce que la coque encaisse avant de ceder. */
-    private static final float SOLID = 120;
-
     private static final EntityDataAccessor<Float> HEADING = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> SPEED = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> TURN = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.FLOAT);
@@ -70,15 +63,17 @@ public class ShipEntity extends Entity {
     private static final EntityDataAccessor<Boolean> SAILS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> OPEN = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> PILOT = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Integer> SLEEP_A = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Integer> SLEEP_B = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Integer> SLEEP_C = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
-    private static final List<EntityDataAccessor<Integer>> SLEEP = List.of(SLEEP_A, SLEEP_B, SLEEP_C);
+    /** Quelle barre tient le pilote. */
+    private static final EntityDataAccessor<Integer> WHEEL = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
+    /** Les coffres ouverts, un bit chacun. */
+    private static final EntityDataAccessor<Long> LIDS_A = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Long> LIDS_B = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.LONG);
+    /** Qui dort dans chaque couchette ("qui" : un numero d'entite, ou 0). */
+    private static final EntityDataAccessor<CompoundTag> BUNKS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.COMPOUND_TAG);
 
-    /** Les points de la quille ou l'on cherche l'eau. */
-    private static final double[][] FLOATS = {{0, -6}, {0, -3}, {0, 0}, {0, 3.5}, {0, 7}, {2, -2}, {-2, -2}, {2, 4.5}, {-2, 4.5}};
-
-    public final Chest[] chests = new Chest[5];
+    public final ShipPlan plan;
+    /** Ses coffres, crees quand on les ouvre. */
+    private final Chest[] chests;
     /** Les betes et les objets a bord (cote serveur). */
     final Set<Entity> riders = new HashSet<>();
     private double speed, fall;
@@ -93,9 +88,10 @@ public class ShipEntity extends Entity {
     private float known = Float.NaN;
     private double cos, sin;
 
-    public ShipEntity(EntityType<? extends ShipEntity> type, Level level) {
+    public ShipEntity(EntityType<? extends ShipEntity> type, Level level, String kind) {
         super(type, level);
-        for (int i = 0; i < chests.length; i++) chests[i] = new Chest(i);
+        plan = ShipPlan.of(kind);
+        chests = new Chest[plan.chests.length];
         noPhysics = true;
     }
 
@@ -143,9 +139,9 @@ public class ShipEntity extends Entity {
     }
 
     /** Assez pres pour s'y cogner ? */
-    boolean close(Entity e) {
-        double dx = e.getX() - getX(), dy = e.getY() - getY(), dz = e.getZ() - getZ();
-        return dx * dx + dz * dz < 200 && dy > -4 && dy < 18;
+    public boolean close(Entity e) {
+        double dx = e.getX() - getX(), dy = e.getY() - getY(), dz = e.getZ() - getZ(), far = plan.reach + 5;
+        return dx * dx + dz * dz < far * far && dy > -4 && dy < plan.top + 6;
     }
 
     // ------------------------------------------------------------------ ce que tout le monde voit
@@ -164,13 +160,45 @@ public class ShipEntity extends Entity {
 
     public int pilot() { return entityData.get(PILOT); }
 
+    /** La barre que tient le pilote : sa boite a cliquer, puis sa place (voir ShipPlan.helms). */
+    public double[] helm() { return plan.helms[Mth.clamp(entityData.get(WHEEL), 0, plan.helms.length - 1)]; }
+
+    /** Ce coffre est-il ouvert ? */
+    public boolean lid(int i) { return (entityData.get(i < 64 ? LIDS_A : LIDS_B) >>> (i & 63) & 1) != 0; }
+
+    private void lid(int i, boolean open) {
+        EntityDataAccessor<Long> lids = i < 64 ? LIDS_A : LIDS_B;
+        long bit = 1L << (i & 63);
+        entityData.set(lids, open ? entityData.get(lids) | bit : entityData.get(lids) & ~bit);
+    }
+
+    /** Qui dort la : un numero d'entite, ou 0. */
+    private int sleeper(int berth) {
+        int[] who = entityData.get(BUNKS).getIntArray("qui");
+        return berth < who.length ? who[berth] : 0;
+    }
+
+    private void bed(int berth, int who) {
+        int[] all = java.util.Arrays.copyOf(entityData.get(BUNKS).getIntArray("qui"), plan.berths.length);
+        all[berth] = who;
+        CompoundTag tag = new CompoundTag();
+        tag.putIntArray("qui", all);
+        entityData.set(BUNKS, tag);
+    }
+
     /** La couchette ou dort ce joueur, ou -1. */
     public int berth(Entity who) {
-        for (int i = 0; i < SLEEP.size(); i++) if (entityData.get(SLEEP.get(i)) == who.getId()) return i;
+        int[] all = entityData.get(BUNKS).getIntArray("qui");
+        for (int i = 0; i < all.length; i++) if (all[i] == who.getId()) return i;
         return -1;
     }
 
-    private void open(int what, boolean open) { entityData.set(OPEN, open ? open() | what : open() & ~what); }
+    private void door(int i, boolean open) { entityData.set(OPEN, open ? open() | 1 << i : open() & ~(1 << i)); }
+
+    Chest chest(int i) {
+        if (chests[i] == null) chests[i] = new Chest(i);
+        return chests[i];
+    }
 
     // ------------------------------------------------------------------ la navigation
 
@@ -212,14 +240,14 @@ public class ShipEntity extends Entity {
 
         double water = waterline();
         boolean afloat = !Double.isNaN(water);
-        double goal = !afloat ? 0 : sails() ? CRUISE * lead() : (held & BACK) != 0 ? -ASTERN : 0;
-        speed += (goal - speed) * (goal > speed ? 0.028 : 0.05);
+        double goal = !afloat ? 0 : sails() ? plan.cruise * lead() : (held & BACK) != 0 ? -plan.astern : 0;
+        speed += (goal - speed) * (goal > speed ? plan.surge : plan.surge * 1.8);
         if (goal == 0 && Math.abs(speed) < 0.006) speed = 0;
         rudder += (((held & RIGHT) != 0 ? 1 : 0) - ((held & LEFT) != 0 ? 1 : 0) - rudder) * 0.16F;
         if (Math.abs(rudder) < 0.01F) rudder = 0;
         if (Math.abs(rudder - rudder()) > 0.01F || rudder == 0) entityData.set(RUDDER, rudder);
-        float turn = afloat ? rudder * (0.45F + 1.15F * (float) Math.min(1, Math.abs(speed) / 0.6)) : 0;
-        double up = afloat ? Mth.clamp((water - ShipPlan.DRAFT - getY()) * 0.2, -0.12, 0.12) : (fall = Math.max(-0.7, fall - 0.03));
+        float turn = afloat ? rudder * (float) (plan.pivot + plan.swing * Math.min(1, Math.abs(speed) / 0.6)) : 0;
+        double up = afloat ? Mth.clamp((water - plan.draft - getY()) * 0.2, -0.12, 0.12) : (fall = Math.max(-0.7, fall - 0.03));
         if (afloat) {
             fall = 0;
             if (Math.abs(up) < 0.0004) up = 0;
@@ -284,15 +312,15 @@ public class ShipEntity extends Entity {
     /** La part de son allure qu'il garde : il ralentit quand la mer, loin devant, n'est pas encore prete. */
     private double lead() {
         double a = Math.toRadians(getYRot());
-        int limit = Math.min(96, level().getServer().getPlayerList().getViewDistance() * 16 - 16);
-        for (int far = 32; far <= limit; far += 16) {
-            if (!level().hasChunkAt(BlockPos.containing(getX() - Math.sin(a) * far, getY(), getZ() + Math.cos(a) * far))) return Math.max(0.12, (far - 32) / (limit - 16.0));
+        int limit = Math.min(96, level().getServer().getPlayerList().getViewDistance() * 16 - 4 - (int) plan.fore);
+        for (int far = 32, more = (int) plan.fore - 12; far <= limit; far += 16) {
+            if (!level().hasChunkAt(BlockPos.containing(getX() - Math.sin(a) * (far + more), getY(), getZ() + Math.cos(a) * (far + more)))) return Math.max(0.12, (far - 32) / (limit - 16.0));
         }
         return 1;
     }
 
     private boolean ready(double x, double z) {
-        for (int i = -1; i <= 1; i += 2) for (int k = -1; k <= 1; k += 2) if (!level().hasChunkAt(BlockPos.containing(x + 12 * i, getY(), z + 12 * k))) return false;
+        for (int i = -1; i <= 1; i += 2) for (int k = -1; k <= 1; k += 2) if (!level().hasChunkAt(BlockPos.containing(x + plan.reach * i, getY(), z + plan.reach * k))) return false;
         return true;
     }
 
@@ -316,7 +344,7 @@ public class ShipEntity extends Entity {
         VoxelShape shape = Shapes.empty();
         List<ShipEntity> fleet = ShipDeck.fleet(level());
         int n = 0;
-        for (double[] p : ShipPlan.SKIN) {
+        for (double[] p : plan.skin) {
             double wx = x - c * p[0] + s * p[2], wy = y + p[1], wz = z - s * p[0] - c * p[2];
             at.set(Mth.floor(wx), Mth.floor(wy), Mth.floor(wz));
             if (at.asLong() != last) {
@@ -332,15 +360,39 @@ public class ShipEntity extends Entity {
                         last = Long.MIN_VALUE;
                     }
                 } else if (inside(shape, wx - at.getX(), wy - at.getY(), wz - at.getZ())) n++;
+            } else if (smash && plan.draft > 1 && weed(state)) {
+                // sa quille est profonde : elle coupe les algues, qui sinon pousseraient dans la cale
+                level().setBlock(at.immutable(), Blocks.WATER.defaultBlockState(), 2 | 16);
+                last = Long.MIN_VALUE;
             }
             if (!level().getWorldBorder().isWithinBounds(wx, wz)) n++;
             for (ShipEntity other : fleet) {
-                if (other == this || other.level() != level() || other.distanceToSqr(x, y, z) > 700) continue;
+                if (other == this || other.level() != level() || other.distanceToSqr(x, y, z) > Mth.square(plan.reach + other.plan.reach + 2)) continue;
                 Vec3 l = other.toLocal(new Vec3(wx, wy, wz));
-                if (Math.abs(l.x) < 2.9 && l.z > -8.5 && l.z < 8.6 && l.y > -0.5 && l.y < 5) n++;
+                if (other.plan.aboard(l.x, Math.max(0.5, l.y), l.z) && l.y > -0.5) n++;
             }
         }
         return n;
+    }
+
+    /** Une plante de mer, qu'on traverse. */
+    private static boolean weed(BlockState state) { return !state.isAir() && !state.is(Blocks.WATER) && !state.is(Blocks.BUBBLE_COLUMN) && state.getFluidState().is(FluidTags.WATER); }
+
+    /** Coupe toutes les algues qui se trouvent dans la coque : on vient de le poser la. */
+    private void mow() {
+        if (plan.draft < 1) return;
+        int r = (int) Math.ceil(plan.reach);
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int x = -r; x <= r; x++) {
+            for (int z = -r; z <= r; z++) {
+                for (int y = 0; y <= plan.draft; y++) {
+                    at.set(Mth.floor(getX()) + x, Mth.floor(getY()) + y, Mth.floor(getZ()) + z);
+                    Vec3 l = toLocal(Vec3.atCenterOf(at));
+                    if (plan.aboard(l.x, Math.max(0.5, l.y), l.z) && weed(level().getBlockState(at)) && level().getBlockState(at).getCollisionShape(level(), at).isEmpty())
+                        level().setBlock(at.immutable(), Blocks.WATER.defaultBlockState(), 2 | 16);
+                }
+            }
+        }
     }
 
     private static boolean inside(VoxelShape shape, double x, double y, double z) {
@@ -353,9 +405,9 @@ public class ShipEntity extends Entity {
     private double waterline() {
         double sum = 0;
         int n = 0;
-        for (double[] p : FLOATS) {
+        for (double[] p : plan.floats) {
             Vec3 at = toWorld(p[0], 0, p[1]);
-            double level = surface(level(), at.x, getY() + ShipPlan.DRAFT, at.z);
+            double level = surface(level(), at.x, getY() + plan.draft, at.z);
             if (Double.isNaN(level)) continue;
             sum += level;
             n++;
@@ -379,7 +431,7 @@ public class ShipEntity extends Entity {
         for (Iterator<Entity> it = riders.iterator(); it.hasNext(); ) {
             Entity e = it.next();
             Vec3 at = toLocal(was, before, e.position());
-            if (e.isRemoved() || e.level() != level() || e.isPassenger() || !ShipPlan.aboard(at.x, at.y, at.z)) {
+            if (e.isRemoved() || e.level() != level() || e.isPassenger() || !plan.aboard(at.x, at.y, at.z)) {
                 it.remove();
                 continue;
             }
@@ -388,7 +440,7 @@ public class ShipEntity extends Entity {
             e.setYHeadRot(e.getYHeadRot() + spun);
             e.setYBodyRot(e.getYRot());
         }
-        AABB around = new AABB(getX() - 10, getY() - 1, getZ() - 10, getX() + 10, getY() + 6, getZ() + 10);
+        AABB around = new AABB(getX() - plan.reach, getY() - 1, getZ() - plan.reach, getX() + plan.reach, getY() + plan.deck + 3, getZ() + plan.reach);
         for (Entity e : level().getEntities(this, around, e -> !(e instanceof Player) && !(e instanceof ShipEntity) && !e.noPhysics && !e.isPassenger()
                 && !(e.getControllingPassenger() instanceof Player) && e.getBbWidth() < 2 && !riders.contains(e))) {
             Vec3 pushed = shove(e, was, before);
@@ -399,10 +451,10 @@ public class ShipEntity extends Entity {
     /** Ou la coque pousse quelqu'un qui n'est pas a bord, ou "null" si elle ne le touche pas. */
     public Vec3 shove(Entity e, Vec3 was, float before) {
         Vec3 from = toLocal(was, before, e.position()), to = toLocal(e.position());
-        if (Math.abs(to.x) > 5 || to.z < -13 || to.z > 10) return null;
+        if (Math.abs(to.x) > plan.beam + 2 || to.z < -plan.fore - 2 || to.z > plan.aft + 2) return null;
         ShipPlan.Step step = ShipDeck.tool();
         double dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
-        ShipPlan.move(from.x, from.y, from.z, e.getBbWidth() / 2, e.getBbHeight(), dx, dy, dz, 0, false, open(), step);
+        plan.move(from.x, from.y, from.z, e.getBbWidth() / 2, e.getBbHeight(), dx, dy, dz, 0, false, open(), step);
         if (!step.stopX && !step.stopZ && step.y == dy) return null;
         return toWorld(from.x + step.x, from.y + step.y, from.z + step.z);
     }
@@ -473,49 +525,44 @@ public class ShipEntity extends Entity {
     }
 
     void report(ServerPlayer player, ShipNet.Step step) {
-        if (player.level() != level() || !close(player) || !ShipPlan.aboard(step.x(), step.y(), step.z()) && step.feet() != 2) {
+        if (player.level() != level() || !close(player) || !plan.aboard(step.x(), step.y(), step.z()) && step.feet() != 2) {
             ShipDeck.rise(player);
             return;
         }
         ShipDeck.sit(player, this, step.x(), step.y(), step.z(), (step.feet() & 1) != 0, (step.feet() & 2) != 0);
     }
 
-    void use(ServerPlayer player, int zone) {
+    public void use(ServerPlayer player, int zone) {
         if (player.isSpectator() || !player.isAlive() || player.isSleeping() || !close(player)) return;
-        if (zone == STRIKE) {
-            strike(player);
-            return;
-        }
-        switch (zone) {
-            case ShipPlan.HELM -> {
-                ServerPlayer other = helmsman();
-                if (other != null && other != player) player.displayClientMessage(Component.translatable("onepiecemod.voilier.barre_prise", other.getDisplayName()), true);
-                else {
-                    keys = 0;
-                    heard = tickCount;
-                    entityData.set(PILOT, player.getId());
-                }
+        if (zone == ShipPlan.STRIKE) strike(player);
+        else if (zone >= ShipPlan.BOARD && zone < ShipPlan.BOARD + plan.gangways.length) {
+            double[] at = plan.gangways[zone - ShipPlan.BOARD];
+            put(player, at[0], at[1], at[2]);
+        } else if (zone >= ShipPlan.HELM && zone < ShipPlan.HELM + plan.helms.length) {
+            ServerPlayer other = helmsman();
+            if (other != null && other != player) player.displayClientMessage(Component.translatable("onepiecemod.voilier.barre_prise", other.getDisplayName()), true);
+            else {
+                keys = 0;
+                heard = tickCount;
+                entityData.set(WHEEL, zone - ShipPlan.HELM);
+                entityData.set(PILOT, player.getId());
             }
-            case ShipPlan.GATE -> {
-                boolean open = (open() & ShipPlan.DOOR) == 0;
-                open(ShipPlan.DOOR, open);
-                play(open ? SoundEvents.WOODEN_DOOR_OPEN : SoundEvents.WOODEN_DOOR_CLOSE, 1, 0.95F);
-            }
-            case ShipPlan.LID -> {
-                boolean open = (open() & ShipPlan.HATCH) == 0;
-                open(ShipPlan.HATCH, open);
-                play(open ? SoundEvents.WOODEN_TRAPDOOR_OPEN : SoundEvents.WOODEN_TRAPDOOR_CLOSE, 1, 0.8F);
-            }
-            default -> {
-                if (zone >= ShipPlan.BERTHS && zone < ShipPlan.ZONES) sleep(player, zone - ShipPlan.BERTHS);
-                else if (zone >= ShipPlan.CHESTS && zone < ShipPlan.BERTHS) {
-                    Chest chest = chests[zone - ShipPlan.CHESTS];
-                    player.openMenu(new SimpleMenuProvider((id, inventory, who) -> ChestMenu.threeRows(id, inventory, chest),
-                            Component.translatable("onepiecemod.voilier.coffre", chest.index + 1)));
-                    player.awardStat(Stats.OPEN_CHEST);
-                }
-            }
-        }
+        } else if (zone >= ShipPlan.DOOR && zone < ShipPlan.DOOR + plan.doors.length) {
+            int i = zone - ShipPlan.DOOR;
+            boolean open = (open() >> i & 1) == 0, hatch = plan.doorNames[i].equals("hatch");
+            door(i, open);
+            double[] d = plan.doors[i];
+            sound(hatch ? open ? SoundEvents.WOODEN_TRAPDOOR_OPEN : SoundEvents.WOODEN_TRAPDOOR_CLOSE : open ? SoundEvents.WOODEN_DOOR_OPEN : SoundEvents.WOODEN_DOOR_CLOSE,
+                    toWorld((d[0] + d[3]) / 2, (d[1] + d[4]) / 2, (d[2] + d[5]) / 2), 1);
+        } else if (zone >= ShipPlan.CHEST && zone < ShipPlan.CHEST + plan.chests.length) {
+            Chest chest = chest(zone - ShipPlan.CHEST);
+            player.openMenu(new SimpleMenuProvider((id, inventory, who) -> ChestMenu.threeRows(id, inventory, chest), Component.translatable("onepiecemod.voilier.coffre", chest.index + 1)));
+            player.awardStat(Stats.OPEN_CHEST);
+        } else if (zone >= ShipPlan.BERTH && zone < ShipPlan.BERTH + plan.berths.length) sleep(player, zone - ShipPlan.BERTH);
+    }
+
+    private void sound(SoundEvent sound, Vec3 at, float volume) {
+        level().playSound(null, at.x, at.y, at.z, sound, net.minecraft.sounds.SoundSource.BLOCKS, volume, 0.9F + random.nextFloat() * 0.1F);
     }
 
     /** Un coffre du bord : vingt-sept cases, sauvees avec le bateau. */
@@ -529,7 +576,7 @@ public class ShipEntity extends Entity {
         }
 
         private Vec3 middle() {
-            double[] z = ShipPlan.CHEST_ZONES[index];
+            double[] z = plan.chests[index];
             return toWorld((z[0] + z[3]) / 2, (z[1] + z[4]) / 2, (z[2] + z[5]) / 2);
         }
 
@@ -539,20 +586,15 @@ public class ShipEntity extends Entity {
         @Override
         public void startOpen(Player player) {
             if (player.isSpectator() || users++ > 0) return;
-            open(ShipPlan.CHEST << index, true);
-            sound(SoundEvents.CHEST_OPEN);
+            lid(index, true);
+            sound(SoundEvents.CHEST_OPEN, middle(), 0.5F);
         }
 
         @Override
         public void stopOpen(Player player) {
             if (player.isSpectator() || users == 0 || --users > 0) return;
-            open(ShipPlan.CHEST << index, false);
-            sound(SoundEvents.CHEST_CLOSE);
-        }
-
-        private void sound(SoundEvent sound) {
-            Vec3 at = middle();
-            level().playSound(null, at.x, at.y, at.z, sound, net.minecraft.sounds.SoundSource.BLOCKS, 0.5F, 0.9F + random.nextFloat() * 0.1F);
+            lid(index, false);
+            sound(SoundEvents.CHEST_CLOSE, middle(), 0.5F);
         }
     }
 
@@ -562,7 +604,7 @@ public class ShipEntity extends Entity {
             player.setData(OnePieceMod.SHIP_BED, home);
             player.sendSystemMessage(Component.translatable("onepiecemod.voilier.renaitre"));
         }
-        if (level().getEntity(entityData.get(SLEEP.get(berth))) instanceof Player other && other.isSleeping()) {
+        if (level().getEntity(sleeper(berth)) instanceof Player other && other.isSleeping()) {
             player.displayClientMessage(Component.translatable("block.minecraft.bed.occupied"), true);
             return;
         }
@@ -570,13 +612,13 @@ public class ShipEntity extends Entity {
             player.displayClientMessage(Player.BedSleepingProblem.NOT_POSSIBLE_NOW.getMessage(), true);
             return;
         }
-        Vec3 at = toWorld(ShipPlan.BERTHS_AT[berth][0], ShipPlan.BERTHS_AT[berth][1], ShipPlan.BERTHS_AT[berth][2]);
+        Vec3 at = toWorld(plan.sleepers[berth][0], plan.sleepers[berth][1], plan.sleepers[berth][2]);
         if (!player.isCreative() && !level().getEntitiesOfClass(Monster.class, new AABB(at, at).inflate(8, 5, 8), monster -> monster.isPreventingPlayerRest(player)).isEmpty()) {
             player.displayClientMessage(Player.BedSleepingProblem.NOT_SAFE.getMessage(), true);
             return;
         }
         if (pilot() == player.getId()) entityData.set(PILOT, 0);
-        entityData.set(SLEEP.get(berth), player.getId());
+        bed(berth, player.getId());
         player.startSleeping(BlockPos.containing(at));
         player.setPos(at);
         player.awardStat(Stats.SLEEP_IN_BED);
@@ -585,23 +627,24 @@ public class ShipEntity extends Entity {
 
     /** Les dormeurs suivent le bateau ; celui qui se reveille se releve au pied de sa couchette. */
     private void bunks() {
-        for (int i = 0; i < SLEEP.size(); i++) {
-            int id = entityData.get(SLEEP.get(i));
+        if (entityData.get(BUNKS).isEmpty()) return;
+        for (int i = 0; i < plan.berths.length; i++) {
+            int id = sleeper(i);
             if (id == 0) continue;
-            double[] at = ShipPlan.BERTHS_AT[i];
-            if (!(level().getEntity(id) instanceof ServerPlayer player)) entityData.set(SLEEP.get(i), 0);
+            double[] at = plan.sleepers[i];
+            if (!(level().getEntity(id) instanceof ServerPlayer player)) bed(i, 0);
             else if (player.isSleeping()) {
                 player.setPos(toWorld(at[0], at[1], at[2]));
                 ShipDeck.sit(player, this, at[0], at[1], at[2], false, false);
             } else {
-                entityData.set(SLEEP.get(i), 0);
-                if (player.isAlive()) put(player, at[3], at[4], at[5]);
+                bed(i, 0);
+                if (player.isAlive()) put(player, at[6], at[7], at[8]);
             }
         }
     }
 
     /** Range un joueur a cet endroit du bateau. */
-    void put(ServerPlayer player, double x, double y, double z) {
+    public void put(ServerPlayer player, double x, double y, double z) {
         player.setPos(toWorld(x, y, z));
         PacketDistributor.sendToPlayer(player, new ShipNet.Place(getId(), (float) x, (float) y, (float) z));
     }
@@ -619,26 +662,28 @@ public class ShipEntity extends Entity {
     // ------------------------------------------------------------------ le mettre a l'eau, le demonter
 
     /** Met un voilier a l'eau devant ce joueur, la ou il tient ; "null" si la place manque. */
-    static ShipEntity launch(ServerLevel level, Player player, double surface) {
-        ShipEntity ship = new ShipEntity(OnePieceMod.SHIP.get(), level);
+    static ShipEntity launch(EntityType<ShipEntity> type, ServerLevel level, Player player, double surface) {
+        ShipEntity ship = type.create(level);
+        ShipPlan plan = ship.plan;
         double a = Math.toRadians(player.getYRot()), wayX = -Math.sin(a), wayZ = Math.cos(a);
         // de preference en travers, l'echelle du bon cote
         for (int turn : new int[]{90, 0, 60, 120, -90, 180}) {
-            double b = Math.toRadians(turn), room = Math.abs(Math.cos(b)) * 10 + Math.abs(Math.sin(b)) * 3.6 + 1.2;
-            for (double far = room; far < room + 15; far += 1.5) {
+            double b = Math.toRadians(turn), room = Math.abs(Math.cos(b)) * (plan.reach + 0.5) + Math.abs(Math.sin(b)) * (plan.beam + 0.6) + 1.2;
+            for (double far = room; far < room + 8 + plan.reach * 0.6; far += 1.5) {
                 double x = player.getX() + wayX * far, z = player.getZ() + wayZ * far;
-                ship.setPos(x, surface - ShipPlan.DRAFT, z);
+                ship.setPos(x, surface - plan.draft, z);
                 ship.setYRot(Mth.wrapDegrees(player.getYRot() + turn));
                 if (!ship.ready(x, z)) continue;
                 int wet = 0;
-                for (double[] p : FLOATS) {
+                for (double[] p : plan.floats) {
                     Vec3 at = ship.toWorld(p[0], 0, p[1]);
                     if (Math.abs(surface(level, at.x, surface - 0.1, at.z) - surface) < 0.3) wet++;
                 }
-                if (wet < FLOATS.length || ship.hits(x, ship.getY(), z, ship.getYRot(), false) > 0) continue;
+                if (wet < plan.floats.length || ship.hits(x, ship.getY(), z, ship.getYRot(), false) > 0) continue;
                 ship.yRotO = ship.getYRot();
                 ship.entityData.set(HEADING, ship.getYRot());
                 level.addFreshEntity(ship);
+                ship.mow();
                 ship.play(SoundEvents.GENERIC_SPLASH, 1.5F, 0.6F);
                 ShipLog.of(level.getServer()).write(ship);
                 return ship;
@@ -653,20 +698,20 @@ public class ShipEntity extends Entity {
         Vec3 at = player.getEyePosition().add(player.getLookAngle().scale(2));
         ((ServerLevel) level()).sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SPRUCE_PLANKS.defaultBlockState()), at.x, at.y, at.z, 12, 0.2, 0.2, 0.2, 0.05);
         play(SoundEvents.WOOD_HIT, 1.2F, 0.7F);
-        if (damage < SOLID) return;
+        if (damage < (plan.deck > 10 ? 300 : 120)) return;
         play(SoundEvents.WOOD_BREAK, 2, 0.6F);
         for (int i = 0; i < 60; i++) {
-            Vec3 p = toWorld(random.nextDouble() * 5 - 2.5, random.nextDouble() * 5, random.nextDouble() * 15 - 7);
+            Vec3 p = toWorld((random.nextDouble() * 1.6 - 0.8) * plan.beam, random.nextDouble() * (plan.deck + 2), (random.nextDouble() * 1.6 - 0.8) * plan.aft);
             ((ServerLevel) level()).sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SPRUCE_PLANKS.defaultBlockState()), p.x, p.y, p.z, 6, 0.4, 0.4, 0.4, 0.1);
         }
-        if (!player.isCreative()) spawnAtLocation(new ItemStack(OnePieceMod.SHIP_ITEM.get()), 1);
+        if (!player.isCreative()) spawnAtLocation(new ItemStack(plan.name.equals("navire") ? OnePieceMod.GREAT_SHIP_ITEM.get() : OnePieceMod.SHIP_ITEM.get()), (float) plan.draft);
         remove(RemovalReason.KILLED);
     }
 
     @Override
     public void remove(RemovalReason reason) {
         if (!level().isClientSide && !isRemoved() && reason.shouldDestroy()) {
-            for (Container chest : chests) Containers.dropContents(level(), this, chest);
+            for (Container chest : chests) if (chest != null) Containers.dropContents(level(), BlockPos.containing(getX(), getY() + plan.draft, getZ()), chest);
             if (level().getServer() != null) ShipLog.of(level().getServer()).erase(getUUID());
         }
         super.remove(reason);
@@ -679,22 +724,31 @@ public class ShipEntity extends Entity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(HEADING, 0F).define(SPEED, 0F).define(TURN, 0F).define(RUDDER, 0F).define(SAILS, false).define(OPEN, 0).define(PILOT, 0)
-                .define(SLEEP_A, 0).define(SLEEP_B, 0).define(SLEEP_C, 0);
+                .define(WHEEL, 0).define(LIDS_A, 0L).define(LIDS_B, 0L).define(BUNKS, new CompoundTag());
     }
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         entityData.set(HEADING, getYRot());
-        entityData.set(OPEN, tag.getInt("Ouvert") & (ShipPlan.DOOR | ShipPlan.HATCH));
+        entityData.set(OPEN, tag.getInt("Ouvert") & (1 << plan.doors.length) - 1);
         ListTag list = tag.getList("Coffres", Tag.TAG_COMPOUND);
-        for (int i = 0; i < chests.length && i < list.size(); i++) ContainerHelper.loadAllItems(list.getCompound(i), chests[i].getItems(), registryAccess());
+        for (int i = 0; i < list.size(); i++) {
+            // "N" : le numero du coffre ; les premiers voiliers les rangeaient tous dans l'ordre
+            int n = list.getCompound(i).contains("N") ? list.getCompound(i).getInt("N") : i;
+            if (n >= 0 && n < chests.length) ContainerHelper.loadAllItems(list.getCompound(i), chest(n).getItems(), registryAccess());
+        }
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
-        tag.putInt("Ouvert", open() & (ShipPlan.DOOR | ShipPlan.HATCH));
+        tag.putInt("Ouvert", open());
         ListTag list = new ListTag();
-        for (Chest chest : chests) list.add(ContainerHelper.saveAllItems(new CompoundTag(), chest.getItems(), registryAccess()));
+        for (Chest chest : chests) {
+            if (chest == null || chest.isEmpty()) continue;
+            CompoundTag one = ContainerHelper.saveAllItems(new CompoundTag(), chest.getItems(), registryAccess());
+            one.putInt("N", chest.index);
+            list.add(one);
+        }
         tag.put("Coffres", list);
     }
 
@@ -734,8 +788,8 @@ public class ShipEntity extends Entity {
     protected boolean canRide(Entity vehicle) { return false; }
 
     @Override
-    public AABB getBoundingBoxForCulling() { return new AABB(getX() - 12.5, getY() - 1, getZ() - 12.5, getX() + 12.5, getY() + 17, getZ() + 12.5); }
+    public AABB getBoundingBoxForCulling() { return new AABB(getX() - plan.reach - 1, getY() - 1, getZ() - plan.reach - 1, getX() + plan.reach + 1, getY() + plan.top + 5, getZ() + plan.reach + 1); }
 
     @Override
-    public boolean shouldRenderAtSqrDistance(double distance) { return distance < 300 * 300; }
+    public boolean shouldRenderAtSqrDistance(double distance) { return distance < 400 * 400; }
 }

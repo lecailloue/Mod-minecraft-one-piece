@@ -9,11 +9,13 @@
     "PlayerMixin"
   ],
   "client": [
+    "CameraMixin",
     "EntityRendererMixin",
     "GameRendererMixin",
     "HumanoidModelMixin",
     "LevelRendererMixin",
-    "LocalPlayerMixin"
+    "LocalPlayerMixin",
+    "WaterFluidMixin"
   ],
   "injectors": {
     "defaultRequire": 1

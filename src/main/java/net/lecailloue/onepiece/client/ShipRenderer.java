@@ -3,7 +3,11 @@ package net.lecailloue.onepiece.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import java.util.HashMap;
+import java.util.Map;
 import net.lecailloue.onepiece.ship.ShipEntity;
+import net.lecailloue.onepiece.ship.ShipPlan;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -12,83 +16,175 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
 /**
- * Le voilier du createur du mod, avec ses propres animations : au mouillage et en route, melangees selon la vitesse, et par-dessus les voiles qu'on
- * hisse, la porte, la trappe, les coffres et la roue. Chaque coin de face a sa part de ciel et la lumiere des lanternes (tools/voilier.py).
+ * Les bateaux du createur du mod, avec leurs propres animations : au mouillage et en route, melangees selon la vitesse, et par-dessus les voiles qu'on
+ * hisse, les portes, les coffres et la roue. Chaque coin de face a sa part de ciel et la lumiere des lanternes (tools/bateaux.py). Ce qui ne bouge
+ * jamais sur le grand navire est dessine par {@link ShipHull}.
  */
 final class ShipRenderer extends EntityRenderer<ShipEntity> {
-    private static final String[] LIDS = {"door", "hatch", "chest_1", "chest_2", "chest_3", "chest_4", "chest_5"};
-    private static final String[] SAILS = {"grande_voile", "voile_artimon"};
+    /** De plus loin, on ne distingue plus ce qu'il y a dans les cabines. */
+    private static final double ROOMS = 45;
+
+    /** Un modele, et de quoi le mettre en mouvement sans rien fabriquer a chaque image. */
+    private static final class Rig {
+        final ZoanModel m;
+        final float[][] r, move, size, furl, none;
+        final Quaternionf[] turn;
+        final int hull;
+        final int[] wheels, sails;
+        /** Les os qu'on ne voit que de l'interieur ; ceux que la carte graphique garde en memoire. */
+        final boolean[] room, fixed;
+        final ShipHull still;
+
+        Rig(ShipPlan plan) {
+            m = ZoanModel.of(plan.name);
+            int n = m.name.length;
+            r = new float[n][3];
+            move = new float[n][3];
+            size = new float[n][3];
+            furl = new float[n][3];
+            none = new float[n][3];
+            turn = new Quaternionf[n];
+            hull = m.bone("coque");
+            wheels = new int[plan.wheels.length];
+            for (int i = 0; i < wheels.length; i++) wheels[i] = m.bone(plan.wheels[i]);
+            ZoanModel.Anim cloth = m.anims.get("sails_furl");
+            sails = java.util.stream.IntStream.range(0, n).filter(i -> cloth.size[i] != null).toArray();
+            room = new boolean[n];
+            for (int i = 0; i < n; i++) {
+                String name = m.name[i];
+                room[i] = name.startsWith("int_") || name.startsWith("couvercle_") || name.startsWith("poisson_") || name.startsWith("roue_") || name.equals("volant") || name.equals("barre_int");
+            }
+            still = plan.deck > 10 ? new ShipHull(m, hull, room) : null;
+            fixed = still == null ? new boolean[n] : still.fixed;
+        }
+
+        void reset() {
+            for (int i = 0; i < r.length; i++) for (int a = 0; a < 3; a++) {
+                r[i][a] = move[i][a] = 0;
+                size[i][a] = furl[i][a] = 1;
+            }
+        }
+    }
+
+    private static final Map<String, Rig> RIGS = new HashMap<>();
 
     ShipRenderer(EntityRendererProvider.Context context) { super(context); }
 
-    static ZoanModel model() { return ZoanModel.of("voilier"); }
+    private static Rig rig(ShipEntity ship) { return RIGS.computeIfAbsent(ship.plan.name, name -> new Rig(ship.plan)); }
+
+    static ZoanModel model(ShipEntity ship) { return ZoanModel.of(ship.plan.name); }
 
     @Override
-    public ResourceLocation getTextureLocation(ShipEntity ship) { return model().texture; }
+    public ResourceLocation getTextureLocation(ShipEntity ship) { return model(ship).texture; }
 
     @Override
     public void render(ShipEntity ship, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
-        ZoanModel m = model();
+        Rig rig = rig(ship);
+        ZoanModel m = rig.m;
         ShipShow show = ShipClient.show(ship);
-        if (!Glow.shadow()) show.drawn = ShipClient.image;
-        int n = m.name.length;
-        float[][] r = new float[n][3], move = new float[n][3], size = new float[n][3], furl = new float[n][3];
-        for (int i = 0; i < n; i++) for (int a = 0; a < 3; a++) size[i][a] = furl[i][a] = 1;
+        boolean shadow = Glow.shadow();
+        if (!shadow) show.drawn = ShipClient.image;
+        rig.reset();
         float time = (show.clock + partial) / 20F, way = Mth.lerp(partial, show.wayO, show.way);
-        m.anims.get("float").apply(time, 1 - way, r, move, size);
-        m.anims.get("sail").apply(time, way, r, move, size);
-        for (int i = 0; i < LIDS.length; i++) {
+        m.anims.get("float").apply(time, 1 - way, rig.r, rig.move, rig.size);
+        m.anims.get("sail").apply(time, way, rig.r, rig.move, rig.size);
+        for (int i = 0; i < show.lid.length; i++) {
             float at = Mth.lerp(partial, show.lidO[i], show.lid[i]);
             if (at <= 0) continue;
-            ZoanModel.Anim anim = m.anims.get(LIDS[i] + (show.opening[i] ? "_open" : "_close"));
-            anim.apply((show.opening[i] ? at : 1 - at) * anim.length, 1, r, move, size);
+            ZoanModel.Anim anim = show.opening[i] ? show.opens[i] : show.closes[i];
+            anim.apply((show.opening[i] ? at : 1 - at) * anim.length, 1, rig.r, rig.move, rig.size);
         }
         // les voiles se replient ou se gonflent par-dessus leur propre mouvement
         float cloth = Mth.lerp(partial, show.clothO, show.cloth);
         if (cloth < 1) {
             ZoanModel.Anim anim = m.anims.get(show.hoisting ? "sails_unfurl" : "sails_furl");
-            anim.apply((show.hoisting ? cloth : 1 - cloth) * anim.length, 1, new float[n][3], new float[n][3], furl);
-            for (String sail : SAILS) {
-                int i = m.bone(sail);
-                for (int a = 0; a < 3; a++) size[i][a] *= furl[i][a];
+            anim.apply((show.hoisting ? cloth : 1 - cloth) * anim.length, 1, rig.none, rig.none, rig.furl);
+            for (int i : rig.sails) for (int a = 0; a < 3; a++) rig.size[i][a] *= rig.furl[i][a];
+        }
+        for (int i : rig.wheels) rig.r[i][2] -= 135 * Mth.lerp(partial, show.wheelO, show.wheel);
+        boolean great = rig.still != null, rooms = true;
+        if (great) {
+            // un grand navire tangue a peine : le pont reste sous les pieds jusqu'a la proue
+            for (int a = 0; a < 3; a++) {
+                rig.r[rig.hull][a] *= 0.3F;
+                rig.move[rig.hull][a] *= 0.5F;
+            }
+            Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            double dx = Math.max(0, Math.hypot(eye.x - ship.getX(), eye.z - ship.getZ()) - ship.plan.reach), dy = Math.max(0, eye.y - ship.getY() - ship.plan.deck - 8);
+            rooms = !shadow && dx * dx + dy * dy < ROOMS * ROOMS;
+            if (rooms) {
+                m.anims.get("engine").apply(Mth.lerp(partial, show.steamO, show.steam) / 20F, 1, rig.r, rig.move, rig.size);
+                m.anims.get("aquarium").apply(time, 1, rig.r, rig.move, rig.size);
             }
         }
-        r[m.bone("barre")][2] -= 135 * Mth.lerp(partial, show.wheelO, show.wheel);
-        r[m.bone("coque")][2] += Mth.lerp(partial, show.heelO, show.heel);
-        Quaternionf[] turn = new Quaternionf[n];
-        for (int i = 0; i < n; i++) turn[i] = ZoanModel.euler(m.rest[i][0] + r[i][0], m.rest[i][1] + r[i][1], m.rest[i][2] + r[i][2]);
+        rig.r[rig.hull][2] += (great ? 0.4F : 1) * Mth.lerp(partial, show.heelO, show.heel);
+        for (int i = 0; i < rig.turn.length; i++) rig.turn[i] = ZoanModel.euler(m.rest[i][0] + rig.r[i][0], m.rest[i][1] + rig.r[i][1], m.rest[i][2] + rig.r[i][2]);
 
         int sky = LightTexture.sky(light), torch = LightTexture.block(light);
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(180 - Mth.rotLerp(partial, ship.yRotO, ship.getYRot())));
+        if (great && !shadow) bilge(ship.plan, pose.last(), buffers.getBuffer(RenderType.waterMask()));
         pose.scale(1 / 16F, 1 / 16F, 1 / 16F);
         VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(m.texture));
-        for (int i = 0; i < n; i++) if (m.parent[i] < 0) bone(m, i, turn, move, size, pose, out, sky, torch);
+        for (int i = 0; i < m.name.length; i++) if (m.parent[i] < 0) bone(rig, i, pose, out, sky, torch, rooms);
         pose.popPose();
         super.render(ship, yaw, partial, pose, buffers, light);
     }
 
-    private static void bone(ZoanModel m, int i, Quaternionf[] turn, float[][] move, float[][] size, PoseStack pose, VertexConsumer out, int sky, int torch) {
-        float[] o = m.pivot[i], d = move[i], k = size[i];
+    private static void bone(Rig rig, int i, PoseStack pose, VertexConsumer out, int sky, int torch, boolean rooms) {
+        if (!rooms && rig.room[i]) return;
+        ZoanModel m = rig.m;
+        float[] o = m.pivot[i], d = rig.move[i], k = rig.size[i];
         pose.pushPose();
         pose.translate(o[0] + d[0], o[1] + d[1], o[2] + d[2]);
-        pose.mulPose(turn[i]);
+        pose.mulPose(rig.turn[i]);
         if (k[0] != 1 || k[1] != 1 || k[2] != 1) pose.scale(k[0], k[1], k[2]);
         pose.translate(-o[0], -o[1], -o[2]);
         PoseStack.Pose at = pose.last();
-        float[] v = m.solid[i];
-        byte[] shade = m.shade[i];
-        for (int p = 0, c = 0; p < v.length; p += ZoanModel.STRIDE, c++) {
-            int s = shade[c] & 255, lamp = Math.max(torch, Math.min(14, s >> 4)), day = (sky * (s & 15) + 7) / 15;
-            out.addVertex(at, v[p], v[p + 1], v[p + 2]).setColor(255, 255, 255, 255).setUv(v[p + 3], v[p + 4]).setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(LightTexture.pack(lamp, day)).setNormal(at, v[p + 5], v[p + 6], v[p + 7]);
+        if (i == rig.hull && rig.still != null) rig.still.draw(at, sky, torch, rooms);
+        if (!rig.fixed[i]) {
+            float[] v = m.solid[i];
+            byte[] shade = m.shade[i];
+            for (int p = 0, c = 0; p < v.length; p += ZoanModel.STRIDE, c++) {
+                out.addVertex(at, v[p], v[p + 1], v[p + 2]).setColor(255, 255, 255, 255).setUv(v[p + 3], v[p + 4]).setOverlay(OverlayTexture.NO_OVERLAY)
+                        .setLight(light(shade[c], sky, torch)).setNormal(at, v[p + 5], v[p + 6], v[p + 7]);
+            }
         }
         // le verre des lanternes
         ZoanRender.shine(m.glow[i], at, out, OverlayTexture.NO_OVERLAY);
-        for (int child : m.children[i]) bone(m, child, turn, move, size, pose, out, sky, torch);
+        for (int child : m.children[i]) bone(rig, child, pose, out, sky, torch, rooms);
         pose.popPose();
+    }
+
+    /** Ce qui eclaire ce coin de face : la lanterne la plus proche ou la torche d'a cote, et la part de ciel qu'il voit. */
+    static int light(byte shade, int sky, int torch) {
+        int s = shade & 255;
+        return LightTexture.pack(Math.max(torch, Math.min(14, s >> 4)), (sky * (s & 15) + 7) / 15);
+    }
+
+    /** La cale du grand navire est sous le niveau de la mer : ce voile invisible, tendu d'un bord a l'autre, empeche le jeu de peindre l'eau par-dessus. */
+    private static void bilge(ShipPlan plan, PoseStack.Pose at, VertexConsumer out) {
+        double[][] line = plan.waterline;
+        float gap = Glow.shaders() ? 0.16F : 0.06F;
+        for (int side = -1; side <= 1; side += 2) {
+            float y = (float) plan.draft + side * gap;
+            for (int i = 0; i + 1 < line.length; i++) {
+                float z0 = (float) line[i][0], z1 = (float) line[i + 1][0], w0 = (float) line[i][1] - 0.15F, w1 = (float) line[i + 1][1] - 0.15F;
+                if (w0 <= 0 || w1 <= 0) continue;
+                // vu du dessus, puis vu du dessous
+                out.addVertex(at, -w0, y, z0);
+                out.addVertex(at, -w1, y, z1);
+                out.addVertex(at, w1, y, z1);
+                out.addVertex(at, w0, y, z0);
+                out.addVertex(at, w0, y, z0);
+                out.addVertex(at, w1, y, z1);
+                out.addVertex(at, -w1, y, z1);
+                out.addVertex(at, -w0, y, z0);
+            }
+        }
     }
 }

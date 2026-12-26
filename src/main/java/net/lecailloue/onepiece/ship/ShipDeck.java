@@ -79,7 +79,7 @@ public final class ShipDeck {
         double c = ship.cos(), s = ship.sin(), mx = -c * move.x - s * move.z, mz = s * move.x - c * move.z;
         Vec3 at = ship.toLocal(e.position());
         ShipPlan.Step step = STEP.get();
-        ShipPlan.move(at.x, at.y, at.z, e.getBbWidth() / 2, e.getBbHeight(), mx, move.y, mz, e.maxUpStep(), e.onGround(), ship.open(), step);
+        ship.plan.move(at.x, at.y, at.z, e.getBbWidth() / 2, e.getBbHeight(), mx, move.y, mz, e.maxUpStep(), e.onGround(), ship.open(), step);
         if (step.floor) touch(ship, e, true);
         if (!step.stopX && !step.stopZ) return step.y == move.y ? move : new Vec3(move.x, step.y, move.z);
         Slide slide = SLIDE.get();
@@ -119,7 +119,23 @@ public final class ShipDeck {
         for (ShipEntity ship : fleet) {
             if (ship.level() != player.level() || !ship.close(player)) continue;
             Vec3 at = ship.toLocal(player.position().add(dx, 0, dz));
-            if (ShipPlan.floor(at.x, at.y, at.z, player.getBbWidth() / 2, depth, ship.open(), STEP.get())) return true;
+            if (ship.plan.floor(at.x, at.y, at.z, player.getBbWidth() / 2, depth, ship.open(), STEP.get())) return true;
+        }
+        return false;
+    }
+
+    /** Est-il a l'interieur d'une coque, sous le niveau de la mer ? Le jeu croit alors qu'il y a de l'eau : il n'y en a pas. */
+    public static boolean dry(Entity e) {
+        List<ShipEntity> fleet = fleet(e.level());
+        if (fleet.isEmpty() || e instanceof ShipEntity) return false;
+        if (e instanceof ServerPlayer player) {
+            Seat seat = seat(player);
+            return seat != null && seat.ship.plan.dry(seat.x, seat.y, seat.z);
+        }
+        for (ShipEntity ship : fleet) {
+            if (ship.plan.draft < 1 || ship.level() != e.level() || !ship.close(e)) continue;
+            Vec3 at = ship.toLocal(e.position());
+            if (ship.plan.dry(at.x, at.y, at.z)) return true;
         }
         return false;
     }

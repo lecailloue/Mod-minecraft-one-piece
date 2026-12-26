@@ -41,6 +41,7 @@ public final class ClientSetup {
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
             e.registerEntityRenderer(OnePieceMod.PART.get(), PartRenderer::new);
             e.registerEntityRenderer(OnePieceMod.SHIP.get(), ShipRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.GREAT_SHIP.get(), ShipRenderer::new);
             e.registerEntityRenderer(OnePieceMod.GUM.get(), GumRenderer::new);
             e.registerEntityRenderer(OnePieceMod.MOCHI.get(), MochiRenderer::new);
             e.registerEntityRenderer(OnePieceMod.HANA.get(), HanaRenderer::new);

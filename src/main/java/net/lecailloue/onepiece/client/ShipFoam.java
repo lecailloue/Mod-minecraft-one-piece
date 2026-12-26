@@ -4,12 +4,13 @@ import java.util.ArrayDeque;
 import java.util.Arrays;
 
 /**
- * L'ecume que laisse un voilier : de gros pixels d'un quart de bloc, poses sur la grille du monde. Chacun nait plus ou moins chaud, puis refroidit sur
+ * L'ecume que laisse un bateau : de gros pixels poses sur la grille du monde. Tout se mesure ici a l'echelle du voilier, dont les pixels font un quart de
+ * bloc ; une barque divise par deux, le grand navire multiplie par deux. Chaque pixel nait plus ou moins chaud, puis refroidit sur
  * place : blanc, pale, turquoise, puis rien. La poupe brasse un bouillon ou des filets blancs se croisent ; de ses deux coins partent des vagues qui
  * s'ecartent en V et blanchissent l'eau en passant ; dehors court une ride plus fine. Aucune classe du jeu ici : tout s'essaie a part.
  */
 final class ShipFoam {
-    /** Le cote d'un pixel, en blocs. */
+    /** Le cote d'un pixel. */
     static final double CELL = 0.25;
     /** Combien de ticks avancent les vagues, et la ride du dehors. */
     private static final int WAVE = 40, RIPPLE = 44;
@@ -24,12 +25,15 @@ final class ShipFoam {
     private double run;
     private int clock;
 
+    /** La poupe derriere le milieu du bateau, la demi-largeur d'ou partent les vagues, celle du bouillon, et l'epaule d'ou part la ride. */
+    private final double stern, beam, wide, shoulder;
+
     /** Les pixels chauds : une table de cles (x et z de la case). */
-    private static final int ROOM = 1 << 15;
-    private final long[] keys = new long[ROOM];
+    private final int room;
+    private final long[] keys;
     /** Chaque pixel a deux chaleurs, celle du bouillon qui dure et celle des vagues qui passent : a la naissance, a quelle heure, et la perte par tick. */
-    private final float[] heat = new float[2 * ROOM], rate = new float[2 * ROOM];
-    private final int[] born = new int[2 * ROOM];
+    private final float[] heat, rate;
+    private final int[] born;
     private int used;
     private static final long NONE = Long.MIN_VALUE;
 
@@ -37,7 +41,19 @@ final class ShipFoam {
     int[] bands = new int[4096];
     int count;
 
-    ShipFoam() { Arrays.fill(keys, NONE); }
+    /** "shape" : l'echelle, puis les quatre mesures ci-dessus (voir ShipPlan.wake) ; "room" : combien de pixels chauds au plus, une puissance de deux. */
+    ShipFoam(double[] shape, int room) {
+        stern = shape[1];
+        beam = shape[2];
+        wide = shape[3];
+        shoulder = shape[4];
+        this.room = room;
+        keys = new long[room];
+        heat = new float[2 * room];
+        rate = new float[2 * room];
+        born = new int[2 * room];
+        Arrays.fill(keys, NONE);
+    }
 
     boolean cold() { return used == 0; }
 
@@ -83,18 +99,18 @@ final class ShipFoam {
         int steps = steps(a, b);
         for (int i = 0; i < steps; i++) {
             double k = (i + 0.5) / steps, r = lerp(k, a.run, b.run), wander = (noise(r * 0.2, 0.5, 9) - 0.5) * 1.3;
-            for (double l = -5; l <= 5; l += 0.2) {
+            for (double l = -wide - 0.6; l <= wide + 0.6; l += 0.2) {
                 double al = Math.abs(l - wander), lane = l < wander ? 71 : 0;
                 double feather = stroke(r * 1.35 + lane, al * 1.35, 0.95, 0.95, 1), clump = noise(r * 0.36 + lane, l * 0.40, 3), grain = hash((int) Math.floor(r / CELL), (int) Math.floor(l / CELL), 4);
-                double edge = 1 - Math.pow(Math.min(1, al / 4.4), 2.4);
+                double edge = 1 - Math.pow(Math.min(1, al / wide), 2.4);
                 double h = 0.76 * edge + 2.7 * (feather - 0.5) * (0.4 + 0.6 * edge) + 0.5 * (clump - 0.5) * edge + 0.46 * (grain - 0.5) - 0.12;
-                put(0, a, b, k, -7.0, l, h * b.force, 1 / (84F + 40F * (float) clump));
+                put(0, a, b, k, -stern, l, h * b.force, 1 / (84F + 40F * (float) clump));
             }
         }
     }
 
     /** L'ecart de la vague a la quille, a cet age : elle part du coin de la poupe. */
-    private static double spread(int age, double pace) { return 2.1 + 0.42 * pace * age; }
+    private double spread(int age, double pace) { return beam + 0.42 * pace * age; }
 
     /** Une des deux grandes vagues : elle blanchit par touffes l'eau qu'elle gagne, et laisse derriere elle des barbes qui s'effacent. */
     private void wave(Mark next, Mark mark, int side) {
@@ -107,7 +123,7 @@ final class ShipFoam {
             for (double o = from; o <= to; o += 0.2) {
                 double feather = stroke(r + lane, o, 0.42, 1.5, 5), clump = noise(r * 0.33 + lane, o * 0.2, 6), grain = hash((int) Math.floor(r / CELL) + (int) lane, (int) Math.floor(o / CELL), 8);
                 double h = 1.02 - 0.92 * old + 2.1 * (feather - 0.5) + 0.6 * (clump - 0.5) + 0.50 * (grain - 0.5);
-                put(1, mark, next, k, -6.6, side * (o + shift), h * mark.force, 1 / (float) (10 + 14 * clump));
+                put(1, mark, next, k, 0.4 - stern, side * (o + shift), h * mark.force, 1 / (float) (10 + 14 * clump));
             }
         }
     }
@@ -116,13 +132,13 @@ final class ShipFoam {
     private void ripple(Mark next, Mark mark, int side) {
         int age = clock - mark.born;
         if (age > RIPPLE) return;
-        double o = 2.7 + 0.45 * mark.pace * age, old = age / (double) RIPPLE;
+        double o = beam + 0.6 + 0.45 * mark.pace * age, old = age / (double) RIPPLE;
         int steps = steps(mark, next);
         for (int i = 0; i < steps; i++) {
             double k = (i + 0.5) / steps, r = lerp(k, mark.run, next.run), broken = noise(r * 0.7 + 60 * side, 3.5, 12), wobble = (noise(r * 0.5 + 25 * side, 0.5, 13) - 0.5) * 0.9;
             double grain = hash((int) Math.floor(r / CELL), side, 16);
             if (broken < 0.28 + 0.2 * old || grain < 0.18) continue;
-            put(1, mark, next, k, -2.5, side * (o + wobble), (0.86 - 0.5 * old + 0.2 * grain) * mark.force, 0.34F);
+            put(1, mark, next, k, -shoulder, side * (o + wobble), (0.86 - 0.5 * old + 0.2 * grain) * mark.force, 0.34F);
         }
     }
 
@@ -130,7 +146,7 @@ final class ShipFoam {
     private void hull(Mark now, double[][] line) {
         for (int i = 0; i + 1 < line.length; i++) {
             for (double k = 0; k < 1; k += 0.42) {
-                double at = lerp(k, line[i][0], line[i + 1][0]), half = lerp(k, line[i][1], line[i + 1][1]), bow = Math.max(0, Math.min(1, (-at - 1.5) / 4.5));
+                double at = lerp(k, line[i][0], line[i + 1][0]), half = lerp(k, line[i][1], line[i + 1][1]), bow = Math.max(0, Math.min(1, (-at - 0.21 * stern) / (0.64 * stern)));
                 for (int side = -1; side <= 1; side += 2) {
                     double wide = 0.30 + 0.95 * bow * now.force + 0.35 * noise((now.run - at) * 0.7, side * 9, 14);
                     for (double o = half - 0.1; o < half + wide; o += 0.2) {
@@ -153,7 +169,7 @@ final class ShipFoam {
         long key = key((int) Math.floor(x / CELL), (int) Math.floor(z / CELL));
         int i = slot(key);
         if (keys[i] == NONE) {
-            if (used * 10 > ROOM * 6) return;
+            if (used * 10 > room * 6) return;
             keys[i] = key;
             used++;
             heat[2 * i] = heat[2 * i + 1] = 0;
@@ -171,7 +187,7 @@ final class ShipFoam {
     private static long key(int x, int z) { return (long) z << 32 | (x & 0xFFFFFFFFL); }
 
     private int slot(long key) {
-        int mask = ROOM - 1, i = (int) (mix(key) & mask);
+        int mask = room - 1, i = (int) (mix(key) & mask);
         while (keys[i] != NONE && keys[i] != key) i = i + 1 & mask;
         return i;
     }
@@ -185,7 +201,7 @@ final class ShipFoam {
     private void cool() {
         long[] kept = new long[used];
         int n = 0;
-        for (int i = 0; i < ROOM; i++) if (keys[i] != NONE && Math.max(left(2 * i), left(2 * i + 1)) >= HEAT[DEEP]) kept[n++] = keys[i];
+        for (int i = 0; i < room; i++) if (keys[i] != NONE && Math.max(left(2 * i), left(2 * i + 1)) >= HEAT[DEEP]) kept[n++] = keys[i];
         kept = Arrays.copyOf(kept, n);
         order(kept);
         float[] h = new float[2 * n], r = new float[2 * n];

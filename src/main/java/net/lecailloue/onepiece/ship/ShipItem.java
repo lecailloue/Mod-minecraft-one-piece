@@ -1,6 +1,7 @@
 package net.lecailloue.onepiece.ship;
 
 import java.util.List;
+import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -8,6 +9,7 @@ import net.minecraft.stats.Stats;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -19,9 +21,17 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Le voilier, plie dans la poche : un clic droit sur la mer, et il est a l'eau. */
+/** Un bateau, plie dans la poche : un clic droit sur la mer, et il est a l'eau. */
 public final class ShipItem extends Item {
-    public ShipItem(Properties properties) { super(properties); }
+    private final Supplier<EntityType<ShipEntity>> type;
+    /** Le nom de son message quand la place manque. */
+    private final String room;
+
+    public ShipItem(Properties properties, Supplier<EntityType<ShipEntity>> type, String room) {
+        super(properties);
+        this.type = type;
+        this.room = room;
+    }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
@@ -34,8 +44,8 @@ public final class ShipItem extends Item {
             return InteractionResultHolder.fail(stack);
         }
         if (level instanceof ServerLevel server) {
-            if (ShipEntity.launch(server, player, hit.getBlockPos().getY() + fluid.getHeight(level, hit.getBlockPos())) == null) {
-                player.displayClientMessage(Component.translatable("onepiecemod.voilier.place"), true);
+            if (ShipEntity.launch(type.get(), server, player, hit.getBlockPos().getY() + fluid.getHeight(level, hit.getBlockPos())) == null) {
+                player.displayClientMessage(Component.translatable(room), true);
                 return InteractionResultHolder.fail(stack);
             }
             stack.consume(1, player);

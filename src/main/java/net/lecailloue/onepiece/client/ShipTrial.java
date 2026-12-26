@@ -9,7 +9,6 @@ import net.lecailloue.onepiece.OnePieceMod;
 import net.lecailloue.onepiece.Powers;
 import net.lecailloue.onepiece.ship.ShipDeck;
 import net.lecailloue.onepiece.ship.ShipEntity;
-import net.lecailloue.onepiece.ship.ShipPlan;
 import net.lecailloue.onepiece.world.Travel;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
@@ -25,17 +24,19 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
-/** Une promenade a bord du voilier, faite avec les vraies touches d'un joueur en survie : chaque etape dit ou il en est, et prend parfois une photo. */
+/** Une promenade a bord du voilier, puis du grand navire, faite avec les vraies touches d'un joueur en survie : chaque etape dit ou il en est, et prend parfois une photo. */
 final class ShipTrial {
     private record Step(String name, int ticks, Runnable first, IntConsumer each, BooleanSupplier check) {}
 
     private static final List<Step> STEPS = new ArrayList<>();
     private static final int X = -2700, Z = -1000;
     private static final String SHADER = System.getenv("SHADERTEST");
-    /** Seulement le sillage. */
-    private static final boolean ONLY_WAKE = false;
+    /** Lesquels essayer ; et seulement le sillage. */
+    private static final boolean VOILIER = true, NAVIRE = true, ONLY_WAKE = false;
     private static final java.util.Set<String> SHORT = java.util.Set.of("arrivee en mer", "il met le voilier a l'eau", "il monte a bord d'un clic sur la coque", "il marche jusqu'a l'avant",
-            "il monte l'escalier", "il prend la barre", "il hisse les voiles", "photo voilier sillage de cote", "photo voilier sillage vu du ciel");
+            "il monte l'escalier", "il prend la barre", "il hisse les voiles", "photo voilier sillage de cote", "photo voilier sillage vu du ciel",
+            "navire : arrivee en mer", "navire : a l'eau", "photo navire au mouillage", "navire : a bord", "navire : dans la cale", "photo navire cale", "photo navire escalier de la cale", "navire : a la barre", "navire : voiles",
+            "photo navire sillage de cote", "photo navire sillage vu du ciel", "photo navire a la barre");
     private static int index = -1, left;
     private static Vec3 from;
     private static float cap;
@@ -54,7 +55,8 @@ final class ShipTrial {
 
     static boolean tick(Minecraft mc) {
         if (STEPS.isEmpty()) {
-            plan();
+            if (VOILIER) plan();
+            if (NAVIRE) great();
             // avec un shader, l'ordinateur d'essai est lent : seulement de quoi voir le sillage et les lanternes
             if (SHADER == null) STEPS.removeIf(step -> step.name.endsWith("la nuit") || ONLY_WAKE && !SHORT.contains(step.name) && !step.name.startsWith("photo voilier sillage") && !step.name.startsWith("il vire"));
             else STEPS.removeIf(step -> !SHORT.contains(step.name) && !step.name.endsWith("la nuit"));
@@ -133,11 +135,11 @@ final class ShipTrial {
             mc.player.setXRot(24);
         }, t -> {
             if (t == 8) click();
-        }, () -> ship() != null && Math.abs(ship().getY() + ShipPlan.DRAFT - 62 - 8 / 9.0) < 0.01 && mc.player.getInventory().getItem(0).isEmpty());
+        }, () -> ship() != null && Math.abs(ship().getY() + ship().plan.draft - 62 - 8 / 9.0) < 0.01 && mc.player.getInventory().getItem(0).isEmpty());
         add("photo voilier au mouillage", 30, () -> outside(17, 7, -15), null, null);
         add("il monte a bord d'un clic sur la coque", 20, () -> face(3, 2.2, 0.8), t -> {
             if (t == 5) click();
-        }, () -> at(ShipPlan.GANGWAY[0], ShipPlan.GANGWAY[1], ShipPlan.GANGWAY[2], 0.5));
+        }, () -> at(ship().plan.gangways[0][0], ship().plan.gangways[0][1], ship().plan.gangways[0][2], 0.5));
         add("il marche jusqu'a l'avant", 60, () -> { }, t -> walk(0, -6), () -> at(0, 3.25, -6, 0.5));
         add("il monte l'escalier", 90, () -> { }, t -> {
             if (t < 40) walk(-1.2, -0.4);
@@ -236,7 +238,7 @@ final class ShipTrial {
             else if (t == 68) face(1.5, 3.2, 2.6);
             else if (t == 72) click();
             else if (t > 90) walk(1.3, 3.6);
-        }, () -> at(1.3, 2.25, 3.6, 0.5) && (ship().open() & ShipPlan.DOOR) != 0);
+        }, () -> at(1.3, 2.25, 3.6, 0.5) && (ship().open() & 1) != 0);
         add("photo voilier cabine", 12, () -> face(-0.6, 2.9, 6.6), null, null);
         add("la nuit, il dort dans une couchette", 40, () -> server(p -> {
             p.server.overworld().setDayTime(14000);
@@ -271,8 +273,8 @@ final class ShipTrial {
             if (t == 4) click();
         }, () -> {
             boolean chest = mc.player.containerMenu instanceof ChestMenu;
-            log("coffre ouvert " + chest + ", couvercles " + ship().open());
-            return chest && (ship().open() & ShipPlan.CHEST << 1) != 0;
+            log("coffre ouvert " + chest + ", couvercle " + ship().lid(1));
+            return chest && ship().lid(1);
         });
         add("photo voilier cale", 6, () -> {
             mc.setScreen(null);
@@ -336,6 +338,197 @@ final class ShipTrial {
         }, () -> {
             log("dans l'eau " + mc.player.isInWater() + ", bateau a " + ship().distanceTo(mc.player));
             return ShipClient.mine() == null;
+        });
+    }
+
+    // ------------------------------------------------------------------ le grand navire
+
+    /** Un coin de mer profonde, avec de quoi naviguer longtemps vers le nord puis le nord-est. */
+    private static int[] deep() {
+        for (int ring = 0; ring < 40; ring++) for (int k = 0; k < 8; k++) {
+            int x = X + (int) (Math.cos(k * Math.PI / 4) * ring * 150), z = Z + (int) (Math.sin(k * Math.PI / 4) * ring * 150);
+            double worst = 0;
+            for (int dz = -60; dz <= 900 && worst < 52; dz += 30) for (int dx = -90; dx <= 0.9 * Math.max(0, dz) + 90 && worst < 52; dx += 30) worst = Math.max(worst, net.lecailloue.onepiece.world.Terrain.height(x + dx, z - dz));
+            if (worst < 52) return new int[]{x, z, (int) worst};
+        }
+        return new int[]{X, Z, 99};
+    }
+
+    private static int leg;
+
+    /** Suit ces etapes (x, z) l'une apres l'autre. */
+    private static void route(int t, double[]... points) {
+        if (t == 0) leg = 0;
+        if (leg < points.length && mc().player.onGround()) {
+            Vec3 at = ShipClient.spot();
+            if (Math.hypot(at.x - points[leg][0], at.z - points[leg][1]) < 0.3) leg++;
+        }
+        if (leg < points.length) walk(points[leg][0], points[leg][1]);
+        else mc().options.keyUp.setDown(false);
+    }
+
+    /** Une camera a cette place du navire, tournee vers cet autre point. */
+    private static void view(double x, double y, double z, double tx, double ty, double tz) {
+        outside(x, y, z);
+        Vec3 at = ship().toWorld(x, y, z), to = ship().toWorld(tx, ty, tz).subtract(at);
+        var eye = mc().getCameraEntity();
+        eye.moveTo(at.x, at.y - eye.getEyeHeight(), at.z, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), (float) -Math.toDegrees(Math.atan2(to.y, Math.hypot(to.x, to.z))));
+        ((ArmorStand) eye).yHeadRot = ((ArmorStand) eye).yHeadRotO = eye.getYRot();
+    }
+
+    private static boolean dry() {
+        var p = mc().player;
+        var there = mc().getSingleplayerServer().getPlayerList().getPlayers().get(0);
+        log("sec ? eau " + p.isInWater() + ", yeux " + p.isUnderWater() + ", camera " + mc().gameRenderer.getMainCamera().getFluidInCamera() + ", serveur " + there.isInWater() + " " + there.isUnderWater() + ", air " + there.getAirSupply()
+                + ", bloc " + mc().level.getBlockState(p.blockPosition()));
+        return !p.isInWater() && !p.isUnderWater() && !there.isInWater() && !there.isUnderWater() && mc().gameRenderer.getMainCamera().getFluidInCamera() == net.minecraft.world.level.material.FogType.NONE
+                && there.getAirSupply() == there.getMaxAirSupply() && mc().level.getBlockState(p.blockPosition()).getFluidState().is(net.minecraft.tags.FluidTags.WATER);
+    }
+
+    private static void great() {
+        Minecraft mc = mc();
+        int[] spot = deep();
+        int gx = spot[0], gz = spot[1];
+        add("navire : arrivee en mer", 700, () -> {
+            log("mer profonde en " + gx + " " + gz + ", fond au plus haut " + spot[2]);
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            server(p -> {
+                var level = p.server.getLevel(Travel.GRAND_LINE);
+                for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) level.setBlockAndUpdate(new BlockPos(gx + x, 63, gz + z), Blocks.OAK_PLANKS.defaultBlockState());
+                Powers.setFruit(p, Fruit.NONE);
+                p.setGameMode(GameType.SURVIVAL);
+                for (ShipEntity old : ShipDeck.fleet(level)) old.discard();
+                p.teleportTo(level, gx + 0.5, 64, gz + 0.5, 90, 24);
+                p.setInvulnerable(true);
+                p.server.overworld().setDayTime(4000);
+                p.getInventory().setItem(0, new ItemStack(OnePieceMod.GREAT_SHIP_ITEM.get()));
+                p.getInventory().selected = 0;
+            });
+        }, null, null);
+        add("navire : a l'eau", 60, () -> {
+            mc.player.getInventory().selected = 0;
+            mc.player.setYRot(90);
+            mc.player.setXRot(24);
+        }, t -> {
+            if (t == 8) click();
+        }, () -> ship() != null && ship().plan.draft == 6 && Math.abs(ship().getY() + 6 - 62 - 8 / 9.0) < 0.01);
+        add("photo navire au mouillage", 40, () -> view(52, 24, -44, 0, 15, -2), null, null);
+        add("navire : a bord", 30, () -> {
+            Vec3 at = ship().toLocal(mc.player.position());
+            log("le joueur est en " + at);
+            face(Math.signum(at.x) * 8.4, 8, at.z);
+        }, t -> {
+            if (t == 5) click();
+        }, () -> Math.abs(ShipClient.spot().y - 6.25) < 0.05 && Math.abs(Math.abs(ShipClient.spot().x) - 7.5) < 0.5 && ShipClient.mine() != null);
+        add("photo navire salle commune", 20, () -> {
+            server(p -> {
+                ShipEntity s = ShipDeck.fleet(p.level()).get(0);
+                for (int i = 0; i < s.plan.doors.length; i++) if ((s.open() >> i & 1) == 0) s.use(p, net.lecailloue.onepiece.ship.ShipPlan.DOOR + i);
+            });
+            face(-2, 7.2, 12);
+        }, null, null);
+        // dans l'essai avec un shader, l'ordinateur est trop lent pour la promenade
+        if (SHADER != null) add("navire : dans la cale", 40, () -> server(p -> ShipDeck.fleet(p.level()).get(0).put(p, 0.15, 1.25, -4.09)), null, ShipTrial::dry);
+        else add("navire : descend a pied dans la cale", 170, () -> { }, t -> {
+            if (ShipClient.spot().x < -6 && t == 0) log("il est a babord");
+            route(t, new double[]{1.38, -7.79}, new double[]{0.15, -4.09});
+        }, () -> at(0.15, 1.25, -4.09, 0.6) && dry());
+        add("photo navire cale", 20, () -> face(-0.5, 2.2, 6), null, null);
+        add("photo navire escalier de la cale", 20, () -> face(1.4, 6.2, -7), null, null);
+        add("navire : il ouvre un coffre de la cale", 30, () -> face(-4.05, 2.9, -3.7), t -> {
+            if (t == 6) click();
+        }, () -> {
+            boolean chest = mc.player.containerMenu instanceof ChestMenu;
+            int open = -1;
+            for (int i = 0; i < ship().plan.chests.length; i++) if (ship().lid(i)) open = i;
+            log("coffre ouvert " + chest + ", numero " + (open + 1));
+            return chest && open >= 0;
+        });
+        add("navire : remonte jusqu'aux cabines", 420, () -> mc.player.closeContainer(), t -> route(t, new double[]{1.63, -9.95}, new double[]{2.24, -6.74}, new double[]{-0.86, 1.33}, new double[]{-2.64, 14.65}, new double[]{-1.93, 16.41}, new double[]{2.93, 0.31}, new double[]{7.06, -1.44}),
+                () -> at(7.06, 10.25, -1.44, 0.6));
+        add("photo navire cabine", 12, () -> face(3, 11, 1.5), null, null);
+        add("navire : monte au jardin", 340, () -> { }, t -> route(t, new double[]{1.40, 0.83}, new double[]{0.99, 9.27}, new double[]{2.51, 16.63}, new double[]{2.66, 14.75}, new double[]{-1.11, 3.47}, new double[]{-0.15, 2.09}), () -> at(-0.15, 14.25, 2.09, 0.6));
+        add("photo navire jardin", 20, () -> face(0.5, 18, 14), null, null);
+        add("navire : va a la proue", 230, () -> { }, t -> route(t, new double[]{-5.89, -16.29}, new double[]{-4.44, -17.09}, new double[]{-0.12, -17.0}), () -> at(-0.12, 17, -17.0, 0.6));
+        if (SHADER != null) add("navire : a la barre", 40, () -> server(p -> ShipDeck.fleet(p.level()).get(0).put(p, 0, 17, -17.06)), t -> {
+            if (t == 12) face(0, 18.5, -18);
+            else if (t == 16) click();
+        }, () -> ShipClient.helm() != null);
+        else add("navire : prend la barre", 40, () -> { }, t -> {
+            if (t == 4) face(0, 18.5, -18);
+            else if (t == 8) click();
+        }, () -> ShipClient.helm() != null && at(0, 17, -17.0625, 0.05) && mc.options.getCameraType().isFirstPerson());
+        add("navire : voiles", 200, () -> from = ship().position(), t -> mc.options.keyUp.setDown(t < 12), () -> {
+            double gone = ship().position().distanceTo(from);
+            log("navire parcouru " + gone);
+            return ship().sails() && gone > 80 && ship().pace() > 0.75;
+        });
+        add("photo navire a la barre", 12, () -> {
+            mc.player.setYRot(ship().getYRot());
+            mc.player.setXRot(4);
+        }, null, null);
+        add("photo navire de derriere", 20, () -> {
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            mc.player.setXRot(24);
+            mc.player.setYRot(ship().getYRot() + 20);
+        }, null, null);
+        add("photo navire sillage de cote", 4, () -> view(62, 30, 50, 0, 8, 14), null, null);
+        add("photo navire sillage vu du ciel", 4, () -> view(26, 80, 74, 0, 6, 32), null, null);
+        add("photo navire la nuit", 60, () -> server(p -> p.server.overworld().setDayTime(15000)), t -> {
+            if (t == 50) view(50, 26, 46, 0, 12, 6);
+        }, null);
+        add("navire : vire a tribord", 70, () -> {
+            server(p -> p.server.overworld().setDayTime(5000));
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            cap = ship().getYRot();
+        }, t -> mc.options.keyRight.setDown(t < 45), () -> {
+            float turned = net.minecraft.util.Mth.wrapDegrees(ship().getYRot() - cap);
+            log("navire tourne de " + turned);
+            return turned > 20;
+        });
+        add("navire : lache la barre et marche jusqu'au jardin en route", 260, () -> { }, t -> {
+            if (t < 14) mc.options.keyShift.setDown(t > 2);
+            else route(t - 14, new double[]{-5.88, -16.59}, new double[]{-2.80, -0.94}, new double[]{-0.03, 1.83});
+        }, () -> ShipClient.helm() == null && at(-0.03, 14.25, 1.83, 0.6) && ship().pace() > 0.7);
+        add("navire : la nuit, descend dormir en route", 520, () -> server(p -> {
+            p.server.overworld().setDayTime(13500);
+            p.server.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(true, p.server);
+        }), t -> {
+            if (t < 440) route(t, new double[]{1.26, 6.50}, new double[]{0.58, 8.47}, new double[]{0.52, 11.86}, new double[]{2.62, 12.66}, new double[]{2.37, 15.93}, new double[]{0.93, 8.57}, new double[]{1.66, 0.49}, new double[]{7.03, -1.63});
+            else if (t == 450) face(8.06, 10.9, -1.6);
+            else if (t == 456) click();
+        }, () -> {
+            log("dort " + mc.player.isSleeping() + ", couchette " + ship().berth(mc.player));
+            return mc.player.isSleeping();
+        });
+        add("navire : se reveille au pied du lit", 130, () -> { }, null, () -> !mc.player.isSleeping() && at(7.0938, 10.25, -1.625, 0.6) && ship().pace() > 0.7);
+        add("navire : revient a la coupee et saute a la mer", 420, () -> mc.setScreen(null), t -> {
+            if (t < 330) route(t, new double[]{1.40, 0.83}, new double[]{-1.63, 16.48}, new double[]{-2.74, 15.38}, new double[]{7.41, -1.40});
+            else {
+                face(20, 6, -1.5);
+                mc.options.keyUp.setDown(t < 400);
+            }
+        }, () -> {
+            log("dans l'eau " + mc.player.isInWater() + ", bateau a " + ship().distanceTo(mc.player));
+            return ShipClient.mine() == null && mc.player.isInWater();
+        });
+        add("barque : il monte dans une barque", 260, () -> server(p -> {
+            var level = p.serverLevel();
+            p.teleportTo(level, gx + 0.5, 64, gz + 12.5, 0, 24);
+            var boat = new net.minecraft.world.entity.vehicle.Boat(level, gx + 0.5, 63.2, gz + 12.5);
+            level.addFreshEntity(boat);
+            p.startRiding(boat, true);
+        }), t -> mc.options.keyUp.setDown(t > 190), () -> mc.player.getVehicle() instanceof net.minecraft.world.entity.vehicle.Boat);
+        add("photo barque sillage", 60, () -> {
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            mc.player.setXRot(38);
+        }, t -> {
+            mc.options.keyUp.setDown(true);
+            mc.options.keyLeft.setDown(t > 34);
+        }, () -> {
+            var boat = mc.player.getVehicle();
+            log("barque " + (boat == null ? "?" : Math.hypot(boat.getX() - boat.xo, boat.getZ() - boat.zo) + " blocs par tick, surface " + ShipWake.surface(boat) + ", barque a " + boat.getY()));
+            return boat != null;
         });
     }
 

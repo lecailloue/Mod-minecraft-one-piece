@@ -10,21 +10,34 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 
-/** Le sillage d'un voilier, pose a plat sur la mer : une seule particule, qui dessine tous les pixels d'ecume de ShipFoam. */
+/**
+ * Le sillage d'un bateau, pose a plat sur la mer : une seule particule, qui dessine tous les pixels d'ecume de ShipFoam. Les barques et les radeaux du jeu
+ * ont le meme que le voilier, en plus petit, et le grand navire en plus grand.
+ */
 final class ShipWake extends TextureSheetParticle {
     /** Blanc, pale, turquoise clair, turquoise : rouge, vert, bleu, opacite. */
     private static final int[][] SHADES = {{246, 252, 255, 245}, {198, 231, 242, 214}, {120, 201, 220, 158}, {62, 160, 194, 106}};
+    /** Une barque : voir ShipPlan.wake et ShipPlan.waterline. */
+    private static final double[] SKIFF = {0.5, 1.7, 1.0, 1.9, 0.4};
+    private static final double[][] SKIFF_LINE = {{-0.95, 0.5}, {-0.6, 0.62}, {0, 0.66}, {0.6, 0.62}, {0.95, 0.5}};
     private static SpriteSet sprites;
 
-    private final ShipEntity ship;
-    private final ShipFoam foam = new ShipFoam();
-    private double sea;
+    private final Entity ship;
+    private final ShipFoam foam;
+    /** L'echelle : combien de blocs pour une unite de ShipFoam ; et le contour de la coque a cette echelle. */
+    private final double unit;
+    private final double[][] line;
+    private double sea, px, pz;
     private float force;
 
     static void register(RegisterParticleProvidersEvent event) {
@@ -34,16 +47,23 @@ final class ShipWake extends TextureSheetParticle {
         });
     }
 
-    static ShipWake of(ShipEntity ship) {
+    static ShipWake of(Entity ship) {
         if (sprites == null || !(ship.level() instanceof ClientLevel level)) return null;
-        ShipWake wake = new ShipWake(level, ship);
+        ShipPlan plan = ship instanceof ShipEntity s ? s.plan : null;
+        ShipWake wake = new ShipWake(level, ship, plan == null ? SKIFF : plan.wake, plan == null ? SKIFF_LINE : plan.waterline);
         Minecraft.getInstance().particleEngine.add(wake);
         return wake;
     }
 
-    private ShipWake(ClientLevel level, ShipEntity ship) {
+    private ShipWake(ClientLevel level, Entity ship, double[] shape, double[][] line) {
         super(level, ship.getX(), ship.getY() + 1.4, ship.getZ());
         this.ship = ship;
+        unit = shape[0];
+        this.line = new double[line.length][];
+        for (int i = 0; i < line.length; i++) this.line[i] = new double[]{line[i][0] / unit, line[i][1] / unit};
+        foam = new ShipFoam(shape, unit < 1 ? 1 << 13 : 1 << 15);
+        px = ship.getX();
+        pz = ship.getZ();
         lifetime = Integer.MAX_VALUE;
         hasPhysics = false;
         setSprite(sprites.get(0, 1));
@@ -52,28 +72,70 @@ final class ShipWake extends TextureSheetParticle {
     /** L'eau est redevenue lisse : il s'efface, un autre naitra au prochain depart. */
     boolean over() { return removed; }
 
+    /** La surface de l'eau ou flotte cette barque, ou NaN si elle n'est pas sur l'eau. */
+    static double surface(Entity boat) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int y = Mth.floor(boat.getY()) + 1; y >= Mth.floor(boat.getY() - 0.1); y--) {
+            at.set(Mth.floor(boat.getX()), y, Mth.floor(boat.getZ()));
+            FluidState fluid = boat.level().getFluidState(at);
+            if (fluid.is(FluidTags.WATER)) {
+                double top = y + fluid.getHeight(boat.level(), at);
+                return top - boat.getY() > 1 ? Double.NaN : top;
+            }
+        }
+        return Double.NaN;
+    }
+
     @Override
     public void tick() {
         age++;
         xo = x;
         yo = y;
         zo = z;
-        float pace = ship.isRemoved() ? 0 : ship.pace();
-        force += (Mth.clamp((Math.abs(pace) - 0.04F) / 0.5F, 0, 1) - force) * 0.2F;
+        double a = Math.toRadians(ship.getYRot()), fx = -Math.sin(a), fz = Math.cos(a), dx = ship.getX() - px, dz = ship.getZ() - pz;
+        // emporte ailleurs d'un coup : il n'a pas navigue jusque-la
+        if (dx * dx + dz * dz > 64 * unit * unit) {
+            px = ship.getX();
+            pz = ship.getZ();
+            dx = dz = 0;
+        }
+        float pace = 0;
         if (!ship.isRemoved()) {
             setPos(ship.getX(), ship.getY() + 1.4, ship.getZ());
-            sea = ship.getY() + ShipPlan.DRAFT;
+            if (ship instanceof ShipEntity s) {
+                pace = s.pace();
+                sea = ship.getY() + s.plan.draft;
+            } else {
+                double top = surface(ship);
+                if (!Double.isNaN(top)) {
+                    pace = (float) (dx * fx + dz * fz);
+                    sea = top;
+                }
+            }
         }
-        double a = Math.toRadians(ship.getYRot());
-        foam.tick(ship.getX(), ship.getZ(), -Math.sin(a), Math.cos(a), pace, ship.isRemoved() ? 0 : force, ShipPlan.WATERLINE);
-        if (foam.cold() && pace == 0) remove();
+        // une barque file moins vite, mais son ecume est aussi vive
+        force += (Mth.clamp((Math.abs(pace) - 0.04F) / (unit < 1 ? 0.26F : 0.5F), 0, 1) - force) * 0.2F;
+        // les vagues d'un petit bateau battent plus vite que celles d'un grand
+        int beats = unit < 1 ? (int) Math.round(1 / unit) : age % (int) Math.round(unit) == 0 ? 1 : 0;
+        for (int i = 1; i <= beats; i++) {
+            double k = i / (double) beats;
+            foam.tick((px + dx * k) / unit, (pz + dz * k) / unit, fx, fz, pace * Math.max(1, unit) / beats / unit, ship.isRemoved() ? 0 : force, line);
+        }
+        if (beats > 0) {
+            px += dx;
+            pz += dz;
+        }
+        if (foam.cold() && Math.abs(pace) < 0.03F) remove();
     }
 
     @Override
     public ParticleRenderType getRenderType() { return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT; }
 
     @Override
-    public AABB getRenderBoundingBox(float partialTicks) { return new AABB(x - 130, y - 3, z - 130, x + 130, y + 2, z + 130); }
+    public AABB getRenderBoundingBox(float partialTicks) {
+        double r = 130 * unit;
+        return new AABB(x - r, y - 9, z - r, x + r, y + 9, z + r);
+    }
 
     @Override
     public void render(VertexConsumer out, Camera camera, float partial) {
@@ -81,11 +143,12 @@ final class ShipWake extends TextureSheetParticle {
         int light = getLightColor(partial), tint = Glow.tint();
         // un shader fait onduler la mer : l'ecume se pose juste au-dessus des cretes
         float up = (float) (sea + (Glow.shaders() ? 0.09 : 0.03) - eye.y), u = sprite.getU(0.5F), v = sprite.getV(0.5F);
+        double cell = ShipFoam.CELL * unit;
         for (int i = 0; i < foam.count; i++) {
             int[] c = SHADES[foam.bands[i * 4 + 3]];
             int r = c[0] * tint / 255, g = c[1] * tint / 255, b = c[2] * tint / 255;
-            float x0 = (float) (foam.bands[i * 4] * ShipFoam.CELL - eye.x), z0 = (float) (foam.bands[i * 4 + 1] * ShipFoam.CELL - eye.z),
-                    x1 = x0 + (float) (foam.bands[i * 4 + 2] * ShipFoam.CELL), z1 = z0 + (float) ShipFoam.CELL;
+            float x0 = (float) (foam.bands[i * 4] * cell - eye.x), z0 = (float) (foam.bands[i * 4 + 1] * cell - eye.z),
+                    x1 = x0 + (float) (foam.bands[i * 4 + 2] * cell), z1 = z0 + (float) cell;
             out.addVertex(x0, up, z0).setUv(u, v).setColor(r, g, b, c[3]).setLight(light);
             out.addVertex(x0, up, z1).setUv(u, v).setColor(r, g, b, c[3]).setLight(light);
             out.addVertex(x1, up, z1).setUv(u, v).setColor(r, g, b, c[3]).setLight(light);
@@ -141,13 +204,14 @@ final class ShipWake extends TextureSheetParticle {
         Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
         // de la cale, on les verrait passer a travers la coque
         if (sprites == null || pace < 0.22F || ShipClient.sheltered(eye.x, eye.y, eye.z)) return;
-        double a = Math.toRadians(ship.getYRot()), fx = -Math.sin(a), fz = Math.cos(a);
-        for (int i = 0; i < 6; i++) {
+        double a = Math.toRadians(ship.getYRot()), fx = -Math.sin(a), fz = Math.cos(a), big = Math.sqrt(ship.plan.wake[0]);
+        double[][] line = ship.plan.waterline;
+        for (int i = 0; i < 6 * ship.plan.wake[0]; i++) {
             if (random.nextFloat() > pace * 1.2F) continue;
-            int side = random.nextBoolean() ? 1 : -1;
-            double z = -6.8 + random.nextDouble() * 2.2, w = 1.75 + (z + 6.8) * 0.45, out = 0.09 + random.nextDouble() * 0.13, along = pace * (0.6 + random.nextDouble() * 0.3);
-            Vec3 at = ship.toWorld(side * w, ShipPlan.DRAFT + 0.05, z);
-            mc.particleEngine.add(new Drop((ClientLevel) ship.level(), at.x, at.y, at.z, fx * along - fz * side * out, 0.1 + random.nextDouble() * 0.13 * (0.5 + pace), fz * along + fx * side * out));
+            int side = random.nextBoolean() ? 1 : -1, n = random.nextInt(1 + line.length / 5);
+            double w = line[n][1] + 0.35 + 0.35 * random.nextDouble(), out = (0.09 + random.nextDouble() * 0.13) * big, along = pace * (0.6 + random.nextDouble() * 0.3);
+            Vec3 at = ship.toWorld(side * w, ship.plan.draft + 0.05, line[n][0] - 0.3);
+            mc.particleEngine.add(new Drop((ClientLevel) ship.level(), at.x, at.y, at.z, fx * along - fz * side * out, 0.1 + random.nextDouble() * 0.13 * (0.5 + pace) * big, fz * along + fx * side * out));
         }
     }
 }

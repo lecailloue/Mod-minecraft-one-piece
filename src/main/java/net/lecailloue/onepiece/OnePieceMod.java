@@ -267,10 +267,16 @@ public class OnePieceMod {
 
     /** Le voilier : on marche a bord, on le barre, on y dort (paquet "ship"). */
     public static final DeferredHolder<EntityType<?>, EntityType<net.lecailloue.onepiece.ship.ShipEntity>> SHIP = ENTITIES.register("voilier",
-            () -> EntityType.Builder.<net.lecailloue.onepiece.ship.ShipEntity>of(net.lecailloue.onepiece.ship.ShipEntity::new, MobCategory.MISC)
+            () -> EntityType.Builder.<net.lecailloue.onepiece.ship.ShipEntity>of((type, level) -> new net.lecailloue.onepiece.ship.ShipEntity(type, level, "voilier"), MobCategory.MISC)
                     .sized(5.5F, 4.5F).clientTrackingRange(20).updateInterval(1).fireImmune().build("voilier"));
     public static final DeferredItem<Item> SHIP_ITEM = ITEMS.register("voilier",
-            () -> new net.lecailloue.onepiece.ship.ShipItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+            () -> new net.lecailloue.onepiece.ship.ShipItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON), SHIP, "onepiecemod.voilier.place"));
+    /** Le grand navire : soixante-quatre blocs de long, sept etages. */
+    public static final DeferredHolder<EntityType<?>, EntityType<net.lecailloue.onepiece.ship.ShipEntity>> GREAT_SHIP = ENTITIES.register("navire",
+            () -> EntityType.Builder.<net.lecailloue.onepiece.ship.ShipEntity>of((type, level) -> new net.lecailloue.onepiece.ship.ShipEntity(type, level, "navire"), MobCategory.MISC)
+                    .sized(16, 18).clientTrackingRange(24).updateInterval(1).fireImmune().build("navire"));
+    public static final DeferredItem<Item> GREAT_SHIP_ITEM = ITEMS.register("navire",
+            () -> new net.lecailloue.onepiece.ship.ShipItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant(), GREAT_SHIP, "onepiecemod.navire.place"));
 
     public static final DeferredHolder<EntityType<?>, EntityType<PartEntity>> PART = ENTITIES.register("part",
             () -> EntityType.Builder.<PartEntity>of(PartEntity::new, MobCategory.MISC)
@@ -420,6 +426,7 @@ public class OnePieceMod {
                 out.accept(SOLAR_FRUIT.get());
                 out.accept(JURA_FRUIT.get());
                 out.accept(SHIP_ITEM.get());
+                out.accept(GREAT_SHIP_ITEM.get());
                 out.accept(MOON_SWORD.get());
                 out.accept(KAIROSEKI_ITEM.get());
                 out.accept(AZURE_SCALE.get());

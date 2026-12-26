@@ -5,10 +5,12 @@ import net.lecailloue.onepiece.OnePieceMod;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 import net.neoforged.neoforge.event.entity.player.CanContinueSleepingEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent;
@@ -23,6 +25,7 @@ public final class ShipEvents {
         NeoForge.EVENT_BUS.addListener(ShipEvents::otherBed);
         NeoForge.EVENT_BUS.addListener(ShipEvents::away);
         NeoForge.EVENT_BUS.addListener(ShipEvents::back);
+        NeoForge.EVENT_BUS.addListener(ShipEvents::stowaway);
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> ShipDeck.clear());
     }
 
@@ -38,7 +41,7 @@ public final class ShipEvents {
         String[] w = player.getData(OnePieceMod.SHIP_BED).split(" ");
         if (w.length != 2) return;
         UUID id = UUID.fromString(w[0]);
-        double[] at = ShipPlan.BERTHS_AT[Integer.parseInt(w[1])];
+        int berth = Integer.parseInt(w[1]);
         ShipLog.Place place = ShipLog.of(player.server).find(id);
         ServerLevel level = place == null ? null : player.server.getLevel(place.world());
         if (level == null) {
@@ -46,10 +49,22 @@ public final class ShipEvents {
             player.sendSystemMessage(Component.translatable("onepiecemod.voilier.perdu"));
             return;
         }
-        Vec3 to = level.getEntity(id) instanceof ShipEntity ship ? ship.toWorld(at[3], at[4], at[5])
-                : ShipEntity.toWorld(place.x(), place.y(), place.z(), place.yaw(), at[3], at[4], at[5]);
-        player.setData(OnePieceMod.SHIP_PLACE, id + " " + at[3] + " " + at[4] + " " + at[5]);
+        double[] at = ShipPlan.of(place.kind()).sleepers[berth];
+        Vec3 to = level.getEntity(id) instanceof ShipEntity ship ? ship.toWorld(at[6], at[7], at[8])
+                : ShipEntity.toWorld(place.x(), place.y(), place.z(), place.yaw(), at[6], at[7], at[8]);
+        player.setData(OnePieceMod.SHIP_PLACE, id + " " + at[6] + " " + at[7] + " " + at[8]);
         event.setDimensionTransition(new DimensionTransition(level, to, Vec3.ZERO, place.yaw(), 0, DimensionTransition.DO_NOTHING));
+    }
+
+    /** Sous le niveau de la mer, le jeu prend la cale pour de l'eau : ni poisson, ni noye, ni monstre marin n'y apparait. */
+    private static void stowaway(FinalizeSpawnEvent event) {
+        MobSpawnType how = event.getSpawnType();
+        if (how != MobSpawnType.NATURAL && how != MobSpawnType.CHUNK_GENERATION && how != MobSpawnType.STRUCTURE && how != MobSpawnType.REINFORCEMENT) return;
+        for (ShipEntity ship : ShipDeck.fleet(event.getLevel().getLevel())) {
+            if (ship.isRemoved() || ship.level() != event.getLevel().getLevel()) continue;
+            Vec3 at = ship.toLocal(new Vec3(event.getX(), event.getY(), event.getZ()));
+            if (at.y < ship.plan.deck && ship.plan.aboard(at.x, Math.max(0.5, at.y), at.z) && at.y > -1) event.setSpawnCancelled(true);
+        }
     }
 
     /** Il a dormi dans un lit a terre : c'est la qu'il renaitra. */
