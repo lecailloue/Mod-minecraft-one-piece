@@ -133,6 +133,38 @@ add("etagere_bouteilles", "face", bouteilles, "Étagère à bouteilles", "Bottle
 add("tronc_palmier", "tronc", ecorce, "Tronc de palmier", "Palm Trunk", "wood", 2, tool="axe"); add("feuilles_palmier", "feuilles", feuilles((78, 146, 46)), "Feuilles de palmier", "Palm Leaves", "grass", .2, tool="hoe"); add("feuilles_pommier", "feuilles", feuilles((66, 120, 42), (206, 44, 36)), "Feuilles de pommier", "Apple Leaves", "grass", .2, tool="hoe")
 add("moyeu_moulin", "moulin", bois((112, 74, 40), 4, True), "Ailes de moulin", "Windmill Sails", "wood", 2, tool="axe")
 
+# --- la vie des villages : linge, guirlandes, tonneaux fleuris, cultures, sacs
+def linge(r):
+    o = np.zeros((16, 16, 4)); o[0, :] = (120, 92, 60, 255)
+    for x, w, h, c in ((1, 5, 10, (236, 232, 222)), (7, 3, 7, (110, 150, 196)), (11, 4, 12, (204, 92, 80))): o[1:1+h, x:x+w, :3] = np.array(c)*(.9+.14*r.random((h, w, 1))); o[1:1+h, x:x+w, 3] = 255; o[1:1+h, x+w-1, :3] *= .86; o[h-1, x:x+w, :3] *= .9
+    return o
+def fanions(r):
+    o = np.zeros((16, 16, 4)); o[0, :] = (110, 82, 52, 255)
+    for i, c in enumerate(((196, 44, 42), (244, 194, 60), (240, 236, 228))):
+        for y in range(6): x0, x1 = i*5+y//2, i*5+5-y//2; o[1+y, x0:x1] = (*[v*(1-.03*y) for v in c], 255)
+    return o
+def pousse(tige, tetes, haut, n=6):
+    def f(r):
+        o = np.zeros((16, 16, 4))
+        for i in range(n):
+            x = int((i+.5)*16/n+r.integers(-1, 2)) % 16; top = 16-haut+int(r.integers(0, 4)); o[top:, x] = (*[v*(.8+.35*r.random()) for v in tige], 255)
+            for _ in range(5): y, d = int(r.integers(top+2, 16)), int(r.choice([-1, 1])); 0 <= x+d < 16 and o.__setitem__((y, x+d), (*[v*(.75+.35*r.random()) for v in tige], 255))
+            for y in range(top, min(16, top+5)):
+                for d in (-1, 0, 1): 0 <= x+d < 16 and r.random() < .72 and o.__setitem__((y, x+d), (*[min(255, v*(.8+.4*r.random())) for v in tetes], 255))
+        return o
+    return f
+def grappes(c):
+    def f(r):
+        o = lierre()(r); o[14:, :, 3] = 0; o[:, 7:9] = (112, 80, 50, 255)
+        for _ in range(6): y, x = r.integers(3, 12), r.integers(0, 14); o[y:y+3, x:x+2] = (*c, 255); o[y, x] = (*[min(255, v+50) for v in c], 255)
+        return o
+    return f
+def jute(r): o = img((196, 164, 112), .88+.1*((X//2+Y//2) % 2)+.12*r.random((16, 16))); o[2:4, :, :3] = (130, 98, 60); return o
+add("linge", "panneau", linge, "Linge qui sèche", "Drying Laundry", "wool", .3, tool="hoe"); add("fanions", "panneau", fanions, "Guirlande de fanions", "Pennant Garland", "wool", .3, tool="hoe")
+add("tonneau_rouge", "tonneau", fleurs((206, 44, 40), (244, 190, 70)), "Tonneau fleuri rouge", "Red Flower Barrel", "wood", .8, tool="axe"); add("tonneau_violet", "tonneau", fleurs((190, 110, 206), (250, 226, 120)), "Tonneau fleuri violet", "Purple Flower Barrel", "wood", .8, tool="axe")
+add("lavande", "plante", pousse((96, 138, 78), (152, 106, 208), 13), "Lavande", "Lavender", "grass", 0, tool="hoe"); add("tomates", "plante", grappes((214, 52, 40)), "Pied de tomates", "Tomato Plant", "grass", 0, tool="hoe"); add("vigne", "plante", grappes((104, 52, 140)), "Pied de vigne", "Grape Vine", "grass", 0, tool="hoe"); add("ble_murs", "plante", pousse((206, 170, 74), (236, 200, 92), 16, 8), "Blés mûrs", "Ripe Wheat", "grass", 0, tool="hoe")
+add("sac", "sac", jute, "Sac de farine", "Flour Sack", "wool", .5, tool="hoe")
+
 YROT = {"north": 0, "east": 90, "south": 180, "west": 270}
 def dump(path, o): os.makedirs(os.path.dirname(path), exist_ok=True); json.dump(o, open(path, "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)
 def png(name, a): os.makedirs(A+"textures/block/ville", exist_ok=True); Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(A+f"textures/block/ville/{name}.png")
@@ -152,7 +184,7 @@ def el(a, b, faces, **k): return {"from": a, "to": b, "faces": {f: {"texture": t
 ALLF = ("north", "south", "east", "west", "up", "down")
 def box(a, b, t="#t"): return el(a, b, [(f, t, None) for f in ALLF])
 def boxes(name):  # la forme de chaque bloc, en seiziemes, tourne vers le nord
-    return {"panneau": [[0, 0, 14.5, 16, 16, 15.5]], "vitre": [[0, 0, 7, 16, 16, 9]], "jardiniere": [[0, 0, 7, 16, 7, 16]], "table": [[0, 13, 0, 16, 16, 16], [6, 0, 6, 10, 13, 10]], "tabouret": [[2, 8, 2, 14, 10, 14], [3, 0, 3, 5, 8, 5], [11, 0, 3, 13, 8, 5], [3, 0, 11, 5, 8, 13], [11, 0, 11, 13, 8, 13]]}.get(C[name]["kind"], [[0, 0, 0, 16, 16, 16]])
+    return {"panneau": [[0, 0, 14.5, 16, 16, 15.5]], "vitre": [[0, 0, 7, 16, 16, 9]], "jardiniere": [[0, 0, 7, 16, 7, 16]], "table": [[0, 13, 0, 16, 16, 16], [6, 0, 6, 10, 13, 10]], "tonneau": [[1, 0, 1, 15, 10, 15]], "plante": [[2, 0, 2, 14, 14, 14]], "sac": [[2, 0, 3, 14, 11, 13], [5, 11, 6, 11, 14, 10]], "tabouret": [[2, 8, 2, 14, 10, 14], [3, 0, 3, 5, 8, 5], [11, 0, 3, 13, 8, 5], [3, 0, 11, 5, 8, 13], [11, 0, 11, 13, 8, 13]]}.get(C[name]["kind"], [[0, 0, 0, 16, 16, 16]])
 def names(b): return [b["name"]]+([b["name"]+"_escalier", b["name"]+"_dalle"] if b["kind"] == "plein" else [])
 def main():
     fr, en, out, tools = {}, {}, [], {}
@@ -168,11 +200,13 @@ def main():
         elif k == "tronc": png(n+"_bout", cerne(rng(n))); s = {"textures": {"end": t+"_bout", "side": t}}; dump(M+n+".json", {"parent": "minecraft:block/cube_column", **s}); dump(A+f"blockstates/{n}.json", {"variants": {"axis=y": {"model": t}, "axis=x": {"model": t, "x": 90, "y": 90}, "axis=z": {"model": t, "x": 90}}})
         elif k == "face": c = "minecraft:block/spruce_planks"; dump(M+n+".json", {"parent": "minecraft:block/orientable", "textures": {"top": c, "front": t, "side": c}}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
         elif k == "moulin": dump(M+n+".json", {"parent": "minecraft:block/cube_all", "textures": {"all": t}}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
+        elif k == "plante": dump(M+n+".json", {"parent": "minecraft:block/cross", "textures": {"cross": t}, **cut}); dump(A+f"blockstates/{n}.json", {"variants": {"": {"model": t}}}); item = {"parent": "minecraft:item/generated", "textures": {"layer0": t}}
         else:
             tx = {"t": t, "particle": t}; bs = boxes(n)
             if k == "panneau": E = [el([0, 0, 15], [16, 16, 15], [("north", "#t", [0, 0, 16, 16]), ("south", "#t", [16, 0, 0, 16])])] if not b.get("solid") else [box([0, 0, 14.5], [16, 16, 15.5])]
             elif k == "vitre": E = [el([0, 0, 7], [16, 16, 9], [("north", "#t", None), ("south", "#t", None), ("east", "#w", [0, 0, 2, 16]), ("west", "#w", [0, 0, 2, 16]), ("up", "#w", [0, 0, 16, 2]), ("down", "#w", [0, 0, 16, 2])])]; tx["w"] = "minecraft:block/spruce_planks"
             elif k == "jardiniere": tx["w"] = "minecraft:block/spruce_planks"; E = [box([0, 0, 8], [16, 6, 16], "#w"), el([0, 6, 8.5], [16, 15, 15.5], [("north", "#t", [0, 0, 16, 16]), ("south", "#t", [0, 0, 16, 16]), ("east", "#t", [0, 0, 8, 16]), ("west", "#t", [0, 0, 8, 16]), ("up", "#t", [0, 0, 16, 8])])]
+            elif k == "tonneau": tx.update(w="minecraft:block/barrel_side", d="minecraft:block/dirt"); E = [box([1, 0, 1], [15, 10, 15], "#w"), el([2, 10, 2], [14, 10.1, 14], [("up", "#d", None)])]+[el([1, 10, 4], [15, 22, 4], [("north", "#t", [0, 0, 16, 16]), ("south", "#t", [0, 0, 16, 16])]), el([1, 10, 11], [15, 22, 11], [("north", "#t", [0, 0, 16, 16]), ("south", "#t", [0, 0, 16, 16])]), el([5, 10, 1], [5, 21, 15], [("east", "#t", [0, 0, 16, 16]), ("west", "#t", [0, 0, 16, 16])]), el([12, 10, 1], [12, 21, 15], [("east", "#t", [0, 0, 16, 16]), ("west", "#t", [0, 0, 16, 16])])]
             else: E = [box(q[:3], q[3:]) for q in bs]
             dump(M+n+".json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, "ambientocclusion": False, **cut}); dump(A+f"blockstates/{n}.json", {"variants": turned(t) if k in ("panneau", "vitre", "jardiniere") else {"": {"model": t}}})
             if k == "panneau": item = {"parent": "minecraft:item/generated", "textures": {"layer0": t}}

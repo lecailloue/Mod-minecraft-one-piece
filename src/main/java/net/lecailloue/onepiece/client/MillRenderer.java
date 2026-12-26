@@ -16,11 +16,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
 
-/** Les quatre ailes d'un moulin : une perche, un treillis de bois et une toile, qui tournent lentement. */
+/** Les quatre ailes d'un moulin : une perche et un treillis de bois, qui tournent lentement. */
 public final class MillRenderer implements BlockEntityRenderer<MillBlock.Entity> {
     private static final float LONG = 14.5F;
     private static final RenderType WOOD = RenderType.entityCutoutNoCull(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "textures/block/ville/moyeu_moulin.png"));
-    private static final RenderType CLOTH = RenderType.entityCutoutNoCull(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "textures/block/ville/toile_blanche.png"));
 
     public MillRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -38,11 +37,13 @@ public final class MillRenderer implements BlockEntityRenderer<MillBlock.Entity>
         pose.mulPose(Axis.ZP.rotationDegrees(turn));
         for (int i = 0; i < 4; i++) {
             VertexConsumer wood = buffers.getBuffer(WOOD);
-            box(pose, wood, lit, -0.22F, 0, -0.18F, 0.22F, LONG, 0.18F);
-            box(pose, wood, lit, 1.95F, 2.2F, -0.09F, 2.15F, LONG, 0.09F);
-            for (float y = 2.2F; y <= LONG; y += 1.75F) box(pose, wood, lit, 0.2F, y - 0.08F, -0.08F, 2.1F, y + 0.08F, 0.08F);
-            box(pose, wood, lit, 1.05F, 2.2F, -0.06F, 1.2F, LONG, 0.06F);
-            box(pose, buffers.getBuffer(CLOTH), lit, 0.2F, 2.25F, 0.1F, 2.0F, LONG - 0.1F, 0.14F);
+            // comme sur les images : une perche, et un treillis de bois ajoure de chaque cote
+            box(pose, wood, lit, -0.25F, 0, -0.22F, 0.25F, LONG, 0.22F);
+            for (int side = -1; side <= 1; side += 2) {
+                float a = Math.min(side * 1.65F, side * 1.95F), b = Math.max(side * 1.65F, side * 1.95F);
+                box(pose, wood, lit, a, 3.4F, -0.12F, b, LONG, 0.12F);
+                for (float y = 3.4F; y <= LONG; y += 1.84F) box(pose, wood, lit, Math.min(0, side * 1.9F), y, -0.1F, Math.max(0, side * 1.9F), y + 0.26F, 0.1F);
+            }
             pose.mulPose(Axis.ZP.rotationDegrees(90));
         }
         box(pose, buffers.getBuffer(WOOD), lit, -0.45F, -0.45F, -0.35F, 0.45F, 0.45F, 0.4F);
