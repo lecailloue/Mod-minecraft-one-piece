@@ -51,7 +51,6 @@ import net.neoforged.neoforge.client.event.CalculatePlayerTurnEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
-import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
@@ -102,12 +101,12 @@ public final class ShipClient {
         NeoForge.EVENT_BUS.addListener(ShipClient::before);
         NeoForge.EVENT_BUS.addListener(ShipClient::after);
         NeoForge.EVENT_BUS.addListener(ShipClient::frame);
+        NeoForge.EVENT_BUS.addListener(SeaAhead::frame);
         NeoForge.EVENT_BUS.addListener(ShipClient::missed);
         NeoForge.EVENT_BUS.addListener(ShipClient::steer);
         NeoForge.EVENT_BUS.addListener(ShipClient::click);
         NeoForge.EVENT_BUS.addListener(ShipClient::distance);
         NeoForge.EVENT_BUS.addListener(ShipClient::zoom);
-        NeoForge.EVENT_BUS.addListener(ShipClient::bossBar);
         NeoForge.EVENT_BUS.addListener(ShipClient::aimSlowly);
         NeoForge.EVENT_BUS.addListener((RenderHandEvent event) -> { if (scope != null) event.setCanceled(true); });
         NeoForge.EVENT_BUS.addListener(ShipClient::pillow);
@@ -805,20 +804,13 @@ public final class ShipClient {
 
     // ------------------------------------------------------------------ a l'ecran
 
-    /** Jusqu'ou descendent les barres de vie des boss : le panneau de vitesse se met dessous. */
-    private static int bosses;
-
-    private static void bossBar(CustomizeGuiOverlayEvent.BossEventProgress event) { bosses = Math.max(bosses, event.getY() + event.getIncrement() - 8); }
-
     static void hud(GuiGraphics graphics, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
         if (scope != null && mc.options.getCameraType().isFirstPerson()) lens(graphics);
-        if (helm == null) bosses = 0;
         int middle = graphics.guiWidth() / 2;
         if (helm != null) {
-            SpeedSign.draw(graphics, helm.pace() * 20, bosses + 2);
-            bosses = 0;
+            SpeedSign.draw(graphics, helm.pace() * 20);
             return;
         }
         String line = null;

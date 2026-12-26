@@ -61,7 +61,7 @@ final class ShipWake extends TextureSheetParticle {
         unit = shape[0];
         this.line = new double[line.length][];
         for (int i = 0; i < line.length; i++) this.line[i] = new double[]{line[i][0] / unit, line[i][1] / unit};
-        foam = new ShipFoam(shape, unit < 1 ? 1 << 13 : 1 << 16);
+        foam = new ShipFoam(shape, ship instanceof ShipEntity ? 1 << 16 : 1 << 13);
         px = ship.getX();
         pz = ship.getZ();
         lifetime = Integer.MAX_VALUE;

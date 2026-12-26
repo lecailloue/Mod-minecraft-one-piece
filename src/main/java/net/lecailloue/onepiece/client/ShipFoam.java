@@ -86,7 +86,7 @@ final class ShipFoam {
         }
         if (force > 0.04F) {
             // une etrave rapide ne saute pas d'un tick a l'autre : elle blanchit aussi l'eau entre les deux
-            int between = before == null || clock - before.born != 1 ? 1 : Math.min(4, (int) Math.ceil(Math.abs(pace) / 0.7));
+            int between = before == null || clock - before.born != 1 ? 1 : Math.min(6, (int) Math.ceil(Math.abs(pace) / 0.7));
             for (int i = 1; i < between; i++) hull(before.toward(now, i / (double) between), line);
             hull(now, line);
         }

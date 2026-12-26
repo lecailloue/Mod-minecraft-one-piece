@@ -338,6 +338,7 @@ public final class ShipTest {
         steps.add("Suite voilier, radeau : le feu de camp cuit, un cochon reste a bord, il avance a douze blocs par seconde", 110, () -> {
             launch(OnePieceMod.RAFT.get(), player);
             load(0.4, -2);
+            beyond(true);
             ship.gear.cook(new ItemStack(Items.COD, 3), new ItemStack(Items.COAL, 1));
         }, () -> {
             say("cuit " + ship.gear.cooked() + ", feu " + ship.state(ShipGear.FIRE));
@@ -381,8 +382,8 @@ public final class ShipTest {
             ShipRefit.unpack(item, other);
             say("niveaux restants " + player.experienceLevel + ", voiles " + ship.refit(ShipRefit.SPEED) + ", cale " + ship.refit(ShipRefit.HOLD) + ", " + ship.pace() * 20 + " blocs par seconde, case 28 " + full + ", apres sauvegarde " + copy.refit(ShipRefit.SPEED) + " " + copy.refit(ShipRefit.HOLD)
                     + " " + copy.chest(0).getItem(27) + ", dans l'objet " + item.getComponentsPatch() + ", remis a l'eau " + other.cruise() * 20);
-            return player.experienceLevel == 5 && ship.refit(ShipRefit.SPEED) == 5 && ship.refit(ShipRefit.HOLD) == 3 && ship.pace() * 20 > 20.3 && ship.pace() * 20 < 21.76 && full && copy.refit(ShipRefit.SPEED) == 5 && copy.refit(ShipRefit.HOLD) == 3
-                    && copy.chest(0).getItem(27).is(Items.STONE) && Math.abs(other.cruise() * 20 - 21.75) < 0.01 && other.refit(ShipRefit.HOLD) == 3;
+            return player.experienceLevel == 5 && ship.refit(ShipRefit.SPEED) == 5 && ship.refit(ShipRefit.HOLD) == 3 && ship.pace() * 20 > 22.4 && ship.pace() * 20 < 24.01 && full && copy.refit(ShipRefit.SPEED) == 5 && copy.refit(ShipRefit.HOLD) == 3
+                    && copy.chest(0).getItem(27).is(Items.STONE) && Math.abs(other.cruise() * 20 - 24) < 0.01 && other.refit(ShipRefit.HOLD) == 3;
         });
         steps.add("Suite voilier, espadon : il charge, embroche un golem, et file", 22, () -> {
             launch(OnePieceMod.SWORDFISH.get(), player);
@@ -406,6 +407,29 @@ public final class ShipTest {
             say("espadon a " + ship.pace() * 20 + " blocs par seconde");
             return floats() && Math.abs(ship.pace() - 1.05) < 0.06;
         });
+        steps.add("Suite voilier, espadon : avec les meilleures voiles il charge a cinquante, et bute contre le mur", 90, () -> {
+            launch(OnePieceMod.SWORDFISH.get(), player);
+            ship.refit(ShipRefit.SPEED, 5);
+            lance(player);
+            // le joueur factice ne tient pas la barre longtemps : une touche fantome
+            ship.ghost = ShipEntity.AHEAD;
+        }, () -> {
+            say("espadon : au plus " + ship.most * 20 + " blocs par seconde, arrete en " + ship.getZ() + " a " + ship.pace() * 20);
+            ship.ghost = 0;
+            beyond(false);
+            return ship.most > 2.4 && ship.most <= ShipRefit.TOP + 1.0E-6 && ship.getZ() < 80 - 9 && ship.getZ() > 40;
+        });
+    }
+
+    /** Au bout du bassin, de quoi voir loin : un bateau rapide ralentit quand la suite n'est pas chargee. */
+    private static void beyond(boolean ready) { for (int x = -6; x <= -1; x++) for (int z = 6; z <= 22; z++) level.setChunkForced(x, z, ready); }
+
+    private static void lance(FakePlayer player) {
+        double[] helm = ship.plan.helms[0];
+        player.setPos(ship.toWorld(helm[6], helm[7], helm[8]));
+        ShipDeck.sit(player, ship, helm[6], helm[7], helm[8], true, false);
+        ship.use(player, ShipPlan.HELM);
+        ship.use(player, ShipPlan.SNAP);
     }
 
     /** Un cochon sur le pont, et toutes voiles dehors. */

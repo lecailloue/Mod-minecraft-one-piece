@@ -1441,7 +1441,6 @@
   "onepiecemod.skills.ship.next": "Next level: %s",
   "onepiecemod.skills.ship.best.0": "Its sails cannot get any better.",
   "onepiecemod.skills.ship.best.1": "Its chests cannot get any bigger.",
-  "onepiecemod.skills.ship.fastest": "It already goes at top speed.",
   "onepiecemod.bateau.plus_vite": "Your ship now goes up to %s knots",
   "onepiecemod.bateau.plus_grand": "Every chest on the ship now has %s slots",
   "item.onepiecemod.bateau.ameliore.0": "Better sails: %s / %s",

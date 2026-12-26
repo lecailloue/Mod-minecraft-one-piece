@@ -1441,7 +1441,6 @@
   "onepiecemod.skills.ship.next": "Niveau suivant : %s",
   "onepiecemod.skills.ship.best.0": "Ses voiles ne peuvent pas être meilleures.",
   "onepiecemod.skills.ship.best.1": "Ses coffres ne peuvent pas être plus grands.",
-  "onepiecemod.skills.ship.fastest": "Il va déjà à la vitesse maximum.",
   "onepiecemod.bateau.plus_vite": "Ton bateau va maintenant jusqu'à %s nœuds",
   "onepiecemod.bateau.plus_grand": "Chaque coffre du bateau a maintenant %s cases",
   "item.onepiecemod.bateau.ameliore.0": "Voiles améliorées : %s / %s",
