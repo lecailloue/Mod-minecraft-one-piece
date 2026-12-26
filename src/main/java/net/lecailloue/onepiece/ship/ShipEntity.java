@@ -1,5 +1,6 @@
 package net.lecailloue.onepiece.ship;
 
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -19,6 +20,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.stats.Stats;
@@ -38,6 +40,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -273,7 +276,9 @@ public class ShipEntity extends Entity {
         double water = waterline();
         boolean afloat = !Double.isNaN(water);
         double goal = !afloat || moored ? 0 : sails() ? plan.cruise * lead() : (held & BACK) != 0 ? -plan.astern : 0;
-        speed += (goal - speed) * (goal > speed ? plan.surge : plan.surge * 1.8);
+        if (goal > 0 && tickCount % 10 == 0) scout();
+        // les derniers noeuds ne trainent pas : il atteint pour de bon sa pleine vitesse
+        speed = goal > speed ? Math.min(goal, speed + Math.max((goal - speed) * plan.surge, 0.006)) : speed + (goal - speed) * plan.surge * 1.8;
         if (goal == 0 && Math.abs(speed) < 0.006) speed = 0;
         rudder += (((held & RIGHT) != 0 ? 1 : 0) - ((held & LEFT) != 0 ? 1 : 0) - rudder) * 0.16F;
         if (Math.abs(rudder) < 0.01F) rudder = 0;
@@ -293,6 +298,7 @@ public class ShipEntity extends Entity {
         float before = getYRot();
         // la mer n'est pas encore prete devant l'etrave : il attend
         if (!ready(getX() + dx, getZ() + dz)) {
+            speed *= 0.6;
             publish(0, 0);
             return;
         }
@@ -344,15 +350,28 @@ public class ShipEntity extends Entity {
     /** La part de son allure qu'il garde : il ralentit quand la mer, loin devant, n'est pas encore prete. */
     private double lead() {
         double a = Math.toRadians(getYRot());
-        int limit = Math.min(96, level().getServer().getPlayerList().getViewDistance() * 16 - 4 - (int) plan.fore);
-        for (int far = 32, more = (int) plan.fore - 12; far <= limit; far += 16) {
-            if (!level().hasChunkAt(BlockPos.containing(getX() - Math.sin(a) * (far + more), getY(), getZ() + Math.cos(a) * (far + more)))) return Math.max(0.12, (far - 32) / (limit - 16.0));
+        for (int far = 32, more = (int) plan.fore - 12; far <= 96; far += 16) {
+            if (!charted(getX() - Math.sin(a) * (far + more), getZ() + Math.cos(a) * (far + more))) return Math.max(0.12, (far - 32) / 80.0);
         }
         return 1;
     }
 
+    private static final TicketType<ChunkPos> SEA = TicketType.create("onepiecemod_bateau", Comparator.comparingLong(ChunkPos::toLong), 60);
+
+    /** Fait preparer la mer loin devant l'etrave : a pleine vitesse, la distance de rendu de ses passagers n'y suffit pas toujours. */
+    private void scout() {
+        double a = Math.toRadians(getYRot()), wayX = -Math.sin(a), wayZ = Math.cos(a);
+        for (int far = 16; far <= 208; far += 16) for (int side = -16; side <= 16; side += 32) {
+            ChunkPos at = new ChunkPos(Mth.floor(getX() + wayX * far + wayZ * side) >> 4, Mth.floor(getZ() + wayZ * far - wayX * side) >> 4);
+            ((ServerLevel) level()).getChunkSource().addRegionTicket(SEA, at, 1, at);
+        }
+    }
+
+    /** Ce coin de mer est-il pret pour de bon, et pas seulement demande ? */
+    private boolean charted(double x, double z) { return ((ServerLevel) level()).getChunkSource().getChunkNow(Mth.floor(x) >> 4, Mth.floor(z) >> 4) != null; }
+
     private boolean ready(double x, double z) {
-        for (int i = -1; i <= 1; i += 2) for (int k = -1; k <= 1; k += 2) if (!level().hasChunkAt(BlockPos.containing(x + plan.reach * i, getY(), z + plan.reach * k))) return false;
+        for (int i = -1; i <= 1; i += 2) for (int k = -1; k <= 1; k += 2) if (!charted(x + plan.reach * i, z + plan.reach * k)) return false;
         return true;
     }
 

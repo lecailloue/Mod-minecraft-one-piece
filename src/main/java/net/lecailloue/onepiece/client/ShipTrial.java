@@ -33,7 +33,7 @@ final class ShipTrial {
     private static final int X = -2700, Z = -1000;
     private static final String SHADER = System.getenv("SHADERTEST");
     /** Lesquels essayer ; et seulement le sillage. */
-    private static final boolean VOILIER = true, NAVIRE = true, ONLY_WAKE = false;
+    private static final boolean VOILIER = false, NAVIRE = false, ONLY_WAKE = false;
     private static final java.util.Set<String> SHORT = java.util.Set.of("arrivee en mer", "il met le voilier a l'eau", "il monte a bord d'un clic sur la coque", "il marche jusqu'a l'avant",
             "il monte l'escalier", "il prend la barre", "il hisse les voiles", "photo voilier sillage de cote", "photo voilier sillage vu du ciel",
             "navire : arrivee en mer", "navire : a l'eau", "photo navire au mouillage", "navire : a bord", "photo navire salle commune", "navire : dans la cale", "photo navire cale", "photo navire escalier de la cale", "navire : a la barre", "navire : voiles", "photo navire pont",
@@ -374,11 +374,13 @@ final class ShipTrial {
     // ------------------------------------------------------------------ le grand navire
 
     /** Un coin de mer profonde, avec de quoi naviguer longtemps vers le nord puis le nord-est. */
-    private static int[] deep() {
+    private static int[] deep() { return deep(900, 0.9); }
+
+    private static int[] deep(int length, double slant) {
         for (int ring = 0; ring < 40; ring++) for (int k = 0; k < 8; k++) {
             int x = X + (int) (Math.cos(k * Math.PI / 4) * ring * 150), z = Z + (int) (Math.sin(k * Math.PI / 4) * ring * 150);
             double worst = 0;
-            for (int dz = -60; dz <= 900 && worst < 52; dz += 30) for (int dx = -90; dx <= 0.9 * Math.max(0, dz) + 90 && worst < 52; dx += 30) worst = Math.max(worst, net.lecailloue.onepiece.world.Terrain.height(x + dx, z - dz));
+            for (int dz = -60; dz <= length && worst < 52; dz += 30) for (int dx = -90; dx <= slant * Math.max(0, dz) + 90 && worst < 52; dx += 30) worst = Math.max(worst, net.lecailloue.onepiece.world.Terrain.height(x + dx, z - dz));
             if (worst < 52) return new int[]{x, z, (int) worst};
         }
         return new int[]{X, Z, 99};
@@ -669,8 +671,50 @@ final class ShipTrial {
         });
     }
 
+    /** Seulement la course : tient-il ses vingt-cinq blocs par seconde dans une mer jamais vue, quelle que soit la distance de rendu ? */
+    private static final boolean COURSE = true;
+    private static double least, sum, worst;
+    private static int slow, still, count;
+    private static long clock;
+
+    private static void course() {
+        Minecraft mc = mc();
+        int[] spot = deep(2600, 0);
+        log("la course part de " + spot[0] + ", " + spot[1] + ", fond " + spot[2]);
+        sea("hirondelle", OnePieceMod.SWALLOW_ITEM, 700, spot[0], spot[1]);
+        add("course : devant la barre", 20, () -> put(1.75, 7.875, 4.5), null, null);
+        sail("hirondelle", v(1.75, 7.875, 4.5), v(1.75, 9.4, 3.5));
+        for (int view : new int[]{6, 8, 10}) add("course, distance de rendu " + view, 480, () -> {
+            mc.options.renderDistance().set(view);
+            least = 99;
+            sum = worst = 0;
+            slow = still = count = 0;
+        }, t -> {
+            if (t == 100) {
+                from = ship().position();
+                clock = System.nanoTime();
+            }
+            if (t < 100) return;
+            double pace = ship().pace() * 20;
+            count++;
+            sum += pace;
+            least = Math.min(least, pace);
+            if (pace < 24.5) slow++;
+            if (pace < 1) still++;
+            if (t % 40 == 0) for (long tick : mc.getSingleplayerServer().getTickTimesNanos()) worst = Math.max(worst, tick / 1.0E6);
+        }, () -> {
+            log("distance de rendu " + view + " : moyenne " + sum / count + ", au moins " + least + ", " + slow + " ticks sous 24,5 et " + still + " a l'arret sur " + count + ", pour de vrai "
+                    + ship().position().distanceTo(from) * 1.0E9 / (System.nanoTime() - clock) + " blocs par seconde ; un tick du serveur " + mc.getSingleplayerServer().getAverageTickTimeNanos() / 1.0E6 + " ms, au pire " + worst);
+            return slow < 20;
+        });
+    }
+
     private static void others() {
         Minecraft mc = mc();
+        if (COURSE) {
+            course();
+            return;
+        }
         int[] spot = deep();
         int gx = spot[0], gz = spot[1];
         if (OTHERS.contains("crabe")) {
