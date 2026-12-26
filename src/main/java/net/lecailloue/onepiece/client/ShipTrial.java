@@ -32,7 +32,7 @@ final class ShipTrial {
     private static final int X = -2700, Z = -1000;
     private static final String SHADER = System.getenv("SHADERTEST");
     /** Lesquels essayer ; et seulement le sillage. */
-    private static final boolean VOILIER = true, NAVIRE = true, ONLY_WAKE = false;
+    private static final boolean VOILIER = false, NAVIRE = true, ONLY_WAKE = false;
     private static final java.util.Set<String> SHORT = java.util.Set.of("arrivee en mer", "il met le voilier a l'eau", "il monte a bord d'un clic sur la coque", "il marche jusqu'a l'avant",
             "il monte l'escalier", "il prend la barre", "il hisse les voiles", "photo voilier sillage de cote", "photo voilier sillage vu du ciel",
             "navire : arrivee en mer", "navire : a l'eau", "photo navire au mouillage", "navire : a bord", "navire : dans la cale", "photo navire cale", "photo navire escalier de la cale", "navire : a la barre", "navire : voiles", "photo navire pont",
@@ -381,15 +381,21 @@ final class ShipTrial {
 
     private static int leg;
 
+    /** Les escaliers du navire, d'un etage a l'autre : de la cale a la salle commune puis aux cabines, au jardin, et a la barre. */
+    private static final double[][] CABINS = {{0.6, -10.9}, {3, -10.9}, {3, -4.5}, {0.3, -4.6}, {0.3, 0.1}, {-6.4, 0.1}, {-6.4, 5.8}, {-3.5, 11.2}, {-3.5, 17}},
+            BED = {{1, 16.9}, {1, 0.1}, {3.2, 0}, {7.05, -1.6}}, GARDEN = {{3.2, 0}, {1, 0.1}, {1, 16.9}, {3.5, 17.2}, {3.5, 12.1}, {0, 12.2}, {0, 6.5}, {-1.2, 5}, {-1.2, 3}, {-0.3, 2.3}},
+            BOW = {{-2.9, 0}, {-4.2, -2}, {-4.2, -4.8}, {-7.2, -8.2}, {-7.2, -11.5}, {-6.8, -12.8}, {-6.8, -17.15}, {-0.05, -17.1}},
+            AFT = {{-6.8, -17.15}, {-6.8, -12.8}, {-7.2, -11.5}, {-7.2, -8.2}, {-4.2, -4.8}, {-4.2, -2}, {-2.9, 0}, {-0.3, 2.3}},
+            DOWN = {{-1.2, 3}, {-1.2, 5}, {0, 6.5}, {0, 12.2}, {3.5, 12.1}, {3.5, 17.2}, {1, 16.9}, {1, 0.1}, {3.2, 0}, {7.05, -1.6}},
+            OUT = {{3.2, 0}, {1, 0.1}, {1, 16.9}, {-3.5, 17}, {-3.5, 11.2}, {5.4, 7}, {6.3, 5}, {6.3, 0.1}, {7.5, -1.5}};
+
     /** Suit ces etapes (x, z) l'une apres l'autre. */
     private static void route(int t, double[]... points) {
         if (t == 0) leg = 0;
-        if (leg < points.length && mc().player.onGround()) {
-            Vec3 at = ShipClient.spot();
-            if (Math.hypot(at.x - points[leg][0], at.z - points[leg][1]) < 0.3) leg++;
-        }
-        if (leg < points.length) walk(points[leg][0], points[leg][1]);
-        else mc().options.keyUp.setDown(false);
+        Vec3 at = ShipClient.spot();
+        if (leg < points.length && mc().player.onGround() && Math.hypot(at.x - points[leg][0], at.z - points[leg][1]) < 0.17) leg++;
+        mc().options.keyUp.setDown(leg < points.length);
+        if (leg < points.length) face(points[leg][0], at.y + 1.62, points[leg][1]);
     }
 
     /** Une camera a cette place du navire, tournee vers cet autre point. */
@@ -454,10 +460,7 @@ final class ShipTrial {
         }, null, null);
         // dans l'essai avec un shader, l'ordinateur est trop lent pour la promenade
         if (SHADER != null) add("navire : dans la cale", 40, () -> server(p -> ShipDeck.fleet(p.level()).get(0).put(p, 0.15, 1.25, -4.09)), null, ShipTrial::dry);
-        else add("navire : descend a pied dans la cale", 170, () -> { }, t -> {
-            if (ShipClient.spot().x < -6 && t == 0) log("il est a babord");
-            route(t, new double[]{1.38, -7.79}, new double[]{0.15, -4.09});
-        }, () -> at(0.15, 1.25, -4.09, 0.6) && dry());
+        else add("navire : descend a pied dans la cale", 190, () -> { }, t -> route(t, new double[]{5.4, -1.9}, new double[]{5.4, -5.6}, new double[]{3, -4.6}, new double[]{3, -10.9}, new double[]{0.6, -10.9}, new double[]{0.15, -4.1}), () -> at(0.15, 1.25, -4.09, 0.6) && dry());
         add("photo navire cale", 20, () -> face(-0.5, 2.2, 6), null, null);
         add("photo navire escalier de la cale", 20, () -> face(1.4, 6.2, -7), null, null);
         add("navire : il ouvre un coffre de la cale", 30, () -> face(-4.05, 2.9, -3.7), t -> {
@@ -469,12 +472,14 @@ final class ShipTrial {
             log("coffre ouvert " + chest + ", numero " + (open + 1));
             return chest && open >= 0;
         });
-        add("navire : remonte jusqu'aux cabines", 420, () -> mc.player.closeContainer(), t -> route(t, new double[]{1.63, -9.95}, new double[]{2.24, -6.74}, new double[]{-0.86, 1.33}, new double[]{-2.64, 14.65}, new double[]{-1.93, 16.41}, new double[]{2.93, 0.31}, new double[]{7.06, -1.44}),
-                () -> at(7.06, 10.25, -1.44, 0.6));
+        add("navire : remonte jusqu'aux cabines", 520, () -> mc.player.closeContainer(), t -> {
+            if (t < 300) route(t, CABINS);
+            else route(t - 300, BED);
+        }, () -> at(7.05, 10.25, -1.6, 0.6));
         add("photo navire cabine", 12, () -> face(3, 11, 1.5), null, null);
-        add("navire : monte au jardin", 340, () -> { }, t -> route(t, new double[]{1.40, 0.83}, new double[]{0.99, 9.27}, new double[]{2.51, 16.63}, new double[]{2.66, 14.75}, new double[]{-1.11, 3.47}, new double[]{-0.15, 2.09}), () -> at(-0.15, 14.25, 2.09, 0.6));
+        add("navire : monte au jardin", 340, () -> { }, t -> route(t, GARDEN), () -> at(-0.3, 14.25, 2.3, 0.6));
         add("photo navire jardin", 20, () -> face(0.5, 18, 14), null, null);
-        add("navire : va a la proue", 230, () -> { }, t -> route(t, new double[]{-5.89, -16.29}, new double[]{-4.44, -17.09}, new double[]{-0.12, -17.0}), () -> at(-0.12, 17, -17.0, 0.6));
+        add("navire : va a la proue", 230, () -> { }, t -> route(t, BOW), () -> at(-0.05, 17, -17.1, 0.6));
         if (SHADER != null) add("photo navire pont", 40, () -> {
             server(p -> {
                 p.server.overworld().setDayTime(3000);
@@ -516,15 +521,15 @@ final class ShipTrial {
             log("navire tourne de " + turned);
             return turned > 20;
         });
-        add("navire : lache la barre et marche jusqu'au jardin en route", 260, () -> { }, t -> {
+        add("navire : lache la barre et marche jusqu'au jardin en route", 230, () -> { }, t -> {
             if (t < 14) mc.options.keyShift.setDown(t > 2);
-            else route(t - 14, new double[]{-5.88, -16.59}, new double[]{-2.80, -0.94}, new double[]{-0.03, 1.83});
-        }, () -> ShipClient.helm() == null && at(-0.03, 14.25, 1.83, 0.6) && ship().pace() > 0.7);
+            else route(t - 14, AFT);
+        }, () -> ShipClient.helm() == null && at(-0.3, 14.25, 2.3, 0.6) && ship().pace() > 0.7);
         add("navire : la nuit, descend dormir en route", 520, () -> server(p -> {
             p.server.overworld().setDayTime(13500);
             p.server.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(true, p.server);
         }), t -> {
-            if (t < 440) route(t, new double[]{1.26, 6.50}, new double[]{0.58, 8.47}, new double[]{0.52, 11.86}, new double[]{2.62, 12.66}, new double[]{2.37, 15.93}, new double[]{0.93, 8.57}, new double[]{1.66, 0.49}, new double[]{7.03, -1.63});
+            if (t < 440) route(t, DOWN);
             else if (t == 450) face(8.06, 10.9, -1.6);
             else if (t == 456) click();
         }, () -> {
@@ -532,11 +537,11 @@ final class ShipTrial {
             return mc.player.isSleeping();
         });
         add("navire : se reveille au pied du lit", 130, () -> { }, null, () -> !mc.player.isSleeping() && at(7.0938, 10.25, -1.625, 0.6) && ship().pace() > 0.7);
-        add("navire : revient a la coupee et saute a la mer", 420, () -> mc.setScreen(null), t -> {
-            if (t < 330) route(t, new double[]{1.40, 0.83}, new double[]{-1.63, 16.48}, new double[]{-2.74, 15.38}, new double[]{7.41, -1.40});
+        add("navire : revient a la coupee et saute a la mer", 450, () -> mc.setScreen(null), t -> {
+            if (t < 360) route(t, OUT);
             else {
                 face(20, 6, -1.5);
-                mc.options.keyUp.setDown(t < 400);
+                mc.options.keyUp.setDown(t < 410);
             }
         }, () -> {
             log("dans l'eau " + mc.player.isInWater() + ", bateau a " + ship().distanceTo(mc.player));
