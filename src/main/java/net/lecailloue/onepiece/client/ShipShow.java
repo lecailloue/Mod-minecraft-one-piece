@@ -22,6 +22,7 @@ final class ShipShow {
     int canoe = -1;
     /** De meme la capsule de la potence, et la brume. */
     int pod = -1, mist = -1;
+    private ShipMist veil;
     /** Chaque canon, et la figure de proue : depuis combien de ticks il tire ou elle rugit, ou -1. */
     final float[] shots;
     float roar = -1;
@@ -99,6 +100,7 @@ final class ShipShow {
             haul += anchored ? 2 : -2;
         }
         if (mist >= 0 && opening[mist] && lid[mist] > 0.4F) fog(ship);
+        if (mist >= 0 && lid[mist] > 0 && (veil == null || veil.over())) veil = ShipMist.of(ship, this);
         if (!fresh) return;
         // vu pour la premiere fois : tout est deja a sa place
         fresh = false;

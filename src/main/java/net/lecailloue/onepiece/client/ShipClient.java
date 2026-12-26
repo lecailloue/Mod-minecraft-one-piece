@@ -96,6 +96,7 @@ public final class ShipClient {
 
     static void init(IEventBus modBus) {
         modBus.addListener(ShipWake::register);
+        modBus.addListener(ShipMist::register);
         ShipHull.init(modBus);
         NeoForge.EVENT_BUS.addListener(ShipClient::before);
         NeoForge.EVENT_BUS.addListener(ShipClient::after);

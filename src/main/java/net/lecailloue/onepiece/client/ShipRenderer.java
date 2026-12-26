@@ -5,7 +5,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import java.util.HashMap;
 import java.util.Map;
-import net.lecailloue.onepiece.OnePieceMod;
 import net.lecailloue.onepiece.ship.ShipDeck;
 import net.lecailloue.onepiece.ship.ShipEntity;
 import net.lecailloue.onepiece.ship.ShipGear;
@@ -23,9 +22,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
-import org.joml.Matrix4f;
 import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 /**
  * Les bateaux du createur du mod, avec leurs propres animations : au mouillage et en route, melangees selon la vitesse, et par-dessus les voiles qu'on
@@ -208,7 +205,7 @@ final class ShipRenderer extends EntityRenderer<ShipEntity> {
         }
         // un canot a la mer est une vraie barque ; un four eteint ne fume pas
         boolean afloat = show.canoe >= 0 && show.lid[show.canoe] >= 1 && show.opening[show.canoe];
-        // de meme une capsule de plongee sortie ; un canon qui ne tire pas n'a pas d'eclair ; la brume se dessine a part
+        // de meme une capsule de plongee sortie ; un canon qui ne tire pas n'a pas d'eclair ; la brume se dessine a part (ShipMist)
         boolean away = show.pod >= 0 && show.lid[show.pod] >= 1 && show.opening[show.pod];
         for (int i = 0; i < rig.hide.length; i++) rig.hide[i] = !rooms && rig.room[i] || rig.smoke[i] && !fire || i == rig.canoe && afloat || rig.mist[i]
                 || i == rig.pod && away || i == rig.bay && ship.state(ShipGear.BAY) || rig.flash[i] >= 0 && show.shots[rig.flash[i]] < 0;
@@ -224,7 +221,6 @@ final class ShipRenderer extends EntityRenderer<ShipEntity> {
         VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(m.texture));
         for (int i = 0; i < m.name.length; i++) if (m.parent[i] < 0) bone(rig, i, pose, out, sky, torch, rooms || shadow);
         if (!shadow && rooms && rig.relics[0] >= 0) relics(ship, rig, time, pose, buffers, sky, torch);
-        if (!shadow && show.mist >= 0 && show.lid[show.mist] > 0) fog(rig, Mth.lerp(partial, show.lidO[show.mist], show.lid[show.mist]), time, pose, buffers.getBuffer(RenderType.entityTranslucent(MIST)), light);
         pose.popPose();
     }
 
@@ -260,29 +256,6 @@ final class ShipRenderer extends EntityRenderer<ShipEntity> {
             Minecraft.getInstance().getItemRenderer().renderStatic(ship.relic(i), ItemDisplayContext.FIXED, LightTexture.pack(Math.max(torch, plan.lamp(x, y, w)), sky / 3), OverlayTexture.NO_OVERLAY,
                     pose, buffers, ship.level(), i);
             pose.popPose();
-        }
-    }
-
-    private static final ResourceLocation MIST = OnePieceMod.id("textures/entity/brume.png");
-
-    /** La brume du Corbeau : de grands lambeaux pales, a demi transparents, tournes vers celui qui regarde. Ils sont la ou l'animation du modele pousse ses voiles, et derivent un peu. */
-    private static void fog(Rig rig, float grown, float time, PoseStack pose, VertexConsumer out, int light) {
-        ZoanModel m = rig.m;
-        var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
-        Vector3f left = camera.getLeftVector(), up = camera.getUpVector(), at = new Vector3f();
-        Matrix4f place = pose.last().pose();
-        int alpha = (int) (92 * Math.min(1, grown * 2));
-        for (int i = 0; i < m.name.length; i++) {
-            if (!rig.mist[i]) continue;
-            float[] o = m.pivot[i], d = rig.move[i];
-            place.transformPosition(o[0] + d[0] + 20 * Mth.sin(time * 0.21F + i * 1.7F), o[1] + d[1] + 10 * Mth.sin(time * 0.3F + i), o[2] + d[2] + 24 * Mth.sin(time * 0.17F + i * 2.3F), at);
-            float wide = rig.size[i][0] * 0.125F, tall = rig.size[i][0] * 0.085F;
-            boolean flip = i % 2 == 0;
-            for (int k = 0; k < 4; k++) {
-                float x = k == 0 || k == 3 ? wide : -wide, y = k < 2 ? -tall : tall;
-                out.addVertex(at.x + left.x() * x + up.x() * y, at.y + left.y() * x + up.y() * y, at.z + left.z() * x + up.z() * y).setColor(255, 255, 255, alpha)
-                        .setUv(x > 0 == flip ? 0 : 1, k < 2 ? 1 : 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
-            }
         }
     }
 

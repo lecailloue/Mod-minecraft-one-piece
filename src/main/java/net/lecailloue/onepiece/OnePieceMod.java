@@ -47,6 +47,8 @@ public class OnePieceMod {
 
     /** L'ecume du sillage des voiliers (client/ShipWake). */
     public static final Supplier<net.minecraft.core.particles.SimpleParticleType> FOAM = PARTICLES.register("ecume", () -> new net.minecraft.core.particles.SimpleParticleType(true));
+    /** La brume du Corbeau. */
+    public static final Supplier<net.minecraft.core.particles.SimpleParticleType> MIST = PARTICLES.register("brume", () -> new net.minecraft.core.particles.SimpleParticleType(true));
 
     /** La couchette du voilier ou ce joueur renait : "bateau numero". */
     public static final Supplier<AttachmentType<String>> SHIP_BED = ATTACHMENTS.register("ship_bed",
