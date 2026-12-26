@@ -174,5 +174,11 @@ public final class ShipDeck {
         return seat == null ? null : seat.ship;
     }
 
+    /** Un joueur a bord dit etre la : c'est bien la que son bateau l'a emmene, meme s'il a l'air d'avoir fait un bond. */
+    public static boolean carried(ServerPlayer player, double x, double y, double z) {
+        Seat seat = seat(player);
+        return seat != null && seat.ship.holds(x, y, z);
+    }
+
     private ShipDeck() {}
 }

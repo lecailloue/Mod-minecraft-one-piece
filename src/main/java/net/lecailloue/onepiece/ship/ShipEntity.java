@@ -144,10 +144,17 @@ public class ShipEntity extends Entity {
     }
 
     /** Assez pres pour s'y cogner ? */
-    public boolean close(Entity e) {
-        double dx = e.getX() - getX(), dy = e.getY() - getY(), dz = e.getZ() - getZ(), far = plan.reach + 5;
+    public boolean close(Entity e) { return close(e.getX(), e.getY(), e.getZ(), plan.reach + 5); }
+
+    private boolean close(double x, double y, double z, double far) {
+        double dx = x - getX(), dy = y - getY(), dz = z - getZ();
         return dx * dx + dz * dz < far * far && dy > -4 && dy < plan.top + 6;
     }
+
+    /** Pour un joueur a bord : son ordinateur se fige parfois une seconde ou deux, et le bateau file a vingt-cinq blocs par seconde. */
+    boolean holds(double x, double y, double z) { return close(x, y, z, plan.reach + 5 + 40 * Math.abs(speed)); }
+
+    private boolean holds(Entity e) { return holds(e.getX(), e.getY(), e.getZ()); }
 
     // ------------------------------------------------------------------ ce que tout le monde voit
 
@@ -239,7 +246,7 @@ public class ShipEntity extends Entity {
         int id = pilot();
         if (id == 0) return null;
         ServerPlayer player = level().getEntity(id) instanceof ServerPlayer p ? p : null;
-        if (player != null && player.isAlive() && !player.isSleeping() && tickCount - heard < 60 && close(player)) return player;
+        if (player != null && player.isAlive() && !player.isSleeping() && tickCount - heard < 60 && holds(player)) return player;
         entityData.set(PILOT, 0);
         keys = 0;
         return null;
@@ -556,7 +563,7 @@ public class ShipEntity extends Entity {
     }
 
     void report(ServerPlayer player, ShipNet.Step step) {
-        if (player.level() != level() || !close(player) || !plan.around(step.x(), step.y(), step.z()) && step.feet() != 2) {
+        if (player.level() != level() || !holds(player) || !plan.around(step.x(), step.y(), step.z()) && step.feet() != 2) {
             ShipDeck.rise(player);
             return;
         }
@@ -564,7 +571,7 @@ public class ShipEntity extends Entity {
     }
 
     public void use(ServerPlayer player, int zone) {
-        if (player.isSpectator() || !player.isAlive() || player.isSleeping() || !close(player)) return;
+        if (player.isSpectator() || !player.isAlive() || player.isSleeping() || !holds(player)) return;
         if (zone == ShipPlan.STRIKE) strike(player);
         else if (zone == ShipPlan.SNAP) gear.snap(player);
         else if (zone >= ShipPlan.GEAR && zone < ShipPlan.GEAR + plan.gears.length) gear.use(player, zone - ShipPlan.GEAR);
