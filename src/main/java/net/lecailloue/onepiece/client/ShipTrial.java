@@ -32,7 +32,7 @@ final class ShipTrial {
     private static final int X = -2700, Z = -1000;
     private static final String SHADER = System.getenv("SHADERTEST");
     /** Lesquels essayer ; et seulement le sillage. */
-    private static final boolean VOILIER = false, NAVIRE = true, ONLY_WAKE = false;
+    private static final boolean VOILIER = true, NAVIRE = true, ONLY_WAKE = false;
     private static final java.util.Set<String> SHORT = java.util.Set.of("arrivee en mer", "il met le voilier a l'eau", "il monte a bord d'un clic sur la coque", "il marche jusqu'a l'avant",
             "il monte l'escalier", "il prend la barre", "il hisse les voiles", "photo voilier sillage de cote", "photo voilier sillage vu du ciel",
             "navire : arrivee en mer", "navire : a l'eau", "photo navire au mouillage", "navire : a bord", "photo navire salle commune", "navire : dans la cale", "photo navire cale", "photo navire escalier de la cale", "navire : a la barre", "navire : voiles", "photo navire pont",
@@ -530,7 +530,7 @@ final class ShipTrial {
             p.server.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(true, p.server);
         }), t -> {
             if (t < 440) route(t, DOWN);
-            else if (t == 450) face(8.06, 10.9, -1.6);
+            else if (t == 450) face(7.62, 10.7, -1.7);
             else if (t == 456) click();
         }, () -> {
             log("dort " + mc.player.isSleeping() + ", couchette " + ship().berth(mc.player));
