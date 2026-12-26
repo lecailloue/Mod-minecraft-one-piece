@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/enseigne_epee"},"facing=east":{"model":"onepiecemod:block/ville/enseigne_epee","y":90},"facing=south":{"model":"onepiecemod:block/ville/enseigne_epee","y":180},"facing=west":{"model":"onepiecemod:block/ville/enseigne_epee","y":270}}}

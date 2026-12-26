@@ -1544,5 +1544,18 @@
   "block.onepiecemod.tomates": "Tomato Plant",
   "block.onepiecemod.vigne": "Grape Vine",
   "block.onepiecemod.ble_murs": "Ripe Wheat",
-  "block.onepiecemod.sac": "Flour Sack"
+  "block.onepiecemod.sac": "Flour Sack",
+  "block.onepiecemod.enseigne_pain": "Baker Sign",
+  "block.onepiecemod.enseigne_poisson": "Fishmonger Sign",
+  "block.onepiecemod.enseigne_epee": "Blacksmith Sign",
+  "block.onepiecemod.enseigne_potion": "Apothecary Sign",
+  "block.onepiecemod.enseigne_chope": "Inn Sign",
+  "block.onepiecemod.enseigne_livre": "Bookshop Sign",
+  "block.onepiecemod.enseigne_ancre": "Sailor Sign",
+  "block.onepiecemod.enseigne_fleur": "Florist Sign",
+  "block.onepiecemod.affiche": "Notices",
+  "block.onepiecemod.ampoules": "Lantern Garland",
+  "block.onepiecemod.poteries": "Pottery",
+  "block.onepiecemod.ardoise": "Menu Board",
+  "block.onepiecemod.seau": "Bucket"
 }

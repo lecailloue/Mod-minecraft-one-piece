@@ -61,14 +61,16 @@ public final class TownBlocks {
                 String name = o.get("name").getAsString(), kind = o.get("kind").getAsString();
                 float hard = o.get("hard").getAsFloat();
                 SoundType sound = sound(o.get("sound").getAsString());
+                int light = o.get("light").getAsInt();
                 boolean stone = sound == SoundType.STONE, solid = o.get("solid").getAsBoolean();
                 JsonArray boxes = o.getAsJsonArray("boxes");
                 Supplier<BlockBehaviour.Properties> base = () -> {
-                    BlockBehaviour.Properties p = BlockBehaviour.Properties.of().strength(hard, stone ? 6 : hard).sound(sound);
+                    BlockBehaviour.Properties p = BlockBehaviour.Properties.of().strength(hard, stone ? 6 : hard).sound(sound).lightLevel(state -> light);
                     return stone ? p.requiresCorrectToolForDrops() : p.ignitedByLava();
                 };
                 Supplier<Block> make = switch (kind) {
                     case "panneau" -> () -> new Facing(solid ? base.get().noOcclusion() : base.get().noOcclusion().noCollission(), boxes);
+                    case "enseigne" -> () -> new Facing(base.get().noOcclusion().noCollission(), boxes);
                     case "vitre", "jardiniere" -> () -> new Facing(base.get().noOcclusion(), boxes);
                     case "face" -> () -> new Facing(base.get(), boxes);
                     case "plante" -> () -> new Shaped(BlockBehaviour.Properties.of().instabreak().sound(sound).noOcclusion().noCollission().offsetType(BlockBehaviour.OffsetType.XZ), boxes);

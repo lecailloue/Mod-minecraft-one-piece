@@ -6,6 +6,7 @@ Usage : g++ -O3 -march=native -ffast-math -shared -fPIC -fopenmp tools/ile0/rend
 import sys
 from batiments import *
 from maisons import *
+from rues import *
 from nature import natural, noise, fbm, smooth, mix
 a_ = np.arange(N, dtype=float); X, Z = np.meshgrid(a_+X0, a_+Z0, indexing="ij"); F, D = natural(X, Z); F0 = F.copy(); W = np.zeros((N, N), bool); G = "o:aube_soil"; rnd = R.random((N, N))
 def dr(x0, z0, x1, z1): return np.hypot(np.maximum(np.maximum(x0-X, X-x1), 0), np.maximum(np.maximum(z0-Z, Z-z1), 0))
@@ -80,7 +81,7 @@ def talus(p, w, d, e=8):
     """Apres un batiment pose sur une pente, on adoucit le terrain autour."""
     i, k = p.rect(-e, -e, w-1+e, d-1+e); a, b = p.rect(0, 0, w-1, d-1); q = np.hypot(np.maximum(np.maximum(a.start-(X[i, k]-X0), X[i, k]-X0-a.stop+1), 0), np.maximum(np.maximum(b.start-(Z[i, k]-Z0), Z[i, k]-Z0-b.stop+1), 0)); f = ~USED[i, k] & (q > 0); h = H[i, k]; h2 = np.clip(h, p.y-np.maximum(0, q-1), p.y+np.maximum(0, q-1)).astype(np.int16); ch = f & (h2 != h); h[ch] = h2[ch]; W[i, k] |= ch; t = T[i, k]; t[ch & (t == 0)] = pid(G); T[i, k] = t; u = U[i, k]; u[ch & (u == 0)] = pid("dirt")
 def rangee(x, z, r, L, ws=(7, 8, 9, 10, 11, 12, 13, 14), ds=(9, 10, 11), fls=(2, 2, 3), murs=None, toits=("o:tuile_rouge",), trou=.12, plat=True, **k):
-    q = P(x, 0, z, r); a = 0
+    q = P(x, 0, z, r); a = 0; FACADES.append((x, z, r, L))
     while a < L-6:
         w, d = pick(*ws), pick(*ds); g = I(*q.at(a+w//2, 0)); p = P(*[q.at(a, 0)[0], int(H[g]), q.at(a, 0)[1]], r)
         if a+w > L or not p.libre_sol(0, 0, w-1, d-1) or (plat and np.ptp(H[p.rect(0, 0, w-1, d-1)])): a += 1; continue
@@ -123,8 +124,8 @@ def commerce():
             if abs(x+499) > 5 or 1: q = P(x+(4 if r == 2 else 0), Y, z, r); etal(q, pick("rouge", "bleue", "jaune"), tuple(pick("poisson", "pomme", "legume", "pain", "fromage") for _ in range(3)))
     for x in (-520, -478):
         for z in (-449, -434): bac(P(x, Y, z), -2, -1, 5, 3, 8)
-    for x in range(-448, -372, 16): P(x, Y, -445).lampe(0, 0, 1, 4); P(x, Y, -435).lampe(0, 0, 1, 4)
-    for x, z in ((-540, -481), (-458, -481), (-540, -399), (-458, -399), (-511, -452), (-487, -452), (-511, -428), (-487, -428)): P(x, Y, z).lampe(0, 0, 1, 4)
+    for x in range(-448, -372, 16): lampadaire(P(x, Y, -444)); lampadaire(P(x, Y, -436))
+    for x, z in ((-540, -481), (-458, -481), (-540, -399), (-458, -399), (-511, -452), (-487, -452), (-511, -428), (-487, -428)): lampadaire(P(x, Y, z))
     for x, z, r, L in ((-370, -446, 2, 46), (-421, -446, 2, 35), (-455, -434, 0, 35), (-415, -434, 0, 46), (-456, -488, 1, 40), (-456, -432, 1, 34), (-370, -530, 2, 260), (-630, -524, 0, 260), (-370, -356, 2, 260), (-630, -350, 0, 260), (-630, -560, 0, 260), (-370, -320, 2, 260), (-541, -497, 0, 0), (-421, -502, 2, 118), (-540, -378, 0, 118), (-421, -560, 1, 30), (-415, -447, 3, 108), (-415, -320, 3, 110), (-421, -520, 1, 70), (-421, -430, 1, 70), (-599, -560, 1, 155), (-599, -396, 1, 76), (-593, -320, 3, 76), (-593, -482, 3, 76), (-630, -320, 3, 74), (-630, -405, 3, 155), (-370, -565, 1, 118), (-370, -433, 1, 115)): rangee(x, z, r, L, murs=E_, fls=(2, 3, 3) if abs(z+440) < 12 else (1, 2, 2, 2, 3), boutique=True if abs(z+440) < 12 else R.random() < .3)
     for x, z, r, n in ((-416, -468, 2, 5), (-416, -545, 2, 5), (-420, -412, 0, 5), (-420, -340, 0, 5), (-594, -540, 2, 5), (-598, -340, 0, 5)): pont_ruelle(P(x, Y, z, r), n)
     for x in range(-450, -372, 12): g = P(x, Y, -445, 0); [g.libre(0, 8, b, "o:fanions[facing=east]") for b in range(0, 11)]; [g.libre(0, 7, b, "lantern[hanging=true]") for b in (0, 10)] if 0 else None
@@ -250,6 +251,7 @@ def collines():
     while H[I(x, z)] > 63 and x < 800: x += 1
     ponton(P(x-3, 65, z, 1), 36); voilier(P(x+20, 62, z+12, 1), 24, 1, "white_wool", "purple_wool"); g = I(x-16, z-14); phare(P(x-16, int(H[g]), z-14), 18, True); talus(P(x-20, int(H[g]), z-18), 9, 9, 8); print("cote est", x)
 # ------------------------------------------------------------------ 7. routes, place du milieu, debarcadere
+ROUTES = (([(-8, -8), (-90, -110), (-160, -250), (-245, -390), (-290, -432), (-333, -440)], 7), ([(8, -7), (110, -70), (220, -150), (320, -240), (385, -300), (410, -318)], 7), ([(-8, 8), (-70, 70), (-140, 130)], 6), ([(8, 8), (70, 60), (140, 130)], 6), ([(0, 14), (30, 150), (-20, 320), (12, 480), (0, 620), (4, 740)], 5))
 def routes():
     RT = ("dirt_path", "dirt_path", "coarse_dirt", "gravel"); m = np.hypot(X, Z) < 15; y = int(np.median(H[m])); m2 = np.hypot(X, Z); q = m2 < 40; H[q] = np.clip(H[q], y-np.maximum(0, m2[q]-15)*.7, y+np.maximum(0, m2[q]-15)*.7); W[q & (m2 < 30)] = True; T[q & (m2 < 30)] = pid(G); U[q & (m2 < 30) & (U == 0)] = pid("dirt"); T[m] = np.where((np.floor(m2[m]) % 4 == 0), pid("o:pave_clair"), pid("o:pave_gris")); H[m] = y; USED[m] = True; p = P(0, y, 0); fontaine(p, 4); [p.lampe(a, b, 1, 4) for a in (-10, 10) for b in (-10, 10)]
     for a, b, r, k in ((-8, -7, 14, "commerce"), (8, -7, 2, "port"), (-8, 7, 10, "moulins"), (8, 7, 6, "collines")): p.box(a, 1, b, a, 2, b, "spruce_log[axis=y]"); p.signe(a, 3, b, (r+8) % 16 if 0 else {"commerce": 14, "port": 2, "moulins": 10, "collines": 6}[k], "sign.onepiecemod."+k)
@@ -268,8 +270,9 @@ def verdure():
     n1 = noise(X/17, Z/17, 71); fl = ["allium", "poppy", "pink_tulip", "oxeye_daisy", "allium", "dandelion", "cornflower", "azure_bluet", "red_tulip", "lilac", "allium", "peony", "o:lavande"]; r2 = R.random((N, N)); h = H[i, k]-Y0+1; ok = (V[i, k, h] == 0) & (V[i, k, h-1] == 0) & (H[i, k] > 63); f = n1[i, k] > .12; s = r2[i, k]; bl = np.zeros(len(i), np.uint16); g = s < np.where(f, .42, .28); bl[g] = pid("short_grass"); g2 = f & (s > .74); t = ((np.floor(X[i, k]/5)*7+np.floor(Z[i, k]/5)*13) % len(fl)).astype(int); bl[g2] = np.array([pid(q+"[half=lower]" if q in ("lilac", "peony") else q) for q in fl])[t[g2]]; bl[(s > .55) & (s < .57)] = pid("fern"); q = ok & (bl > 0); V[i[q], k[q], h[q]] = bl[q]
     for n in ("lilac", "peony"): d = q & (bl == pid(n+"[half=lower]")); V[i[d], k[d], h[d]+1] = pid(n+"[half=upper]")
 if __name__ == "__main__":
-    commerce(); trottoirs(-640, -570, -360, -310, 84, .16); betes(-630, -560, -370, -320, 84, "cat", 9); port(); trottoirs(395, -484, 704, -297, 66, .16); [trottoirs(340, -484, 704, -190, 66+6*i, .16) for i in (1, 2, 3, 4)]; [betes(436, -322, 652, -300, 66, "cat", 6), betes(400, -300, 700, -200, 72, "cat", 3), betes(400, -300, 700, -200, 72, "chicken", 6)]
-    collines(); moulins(); routes(); champs_moulins(); champs_collines(); verdure(); lierres(); T[~W & (V.max(2) <= 0)] = 0; T[W & (T == 0)] = pid(G); U[(T > 0) & (U == 0)] = pid("dirt"); finir()
+    commerce(); [medaillon(x, -440, 4) for x in (-436, -412, -388)]; [medaillon(x, z, 5) for x in (-528, -470) for z in (-440,)]; CV = (-645, -575, -355, -305); CP = (340, -490, 704, -190)
+    devantures(CV, VILLE); cordes(CV); trottoirs(-640, -570, -360, -310, 84, .16); betes(-630, -560, -370, -320, 84, "cat", 9); port(); devantures(CP, PORT); cordes(CP); terrasses_port(); trottoirs(395, -484, 704, -297, 66, .16); [trottoirs(340, -484, 704, -190, 66+6*i, .16) for i in (1, 2, 3, 4)]; [betes(436, -322, 652, -300, 66, "cat", 6), betes(400, -300, 700, -200, 72, "cat", 3), betes(400, -300, 700, -200, 72, "chicken", 6)]
+    paves(-640, -570, -360, -310); paves(340, -486, 704, -190); collines(); moulins(); routes(); print("bords de chemin", sum(chemin(q, w, trace) for q, w in ((VM, 5), (VMO, 4), (VMS, 5), (VMP, 4), (VME, 4), (VMQ, 4), (VC[:3], 6), (VC[2:], 5), (VC4, 4), (VC2, 5), (VC3, 4)))+sum(chemin(q, w, trace, .5) for q, w in ROUTES)); champs_moulins(); champs_collines(); verdure(); lierres(); T[~W & (V.max(2) <= 0)] = 0; T[W & (T == 0)] = pid(G); U[(T > 0) & (U == 0)] = pid("dirt"); finir()
     if "--vues" not in sys.argv: d = np.where(T > 0, H+.9, F); ecrire("src/main/resources/onepiece_ile0.bin.gz", d)
     from PIL import Image
     if "--vues" in sys.argv:
