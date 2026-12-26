@@ -11,8 +11,8 @@ final class ShipShow {
     final ZoanModel.Anim[] opens, closes;
     float clock, steam, steamO, way, wayO, cloth, clothO, wheel, wheelO, heel, heelO;
     boolean hoisting, fresh = true;
-    /** La derniere image ou le jeu l'a dessine. */
-    int drawn;
+    /** La derniere image ou le jeu l'a dessine, et ou un shader a dessine son ombre. */
+    int drawn, cast;
 
     ShipShow(ShipEntity ship) {
         ZoanModel model = ShipRenderer.model(ship);

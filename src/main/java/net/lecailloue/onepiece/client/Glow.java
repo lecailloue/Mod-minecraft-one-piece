@@ -65,6 +65,38 @@ final class Glow {
     /** Le shader dessine les ombres : les voiles et les halos n'en font pas. */
     static boolean shadow() { return shaders() && ask(shadowPass); }
 
+    private static Object captured;
+    private static Method naming, named;
+
+    /**
+     * Iris inscrit sur chaque sommet le numero de la creature dessinee, et certains shaders retirent leur ombre a celles qu'ils ne connaissent pas au bout
+     * de quelques pas : la coque d'un bateau laisserait passer le soleil. Le temps de la dessiner, on lui retire son numero ; rend l'ancien pour "rename".
+     */
+    static Object unname() {
+        if (!shaders() || iris == null) return null;
+        try {
+            if (captured == null) {
+                Class<?> state = Class.forName("net.irisshaders.iris.uniforms.CapturedRenderingState");
+                naming = state.getMethod("setCurrentEntity", int.class);
+                named = state.getMethod("getCurrentRenderedEntity");
+                captured = state.getField("INSTANCE").get(null);
+            }
+            Object before = named.invoke(captured);
+            naming.invoke(captured, 0);
+            return before;
+        } catch (ReflectiveOperationException | LinkageError other) {
+            return null;
+        }
+    }
+
+    static void rename(Object before) {
+        if (before == null) return;
+        try {
+            naming.invoke(captured, before);
+        } catch (ReflectiveOperationException ignored) {
+        }
+    }
+
     /** Eclaire comme par une torche, sous le ciel qu'il fait autour du joueur. */
     private static int near() {
         Minecraft mc = Minecraft.getInstance();

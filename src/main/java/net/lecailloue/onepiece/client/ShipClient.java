@@ -93,6 +93,7 @@ public final class ShipClient {
         NeoForge.EVENT_BUS.addListener(ShipClient::click);
         NeoForge.EVENT_BUS.addListener(ShipClient::distance);
         NeoForge.EVENT_BUS.addListener(ShipClient::pillow);
+        NeoForge.EVENT_BUS.addListener(ShipRenderer::shade);
         NeoForge.EVENT_BUS.addListener(ShipClient::lie);
         NeoForge.EVENT_BUS.addListener(ShipClient::lain);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {

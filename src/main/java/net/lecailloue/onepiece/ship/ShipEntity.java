@@ -378,8 +378,14 @@ public class ShipEntity extends Entity {
     /** Une plante de mer, qu'on traverse. */
     private static boolean weed(BlockState state) { return !state.isAir() && !state.is(Blocks.WATER) && !state.is(Blocks.BUBBLE_COLUMN) && state.getFluidState().is(FluidTags.WATER); }
 
-    /** Coupe toutes les algues qui se trouvent dans la coque : on vient de le poser la. */
-    private void mow() {
+    /** On vient de le poser la : ce qui nageait a cet endroit se retrouve a cote de la coque, et les algues sont coupees. */
+    private void clear() {
+        for (Entity e : level().getEntities(this, getBoundingBoxForCulling(), e -> !(e instanceof ShipEntity) && !e.isPassenger() && !e.isSpectator())) {
+            Vec3 at = toLocal(e.position());
+            if (at.y > plan.draft + 1 || !plan.aboard(at.x, Math.max(0.5, at.y), at.z)) continue;
+            Vec3 to = toWorld((at.x >= 0 ? 1 : -1) * (plan.beam + 1 + e.getBbWidth() / 2), at.y, at.z);
+            e.teleportTo(to.x, to.y, to.z);
+        }
         if (plan.draft < 1) return;
         int r = (int) Math.ceil(plan.reach);
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
@@ -683,7 +689,7 @@ public class ShipEntity extends Entity {
                 ship.yRotO = ship.getYRot();
                 ship.entityData.set(HEADING, ship.getYRot());
                 level.addFreshEntity(ship);
-                ship.mow();
+                ship.clear();
                 ship.play(SoundEvents.GENERIC_SPLASH, 1.5F, 0.6F);
                 ShipLog.of(level.getServer()).write(ship);
                 return ship;

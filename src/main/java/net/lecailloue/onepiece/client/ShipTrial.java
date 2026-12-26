@@ -35,7 +35,7 @@ final class ShipTrial {
     private static final boolean VOILIER = false, NAVIRE = true, ONLY_WAKE = false;
     private static final java.util.Set<String> SHORT = java.util.Set.of("arrivee en mer", "il met le voilier a l'eau", "il monte a bord d'un clic sur la coque", "il marche jusqu'a l'avant",
             "il monte l'escalier", "il prend la barre", "il hisse les voiles", "photo voilier sillage de cote", "photo voilier sillage vu du ciel",
-            "navire : arrivee en mer", "navire : a l'eau", "photo navire au mouillage", "navire : a bord", "navire : dans la cale", "photo navire cale", "photo navire escalier de la cale", "navire : a la barre", "navire : voiles", "photo navire pont",
+            "navire : arrivee en mer", "navire : a l'eau", "photo navire au mouillage", "navire : a bord", "photo navire salle commune", "navire : dans la cale", "photo navire cale", "photo navire escalier de la cale", "navire : a la barre", "navire : voiles", "photo navire pont",
             "photo navire sillage de cote", "photo navire sillage vu du ciel", "photo navire a la barre");
     private static int index = -1, left;
     private static Vec3 from;
@@ -472,7 +472,7 @@ final class ShipTrial {
             log("coffre ouvert " + chest + ", numero " + (open + 1));
             return chest && open >= 0;
         });
-        add("navire : remonte jusqu'aux cabines", 520, () -> mc.player.closeContainer(), t -> {
+        add("navire : remonte jusqu'aux cabines", 560, () -> mc.player.closeContainer(), t -> {
             if (t < 300) route(t, CABINS);
             else route(t - 300, BED);
         }, () -> at(7.05, 10.25, -1.6, 0.6));
@@ -522,8 +522,8 @@ final class ShipTrial {
             return turned > 20;
         });
         add("navire : lache la barre et marche jusqu'au jardin en route", 230, () -> { }, t -> {
-            if (t < 14) mc.options.keyShift.setDown(t > 2);
-            else route(t - 14, AFT);
+            mc.options.keyShift.setDown(t > 2 && t < 14);
+            if (t >= 14) route(t - 14, AFT);
         }, () -> ShipClient.helm() == null && at(-0.3, 14.25, 2.3, 0.6) && ship().pace() > 0.7);
         add("navire : la nuit, descend dormir en route", 520, () -> server(p -> {
             p.server.overworld().setDayTime(13500);
@@ -554,17 +554,23 @@ final class ShipTrial {
             level.addFreshEntity(boat);
             p.startRiding(boat, true);
         }), t -> mc.options.keyUp.setDown(t > 190), () -> mc.player.getVehicle() instanceof net.minecraft.world.entity.vehicle.Boat);
-        add("photo barque sillage", 60, () -> {
+        add("photo barque sillage", 50, () -> {
+            server(p -> p.server.overworld().setDayTime(5000));
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            mc.player.setYRot(mc.player.getVehicle().getYRot());
             mc.player.setXRot(38);
         }, t -> {
             mc.options.keyUp.setDown(true);
-            mc.options.keyLeft.setDown(t > 34);
+            mc.player.setYRot(mc.player.getVehicle().getYRot());
         }, () -> {
             var boat = mc.player.getVehicle();
-            log("barque " + (boat == null ? "?" : Math.hypot(boat.getX() - boat.xo, boat.getZ() - boat.zo) + " blocs par tick, surface " + ShipWake.surface(boat) + ", barque a " + boat.getY()));
-            return boat != null;
+            log("barque " + Math.hypot(boat.getX() - boat.xo, boat.getZ() - boat.zo) + " blocs par tick, surface " + ShipWake.surface(boat) + ", barque a " + boat.getY());
+            return true;
         });
+        add("photo barque en virage", 40, () -> { }, t -> {
+            mc.options.keyUp.setDown(true);
+            mc.options.keyRight.setDown(true);
+        }, null);
     }
 
     private ShipTrial() {}

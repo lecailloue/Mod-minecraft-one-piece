@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import java.util.HashMap;
 import java.util.Map;
+import net.lecailloue.onepiece.ship.ShipDeck;
 import net.lecailloue.onepiece.ship.ShipEntity;
 import net.lecailloue.onepiece.ship.ShipPlan;
 import net.minecraft.client.Minecraft;
@@ -16,7 +17,9 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import org.joml.Quaternionf;
 
 /**
@@ -83,11 +86,39 @@ final class ShipRenderer extends EntityRenderer<ShipEntity> {
 
     @Override
     public void render(ShipEntity ship, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
-        Rig rig = rig(ship);
-        ZoanModel m = rig.m;
         ShipShow show = ShipClient.show(ship);
         boolean shadow = Glow.shadow();
-        if (!shadow) show.drawn = ShipClient.image;
+        if (shadow && show.cast == ShipClient.image) return;
+        if (shadow) show.cast = ShipClient.image;
+        else show.drawn = ShipClient.image;
+        Object name = Glow.unname();
+        try {
+            paint(ship, show, shadow, partial, pose, buffers, light);
+        } finally {
+            Glow.rename(name);
+        }
+        if (!shadow) super.render(ship, yaw, partial, pose, buffers, light);
+    }
+
+    /** Des shaders ne dessinent l'ombre que du joueur : elle emporte alors celle du bateau, sinon le soleil entrerait dans les cabines. */
+    static void shade(RenderPlayerEvent.Pre event) {
+        Player me = Minecraft.getInstance().player;
+        if (event.getEntity() != me || me == null || !Glow.shadow()) return;
+        float partial = event.getPartialTick();
+        for (ShipEntity ship : ShipDeck.fleet(me.level())) {
+            if (ship.level() != me.level() || !ship.close(me) || ShipClient.show(ship).cast == ShipClient.image) continue;
+            Vec3 off = ship.getPosition(partial).subtract(me.getPosition(partial));
+            var out = Minecraft.getInstance().getEntityRenderDispatcher();
+            event.getPoseStack().pushPose();
+            event.getPoseStack().translate(off.x, off.y, off.z);
+            out.getRenderer(ship).render(ship, 0, partial, event.getPoseStack(), event.getMultiBufferSource(), out.getPackedLightCoords(ship, partial));
+            event.getPoseStack().popPose();
+        }
+    }
+
+    private static void paint(ShipEntity ship, ShipShow show, boolean shadow, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        Rig rig = rig(ship);
+        ZoanModel m = rig.m;
         rig.reset();
         float time = (show.clock + partial) / 20F, way = Mth.lerp(partial, show.wayO, show.way);
         m.anims.get("float").apply(time, 1 - way, rig.r, rig.move, rig.size);
@@ -130,12 +161,12 @@ final class ShipRenderer extends EntityRenderer<ShipEntity> {
         if (great && !shadow) bilge(ship.plan, pose.last(), buffers.getBuffer(RenderType.waterMask()));
         pose.scale(1 / 16F, 1 / 16F, 1 / 16F);
         VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(m.texture));
-        for (int i = 0; i < m.name.length; i++) if (m.parent[i] < 0) bone(rig, i, pose, out, sky, torch, rooms);
+        for (int i = 0; i < m.name.length; i++) if (m.parent[i] < 0) bone(rig, i, pose, out, sky, torch, rooms, rooms || shadow);
         pose.popPose();
-        super.render(ship, yaw, partial, pose, buffers, light);
     }
 
-    private static void bone(Rig rig, int i, PoseStack pose, VertexConsumer out, int sky, int torch, boolean rooms) {
+    /** "rooms" : ce qu'il y a dans les pieces ; "floors" : les pieces elles-memes, qui font de l'ombre. */
+    private static void bone(Rig rig, int i, PoseStack pose, VertexConsumer out, int sky, int torch, boolean rooms, boolean floors) {
         if (!rooms && rig.room[i]) return;
         ZoanModel m = rig.m;
         float[] o = m.pivot[i], d = rig.move[i], k = rig.size[i];
@@ -145,7 +176,7 @@ final class ShipRenderer extends EntityRenderer<ShipEntity> {
         if (k[0] != 1 || k[1] != 1 || k[2] != 1) pose.scale(k[0], k[1], k[2]);
         pose.translate(-o[0], -o[1], -o[2]);
         PoseStack.Pose at = pose.last();
-        if (i == rig.hull && rig.still != null) rig.still.draw(at, sky, torch, rooms);
+        if (i == rig.hull && rig.still != null) rig.still.draw(at, sky, torch, floors);
         if (!rig.fixed[i]) {
             float[] v = m.solid[i];
             byte[] shade = m.shade[i];
@@ -156,7 +187,7 @@ final class ShipRenderer extends EntityRenderer<ShipEntity> {
         }
         // le verre des lanternes
         ZoanRender.shine(m.glow[i], at, out, OverlayTexture.NO_OVERLAY);
-        for (int child : m.children[i]) bone(rig, child, pose, out, sky, torch, rooms);
+        for (int child : m.children[i]) bone(rig, child, pose, out, sky, torch, rooms, floors);
         pose.popPose();
     }
 
