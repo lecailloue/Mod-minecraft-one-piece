@@ -1535,5 +1535,14 @@
   "sign.onepiecemod.collines.1": "Le Village",
   "sign.onepiecemod.collines.2": "des Collines",
   "sign.onepiecemod.taverne.1": "La Taverne",
-  "sign.onepiecemod.taverne.2": "des Moulins"
+  "sign.onepiecemod.taverne.2": "des Moulins",
+  "block.onepiecemod.linge": "Linge qui sèche",
+  "block.onepiecemod.fanions": "Guirlande de fanions",
+  "block.onepiecemod.tonneau_rouge": "Tonneau fleuri rouge",
+  "block.onepiecemod.tonneau_violet": "Tonneau fleuri violet",
+  "block.onepiecemod.lavande": "Lavande",
+  "block.onepiecemod.tomates": "Pied de tomates",
+  "block.onepiecemod.vigne": "Pied de vigne",
+  "block.onepiecemod.ble_murs": "Blés mûrs",
+  "block.onepiecemod.sac": "Sac de farine"
 }

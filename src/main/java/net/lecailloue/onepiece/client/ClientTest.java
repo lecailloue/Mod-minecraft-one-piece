@@ -1304,15 +1304,15 @@ public final class ClientTest {
             return;
         }
         if (ONLY_TOWN) {
-            townView("1_commerce", -290, 128, -360, 110, 18);
-            townView("2_place", -468, 88, -437, 90, -14);
-            townView("3_salle", -553, 91, -440, 90, -4);
-            townView("4_port", 590, 100, -455, 6, 12);
-            townView("5_quai", 474, 69, -316, -88, -4);
-            townView("6_moulin", -528, 100, 300, 137, 4);
-            townView("7_taverne", -388, -3, 361, 78, 6);
-            townView("8_collines", 390, 132, 246, 0, 10);
-            townView("9_carrefour", -3, -4, 1, 150, 6);
+            townView("1_rue", -452, 86.5, -440, -90, -3);
+            townView("2_ruelle", -418, 86.5, -470, 180, -4);
+            townView("3_port", 470, 92, -350, -64, 14);
+            townView("4_place_moulins", -440, 108, 300, -39, 28);
+            townView("5_champs", -560, 122, 150, -32, 24);
+            townView("6_moulin", -300, 92, 381, 0, -4);
+            townView("7_collines", 290, 128, 200, -51, 14);
+            townView("8_taverne", -391, -2, 366, 75, 4);
+            townView("9_falaise", -640, 84, 620, 60, 12);
             return;
         }
         if (ONLY_ISLANDS) {

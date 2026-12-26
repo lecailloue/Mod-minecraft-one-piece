@@ -298,21 +298,32 @@ def vigie(p):
 # ------------------------------------------------------------------ village des moulins
 def moulin(p, h=20):
     """Tour de moulin a pans, qui se resserre ; les ailes sont animees par le bloc moyeu."""
-    p.sol(-8, -8, 8, 8, "stone_bricks", "stone_bricks"); p.murs(-8, 1, -8, 8, 1, 8, "stone_brick_wall"); p.box(-2, 1, -8, 2, 1, -8, "air"); p.coins(-8, 2, -8, 8, 2, 8, "lantern[hanging=false]")
+    # la terrasse de pierre, son escalier, ses massifs
+    p.sol(-9, -9, 9, 9, "stone_bricks", "stone_bricks"); p.box(-9, 1, -9, 9, 3, 9, "stone_bricks"); [p.box(a, 1, b, a, int(R.integers(1, 4)), b, pick("cobblestone", "mossy_stone_bricks", "andesite")) for a in range(-9, 10) for b in (-9, 9) if R.random() < .35]; p.murs(-9, 4, -9, 9, 4, 9, "spruce_fence"); p.coins(-9, 4, -9, 9, 4, 9, "stone_bricks"); p.coins(-9, 5, -9, 9, 5, 9, "lantern[hanging=false]"); p.sol(-4, -13, 4, -10, "dirt_path", "dirt")
+    for i in range(3): p.box(-2, 1, -12+i, 2, i, -12+i, "stone_bricks"); p.box(-2, 1+i, -12+i, 2, 1+i, -12+i, esc("stone_bricks", "south")); [p.box(a, 1, -12+i, a, 1+i, -12+i, "stone_bricks") for a in (-3, 3)]
+    p.box(-2, 4, -9, 2, 4, -9, "air"); [p.set(a, 2, -12, "lantern[hanging=false]") for a in (-3, 3)]
+    for f, dens in (("north", .5), ("south", .5), ("east", .4), ("west", .4)): [p.libre(*((a, y, -10) if f == "north" else (a, y, 10) if f == "south" else (10, y, a) if f == "east" else (-10, y, a)), f"o:lierre{'_fleuri' if R.random() < .4 else ''}[facing={f}]") for a in range(-9, 10) for y in (1, 2, 3) if R.random() < dens and not (f == "north" and abs(a) < 4)]
+    for a, b in ((-7, -12), (-6, -12), (6, -12), (7, -12), (8, -13), (-8, -12)): p.libre(a, 1, b, pick("allium", "poppy", "pink_tulip", "oxeye_daisy"))
+    for a, b, n in ((5, -11, 2), (6, -11, 1), (-5, -11, 1), (-6, -11, 1)): p.box(a, 1, b, a, n, b, "hay_block[axis=x]" if a > 0 else "barrel[facing=up]")
+    p = p.sub(0, 3, 0)
     for y in range(1, h+1):
-        r = 5-(y > 7)-(y > 14); m = "stone_bricks" if y < 3 else "o:crepi_creme"; p.box(-r, y, -r, r, y, r, "air"); p.murs(-r, y, -r, r, y, r, m)
+        r = 5-(y > 7)-(y > 14); m = "stone_bricks" if y < 3 else CAL; p.box(-r, y, -r, r, y, r, "air"); p.murs(-r, y, -r, r, y, r, m)
         if y in (3, 7, 8, 14, 15, h): p.box(-r, y, -r, r, y, -r, poutre("x")); p.box(-r, y, r, r, y, r, poutre("x")); p.box(-r, y, -r, -r, y, r, poutre("z")); p.box(r, y, -r, r, y, r, poutre("z"))
         p.coins(-r, y, -r, r, y, r, POUTRE)
         if y in (7, 14): p.box(-r+1, y, -r+1, r-1, y, r-1, SOL)
     for y, r in ((4, 5), (10, 4), (17, 3)):
         for f, (dx, dz) in D4.items():
             if not (y == 17 and f == "north"): p.box(dx*r, y, dz*r, dx*r, y+1, dz*r, f"o:fenetre[facing={f}]")
-    p.box(0, 1, -5, 0, 3, -5, "o:crepi_creme"); porte(p, 0, -5); p.set(-1, 3, -6, "lantern[hanging=true]") if 0 else None
+    p.box(-1, 1, -5, 1, 4, -5, "stone_bricks"); porte(p, 0, -5); [p.set(a, 4, -6, esc("stone_bricks", "south")) for a in (-1, 0, 1)]; [p.set(a, 3, -6, "lantern[hanging=true]") for a in (-1, 1)]
+    for f, (dx, dz) in D4.items():  # des contreforts de bois en bas
+        for s in (-2, 2):
+            if f != "north": p.box(dx*6+(s if dz else 0), 1, dz*6+(s if dx else 0), dx*6+(s if dz else 0), 6, dz*6+(s if dx else 0), POUTRE); p.set(dx*6+(s if dz else 0), 7, dz*6+(s if dx else 0), esc("spruce_planks", {"south": "north", "east": "west", "west": "east"}[f]))
+    [p.box(a, 1, b, a, 3, b, "spruce_log[axis=y]") for a in (-8,) for b in (-3, 2)]; [p.box(a, 4+(a+9)//2, -4, a, 4+(a+9)//2, 3, dal("o:tuile_verte", (a+9) % 2 == 1)) for a in range(-9, -5)]; p.box(-7, 1, 0, -7, 2, 1, "hay_block[axis=x]"); p.set(-7, 1, -2, "o:sac"); p.set(-6, 1, -2, "o:sac"); p.set(-1, 3, -6, "lantern[hanging=true]") if 0 else None
     p.pyramide(-4, -4, 4, 4, h+1, "o:tuile_verte", 1); p.box(0, h-1, -5, 0, h-1, -3, rond("z")); p.set(0, h-1, -6, "o:moyeu_moulin[facing=north]"); x, z = p.at(0, -6); SAILS.append([x, p.y+h-1, z])
     p.box(3, 1, 0, 3, h-1, 0, "ladder[facing=west]") if 0 else p.box(0, 1, 2, 0, 14, 2, "ladder[facing=north]"); p.box(0, 1, 3, 0, 14, 3, "spruce_log[axis=y]")
     # dedans : les meules, les sacs, l'arbre qui descend
-    p.box(-2, 1, -1, -1, 1, 0, "smooth_stone"); p.box(-2, 2, -1, -1, 2, 0, "smooth_stone_slab[type=bottom]"); p.box(-2, 8, -2, -2, h-1, -2, "stripped_spruce_log[axis=y]"); p.set(3, 1, 3, "hay_block[axis=y]"); p.set(3, 2, 3, "hay_block[axis=y]"); p.set(3, 1, 2, "@barrel"); p.set(2, 1, 3, "barrel[facing=up]"); p.box(2, 1, -3, 3, 1, -3, "white_wool"); p.set(3, 2, -3, "white_wool"); p.set(-3, 1, 3, "composter"); p.set(-2, 8, 2, "hay_block[axis=x]"); p.set(2, 8, -2, "o:caisse_pain"); p.pend(1, 6, 1, 1); p.pend(1, 13, 1, 1)
-    p.set(6, 1, -4, "hay_block[axis=x]"); p.set(6, 1, -3, "hay_block[axis=x]"); p.set(6, 2, -4, "hay_block[axis=x]"); p.set(-6, 1, 3, "barrel[facing=up]"); p.set(-6, 1, 4, "o:caisse_legume")
+    p.box(-2, 1, -1, -1, 1, 0, "smooth_stone"); p.box(-2, 2, -1, -1, 2, 0, "smooth_stone_slab[type=bottom]"); p.box(-2, 8, -2, -2, h-1, -2, "stripped_spruce_log[axis=y]"); p.set(3, 1, 3, "hay_block[axis=y]"); p.set(3, 2, 3, "hay_block[axis=y]"); p.set(3, 1, 2, "@barrel"); p.set(2, 1, 3, "barrel[facing=up]"); p.box(2, 1, -3, 3, 1, -3, "o:sac"); p.set(3, 1, -2, "o:sac"); p.set(-3, 1, 3, "composter"); p.set(-2, 8, 2, "hay_block[axis=x]"); p.set(2, 8, -2, "o:caisse_pain"); p.pend(1, 6, 1, 1); p.pend(1, 13, 1, 1)
+    p.set(7, 1, -4, "o:sac"); p.set(6, 1, -4, "hay_block[axis=x]"); p.set(6, 1, -3, "hay_block[axis=x]"); p.set(6, 2, -4, "hay_block[axis=x]"); p.set(-6, 1, 3, "barrel[facing=up]"); p.set(-6, 1, 4, "o:caisse_legume")
 def ferme(p, w=13, d=9):
     t = pick("o:tuile_rouge", "o:chaume", "o:chaume"); y = maison(p, w, d, pick(1, 2, 2), pick("o:crepi_blanc", "o:crepi_creme", "o:crepi_jaune"), t, "x", True, "cobblestone", cotes=True, feu=True); p.box(-6, 1, 1, -1, 4, d-2, "air"); p.sol(-6, 1, -1, d-2, "coarse_dirt", "cobblestone"); [p.box(a, 1, b, a, 3, b, "spruce_log[axis=y]") for a in (-6,) for b in (1, d-2)]; [p.box(a, 4+(a+6)//3, 0, a, 4+(a+6)//3, d-1, dal(t, (a+6) % 3 == 2)) for a in range(-7, 0)]
     for _ in range(6): a, b = int(R.integers(-5, -1)), int(R.integers(2, d-2)); p.box(a, 1, b, a, 1+int(R.integers(0, 2)), b, pick("hay_block[axis=y]", "hay_block[axis=x]", "barrel[facing=up]", "o:caisse_legume"))
@@ -342,6 +353,7 @@ def taverne(p):
     p.box(12, 1, 0, 14, 3, 0, "air"); p.box(12, 1, 0, 12, 4, 0, POUTRE); p.box(15, 1, 0, 15, 4, 0, POUTRE); porte(p, 13, 0, double=True); p.box(13, 3, 0, 14, 3, 0, "o:fenetre[facing=north]")
     y = p.pignon(0, 0, W-1, D-1, 10, "o:tuile_rouge", "x", 1, M); 
     for a in (6, 19): p.box(a-1, 11, 1, a+1, 13, 3, M); p.box(a, 11, 1, a, 12, 1, "o:fenetre[facing=north]"); p.pignon(a-1, 1, a+1, 5, 13, "o:tuile_rouge", "z", 1, M, 0)
+    from maisons import rives, fleur_sol, haute; rives(p, 0, 0, W-1, D-1, 10, "x"); [p.libre(a, 1, -7, "o:tonneau_"+pick("rouge", "violet")) for a in (0, 4, 8, 19, 23)]; [p.box(a, 1, b, a, int(R.integers(1, 3)), b, pick("barrel[facing=up]", "o:caisse", "o:caisse_pomme", "o:sac")) for a in (-2, -3) for b in (1, 2, 4, 5, 6, 9)]; [fleur_sol(p, a, D) for a in range(0, W)]; [etendard(p, a, 9, 0, 4) for a in (6, 20)]; [p.libre(a, 5, -4, "o:lierre_fleuri[facing=north]") for a in range(-1, W, 3)]
     # porche
     for a in range(-1, W+1, 4): p.box(a if a < W else W-1, 1, -5, a, 3, -5, "spruce_log[axis=y]"); p.set(a, 3, -4, "lantern[hanging=true]") if a % 8 == 3 else None
     p.box(-2, 4, -5, W+1, 4, -5, "spruce_log[axis=x]"); [p.box(-2, 5 if b > -4 else 4, b, W+1, 5 if b > -4 else 4, b, dal("o:tuile_rouge", b in (-5, -4) and False or b % 2 == 0)) for b in (-6, -3, -2, -1)]; p.box(-2, 5, -5, W+1, 5, -4, dal("o:tuile_rouge")); [p.box(a, 1, -5, a+2, 1, -5, "spruce_fence") for a in (0, 4, 16, 20)]; [tablee(p, a, -3) for a in (2, 7, 18, 23)]

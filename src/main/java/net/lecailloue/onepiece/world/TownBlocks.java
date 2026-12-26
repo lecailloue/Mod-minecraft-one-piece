@@ -71,7 +71,8 @@ public final class TownBlocks {
                     case "panneau" -> () -> new Facing(solid ? base.get().noOcclusion() : base.get().noOcclusion().noCollission(), boxes);
                     case "vitre", "jardiniere" -> () -> new Facing(base.get().noOcclusion(), boxes);
                     case "face" -> () -> new Facing(base.get(), boxes);
-                    case "table", "tabouret" -> () -> new Shaped(base.get().noOcclusion(), boxes);
+                    case "plante" -> () -> new Shaped(BlockBehaviour.Properties.of().instabreak().sound(sound).noOcclusion().noCollission().offsetType(BlockBehaviour.OffsetType.XZ), boxes);
+                    case "table", "tabouret", "tonneau", "sac" -> () -> new Shaped(base.get().noOcclusion(), boxes);
                     case "tronc" -> () -> new RotatedPillarBlock(base.get());
                     case "moulin" -> () -> new MillBlock(base.get());
                     case "feuilles" -> () -> new LeavesBlock(base.get().noOcclusion().randomTicks().isValidSpawn((s, l, p, t) -> false).isSuffocating((s, l, p) -> false)

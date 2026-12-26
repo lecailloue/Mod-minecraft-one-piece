@@ -1535,5 +1535,14 @@
   "sign.onepiecemod.collines.1": "The Hill",
   "sign.onepiecemod.collines.2": "Village",
   "sign.onepiecemod.taverne.1": "The Windmill",
-  "sign.onepiecemod.taverne.2": "Tavern"
+  "sign.onepiecemod.taverne.2": "Tavern",
+  "block.onepiecemod.linge": "Drying Laundry",
+  "block.onepiecemod.fanions": "Pennant Garland",
+  "block.onepiecemod.tonneau_rouge": "Red Flower Barrel",
+  "block.onepiecemod.tonneau_violet": "Purple Flower Barrel",
+  "block.onepiecemod.lavande": "Lavender",
+  "block.onepiecemod.tomates": "Tomato Plant",
+  "block.onepiecemod.vigne": "Grape Vine",
+  "block.onepiecemod.ble_murs": "Ripe Wheat",
+  "block.onepiecemod.sac": "Flour Sack"
 }
