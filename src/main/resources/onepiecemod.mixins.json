@@ -15,8 +15,10 @@
     "EntityRendererMixin",
     "GameRendererMixin",
     "HumanoidModelMixin",
+    "LevelRendererAccess",
     "LevelRendererMixin",
     "LocalPlayerMixin",
+    "ViewAreaAccess",
     "WaterFluidMixin"
   ],
   "injectors": {

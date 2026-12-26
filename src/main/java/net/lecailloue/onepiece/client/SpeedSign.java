@@ -7,65 +7,57 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
-/** Le panneau de bois qui donne la vitesse a celui qui tient la barre : un noeud vaut un bloc par seconde. Ses images viennent de tools/vitesse.py. */
+/**
+ * Le petit panneau de bois qui donne la vitesse a celui qui tient la barre, juste au-dessus de sa barre de vie : un noeud vaut un bloc par seconde. Ses
+ * images viennent de tools/vitesse.py : le panneau, la bande des cases bleues, celle des cases d'or, puis les signes du nombre.
+ */
 final class SpeedSign {
     /** A cette vitesse, toutes les cases sont bleues ; au-dela, elles passent a l'or l'une apres l'autre, jusqu'au double. */
     private static final float FULL = 25;
-    private static final int WIDE = 128, HIGH = 52, CASES = 13;
-    /** Les chiffres, avec leurs empattements ; "k" et "n" pour les noeuds. */
-    private static final String SIGNS = "0123456789.-kn ";
-    private static final String[][] SHAPES = {
-            {".####.", "##..##", "##..##", "##..##", "##..##", "##..##", "##..##", ".####."}, {"..##..", "####..", "..##..", "..##..", "..##..", "..##..", "..##..", "######"},
-            {".####.", "##..##", "....##", "....##", "..###.", ".##...", "##..##", "######"}, {".####.", "##..##", "....##", "..###.", "....##", "....##", "##..##", ".####."},
-            {"...###", "..####", ".##.##", "##..##", "######", "....##", "....##", "...###"}, {"######", "##....", "#####.", "....##", "....##", "##..##", "##..##", ".####."},
-            {".####.", "##..##", "##....", "#####.", "##..##", "##..##", "##..##", ".####."}, {"######", "##..##", "....##", "...##.", "...##.", "..##..", "..##..", "..##.."},
-            {".####.", "##..##", "##..##", ".####.", "##..##", "##..##", "##..##", ".####."}, {".####.", "##..##", "##..##", "##..##", ".#####", "....##", "##..##", ".####."},
-            {"..", "..", "..", "..", "..", "..", "##", "##"}, {"....", "....", "....", "####", "####", "....", "....", "...."},
-            {"###....", ".##....", ".##.###", ".##.##.", ".####..", ".##.##.", ".##..##", "####.##"}, {"........", "........", "####.##.", ".######.", ".##..##.", ".##..##.", ".##..##.", "####.###"}, {".."}};
+    private static final int WIDE = 48, HIGH = 20, CASES = 13;
+    /** Les signes, dans l'ordre de l'image, et leur largeur en demi-pixels d'interface. */
+    private static final String SIGNS = "0123456789.-kn";
+    private static final int[] COLUMNS = {6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 2, 4, 7, 8};
 
     private SpeedSign() {}
 
-    /** Le haut du panneau est a "top" ; "speed" en blocs par seconde, negative en marche arriere. */
-    static void draw(GuiGraphics graphics, float speed, int top) {
-        int scale = Math.max(1, (int) Math.round(Minecraft.getInstance().getWindow().getGuiScale())), size = scale > 4 ? 6 : scale, w = WIDE * size, h = HIGH * size;
+    /** "speed" en blocs par seconde, negative en marche arriere. */
+    static void draw(GuiGraphics graphics, float speed) {
+        Minecraft mc = Minecraft.getInstance();
         // tout se compte en vrais pixels de l'ecran : rien n'est flou
-        int r0 = (int) Math.floor(386 / 606.0 * h), r1 = (int) Math.ceil(458 / 606.0 * h);
-        ResourceLocation picture = OnePieceMod.id("textures/gui/vitesse/" + size + ".png");
+        int s = Math.max(1, Math.min(6, (int) Math.round(mc.getWindow().getGuiScale()))), w = WIDE * s, h = HIGH * s;
+        int r0 = (int) Math.floor(386 / 606.0 * h), strip = (int) Math.ceil(458 / 606.0 * h) - r0, tall = (int) Math.ceil(4.25 * s) + 1, tw = w + 16, th = h + 2 * strip + tall;
+        ResourceLocation picture = OnePieceMod.id("textures/gui/vitesse/" + s + ".png");
         graphics.pose().pushPose();
-        graphics.pose().translate(graphics.guiWidth() / 2 - WIDE / 2, top, 0);
-        graphics.pose().pushPose();
-        graphics.pose().scale(1F / size, 1F / size, 1);
+        // il se pose sur la derniere rangee : les coeurs, l'armure ou les bulles d'air
+        graphics.pose().translate(graphics.guiWidth() / 2 - WIDE / 2, graphics.guiHeight() - Math.max(mc.gui.leftHeight, mc.gui.rightHeight) + 7 - HIGH, 0);
+        graphics.pose().scale(1F / s, 1F / s, 1);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        graphics.blit(picture, 0, 0, 0, 0, w, h, w, h + 2 * (r1 - r0));
+        graphics.blit(picture, 0, 0, 0, 0, w, h, tw, th);
         for (int lap = 0; lap < 2; lap++) {
             int lit = Math.min(CASES, (int) ((Math.abs(speed) / FULL - lap) * CASES + 0.03F));
             if (lit <= 0) break;
             int from = Math.round(304 / 1488F * w), to = Math.round((304.4F + 79.2F * lit) / 1488F * w);
-            graphics.blit(picture, from, r0, from, h + lap * (r1 - r0), to - from, r1 - r0, w, h + 2 * (r1 - r0));
+            graphics.blit(picture, from, r0, from, h + lap * strip, to - from, strip, tw, th);
+        }
+        String text = String.format(Locale.ROOT, "%.1f kn", Math.abs(speed) < 0.05F ? 0 : speed);
+        int gap = Math.max(1, s / 2), wide = -gap;
+        for (int i = 0; i < text.length(); i++) wide += width(text.charAt(i), s) + gap;
+        int x = Math.round(24.86F * s - wide / 2F), y = Math.round(6.65F * s);
+        for (int i = 0; i < text.length(); i++) {
+            int sign = SIGNS.indexOf(text.charAt(i)), at = 0;
+            for (int k = 0; k < sign; k++) at += (COLUMNS[k] * s + 1) / 2 + 1;
+            if (sign >= 0) graphics.blit(picture, x, y, at, h + 2 * strip, width(text.charAt(i), s), tall, tw, th);
+            x += width(text.charAt(i), s) + gap;
         }
         RenderSystem.disableBlend();
         graphics.pose().popPose();
-        graphics.pose().scale(1F / scale, 1F / scale, 1);
-        String text = String.format(Locale.ROOT, "%.1f kn", Math.abs(speed) < 0.05F ? 0 : speed);
-        int cell = Math.max(1, (int) (scale * 1.3F)), gap = Math.max(1, Math.round(cell * 1.4F)), wide = -gap;
-        for (int i = 0; i < text.length(); i++) wide += shape(text, i)[0].length() * cell + gap;
-        int x = Math.round(66.3F * scale - wide / 2F), y = Math.round(22.6F * scale - 4 * cell), under = Math.max(1, cell / 2);
-        for (int layer = 0; layer < 2; layer++) {
-            int at = x, color = layer == 0 ? 0xFF170C06 : 0xFFFDEBC6;
-            for (int i = 0; i < text.length(); i++) {
-                String[] shape = shape(text, i);
-                for (int row = 0; row < shape.length; row++) {
-                    for (int a = 0, b; a < shape[row].length(); a = b + 1) {
-                        for (b = a; b < shape[row].length() && shape[row].charAt(b) == '#'; b++) { }
-                        if (b > a) graphics.fill(at + a * cell, y + row * cell + (layer == 0 ? under : 0), at + b * cell, y + (row + 1) * cell + (layer == 0 ? under : 0), color);
-                    }
-                }
-                at += shape[0].length() * cell + gap;
-            }
-        }
-        graphics.pose().popPose();
     }
 
-    private static String[] shape(String text, int i) { return SHAPES[Math.max(0, SIGNS.indexOf(text.charAt(i)))]; }
+    /** La largeur de ce signe, en pixels de l'ecran ; une espace est mince. */
+    private static int width(char sign, int s) {
+        int i = SIGNS.indexOf(sign);
+        return ((i < 0 ? 2 : COLUMNS[i]) * s + 1) / 2;
+    }
 }

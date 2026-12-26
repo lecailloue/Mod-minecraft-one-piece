@@ -41,7 +41,7 @@ FLEET = {
                    echelles={"échelle de bord": (0, 1, .8)}, barre="timon"),
     "loutre": dict(petit=1, eau=.55, pont=.9, allure="0.95 0.12 0.6 1.5 0.035", sillage="0.75 6.3 2 3.9 2.6", vue="10 1", demi="6.8 7.2", bouts=(-5.4, 5.3), niveaux=(.1, .6, 1.1, 1.7, 2.2), pas=.6, tete=(["tete"], -5), mats=((0, 1.4, 8.4, -1.55),), vergues=(), echelles={"échelle de bord": (0, -1, 1.9)}),
     "cocotte": dict(petit=1, eau=.6, pont=.95, allure="0.85 0.14 0.7 1.4 0.032", sillage="0.75 5 2.6 4.4 2.2", vue="9.5 1", demi="5.4 5.3", bouts=(-4.7, 4.5), niveaux=(.1, .6, 1.1, 1.7), pas=.6, tete=(["tete"], -3.6), flancs=["ailes"], mats=((0, 2.4, 5, -2.2),), vergues=(), echelles={"échelle de bord": (0, 1, 1.86)}),
-    "espadon": dict(petit=1, eau=.6, pont=.95, allure="1.05 0.12 0.5 1.5 0.04", sillage="0.75 7.2 1.9 3.8 3.2", vue="12 1", demi="9.4 8.3", bouts=(-9.3, 7.4), niveaux=(.1, .6, 1.1, 1.7, 2.3), pas=.6, tete=([], -9), flancs=["nageoires"], mats=((0, 2, 10.9, -1.2),), vergues=(), echelles={"échelle de bord": (0, -1, 1.92)}),
+    "espadon": dict(petit=1, eau=.6, pont=.95, allure="1.05 0.12 0.5 1.5 0.04", sillage="0.75 7.2 1.9 3.8 3.2", vue="12 1", demi="9.4 8.3", bouts=(-9.35, 7.4), niveaux=(.1, .6, 1.1, 1.7, 2.3, 2.55), pas=.6, tete=([], -9), flancs=["nageoires"], mats=((0, 2, 10.9, -1.2),), vergues=(), echelles={"échelle de bord": (0, -1, 1.92)}),
 }
 # les engins : leur nom dans ShipGear, d'apres celui du fichier de points
 GEAR = {"terrasse depliante": "terrasse", "four": "four", "ilot de cuisine": "ilot", "grue": "grue", "etal 1": "etal_1", "etal 2": "etal_2", "comptoir": "comptoir", "canne a peche": "canne", "treuil et ancre": "ancre", "canot": "canot", "longue-vue": "longue_vue", "table des cartes": "carte",

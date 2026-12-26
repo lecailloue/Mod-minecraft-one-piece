@@ -67,7 +67,7 @@ final class ShipTrial {
             if (NAVIRE) great();
             others();
             // avec un shader, l'ordinateur d'essai est lent : seulement de quoi voir le sillage et les lanternes
-            if (SHADER == null) STEPS.removeIf(step -> step.name.endsWith("la nuit") || ONLY_WAKE && !SHORT.contains(step.name) && !step.name.startsWith("photo voilier sillage") && !step.name.startsWith("il vire"));
+            if (SHADER == null || COURSE) STEPS.removeIf(step -> step.name.endsWith("la nuit") || ONLY_WAKE && !SHORT.contains(step.name) && !step.name.startsWith("photo voilier sillage") && !step.name.startsWith("il vire"));
             else STEPS.removeIf(step -> !SHORT.contains(step.name) && !step.name.endsWith("la nuit"));
         }
         ShipClient.witness = ShipTrial::log;
