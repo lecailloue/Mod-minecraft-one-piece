@@ -1544,5 +1544,18 @@
   "block.onepiecemod.tomates": "Pied de tomates",
   "block.onepiecemod.vigne": "Pied de vigne",
   "block.onepiecemod.ble_murs": "Blés mûrs",
-  "block.onepiecemod.sac": "Sac de farine"
+  "block.onepiecemod.sac": "Sac de farine",
+  "block.onepiecemod.enseigne_pain": "Enseigne de boulanger",
+  "block.onepiecemod.enseigne_poisson": "Enseigne de poissonnier",
+  "block.onepiecemod.enseigne_epee": "Enseigne de forgeron",
+  "block.onepiecemod.enseigne_potion": "Enseigne d'apothicaire",
+  "block.onepiecemod.enseigne_chope": "Enseigne d'auberge",
+  "block.onepiecemod.enseigne_livre": "Enseigne de libraire",
+  "block.onepiecemod.enseigne_ancre": "Enseigne de marin",
+  "block.onepiecemod.enseigne_fleur": "Enseigne de fleuriste",
+  "block.onepiecemod.affiche": "Affiches",
+  "block.onepiecemod.ampoules": "Guirlande de lanternes",
+  "block.onepiecemod.poteries": "Poteries",
+  "block.onepiecemod.ardoise": "Ardoise de menu",
+  "block.onepiecemod.seau": "Seau"
 }

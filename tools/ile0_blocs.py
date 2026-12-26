@@ -165,6 +165,46 @@ add("tonneau_rouge", "tonneau", fleurs((206, 44, 40), (244, 190, 70)), "Tonneau 
 add("lavande", "plante", pousse((96, 138, 78), (152, 106, 208), 13), "Lavande", "Lavender", "grass", 0, tool="hoe"); add("tomates", "plante", grappes((214, 52, 40)), "Pied de tomates", "Tomato Plant", "grass", 0, tool="hoe"); add("vigne", "plante", grappes((104, 52, 140)), "Pied de vigne", "Grape Vine", "grass", 0, tool="hoe"); add("ble_murs", "plante", pousse((206, 170, 74), (236, 200, 92), 16, 8), "Blés mûrs", "Ripe Wheat", "grass", 0, tool="hoe")
 add("sac", "sac", jute, "Sac de farine", "Flour Sack", "wool", .5, tool="hoe")
 
+# --- la rue : enseignes, affiches, ampoules, poteries, ardoises, seaux
+ICONES = {
+ "pain": ("Enseigne de boulanger", "Baker Sign", (206, 146, 70), "..........|..######..|.########.|##.##.##.#|##########|.########.|.........."),
+ "poisson": ("Enseigne de poissonnier", "Fishmonger Sign", (120, 170, 206), "..........|..#####..#|.######.##|#.########|.######.##|..#####..#|.........."),
+ "epee": ("Enseigne de forgeron", "Blacksmith Sign", (206, 210, 218), "........##|.......##.|......##..|.#...##...|..#.##....|...##.....|..#..#....|.#........"),
+ "potion": ("Enseigne d'apothicaire", "Apothecary Sign", (196, 70, 120), "...####...|....##....|....##....|...####...|..######..|..######..|...####..."),
+ "chope": ("Enseigne d'auberge", "Inn Sign", (236, 184, 70), ".######...|.########.|.######.#.|.######.#.|.########.|.######...|.######..."),
+ "livre": ("Enseigne de libraire", "Bookshop Sign", (92, 130, 200), "..........|####..####|#####.####|#####.####|#####.####|.########.|....##...."),
+ "ancre": ("Enseigne de marin", "Sailor Sign", (210, 214, 222), "....##....|...#..#...|....##....|..######..|....##....|#...##...#|##..##..##|.########."),
+ "fleur": ("Enseigne de fleuriste", "Florist Sign", (232, 120, 170), "...####...|..##..##..|..#.##.#..|..##..##..|...####...|....##....|..####....|....##....")}
+def enseigne(c, plan):
+    def f(r):
+        o = bois((120, 80, 44), 4, True)(r); o[2:14, 2:14, :3] = np.array((74, 48, 30))*(.92+.12*r.random((12, 12, 1)))
+        for y, l in enumerate(plan.split("|")):
+            for x, q in enumerate(l):
+                if q == "#": o[4+y, 3+x, :3] = np.clip(np.array(c)*(1.12-.05*y), 0, 255)
+        return o
+    return f
+for n, (fr_, en_, c, plan) in ICONES.items(): add("enseigne_"+n, "enseigne", enseigne(c, plan), fr_, en_, "wood", .6, tool="axe")
+def affiche(r):
+    o = np.zeros((16, 16, 4))
+    for x, y, w, h, c in ((1, 2, 7, 9, (232, 216, 176)), (9, 1, 6, 7, (222, 200, 156)), (9, 9, 5, 6, (240, 230, 202))):
+        o[y:y+h, x:x+w, :3] = np.array(c)*(.94+.1*r.random((h, w, 1))); o[y:y+h, x:x+w, 3] = 255; o[y, x+w//2, :3] = (150, 40, 36)
+        for q in range(y+2, y+h-1, 2): o[q, x+1:x+w-1-int(r.integers(0, 2)), :3] = (112, 90, 66)
+    o[4:8, 2:7, :3] = (150, 116, 80); return o
+def ampoules(r):
+    o = np.zeros((16, 16, 4))
+    for x in range(16): o[int(round(1.6*np.sin(np.pi*x/15))), x] = (70, 54, 40, 255)
+    for x, c in ((2, (255, 226, 130)), (7, (255, 198, 96)), (12, (255, 236, 170))): y = int(round(1.6*np.sin(np.pi*x/15)))+1; o[y:y+4, x:x+3] = (*c, 255); o[y, x:x+3] = (96, 72, 48, 255); o[y+2, x+1] = (255, 252, 226, 255)
+    return o
+def terre(r): k = .9+.14*soft(r, 4)+.05*r.random((16, 16)); o = img((190, 104, 66), k); o[4:6, :, :3] = (228, 196, 146); o[9, :, :3] = (120, 62, 42); return o
+def ardoise(r):
+    o = bois((132, 90, 50), 4, True)(r); o[2:14, 2:14, :3] = (44, 52, 50)
+    for y, a, b, c in ((4, 4, 11, (240, 236, 220)), (7, 3, 9, (236, 196, 96)), (9, 3, 12, (224, 224, 216)), (11, 3, 8, (236, 140, 130))): o[y, a:b, :3] = c
+    return o
+add("affiche", "panneau", affiche, "Affiches", "Notices", "wool", .2, tool="hoe"); add("ampoules", "panneau", ampoules, "Guirlande de lanternes", "Lantern Garland", "wool", .2, light=12, tool="hoe")
+add("poteries", "table", terre, "Poteries", "Pottery", "stone", .5, bx=[[1, 0, 2, 7, 9, 8], [2, 9, 3, 6, 11, 7], [8, 0, 7, 15, 6, 14], [9, 6, 8, 14, 8, 13], [3, 0, 10, 7, 5, 14]])
+add("ardoise", "jardiniere", ardoise, "Ardoise de menu", "Menu Board", "wood", .6, tool="axe", bx=[[2, 0, 6, 14, 15, 8], [2, 0, 9, 4, 13, 11], [12, 0, 9, 14, 13, 11]])
+add("seau", "table", bois((140, 104, 62), 4), "Seau", "Bucket", "wood", .5, tool="axe", bx=[[4, 0, 4, 12, 8, 12], [3, 8, 3, 13, 9, 13]])
+
 YROT = {"north": 0, "east": 90, "south": 180, "west": 270}
 def dump(path, o): os.makedirs(os.path.dirname(path), exist_ok=True); json.dump(o, open(path, "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)
 def png(name, a): os.makedirs(A+"textures/block/ville", exist_ok=True); Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(A+f"textures/block/ville/{name}.png")
@@ -183,8 +223,11 @@ def stairs(name):
 def el(a, b, faces, **k): return {"from": a, "to": b, "faces": {f: {"texture": t, **({"uv": u} if u else {})} for f, t, u in faces}, **k}
 ALLF = ("north", "south", "east", "west", "up", "down")
 def box(a, b, t="#t"): return el(a, b, [(f, t, None) for f in ALLF])
-def boxes(name):  # la forme de chaque bloc, en seiziemes, tourne vers le nord
-    return {"panneau": [[0, 0, 14.5, 16, 16, 15.5]], "vitre": [[0, 0, 7, 16, 16, 9]], "jardiniere": [[0, 0, 7, 16, 7, 16]], "table": [[0, 13, 0, 16, 16, 16], [6, 0, 6, 10, 13, 10]], "tonneau": [[1, 0, 1, 15, 10, 15]], "plante": [[2, 0, 2, 14, 14, 14]], "sac": [[2, 0, 3, 14, 11, 13], [5, 11, 6, 11, 14, 10]], "tabouret": [[2, 8, 2, 14, 10, 14], [3, 0, 3, 5, 8, 5], [11, 0, 3, 13, 8, 5], [3, 0, 11, 5, 8, 13], [11, 0, 11, 13, 8, 13]]}.get(C[name]["kind"], [[0, 0, 0, 16, 16, 16]])
+def boxes(name):
+    if "bx" in C[name]: return C[name]["bx"]
+    return formes(name)
+def formes(name):  # la forme de chaque bloc, en seiziemes, tourne vers le nord
+    return {"panneau": [[0, 0, 14.5, 16, 16, 15.5]], "vitre": [[0, 0, 7, 16, 16, 9]], "jardiniere": [[0, 0, 7, 16, 7, 16]], "table": [[0, 13, 0, 16, 16, 16], [6, 0, 6, 10, 13, 10]], "enseigne": [[7, 1, 2, 9, 13, 14]], "tonneau": [[1, 0, 1, 15, 10, 15]], "plante": [[2, 0, 2, 14, 14, 14]], "sac": [[2, 0, 3, 14, 11, 13], [5, 11, 6, 11, 14, 10]], "tabouret": [[2, 8, 2, 14, 10, 14], [3, 0, 3, 5, 8, 5], [11, 0, 3, 13, 8, 5], [3, 0, 11, 5, 8, 13], [11, 0, 11, 13, 8, 13]]}.get(C[name]["kind"], [[0, 0, 0, 16, 16, 16]])
 def names(b): return [b["name"]]+([b["name"]+"_escalier", b["name"]+"_dalle"] if b["kind"] == "plein" else [])
 def main():
     fr, en, out, tools = {}, {}, [], {}
@@ -205,10 +248,11 @@ def main():
             tx = {"t": t, "particle": t}; bs = boxes(n)
             if k == "panneau": E = [el([0, 0, 15], [16, 16, 15], [("north", "#t", [0, 0, 16, 16]), ("south", "#t", [16, 0, 0, 16])])] if not b.get("solid") else [box([0, 0, 14.5], [16, 16, 15.5])]
             elif k == "vitre": E = [el([0, 0, 7], [16, 16, 9], [("north", "#t", None), ("south", "#t", None), ("east", "#w", [0, 0, 2, 16]), ("west", "#w", [0, 0, 2, 16]), ("up", "#w", [0, 0, 16, 2]), ("down", "#w", [0, 0, 16, 2])])]; tx["w"] = "minecraft:block/spruce_planks"
-            elif k == "jardiniere": tx["w"] = "minecraft:block/spruce_planks"; E = [box([0, 0, 8], [16, 6, 16], "#w"), el([0, 6, 8.5], [16, 15, 15.5], [("north", "#t", [0, 0, 16, 16]), ("south", "#t", [0, 0, 16, 16]), ("east", "#t", [0, 0, 8, 16]), ("west", "#t", [0, 0, 8, 16]), ("up", "#t", [0, 0, 16, 8])])]
+            elif k == "enseigne": tx["w"] = "minecraft:block/dark_oak_planks"; E = [el([7, 1, 2], [9, 13, 14], [("east", "#t", None), ("west", "#t", None), ("north", "#w", None), ("south", "#w", None), ("up", "#w", None), ("down", "#w", None)]), box([7.25, 14, 0], [8.75, 15.5, 16], "#w"), box([7.6, 13, 4], [8.4, 14, 5], "#w"), box([7.6, 13, 11], [8.4, 14, 12], "#w")]
+            elif k == "jardiniere" and "bx" not in b: tx["w"] = "minecraft:block/spruce_planks"; E = [box([0, 0, 8], [16, 6, 16], "#w"), el([0, 6, 8.5], [16, 15, 15.5], [("north", "#t", [0, 0, 16, 16]), ("south", "#t", [0, 0, 16, 16]), ("east", "#t", [0, 0, 8, 16]), ("west", "#t", [0, 0, 8, 16]), ("up", "#t", [0, 0, 16, 8])])]
             elif k == "tonneau": tx.update(w="minecraft:block/barrel_side", d="minecraft:block/dirt"); E = [box([1, 0, 1], [15, 10, 15], "#w"), el([2, 10, 2], [14, 10.1, 14], [("up", "#d", None)])]+[el([1, 10, 4], [15, 22, 4], [("north", "#t", [0, 0, 16, 16]), ("south", "#t", [0, 0, 16, 16])]), el([1, 10, 11], [15, 22, 11], [("north", "#t", [0, 0, 16, 16]), ("south", "#t", [0, 0, 16, 16])]), el([5, 10, 1], [5, 21, 15], [("east", "#t", [0, 0, 16, 16]), ("west", "#t", [0, 0, 16, 16])]), el([12, 10, 1], [12, 21, 15], [("east", "#t", [0, 0, 16, 16]), ("west", "#t", [0, 0, 16, 16])])]
             else: E = [box(q[:3], q[3:]) for q in bs]
-            dump(M+n+".json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, "ambientocclusion": False, **cut}); dump(A+f"blockstates/{n}.json", {"variants": turned(t) if k in ("panneau", "vitre", "jardiniere") else {"": {"model": t}}})
+            dump(M+n+".json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, "ambientocclusion": False, **cut}); dump(A+f"blockstates/{n}.json", {"variants": turned(t) if k in ("panneau", "vitre", "jardiniere", "enseigne") else {"": {"model": t}}})
             if k == "panneau": item = {"parent": "minecraft:item/generated", "textures": {"layer0": t}}
         dump(A+f"models/item/{n}.json", item); out.append({q: b[q] for q in ("name", "kind", "sound", "hard", "light")} | {"solid": bool(b.get("solid")), "boxes": boxes(n)})
         for m in names(b): tools.setdefault(b["tool"], []).append(ID+m); dump(RES+f"data/onepiecemod/loot_table/blocks/{m}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": ID+m}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})

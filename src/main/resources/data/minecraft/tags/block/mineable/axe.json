@@ -16,6 +16,16 @@
     "onepiecemod:tronc_palmier",
     "onepiecemod:moyeu_moulin",
     "onepiecemod:tonneau_rouge",
-    "onepiecemod:tonneau_violet"
+    "onepiecemod:tonneau_violet",
+    "onepiecemod:enseigne_pain",
+    "onepiecemod:enseigne_poisson",
+    "onepiecemod:enseigne_epee",
+    "onepiecemod:enseigne_potion",
+    "onepiecemod:enseigne_chope",
+    "onepiecemod:enseigne_livre",
+    "onepiecemod:enseigne_ancre",
+    "onepiecemod:enseigne_fleur",
+    "onepiecemod:ardoise",
+    "onepiecemod:seau"
   ]
 }
