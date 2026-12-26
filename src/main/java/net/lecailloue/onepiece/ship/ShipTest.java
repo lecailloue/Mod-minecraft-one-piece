@@ -252,20 +252,10 @@ public final class ShipTest {
             say("raie a " + ship.getY() + ", capsules " + pods.stream().map(p -> p.which() + " en " + ship.toLocal(p.position())).toList() + ", apres sauvegarde " + copy().state(ShipGear.POD));
             return floats() && ship.state(ShipGear.POD) && pods.size() == 1 && pods.get(0).isInWater() && Math.abs(ship.toLocal(pods.get(0).position()).x + 9.4) < 2 && copy().state(ShipGear.POD);
         });
-        steps.add("Suite voilier, raie : elle remonte la capsule, et l'on plonge par la baie", 40, () -> {
-            press(player, "capsule");
-            press(player, "baie");
-        }, () -> {
-            java.util.List<Capsule> pods = pods();
-            say("dehors " + pods.stream().map(p -> p.which() + " en " + ship.toLocal(p.position())).toList() + ", il est dans " + player.getVehicle() + ", potence " + ship.state(ShipGear.POD) + ", baie " + ship.state(ShipGear.BAY));
-            boolean ok = pods.size() == 1 && pods.get(0).which() == 1 && player.getVehicle() == pods.get(0) && !ship.state(ShipGear.POD) && ship.state(ShipGear.BAY);
-            player.stopRiding();
-            return ok;
-        });
-        steps.add("Suite voilier, raie : il en sort pres du bateau, elle rentre et lui aussi", 5, () -> { }, () -> {
-            Vec3 at = ship.toLocal(player.position());
-            say("baie " + ship.state(ShipGear.BAY) + ", capsules " + pods().size() + ", il est en " + at);
-            return !ship.state(ShipGear.BAY) && pods().isEmpty() && at.distanceTo(new Vec3(0, 1.25, -4.375)) < 0.5;
+        // (plonger : voir la promenade cote client, le joueur factice des essais ne monte dans rien)
+        steps.add("Suite voilier, raie : elle remonte la capsule", 40, () -> press(player, "capsule"), () -> {
+            say("dehors " + pods().size() + ", potence " + ship.state(ShipGear.POD) + ", apres sauvegarde " + copy().state(ShipGear.POD));
+            return pods().isEmpty() && !ship.state(ShipGear.POD) && !copy().state(ShipGear.POD);
         });
         steps.add("Suite voilier, corbeau : la brume le cache aux monstres, la vitrine garde l'objet", 30, () -> {
             launch(OnePieceMod.RAVEN.get(), player);
