@@ -301,6 +301,7 @@ public final class ShipTest {
             say("canons qui rechargent " + ship.gear.spent() + ", regard " + ship.toLocal(ship.position().add(player.getViewVector(1))));
             return ship.gear.spent() == 11;
         });
+        small(steps, player);
         steps.add("Suite voilier, hirondelle : a l'ancre elle ne bouge pas, son canot devient une barque", 100, () -> {
             launch(OnePieceMod.SWALLOW.get(), player);
             press(player, "ancre");
@@ -330,6 +331,76 @@ public final class ShipTest {
             for (int x = -6; x <= -1; x++) for (int z = -4; z <= 5; z++) if (x < -4 || z < -2 || z > 4) level.setChunkForced(x, z, false);
             return ok;
         });
+    }
+
+    /** Les petits bateaux : chacun file a son allure, une bete reste a bord, et son engin marche. */
+    private static void small(Steps steps, FakePlayer player) {
+        steps.add("Suite voilier, radeau : le feu de camp cuit, un cochon reste a bord, il avance a douze blocs par seconde", 110, () -> {
+            launch(OnePieceMod.RAFT.get(), player);
+            load(0.4, -2);
+            ship.gear.cook(new ItemStack(Items.COD, 3), new ItemStack(Items.COAL, 1));
+        }, () -> {
+            say("cuit " + ship.gear.cooked() + ", feu " + ship.state(ShipGear.FIRE));
+            return ship.gear.cooked().is(Items.COOKED_COD) && ship.state(ShipGear.FIRE) && steady();
+        });
+        steps.add("Suite voilier, loutre : la ligne est a l'eau, un cochon reste a bord, elle avance a dix-neuf blocs par seconde", 90, () -> {
+            launch(OnePieceMod.OTTER.get(), player);
+            load(0, 2.4);
+            ship.ghost = 0;
+            press(player, "canne");
+            say("ligne " + ship.state(ShipGear.LINE));
+            player.setPos(ship.toWorld(0.7, 0.9, 1.85));
+            if (ship.state(ShipGear.LINE)) ship.ghost = ShipEntity.AHEAD;
+        }, ShipTest::steady);
+        steps.add("Suite voilier, cocotte : le nid donne deux ou trois oeufs, une fois, un cochon reste a bord, elle avance a dix-sept blocs par seconde", 100, () -> {
+            launch(OnePieceMod.HEN.get(), player);
+            load(0, -0.6);
+            player.getInventory().clearContent();
+            press(player, "nid");
+            press(player, "nid");
+        }, () -> {
+            int eggs = player.getInventory().countItem(Items.EGG);
+            say("oeufs " + eggs + ", nid vide " + ship.state(ShipGear.LAID) + ", apres sauvegarde " + copy().state(ShipGear.LAID));
+            return (eggs == 2 || eggs == 3) && ship.state(ShipGear.LAID) && copy().state(ShipGear.LAID) && steady();
+        });
+        steps.add("Suite voilier, espadon : il charge, embroche un golem, et file", 22, () -> {
+            launch(OnePieceMod.SWORDFISH.get(), player);
+            pig = EntityType.IRON_GOLEM.spawn(level, BlockPos.containing(ship.position()), MobSpawnType.COMMAND);
+            ((net.minecraft.world.entity.Mob) pig).setNoAi(true);
+            pig.setNoGravity(true);
+            pig.setPos(ship.toWorld(0.4, 0.6, -20));
+            double[] helm = ship.plan.helms[0];
+            player.setPos(ship.toWorld(helm[6], helm[7], helm[8]));
+            ShipDeck.sit(player, ship, helm[6], helm[7], helm[8], true, false);
+            ship.use(player, ShipPlan.HELM);
+            ship.use(player, ShipPlan.SNAP);
+        }, () -> {
+            float health = ((net.minecraft.world.entity.LivingEntity) pig).getHealth();
+            say("espadon a " + ship.pace() * 20 + " blocs par seconde apres " + (ship.getZ() - start.z) + " blocs, golem " + health + " en " + ship.toLocal(pig.position()));
+            pig.discard();
+            ship.ghost = ShipEntity.AHEAD;
+            return floats() && ship.pace() > 1.1 && ship.pace() < 1.26 && health < 90;
+        });
+        steps.add("Suite voilier, espadon : il garde vingt et un blocs par seconde", 60, () -> ship.steer(player, -1), () -> {
+            say("espadon a " + ship.pace() * 20 + " blocs par seconde");
+            return floats() && Math.abs(ship.pace() - 1.05) < 0.06;
+        });
+    }
+
+    /** Un cochon sur le pont, et toutes voiles dehors. */
+    private static void load(double x, double z) {
+        pig = EntityType.PIG.spawn(level, BlockPos.containing(ship.position()), MobSpawnType.COMMAND);
+        ((net.minecraft.world.entity.Mob) pig).setNoAi(true);
+        pig.setPos(ship.toWorld(x, ship.plan.deck + 0.1, z));
+        ship.riders.add(pig);
+        ship.ghost = ShipEntity.AHEAD;
+    }
+
+    private static boolean steady() {
+        Vec3 at = ship.toLocal(pig.position());
+        say(ship.plan.name + " a " + ship.pace() * 20 + " blocs par seconde, cochon " + at + " mouille " + pig.isInWater());
+        pig.discard();
+        return floats() && Math.abs(ship.pace() - ship.plan.cruise) < 0.04 && Math.abs(at.y - ship.plan.deck) < 0.3 && ship.plan.aboard(at.x, at.y, at.z) && !pig.isInWater();
     }
 
     private static void basin() {

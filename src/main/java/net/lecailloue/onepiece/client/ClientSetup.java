@@ -49,6 +49,7 @@ public final class ClientSetup {
             e.registerEntityRenderer(OnePieceMod.RAY.get(), ShipRenderer::new);
             e.registerEntityRenderer(OnePieceMod.RAVEN.get(), ShipRenderer::new);
             e.registerEntityRenderer(OnePieceMod.SCARLET.get(), ShipRenderer::new);
+            for (var small : java.util.List.of(OnePieceMod.RAFT, OnePieceMod.OTTER, OnePieceMod.HEN, OnePieceMod.SWORDFISH)) e.registerEntityRenderer(small.get(), ShipRenderer::new);
             e.registerEntityRenderer(OnePieceMod.CAPSULE.get(), CapsuleRenderer::new);
             e.registerEntityRenderer(OnePieceMod.CANNONBALL.get(), context -> new ThrownItemRenderer<>(context, 2.2F, false));
             e.registerEntityRenderer(OnePieceMod.GUM.get(), GumRenderer::new);

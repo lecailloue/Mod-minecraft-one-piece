@@ -1413,5 +1413,19 @@
   "onepiecemod.bateau.vitrine_vide": "Hold the item to display in your hand",
   "onepiecemod.bateau.tirer": "Fire the cannon",
   "item.onepiecemod.bateau.bordee": "At the helm, %s: broadside on the side you are looking at",
-  "item.onepiecemod.bateau.pinces": "At the helm, %s: snap the claws"
+  "item.onepiecemod.bateau.pinces": "At the helm, %s: snap the claws",
+  "item.onepiecemod.radeau": "Castaway's Raft",
+  "entity.onepiecemod.radeau": "Castaway's Raft",
+  "item.onepiecemod.loutre": "The Otter",
+  "entity.onepiecemod.loutre": "The Otter",
+  "item.onepiecemod.cocotte": "The Steam Hen",
+  "entity.onepiecemod.cocotte": "The Steam Hen",
+  "item.onepiecemod.espadon": "The Swordfish",
+  "entity.onepiecemod.espadon": "The Swordfish",
+  "item.onepiecemod.bateau.charge": "At the helm, %s: charge with the sword forward",
+  "onepiecemod.bateau.feu_de_camp": "Campfire",
+  "onepiecemod.bateau.nid": "Gather the eggs",
+  "onepiecemod.bateau.nid_vide": "Empty nest: the hen is busy",
+  "onepiecemod.bateau.nid_attend": "The hen has not laid yet: come back in a while",
+  "onepiecemod.bateau.oeufs": "You gather %s eggs"
 }

@@ -43,7 +43,8 @@ final class ShipTrial {
             "hirondelle : arrivee en mer", "hirondelle : a l'eau", "photo hirondelle au mouillage", "hirondelle : a bord", "photo hirondelle cale",
             "raie : arrivee en mer", "raie : a l'eau", "photo raie au mouillage", "raie : a bord", "photo raie baie", "raie : il plonge avec celle de la baie", "raie : la capsule va ou il regarde", "photo raie capsule sous l'eau", "raie : il en sort et se retrouve dans la baie",
             "corbeau : arrivee en mer", "corbeau : a l'eau", "photo corbeau au mouillage", "corbeau : a bord", "corbeau : il leve la brume", "photo corbeau brume", "photo corbeau pont dans la brume",
-            "ecarlate : arrivee en mer", "ecarlate : a l'eau", "photo ecarlate au mouillage", "ecarlate : a bord", "photo ecarlate batterie", "ecarlate : devant la barre", "ecarlate : prend la barre", "ecarlate : voiles", "ecarlate : la bordee", "photo ecarlate bordee", "photo ecarlate sous voiles");
+            "ecarlate : arrivee en mer", "ecarlate : a l'eau", "photo ecarlate au mouillage", "ecarlate : a bord", "photo ecarlate batterie", "ecarlate : devant la barre", "ecarlate : prend la barre", "ecarlate : voiles", "ecarlate : la bordee", "photo ecarlate bordee", "photo ecarlate sous voiles",
+            "radeau : arrivee en mer", "radeau : a l'eau", "photo radeau au mouillage", "radeau : a bord", "radeau : devant la barre", "radeau : prend la barre", "radeau : voiles", "photo radeau a la barre", "photo radeau sous voiles", "loutre : arrivee en mer", "loutre : a l'eau", "photo loutre au mouillage", "loutre : a bord", "loutre : devant la barre", "loutre : prend la barre", "loutre : voiles", "photo loutre a la barre", "photo loutre sous voiles", "cocotte : arrivee en mer", "cocotte : a l'eau", "photo cocotte au mouillage", "cocotte : a bord", "cocotte : devant la barre", "cocotte : prend la barre", "cocotte : voiles", "photo cocotte a la barre", "photo cocotte sous voiles", "espadon : arrivee en mer", "espadon : a l'eau", "photo espadon au mouillage", "espadon : a bord", "espadon : devant la barre", "espadon : prend la barre", "espadon : voiles", "photo espadon a la barre", "photo espadon sous voiles");
     private static int index = -1, left;
     private static Vec3 from;
     private static float cap;
@@ -597,7 +598,7 @@ final class ShipTrial {
     // ------------------------------------------------------------------ le Crabe Rouge, la Tortue d'Ambre et l'Hirondelle
 
     /** Lesquels essayer. */
-    private static final java.util.Set<String> OTHERS = java.util.Set.of("crabe", "tortue", "hirondelle", "raie", "corbeau", "ecarlate");
+    private static final java.util.Set<String> OTHERS = java.util.Set.of("crabe", "tortue", "hirondelle", "raie", "corbeau", "ecarlate", "radeau", "loutre", "cocotte", "espadon");
     /** De la coupee a la barre, a pied. */
     private static final double[][] CRAB_UP = {{2.44, 4}, {0.52, -0.33}, {-0.74, 8.26}, {-0.61, 15.63}, {-3.0, 15.93}}, CRAB_ROOF = {{-2.9, 8.52}, {-4.57, 0.04}, {-0.14, -5.53}},
             TURTLE_UP = {{4.39, 0.73}, {0.53, 0.55}, {-2.85, -0.79}, {-5.11, 6.05}, {-5.1, 8.07}, {-4.2, 10.76}, {-0.12, 13.04}}, SWALLOW_UP = {{-0.44, -5.97}, {-3.45, -1.96}, {-3.77, 2.26}, {1.72, 4.45}},
@@ -666,7 +667,8 @@ final class ShipTrial {
         add(name + " : a bord", 30, () -> {
             Vec3 at = ship().toLocal(mc.player.position());
             log("le joueur est en " + at);
-            face(Math.signum(at.x) * (ship().plan.beam - 0.6), ship().plan.draft + 1.6, at.z);
+            if (ship().plan.reach < 11) face(Math.signum(at.x) * 1.6, ship().plan.deck, at.z);
+            else face(Math.signum(at.x) * (ship().plan.beam - 0.6), ship().plan.draft + 1.6, at.z);
         }, t -> {
             if (t == 5) click();
         }, () -> ShipClient.mine() != null && java.util.Arrays.stream(ship().plan.gangways).anyMatch(g -> at(g[0], g[1], g[2], 0.3)));
@@ -859,6 +861,97 @@ final class ShipTrial {
         if (OTHERS.contains("raie")) raie(gx, gz);
         if (OTHERS.contains("corbeau")) corbeau(gx, gz);
         if (OTHERS.contains("ecarlate")) ecarlate(gx, gz);
+        if (OTHERS.contains("radeau")) radeau(gx, gz);
+        if (OTHERS.contains("loutre")) loutre(gx, gz);
+        if (OTHERS.contains("cocotte")) cocotte(gx, gz);
+        if (OTHERS.contains("espadon")) espadon(gx, gz);
+    }
+
+    // ------------------------------------------------------------------ les petits bateaux
+
+    private static void radeau(int gx, int gz) {
+        Minecraft mc = mc();
+        sea("radeau", OnePieceMod.RAFT_ITEM, STEPS.isEmpty() ? 700 : 400, gx, gz);
+        press("radeau : le feu de camp sert a cuire", v(0.1, 0.76, -1.1), v(1.12, 1.1, -1.75), 24, () -> {
+            boolean stove = mc.player.containerMenu instanceof net.minecraft.world.inventory.SmokerMenu;
+            server(p -> {
+                p.containerMenu.getSlot(0).set(new ItemStack(net.minecraft.world.item.Items.COD, 8));
+                p.containerMenu.getSlot(1).set(new ItemStack(net.minecraft.world.item.Items.COAL, 4));
+            });
+            return stove;
+        });
+        add("photo radeau au mouillage", 40, () -> {
+            mc.player.closeContainer();
+            mc.setScreen(null);
+            view(-6, 4.2, -7.5, 0, 1.9, 0);
+        }, null, () -> SHADER != null || ship().state(net.lecailloue.onepiece.ship.ShipGear.FIRE));
+        look("radeau pont", v(-0.28, 0.76, 2.9), v(0.4, 1.6, -2));
+        add("radeau : il marche jusqu'a l'aviron", 60, () -> put(1.5, 0.76, -0.3), t -> {
+            if (t >= 12) route(t - 12, new double[][]{{0.5, 1.4}, {-0.28, 2.4}});
+        }, () -> at(-0.28, 0.76, 2.4, 0.5));
+        sail("radeau", v(-0.28, 0.76, 2.5), v(0.36, 1.72, 2));
+        add("photo radeau a la barre", 4, () -> { }, null, null);
+        add("photo radeau sous voiles", 5, () -> view(6.5, 4, 8, 0, 2, 0), null, null);
+    }
+
+    private static void loutre(int gx, int gz) {
+        Minecraft mc = mc();
+        sea("loutre", OnePieceMod.OTTER_ITEM, STEPS.isEmpty() ? 700 : 260, gx, gz);
+        press("loutre : il jette la ligne", v(0.7, 0.9, 1.85), v(1.85, 1.75, 1.85), 4, () -> ship().state(net.lecailloue.onepiece.ship.ShipGear.LINE));
+        add("photo loutre au mouillage", 30, () -> view(-7.5, 4.5, -9.5, 0, 2.8, -0.5), null, null);
+        look("loutre pont", v(0.3, 0.9, 4.6), v(-0.2, 1.5, -2));
+        add("loutre : il marche du pont avant a la barre", 90, () -> put(0, 1.72, -3.2), t -> {
+            if (t >= 12) route(t - 12, new double[][]{{0.45, -2}, {0.5, 0.6}, {0.55, 3.5}, {0.05, 4.1}});
+        }, () -> at(0.05, 0.9, 4.1, 0.5));
+        sail("loutre", v(0, 0.9, 4.05), v(0, 2, 3.35));
+        add("photo loutre a la barre", 4, () -> { }, null, null);
+        add("photo loutre sous voiles", 5, () -> view(7, 4.5, 10, 0, 3, 0), null, null);
+    }
+
+    private static void cocotte(int gx, int gz) {
+        Minecraft mc = mc();
+        sea("cocotte", OnePieceMod.HEN_ITEM, STEPS.isEmpty() ? 700 : 260, gx, gz);
+        press("cocotte : il ramasse les oeufs", v(0.35, 0.95, 0.9), v(1.3, 1.25, 0.55), 8, () -> {
+            log("oeufs " + mc.player.getInventory().countItem(net.minecraft.world.item.Items.EGG));
+            return ship().state(net.lecailloue.onepiece.ship.ShipGear.LAID) && mc.player.getInventory().countItem(net.minecraft.world.item.Items.EGG) >= 2;
+        });
+        press("cocotte : le fourneau s'ouvre", v(0, 0.95, -0.55), v(0, 1.6, -1.6), 10, () -> mc.player.containerMenu instanceof net.minecraft.world.inventory.SmokerMenu);
+        add("photo cocotte au mouillage", 30, () -> {
+            mc.player.closeContainer();
+            mc.setScreen(null);
+            view(-6.8, 4.2, -8, 0, 1.9, -0.3);
+        }, null, null);
+        look("cocotte pont", v(0, 0.95, 2.45), v(0.4, 1.4, -1.5));
+        sail("cocotte", v(0, 0.95, 2.45), v(0, 2.05, 1.75));
+        add("photo cocotte a la barre", 4, () -> { }, null, null);
+        add("photo cocotte sous voiles", 5, () -> view(7, 4.4, 8.5, 0, 2.2, 0), null, null);
+    }
+
+    private static void espadon(int gx, int gz) {
+        Minecraft mc = mc();
+        sea("espadon", OnePieceMod.SWORDFISH_ITEM, STEPS.isEmpty() ? 700 : 260, gx, gz);
+        add("photo espadon au mouillage", 30, () -> view(-8, 5, -11.5, 0, 3.6, -1), null, null);
+        look("espadon pont", v(0.35, 0.95, 4.5), v(-0.2, 1.5, -2));
+        add("espadon : il marche du pont avant a la barre", 90, () -> put(0.2, 1.74, -3.9), t -> {
+            if (t >= 12) route(t - 12, new double[][]{{0.55, -2.2}, {0.3, 0.3}, {0.45, 3.4}, {0.05, 4.05}});
+        }, () -> at(0.05, 0.95, 4.05, 0.5));
+        sail("espadon", v(0, 0.95, 4), v(0, 2.02, 3.3));
+        add("espadon : il charge a vingt-cinq blocs par seconde", 22, () -> KeyMapping.click(mc.options.keyAttack.getKey()), null, () -> {
+            log("elan " + ship().claps() + ", " + ship().pace() * 20 + " blocs par seconde");
+            return ship().claps() > 0 && ship().pace() > 1.18;
+        });
+        add("photo espadon a la barre", 3, () -> { }, null, null);
+        add("photo espadon sous voiles", 5, () -> view(8, 5, 12, 0, 3.6, 0), null, null);
+        add("espadon : il lache la barre et dort", 60, () -> {
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            server(p -> p.server.overworld().setDayTime(13500));
+        }, t -> {
+            mc.options.keyShift.setDown(t > 2 && t < 14);
+            if (t == 18) put(-0.2, 0.95, 1.4);
+            else if (t == 34) face(-1.02, 1.4, 1.35);
+            else if (t == 40) click();
+        }, () -> mc.player.isSleeping());
+        add("photo espadon couchette", 20, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK), null, null);
     }
 
     private static net.lecailloue.onepiece.ship.Capsule pod() { return mc().player.getVehicle() instanceof net.lecailloue.onepiece.ship.Capsule pod ? pod : null; }

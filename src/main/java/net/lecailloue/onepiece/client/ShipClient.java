@@ -666,8 +666,8 @@ public final class ShipClient {
         }
     }
 
-    /** A la barre, un clic gauche sert a quelque chose : les pinces du Crabe Rouge, la bordee de l'Ecarlate. */
-    private static boolean armed(ShipEntity ship) { return ship.plan.name.equals("crabe") || ship.plan.muzzles.length > 0; }
+    /** A la barre, un clic gauche sert a quelque chose : les pinces du Crabe Rouge, la charge de l'Espadon, la bordee de l'Ecarlate. */
+    private static boolean armed(ShipEntity ship) { return ship.plan.name.equals("crabe") || ship.plan.name.equals("espadon") || ship.plan.muzzles.length > 0; }
 
     /** Ou se tient celui qui regarde dans la longue-vue du bord ; "null" s'il n'y regarde pas. */
     private static Vec3 scope;
@@ -707,6 +707,8 @@ public final class ShipClient {
             case "brume" -> ship.state(ShipGear.CLOAK) ? "dissiper_brume" : "lever_brume";
             case "canot" -> ship.state(ShipGear.CANOE) ? "remonter_canot" : "mettre_canot";
             case "canne" -> ship.state(ShipGear.BITE) ? "ferrer" : ship.state(ShipGear.LINE) ? "remonter_ligne" : "pecher";
+            case "four" -> ship.plan.name.equals("radeau") ? "feu_de_camp" : name;
+            case "nid" -> ship.state(ShipGear.LAID) ? "nid_vide" : "nid";
             case "etal_1", "etal_2", "comptoir" -> "echanger";
             case "telescope" -> "longue_vue";
             default -> name.startsWith("canon_") ? "tirer" : name.startsWith("vitrine_") ? ship.relic(Integer.parseInt(name.substring(8)) - 1).isEmpty() ? "exposer" : "reprendre" : name;

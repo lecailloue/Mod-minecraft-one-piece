@@ -131,7 +131,7 @@ public final class ShipPlan {
         muzzles = all(read, "bouche");
         waterline = all(read, "flottaison");
         wheels = words.get("barre").toArray(new String[0]);
-        doorNames = words.get("porte").toArray(new String[0]);
+        doorNames = words.getOrDefault("porte", List.of()).toArray(new String[0]);
         double[][] both = all(read, "porte");
         doors = new double[both.length][];
         ajar = new double[both.length][];

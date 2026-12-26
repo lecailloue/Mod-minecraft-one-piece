@@ -59,11 +59,14 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * Les engins des bateaux, cote serveur : l'ancre et le canot de l'Hirondelle ; la terrasse, le four, l'ilot de cuisine et les pinces du Crabe Rouge ; la
  * grue, les etals, le comptoir et la canne de la Tortue d'Ambre ; les deux capsules de plongee et l'enclume de la Raie d'Orage ; la table d'enchantements,
- * le coeur de brume et les vitrines du Corbeau des Brumes ; les canons et le cabestan de l'Ecarlate. Leur place est dans le plan du bateau (ShipPlan.gears).
+ * le coeur de brume et les vitrines du Corbeau des Brumes ; les canons et le cabestan de l'Ecarlate ; et sur les petits bateaux, le feu de camp du Radeau,
+ * la canne de la Loutre, le fourneau et le nid de la Cocotte, la charge de l'Espadon. Leur place est dans le plan du bateau (ShipPlan.gears).
  */
 public final class ShipGear {
     /** Leurs etats, que tout le monde voit : des bits de ShipEntity.open(), apres ceux des portes. */
     public static final int TERRACE = 20, ANCHOR = 21, CANOE = 22, HOOK = 23, ARM = 24, FIRE = 25, LINE = 26, BITE = 27, POD = 28, CLOAK = 29, BAY = 30;
+    /** Le nid de la Cocotte est vide : le bit du crochet de la grue, qu'elle n'a pas. */
+    public static final int LAID = HOOK;
     /** Ceux qui restent d'une partie a l'autre. */
     static final int KEPT = 1 << TERRACE | 1 << ANCHOR | 1 << CANOE | 1 << POD | 1 << CLOAK | 1 << BAY;
     /** Ou la grue pose sa caisse, et ou flotte le canot : dans le repere du bateau. */
@@ -87,6 +90,9 @@ public final class ShipGear {
     private final int[] reload;
     private final List<int[]> volley = new ArrayList<>();
     private LivingEntity gunner;
+    /** La canne dont on se sert ; ce qui reste d'elan a l'Espadon et ceux qu'il a deja touches ; dans combien de temps la poule aura pondu. */
+    private int rod, dash, brood;
+    private final java.util.Set<Entity> struck = new java.util.HashSet<>();
 
     ShipGear(ShipEntity ship) {
         this.ship = ship;
@@ -130,7 +136,7 @@ public final class ShipGear {
                 tell(player, is(ANCHOR) ? "ancre_jetee" : "ancre_levee");
             }
             case "canot" -> canoe(player);
-            case "four" -> player.openMenu(new SimpleMenuProvider((id, inventory, who) -> new SmokerMenu(id, inventory, stove, stove.data), Component.translatable("onepiecemod.bateau.four")));
+            case "four" -> player.openMenu(new SimpleMenuProvider((id, inventory, who) -> new SmokerMenu(id, inventory, stove, stove.data), Component.translatable("onepiecemod.bateau." + (ship.plan.name.equals("radeau") ? "feu_de_camp" : "four"))));
             case "ilot" -> player.openMenu(new SimpleMenuProvider((id, inventory, who) -> new CraftingMenu(id, inventory, ContainerLevelAccess.create(ship.level(), BlockPos.containing(at))) {
                 @Override
                 public boolean stillValid(Player player) { return near(player, i); }
@@ -159,7 +165,11 @@ public final class ShipGear {
                     };
                 }, Component.translatable("onepiecemod.bateau." + name))).ifPresent(id -> player.sendMerchantOffers(id, stall.offers, 1, 0, false, false));
             }
-            case "canne" -> fish(player, at);
+            case "canne" -> {
+                rod = i;
+                fish(player, at);
+            }
+            case "nid" -> gather(player, at);
             case "grue" -> {
                 if (crane >= 0) return;
                 crane = 0;
@@ -224,6 +234,11 @@ public final class ShipGear {
         if (is(LINE)) line();
         if (rest > 0) rest--;
         if (snap > 0 && --snap == 0) bite();
+        if (dash > 0) {
+            dash--;
+            spear();
+        }
+        if (brood > 0 && --brood == 0) ship.state(LAID, false);
         if (ship.tickCount % 20 == 0) for (int i = 0; i < stalls.length; i++) {
             if (stalls[i] != null && stalls[i].client instanceof ServerPlayer client && !near(client, i)) {
                 stalls[i].client = null;
@@ -336,8 +351,9 @@ public final class ShipGear {
 
     private void line() {
         RandomSource random = ship.level().random;
-        Vec3 float_ = ship.toWorld(-2.75, ship.plan.draft, 25);
-        if (!(ship.level().getPlayerByUUID(angler) instanceof ServerPlayer player) || player.distanceToSqr(ship.toWorld(-2.5, 9.25, 20.6)) > 36) {
+        // derriere la Tortue d'Ambre, ou a tribord de la Loutre
+        Vec3 float_ = ship.plan.name.equals("tortue") ? ship.toWorld(-2.75, ship.plan.draft, 25) : ship.toWorld(4.3, ship.plan.draft, 1.45);
+        if (!(ship.level().getPlayerByUUID(angler) instanceof ServerPlayer player) || player.distanceToSqr(middle(rod)) > 36) {
             ship.state(BITE, false);
             ship.state(LINE, false);
         } else if (is(BITE)) {
@@ -356,17 +372,67 @@ public final class ShipGear {
 
     // ------------------------------------------------------------------ les pinces
 
-    /** Celui qui tient la barre du Crabe Rouge fait claquer ses pinces, a l'avant ; celui qui tient l'Ecarlate lache une bordee, du cote ou il regarde. */
+    /** Celui qui tient la barre du Crabe Rouge fait claquer ses pinces, a l'avant ; celui qui tient l'Espadon charge ; celui qui tient l'Ecarlate lache une bordee, du cote ou il regarde. */
     void snap(ServerPlayer player) {
         if (rest > 0 || ship.pilot() != player.getId()) return;
         if (reload.length > 0) {
             broadside(player);
             return;
         }
+        if (ship.plan.name.equals("espadon")) {
+            charge(player);
+            return;
+        }
         rest = 40;
         snap = 7;
         snapper = player;
         ship.clap();
+    }
+
+    /** L'Espadon bondit, l'epee en avant : il embroche ce qui nage devant lui. */
+    private void charge(ServerPlayer player) {
+        rest = 100;
+        dash = 26;
+        snapper = player;
+        struck.clear();
+        ship.clap();
+        Vec3 at = ship.toWorld(0, 1.5, -5);
+        sound(SoundEvents.TRIDENT_RIPTIDE_2.value(), at, 2, 0.8F);
+        sound(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, at, 1.2F, 0.8F);
+    }
+
+    boolean dashing() { return dash > 0; }
+
+    private void spear() {
+        Vec3 at = ship.toWorld(0, 1.8, -8), push = ship.toWorld(0, 0, -1).subtract(ship.position());
+        for (int side = -1; side <= 1; side += 2) {
+            Vec3 foam = ship.toWorld(side * 1.2, ship.plan.draft + 0.2, -4.6);
+            level().sendParticles(ParticleTypes.SPLASH, foam.x, foam.y, foam.z, 10, 0.3, 0.1, 0.3, 0.2);
+        }
+        for (LivingEntity prey : level().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(6, 5, 6))) {
+            Vec3 where = ship.toLocal(prey.getBoundingBox().getCenter());
+            double r = prey.getBbWidth() / 2, h = prey.getBbHeight() / 2;
+            if (prey == snapper || ship.riders.contains(prey) || prey instanceof ServerPlayer other && ShipDeck.of(other) == ship || Math.abs(where.x) > 1.7 + r || where.z < -11 - r || where.z > -4.5 + r
+                    || where.y < -1.8 - h || where.y > 4 + h || !struck.add(prey)) continue;
+            prey.hurt(snapper == null ? level().damageSources().generic() : level().damageSources().playerAttack(snapper), 14);
+            prey.push(push.x * 1.5, 0.45, push.z * 1.5);
+            sound(SoundEvents.TRIDENT_HIT, prey.position(), 1.4F, 0.8F);
+        }
+    }
+
+    /** La poule de la Cocotte pond deux ou trois oeufs toutes les deux minutes. */
+    private void gather(ServerPlayer player, Vec3 at) {
+        if (brood > 0) {
+            tell(player, "nid_attend");
+            sound(SoundEvents.CHICKEN_AMBIENT, at, 1, 1.4F);
+            return;
+        }
+        brood = 2400;
+        ship.state(LAID, true);
+        ItemStack eggs = new ItemStack(Items.EGG, 2 + ship.level().random.nextInt(2));
+        tell(player, "oeufs", eggs.getCount());
+        sound(SoundEvents.CHICKEN_EGG, at, 1, 1);
+        if (!player.getInventory().add(eggs)) player.drop(eggs, false);
     }
 
     private void bite() {
@@ -715,6 +781,7 @@ public final class ShipGear {
             tag.put("Four", one);
         }
         if (canoe != null) tag.putUUID("Canot", canoe);
+        if (brood > 0) tag.putInt("Nid", brood);
         for (int i = 0; i < 2; i++) {
             if (pods[i] != null) tag.putUUID("Capsule" + i, pods[i]);
             if (plating[i] < Capsule.WHOLE) tag.putFloat("Coque" + i, plating[i]);
@@ -733,6 +800,8 @@ public final class ShipGear {
             }
         }
         if (tag.hasUUID("Canot")) canoe = tag.getUUID("Canot");
+        brood = tag.getInt("Nid");
+        if (brood > 0) ship.state(LAID, true);
         for (int i = 0; i < 2; i++) {
             if (tag.hasUUID("Capsule" + i)) pods[i] = tag.getUUID("Capsule" + i);
             if (tag.contains("Coque" + i)) plating[i] = tag.getFloat("Coque" + i);

@@ -48,6 +48,9 @@ final class ShipRenderer extends EntityRenderer<ShipEntity> {
         /** Ce que les vitrines montrent tant qu'elles sont vides, et la capsule de chaque bord. */
         final int[] relics;
         final int pod, bay;
+        /** Les oeufs du nid, qu'on ne voit que s'il y en a ; et si l'on barre avec un aviron, qui pivote a plat. */
+        final int eggs;
+        final boolean oar;
         /** Un canon tire en ce moment. */
         boolean shooting;
         final ShipHull still;
@@ -90,6 +93,8 @@ final class ShipRenderer extends EntityRenderer<ShipEntity> {
             relics = java.util.stream.IntStream.rangeClosed(1, 5).map(i -> m.bone("relique_" + i)).toArray();
             pod = m.bone("capsule");
             bay = m.bone("capsule_baie");
+            eggs = m.bone("oeufs");
+            oar = m.bone("timon") >= 0;
             smoke = new boolean[n];
             for (int i = 0; i < n; i++) smoke[i] = m.name[i].startsWith("fumee_");
             canoe = m.bone("canot");
@@ -177,7 +182,11 @@ final class ShipRenderer extends EntityRenderer<ShipEntity> {
             anim.apply((show.hoisting ? cloth : 1 - cloth) * anim.length, 1, rig.none, rig.none, rig.furl);
             for (int i : rig.sails) for (int a = 0; a < 3; a++) rig.size[i][a] *= rig.furl[i][a];
         }
-        for (int i : rig.wheels) rig.r[i][2] -= 135 * Mth.lerp(partial, show.wheelO, show.wheel);
+        float wheel = Mth.lerp(partial, show.wheelO, show.wheel);
+        for (int i : rig.wheels) {
+            if (rig.oar) rig.r[i][1] += 24 * wheel;
+            else rig.r[i][2] -= 135 * wheel;
+        }
         boolean great = rig.still != null, rooms = true, fire = ship.state(ShipGear.FIRE);
         if (great) {
             for (int a = 0; a < 3; a++) {
@@ -202,13 +211,18 @@ final class ShipRenderer extends EntityRenderer<ShipEntity> {
             if (show.haul != 0) play(rig, "capstan", Mth.lerp(partial, show.haulO, show.haul) / 20F);
             if (fire && m.anims.containsKey("smoke")) m.anims.get("smoke").apply(time, 1, rig.r, rig.move, rig.size);
             if (show.clap >= 0) m.anims.get("claws_snap").apply((show.clap + partial) / 20F, 1, rig.r, rig.move, rig.size);
+        } else {
+            // les roues a aubes, la fumee du foyer, et l'elan de l'Espadon qui charge
+            play(rig, "engine", Mth.lerp(partial, show.steamO, show.steam) / 20F);
+            if (fire) play(rig, "smoke", time);
+            if (show.clap >= 0) play(rig, "charge", (show.clap + partial) / 20F);
         }
         // un canot a la mer est une vraie barque ; un four eteint ne fume pas
         boolean afloat = show.canoe >= 0 && show.lid[show.canoe] >= 1 && show.opening[show.canoe];
         // de meme une capsule de plongee sortie ; un canon qui ne tire pas n'a pas d'eclair ; la brume se dessine a part (ShipMist)
         boolean away = show.pod >= 0 && show.lid[show.pod] >= 1 && show.opening[show.pod];
         for (int i = 0; i < rig.hide.length; i++) rig.hide[i] = !rooms && rig.room[i] || rig.smoke[i] && !fire || i == rig.canoe && afloat || rig.mist[i]
-                || i == rig.pod && away || i == rig.bay && ship.state(ShipGear.BAY) || rig.flash[i] >= 0 && show.shots[rig.flash[i]] < 0;
+                || i == rig.pod && away || i == rig.bay && ship.state(ShipGear.BAY) || rig.flash[i] >= 0 && show.shots[rig.flash[i]] < 0 || i == rig.eggs && ship.state(ShipGear.LAID);
         for (int i = 0; i < rig.relics.length; i++) if (rig.relics[i] >= 0 && !ship.relic(i).isEmpty()) rig.hide[rig.relics[i]] = true;
         rig.r[rig.hull][2] += (great ? 0.5F : 1) * Mth.lerp(partial, show.heelO, show.heel);
         for (int i = 0; i < rig.turn.length; i++) rig.turn[i] = ZoanModel.euler(m.rest[i][0] + rig.r[i][0], m.rest[i][1] + rig.r[i][1], m.rest[i][2] + rig.r[i][2]);

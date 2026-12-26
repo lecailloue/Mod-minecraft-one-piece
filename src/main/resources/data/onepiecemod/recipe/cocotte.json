@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FKF",
+    "EUE",
+    "SBS"
+  ],
+  "key": {
+    "F": {
+      "item": "minecraft:feather"
+    },
+    "K": {
+      "item": "minecraft:cauldron"
+    },
+    "E": {
+      "item": "minecraft:egg"
+    },
+    "U": {
+      "item": "minecraft:furnace"
+    },
+    "S": {
+      "tag": "minecraft:logs"
+    },
+    "B": {
+      "tag": "minecraft:boats"
+    }
+  },
+  "result": {
+    "id": "onepiecemod:cocotte",
+    "count": 1
+  }
+}

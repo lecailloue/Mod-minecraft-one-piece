@@ -295,14 +295,17 @@ public class ShipEntity extends Entity {
             if (helmsman != null) helmsman.displayClientMessage(Component.translatable("onepiecemod.bateau.ancre_au_fond"), true);
         } else if (!sails() && !jammed) hoist(true);
         if ((held & BACK) != 0 && sails()) hoist(false);
-        if (speed == 0 && rudder == 0 && held == 0 && !sails() && fall == 0 && (dull = (dull + 1) % 10) != 0) return;
+        if (speed == 0 && rudder == 0 && held == 0 && !sails() && fall == 0 && !gear.dashing() && (dull = (dull + 1) % 10) != 0) return;
 
         double water = waterline();
         boolean afloat = !Double.isNaN(water);
         double goal = !afloat || moored ? 0 : sails() ? plan.cruise * lead() : (held & BACK) != 0 ? -plan.astern : 0;
+        // l'Espadon qui charge : vingt-cinq blocs par seconde, le temps d'un elan
+        boolean dash = afloat && !moored && gear.dashing();
+        if (dash) goal = 1.25 * lead();
         if (goal > 0 && tickCount % 10 == 0) scout();
         // les derniers noeuds ne trainent pas : il atteint pour de bon sa pleine vitesse
-        speed = goal > speed ? Math.min(goal, speed + Math.max((goal - speed) * plan.surge, 0.006)) : speed + (goal - speed) * plan.surge * 1.8;
+        speed = goal > speed ? Math.min(goal, speed + Math.max((goal - speed) * (dash ? 0.2 : plan.surge), 0.006)) : speed + (goal - speed) * plan.surge * 1.8;
         if (goal == 0 && Math.abs(speed) < 0.006) speed = 0;
         rudder += (((held & RIGHT) != 0 ? 1 : 0) - ((held & LEFT) != 0 ? 1 : 0) - rudder) * 0.16F;
         if (Math.abs(rudder) < 0.01F) rudder = 0;

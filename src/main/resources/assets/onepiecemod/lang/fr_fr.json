@@ -1413,5 +1413,19 @@
   "onepiecemod.bateau.vitrine_vide": "Tiens l'objet à exposer dans ta main",
   "onepiecemod.bateau.tirer": "Tirer au canon",
   "item.onepiecemod.bateau.bordee": "À la barre, %s : bordée du côté où tu regardes",
-  "item.onepiecemod.bateau.pinces": "À la barre, %s : claquer des pinces"
+  "item.onepiecemod.bateau.pinces": "À la barre, %s : claquer des pinces",
+  "item.onepiecemod.radeau": "Radeau du Naufragé",
+  "entity.onepiecemod.radeau": "Radeau du Naufragé",
+  "item.onepiecemod.loutre": "La Loutre",
+  "entity.onepiecemod.loutre": "La Loutre",
+  "item.onepiecemod.cocotte": "La Cocotte",
+  "entity.onepiecemod.cocotte": "La Cocotte",
+  "item.onepiecemod.espadon": "L'Espadon",
+  "entity.onepiecemod.espadon": "L'Espadon",
+  "item.onepiecemod.bateau.charge": "À la barre, %s : charger l'épée en avant",
+  "onepiecemod.bateau.feu_de_camp": "Feu de camp",
+  "onepiecemod.bateau.nid": "Ramasser les œufs",
+  "onepiecemod.bateau.nid_vide": "Nid vide : la poule couve",
+  "onepiecemod.bateau.nid_attend": "La poule n'a pas encore pondu : reviens dans un moment",
+  "onepiecemod.bateau.oeufs": "Tu ramasses %s œufs"
 }
