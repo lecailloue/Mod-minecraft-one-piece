@@ -65,6 +65,7 @@ public final class ShipItem extends Item {
         // les touches ne s'ecrivent plus a l'ecran : elles sont ici
         lines.add(Component.translatable("item.onepiecemod.bateau.touches", Component.keybind("key.forward"), Component.keybind("key.back"), Component.keybind("key.left"), Component.keybind("key.right"),
                 Component.keybind("key.sneak")).withStyle(ChatFormatting.GRAY));
+        if (plan.muzzles.length > 0 || plan.name.equals("crabe")) lines.add(Component.translatable("item.onepiecemod.bateau." + (plan.muzzles.length > 0 ? "bordee" : "pinces"), Component.keybind("key.attack")).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("item.onepiecemod.voilier.aide2").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

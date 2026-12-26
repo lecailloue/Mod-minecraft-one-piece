@@ -76,6 +76,9 @@ public class ShipEntity extends Entity {
     private static final EntityDataAccessor<Integer> CLAPS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.INT);
     /** Qui dort dans chaque couchette ("qui" : un numero d'entite, ou 0). */
     private static final EntityDataAccessor<CompoundTag> BUNKS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    /** Ce que montrent ses vitrines ("0" a "4"). */
+    private static final EntityDataAccessor<CompoundTag> RELICS = SynchedEntityData.defineId(ShipEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    static final int CASES = 5;
 
     public final ShipPlan plan;
     /** Ses coffres, crees quand on les ouvre. */
@@ -96,6 +99,7 @@ public class ShipEntity extends Entity {
     private Vec3 goal;
     private float known = Float.NaN;
     private double cos, sin;
+    private final ItemStack[] relics = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
 
     public ShipEntity(EntityType<? extends ShipEntity> type, Level level, String kind) {
         super(type, level);
@@ -215,6 +219,19 @@ public class ShipEntity extends Entity {
 
     public boolean state(int i) { return (open() >> i & 1) != 0; }
 
+    /** L'objet expose dans cette vitrine (de 0 a 4). */
+    public ItemStack relic(int i) { return i < CASES ? relics[i] : ItemStack.EMPTY; }
+
+    void relic(int i, ItemStack stack) {
+        CompoundTag all = entityData.get(RELICS).copy();
+        if (stack.isEmpty()) all.remove("" + i);
+        else all.put("" + i, stack.save(registryAccess()));
+        entityData.set(RELICS, all);
+        relics[i] = stack;
+    }
+
+    private void unwrap() { for (int i = 0; i < CASES; i++) relics[i] = ItemStack.parseOptional(registryAccess(), entityData.get(RELICS).getCompound("" + i)); }
+
     public int claps() { return entityData.get(CLAPS); }
 
     void clap() { entityData.set(CLAPS, claps() + 1); }
@@ -252,7 +269,11 @@ public class ShipEntity extends Entity {
         int id = pilot();
         if (id == 0) return null;
         ServerPlayer player = level().getEntity(id) instanceof ServerPlayer p ? p : null;
-        if (player != null && player.isAlive() && !player.isSleeping() && tickCount - heard < 60 && holds(player)) return player;
+        if (player != null && player.isAlive() && !player.isSleeping() && tickCount - heard < ShipDeck.FROZEN && holds(player)) {
+            // fige, il ne tourne plus la roue : le bateau va droit
+            if (tickCount - heard > 30) keys &= ~(LEFT | RIGHT);
+            return player;
+        }
         entityData.set(PILOT, 0);
         keys = 0;
         return null;
@@ -325,7 +346,10 @@ public class ShipEntity extends Entity {
         double gone = (getX() - was.x) * wayX + (getZ() - was.z) * wayZ;
         publish(Math.abs(gone) < 1.0E-4 ? 0 : (float) gone, Mth.wrapDegrees(getYRot() - before));
         if (tickCount % 20 == 0 || speed == 0) ShipLog.of(level().getServer()).write(this);
-        if (gone != 0 || getYRot() != before) crew();
+        if (gone != 0 || getYRot() != before) {
+            ShipDeck.haul(this);
+            crew();
+        }
     }
 
     private void publish(float pace, float turn) {
@@ -556,6 +580,7 @@ public class ShipEntity extends Entity {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
+        if (RELICS.equals(key) && level().isClientSide) unwrap();
         if (HEADING.equals(key) && level().isClientSide && tickCount == 0) {
             setYRot(entityData.get(HEADING));
             yRotO = getYRot();
@@ -811,7 +836,7 @@ public class ShipEntity extends Entity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(HEADING, 0F).define(SPEED, 0F).define(TURN, 0F).define(RUDDER, 0F).define(SAILS, false).define(OPEN, 0).define(PILOT, 0)
-                .define(WHEEL, 0).define(LIDS_A, 0L).define(LIDS_B, 0L).define(CLAPS, 0).define(BUNKS, new CompoundTag());
+                .define(WHEEL, 0).define(LIDS_A, 0L).define(LIDS_B, 0L).define(CLAPS, 0).define(BUNKS, new CompoundTag()).define(RELICS, new CompoundTag());
     }
 
     @Override
@@ -819,6 +844,8 @@ public class ShipEntity extends Entity {
         entityData.set(HEADING, getYRot());
         entityData.set(OPEN, tag.getInt("Ouvert") & ((1 << plan.doors.length) - 1 | ShipGear.KEPT));
         gear.load(tag);
+        entityData.set(RELICS, tag.getCompound("Vitrines"));
+        unwrap();
         ListTag list = tag.getList("Coffres", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
             // "N" : le numero du coffre ; les premiers voiliers les rangeaient tous dans l'ordre
@@ -831,6 +858,7 @@ public class ShipEntity extends Entity {
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putInt("Ouvert", open());
         gear.save(tag);
+        if (!entityData.get(RELICS).isEmpty()) tag.put("Vitrines", entityData.get(RELICS));
         ListTag list = new ListTag();
         for (Chest chest : chests) {
             if (chest == null || chest.isEmpty()) continue;
@@ -853,6 +881,12 @@ public class ShipEntity extends Entity {
         // personne aux alentours, le jeu le met de cote : le registre retient l'endroit exact
         if (!level().isClientSide && getRemovalReason() == RemovalReason.UNLOADED_TO_CHUNK && level().getServer() != null) ShipLog.of(level().getServer()).write(this);
         ShipDeck.leave(this);
+    }
+
+    /** Cache dans la brume, on ne le voit que de pres, ou d'a bord. */
+    @Override
+    public boolean broadcastToPlayer(ServerPlayer player) {
+        return !state(ShipGear.CLOAK) || ShipDeck.of(player) == this || player.distanceToSqr(this) < Mth.square(plan.reach + 24) || awaited(player) != null;
     }
 
     /** Il n'est abime que par celui qui le demonte. */

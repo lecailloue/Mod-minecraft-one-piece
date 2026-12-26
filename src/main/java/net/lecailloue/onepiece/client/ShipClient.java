@@ -9,6 +9,7 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import net.lecailloue.onepiece.ship.Capsule;
 import net.lecailloue.onepiece.ship.ShipDeck;
 import net.lecailloue.onepiece.ship.ShipEntity;
 import net.lecailloue.onepiece.ship.ShipGear;
@@ -26,6 +27,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -94,6 +96,7 @@ public final class ShipClient {
 
     static void init(IEventBus modBus) {
         modBus.addListener(ShipWake::register);
+        modBus.addListener(ShipMist::register);
         ShipHull.init(modBus);
         NeoForge.EVENT_BUS.addListener(ShipClient::before);
         NeoForge.EVENT_BUS.addListener(ShipClient::after);
@@ -129,6 +132,28 @@ public final class ShipClient {
             patience = 100;
         };
         ShipNet.onCrew = ShipClient::crew;
+        ShipNet.onCue = cue -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level == null || !(mc.level.getEntity(cue.ship()) instanceof ShipEntity ship)) return;
+            ShipShow show = show(ship);
+            if (cue.what() == ShipNet.Cue.ROAR) show.roar = 0;
+            else if (cue.what() >= 0 && cue.what() < show.shots.length) {
+                show.shots[cue.what()] = 0;
+                blast(mc, ship, ship.plan.muzzles[cue.what()]);
+            }
+        };
+    }
+
+    /** La fumee et l'eclair a la bouche d'un canon ; on les voit de loin, car celui qui barre recule sa vue de tout le bateau. */
+    private static void blast(Minecraft mc, ShipEntity ship, double[] m) {
+        Vec3 at = ship.toWorld(m[0], m[1], m[2]), way = ship.toWorld(m[3], m[4], m[5]).subtract(ship.position());
+        var random = mc.level.random;
+        mc.level.addAlwaysVisibleParticle(ParticleTypes.EXPLOSION, true, at.x + way.x * 0.6, at.y, at.z + way.z * 0.6, 0, 0, 0);
+        for (int i = 0; i < 16; i++) {
+            double go = 0.12 + random.nextDouble() * 0.5;
+            mc.level.addAlwaysVisibleParticle(i < 5 ? ParticleTypes.FLAME : i < 13 ? ParticleTypes.CLOUD : ParticleTypes.CAMPFIRE_COSY_SMOKE, true, at.x + way.x * go * 2, at.y, at.z + way.z * go * 2,
+                    way.x * go * 0.6 + random.nextGaussian() * 0.03, random.nextGaussian() * 0.03, way.z * go * 0.6 + random.nextGaussian() * 0.03);
+        }
     }
 
     /** Pour l'essai en images : raconte ce qui arrive au joueur. */
@@ -210,6 +235,11 @@ public final class ShipClient {
             boolean facing = flat < 0.2 || (ropes ? far < 0.12 || (look.x * tx + look.z * tz) / (far * flat) > 0.3 : (wide ? look.x : look.z) * b[7] / flat < (ship.plan.sea[i] ? -0.2 : -0.6));
             boolean up = me.input.jumping && !me.onGround() || me.input.jumping && ropes || me.input.forwardImpulse > 0 && facing;
             if (!up && (me.onGround() || !hung && me.getDeltaMovement().y > -0.1)) continue;
+            if (!ropes && up && b.length > 12 && at.y >= b[8] - 0.12) {
+                // le plancher d'en haut est perce : il se glisse par le trou et prend pied a cote
+                settle(me, ship, new Vec3(b[11], b[8], b[12]));
+                return;
+            }
             ShipDeck.grip = true;
             Vec3 v = me.getDeltaMovement();
             if (ropes) {
@@ -247,9 +277,15 @@ public final class ShipClient {
         int i = ship.plan.nest(at.x, at.y, at.z);
         down = i >= 0 && me.input.shiftKeyDown ? down + 1 : 0;
         if (i < 0 || down < 8) return false;
-        double y = ship.plan.crest(i) - 0.05;
-        double[] l = ship.plan.shroud(i, y + 0.15);
-        settle(me, ship, new Vec3(l[0] - Math.signum(l[0]) * 0.34, y, l[1]));
+        if (i >= 1000) {
+            // par le trou du plancher, sur les barreaux
+            double[] l = ship.plan.ladders[i - 1000];
+            settle(me, ship, new Vec3((l[0] + l[3]) / 2, l[8] - 1.3, l[7] > 0 ? l[5] + 0.34 : l[2] - 0.34));
+        } else {
+            double y = ship.plan.crest(i) - 0.05;
+            double[] l = ship.plan.shroud(i, y + 0.15);
+            settle(me, ship, new Vec3(l[0] - Math.signum(l[0]) * 0.34, y, l[1]));
+        }
         ShipDeck.grip = true;
         down = 0;
         return true;
@@ -456,8 +492,15 @@ public final class ShipClient {
 
     /** Les touches de marche tiennent la barre ; s'accroupir la lache. */
     private static void steer(MovementInputUpdateEvent event) {
-        if (helm == null || !(event.getEntity() instanceof LocalPlayer me)) return;
+        if (!(event.getEntity() instanceof LocalPlayer me)) return;
         Input in = event.getInput();
+        if (me.getVehicle() instanceof Capsule pod && pod.getControllingPassenger() == me) {
+            pod.ahead = in.forwardImpulse;
+            pod.rise = in.jumping;
+            pod.sink = Minecraft.getInstance().options.keySprint.isDown();
+            return;
+        }
+        if (helm == null) return;
         if (in.shiftKeyDown && held > 5) {
             drop(me);
             return;
@@ -518,6 +561,7 @@ public final class ShipClient {
     /** Vu de derriere, on recule assez pour voir tout le bateau. */
     private static void distance(CalculateDetachedCameraDistanceEvent event) {
         if (helm != null) event.setDistance((float) Math.max(event.getDistance(), helm.plan.far));
+        else if (Minecraft.getInstance().player != null && Minecraft.getInstance().player.getVehicle() instanceof Capsule) event.setDistance(Math.max(event.getDistance(), 7));
     }
 
     /** Appele par la greffe de HumanoidModel : les mains suivent la roue. */
@@ -571,7 +615,7 @@ public final class ShipClient {
             return;
         }
         if (helm != null) {
-            if (event.isAttack() && claws(helm) && clicked == 0) {
+            if (event.isAttack() && armed(helm) && clicked == 0) {
                 clicked = 7;
                 PacketDistributor.sendToServer(new ShipNet.Use(helm.getId(), ShipPlan.SNAP));
             }
@@ -611,7 +655,8 @@ public final class ShipClient {
             String gear = target.zone >= ShipPlan.GEAR ? target.ship.plan.gearNames[target.zone - ShipPlan.GEAR] : "";
             // la carte et la longue-vue ne regardent que celui qui s'en sert
             if (gear.equals("carte")) mc.setScreen(new ChartScreen(target.ship));
-            else if (gear.equals("longue_vue")) {
+            else if (gear.equals("longue_vue") || gear.equals("telescope")) {
+                power = gear.equals("telescope") ? 0.045F : 0.1F;
                 scope = mine == null ? me.position() : spot;
                 me.playSound(SoundEvents.SPYGLASS_USE, 1, 1);
             } else {
@@ -621,15 +666,18 @@ public final class ShipClient {
         }
     }
 
-    private static boolean claws(ShipEntity ship) { return ship.plan.name.equals("crabe"); }
+    /** A la barre, un clic gauche sert a quelque chose : les pinces du Crabe Rouge, la bordee de l'Ecarlate. */
+    private static boolean armed(ShipEntity ship) { return ship.plan.name.equals("crabe") || ship.plan.muzzles.length > 0; }
 
     /** Ou se tient celui qui regarde dans la longue-vue du bord ; "null" s'il n'y regarde pas. */
     private static Vec3 scope;
+    /** Et combien elle grossit : la part du champ de vision qui reste. */
+    private static float power = 0.1F;
     private static final ResourceLocation LENS = ResourceLocation.withDefaultNamespace("textures/misc/spyglass_scope.png");
 
     static boolean scoping() { return scope != null; }
 
-    private static void zoom(ComputeFovModifierEvent event) { if (scope != null && event.getPlayer() == Minecraft.getInstance().player) event.setNewFovModifier(0.1F); }
+    private static void zoom(ComputeFovModifierEvent event) { if (scope != null && event.getPlayer() == Minecraft.getInstance().player) event.setNewFovModifier(power); }
 
     private static void aimSlowly(CalculatePlayerTurnEvent event) {
         if (scope == null) return;
@@ -653,11 +701,15 @@ public final class ShipClient {
     private static String gear(ShipEntity ship, String name) {
         return switch (name) {
             case "terrasse" -> ship.state(ShipGear.TERRACE) ? "deplier_terrasse" : "replier_terrasse";
-            case "ancre" -> ship.state(ShipGear.ANCHOR) ? "lever_ancre" : "jeter_ancre";
+            case "ancre", "cabestan" -> ship.state(ShipGear.ANCHOR) ? "lever_ancre" : "jeter_ancre";
+            case "capsule" -> ship.state(ShipGear.POD) ? "remonter_capsule" : "mettre_capsule";
+            case "baie" -> ship.state(ShipGear.BAY) ? "remonter_capsule" : "plonger";
+            case "brume" -> ship.state(ShipGear.CLOAK) ? "dissiper_brume" : "lever_brume";
             case "canot" -> ship.state(ShipGear.CANOE) ? "remonter_canot" : "mettre_canot";
             case "canne" -> ship.state(ShipGear.BITE) ? "ferrer" : ship.state(ShipGear.LINE) ? "remonter_ligne" : "pecher";
             case "etal_1", "etal_2", "comptoir" -> "echanger";
-            default -> name;
+            case "telescope" -> "longue_vue";
+            default -> name.startsWith("canon_") ? "tirer" : name.startsWith("vitrine_") ? ship.relic(Integer.parseInt(name.substring(8)) - 1).isEmpty() ? "exposer" : "reprendre" : name;
         };
     }
 

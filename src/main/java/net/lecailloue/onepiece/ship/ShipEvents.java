@@ -5,12 +5,15 @@ import net.lecailloue.onepiece.OnePieceMod;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
+import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.CanContinueSleepingEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent;
@@ -26,6 +29,9 @@ public final class ShipEvents {
         NeoForge.EVENT_BUS.addListener(ShipEvents::away);
         NeoForge.EVENT_BUS.addListener(ShipEvents::back);
         NeoForge.EVENT_BUS.addListener(ShipEvents::stowaway);
+        NeoForge.EVENT_BUS.addListener(ShipEvents::lost);
+        NeoForge.EVENT_BUS.addListener(ShipEvents::shield);
+        NeoForge.EVENT_BUS.addListener(ShipGear::study);
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> ShipDeck.clear());
     }
 
@@ -65,6 +71,20 @@ public final class ShipEvents {
             Vec3 at = ship.toLocal(new Vec3(event.getX(), event.getY(), event.getZ()));
             if (at.y < ship.plan.deck && ship.plan.aboard(at.x, Math.max(0.5, at.y), at.z) && at.y > -1) event.setSpawnCancelled(true);
         }
+    }
+
+    /** Un monstre ne voit pas a travers la brume du Corbeau : il ne peut prendre pour cible personne a son bord, sauf s'il y est lui-meme. */
+    private static void lost(LivingChangeTargetEvent event) {
+        if (!(event.getNewAboutToBeSetTarget() instanceof ServerPlayer player)) return;
+        ShipEntity ship = ShipDeck.of(player);
+        if (ship != null && ship.state(ShipGear.CLOAK) && !ship.gear.stowed(event.getEntity())) event.setCanceled(true);
+    }
+
+    /** Dans une capsule de plongee, c'est la coque qui prend les coups. */
+    private static void shield(LivingIncomingDamageEvent event) {
+        if (!(event.getEntity().getVehicle() instanceof Capsule pod) || pod.hull() <= 0 || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        event.setCanceled(true);
+        pod.hurt(event.getSource(), event.getAmount());
     }
 
     /** Il a dormi dans un lit a terre : c'est la qu'il renaitra. */

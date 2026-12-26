@@ -152,10 +152,26 @@ public final class ShipDeck {
 
     // ------------------------------------------------------------------ ce que le serveur sait des joueurs
 
+    /** Un ordinateur qui se fige se tait : pendant vingt secondes au plus, le bateau garde sa place a celui qui etait a bord. */
+    static final int FROZEN = 400;
+
+    /** Et il l'emmene : sinon, en quelques secondes, il serait trop loin pour que le joueur le voie encore, et l'aurait laisse dans la mer. */
+    static void haul(ShipEntity ship) {
+        for (Player one : ship.level().players()) {
+            Seat seat = one instanceof ServerPlayer player ? seat(player) : null;
+            if (seat == null || seat.ship != ship || one.isPassenger() || one.isSleeping()) continue;
+            ServerPlayer player = (ServerPlayer) one;
+            if (player.server.getTickCount() - seat.time < 14) continue;
+            player.setPos(ship.toWorld(seat.x, seat.y, seat.z));
+            player.connection.resetPosition();
+            player.serverLevel().getChunkSource().move(player);
+        }
+    }
+
     static Seat seat(ServerPlayer player) {
         Seat seat = SEATS.get(player.getUUID());
         if (seat == null) return null;
-        if (seat.ship.isRemoved() || seat.ship.level() != player.level() || player.server.getTickCount() - seat.time > 60) {
+        if (seat.ship.isRemoved() || seat.ship.level() != player.level() || player.server.getTickCount() - seat.time > FROZEN) {
             SEATS.remove(player.getUUID());
             return null;
         }

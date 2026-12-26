@@ -1,11 +1,12 @@
 """Les bateaux ou l'on marche : leur plan (onepiece_<nom>.txt, lu par ship/ShipPlan) et la lumiere de leur modele.
 
 Usage : python3 tools/dragonconvert.py <modele.bbmodel> <texture> <glowmask> <nom>
-        python3 tools/bateaux.py <nom> <points.json>          (nom : voilier, navire, crabe, tortue ou hirondelle)
+        python3 tools/bateaux.py <nom> <points.json> [modele.bbmodel]          (nom : voilier, navire, crabe, tortue, hirondelle, raie, corbeau ou ecarlate)
+Le modele de depart sert a retrouver le nom des cubes : ce que montrent les vitrines du Corbeau et la capsule de la baie de la Raie deviennent des os a part.
 Les parois, les portes, les coffres, les lits et les echelles sont repris tels quels du fichier du createur. La lumiere est calculee une fois pour
 toutes : pour chaque coin de face, la part de ciel qu'il voit et ce que lui donnent les lanternes, a travers les parois.
 """
-import ctypes, json, math, os, subprocess, sys, tempfile
+import ctypes, json, math, os, re, subprocess, sys, tempfile
 import numpy as np
 NAME = sys.argv[1]; P = json.load(open(sys.argv[2])); RES = "src/main/resources/"; MODEL = RES+f"assets/onepiecemod/zoan/{NAME}.json"
 SMALL = NAME == "voilier"; m = json.load(open(MODEL)); BONES = [b["n"] for b in m["bones"]]
@@ -27,9 +28,38 @@ FLEET = {
                    mats=((0, 9.3, 25.5, -5.8), (0, 9.3, 26, 8.2)), vergues=((20.4, -6.7, 7.4), (21, 7.3, 7.4)), echelles={"échelle de bord tribord": (0, 1, 9.75), "échelle de bord bâbord": (0, -1, 9.75)}),
     "hirondelle": dict(eau=1.125, pont=4.75, allure="1.25 0.12 0.45 1.15 0.034", sillage="1.25 10.7 2.5 4.6 4", vue="30 1", demi="20.4 19.2", bouts=(-15.2, 15.2), niveaux=(-.3, .5, 1.3, 2.2, 3.2, 4.4, 6), pas=.75, tete=(["tete"], -13.5),
                        mats=((0, 8, 20.5, 8), (0, 10.7, 16, 12.2)), vergues=(), echelles={"échelle de bord tribord": (0, 1, 5.25), "échelle de bord bâbord": (0, -1, 5.25)}),
+    "raie": dict(eau=4.125, pont=9.25, allure="1.2 0.12 0.35 1 0.028", sillage="2 12.5 3.4 5.4 8.5", vue="52 1", demi="31 27.5", bouts=(-26, 26.6), niveaux=(-.3, .6, 1.5, 2.4, 3.3, 4.2, 5.1, 6.4, 7.8, 9.2, 10.8, 12.4), pas=.85, tete=(["raie"], -17),
+                 mats=((0, 10, 29.5, -10.5), (0, 10, 31, 2.25), (0, 16, 26, 16.4)), vergues=((26.5, -11.4, 4.8), (23.6, -11.5, 6.6), (27, 1.25, 7.2)), echelles={"échelle de bord tribord": (0, 1, 9.75), "échelle de bord bâbord": (0, -1, 9.75)}),
+    "corbeau": dict(eau=3.75, pont=9.25, allure="1.15 0.12 0.32 0.95 0.026", sillage="2 13 3.2 5.2 9", vue="56 1", demi="35.5 30", bouts=(-26, 27.4), niveaux=(-.3, .6, 1.5, 2.4, 3.3, 4.2, 5.1, 6.4, 7.8, 9.2, 10.8, 12.4), pas=.85, tete=(["corbeau"], -17),
+                    mats=((0, 10, 28.5, -16.4), (0, 10, 33.5, -3.6), (0, 10, 31.5, 11.4)), vergues=((22.9, -17.3, 6), (29.9, -4.5, 3.8), (25.75, -4.6, 8), (28, 10.5, 3.3), (24.25, 10.4, 6)), echelles={"échelle de bord tribord": (0, 1, 9.75), "échelle de bord bâbord": (0, -1, 9.75)}),
+    # les vigies : leur plancher est perce devant l'echelle ; on y prend pied a cote du mat
+    "ecarlate": dict(eau=4.375, pont=15, allure="0.9 0.12 0.18 0.7 0.018", sillage="2 13.5 4 6.2 9.5", vue="68 1", demi="36 30", bouts=(-27.6, 28.2), niveaux=(-.3, .6, 1.5, 2.4, 3.3, 4.3, 5.4, 6.8, 8.4, 10, 12, 14, 16.5), pas=.9, tete=(["tete_dragon", "machoire"], -25),
+                     mats=((0, 16, 36, -18.1), (0, 16, 46.5, -7), (0, 16, 44.5, 7), (0, 24, 36.5, 19.5)), vergues=((30, -19.1, 7), (39.1, -8.1, 7), (32.4, -8.1, 7.9), (25.25, -8.1, 8.7), (37.4, 5.9, 6.8), (30.75, 5.9, 7.7), (23.9, 5.9, 8.4)), echelles={
+                         "échelle de bord tribord": (0, 1, 15.625), "échelle de bord bâbord": (0, -1, 15.625), "vigie misaine": (2, 1, 30.875, -1000, 31, 1.05, -17.95), "vigie grand": (2, 1, 40.625, -1000, 31, 1.16, -6.9), "vigie second": (2, 1, 38.875, -1000, 31, 1.15, 7.1)}),
 }
 # les engins : leur nom dans ShipGear, d'apres celui du fichier de points
-GEAR = {"terrasse depliante": "terrasse", "four": "four", "ilot de cuisine": "ilot", "grue": "grue", "etal 1": "etal_1", "etal 2": "etal_2", "comptoir": "comptoir", "canne a peche": "canne", "treuil et ancre": "ancre", "canot": "canot", "longue-vue": "longue_vue", "table des cartes": "carte"}
+GEAR = {"terrasse depliante": "terrasse", "four": "four", "ilot de cuisine": "ilot", "grue": "grue", "etal 1": "etal_1", "etal 2": "etal_2", "comptoir": "comptoir", "canne a peche": "canne", "treuil et ancre": "ancre", "canot": "canot", "longue-vue": "longue_vue", "table des cartes": "carte",
+        "potence et capsule": "capsule", "capsule de la baie": "baie", "enclume": "enclume", "telescope": "telescope", "table d'enchantements": "enchantement", "coeur de brume": "brume", "cabestan": "cabestan",
+        **{f"vitrine {i}": f"vitrine_{i}" for i in range(1, 6)}, **{f"canon {i} {side}": f"canon_{i}" for i in range(1, 23) for side in ("tribord", "babord")}}
+# ce qui doit pouvoir disparaitre et n'a pas d'os a lui : d'apres le nom des cubes
+def apart(path):
+    d = json.load(open(path)); E = {e["uuid"]: e["name"] for e in d["elements"]}; names = []
+    def walk(x): [names.append(E[c]) if isinstance(c, str) else walk(c) for c in x["children"]]
+    for x in d["outliner"]: walk(x)
+    if len(names) != len(m["cubes"]): return  # deja coupe et eclaire
+    root = BONES.index("coque")
+    for c, name in zip(m["cubes"], names):
+        part = name.split("_"); bone = None
+        if "capsule" in part and BONES[c["b"]].startswith("int_"): bone = "capsule_baie"
+        elif "vitrine" in part and not re.fullmatch("[sft]|[mg][0-9]|h2?", part[-1]):
+            at = (np.array(c["f"])+np.array(c["t"]))/32
+            for g in P["mecanismes"]:
+                z = g.get("zone_clic")
+                if g["nom"].startswith("vitrine") and all(z[k]-.1 < at[k] < z[k+3]+.1 for k in range(3)): bone = "relique_"+g["nom"].split()[-1]
+        if not bone: continue
+        if bone not in BONES: BONES.append(bone); m["bones"].append({"n": bone, "p": root, "o": m["bones"][root]["o"], "r": [0, 0, 0]})
+        c["b"] = BONES.index(bone)
+    print("a part :", {b: sum(BONES[c["b"]] == b for c in m["cubes"]) for b in BONES if b.startswith("relique_") or b == "capsule_baie"})
 def rot(r):
     x, y, z = np.radians(r); cx, sx, cy, sy, cz, sz = math.cos(x), math.sin(x), math.cos(y), math.sin(y), math.cos(z), math.sin(z)
     return np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])@np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]])@np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]])
@@ -127,12 +157,16 @@ else:
         group = [left.pop(0)]
         for i in group: near = [j for j in left if np.linalg.norm(c[j]-c[i]) < .9]; group += near; left = [j for j in left if j not in near]
         LAMPS.append(c[group].mean(0).tolist())
-FOLD = [b for g in P.get("mecanismes", []) for b in g.get("solides_ouverte", [])]
+if len(sys.argv) > 3: apart(sys.argv[3])
+BAY = [b for b in P["solides"] if NAME == "raie" and abs(b[0]+1.9375) < .01 and abs(b[1]-1.75) < .01 and abs(b[3]-1.9375) < .01]  # la capsule de la baie, tant qu'elle y est
+FOLD = [b for g in P.get("mecanismes", []) for b in g.get("solides_ouverte", [])+g.get("solides_capsule_sur_le_pont", [])]+BAY; out += ["volet "+n(b+[30, 0]) for b in BAY]
 out += ["paroi "+n(b) for b in comfort(NAME, [b for b in P["solides"] if b not in FOLD])]+["coffre "+n(c["zone_clic"]) for c in P["coffres"]]
 for b in P["lits"]: out += ["couchette "+n(b["zone_clic"]), "dormeur "+n(b["tete"]+b["pieds"]+b["reveil"])]
 for i, e in enumerate(P["echelles"]):
     if "boite" in e:  # elle depasse un peu du plancher d'en haut : on l'agrippe encore en mettant le pied dessus
-        side = list(LADDER.get(key(e)) or list(LADDER.values())[i]); box = list(e["boite"]); box[4] = max(box[4], side[2]+.45); out.append("echelle "+n(box+side))
+        side = list(LADDER.get(key(e)) or list(LADDER.values())[i]); box = list(e["boite"]); box[4] = max(box[4], side[2]+.45)
+        if key(e).startswith("vigie"): box[5] -= .1  # le trou est etroit : on se tient un peu plus pres des barreaux
+        out.append("echelle "+n(box+side))
     else: out.append("haubans "+n(e["bas"]+e["haut"]+[e.get("largeur", .875)]+e["arrivee"]))
 for h, bone in HELMS: c = h["centre"]; out.append("barre "+n([c[0]-.75, c[1]-.8, c[2]-.3, c[0]+.75, c[1]+.8, c[2]+.35]+h["pilote"])+" "+bone)
 out += ["coupee "+n(g) for g in GANG]+["lanterne "+n(p) for p in LAMPS]
@@ -141,7 +175,8 @@ for g in P.get("mecanismes", []):
     out.append("engin "+n(g["zone_clic"])+" "+GEAR[g["nom"]])
     if g["nom"] == "canot": out.append("engin "+n([-1.4, 10.6, 14.45, 1.4, 11.75, 14.95])+" canot")  # du toit, on ne voit que la balustrade
     # une terrasse qui se replie : ses planches n'existent que deployee, sa face que repliee ; et l'on y est a bord
-    for k, when in (("solides_ouverte", 0), ("solides_fermee", 1)): out += ["volet "+n(b+[20, when]) for b in g.get(k, [])]
+    for k, bit, when in (("solides_ouverte", 20, 0), ("solides_fermee", 20, 1), ("solides_capsule_sur_le_pont", 28, 0)): out += ["volet "+n(b+[bit, when]) for b in g.get(k, [])]
+    if "bouche" in g: out.append("bouche "+n([v/16 for v in g["bouche"]]+g["direction"]))
     if "solides_ouverte" in g: q = np.array(g["solides_ouverte"]); out.append("annexe "+n([q[:, 0].min(), q[:, 1].min(), q[:, 2].min(), q[:, 3].max(), 4.6, q[:, 5].max()]))
 
 # ------------------------------------------------------------------ la peau de la coque : ce qui bute contre la terre ; le contour a fleur d'eau
@@ -315,9 +350,57 @@ quuueeeeeeeeuuuo
 ..uuuuewuuuuuuo.
 ...euuuweuuuuo..
 ...obhhbhhbho...
-....oooooooo...."""}
+....oooooooo....""", "raie": """......ii....ii..
+....o.o...o.oii.
+..jjo.o.iio.o...
+.jiio.oiiio.o...
+.jijo..iljo.ojj.
+.jiio.iilio.oii.
+.jijo.ijiio.oii.
+..ooo.ooooo.ooo.
+....o.....o.o..y
+a...o..l..o.oyyo
+.jjoyyyyyyyyybyo
+aljjiiiiliiiilio
+.ajjjiiliiiiiiio
+..ajbbbbbbbbbbo.
+....ohhhhhhhho..
+.....oooooooo...""", "corbeau": """......vv...vv...
+.vv..of...ofv...
+.of.ffof.ffof..v
+fffo.fffo.ffo.vv
+fjfo.fjffoffo.fv
+fffo.fjffoffo.ff
+.ffo.ffjfoffoqff
+..fo..fffo.foqpf
+f.fo...fo..fofff
+.ff.lffffffffvvf
+kfffffpffpffpfff
+.kffvvffvvffvvfo
+..kvvvffvvvffpo.
+...offffffffffo.
+....ofoffofffo..
+.....oooooooo...""", "ecarlate": """....o......o....
+....oxxx...oxxx.
+..jjojj..jjojj..
+..jjojj..jjojj..
+....o......o....
+.jjjojjjjjjojjj.
+.jjjojjjjjjojjj.
+....o......o..u.
+.jjjojjjjjjojjuu
+.jjjojjjjjjojjoz
+zz..o......o.zxz
+xxzzzzzzzzzzzxxo
+.xxwxxwxxwxxwxxo
+..eakaakaakaeeo.
+...xeeeeeeeeeo..
+....ooooooooo..."""}
 INK = {"w": (252, 232, 190), "s": (222, 196, 156), "r": (140, 38, 42), "o": (52, 30, 18), "e": (232, 226, 210), "b": (156, 92, 48), "h": (110, 62, 36), "g": (250, 214, 110), "y": (226, 158, 56), "d": (208, 180, 148),
-       "c": (214, 62, 44), "m": (150, 30, 40), "t": (120, 120, 128), "l": (255, 222, 120), "n": (66, 124, 62), "a": (92, 160, 92), "k": (24, 22, 26), "u": (22, 92, 118), "q": (190, 196, 204)}
+       "c": (214, 62, 44), "m": (150, 30, 40), "t": (120, 120, 128), "l": (255, 222, 120), "n": (66, 124, 62), "a": (92, 160, 92), "k": (24, 22, 26), "u": (22, 92, 118), "q": (190, 196, 204),
+       "i": (44, 62, 148), "j": (238, 238, 240), "v": (122, 72, 172), "f": (48, 46, 58), "p": (96, 222, 214), "x": (176, 32, 40), "z": (218, 172, 72)}
+if NAME == "ecarlate": INK |= {"e": (196, 160, 112), "a": (170, 134, 90), "u": (70, 150, 70)}
+if NAME == "raie": INK |= {"a": (120, 130, 150)}
 if NAME in ICONS:
     from PIL import Image
     im = np.zeros((16, 16, 4), np.uint8)

@@ -40,7 +40,10 @@ final class ShipTrial {
             "photo navire sillage de cote", "photo navire sillage vu du ciel", "photo navire a la barre",
             "tortue : arrivee en mer", "tortue : a l'eau", "photo tortue au mouillage", "tortue : a bord", "tortue : dans la cale", "photo tortue cale", "photo tortue marche", "tortue : devant la barre", "tortue : prend la barre", "tortue : voiles", "photo tortue sillage",
             "crabe : arrivee en mer", "crabe : a l'eau", "photo crabe au mouillage", "crabe : a bord", "photo crabe restaurant",
-            "hirondelle : arrivee en mer", "hirondelle : a l'eau", "photo hirondelle au mouillage", "hirondelle : a bord", "photo hirondelle cale");
+            "hirondelle : arrivee en mer", "hirondelle : a l'eau", "photo hirondelle au mouillage", "hirondelle : a bord", "photo hirondelle cale",
+            "raie : arrivee en mer", "raie : a l'eau", "photo raie au mouillage", "raie : a bord", "photo raie baie", "raie : il plonge avec celle de la baie", "raie : la capsule va ou il regarde", "photo raie capsule sous l'eau", "raie : il en sort et se retrouve dans la baie",
+            "corbeau : arrivee en mer", "corbeau : a l'eau", "photo corbeau au mouillage", "corbeau : a bord", "corbeau : il leve la brume", "photo corbeau brume", "photo corbeau pont dans la brume",
+            "ecarlate : arrivee en mer", "ecarlate : a l'eau", "photo ecarlate au mouillage", "ecarlate : a bord", "photo ecarlate batterie", "ecarlate : devant la barre", "ecarlate : prend la barre", "ecarlate : voiles", "ecarlate : la bordee", "photo ecarlate bordee", "photo ecarlate sous voiles");
     private static int index = -1, left;
     private static Vec3 from;
     private static float cap;
@@ -594,10 +597,11 @@ final class ShipTrial {
     // ------------------------------------------------------------------ le Crabe Rouge, la Tortue d'Ambre et l'Hirondelle
 
     /** Lesquels essayer. */
-    private static final java.util.Set<String> OTHERS = java.util.Set.of("crabe", "tortue", "hirondelle");
+    private static final java.util.Set<String> OTHERS = java.util.Set.of("crabe", "tortue", "hirondelle", "raie", "corbeau", "ecarlate");
     /** De la coupee a la barre, a pied. */
     private static final double[][] CRAB_UP = {{2.44, 4}, {0.52, -0.33}, {-0.74, 8.26}, {-0.61, 15.63}, {-3.0, 15.93}}, CRAB_ROOF = {{-2.9, 8.52}, {-4.57, 0.04}, {-0.14, -5.53}},
-            TURTLE_UP = {{4.39, 0.73}, {0.53, 0.55}, {-2.85, -0.79}, {-5.11, 6.05}, {-5.1, 8.07}, {-4.2, 10.76}, {-0.12, 13.04}}, SWALLOW_UP = {{-0.44, -5.97}, {-3.45, -1.96}, {-3.77, 2.26}, {1.72, 4.45}};
+            TURTLE_UP = {{4.39, 0.73}, {0.53, 0.55}, {-2.85, -0.79}, {-5.11, 6.05}, {-5.1, 8.07}, {-4.2, 10.76}, {-0.12, 13.04}}, SWALLOW_UP = {{-0.44, -5.97}, {-3.45, -1.96}, {-3.77, 2.26}, {1.72, 4.45}},
+            RAY_UP = {{3.78, 13.85}, {0.15, 14.46}}, RAVEN_UP = {{5.45, 2.89}, {3.17, 14.66}, {0.18, 15.7}}, SCARLET_UP = {{5.59, 9.51}, {5.55, 13.53}, {0.16, 16.08}};
 
     /** Le serveur le pose la, toutes portes ouvertes. */
     private static void put(double x, double y, double z) {
@@ -679,6 +683,21 @@ final class ShipTrial {
         add(name + " : voiles", 260, () -> from = ship().position(), t -> mc.options.keyUp.setDown(t < 12), () -> {
             log(name + " parcouru " + ship().position().distanceTo(from) + ", " + ship().pace() * 20 + " blocs par seconde");
             return ship().sails() && ship().pace() > 0.96 * ship().plan.cruise;
+        });
+    }
+
+    /** Son ordinateur se fige pendant que le bateau file : quand il se reveille, il est toujours a la barre. */
+    private static void freeze(String name, int seconds) {
+        add(name + " : son ordinateur se fige " + seconds + " secondes", 50, () -> {
+            from = ship().position();
+            try {
+                Thread.sleep(seconds * 1000L);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }, null, () -> {
+            log("apres le gel : bateau " + (ship() == null ? "absent" : ship().position().distanceTo(from) + " plus loin, " + ship().pace() * 20 + " blocs par seconde") + ", a la barre " + (ShipClient.helm() != null));
+            return ship() != null && ShipClient.helm() != null && ship().position().distanceTo(from) > seconds * 20 * 0.8 * ship().plan.cruise;
         });
     }
 
@@ -833,9 +852,144 @@ final class ShipTrial {
                 if (t >= 12) route(t - 12, SWALLOW_UP);
             }, () -> at(1.72, 7.875, 4.45, 0.6));
             sail("hirondelle", v(1.75, 7.875, 4.5), v(1.75, 9.4, 3.5));
+            freeze("hirondelle", 5);
             add("photo hirondelle a la barre", 4, () -> { }, null, null);
             add("photo hirondelle sillage", 4, () -> view(32, 20, 38, 0, 4, 8), null, null);
         }
+        if (OTHERS.contains("raie")) raie(gx, gz);
+        if (OTHERS.contains("corbeau")) corbeau(gx, gz);
+        if (OTHERS.contains("ecarlate")) ecarlate(gx, gz);
+    }
+
+    private static net.lecailloue.onepiece.ship.Capsule pod() { return mc().player.getVehicle() instanceof net.lecailloue.onepiece.ship.Capsule pod ? pod : null; }
+
+    private static void raie(int gx, int gz) {
+        Minecraft mc = mc();
+        sea("raie", OnePieceMod.RAY_ITEM, STEPS.isEmpty() ? 700 : 400, gx, gz);
+        add("photo raie au mouillage", 30, () -> view(-46, 20, -44, 0, 10, -2), null, null);
+        look("raie baie", v(3.4, 1.25, -5), v(0, 2.4, -2));
+        press("raie : l'enclume de l'atelier", v(-1.17, 5.25, 0.69), v(-2.75, 5.94, 2.25), 10, () -> mc.player.containerMenu instanceof net.minecraft.world.inventory.AnvilMenu);
+        press("raie : il regarde dans le telescope", v(1.72, 16.5, 22.81), v(0, 17.5, 23.69), 14, ShipClient::scoping);
+        press("raie : la potence met la capsule a l'eau", v(-5.02, 9.25, 2.67), v(-4.38, 10.19, 4.88), 170, () -> {
+            for (var e : mc.level.entitiesForRendering()) if (e instanceof net.lecailloue.onepiece.ship.Capsule pod) {
+                log("capsule en " + ship().toLocal(pod.position()) + ", dans l'eau " + pod.isInWater());
+                return pod.isInWater();
+            }
+            return false;
+        });
+        add("photo raie capsule a l'eau", 4, () -> view(-24, 14, -8, -7, 7, 6), null, null);
+        press("raie : il la remonte", v(-5.02, 9.25, 2.67), v(-4.38, 10.19, 4.88), 170, () -> !ship().state(net.lecailloue.onepiece.ship.ShipGear.POD));
+        press("raie : il plonge avec celle de la baie", v(1.75, 1.25, -3.77), v(0, 2.75, -2.13), 20, () -> {
+            log("capsule " + pod() + ", air " + mc.player.getAirSupply());
+            return pod() != null;
+        });
+        add("raie : la capsule va ou il regarde", 46, () -> from = mc.player.position(), t -> {
+            // le long de la quille, vers la poupe, en descendant un peu
+            mc.player.setYRot(ship().getYRot() + 180);
+            mc.player.setXRot(12);
+            mc.options.keyUp.setDown(t < 40);
+        }, () -> {
+            Vec3 gone = mc.player.position().subtract(from);
+            log("parti de " + gone + ", coque " + pod().hull() + ", effets " + mc.player.getActiveEffects().size());
+            return pod() != null && gone.horizontalDistance() > 6 && gone.y < 0.2;
+        });
+        add("photo raie poste de pilotage de la capsule", 3, () -> { }, null, null);
+        add("photo raie capsule sous l'eau", 6, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK), null, null);
+        add("raie : il en sort et se retrouve dans la baie", 30, () -> mc.options.setCameraType(CameraType.FIRST_PERSON), t -> mc.options.keyShift.setDown(t > 2 && t < 8),
+                () -> pod() == null && at(0, 1.25, -4.375, 0.5) && !ship().state(net.lecailloue.onepiece.ship.ShipGear.BAY));
+        add("raie : il monte a pied a la barre", 190, () -> put(6, 9.25, -1.875), t -> {
+            if (t >= 12) route(t - 12, RAY_UP);
+        }, () -> at(0.15, 13, 14.46, 0.6));
+        sail("raie", v(0, 13, 14.5), v(0, 14.5, 13.5));
+        freeze("raie", 5);
+        add("photo raie a la barre", 4, () -> { }, null, null);
+        add("photo raie sous voiles", 5, () -> view(-30, 15, -42, 0, 11, -4), null, null);
+        add("photo raie sillage", 4, () -> view(48, 28, 52, 0, 6, 10), null, null);
+    }
+
+    private static void corbeau(int gx, int gz) {
+        Minecraft mc = mc();
+        sea("corbeau", OnePieceMod.RAVEN_ITEM, STEPS.isEmpty() ? 700 : 400, gx, gz);
+        add("photo corbeau au mouillage", 30, () -> view(-48, 20, -48, 0, 12, -2), null, null);
+        press("corbeau : la table d'enchantements vaut quinze etageres", v(1.15, 1.25, -3.41), v(0, 2.31, -1.38), 26, () -> {
+            boolean table = mc.player.containerMenu instanceof net.minecraft.world.inventory.EnchantmentMenu;
+            log("menu " + mc.player.containerMenu.getClass().getSimpleName());
+            server(p -> {
+                p.containerMenu.getSlot(0).set(new ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD));
+                p.containerMenu.getSlot(1).set(new ItemStack(net.minecraft.world.item.Items.LAPIS_LAZULI, 9));
+            });
+            return table;
+        });
+        add("corbeau : trente niveaux", 14, () -> { }, null, () -> {
+            int[] costs = mc.player.containerMenu instanceof net.minecraft.world.inventory.EnchantmentMenu menu ? menu.costs : new int[3];
+            log("niveaux " + java.util.Arrays.toString(costs));
+            return costs[2] == 30;
+        });
+        add("photo corbeau enchantement", 4, () -> { }, null, null);
+        add("corbeau : un trident en main", 12, () -> mc.player.closeContainer(), t -> {
+            if (t == 6) server(p -> {
+                p.getInventory().clearContent();
+                p.getInventory().setItem(p.getInventory().selected, new ItemStack(net.minecraft.world.item.Items.TRIDENT));
+            });
+        }, null);
+        press("corbeau : il expose un trident", v(0.86, 5.25, -10.7), v(3.13, 6.88, -9.88), 10, () -> {
+            log("vitrine " + ship().relic(0));
+            return ship().relic(0).is(net.minecraft.world.item.Items.TRIDENT);
+        });
+        add("photo corbeau vitrine", 4, () -> { }, null, null);
+        press("corbeau : il leve la brume", v(0.67, 5.25, 18.4), v(0, 8.06, 20.38), 40, () -> ship().state(net.lecailloue.onepiece.ship.ShipGear.CLOAK));
+        add("photo corbeau brume", 60, () -> view(-48, 20, -48, 0, 12, -2), null, null);
+        look("corbeau pont dans la brume", v(0, 9.25, 6), v(0, 11, -20));
+        press("corbeau : il la dissipe", v(0.67, 5.25, 18.4), v(0, 8.06, 20.38), 10, () -> !ship().state(net.lecailloue.onepiece.ship.ShipGear.CLOAK));
+        add("corbeau : il monte a pied a la barre", 210, () -> put(5.375, 9.25, -7.5), t -> {
+            if (t >= 12) route(t - 12, RAVEN_UP);
+        }, () -> at(0.18, 13.25, 15.7, 0.6));
+        sail("corbeau", v(0, 13.25, 15.75), v(0, 14.75, 14.75));
+        add("photo corbeau a la barre", 4, () -> { }, null, null);
+        add("photo corbeau sous voiles", 5, () -> view(-32, 16, -46, 0, 12, -6), null, null);
+        add("photo corbeau sillage", 4, () -> view(48, 28, 52, 0, 6, 10), null, null);
+    }
+
+    private static void ecarlate(int gx, int gz) {
+        Minecraft mc = mc();
+        sea("ecarlate", OnePieceMod.SCARLET_ITEM, STEPS.isEmpty() ? 700 : 400, gx, gz);
+        add("photo ecarlate au mouillage", 30, () -> view(-54, 24, -52, 0, 16, -2), null, null);
+        look("ecarlate batterie", v(0.5, 8, -19), v(6, 9, -8));
+        press("ecarlate : il tire au canon", v(5.24, 8, -14.34), v(6.45, 8.75, -12.5), 5, () -> {
+            int balls = 0;
+            for (var e : mc.level.entitiesForRendering()) if (e instanceof net.lecailloue.onepiece.ship.Cannonball) balls++;
+            log("boulets " + balls + ", canon 3 " + ShipClient.show(ship()).shots[2]);
+            return balls == 1 && ShipClient.show(ship()).shots[2] >= 0;
+        });
+        press("ecarlate : il jette l'ancre au cabestan", v(2.3, 15, -13.41), v(0, 15.94, -13.5), 4, () -> ship().state(net.lecailloue.onepiece.ship.ShipGear.ANCHOR));
+        add("ecarlate : il monte a la vigie", 150, () -> put(0, 15, -16.6), t -> {
+            if (t < 14) return;
+            Vec3 at = ShipClient.spot();
+            face(0, at.y + 1.8, -18);
+            mc.options.keyUp.setDown(at.y < 30.8);
+        }, () -> at(1.05, 30.875, -17.95, 0.3));
+        add("photo ecarlate vigie", 6, () -> face(14, 26, -50), null, null);
+        add("ecarlate : il en redescend", 120, () -> { }, t -> mc.options.keyShift.setDown(t < 14), () -> {
+            log("en " + ShipClient.spot());
+            return ShipClient.mine() != null && ShipClient.spot().y < 20;
+        });
+        press("ecarlate : il leve l'ancre", v(2.3, 15, -13.41), v(0, 15.94, -13.5), 4, () -> !ship().state(net.lecailloue.onepiece.ship.ShipGear.ANCHOR));
+        add("ecarlate : il monte a pied a la barre", 200, () -> put(6.75, 15, -3.125), t -> {
+            if (t >= 12) route(t - 12, SCARLET_UP);
+        }, () -> at(0.16, 18.5, 16.08, 0.6));
+        sail("ecarlate", v(0, 18.5, 16.125), v(0, 20, 15));
+        add("photo ecarlate a la barre", 4, () -> { }, null, null);
+        add("ecarlate : la bordee", 16, () -> mc.player.setYRot(ship().getYRot() + 90), t -> {
+            if (t == 3) KeyMapping.click(mc.options.keyAttack.getKey());
+        }, () -> {
+            int firing = 0;
+            for (float shot : ShipClient.show(ship()).shots) if (shot >= 0) firing++;
+            log("canons qui tirent " + firing + ", rugit " + ShipClient.show(ship()).roar);
+            return firing > 3 && ShipClient.show(ship()).roar >= 0;
+        });
+        add("photo ecarlate bordee", 3, () -> view(52, 22, -30, 4, 12, -4), null, null);
+        add("photo ecarlate sous voiles", 5, () -> view(-36, 20, -52, 0, 17, -6), null, null);
+        add("photo ecarlate sillage", 4, () -> view(56, 32, 60, 0, 8, 10), null, null);
     }
 
     private ShipTrial() {}
