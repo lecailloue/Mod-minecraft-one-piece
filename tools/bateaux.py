@@ -17,13 +17,13 @@ OUTER = [(2, 0), (2, 1), (0, 1), (0, 0), (1, 1), (1, 0)]  # l'axe et le cote de 
 # pour les bateaux recents : flottaison, pont principal, allure, sillage, vue (voir ship/ShipPlan), bouts ; les echelles (axe qui leur fait face, cote ou l'on monte, plancher
 # d'en haut, puis ou monter et l'etat du bateau dont elles dependent) ; les niveaux de la coque ou l'on cherche la rive ; les os de la figure de proue ; les mats et les vergues
 FLEET = {
-    "navire": dict(eau=6, pont=14.25, allure="1.25 0.12 0.2 0.8 0.02", sillage="2 13 3.7 5.8 9", vue="58 1", demi="37 28", bouts=(-29, 27.4), niveaux=(-.3, .6, 1.5, 2.4, 3.3, 4.2, 5.1, 5.95, 7.2, 9, 11, 13), pas=.85, tete=(["lion"], -26),
+    "navire": dict(eau=6, pont=14.25, allure="1.1 0.12 0.2 0.8 0.02", sillage="2 13 3.7 5.8 9", vue="58 1", demi="37 28", bouts=(-29, 27.4), niveaux=(-.3, .6, 1.5, 2.4, 3.3, 4.2, 5.1, 5.95, 7.2, 9, 11, 13), pas=.85, tete=(["lion"], -26),
                    mats=((0, 16, 47, 4.4), (0, 16, 38, -13.9), (0, 24, 34, 18)), vergues=((35, 4.5, 12), (34, -13.5, 11)), echelles={
                        "toit du poste de pilotage": (2, 1, 20.6875, 2.0775), "terrasse du manoir": (2, 1, 23.25), "passerelle des machines": (2, 1, 3.75), "échelle de bord tribord": (0, 1, 6.25), "échelle de bord bâbord": (0, -1, 6.25)}),
-    "crabe": dict(eau=1, pont=6, allure="1.25 0.12 0.35 0.95 0.025", sillage="1.5 11.3 3 5 5", vue="36 1", demi="23.4 21.8", bouts=(-19, 19), niveaux=(-.3, .5, 1.3, 2.2, 3.2, 4.4, 5.6, 6.6), pas=.8, tete=(["crabe", "pince_t_haut", "pince_b_haut"], -16),
+    "crabe": dict(eau=1, pont=6, allure="0.8 0.12 0.35 0.95 0.025", sillage="1.5 11.3 3 5 5", vue="36 1", demi="23.4 21.8", bouts=(-19, 19), niveaux=(-.3, .5, 1.3, 2.2, 3.2, 4.4, 5.6, 6.6), pas=.8, tete=(["crabe", "pince_t_haut", "pince_b_haut"], -16),
                   mats=((0, 9.6, 21.5, -11.9), (0, 9.6, 21.5, 7)), vergues=((17.3, -12.4, 6), (17.3, 6.5, 6)), echelles={
                       "toit": (2, 1, 9.5), "échelle de la terrasse": (0, -1, 2, -1000, 20), "échelle de bord tribord": (0, 1, 2)}),
-    "tortue": dict(eau=3.25, pont=9.25, allure="1.25 0.12 0.3 0.85 0.022", sillage="1.5 12.8 3.3 5.4 6", vue="40 1", demi="24.9 22.2", bouts=(-20, 20.3), niveaux=(-.3, .6, 1.5, 2.4, 3.2, 4.4, 6, 8, 10), pas=.8, tete=(["tete"], -18),
+    "tortue": dict(eau=3.25, pont=9.25, allure="0.7 0.12 0.3 0.85 0.022", sillage="1.5 12.8 3.3 5.4 6", vue="40 1", demi="24.9 22.2", bouts=(-20, 20.3), niveaux=(-.3, .6, 1.5, 2.4, 3.2, 4.4, 6, 8, 10), pas=.8, tete=(["tete"], -18),
                    mats=((0, 9.3, 25.5, -5.8), (0, 9.3, 26, 8.2)), vergues=((20.4, -6.7, 7.4), (21, 7.3, 7.4)), echelles={"échelle de bord tribord": (0, 1, 9.75), "échelle de bord bâbord": (0, -1, 9.75)}),
     "hirondelle": dict(eau=1.125, pont=4.75, allure="1.25 0.12 0.45 1.15 0.034", sillage="1.25 10.7 2.5 4.6 4", vue="30 1", demi="20.4 19.2", bouts=(-15.2, 15.2), niveaux=(-.3, .5, 1.3, 2.2, 3.2, 4.4, 6), pas=.75, tete=(["tete"], -13.5),
                        mats=((0, 8, 20.5, 8), (0, 10.7, 16, 12.2)), vergues=(), echelles={"échelle de bord tribord": (0, 1, 5.25), "échelle de bord bâbord": (0, -1, 5.25)}),
@@ -42,9 +42,71 @@ def faces(keep):
             if uv is not None: out.append(np.array([R@(a+(b-a)*np.array(q)-o)+o for q in f])/16)
     return np.array(out)
 
+def flights(solids):
+    """Les escaliers : des marches de meme largeur qui se suivent et montent d'un demi-bloc. Rend (axe de la largeur, bords, marches de bas en haut)."""
+    found = []
+    for axis in (0, 2):
+        run = 2-axis; same = {}
+        for b in solids: same.setdefault((round(b[axis], 2), round(b[axis+3], 2)), []).append(b)
+        for edges, steps in same.items():
+            for way in (1, -1) if edges[1]-edges[0] > .9 else ():
+                for b in steps:
+                    line = [b]
+                    while True:
+                        c = line[-1]; up = [d for d in steps if abs(d[run]-c[run+3] if way > 0 else c[run]-d[run+3]) < .02 and .25 < d[4]-c[4] < .63 and .15 < d[run+3]-d[run] < 1]
+                        if not up: break
+                        line.append(up[0])
+                    if len(line) > 4: found.append((axis, edges, line))
+    found.sort(key=lambda f: -len(f[2])); keep = []; seen = set()
+    for f in found:
+        own = {tuple(c) for c in f[2][1:]}
+        if not own & seen: seen |= own; keep.append(f)
+    return keep
+# de combien les poteaux des rampes depassent sur les marches
+POST = {"navire": .125}
+# ce qui bouche le chemin des escaliers (une plante, au pied de celui qui monte au jardin) : ses parois s'en vont, et son dessin avec
+CLOG = {"navire": [(1.875, 10.9, 18.125)]}
+def unclog(name, model):
+    at = [(np.array(c["f"])+np.array(c["t"]))/32 for c in model["cubes"]]; full = len(at)
+    model["cubes"] = [c for c, q in zip(model["cubes"], at) if not any(abs(q[0]-x) < .4 and abs(q[2]-z) < .4 and abs(q[1]-y) < .62 for x, y, z in CLOG.get(name, []))]
+    return full-len(model["cubes"])
+def carve(b, hole):
+    """Ce qui reste d'une boite quand on y creuse ce trou."""
+    if any(b[k] >= hole[k+3]-1e-6 or b[k+3] <= hole[k]+1e-6 for k in range(3)): return [b]
+    out = []; b = list(b)
+    for k in range(3):
+        if b[k] < hole[k]-.02: c = list(b); c[k+3] = hole[k]; out.append(c); b[k] = hole[k]
+        if b[k+3] > hole[k+3]+.02: c = list(b); c[k] = hole[k+3]; out.append(c); b[k+3] = hole[k+3]
+    return out
+def comfort(name, solids):
+    """Ce qu'il faut changer aux parois du createur pour qu'on circule sans se cogner a l'invisible : les plantes arretent par leur pot et non par leurs feuilles ; les
+    escaliers sont degages sur toute leur largeur ; et leurs rampes arretent pour de bon. Sans elles on passe a travers en montant de biais, et l'on tombe ou l'on se cogne au
+    plafond. La rampe va jusqu'au nu de ses poteaux, pour qu'on glisse le long sans s'y accrocher."""
+    solids = [list(b) for b in solids if not any(all(b[k]-.01 <= p[k] <= b[k+3]+.01 for k in range(3)) for p in CLOG.get(name, []))]
+    for b in solids:
+        if abs(b[3]-b[0]-1.035) < .03 and abs(b[5]-b[2]-1.03) < .03 and abs(b[4]-b[1]-1.333) < .03:
+            for k in (0, 2): c = (b[k]+b[k+3])/2; b[k], b[k+3] = c-.33, c+.33
+    post = POST.get(name, .0625); rails = []
+    for axis, edges, line in flights(solids):
+        # le bord commun des marches, puis la rampe de chaque cote
+        run = 2-axis; e0, e1 = line[1][axis], line[1][axis+3]; way = 1 if line[2][run] > line[1][run] else -1; rise = line[2][4]-line[1][4]; own = {tuple(c) for c in line}
+        foot = line[0][run] if way > 0 else line[0][run+3]; head = line[-1][run+3] if way > 0 else line[-1][run]
+        # rien ne depasse des marches de plus d'un rien : de la marche d'avant, ce serait deja trop haut
+        # (et pour la tete : le dos de celui qui est deja une marche ou deux plus haut)
+        steps = [(min(foot, foot-way*.6), max(foot, foot-way*.6), line[0][4], .6, 1.87)]+[(min(head, head+way*.4), max(head, head+way*.4), line[-1][4]+rise, .6, 1.87)]
+        for c in line:
+            back = max(.02, .62-(c[run+3]-c[run])); steps += [(c[run], c[run+3], c[4], .1, rise+1.83), (c[run+3]-back, c[run+3], c[4], .1, 2*rise+1.83) if way > 0 else (c[run], c[run]+back, c[4], .1, 2*rise+1.83)]
+        for z0, z1, y, bump, tall in steps:
+            hole = [0, y+.02, 0, 0, y+tall, 0]; hole[axis], hole[axis+3], hole[run], hole[run+3] = e0+post, e1-post, z0, z1
+            solids = [c for b in solids for c in (carve(b, hole) if tuple(b) not in own and b[4] > y+bump else [b])]
+        for c in line[1:]:  # le premier pas est au niveau du plancher : on y entre par les cotes
+            z0, z1 = c[run], c[run+3]
+            for lo, hi in ((e0-.2, e0+post), (e1-post, e1+.2)): b = [0, c[4], 0, 0, c[4]+1.75, 0]; b[axis], b[axis+3], b[run], b[run+3] = lo, hi, z0, z1; rails.append(b)
+    return solids+rails
+
 # ------------------------------------------------------------------ les reglages de chaque bateau
 if SMALL:
-    out = ["eau 0.625", "pont 3.25", "allure 1.25 0.12 0.45 1.15 0.028", "sillage 1 7 2.1 4.4 2.5", "vue 17 1", "demi 12.2 9.2"]
+    out = ["eau 0.625", "pont 3.25", "allure 1 0.12 0.45 1.15 0.028", "sillage 1 7 2.1 4.4 2.5", "vue 17 1", "demi 12.2 9.2"]
     door, hatch = P["mobiles"]["porte"]["boite"], P["mobiles"]["trappe"]["boite"]
     out += ["porte "+n(door+[1.85, 2.25, 2.55, 2.15, 4.1875, 3.7])+" door", "porte "+n(hatch+[-.5625, 3.3, -1.95, .5625, 4.6, -1.3])+" hatch"]
     LADDER = {"echelle_cale": (2, -1, 3.25), "echelle_bord": (0, 1, 3.25)}; HELMS = [(P["barre"], "barre")]; GANG = [P["embarquement"]["pont"]]; LAMPS = P["lanternes"]
@@ -66,7 +128,7 @@ else:
         for i in group: near = [j for j in left if np.linalg.norm(c[j]-c[i]) < .9]; group += near; left = [j for j in left if j not in near]
         LAMPS.append(c[group].mean(0).tolist())
 FOLD = [b for g in P.get("mecanismes", []) for b in g.get("solides_ouverte", [])]
-out += ["paroi "+n(b) for b in P["solides"] if b not in FOLD]+["coffre "+n(c["zone_clic"]) for c in P["coffres"]]
+out += ["paroi "+n(b) for b in comfort(NAME, [b for b in P["solides"] if b not in FOLD])]+["coffre "+n(c["zone_clic"]) for c in P["coffres"]]
 for b in P["lits"]: out += ["couchette "+n(b["zone_clic"]), "dormeur "+n(b["tete"]+b["pieds"]+b["reveil"])]
 for i, e in enumerate(P["echelles"]):
     if "boite" in e:  # elle depasse un peu du plancher d'en haut : on l'agrippe encore en mettant le pied dessus
@@ -145,6 +207,7 @@ def cut(c, axis):
             d["uv"].append(uv)
         parts.append(d)
     return parts
+if unclog(NAME, m): json.dump(m, open(MODEL, "w"), separators=(",", ":"))
 if any("l" in c for c in m["cubes"]): print("lumiere deja faite"); sys.exit()
 m["cubes"] = [e for c in m["cubes"] for x in cut(c, 0) for y in cut(x, 1) for e in cut(y, 2)]
 points, normals, where = [], [], []

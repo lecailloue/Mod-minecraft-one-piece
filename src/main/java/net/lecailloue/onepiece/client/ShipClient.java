@@ -48,6 +48,7 @@ import net.neoforged.neoforge.client.event.CalculatePlayerTurnEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
+import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
@@ -102,6 +103,7 @@ public final class ShipClient {
         NeoForge.EVENT_BUS.addListener(ShipClient::click);
         NeoForge.EVENT_BUS.addListener(ShipClient::distance);
         NeoForge.EVENT_BUS.addListener(ShipClient::zoom);
+        NeoForge.EVENT_BUS.addListener(ShipClient::bossBar);
         NeoForge.EVENT_BUS.addListener(ShipClient::aimSlowly);
         NeoForge.EVENT_BUS.addListener((RenderHandEvent event) -> { if (scope != null) event.setCanceled(true); });
         NeoForge.EVENT_BUS.addListener(ShipClient::pillow);
@@ -435,7 +437,6 @@ public final class ShipClient {
             me.setXRot(20);
             me.xRotO = 20;
         }
-        me.displayClientMessage(Component.translatable("onepiecemod.voilier.vue", mc.options.keyTogglePerspective.getTranslatedKeyMessage()), true);
     }
 
     /** Il voyait par ses yeux avant de prendre la barre. */
@@ -739,19 +740,20 @@ public final class ShipClient {
 
     // ------------------------------------------------------------------ a l'ecran
 
+    /** Jusqu'ou descendent les barres de vie des boss : le panneau de vitesse se met dessous. */
+    private static int bosses;
+
+    private static void bossBar(CustomizeGuiOverlayEvent.BossEventProgress event) { bosses = Math.max(bosses, event.getY() + event.getIncrement() - 8); }
+
     static void hud(GuiGraphics graphics, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
         if (scope != null && mc.options.getCameraType().isFirstPerson()) lens(graphics);
+        if (helm == null) bosses = 0;
         int middle = graphics.guiWidth() / 2;
         if (helm != null) {
-            float pace = helm.pace() * 20;
-            Component state = Component.translatable(helm.sails() ? "onepiecemod.voilier.voiles" : pace < -0.2F ? "onepiecemod.voilier.recule" : "onepiecemod.voilier.mouillage",
-                    String.valueOf(Math.round(Math.abs(pace))));
-            graphics.drawCenteredString(mc.font, state, middle, 8, 0xFFE9A8);
-            graphics.drawCenteredString(mc.font, Component.translatable("onepiecemod.voilier.touches", mc.options.keyUp.getTranslatedKeyMessage(), mc.options.keyDown.getTranslatedKeyMessage(),
-                    mc.options.keyLeft.getTranslatedKeyMessage(), mc.options.keyRight.getTranslatedKeyMessage(), mc.options.keyShift.getTranslatedKeyMessage()), middle, 20, 0xD0D0D0);
-            if (claws(helm)) graphics.drawCenteredString(mc.font, Component.translatable("onepiecemod.bateau.pinces", mc.options.keyAttack.getTranslatedKeyMessage()), middle, 32, 0xD0D0D0);
+            SpeedSign.draw(graphics, helm.pace() * 20, bosses + 2);
+            bosses = 0;
             return;
         }
         String line = null;

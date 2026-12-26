@@ -484,6 +484,17 @@ final class ShipTrial {
             else route(t - 300, BED);
         }, () -> at(7.05, 10.25, -1.6, 0.6));
         add("photo navire cabine", 12, () -> face(3, 11, 1.5), null, null);
+        look("navire pied de l'escalier du jardin", v(4.69, 10.25, 18.28), v(0, 10.4, 17.4));
+        add("navire : du couloir, il rejoint l'escalier du jardin et le monte sans sauter", 120, () -> put(0.4, 10.25, 16.9), t -> {
+            if (t >= 12) route(t - 12, new double[][]{{1.1, 18.1}, {3.2, 18.1}, {3.5, 12.1}});
+        }, () -> at(3.5, 14.25, 12.1, 0.6));
+        add("navire : il le monte de biais, le long de la rampe", 80, () -> put(3, 10.25, 17.5), t -> {
+            if (t < 12) return;
+            Vec3 at = ShipClient.spot();
+            face(at.x + 2.4, at.y + 1.62, at.z - 4);
+            mc.options.keyUp.setDown(true);
+        }, () -> Math.abs(ShipClient.spot().y - 14.25) < 0.05);
+        add("navire : revient a sa couchette", 20, () -> put(7.05, 10.25, -1.6), null, null);
         add("navire : monte au jardin", 340, () -> { }, t -> route(t, GARDEN), () -> at(-0.3, 14.25, 2.3, 0.6));
         add("photo navire jardin", 20, () -> face(0.5, 18, 14), null, null);
         add("navire : va a la proue", 230, () -> { }, t -> route(t, BOW), () -> at(-0.05, 17, -17.1, 0.6));
@@ -585,8 +596,8 @@ final class ShipTrial {
     /** Lesquels essayer. */
     private static final java.util.Set<String> OTHERS = java.util.Set.of("crabe", "tortue", "hirondelle");
     /** De la coupee a la barre, a pied. */
-    private static final double[][] CRAB_UP = {{2.51, 3.65}, {0.54, -0.6}, {0.46, 5.69}, {0.83, 8.04}, {-0.81, 15.65}, {-3.125, 15.9}}, CRAB_ROOF = {{-2.9, 8.52}, {-4.57, 0.04}, {-0.14, -5.53}},
-            TURTLE_UP = {{4.39, 0.73}, {0.53, 0.55}, {-2.85, -0.79}, {-5.11, 6.05}, {-5.1, 8.07}, {-4.2, 10.76}, {-0.12, 13.04}}, SWALLOW_UP = {{-0.6, -6.04}, {-3.36, -1.77}, {-3.77, 3.03}, {1.6, 4.41}};
+    private static final double[][] CRAB_UP = {{2.44, 4}, {0.52, -0.33}, {-0.74, 8.26}, {-0.61, 15.63}, {-3.0, 15.93}}, CRAB_ROOF = {{-2.9, 8.52}, {-4.57, 0.04}, {-0.14, -5.53}},
+            TURTLE_UP = {{4.39, 0.73}, {0.53, 0.55}, {-2.85, -0.79}, {-5.11, 6.05}, {-5.1, 8.07}, {-4.2, 10.76}, {-0.12, 13.04}}, SWALLOW_UP = {{-0.44, -5.97}, {-3.45, -1.96}, {-3.77, 2.26}, {1.72, 4.45}};
 
     /** Le serveur le pose la, toutes portes ouvertes. */
     private static void put(double x, double y, double z) {
@@ -667,7 +678,7 @@ final class ShipTrial {
         }, () -> ShipClient.helm() != null && at(seat[0], seat[1], seat[2], 0.05) && !mc.options.getCameraType().isFirstPerson());
         add(name + " : voiles", 260, () -> from = ship().position(), t -> mc.options.keyUp.setDown(t < 12), () -> {
             log(name + " parcouru " + ship().position().distanceTo(from) + ", " + ship().pace() * 20 + " blocs par seconde");
-            return ship().sails() && ship().pace() > 1.15;
+            return ship().sails() && ship().pace() > 0.96 * ship().plan.cruise;
         });
     }
 
@@ -820,7 +831,7 @@ final class ShipTrial {
             press("hirondelle : il leve l'ancre", v(0.54, 4.75, -9.27), v(2.13, 5.63, -7.63), 4, () -> !ship().state(net.lecailloue.onepiece.ship.ShipGear.ANCHOR));
             add("hirondelle : il monte a pied a la barre", 220, () -> put(3.5, 4.75, -2.125), t -> {
                 if (t >= 12) route(t - 12, SWALLOW_UP);
-            }, () -> at(1.6, 7.875, 4.41, 0.6));
+            }, () -> at(1.72, 7.875, 4.45, 0.6));
             sail("hirondelle", v(1.75, 7.875, 4.5), v(1.75, 9.4, 3.5));
             add("photo hirondelle a la barre", 4, () -> { }, null, null);
             add("photo hirondelle sillage", 4, () -> view(32, 20, 38, 0, 4, 8), null, null);

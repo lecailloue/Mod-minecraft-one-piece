@@ -311,6 +311,7 @@ public final class ShipPlan {
                 out.x = x1;
                 out.y = y1;
                 out.z = z1;
+                if (done < 0.05 * (mx * mx + mz * mz) && mx * mx + mz * mz > 1.0E-4) aside(mx, mz, base, near, out);
             }
         }
         out.floor = landed;
@@ -320,6 +321,32 @@ public final class ShipPlan {
         out.stopZ = Math.abs(out.z - mz) > 1.0E-6;
         if (!out.stopX) out.x = mx;
         if (!out.stopZ) out.z = mz;
+    }
+
+    /** Un coin de meuble ou de poteau depasse d'un rien devant lui et l'arrete net : il s'ecarte juste ce qu'il faut, et passe. */
+    private static void aside(double mx, double mz, double base, List<double[]> near, Step out) {
+        double[] b = out.box;
+        int axis = Math.abs(mx) > Math.abs(mz) ? 0 : 2, across = 2 - axis;
+        double way = axis == 0 ? mx : mz;
+        double best = 0.21, x1 = out.x, y1 = out.y, z1 = out.z;
+        for (double[] s : near) {
+            for (int side = -1; side <= 1; side += 2) {
+                double by = side > 0 ? s[across + 3] - out.start[across] : s[across] - out.start[across + 3];
+                if (by * side < E || Math.abs(by) >= best) continue;
+                System.arraycopy(out.start, 0, b, 0, 6);
+                shift(b, 1, base);
+                if (Math.abs(limit(b, across, by, near) - by) > E) continue;
+                shift(b, across, by);
+                double gone = limit(b, axis, way, near);
+                if (Math.abs(gone) < Math.abs(way) * 0.5) continue;
+                best = Math.abs(by);
+                x1 = axis == 0 ? gone : by;
+                z1 = axis == 0 ? by : gone;
+            }
+        }
+        out.x = x1;
+        out.y = y1;
+        out.z = z1;
     }
 
     /** De combien le relever pour que ses pieds sortent du plancher ; 0 s'il est libre, ou pris trop profond. */

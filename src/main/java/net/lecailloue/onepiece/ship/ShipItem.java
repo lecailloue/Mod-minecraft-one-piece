@@ -3,6 +3,7 @@ package net.lecailloue.onepiece.ship;
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.stats.Stats;
@@ -58,7 +59,12 @@ public final class ShipItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+        ShipPlan plan = ShipPlan.of(BuiltInRegistries.ENTITY_TYPE.getKey(type.get()).getPath());
+        lines.add(Component.translatable("item.onepiecemod.bateau.vitesse", Math.round(plan.cruise * 20)).withStyle(ChatFormatting.AQUA));
         lines.add(Component.translatable("item.onepiecemod.voilier.aide").withStyle(ChatFormatting.GRAY));
+        // les touches ne s'ecrivent plus a l'ecran : elles sont ici
+        lines.add(Component.translatable("item.onepiecemod.bateau.touches", Component.keybind("key.forward"), Component.keybind("key.back"), Component.keybind("key.left"), Component.keybind("key.right"),
+                Component.keybind("key.sneak")).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("item.onepiecemod.voilier.aide2").withStyle(ChatFormatting.DARK_GRAY));
     }
 }
