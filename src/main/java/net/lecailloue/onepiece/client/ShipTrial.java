@@ -724,7 +724,7 @@ final class ShipTrial {
         });
     }
 
-    /** Seulement la course : tient-il ses vingt-cinq blocs par seconde dans une mer jamais vue, quelle que soit la distance de rendu ? */
+    /** Seulement la course : au dernier niveau, tient-elle ses cinquante blocs par seconde dans une mer jamais vue, quelle que soit la distance de rendu ? */
     private static final boolean COURSE = false;
     private static double least, sum, worst;
     private static int slow, still, count;
@@ -735,8 +735,16 @@ final class ShipTrial {
         int[] spot = deep(2600, 0);
         log("la course part de " + spot[0] + ", " + spot[1] + ", fond " + spot[2]);
         sea("hirondelle", OnePieceMod.SWALLOW_ITEM, 700, spot[0], spot[1]);
+        add("course : les meilleures voiles", 30, () -> server(p -> p.giveExperienceLevels(60)), t -> {
+            if (t >= 10 && t < 20 && t % 2 == 0) net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.lecailloue.onepiece.ship.ShipNet.Refit(ship().getId(), 0));
+        }, () -> ship().refit(0) == 5 && Math.abs(ship().cruise() - 2.5) < 1.0E-6);
+        tab("hirondelle");
         add("course : devant la barre", 20, () -> put(1.75, 7.875, 4.5), null, null);
         sail("hirondelle", v(1.75, 7.875, 4.5), v(1.75, 9.4, 3.5));
+        add("photo course a la barre", 4, () -> { }, null, null);
+        add("photo course sillage", 4, () -> view(34, 22, 40, 0, 4, 12), null, null);
+        add("course : de nouveau par ses yeux", 6, () -> mc.setCameraEntity(mc.player), null, null);
+        freeze("hirondelle", 3);
         for (int view : new int[]{6, 8, 10}) add("course, distance de rendu " + view, 480, () -> {
             mc.options.renderDistance().set(view);
             least = 99;
@@ -752,11 +760,11 @@ final class ShipTrial {
             count++;
             sum += pace;
             least = Math.min(least, pace);
-            if (pace < 24.5) slow++;
+            if (pace < 0.98 * 20 * ship().cruise()) slow++;
             if (pace < 1) still++;
             if (t % 40 == 0) for (long tick : mc.getSingleplayerServer().getTickTimesNanos()) worst = Math.max(worst, tick / 1.0E6);
         }, () -> {
-            log("distance de rendu " + view + " : moyenne " + sum / count + ", au moins " + least + ", " + slow + " ticks sous 24,5 et " + still + " a l'arret sur " + count + ", pour de vrai "
+            log("distance de rendu " + view + " : moyenne " + sum / count + ", au moins " + least + ", " + slow + " ticks plus lents et " + still + " a l'arret sur " + count + ", pour de vrai "
                     + ship().position().distanceTo(from) * 1.0E9 / (System.nanoTime() - clock) + " blocs par seconde ; un tick du serveur " + mc.getSingleplayerServer().getAverageTickTimeNanos() / 1.0E6 + " ms, au pire " + worst);
             return slow < 20;
         });

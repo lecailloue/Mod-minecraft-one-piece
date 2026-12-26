@@ -64,9 +64,9 @@ final class ShipPanel {
         screen.text(g, Component.translatable(chests == 1 ? "onepiecemod.skills.ship.now_one" : "onepiecemod.skills.ship.now", ShipRefit.knots(ship.cruise()), chests, ShipRefit.room(ship.refit(ShipRefit.HOLD))).getString(), 238, 149, SOFT, 150, 0.85F, false);
 
         for (int what = 0; what < 2; what++) {
-            int max = ShipRefit.max(plan, what), level = ship.refit(what), x = X[what];
-            if (max > 0) SkillScreen.line(g, x, NODE_Y - NODE / 2F, x, PIPS[what][max - 1], 0xFF3A200C, 4);
-            if (max > 0) SkillScreen.line(g, x, NODE_Y - NODE / 2F, x, PIPS[what][max - 1], 0xFF8A6030, 2);
+            int max = ShipRefit.max(what), level = ship.refit(what), x = X[what];
+            SkillScreen.line(g, x, NODE_Y - NODE / 2F, x, PIPS[what][max - 1], 0xFF3A200C, 4);
+            SkillScreen.line(g, x, NODE_Y - NODE / 2F, x, PIPS[what][max - 1], 0xFF8A6030, 2);
             if (level > 0) SkillScreen.line(g, x, NODE_Y - NODE / 2F, x, PIPS[what][level - 1], TINT[what], 2);
             for (int l = 1; l <= max; l++) {
                 int px = x - PIP / 2, py = PIPS[what][l - 1] - PIP / 2;
@@ -106,12 +106,12 @@ final class ShipPanel {
     /** Ce qu'on a choisi, en bas : ce qu'on a, ce qu'on aurait, le prix et le bouton. */
     private void details(SkillScreen screen, GuiGraphics g, Font font, double mx, double my, ShipEntity ship, boolean free, int levels) {
         ShipPlan plan = ship.plan;
-        int max = ShipRefit.max(plan, chosen), level = ship.refit(chosen), cost = ShipRefit.cost(plan, chosen, level);
+        int max = ShipRefit.max(chosen), level = ship.refit(chosen), cost = ShipRefit.cost(plan, chosen, level);
         g.fill(94, 162, 100, 168, TINT[chosen]);
         g.drawString(font, font.plainSubstrByWidth(word("title." + chosen).getString(), 108), 103, 161, INK, false);
         String now = full(plan, chosen, level);
-        int y = screen.paragraph(g, max == 0 ? now : Component.translatable("onepiecemod.skills.up.level", level, max).getString() + " : " + now, 94, 173, 118, INK, 0.75F, 2);
-        screen.paragraph(g, (level < max ? word("next", full(plan, chosen, level + 1)) : max == 0 ? word("fastest") : word("best." + chosen)).getString(), 94, y + 2, 118, SOFT, 0.75F, 2);
+        int y = screen.paragraph(g, Component.translatable("onepiecemod.skills.up.level", level, max).getString() + " : " + now, 94, 173, 118, INK, 0.75F, 2);
+        screen.paragraph(g, (level < max ? word("next", full(plan, chosen, level + 1)) : word("best." + chosen)).getString(), 94, y + 2, 118, SOFT, 0.75F, 2);
         boolean more = level < max, enough = free || levels >= cost;
         String status = !more ? Component.translatable("onepiecemod.skills.button.max").getString() : free ? Component.translatable("onepiecemod.skills.price_free").getString() : Component.translatable("onepiecemod.skills.price", cost).getString();
         String label = !more ? status : Component.translatable(enough ? "onepiecemod.skills.button.upgrade" : "onepiecemod.skills.button.no_xp").getString();
@@ -125,12 +125,12 @@ final class ShipPanel {
         ShipEntity ship = ShipClient.closest();
         if (ship == null) return false;
         if (SkillScreen.onButton(mx, my)) {
-            if (ship.refit(chosen) < ShipRefit.max(ship.plan, chosen)) PacketDistributor.sendToServer(new ShipNet.Refit(ship.getId(), chosen));
+            if (ship.refit(chosen) < ShipRefit.max(chosen)) PacketDistributor.sendToServer(new ShipNet.Refit(ship.getId(), chosen));
             return true;
         }
         for (int what = 0; what < 2; what++) {
             boolean hit = on(mx, my, X[what], NODE_Y, NODE / 2.0);
-            for (int l = 0; l < ShipRefit.max(ship.plan, what); l++) hit |= on(mx, my, X[what] + (what == 0 ? 10 : -10), PIPS[what][l], 16) && Math.abs(my - PIPS[what][l]) < 7;
+            for (int l = 0; l < ShipRefit.max(what); l++) hit |= on(mx, my, X[what] + (what == 0 ? 10 : -10), PIPS[what][l], 16) && Math.abs(my - PIPS[what][l]) < 7;
             if (!hit) continue;
             chosen = what;
             return true;

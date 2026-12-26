@@ -9,7 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /** Le panneau de bois qui donne la vitesse a celui qui tient la barre : un noeud vaut un bloc par seconde. Ses images viennent de tools/vitesse.py. */
 final class SpeedSign {
-    /** La plus grande vitesse qui soit : toutes les cases sont allumees. */
+    /** A cette vitesse, toutes les cases sont bleues ; au-dela, elles passent a l'or l'une apres l'autre, jusqu'au double. */
     private static final float FULL = 25;
     private static final int WIDE = 128, HIGH = 52, CASES = 13;
     /** Les chiffres, avec leurs empattements ; "k" et "n" pour les noeuds. */
@@ -37,11 +37,12 @@ final class SpeedSign {
         graphics.pose().scale(1F / size, 1F / size, 1);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
-        graphics.blit(picture, 0, 0, 0, 0, w, h, w, h + r1 - r0);
-        int lit = Math.min(CASES, (int) (Math.abs(speed) / FULL * CASES + 0.03F));
-        if (lit > 0) {
+        graphics.blit(picture, 0, 0, 0, 0, w, h, w, h + 2 * (r1 - r0));
+        for (int lap = 0; lap < 2; lap++) {
+            int lit = Math.min(CASES, (int) ((Math.abs(speed) / FULL - lap) * CASES + 0.03F));
+            if (lit <= 0) break;
             int from = Math.round(304 / 1488F * w), to = Math.round((304.4F + 79.2F * lit) / 1488F * w);
-            graphics.blit(picture, from, r0, from, h, to - from, r1 - r0, w, h + r1 - r0);
+            graphics.blit(picture, from, r0, from, h + lap * (r1 - r0), to - from, r1 - r0, w, h + 2 * (r1 - r0));
         }
         RenderSystem.disableBlend();
         graphics.pose().popPose();

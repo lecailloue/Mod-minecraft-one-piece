@@ -97,6 +97,8 @@ public class ShipEntity extends Entity {
     private boolean jammed;
     /** Pour les essais : des touches que personne ne tient. */
     int ghost;
+    /** Et la plus grande allure qu'il ait prise. */
+    double most;
     /** Cote client : ou le serveur dit qu'il est. */
     private Vec3 goal;
     private float known = Float.NaN;
@@ -162,7 +164,7 @@ public class ShipEntity extends Entity {
         return dx * dx + dz * dz < far * far && dy > -4 && dy < plan.top + 6;
     }
 
-    /** Pour un joueur a bord : son ordinateur se fige parfois une seconde ou deux, et le bateau file a vingt-cinq blocs par seconde. */
+    /** Pour un joueur a bord : son ordinateur se fige parfois une seconde ou deux, et le bateau file jusqu'a cinquante blocs par seconde. */
     boolean holds(double x, double y, double z) { return close(x, y, z, plan.reach + 5 + 40 * Math.abs(speed)); }
 
     private boolean holds(Entity e) { return holds(e.getX(), e.getY(), e.getZ()); }
@@ -237,9 +239,9 @@ public class ShipEntity extends Entity {
     public int claps() { return entityData.get(CLAPS); }
 
     /** Le niveau de ses voiles ou de ses coffres (ShipRefit.SPEED ou HOLD). */
-    public int refit(int what) { return Math.min(entityData.get(REFIT) >> 4 * what & 15, ShipRefit.max(plan, what)); }
+    public int refit(int what) { return Math.min(entityData.get(REFIT) >> 4 * what & 15, ShipRefit.max(what)); }
 
-    void refit(int what, int level) { entityData.set(REFIT, entityData.get(REFIT) & ~(15 << 4 * what) | Mth.clamp(level, 0, ShipRefit.max(plan, what)) << 4 * what); }
+    void refit(int what, int level) { entityData.set(REFIT, entityData.get(REFIT) & ~(15 << 4 * what) | Mth.clamp(level, 0, ShipRefit.max(what)) << 4 * what); }
 
     /** Son allure toutes voiles dehors, avec les voiles qu'il a. */
     public double cruise() { return ShipRefit.cruise(plan, refit(ShipRefit.SPEED)); }
@@ -310,9 +312,9 @@ public class ShipEntity extends Entity {
         double water = waterline();
         boolean afloat = !Double.isNaN(water);
         double goal = !afloat || moored ? 0 : sails() ? cruise() * lead() : (held & BACK) != 0 ? -plan.astern : 0;
-        // l'Espadon qui charge : vingt-cinq blocs par seconde, le temps d'un elan
+        // l'Espadon qui charge : vingt-cinq blocs par seconde, le temps d'un elan, et davantage avec de meilleures voiles
         boolean dash = afloat && !moored && gear.dashing();
-        if (dash) goal = 1.25 * lead();
+        if (dash) goal = 1.25 * cruise() / plan.cruise * lead();
         if (goal > 0 && tickCount % 10 == 0) scout();
         // les derniers noeuds ne trainent pas : il atteint pour de bon sa pleine vitesse
         speed = goal > speed ? Math.min(goal, speed + Math.max((goal - speed) * (dash ? 0.2 : plan.surge), 0.006)) : speed + (goal - speed) * plan.surge * 1.8;
@@ -340,7 +342,13 @@ public class ShipEntity extends Entity {
             return;
         }
         int now = hits(getX(), getY(), getZ(), getYRot(), false);
-        boolean free = to(dx, up, dz, turn, now) || to(dx, up, dz, 0, now);
+        // lance, il avance en deux fois : il ne saute par-dessus rien
+        int parts = Math.abs(speed) > 1.3 ? 2 : 1;
+        boolean free = true;
+        for (int i = 1; i <= parts && free; i++) {
+            free = to(dx / parts, up / parts, dz / parts, turn / parts, now) || to(dx / parts, up / parts, dz / parts, 0, now);
+            if (free && i < parts) hits(getX(), getY(), getZ(), getYRot(), true);
+        }
         if (!free) {
             // il frotte contre la rive : il s'en ecarte un peu
             boolean slid = speed != 0 && (to(dx * 0.4 - wayZ * 0.16, up, dz * 0.4 + wayX * 0.16, turn, now) || to(dx * 0.4 + wayZ * 0.16, up, dz * 0.4 - wayX * 0.16, turn, now));
@@ -357,6 +365,7 @@ public class ShipEntity extends Entity {
         } else if (speed > 0.3) bumps = 0;
         if (Math.abs(speed) > 0.03) hits(getX(), getY(), getZ(), getYRot(), true);
         double gone = (getX() - was.x) * wayX + (getZ() - was.z) * wayZ;
+        most = Math.max(most, gone);
         publish(Math.abs(gone) < 1.0E-4 ? 0 : (float) gone, Mth.wrapDegrees(getYRot() - before));
         if (tickCount % 20 == 0 || speed == 0) ShipLog.of(level().getServer()).write(this);
         if (gone != 0 || getYRot() != before) {
@@ -389,9 +398,10 @@ public class ShipEntity extends Entity {
 
     /** La part de son allure qu'il garde : il ralentit quand la mer, loin devant, n'est pas encore prete. */
     private double lead() {
-        double a = Math.toRadians(getYRot());
-        for (int far = 32, more = (int) plan.fore - 12; far <= 96; far += 16) {
-            if (!charted(getX() - Math.sin(a) * (far + more), getZ() + Math.cos(a) * (far + more))) return Math.max(0.12, (far - 32) / 80.0);
+        // plus il est rapide, plus il regarde loin
+        double a = Math.toRadians(getYRot()), eager = Math.max(1, cruise() / 1.25);
+        for (int far = 32, more = (int) plan.fore - 12; far <= 96 * eager; far += 16) {
+            if (!charted(getX() - Math.sin(a) * (far + more), getZ() + Math.cos(a) * (far + more))) return Math.max(0.12, (far - 32) / (80.0 * eager));
         }
         return 1;
     }
@@ -401,7 +411,7 @@ public class ShipEntity extends Entity {
     /** Fait preparer la mer loin devant l'etrave : a pleine vitesse, la distance de rendu de ses passagers n'y suffit pas toujours. */
     private void scout() {
         double a = Math.toRadians(getYRot()), wayX = -Math.sin(a), wayZ = Math.cos(a);
-        for (int far = 16; far <= 208; far += 16) for (int side = -16; side <= 16; side += 32) {
+        for (int far = 16, last = (int) (208 * Math.max(1, cruise() / 1.25)); far <= last; far += 16) for (int side = -16; side <= 16; side += 32) {
             ChunkPos at = new ChunkPos(Mth.floor(getX() + wayX * far + wayZ * side) >> 4, Mth.floor(getZ() + wayZ * far - wayX * side) >> 4);
             ((ServerLevel) level()).getChunkSource().addRegionTicket(SEA, at, 1, at);
         }
@@ -606,7 +616,7 @@ public class ShipEntity extends Entity {
         float pace = pace(), yaw = getYRot() + turning(), off = Mth.wrapDegrees(entityData.get(HEADING) - yaw);
         yaw += Math.abs(off) > 40 || pace == 0 && turning() == 0 && Math.abs(off) < 0.02F ? off : off * 0.2F;
         double a = Math.toRadians(yaw), x = getX() - Math.sin(a) * pace, z = getZ() + Math.cos(a) * pace, dx = goal.x - x, dy = goal.y - getY(), dz = goal.z - z;
-        double far = dx * dx + dy * dy + dz * dz, k = far > 144 || far < 1.0E-6 && pace == 0 ? 1 : 0.2;
+        double far = dx * dx + dy * dy + dz * dz, k = far > Mth.square(12 + 8 * Math.abs(pace)) || far < 1.0E-6 && pace == 0 ? 1 : 0.2;
         setPos(x + dx * k, getY() + dy * k, z + dz * k);
         setYRot(yaw);
     }
@@ -673,7 +683,7 @@ public class ShipEntity extends Entity {
         private int users;
 
         Chest(int index) {
-            super(ShipRefit.room(ShipRefit.max(plan, ShipRefit.HOLD)));
+            super(ShipRefit.room(ShipRefit.max(ShipRefit.HOLD)));
             this.index = index;
         }
 

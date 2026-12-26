@@ -19,18 +19,18 @@ import net.minecraft.world.item.component.CustomData;
  */
 public final class ShipRefit {
     public static final int SPEED = 0, HOLD = 1;
-    /** Vingt-cinq blocs par seconde : aucun bateau ne va plus vite, meme ameliore. */
-    public static final double TOP = 1.25;
+    /** Cinquante blocs par seconde : aucun bateau ne va plus vite. L'Hirondelle y arrive au dernier niveau. */
+    public static final double TOP = 2.5;
     /** Jusqu'a combien de blocs de la coque on peut l'ameliorer sans etre a bord. */
     public static final double NEAR = 24;
     private static final String[] KEYS = {"Voiles", "Cale"};
     private static final List<MenuType<ChestMenu>> MENUS = List.of(MenuType.GENERIC_9x3, MenuType.GENERIC_9x4, MenuType.GENERIC_9x5, MenuType.GENERIC_9x6);
 
-    /** Le dernier niveau de cette amelioration ; zero quand ce bateau n'a plus rien a y gagner. */
-    public static int max(ShipPlan plan, int what) { return what == HOLD ? MENUS.size() - 1 : plan.cruise < TOP ? 5 : 0; }
+    /** Le dernier niveau de cette amelioration. */
+    public static int max(int what) { return what == HOLD ? MENUS.size() - 1 : 5; }
 
-    /** Son allure a ce niveau : chaque niveau comble quinze centiemes de ce qui lui manque pour aller a vingt-cinq. Les lents y gagnent le plus, et aucun ne rattrape un autre. */
-    public static double cruise(ShipPlan plan, int level) { return plan.cruise + (TOP - plan.cruise) * 0.15 * level; }
+    /** Son allure a ce niveau : un cinquieme de plus a chaque niveau, le double au dernier. Chacun garde donc la sienne. */
+    public static double cruise(ShipPlan plan, int level) { return Math.min(TOP, plan.cruise * (1 + 0.2 * level)); }
 
     /** Combien de cases a chacun de ses coffres. */
     public static int room(int level) { return 9 * (3 + level); }
@@ -53,7 +53,7 @@ public final class ShipRefit {
     static boolean buy(ServerPlayer player, ShipEntity ship, int what) {
         if (what != SPEED && what != HOLD || player.isSpectator() || !player.isAlive() || !near(player, ship)) return false;
         int level = ship.refit(what);
-        if (level >= max(ship.plan, what)) {
+        if (level >= max(what)) {
             player.displayClientMessage(Component.translatable("onepiecemod.skill.max"), true);
             return false;
         }

@@ -3,6 +3,7 @@
 Usage : python3 tools/vitesse.py <image.png>
 On enleve le nombre et l'on eteint les treize cases : le jeu ecrit le vrai nombre, et recolle par-dessus la bande des cases allumees, du dessous de l'image.
 Une image par echelle d'interface, a la taille exacte ou elle s'affiche : ses gros pixels restent nets.
+Sous les cases bleues, les memes en or : celles d'un bateau ameliore, au-dela de vingt-cinq noeuds.
 """
 import sys
 import numpy as np
@@ -21,9 +22,13 @@ for i in range(13):
     if i < 9: a[440:520, x:x+92] = off
     else:  # les quatre dernieres n'etaient pas allumees : la neuvieme, dans leur couleur
         ref = on[440:520, int(round(1590-PAS*4)):int(round(1590-PAS*4))+92].astype(float); lit = ref[..., 1] > 120; ref[lit, :3] = np.clip(ref[lit, :3]*(colors[i]/colors[8]), 0, 255); on[440:520, x:x+92] = ref.round()
+def gold(on, off):
+    """Les cases allumees, de l'orange au jaune d'or ; le bois et les cadres ne changent pas."""
+    on, off = on.astype(float), off.astype(float); k = np.clip(np.abs(on[..., :3]-off[..., :3]).max(-1, keepdims=True)/60-.15, 0, 1); x = np.linspace(0, 1, on.shape[1])[None, :, None]
+    warm = np.array((255, 128, 24.))*(1-x)+np.array((255, 226, 84.))*x; light = on[..., :3].max(-1, keepdims=True)/235; out = on.copy(); out[..., :3] = on[..., :3]*(1-k)+np.clip(warm*light, 0, 255)*k; return out.round().astype(np.uint8)
 size = lambda img, s: np.array(Image.fromarray(img[Y0:Y0+H, X0:X0+W].astype(np.uint8), "RGBA").resize((128*s, 52*s), Image.LANCZOS))
 for s in (1, 2, 3, 4, 6):
-    base, lit = size(a, s), size(on, s); r0, r1 = int(np.floor(386/606*52*s)), int(np.ceil(458/606*52*s)); out = np.concatenate([base, lit[r0:r1]])
+    base, lit = size(a, s), size(on, s); r0, r1 = int(np.floor(386/606*52*s)), int(np.ceil(458/606*52*s)); out = np.concatenate([base, lit[r0:r1], gold(lit[r0:r1], base[r0:r1])])
     name = f"src/main/resources/assets/onepiecemod/textures/gui/vitesse/{s}.png"; img = Image.fromarray(out, "RGBA")
     if s > 1: img = img.quantize(255, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
     img.save(name, optimize=True); open(name+".mcmeta", "w").write('{"texture": {"blur": true, "clamp": true}}\n')
