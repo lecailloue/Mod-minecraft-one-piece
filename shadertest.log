@@ -1,0 +1,123 @@
+1.8.12+1.21.1-neoforge iris-neoforge-1.8.12+mc1.21.1.jar
+mc1.21.1-0.6.13-neoforge sodium-neoforge-0.6.13+mc1.21.1.jar
+r5.10.1 ComplementaryUnbound_r5.10.1.zip
+		Iris 1.8.12-snapshot+mc1.21.1-local (iris)
+		Sodium 0.6.13+mc1.21.1 (sodium)
+[26Dec2026 16:48:29.149] [main/INFO] [Sodium/]: Loaded configuration file for Sodium: 43 options available, 1 override(s) found
+[26Dec2026 16:48:29.156] [main/WARN] [mixin/]: Reference map 'iris.refmap.json' for mixins.iris.json could not be read. If this is a development environment you can ignore this message
+[26Dec2026 16:48:29.158] [main/WARN] [mixin/]: Reference map 'iris.refmap.json' for mixins.iris.fantastic.json could not be read. If this is a development environment you can ignore this message
+[26Dec2026 16:48:29.158] [main/WARN] [mixin/]: Reference map 'iris.refmap.json' for mixins.iris.vertexformat.json could not be read. If this is a development environment you can ignore this message
+[26Dec2026 16:48:29.160] [main/WARN] [mixin/]: Reference map 'iris.refmap.json' for iris-batched-entity-rendering.mixins.json could not be read. If this is a development environment you can ignore this message
+[26Dec2026 16:48:29.167] [main/WARN] [mixin/]: Reference map 'iris.refmap.json' for mixins.iris.compat.sodium.json could not be read. If this is a development environment you can ignore this message
+[26Dec2026 16:48:29.379] [main/WARN] [Sodium/]: Force-disabling mixin 'features.render.world.sky.FogRendererMixin' as rule 'mixin.features.render.world.sky' (added by mods [iris]) disables it and children
+[26Dec2026 16:48:29.380] [main/WARN] [Sodium/]: Force-disabling mixin 'features.render.world.sky.ClientLevelMixin' as rule 'mixin.features.render.world.sky' (added by mods [iris]) disables it and children
+[26Dec2026 16:48:29.383] [main/WARN] [Sodium/]: Force-disabling mixin 'features.render.world.sky.LevelRendererMixin' as rule 'mixin.features.render.world.sky' (added by mods [iris]) disables it and children
+[26Dec2026 16:48:30.103] [main/WARN] [mixin/]: Error loading class: blusunrize/immersiveengineering/client/utils/IEGLShaders (java.lang.ClassNotFoundException: blusunrize.immersiveengineering.client.utils.IEGLShaders)
+[26Dec2026 16:48:39.116] [Render thread/INFO] [Iris/]: Debug functionality is disabled.
+[26Dec2026 16:48:39.120] [Render thread/INFO] [Iris/]: OpenGL 4.5 detected, enabling DSA.
+[26Dec2026 16:48:39.130] [ForkJoinPool.commonPool-worker-2/WARN] [Iris/]: [Iris Update Check] This version doesn't have an update index, skipping.
+[26Dec2026 16:48:39.499] [Render thread/INFO] [Iris/]: Profile: Custom (+1 option changed by user)
+[26Dec2026 16:48:40.697] [Render thread/INFO] [Iris/]: Using shaderpack: ComplementaryUnbound_r5.10.1.zip
+[26Dec2026 16:48:42.297] [Render thread/INFO] [Iris/]: Hardware information:
+[26Dec2026 16:48:42.298] [Render thread/INFO] [Iris/]: CPU: 4x AMD EPYC 7763 64-Core Processor
+[26Dec2026 16:48:42.298] [Render thread/INFO] [Iris/]: GPU: llvmpipe (LLVM 22.1.2, 256 bits) (Supports OpenGL 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1)
+[26Dec2026 16:48:42.299] [Render thread/INFO] [Iris/]: OS: Linux (7.0.0-1024-azure)
+[26Dec2026 16:48:42.928] [Render thread/INFO] [net.minecraft.server.packs.resources.ReloadableResourceManager/]: Reloading ResourceManager: vanilla, mod_resources, mod/sodium, mod/fabric_rendering_data_attachment_v1, mod/iris, mod/fabric_renderer_api_v1, mod/fabric_api_base, mod/neoforge, mod/onepiecemod, mod/fabric_block_view_api_v2
+[26Dec2026 16:48:47.540] [Render thread/WARN] [net.minecraft.client.renderer.ShaderInstance/]: Shader rendertype_entity_translucent_emissive could not find sampler named Sampler2 in the specified shader program.
+[26Dec2026 16:48:47.738] [Render thread/INFO] [Iris/]: Creating pipeline for dimension minecraft:overworld
+[26Dec2026 16:48:47.837] [Render thread/WARN] [Iris/]: Failed to resolve uniform inPaleGarden, reason: Unknown variable: BIOME_PALE_GARDEN ( = FunctionCall{smooth {[Number{55}, FunctionCall{if {[FunctionCall{in {[Id{biome}, Id{BIOME_PALE_GARDEN}]} }, Number{1}, Number{0}]} }, Number{15}, Number{15}]} })
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveExpressionInternal(ExpressionResolver.java:225) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveCallExpressionInternal(ExpressionResolver.java:81) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveCallExpression(ExpressionResolver.java:140) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveExpressionInternal(ExpressionResolver.java:196) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveCallExpressionInternal(ExpressionResolver.java:81) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveCallExpression(ExpressionResolver.java:140) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveCallExpression(ExpressionResolver.java:127) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveExpressionInternal(ExpressionResolver.java:196) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveCallExpressionInternal(ExpressionResolver.java:81) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveCallExpression(ExpressionResolver.java:140) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveExpressionInternal(ExpressionResolver.java:196) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveExpression(ExpressionResolver.java:50) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.uniforms.custom.CustomUniforms.<init>(CustomUniforms.java:60) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.uniforms.custom.CustomUniforms$Builder.build(CustomUniforms.java:332) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.uniforms.custom.CustomUniforms$Builder.build(CustomUniforms.java:343) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.pipeline.IrisRenderingPipeline.<init>(IrisRenderingPipeline.java:282) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.Iris.createPipeline(Iris.java:616) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.pipeline.PipelineManager.preparePipeline(PipelineManager.java:33) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.Iris.onLoadingComplete(Iris.java:150) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.gui.screens.TitleScreen.handler$zfo000$iris$firstInit(TitleScreen.java:525) ~[neoforge-21.1.243.jar%23179!/:?]
+[26Dec2026 16:48:47.841] [Render thread/WARN] [Iris/]: Failed to resolve uniform inSulfurCaves, reason: Unknown variable: BIOME_SULFUR_CAVES ( = FunctionCall{smooth {[Number{56}, FunctionCall{if {[FunctionCall{in {[Id{biome}, Id{BIOME_SULFUR_CAVES}]} }, Number{1}, Number{0}]} }, Number{15}, Number{15}]} })
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveExpressionInternal(ExpressionResolver.java:225) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveCallExpressionInternal(ExpressionResolver.java:81) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveCallExpression(ExpressionResolver.java:140) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveExpressionInternal(ExpressionResolver.java:196) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveCallExpressionInternal(ExpressionResolver.java:81) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveCallExpression(ExpressionResolver.java:140) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveCallExpression(ExpressionResolver.java:127) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveExpressionInternal(ExpressionResolver.java:196) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveCallExpressionInternal(ExpressionResolver.java:81) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveCallExpression(ExpressionResolver.java:140) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveExpressionInternal(ExpressionResolver.java:196) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveExpression(ExpressionResolver.java:50) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.uniforms.custom.CustomUniforms.<init>(CustomUniforms.java:60) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.uniforms.custom.CustomUniforms$Builder.build(CustomUniforms.java:332) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.uniforms.custom.CustomUniforms$Builder.build(CustomUniforms.java:343) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.pipeline.IrisRenderingPipeline.<init>(IrisRenderingPipeline.java:282) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.Iris.createPipeline(Iris.java:616) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.pipeline.PipelineManager.preparePipeline(PipelineManager.java:33) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.Iris.onLoadingComplete(Iris.java:150) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.gui.screens.TitleScreen.handler$zfo000$iris$firstInit(TitleScreen.java:525) ~[neoforge-21.1.243.jar%23179!/:?]
+[26Dec2026 16:48:47.847] [Render thread/WARN] [Iris/]: Failed to resolve uniform inIceCaves, reason: Unknown variable: BIOME_ICE_CAVES ( = FunctionCall{smooth {[Number{57}, FunctionCall{if {[FunctionCall{in {[Id{biome}, Id{BIOME_ICE_CAVES}]} }, Number{1}, Number{0}]} }, Number{15}, Number{15}]} })
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveExpressionInternal(ExpressionResolver.java:225) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveCallExpressionInternal(ExpressionResolver.java:81) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveCallExpression(ExpressionResolver.java:140) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveExpressionInternal(ExpressionResolver.java:196) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveCallExpressionInternal(ExpressionResolver.java:81) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveCallExpression(ExpressionResolver.java:140) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveCallExpression(ExpressionResolver.java:127) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveExpressionInternal(ExpressionResolver.java:196) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveCallExpressionInternal(ExpressionResolver.java:81) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveCallExpression(ExpressionResolver.java:140) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveExpressionInternal(ExpressionResolver.java:196) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveExpression(ExpressionResolver.java:50) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.uniforms.custom.CustomUniforms.<init>(CustomUniforms.java:60) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.uniforms.custom.CustomUniforms$Builder.build(CustomUniforms.java:332) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.uniforms.custom.CustomUniforms$Builder.build(CustomUniforms.java:343) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.pipeline.IrisRenderingPipeline.<init>(IrisRenderingPipeline.java:282) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.Iris.createPipeline(Iris.java:616) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.pipeline.PipelineManager.preparePipeline(PipelineManager.java:33) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.Iris.onLoadingComplete(Iris.java:150) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.gui.screens.TitleScreen.handler$zfo000$iris$firstInit(TitleScreen.java:525) ~[neoforge-21.1.243.jar%23179!/:?]
+[26Dec2026 16:48:47.849] [Render thread/WARN] [Iris/]: Failed to resolve uniform endFlashFactor0, reason: Unknown variable: endFlashIntensity ( = BinaryExpr{ {FunctionCall{min {[Id{endFlashIntensity}, Number{0.5}]} }} multiply{0} {Number{2.0}} })
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveExpressionInternal(ExpressionResolver.java:225) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveCallExpressionInternal(ExpressionResolver.java:81) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveCallExpression(ExpressionResolver.java:111) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveExpressionInternal(ExpressionResolver.java:196) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveCallExpressionInternal(ExpressionResolver.java:81) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveCallExpression(ExpressionResolver.java:111) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveExpressionInternal(ExpressionResolver.java:192) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/kroppeb.stareval.resolver.ExpressionResolver.resolveExpression(ExpressionResolver.java:50) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.uniforms.custom.CustomUniforms.<init>(CustomUniforms.java:60) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.uniforms.custom.CustomUniforms$Builder.build(CustomUniforms.java:332) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.uniforms.custom.CustomUniforms$Builder.build(CustomUniforms.java:343) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.pipeline.IrisRenderingPipeline.<init>(IrisRenderingPipeline.java:282) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.Iris.createPipeline(Iris.java:616) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.pipeline.PipelineManager.preparePipeline(PipelineManager.java:33) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/iris@1.8.12-snapshot+mc1.21.1-local/net.irisshaders.iris.Iris.onLoadingComplete(Iris.java:150) ~[iris-neoforge-1.8.12+mc1.21.1.jar%23181!/:?]
+	at TRANSFORMER/minecraft@1.21.1/net.minecraft.client.gui.screens.TitleScreen.handler$zfo000$iris$firstInit(TitleScreen.java:525) ~[neoforge-21.1.243.jar%23179!/:?]
+[26Dec2026 16:48:47.866] [Render thread/WARN] [Iris/]: The following uniforms won't work, either because they are broken, or reference a broken uniform: 
+[26Dec2026 16:48:49.981] [Render thread/INFO] [com.mojang.blaze3d.platform.GlDebug/]: OpenGL debug message: id=1, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:439(15): warning: `lmCoord' used uninitialized'
+[26Dec2026 16:48:49.981] [Render thread/INFO] [com.mojang.blaze3d.platform.GlDebug/]: OpenGL debug message: id=2, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:447(15): warning: `lmCoord' used uninitialized'
+[26Dec2026 16:48:49.981] [Render thread/INFO] [com.mojang.blaze3d.platform.GlDebug/]: OpenGL debug message: id=3, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:471(22): warning: `glColorRaw' used uninitialized'
+[26Dec2026 16:48:50.289] [Render thread/INFO] [com.mojang.blaze3d.platform.GlDebug/]: OpenGL debug message: id=4, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:439(15): warning: `lmCoord' used uninitialized'
+[26Dec2026 16:48:50.290] [Render thread/INFO] [com.mojang.blaze3d.platform.GlDebug/]: OpenGL debug message: id=5, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:447(15): warning: `lmCoord' used uninitialized'
+[26Dec2026 16:48:50.290] [Render thread/INFO] [com.mojang.blaze3d.platform.GlDebug/]: OpenGL debug message: id=6, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:471(22): warning: `glColorRaw' used uninitialized'
+[26Dec2026 16:48:50.599] [Render thread/INFO] [com.mojang.blaze3d.platform.GlDebug/]: OpenGL debug message: id=7, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:439(15): warning: `lmCoord' used uninitialized'
+[26Dec2026 16:48:54.698] [Render thread/INFO] [com.mojang.blaze3d.platform.GlDebug/]: OpenGL debug message: id=8, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:431(15): warning: `lmCoord' used uninitialized'
+[26Dec2026 16:48:54.698] [Render thread/INFO] [com.mojang.blaze3d.platform.GlDebug/]: OpenGL debug message: id=9, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:439(15): warning: `lmCoord' used uninitialized'
+[26Dec2026 16:48:54.698] [Render thread/INFO] [com.mojang.blaze3d.platform.GlDebug/]: OpenGL debug message: id=10, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:447(15): warning: `lmCoord' used uninitialized'
+[26Dec2026 16:48:54.737] [Render thread/INFO] [com.mojang.blaze3d.platform.GlDebug/]: OpenGL debug message: id=11, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:433(15): warning: `lmCoord' used uninitialized'
+[26Dec2026 16:48:54.737] [Render thread/INFO] [com.mojang.blaze3d.platform.GlDebug/]: OpenGL debug message: id=12, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:441(15): warning: `lmCoord' used uninitialized'
+[26Dec2026 16:48:54.737] [Render thread/INFO] [com.mojang.blaze3d.platform.GlDebug/]: OpenGL debug message: id=13, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:449(15): warning: `lmCoord' used uninitialized'
+[26Dec2026 16:48:54.775] [Render thread/INFO] [com.mojang.blaze3d.platform.GlDebug/]: OpenGL debug message: id=14, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:430(15): warning: `lmCoord' used uninitialized'
+[26Dec2026 16:48:54.776] [Render thread/INFO] [com.mojang.blaze3d.platform.GlDebug/]: OpenGL debug message: id=15, source=SHADER COMPILER, type=OTHER, severity=HIGH, message='0:438(15): warning: `lmCoord' used uninitialized'
