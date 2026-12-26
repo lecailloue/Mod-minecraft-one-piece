@@ -115,6 +115,11 @@ public final class ShipClient {
         ShipNet.onCrew = ShipClient::crew;
     }
 
+    /** Pour l'essai en images : raconte ce qui arrive au joueur. */
+    static java.util.function.Consumer<String> witness;
+
+    private static void tell(String what) { if (witness != null) witness.accept(what); }
+
     static ShipShow show(ShipEntity ship) { return SHOWS.computeIfAbsent(ship, ShipShow::new); }
 
     /** Le bateau que je barre, ou "null" (pour l'essai en images). */
@@ -133,6 +138,7 @@ public final class ShipClient {
         ShipDeck.stood = false;
         ShipDeck.forget(mc.level);
         if (clicked > 0) clicked--;
+        if (mc.player.tickCount % 100 == 0) WAKES.values().removeIf(ShipWake::over);
         if (!warm && mc.player.tickCount % 20 == 0 && mc.player.getInventory().contains(new ItemStack(OnePieceMod.GREAT_SHIP_ITEM.get()))) warm(mc);
         for (ShipEntity ship : ShipDeck.fleet(mc.level)) {
             Map<Integer, Mate> crew = CREWS.get(ship);
@@ -241,6 +247,7 @@ public final class ShipClient {
         if (pending != null) {
             if (mc.level.getEntity(pending.ship()) instanceof ShipEntity ship) {
                 settle(mc.player, ship, new Vec3(pending.x(), pending.y(), pending.z()));
+                tell("range en " + spot);
                 pending = null;
             } else if (--patience < 0) pending = null;
         }
@@ -290,8 +297,11 @@ public final class ShipClient {
             // emporte ailleurs (une commande, un pouvoir) : il ne tient plus la barre
             if (helm == ship && was.distanceToSqr(post) > 36) ship = null;
             else if (helm == ship) was = post;
-            // passe par-dessus bord, ou descendu a quai
-            else if (!ship.plan.aboard(was.x, was.y, was.z) && !ShipDeck.grip || me.onGround() && !ShipDeck.stood) ship = null;
+            // passe par-dessus bord, tombe a la mer, ou descendu a quai
+            else if (!ship.plan.aboard(was.x, was.y, was.z) && !ShipDeck.grip && (ship != mine || me.isInWater() || !ship.plan.around(was.x, was.y, was.z)) || me.onGround() && !ShipDeck.stood) {
+                tell("perd le bateau : place " + was + ", a bord " + ship.plan.aboard(was.x, was.y, was.z) + ", dans l'eau " + me.isInWater() + ", au sol " + me.onGround() + " " + ShipDeck.stood);
+                ship = null;
+            }
             if (ship != null) {
                 if (ship == mine && ShipDeck.stood && !me.isShiftKeyDown() && helm == null) steps(me, was);
                 spot = was;
@@ -402,7 +412,7 @@ public final class ShipClient {
             me.onUpdateAbilities();
         }
         settle(me, ship, post(ship));
-        // sur le voilier, la roue et la voile cachent la mer : on barre en voyant tout le bateau, sauf si le joueur change de vue
+        // la roue et la voile cachent la mer : on barre en voyant tout le bateau, sauf si le joueur change de vue
         Minecraft mc = Minecraft.getInstance();
         stepped = ship.plan.behind && mc.options.getCameraType().isFirstPerson();
         if (stepped) {

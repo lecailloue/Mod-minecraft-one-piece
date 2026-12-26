@@ -525,7 +525,7 @@ public class ShipEntity extends Entity {
     }
 
     void report(ServerPlayer player, ShipNet.Step step) {
-        if (player.level() != level() || !close(player) || !plan.aboard(step.x(), step.y(), step.z()) && step.feet() != 2) {
+        if (player.level() != level() || !close(player) || !plan.around(step.x(), step.y(), step.z()) && step.feet() != 2) {
             ShipDeck.rise(player);
             return;
         }
@@ -761,6 +761,8 @@ public class ShipEntity extends Entity {
     @Override
     public void onRemovedFromLevel() {
         super.onRemovedFromLevel();
+        // personne aux alentours, le jeu le met de cote : le registre retient l'endroit exact
+        if (!level().isClientSide && getRemovalReason() == RemovalReason.UNLOADED_TO_CHUNK && level().getServer() != null) ShipLog.of(level().getServer()).write(this);
         ShipDeck.leave(this);
     }
 

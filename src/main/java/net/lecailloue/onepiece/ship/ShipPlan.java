@@ -343,6 +343,16 @@ public final class ShipPlan {
         return w > 0 && Math.abs(x) < w + (y > deck - 0.6 ? 0.65 : -0.05);
     }
 
+    /** La meme chose, plus large d'un bon pas : celui qui etait deja a bord y reste, meme si son ordinateur ou le serveur a un peu de retard. */
+    public boolean around(double x, double y, double z) {
+        if (y < 0.3 || y > top + 4) return false;
+        for (double d = -1.5; d <= 1.5; d += 0.5) {
+            double w = at(span, Math.max(y, deck), z + d, gz);
+            if (w > 0 && Math.abs(x) < w + 1.2) return true;
+        }
+        return false;
+    }
+
     /** L'interieur du bateau sous le niveau de la mer : il n'y a pas d'eau. */
     public boolean dry(double x, double y, double z) {
         if (draft < 1 || y < 0.2 || y > draft + 1) return false;

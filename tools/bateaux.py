@@ -34,7 +34,7 @@ if SMALL:
     LADDER = {"echelle_cale": (2, -1, 3.25), "echelle_bord": (0, 1, 3.25)}; HELMS = [(P["barre"], "barre")]; GANG = [P["embarquement"]["pont"]]; LAMPS = P["lanternes"]
     key = lambda e: e.get("nom", "")
 else:
-    out = ["eau 6", "pont 14.25", "allure 0.9 0.12 0.2 0.8 0.02", "sillage 2 13 3.7 5.8 9", "vue 58 0", "demi 37 28"]
+    out = ["eau 6", "pont 14.25", "allure 0.9 0.12 0.2 0.8 0.02", "sillage 2 13 3.7 5.8 9", "vue 58 1", "demi 37 28"]
     def swung(d):  # la porte tournee de tout son angle autour de son gond
         i = BONES.index(d["os"]); piv = np.array(m["bones"][i]["o"])/16; R = rot(m["anims"][d["ouvrir"]]["ch"][str(i)]["r"][-3:]); b = np.array(d["boite_fermee"])
         q = [R@(np.array([b[3*(k & 1)], b[1+3*(k >> 1 & 1)], b[2+3*(k >> 2)]])-piv)+piv for k in range(8)]

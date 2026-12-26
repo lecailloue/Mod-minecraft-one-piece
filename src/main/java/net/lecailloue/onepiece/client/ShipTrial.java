@@ -35,7 +35,7 @@ final class ShipTrial {
     private static final boolean VOILIER = true, NAVIRE = true, ONLY_WAKE = false;
     private static final java.util.Set<String> SHORT = java.util.Set.of("arrivee en mer", "il met le voilier a l'eau", "il monte a bord d'un clic sur la coque", "il marche jusqu'a l'avant",
             "il monte l'escalier", "il prend la barre", "il hisse les voiles", "photo voilier sillage de cote", "photo voilier sillage vu du ciel",
-            "navire : arrivee en mer", "navire : a l'eau", "photo navire au mouillage", "navire : a bord", "navire : dans la cale", "photo navire cale", "photo navire escalier de la cale", "navire : a la barre", "navire : voiles",
+            "navire : arrivee en mer", "navire : a l'eau", "photo navire au mouillage", "navire : a bord", "navire : dans la cale", "photo navire cale", "photo navire escalier de la cale", "navire : a la barre", "navire : voiles", "photo navire pont",
             "photo navire sillage de cote", "photo navire sillage vu du ciel", "photo navire a la barre");
     private static int index = -1, left;
     private static Vec3 from;
@@ -61,6 +61,22 @@ final class ShipTrial {
             if (SHADER == null) STEPS.removeIf(step -> step.name.endsWith("la nuit") || ONLY_WAKE && !SHORT.contains(step.name) && !step.name.startsWith("photo voilier sillage") && !step.name.startsWith("il vire"));
             else STEPS.removeIf(step -> !SHORT.contains(step.name) && !step.name.endsWith("la nuit"));
         }
+        ShipClient.witness = ShipTrial::log;
+        try {
+            return play(mc);
+        } catch (RuntimeException e) {
+            // le bateau a disparu : on passe au suivant
+            OnePieceMod.LOGGER.error("[CLIENTTEST] voilier : " + STEPS.get(Math.min(index, STEPS.size() - 1)).name + " : ECHEC", e);
+            while (++index < STEPS.size() && !STEPS.get(index).name.endsWith("arrivee en mer")) { }
+            if (index >= STEPS.size()) return true;
+            release();
+            left = STEPS.get(index).ticks;
+            STEPS.get(index).first.run();
+            return false;
+        }
+    }
+
+    private static boolean play(Minecraft mc) {
         if (index >= 0) {
             Step step = STEPS.get(index);
             if (step.each != null) step.each.accept(step.ticks - left);
@@ -459,6 +475,14 @@ final class ShipTrial {
         add("navire : monte au jardin", 340, () -> { }, t -> route(t, new double[]{1.40, 0.83}, new double[]{0.99, 9.27}, new double[]{2.51, 16.63}, new double[]{2.66, 14.75}, new double[]{-1.11, 3.47}, new double[]{-0.15, 2.09}), () -> at(-0.15, 14.25, 2.09, 0.6));
         add("photo navire jardin", 20, () -> face(0.5, 18, 14), null, null);
         add("navire : va a la proue", 230, () -> { }, t -> route(t, new double[]{-5.89, -16.29}, new double[]{-4.44, -17.09}, new double[]{-0.12, -17.0}), () -> at(-0.12, 17, -17.0, 0.6));
+        if (SHADER != null) add("photo navire pont", 40, () -> {
+            server(p -> {
+                p.server.overworld().setDayTime(3000);
+                ShipDeck.fleet(p.level()).get(0).put(p, -0.15, 14.25, 3);
+            });
+        }, t -> {
+            if (t == 12) face(1, 13.5, -12);
+        }, null);
         if (SHADER != null) add("navire : a la barre", 40, () -> server(p -> ShipDeck.fleet(p.level()).get(0).put(p, 0, 17, -17.06)), t -> {
             if (t == 12) face(0, 18.5, -18);
             else if (t == 16) click();
@@ -466,16 +490,13 @@ final class ShipTrial {
         else add("navire : prend la barre", 40, () -> { }, t -> {
             if (t == 4) face(0, 18.5, -18);
             else if (t == 8) click();
-        }, () -> ShipClient.helm() != null && at(0, 17, -17.0625, 0.05) && mc.options.getCameraType().isFirstPerson());
+        }, () -> ShipClient.helm() != null && at(0, 17, -17.0625, 0.05) && !mc.options.getCameraType().isFirstPerson());
         add("navire : voiles", 200, () -> from = ship().position(), t -> mc.options.keyUp.setDown(t < 12), () -> {
             double gone = ship().position().distanceTo(from);
             log("navire parcouru " + gone);
             return ship().sails() && gone > 80 && ship().pace() > 0.75;
         });
-        add("photo navire a la barre", 12, () -> {
-            mc.player.setYRot(ship().getYRot());
-            mc.player.setXRot(4);
-        }, null, null);
+        add("photo navire a la barre", 12, () -> log("vue " + mc.options.getCameraType()), null, null);
         add("photo navire de derriere", 20, () -> {
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             mc.player.setXRot(24);
