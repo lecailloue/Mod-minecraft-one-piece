@@ -338,6 +338,7 @@ public final class ShipTest {
         steps.add("Suite voilier, radeau : le feu de camp cuit, un cochon reste a bord, il avance a douze blocs par seconde", 110, () -> {
             launch(OnePieceMod.RAFT.get(), player);
             load(0.4, -2);
+            beyond(true);
             ship.gear.cook(new ItemStack(Items.COD, 3), new ItemStack(Items.COAL, 1));
         }, () -> {
             say("cuit " + ship.gear.cooked() + ", feu " + ship.state(ShipGear.FIRE));
@@ -414,9 +415,13 @@ public final class ShipTest {
         }, () -> {
             say("espadon : au plus " + ship.most * 20 + " blocs par seconde, arrete en " + ship.getZ() + " a " + ship.pace() * 20);
             ship.steer(player, -1);
+            beyond(false);
             return ship.most > 2.4 && ship.most <= ShipRefit.TOP + 1.0E-6 && ship.getZ() < 80 - 9 && ship.getZ() > 40;
         });
     }
+
+    /** Au bout du bassin, de quoi voir loin : un bateau rapide ralentit quand la suite n'est pas chargee. */
+    private static void beyond(boolean ready) { for (int x = -6; x <= -1; x++) for (int z = 6; z <= 22; z++) level.setChunkForced(x, z, ready); }
 
     private static void lance(FakePlayer player) {
         double[] helm = ship.plan.helms[0];

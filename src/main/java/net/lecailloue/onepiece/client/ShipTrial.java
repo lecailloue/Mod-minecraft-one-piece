@@ -735,21 +735,34 @@ final class ShipTrial {
         int[] spot = deep(2600, 0);
         log("la course part de " + spot[0] + ", " + spot[1] + ", fond " + spot[2]);
         sea("hirondelle", OnePieceMod.SWALLOW_ITEM, 700, spot[0], spot[1]);
+        // une petite fenetre : sans carte graphique, c'est l'image qui prendrait tout le temps du processeur
+        add("course : petite fenetre", 20, () -> org.lwjgl.glfw.GLFW.glfwSetWindowSize(mc.getWindow().getWindow(), 320, 180), null, null);
+        add("course : devant la barre", 20, () -> put(1.75, 7.875, 4.5), null, null);
+        sail("hirondelle", v(1.75, 7.875, 4.5), v(1.75, 9.4, 3.5));
+        run(8);
+        add("course : il lache la barre", 40, () -> { }, t -> mc.options.keyShift.setDown(t > 2 && t < 8), null);
         add("course : les meilleures voiles", 30, () -> server(p -> p.giveExperienceLevels(60)), t -> {
             if (t >= 10 && t < 20 && t % 2 == 0) net.neoforged.neoforge.network.PacketDistributor.sendToServer(new net.lecailloue.onepiece.ship.ShipNet.Refit(ship().getId(), 0));
         }, () -> ship().refit(0) == 5 && Math.abs(ship().cruise() - 2.5) < 1.0E-6);
-        tab("hirondelle");
-        add("course : devant la barre", 20, () -> put(1.75, 7.875, 4.5), null, null);
+        add("course : encore a la barre", 20, () -> put(1.75, 7.875, 4.5), null, null);
         sail("hirondelle", v(1.75, 7.875, 4.5), v(1.75, 9.4, 3.5));
         add("photo course a la barre", 4, () -> { }, null, null);
         add("photo course sillage", 4, () -> view(34, 22, 40, 0, 4, 12), null, null);
         add("course : de nouveau par ses yeux", 6, () -> mc.setCameraEntity(mc.player), null, null);
         freeze("hirondelle", 3);
-        for (int view : new int[]{6, 8, 10}) add("course, distance de rendu " + view, 480, () -> {
+        for (int view : new int[]{6, 8, 10}) run(view);
+    }
+
+    /** Ce que le joueur voit de la mer autour du bateau : les colonnes a moins de trois cases de lui qui sont arrivees, et celles qui sont dessinees. */
+    private static int here, seen, all;
+
+    private static void run(int view) {
+        Minecraft mc = mc();
+        add("course, distance de rendu " + view, 480, () -> {
             mc.options.renderDistance().set(view);
             least = 99;
             sum = worst = 0;
-            slow = still = count = 0;
+            slow = still = count = here = seen = all = 0;
         }, t -> {
             if (t == 100) {
                 from = ship().position();
@@ -758,6 +771,13 @@ final class ShipTrial {
             if (t < 100) return;
             double pace = ship().pace() * 20;
             count++;
+            BlockPos at = ship().blockPosition();
+            for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) {
+                BlockPos p = new BlockPos(at.getX() + 16 * x, 62, at.getZ() + 16 * z);
+                all++;
+                if (mc.level.getChunkSource().hasChunk(p.getX() >> 4, p.getZ() >> 4)) here++;
+                if (mc.levelRenderer.isSectionCompiled(p)) seen++;
+            }
             sum += pace;
             least = Math.min(least, pace);
             if (pace < 0.98 * 20 * ship().cruise()) slow++;
@@ -765,7 +785,8 @@ final class ShipTrial {
             if (t % 40 == 0) for (long tick : mc.getSingleplayerServer().getTickTimesNanos()) worst = Math.max(worst, tick / 1.0E6);
         }, () -> {
             log("distance de rendu " + view + " : moyenne " + sum / count + ", au moins " + least + ", " + slow + " ticks plus lents et " + still + " a l'arret sur " + count + ", pour de vrai "
-                    + ship().position().distanceTo(from) * 1.0E9 / (System.nanoTime() - clock) + " blocs par seconde ; un tick du serveur " + mc.getSingleplayerServer().getAverageTickTimeNanos() / 1.0E6 + " ms, au pire " + worst);
+                    + ship().position().distanceTo(from) * 1.0E9 / (System.nanoTime() - clock) + " blocs par seconde ; un tick du serveur " + mc.getSingleplayerServer().getAverageTickTimeNanos() / 1.0E6 + " ms, au pire " + worst + " ; mer arrivee "
+                    + 100 * here / all + " %, dessinee " + 100 * seen / all + " %, " + mc.getFps() + " images par seconde");
             return slow < 20;
         });
     }
