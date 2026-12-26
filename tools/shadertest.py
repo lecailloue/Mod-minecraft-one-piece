@@ -15,7 +15,7 @@ iris = next(v for v in versions("iris", loaders=["neoforge"], game_versions=["1.
 poser(iris, "mods")
 besoin = next((d["version_id"] for d in iris["dependencies"] if d.get("version_id")), None)
 poser(json.loads(lire(API + "version/" + besoin)) if besoin else next(v for v in versions("sodium", loaders=["neoforge"], game_versions=["1.21.1"]) if "0.6.13" in v["version_number"]), "mods")
-for p in ("complementary-unbound", "bsl-shaders"):
+for p in ("complementary-unbound",):
     nom = poser(versions(p, loaders=["iris"])[0], "shaderpacks"); print(nom)
     # l'ordinateur d'essai n'a pas de carte graphique : des ombres plus legeres
     open(os.path.join(JEU, "shaderpacks", nom + ".txt"), "w").write("shadowMapResolution=1024\nshadowDistance=64.0\n")

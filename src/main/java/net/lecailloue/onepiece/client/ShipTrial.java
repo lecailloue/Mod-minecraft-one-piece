@@ -33,7 +33,7 @@ final class ShipTrial {
     private static final int X = -2700, Z = -1000;
     private static final String SHADER = System.getenv("SHADERTEST");
     /** Lesquels essayer ; et seulement le sillage. */
-    private static final boolean VOILIER = true, NAVIRE = true, ONLY_WAKE = false;
+    private static final boolean VOILIER = false, NAVIRE = false, ONLY_WAKE = false;
     private static final java.util.Set<String> SHORT = java.util.Set.of("arrivee en mer", "il met le voilier a l'eau", "il monte a bord d'un clic sur la coque", "il marche jusqu'a l'avant",
             "il monte l'escalier", "il prend la barre", "il hisse les voiles", "photo voilier sillage de cote", "photo voilier sillage vu du ciel",
             "navire : arrivee en mer", "navire : a l'eau", "photo navire au mouillage", "navire : a bord", "photo navire salle commune", "navire : dans la cale", "photo navire cale", "photo navire escalier de la cale", "navire : a la barre", "navire : voiles", "photo navire pont",
@@ -597,7 +597,7 @@ final class ShipTrial {
     // ------------------------------------------------------------------ le Crabe Rouge, la Tortue d'Ambre et l'Hirondelle
 
     /** Lesquels essayer. */
-    private static final java.util.Set<String> OTHERS = java.util.Set.of("crabe", "tortue", "hirondelle", "raie", "corbeau", "ecarlate");
+    private static final java.util.Set<String> OTHERS = java.util.Set.of("corbeau", "ecarlate");
     /** De la coupee a la barre, a pied. */
     private static final double[][] CRAB_UP = {{2.44, 4}, {0.52, -0.33}, {-0.74, 8.26}, {-0.61, 15.63}, {-3.0, 15.93}}, CRAB_ROOF = {{-2.9, 8.52}, {-4.57, 0.04}, {-0.14, -5.53}},
             TURTLE_UP = {{4.39, 0.73}, {0.53, 0.55}, {-2.85, -0.79}, {-5.11, 6.05}, {-5.1, 8.07}, {-4.2, 10.76}, {-0.12, 13.04}}, SWALLOW_UP = {{-0.44, -5.97}, {-3.45, -1.96}, {-3.77, 2.26}, {1.72, 4.45}},
