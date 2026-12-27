@@ -144,6 +144,7 @@ public final class ClientTest {
                     // l'ecran s'ouvre quand le serveur a fini d'envoyer le fruit et les techniques
                     if (wait == 12 && SCENES.get(index).name.contains("_arbre"))
                         mc.setScreen(SCENES.get(index).name.contains("_branche") ? new SkillScreen(0, 1) : new SkillScreen());
+                    if (wait == 12 && SCENES.get(index).name.contains("_haki")) mc.setScreen(new SkillScreen(2));
                     // la souris se pose sur une technique
                     if (wait == 9 && SCENES.get(index).name.endsWith("_info")) org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), 672, 401);
                     if (wait == 12 && SCENES.get(index).name.contains("_liste")) mc.setScreen(new MoveScreen());

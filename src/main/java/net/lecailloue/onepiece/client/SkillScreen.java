@@ -50,6 +50,12 @@ public class SkillScreen extends Screen {
 
     public SkillScreen() { super(Component.translatable("onepiecemod.skills.title")); }
 
+    /** Pour les captures : ouvre directement cet onglet. */
+    SkillScreen(int tab) {
+        this();
+        this.tab = tab;
+    }
+
     /** Pour les captures : ouvre l'arbre avec un element deja choisi. */
     public SkillScreen(int index, int kind) {
         this();
