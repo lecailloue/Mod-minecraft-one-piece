@@ -1304,12 +1304,10 @@ public final class ClientTest {
             return;
         }
         if (ONLY_TOWN) {
-            townView("1_grande_rue", -442, 86.5, -440, -90, -1);
-            townView("2_ruelle_nord", -418, 86.5, -497, 180, 0);
-            townView("3_rue_haute", -470, 86.5, -527, 90, 0);
-            townView("4_quai", 474, 68.5, -315, -88, 0);
-            townView("5_terrasse", 440, 74.5, -293, -88, 0);
-            townView("6_chemin", -262, -4, 243, 40, 8);
+            townView("1_place_manoir", 390, 138, 268, 0, 24);
+            townView("2_escalier_port", 480, 82, -312, 12, 22);
+            townView("3_quai", -720, 82, -335, 150, 18);
+            townView("4_porte", -318, 104, -405, 118, 14);
             return;
         }
         if (ONLY_ISLANDS) {

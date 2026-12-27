@@ -148,9 +148,7 @@
     [],
     [],
     [],
-    [
-      "onepiecemod:villes"
-    ],
+    [],
     [],
     [
       "minecraft:ore_dirt",
@@ -180,7 +178,9 @@
       "minecraft:ore_copper"
     ],
     [],
-    [],
+    [
+      "onepiecemod:villes"
+    ],
     [
       "minecraft:sea_pickle",
       "onepiecemod:mer_recif",

@@ -96,7 +96,7 @@ def fumee(p, a, b, y0, y1, l=1): p.box(a, y0, b, a, y1-2, b+l, "stone_bricks"); 
 def rurale(p, toit=None, mur=None):
     """Maison de campagne en L, 20 x 18 avec son jardin clos (z 0 a 3), son aile a pignon, son porche et sa grange ouverte."""
     toit = toit or pick("o:chaume", "o:chaume", "o:tuile_rouge"); mur = mur or pick(CAL, "o:crepi_creme", "o:crepi_blanc", CAL); w = pick(12, 13, 14); g = R.random() < .5; h = pick(5, 5, 7); D = 17; z = 7; H_ = h+1
-    p.sol(0, 4, w-1, D-1, SOL, "cobblestone") if 0 else p.sol(0, z, w-1, D-1, SOL, "cobblestone"); pans(p, 0, z, w-1, D-1, h, mur); p.box(1, h, z+1, w-2, h, D-2, SOL); q = pick(1, 2); a0, a1 = q, q+6
+    p.sol(0, 4, w-1, D-1, SOL, "cobblestone") if 0 else p.sol(0, z, w-1, D-1, SOL, "cobblestone"); pans(p, 0, z, w-1, D-1, h, mur); p.box(1, h, z+1, w-2, h, D-2, SOL); q = pick(1, 2) if w > 12 else 1; a0, a1 = q, q+6
     e = p.pignon(0, z, w-1, D-1, H_-1, toit, "x", 1, mur, 1); rives(p, 0, z, w-1, D-1, H_-1, "x")
     # l'aile en avant
     p.sol(a0, 4, a1, z, SOL, "cobblestone"); pans(p, a0, 4, a1, z+3, h, mur); p.box(a0+1, h, 5, a1-1, h, z+3, SOL); p.box(a0+1, 1, z, a1-1, h-1, z+3, "air"); p.box(a0, 1, z+1, a0, h-1, z+3, "air"); p.box(a1, 1, z+1, a1, h-1, z+3, "air"); p.pignon(a0, 4, a1, z+3, H_-1, toit, "z", 1, None, 0)

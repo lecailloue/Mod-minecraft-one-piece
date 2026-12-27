@@ -41,3 +41,13 @@ extern "C" void rendu(const uint16_t*V,const int16_t*H,const uint16_t*T,const ui
     else memcpy(c,sky,12);
     for(int q=0;q<3;q++)out[(j*w_+i)*3+q]=(u8)min(255.f,max(0.f,c[q]));}
 }
+// Un joueur a pied : d'ou peut-on aller en montant au plus « pas » blocs a la fois ? haut = [id][2] : hauteur d'entree et de sortie en seiziemes, 0 = on passe a travers.
+extern "C" long marche(const uint16_t*V,const int16_t*H,int N,int NY,int Y0,const u8*haut,const int*dep,double pas,double chute,const int*bb,u8*bits){
+  auto id=[&](int x,int y,int z)->int{int k=x*N+z;int v=(y>=Y0&&y<Y0+NY)?V[(size_t)k*NY+y-Y0]:0;if(v>1)return v;if(v==1)return 0;if(y<=H[k])return 3;return y<=62?2:0;};
+  auto in=[&](int i)->int{return i==0?0:haut[i*2];};auto out=[&](int i)->int{return i==0?0:haut[i*2+1];};
+  vector<int> q;long n=0;auto put=[&](int x,int y,int z){size_t b=((size_t)(x*N+z))*NY+y-Y0;if(bits[b>>3]>>(b&7)&1)return;bits[b>>3]|=1<<(b&7);n++;q.push_back(x);q.push_back(y);q.push_back(z);};
+  put(dep[0],dep[1],dep[2]);static const int dx[4]={1,-1,0,0},dz[4]={0,0,1,-1};
+  for(size_t p=0;p<q.size();p+=3){int x=q[p],y=q[p+1],z=q[p+2];double h=y+out(id(x,y,z))/16.,bas=y+in(id(x,y,z))/16.;
+    for(int d=0;d<4;d++){int a=x+dx[d],c=z+dz[d];if(a<bb[0]||c<bb[1]||a>bb[2]||c>bb[3])continue;
+      for(int yy=y+2;yy>=y-3&&yy>Y0;yy--){int i=id(a,yy,c);if(i==2)break;int t=in(i);if(!t)continue;double g=yy+t/16.;if(t>16)break;if(g-h>pas||bas-(yy+out(i)/16.)>chute)break;if(in(id(a,yy+1,c))||in(id(a,yy+2,c)))break;if(yy>y&&(in(id(x,y+3,z))))break;put(a,yy,c);break;}}}
+  return n;}

@@ -1557,5 +1557,13 @@
   "block.onepiecemod.ampoules": "Lantern Garland",
   "block.onepiecemod.poteries": "Pottery",
   "block.onepiecemod.ardoise": "Menu Board",
-  "block.onepiecemod.seau": "Bucket"
+  "block.onepiecemod.seau": "Bucket",
+  "title.onepiecemod.commerce": "The Market Town",
+  "title.onepiecemod.commerce.sub": "Markets and grand squares",
+  "title.onepiecemod.port": "The Harbour Village",
+  "title.onepiecemod.port.sub": "The lighthouse, the quays and the sails",
+  "title.onepiecemod.moulins": "The Windmill Village",
+  "title.onepiecemod.moulins.sub": "Fields, farms and a fine tavern",
+  "title.onepiecemod.collines": "The Hill Village",
+  "title.onepiecemod.collines.sub": "The manor above the orchards"
 }

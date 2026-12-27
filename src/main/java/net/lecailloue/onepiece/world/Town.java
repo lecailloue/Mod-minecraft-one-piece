@@ -116,6 +116,14 @@ public final class Town extends Feature<NoneFeatureConfiguration> {
         return false;
     }
 
+    /** Dans quelle ville se trouve-t-on ? marge : combien de blocs autour comptent encore. */
+    static String village(double x, double z, double margin) {
+        if (x > -770 - margin && x < -340 + margin && z > -590 - margin && z < -290 + margin) return "commerce";
+        if (x > 340 - margin && x < 760 + margin && z > -500 - margin && z < -125 + margin) return "port";
+        if (Math.hypot((x + 400) / (300 + margin), (z - 345) / (245 + margin)) < 1) return "moulins";
+        return Math.hypot(x - 390, z - 360) < 222 + margin ? "collines" : null;
+    }
+
     private static int surface(int x, int z) { return covers(x, z) ? (int) Math.ceil(height(x, z)) - 1 : 0; }
 
     // ------------------------------------------------------------------ les blocs

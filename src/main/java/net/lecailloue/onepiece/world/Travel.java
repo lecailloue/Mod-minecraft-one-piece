@@ -1,5 +1,6 @@
 package net.lecailloue.onepiece.world;
 
+import net.minecraft.ChatFormatting;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.lecailloue.onepiece.OnePieceMod;
@@ -206,15 +207,36 @@ public final class Travel {
         return 1;
     }
 
+    private static final Map<UUID, String> VILLAGE = new HashMap<>();
+
+    /** Le nom d'une des villes de l'ile 0 s'affiche en grand quand on y entre ; il faut en sortir pour de bon avant de le revoir. */
+    private static void village(ServerPlayer player) {
+        double x = player.getX(), z = player.getZ();
+        String here = Town.village(x, z, 0), before = VILLAGE.get(player.getUUID());
+        if (here == null) {
+            if (before != null && !before.equals(Town.village(x, z, 30))) VILLAGE.remove(player.getUUID());
+            return;
+        }
+        if (here.equals(before)) return;
+        VILLAGE.put(player.getUUID(), here);
+        player.connection.send(new ClientboundSetTitlesAnimationPacket(12, 60, 24));
+        player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("title.onepiecemod." + here + ".sub").withStyle(ChatFormatting.ITALIC, ChatFormatting.WHITE)));
+        player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("title.onepiecemod." + here).withStyle(ChatFormatting.BOLD, ChatFormatting.GOLD)));
+    }
+
     private static void onTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer || player.tickCount % 30 != 0) return;
         if (player.level().dimension() != GRAND_LINE) {
             WHERE.remove(player.getUUID());
+            VILLAGE.remove(player.getUUID());
             return;
         }
         int index = Terrain.islandAt(player.getX(), player.getZ());
         Integer before = WHERE.put(player.getUUID(), index);
+        village(player);
         if (index < 0 || before != null && before == index) return;
+        // si l'on arrive droit dans un village, c'est son nom qui reste affiche
+        if (index == 0 && VILLAGE.containsKey(player.getUUID())) return;
         Island island = Islands.ALL.get(index);
         player.connection.send(new ClientboundSetTitlesAnimationPacket(10, 50, 20));
         player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("onepiecemod.island.subtitle", island.id())));

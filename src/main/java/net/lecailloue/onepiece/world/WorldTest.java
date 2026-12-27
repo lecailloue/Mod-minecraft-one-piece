@@ -28,6 +28,8 @@ public final class WorldTest {
             step.accept("Monde : ile " + island.id() + " (" + island.key() + ")", () -> island(island));
         }
         step.accept("Monde : les blocs des villes de l'ile 0 existent tous", () -> Town.unknown() == 0);
+        step.accept("Monde : chaque ville connait son nom, la place du milieu n'en a pas", () -> "commerce".equals(Town.village(-500, -440, 0)) && "port".equals(Town.village(560, -290, 0))
+                && "moulins".equals(Town.village(-400, 340, 0)) && "collines".equals(Town.village(390, 320, 0)) && Town.village(0, 0, 30) == null);
         step.accept("Monde : le relief dessine de l'ile 0 se raccorde au relief calcule", WorldTest::seam);
         for (int[] at : new int[][] {{-355, -440}, {-500, -440}, {-738, -444}, {540, -330}, {560, -240}, {720, -430}, {-400, 345}, {-575, 250}, {390, 345}, {560, 196}, {0, 0}}) {
             step.accept("Monde : la ville en " + at[0] + " " + at[1] + " est posee comme sur le plan", () -> town(at[0], at[1]));
