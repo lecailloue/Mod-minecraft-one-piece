@@ -45,7 +45,8 @@ final class HakiPanel {
         g.fill(94, 162, 100, 168, TINT);
         g.drawString(font, font.plainSubstrByWidth(Component.translatable("onepiecemod.haki.future").getString(), 108), 103, 161, INK, false);
         int y = screen.paragraph(g, Component.translatable("onepiecemod.skills.up.level", level, Haki.MAX).getString(), 94, 173, 118, INK, 0.75F, 1);
-        screen.paragraph(g, Component.translatable(level == 0 ? "onepiecemod.haki.future.first" : "onepiecemod.haki.future.desc").getString(), 94, y + 1, 172, SOFT, 0.75F, 3);
+        screen.paragraph(g, Component.translatable(level == 0 ? "onepiecemod.haki.future.first" : "onepiecemod.haki.future.desc").getString(), 94, y + 1, 118, SOFT, 0.75F, 4);
+        g.blit(EYE, X - 13, 171, 26, 26, 0F, 0F, 20, 20, 20, 20);
         int cost = Haki.cost(level);
         boolean more = level < Haki.MAX, enough = free || levels >= cost;
         String status = !more ? Component.translatable("onepiecemod.skills.button.max").getString() : free ? Component.translatable("onepiecemod.skills.price_free").getString() : Component.translatable("onepiecemod.skills.price", cost).getString();
