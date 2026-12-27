@@ -1780,7 +1780,7 @@ public final class SelfTest {
             mob(EntityType.IRON_GOLEM, -2.5, 13.5);
             cast(Move.GUMBLINK);
         }, () -> hurt(a) && !hurt(b) && level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(40), e -> hurt(e)).size() == 3 && player.distanceTo(a) > 6);
-        step("Suite : et il revient a sa place", 1, () -> player.teleportTo(level, 0.5, 200, 0.5, 0, 0), () -> true);
+        step("Suite : et il revient a sa place", 1, () -> player.moveTo(0.5, 200, 0.5, 0, 0), () -> true);
         snaked("le grand saut se lache plus tot, de trente a cinquante blocs", 12, () -> {
             a = mob(EntityType.HUSK, 2.5, 2.5);
             player.setOnGround(false);
@@ -1809,6 +1809,7 @@ public final class SelfTest {
             player.invulnerableTime = 0;
             chargedArms = !player.hurt(level.damageSources().mobAttack(a), 4) && player.getHealth() == player.getMaxHealth();
             var other = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "voyant"));
+            Haki.set(player, 1);
             Haki.set(other, 1);
             chargedArms &= Haki.future(other) == Haki.future(player);
             var event = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(player, new net.neoforged.neoforge.common.damagesource.DamageContainer(level.damageSources().playerAttack(other), 4));

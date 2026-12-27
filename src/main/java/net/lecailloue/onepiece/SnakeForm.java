@@ -424,6 +424,7 @@ public final class SnakeForm {
         puff(player);
         GearForm.ring(player, player.position().add(0, 0.6, 0), 1.1);
         Vec3 look = e.getBoundingBox().getCenter().subtract(to.add(0, player.getEyeHeight(), 0));
+        if (player instanceof net.neoforged.neoforge.common.util.FakePlayer) player.setPos(to);
         player.teleportTo(player.serverLevel(), to.x, to.y, to.z, (float) Math.toDegrees(Math.atan2(-look.x, look.z)), (float) -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance())));
         puff(player);
         GearForm.sound(player, SoundEvents.ENDER_DRAGON_FLAP, 0.8F, 1.9F);
