@@ -112,9 +112,7 @@
     [],
     [],
     [],
-    [
-      "onepiecemod:villes"
-    ],
+    [],
     [],
     [
       "minecraft:ore_dirt",
@@ -144,7 +142,9 @@
       "minecraft:ore_copper"
     ],
     [],
-    [],
+    [
+      "onepiecemod:villes"
+    ],
     [
       "onepiecemod:mer_sable",
       "onepiecemod:volcans_sous_marins",

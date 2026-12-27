@@ -121,7 +121,7 @@ def terrasses_port():
         y = 66+6*(i+1); z = -296+26*i; x0 = 400-26*min(2, i+1); x = x0+5
         while x < 692:
             p = P(x, y, z+1); k = pick("tonneau", "tonneau", "banc", "caisses", "poteries", "seau", "rien"); w = 3 if k == "banc" else 2 if k == "caisses" else 1
-            if not 551 < x < 567 and all(p.get(a, 1, b) <= 1 and H[p.at(a, b)[0]-X0, p.at(a, b)[1]-Z0] == y for a in range(-1, w+1) for b in range(0, 3)):
+            if all(p.get(a, 1, -1) > 1 for a in range(-1, w+1)) and all(p.get(a, 1, b) <= 1 and H[p.at(a, b)[0]-X0, p.at(a, b)[1]-Z0] == y for a in range(-1, w+1) for b in range(0, 3)):
                 if k == "banc": [p.set(a, 1, 0, esc(BOIS, "south")) for a in range(3)]
                 elif k == "caisses": [p.set(a, 1, 0, pick("o:caisse", "barrel[facing=up]", "o:caisse_poisson")) for a in (0, 1)]; p.set(0, 2, 0, "o:tonneau_rouge")
                 elif k != "rien": p.set(0, 1, 0, {"tonneau": pick("o:tonneau_rouge", "o:tonneau_violet"), "poteries": "o:poteries", "seau": "o:seau"}[k])

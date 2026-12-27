@@ -1557,5 +1557,13 @@
   "block.onepiecemod.ampoules": "Guirlande de lanternes",
   "block.onepiecemod.poteries": "Poteries",
   "block.onepiecemod.ardoise": "Ardoise de menu",
-  "block.onepiecemod.seau": "Seau"
+  "block.onepiecemod.seau": "Seau",
+  "title.onepiecemod.commerce": "La Ville commerçante",
+  "title.onepiecemod.commerce.sub": "Marchés et grandes places",
+  "title.onepiecemod.port": "Le Village portuaire",
+  "title.onepiecemod.port.sub": "Le phare, les quais et les voiliers",
+  "title.onepiecemod.moulins": "Le Village des Moulins",
+  "title.onepiecemod.moulins.sub": "Champs, fermes et bonne taverne",
+  "title.onepiecemod.collines": "Le Village des Collines",
+  "title.onepiecemod.collines.sub": "Le manoir au-dessus des vergers"
 }

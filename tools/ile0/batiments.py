@@ -247,6 +247,17 @@ def ponton(p, n, w=5, y=1, lanternes=True):
             if lanternes and b % 10 == 0: p.set(a, y+2, -b, "lantern[hanging=false]")
     p.box(0, y, -n+1, w-1, y, 0, "spruce_planks")
     for a in (0, w-1): p.box(a, y, -n+1, a, y, 0, "stripped_spruce_log[axis=z]")
+    # l'acces : des marches de bois jusqu'au sol, aussi large que le ponton
+    from verif import PONTONS
+    p.box(1, y+1, -n+1, w-2, y+3, 0, "air"); fin = 1
+    for j in range(1, 16):
+        g = max(p.h(a, j) for a in range(1, w-1)); q = y-j+1; fin = j
+        if q <= g: break
+        for a in range(w):
+            for h in range(p.h(a, j)+1, q): p.set(a, h, j, "spruce_planks")
+            p.set(a, q, j, esc("spruce_planks", "north")); p.box(a, q+1, j, a, q+3, j, "air")
+        i, k = p.rect(0, j, w-1, j); USED[i, k] = True
+    d, e = p.at(w//2, fin+1), p.at(w//2, -n+3); PONTONS.append(("ponton", (d[0], int(H[d[0]-X0, d[1]-Z0]), d[1]), (e[0], p.y+y, e[1])))
 def voilier(p, L=30, mats=2, voile="white_wool", bande=None):
     """Un voilier de bois sombre a quai ; proue au nord, flottaison y=0."""
     B = max(3, L//7); p2 = {}; Dk = 3
