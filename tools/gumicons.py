@@ -278,7 +278,45 @@ def flurry():
     save(i, "gum_flurry")
 
 
+def sides():
+    i = layer(); d = ImageDraw.Draw(i)
+    d.rectangle((8, 5, 11, 8), fill=SKIN); d.rectangle((8, 9, 11, 14), fill=(60, 96, 108, 255))
+    for y in (3, 9, 15): tube(d, [(8, 10), (3, y)], 2); tube(d, [(11, 10), (16, y)], 2); d.rectangle((0, y - 1, 3, y + 2), fill=BLOOD); d.line([(0, y - 1), (3, y - 1)], fill=LIVE); d.rectangle((16, y - 1, 19, y + 2), fill=BLOOD); d.line([(16, y - 1), (19, y - 1)], fill=LIVE)
+    save(i, "gum_sides")
+
+
+def blink():
+    i = layer(); d = ImageDraw.Draw(i)
+    d.line([(2, 16), (7, 5), (12, 14), (17, 4)], fill=WHITE, width=1); d.line([(2, 17), (7, 6), (12, 15), (17, 5)], fill=HOT)
+    for x, y in ((7, 5), (12, 14), (17, 4)): d.line([(x - 3, y), (x + 3 if x < 16 else 19, y)], fill=LIVE); d.line([(x, max(0, y - 3)), (x, y + 3)], fill=LIVE); d.point((x, y), fill=WHITE)
+    save(i, "gum_blink")
+
+
+def leap():
+    i = layer(); d = ImageDraw.Draw(i)
+    d.arc((1, 13, 18, 19), 0, 180, fill=DUST, width=2); d.line([(4, 15), (2, 11)], fill=DUST); d.line([(15, 15), (17, 11)], fill=DUST)
+    d.polygon([(10, 0), (15, 6), (12, 6), (12, 13), (8, 13), (8, 6), (5, 6)], fill=BLOOD); d.line([(10, 1), (6, 5)], fill=LIVE); d.line([(8, 7), (8, 13)], fill=LIVE); d.line([(11, 7), (11, 12)], fill=HOT)
+    save(i, "gum_leap")
+
+
+def ricochet():
+    i = layer(); d = ImageDraw.Draw(i)
+    d.rectangle((0, 0, 19, 1), fill=DUST); d.rectangle((0, 18, 19, 19), fill=DUST)
+    tube(d, [(1, 10), (6, 3), (12, 16), (16, 8)], 2); tube(d, [(1, 11), (7, 16), (11, 4), (14, 11)], 2)
+    for x, y in ((6, 3), (12, 16), (7, 16), (11, 4)): d.rectangle((x - 1, y - 1, x + 1, y + 1), fill=HOT)
+    claw(d, 14, 4, 4); claw(d, 13, 11, 4); save(i, "gum_ricochet")
+
+
+def oeil():
+    """La vision du futur : un oeil rouge, et ce qu'il voit deja autour."""
+    i = layer(); d = ImageDraw.Draw(i)
+    d.polygon([(1, 10), (6, 5), (13, 5), (18, 10), (13, 15), (6, 15)], fill=WHITE); d.ellipse((6, 6, 13, 13), fill=BLOOD); d.ellipse((7, 7, 12, 12), fill=LIVE); d.rectangle((9, 8, 10, 11), fill=DARK); d.point((8, 8), fill=WHITE)
+    for a in ((3, 3), (16, 3), (9, 1), (10, 1)): d.point(a, fill=HOT)
+    d.line([(4, 17), (15, 17)], fill=HOT); save(i, "haki_future")
+
+
 if __name__ == "__main__":
+    sides(); blink(); leap(); ricochet(); oeil()
     snake(); lunge(); broken(); flurry()
     fruit(); pistol(); rocket(); gatling(); whip(); tornado(); gear(); catapult(); ram(); saw(); clap(); giant()
     gear3(); volley(); cannon(); stomp(); hunt(); sweep(); balloon()

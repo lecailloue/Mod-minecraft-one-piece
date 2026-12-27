@@ -41,6 +41,7 @@ public final class GumForm {
             // gonfle comme un ballon, il frappe moins fort
             else if (event.getSource().getEntity() instanceof ServerPlayer big && Powers.fruit(big) == Fruit.GOMU && Powers.session(big).big > 0) event.setAmount(event.getAmount() * GearForm.BIG_FORCE);
         });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH, SnakeForm::foresee);
         NeoForge.EVENT_BUS.addListener(GearForm::deflect);
         NeoForge.EVENT_BUS.addListener(GumForm::punch);
         // manger soigne

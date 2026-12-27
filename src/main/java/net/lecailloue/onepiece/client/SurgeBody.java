@@ -71,7 +71,7 @@ final class SurgeBody {
     private int clock, gone, idle, air, struck = -100, struckBefore = -100;
     private boolean left = true, leftBefore;
     private float stride, strideO, way, wayO, windX, windY, windZ, steam, sparks;
-    private boolean snake;
+    private boolean snake, squat;
     private int snakeAt;
     private float crystal, crystalO;
     /** Jusqu'ou partent les poings de ses deux derniers coups, en blocs depuis ses yeux (0 : des coups ordinaires). */
@@ -131,6 +131,7 @@ final class SurgeBody {
         if (at != told) {
             told = at;
             GearForm.Pose what = ClientState.gearPoseAge(player.getId()) < 3 ? ClientState.gearPose(player.getId()) : GearForm.Pose.REST;
+            squat = what == GearForm.Pose.SQUAT;
             if (what == GearForm.Pose.BARRAGE) flurryTo = clock + 62;
             else if (what != GearForm.Pose.BOUND) flurryTo = 0;
             else if (snake) {
@@ -182,7 +183,7 @@ final class SurgeBody {
         go(REST, idle > STILL, 0.2F, 0.34F);
         go(GO, flat > 0.02F && air < 3 && !seat, 0.34F, 0.3F);
         now[FAST] += Mth.clamp(Mth.clamp((flat - 0.28F) / 0.14F, 0, 1) - now[FAST], -0.2F, 0.25F);
-        go(LOW, player.isCrouching(), 0.3F, 0.3F);
+        go(LOW, player.isCrouching() || squat && snake, 0.3F, 0.3F);
         go(AIR, air > 2, 0.34F, 0.5F);
         now[RISE] += (Mth.clamp(dy / 0.3F, -1, 1) - now[RISE]) * 0.4F;
         go(SIT, seat, 1, 1);

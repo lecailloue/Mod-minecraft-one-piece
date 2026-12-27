@@ -72,6 +72,8 @@ public final class Powers {
 
     /** Etat temporaire cote serveur (oublie a la deconnexion et a la mort). */
     public static final class Session {
+        /** Quand il a esquive pour la derniere fois (SnakeForm). */
+        long dodgedAt;
         public final long[] readyAt = new long[Move.values().length];
         /** Ce que le joueur porte sur lui (voile, bulle, esprit de l'arbre...) : voir ShowEntity.wear. */
         final java.util.Map<ShowEntity.Kind, ShowEntity> shows = new java.util.EnumMap<>(ShowEntity.Kind.class);
