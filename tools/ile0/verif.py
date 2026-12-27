@@ -5,7 +5,7 @@ from scipy import ndimage as nd
 import moteur as M
 from moteur import *
 ESCALIERS, PONTONS, PASSAGES = [], [], []   # remplis pendant la construction : (nom, depart, arrivee) en coordonnees du monde
-LIBRE = re.compile(r"(?:^|_)air$|short_grass|tall_grass|fern|poppy|dandelion|tulip|daisy|bluet|cornflower|allium|orchid|lilac|peony|rose_bush|sunflower|lavande|tomates|vigne|ble_murs|wheat|carrots|potatoes\[|beetroots|stem|petals|lierre|etendard|filet|linge|fanions|ampoules|affiche|enseigne|_sign|torch|lever|_door|rideau|applique|tableau|tenture|carte_monde|grande_rosace|casseroles|lustre|herbes|suspension|o:carte_[gd]|fence_gate|ladder|carpet|jardiniere_x|lily")
+LIBRE = re.compile(r"(?:^|_)air$|short_grass|tall_grass|fern|poppy|dandelion|tulip|daisy|bluet|cornflower|allium|orchid|lilac|peony|rose_bush|sunflower|lavande|tomates|vigne|ble_murs|wheat|carrots|potatoes\[|beetroots|stem|petals|lierre|etendard|filet|linge|fanions|ampoules|affiche|enseigne|_sign|torch|lever|_door|rideau|voilage|applique|tableau|tenture|carte_monde|grande_rosace|casseroles|lustre|herbes|suspension|o:carte_[gd]|fence_gate|ladder|carpet|jardiniere_x|lily")
 def hauteurs():
     t = np.zeros((len(PAL), 2), np.uint8)
     for i, n in enumerate(PAL):

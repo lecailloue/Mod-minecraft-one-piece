@@ -1749,5 +1749,8 @@
   "block.onepiecemod.etoffe_lilas_dalle": "Dalle : étoffe lilas",
   "block.onepiecemod.etoffe_creme": "Étoffe crème",
   "block.onepiecemod.etoffe_creme_escalier": "Escalier : étoffe crème",
-  "block.onepiecemod.etoffe_creme_dalle": "Dalle : étoffe crème"
+  "block.onepiecemod.etoffe_creme_dalle": "Dalle : étoffe crème",
+  "block.onepiecemod.colonne_lit": "Colonne de lit",
+  "block.onepiecemod.colonne_lit_pied": "Pied de colonne de lit",
+  "block.onepiecemod.voilage": "Voilage de baldaquin"
 }

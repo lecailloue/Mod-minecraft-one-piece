@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/colonne_lit"},"facing=east":{"model":"onepiecemod:block/ville/colonne_lit","y":90},"facing=south":{"model":"onepiecemod:block/ville/colonne_lit","y":180},"facing=west":{"model":"onepiecemod:block/ville/colonne_lit","y":270}}}

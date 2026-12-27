@@ -1749,5 +1749,8 @@
   "block.onepiecemod.etoffe_lilas_dalle": "Lilac Cloth Slab",
   "block.onepiecemod.etoffe_creme": "Cream Cloth",
   "block.onepiecemod.etoffe_creme_escalier": "Cream Cloth Stairs",
-  "block.onepiecemod.etoffe_creme_dalle": "Cream Cloth Slab"
+  "block.onepiecemod.etoffe_creme_dalle": "Cream Cloth Slab",
+  "block.onepiecemod.colonne_lit": "Bed Post",
+  "block.onepiecemod.colonne_lit_pied": "Bed Post Base",
+  "block.onepiecemod.voilage": "Canopy Valance"
 }
