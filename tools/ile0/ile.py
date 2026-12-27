@@ -6,6 +6,7 @@ Usage : g++ -O3 -march=native -ffast-math -shared -fPIC -fopenmp tools/ile0/rend
 import sys
 from batiments import *
 from maisons import *
+from manoir import interieur
 from rues import *
 from verif import *
 from nature import natural, noise, fbm, smooth, mix
@@ -296,7 +297,7 @@ def esplanade(y):
     y0 = int(H[I(390, 272)]); n = 2*(y-y0); montee(P(385, y0, 290-n, 0), 11, n, y-y0); PIED.append((390, 288-n, y0))
 PIED = []
 def collines():
-    y = 118; p = P(390, y, 342, 0); s = rc < 56; T[s] = pid(G); manoir(p); W[p.rect(-26, 0, 26, 26)] = True; esplanade(y); lierre(P(352, y, 290), 1, 75, -8, 0, -1, dens=.45)
+    y = 118; p = P(390, y, 342, 0); s = rc < 56; T[s] = pid(G); manoir(p); interieur(p); W[p.rect(-26, 0, 26, 26)] = True; esplanade(y); lierre(P(352, y, 290), 1, 75, -8, 0, -1, dens=.45)
     rue(VC[:3], 6, ends=(None, None)); rue(VC[2:], 5); rue(VC4, 4); rue([(400, 214), (392, 240), PIED[0][:2]], 5, ends=(None, PIED[0][2])); rue(VC3, 4); rue([(442, 502), (446, 470), (400, 448)], 3, lampes=0)
     ru = lambda p: rurale(p, "o:chaume", pick("o:crepi_blanc", "o:crepi_blanc", "o:crepi_creme")); n = bord(VC[2:], 22, ru, 20, 17, (5, 14), 9, 200)+bord(VC4, 9, ru, 20, 17, (5, 14), 9, 200)+bord(VC[2:], 14, lambda p: chaumiere(p, 9, 8), 9, 8, (6, 9), 7)+bord(VC3, 2, ru, 20, 17, (5, 14), 9, 200); print("chaumieres", n)
     vie(180, 150, 620, 560, {puits: 5, bois_coupe: 14, ruches: 8, corde: 10, poulailler: 6, charrette: 9, banc: 10, rocher: 24, pique_nique: 6, cargaison: 6})

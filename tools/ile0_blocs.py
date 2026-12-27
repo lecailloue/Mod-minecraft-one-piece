@@ -207,11 +207,11 @@ add("seau", "table", bois((140, 104, 62), 4), "Seau", "Bucket", "wood", .5, tool
 
 # ------------------------------------------------------------------ les meubles : des modeles en 3D, faits de petits paves
 MAT = dict(b="spruce_planks", c="oak_planks", f="dark_oak_planks", s="stripped_spruce_log", w="white_wool", r="red_wool", u="blue_wool", g="green_wool", y="yellow_wool", P="purple_wool", K="pink_wool", L="light_blue_wool", O="orange_wool", m="iron_block", o="gold_block",
-           t="terracotta", q="quartz_block_bottom", h="hay_block_side", d="dirt", n="@pain_mat", p="@papier", v="@feuilles_palmier", C="@carte_g", N="bricks", S="smooth_stone", l="brown_wool", k="spruce_log", X="stone_bricks", B="@bardeau")
+           t="terracotta", q="quartz_block_bottom", h="hay_block_side", d="dirt", n="@pain_mat", p="@papier", v="@feuilles_palmier", C="@carte_g", N="bricks", S="smooth_stone", l="brown_wool", k="spruce_log", X="stone_bricks", B="@bardeau", Q="@calcaire_lisse", F="@etoffe_violette", E="@etoffe_lilas", W="@etoffe_creme", A="@fleurs_lilas", Z="copper_block", I="polished_blackstone", J="@flamme", R="light_gray_stained_glass")
 def mat(k): t = MAT[k]; return ID+"block/ville/"+t[1:] if t[0] == "@" else "minecraft:block/"+t
 def pain_mat(r): return img((206, 142, 66), .86+.2*soft(r, 4)+.08*r.random((16, 16)))
 def papier(r): o = img((238, 228, 200), .94+.08*r.random((16, 16))); o[2:15:3, 2:14, :3] *= .74; return o
-def meuble(name, spec, fr, en, sound="wood", mur=False, bx=None, tool="axe", hard=.8): add(name, "meuble_mur" if mur else "meuble", None, fr, en, sound, hard, tool=tool, el=spec, **({"bx": bx} if bx else {}))
+def meuble(name, spec, fr, en, sound="wood", mur=False, bx=None, tool="axe", hard=.8, lum=0): add(name, "meuble_mur" if mur else "meuble", None, fr, en, sound, hard, light=lum, tool=tool, el=spec, **({"bx": bx} if bx else {}))
 def paves(spec): return [(q[0], [float(v) for v in q[1:7]], q[7:]) for q in (l.split() for l in spec.split(";")) if q]
 PIED4 = "{m} 2 0 2 4 {h} 4;{m} 12 0 2 14 {h} 4;{m} 2 0 12 4 {h} 14;{m} 12 0 12 14 {h} 14"
 for col, k, fr, en in (("blanc", "w", "blanc", "White"), ("rouge", "r", "rouge", "Red")):
@@ -300,6 +300,7 @@ def tenture(fond, trait, plan):
     return f
 TENT = {"ancre": ((44, 72, 140), (240, 236, 224), "Tenture à l'ancre", "Anchor Tapestry", "....##....|...#..#...|....##....|.########.|....##....|....##....|#...##...#|##..##..##|.########.|...####..."),
  "laurier": ((38, 62, 128), (226, 184, 80), "Tenture au laurier", "Laurel Tapestry", "..#....#..|.##....##.|##......##|#.#....#.#|##......##|#.#....#.#|##......##|.##....##.|..######..|....##...."),
+ "rosace": ((98, 64, 142), (226, 214, 238), "Tenture à la rosace", "Rosette Tapestry", "....##....|.#..##..#.|..#.##.#..|...####...|####..####|####..####|...####...|..#.##.#..|.#..##..#.|....##...."),
  "chope": ((164, 38, 40), (240, 228, 196), "Tenture à la chope", "Mug Tapestry", ".######...|.######...|.########.|.######.#.|.######.#.|.######.#.|.########.|.######...|.######..."),
  "epees": ((158, 34, 38), (232, 232, 236), "Tenture aux épées", "Swords Tapestry", "#........#|##......##|.##....##.|..##..##..|...####...|...####...|..##..##..|###....###|.##....##.|#........#")}
 for n, (a, b_, fr, en, plan) in TENT.items(): add("tenture_"+n, "tenture", tenture(a, b_, plan), fr, en, "wool", .3, tool="hoe")
@@ -371,6 +372,8 @@ meuble("panneau_toit", "f 0 0 5 16 3 11;s 5 -1 1 11 3 15;B 0 3 -3 16 7 19;B 0 7 
 for d, senses in (("marche", "gd"), ("port", "gd"), ("moulins", "gd"), ("collines", "gd"), ("ponton", "gdhb")):
     for q in senses:
         for i in range(3): add(f"fleche_{d}_{q}{i}", "planche", (lambda d, q, i: lambda r: planche(d, q)[:, i*32:i*32+32])(d, q, i), f"Panneau : {DEST[d][3]} ({ {'g': 'gauche', 'd': 'droite', 'h': 'tout droit', 'b': 'derrière'}[q]}, {i+1}/3)", f"Sign: {DEST[d][4]} ({ {'g': 'left', 'd': 'right', 'h': 'ahead', 'b': 'behind'}[q]}, {i+1}/3)", "wood", 1.5, light=5, tool="axe", els=fleche(d, q, i), bx=[[0, 0, 5, 16, 16, 11]])
+
+exec(open("tools/ile0_manoir.py", encoding="utf-8").read())  # les blocs du manoir
 
 YROT = {"north": 0, "east": 90, "south": 180, "west": 270}
 def dump(path, o): os.makedirs(os.path.dirname(path), exist_ok=True); json.dump(o, open(path, "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)

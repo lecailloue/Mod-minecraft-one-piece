@@ -38,6 +38,22 @@
     "onepiecemod:tenture_ancre",
     "onepiecemod:tenture_laurier",
     "onepiecemod:tenture_chope",
-    "onepiecemod:tenture_epees"
+    "onepiecemod:tenture_epees",
+    "onepiecemod:tenture_rosace",
+    "onepiecemod:etoffe_violette",
+    "onepiecemod:etoffe_violette_escalier",
+    "onepiecemod:etoffe_violette_dalle",
+    "onepiecemod:tapis_violet",
+    "onepiecemod:tapis_creme",
+    "onepiecemod:tapis_lilas",
+    "onepiecemod:rideau_violet",
+    "onepiecemod:rideau_violet_haut",
+    "onepiecemod:vase_lilas",
+    "onepiecemod:etoffe_lilas",
+    "onepiecemod:etoffe_lilas_escalier",
+    "onepiecemod:etoffe_lilas_dalle",
+    "onepiecemod:etoffe_creme",
+    "onepiecemod:etoffe_creme_escalier",
+    "onepiecemod:etoffe_creme_dalle"
   ]
 }
