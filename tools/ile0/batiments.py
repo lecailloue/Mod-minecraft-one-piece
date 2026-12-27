@@ -103,8 +103,8 @@ def boule(p, a, y, b, r, L, h=None, trou=.12):
                 q = (i*i+k*k)/r/r+j*j/((h or r)**2)
                 if q < 1 and not (q > .7 and R.random() < trou*3): p.libre(a+i, y+j, b+k, L)
 def arbre(p, a, b, y=1, kind="oak"):
-    L = {"oak": "oak_leaves", "pomme": "o:feuilles_pommier", "birch": "birch_leaves"}[kind]+"[persistent=true,distance=7]"
-    if kind == "pomme": h = int(R.integers(2, 4)); p.box(a, y, b, a, y+h, b, "oak_log[axis=y]"); boule(p, a, y+h+1, b, 2.5, L, 2.0); return
+    L = {"oak": "oak_leaves", "pomme": "o:feuilles_pommier", "birch": "birch_leaves", "azalee": "flowering_azalea_leaves"}[kind]+"[persistent=true,distance=7]"
+    if kind in ("pomme", "azalee"): h = int(R.integers(2, 4)) if kind == "pomme" else 2; p.box(a, y, b, a, y+h, b, "oak_log[axis=y]"); boule(p, a, y+h+1, b, 2.5, L, 2.0); return
     h = int(R.integers(4, 7)); p.box(a, y, b, a, y+h, b, "oak_log[axis=y]"); boule(p, a, y+h+1, b, 3.0+R.random()*.8, L, 2.4); da, db = pick((2, 1), (-2, 1), (1, -2), (-1, -2)); boule(p, a+da, y+h-1, b+db, 2.2, L, 1.6)
 def palmier(p, a, b, y=1):
     h = int(R.integers(6, 11)); dx, dz = pick((1, 0), (-1, 0), (0, 1), (0, -1)); x = z = 0.
@@ -385,29 +385,50 @@ def taverne(p):
     for i, a in enumerate((1, 7, 14)): p.box(a+5, 6, 1, a+5, 9, 8, "o:crepi_blanc"); porte(p, a+3, 8, 6, f="north"); p.box(a+3, 8, 8, a+3, 8, 8, "o:crepi_blanc"); lit(p, a+1, 6, 3, "north", "red"); p.set(a+2, 6, 2, "o:table_bois"); p.set(a+2, 7, 2, "candle[candles=1,lit=true]"); p.set(a+4, 6, 1, "chest[facing=south]")
     [p.pend(a, 9, 11, 1) for a in (5, 12, 18, 23)]
 # ------------------------------------------------------------------ village des collines
+def rives(p, a0, a1, y, b):
+    """La rive d'un pignon : du bois brun sous les tuiles, un bout de poutre au faite et aux deux pieds."""
+    lo, hi, i = a0, a1, 0; NOEUD = "stripped_spruce_log[axis=z]"
+    while lo < hi: p.set(lo, y+i, b, esc("spruce_planks", "west", True) if i else NOEUD); p.set(hi, y+i, b, esc("spruce_planks", "east", True) if i else NOEUD); lo += 1; hi -= 1; i += 1
+    if lo == hi: p.set(lo, y+i, b, NOEUD)
 def manoir(p):
-    """Le manoir : corps central, deux ailes en avant, toits violets, cour au nord. L'axe a a=0, 53 x 30 sans la cour."""
-    M, T, B = "o:crepi_blanc", "o:tuile_violette", "stone_bricks"; h = 10
-    def corps(a0, b0, a1, b1, ax):
-        p.sol(a0, b0, a1, b1, SOL, B); p.box(a0, 0, b0, a1, 0, b1, "dark_oak_planks"); p.box(a0, 1, b0, a1, h+1, b1, "air"); p.murs(a0, 1, b0, a1, h, b1, M); p.murs(a0, 1, b0, a1, 2, b1, B); p.box(a0+1, 5, b0+1, a1-1, 5, b1-1, "dark_oak_planks"); p.box(a0+1, h, b0+1, a1-1, h, b1-1, "dark_oak_planks")
-        for y in (5, h): p.box(a0, y, b0, a1, y, b0, poutre("x")); p.box(a0, y, b1, a1, y, b1, poutre("x")); p.box(a0, y, b0, a0, y, b1, poutre("z")); p.box(a1, y, b0, a1, y, b1, poutre("z"))
-        for a in range(a0, a1+1, 4): [p.box(a, 1, b, a, h, b, POUTRE) for b in (b0, b1)]
-        for b in range(b0, b1+1, 4): [p.box(a, 1, b, a, h, b, POUTRE) for a in (a0, a1)]
-        p.coins(a0, 1, b0, a1, h, b1, POUTRE)
-        for y in (2, 7):
-            for a in range(a0+2, a1, 4): fenetre(p, a, y, b0, "north", volets=False, fleur="violette" if y == 7 else None); fenetre(p, a, y, b1, "south", volets=False)
-            for b in range(b0+2, b1, 4): fenetre(p, a0, y, b, "west", volets=False, fleur="violette" if y == 7 else None); fenetre(p, a1, y, b, "east", volets=False)
+    """Le manoir : corps central, deux ailes en avant, toits violets, murs blancs, volets et fleurs, cour au nord. L'axe a a=0, 53 x 30 sans la cour."""
+    M, T, B = "o:crepi_blanc", "o:tuile_violette", CAL; h = 10; LOG, NOEUD = "spruce_log[axis=y]", "stripped_spruce_log[axis=z]"
+    def corps(a0, b0, a1, b1, ax, fen):
+        """fen : {facade: positions des fenetres}"""
+        p.sol(a0, b0, a1, b1, SOL, "stone_bricks"); p.box(a0, 0, b0, a1, 0, b1, "dark_oak_planks"); p.box(a0, 1, b0, a1, h+1, b1, "air"); p.murs(a0, 1, b0, a1, h, b1, M); p.murs(a0, 1, b0, a1, 1, b1, B); p.box(a0+1, 5, b0+1, a1-1, 5, b1-1, "dark_oak_planks"); p.box(a0+1, h, b0+1, a1-1, h, b1-1, "dark_oak_planks")
+        p.box(a0, h, b0, a1, h, b0, "spruce_log[axis=x]"); p.box(a0, h, b1, a1, h, b1, "spruce_log[axis=x]"); p.box(a0, h, b0, a0, h, b1, "spruce_log[axis=z]"); p.box(a1, h, b0, a1, h, b1, "spruce_log[axis=z]")
+        p.coins(a0, 2, b0, a1, h, b1, LOG); [p.coins(a0, y, b0, a1, y, b1, NOEUD) for y in (5, h)]
+        for f, l in fen.items():
+            for v in l:
+                for y in (2, 7): fenetre(p, *((v, y, b0 if f == "north" else b1) if f in ("north", "south") else (a0 if f == "west" else a1, y, v)), f, fleur="violette")
         return p.pignon(a0, b0, a1, b1, h, T, ax, 1, M)
-    y1 = corps(-22, 14, 22, 26, "x")
+    y1 = corps(-22, 14, 22, 26, "x", {"north": (-11, -7, 7, 11), "south": range(-20, 21, 4)})
     for s in (-1, 1):
-        a0, a1 = (14, 26) if s > 0 else (-26, -14); y2 = corps(a0, 0, a1, 22, "z"); fenetre(p, (a0+a1)//2, h+2, 0, h=2, volets=False); etendard(p, a0+4, 9, 0, 6, c="violet"); etendard(p, a1-4, 9, 0, 6, c="violet"); cheminee(p, a0+2 if s < 0 else a1-2, 12, h+1, y2+1, "stone_bricks", True); p.box(a0, 1, -0, a0, 1, 0, B)
-    # porche a pignon au centre
-    p.box(-4, 1, 11, 4, 12, 14, M); p.box(-4, 1, 11, 4, 2, 13, B); p.coins(-4, 1, 11, 4, 12, 14, POUTRE); p.sol(-4, 11, 4, 14, "dark_oak_planks", B); p.arche(-2, 2, 1, 5, 11, 13, B); p.box(-1, 1, 14, 2, 4, 14, M); porte(p, 0, 14, m="dark_oak", double=True); p.box(-1, 7, 11, 1, 9, 11, "o:fenetre[facing=north]"); p.pignon(-4, 11, 4, 20, 12, T, "z", 1, M, 0); p.pend(0, 5, 12, 1); etendard(p, -3, 10, 11, 4, c="violet"); etendard(p, 3, 10, 11, 4, c="violet")
-    for a in (-10, 10): p.box(a-1, h+1, 14, a+1, h+4, 17, M); p.box(a, h+2, 14, a, h+3, 14, "o:fenetre[facing=north]"); p.pignon(a-1, 14, a+1, 18, h+4, T, "z", 1, M, 0)
+        a0, a1 = (14, 26) if s > 0 else (-26, -14); cour = (3, 7, 11); y2 = corps(a0, 0, a1, 22, "z", {"north": (a0+3, a1-3), "south": (24*s,), "west": cour if s > 0 else (3, 7, 11, 15, 19), "east": (3, 7, 11, 15, 19) if s > 0 else cour})
+        fenetre(p, 20*s, h+3, 0, h=2, volets=False, fleur="violette"); cheminee(p, a0+2 if s < 0 else a1-2, 12, h+1, y2+1, "stone_bricks", True)
+        for a in (a0, a1): p.set(a, 1, -1, B); p.box(a, 2, -1, a, h-1, -1, LOG); p.set(a, 5, -1, NOEUD)  # poteaux d'angle en avant du mur
+        rives(p, a0, a1, h, -1)
+    for s in (-1, 1):  # la noue : partout le plus haut des deux toits, sans trou
+        for i in range(13, 28):
+            for b in range(13, 28):
+                hm, hw = min(b-13, 27-b) if i <= 23 else -1, min(i-13, 27-i) if b <= 23 else -1; 
+                if i > 20 and b > 20 and max(hm, hw) >= 0: hm, hw = 27-b, 27-i; n = min(hm, hw); hm, hw = (1, 0) if hm <= hw else (0, 1)  # une croupe au coin
+                else: hm = -1 if i > 20 and b <= 20 else hm; hw = -1 if b > 20 and i <= 20 else hw; n = max(hm, hw)
+                if n < 0: continue
+                a = s*i; p.box(a, h+n+1, b, a, h+9, b, "air"); f = ("south" if b < 20 else "north") if hm >= hw else ("east" if (i < 20) == (s > 0) else "west"); p.set(a, h+n, b, dal(T) if n == 7 else esc(T, f))
+    # l'entree : piliers de pierre claire, poteaux, grande baie fleurie, auvent violet
+    p.box(-4, 1, 11, 4, 12, 14, M); p.box(-4, 1, 11, 4, 5, 11, B); p.sol(-4, 11, 4, 14, "dark_oak_planks", B); p.box(-4, 0, 11, 4, 0, 14, "dark_oak_planks"); p.box(-3, 1, 12, 3, 4, 14, "air"); p.box(-3, 5, 12, 3, 5, 14, "dark_oak_planks"); p.box(-3, 6, 12, 3, 11, 14, "air"); [porte(p, a, 11, m="dark_oak") for a in (-1, 0, 1)]
+    p.pignon(-4, 11, 4, 18, 12, T, "z", 1, M); p.box(-3, 12, 12, 3, 12, 14, "dark_oak_planks")
+    for a in (-4, 4): p.box(a, 1, 10, a, 5, 10, B); p.box(a, 6, 10, a, 11, 10, LOG); p.set(a, 6, 10, NOEUD); s = 1 if a > 0 else -1; p.set(a+s, 1, 9, B); p.set(a+s, 2, 9, "o:tonneau_violet"); p.set(a, 1, 9, B); p.set(a, 2, 9, "lantern[hanging=false]")
+    rives(p, -4, 4, 12, 10); p.box(-1, 7, 11, 1, 10, 11, "o:fenetre[facing=north]"); [p.box(a, 7, 10, a, 10, 10, "o:volet[facing=north]") for a in (-2, 2)]; p.box(-2, 6, 10, 2, 6, 10, "o:jardiniere_violette[facing=north]"); [p.box(a, 5, 10, a, 8, 10, "o:lierre_fleuri[facing=north]") for a in (-3, 3)]
+    for b in (9, 10): [p.set(a, 4, b, dal(T)) for a in (-3, 3)]; [p.set(a, 4, b, dal(T, True)) for a in (-2, 2)]; p.box(-1, 5, b, 1, 5, b, dal(T)); p.box(-1, 4, b, 1, 4, b, dal(SOL, True))
+    [p.set(a, 3, 10, esc(SOL, "south", True)) for a in (-3, 3)]; [p.set(a, 3, 10, "lantern[hanging=true]") for a in (-2, 2)]; p.pend(0, 4, 12, 1); p.pend(0, 11, 13, 2)
+    for a in (-10, 10):  # les lucarnes
+        p.box(a-1, h+1, 14, a+1, h+4, 17, M); p.box(a, h+2, 14, a, h+3, 14, "o:fenetre[facing=north]"); p.pignon(a-1, 14, a+1, 18, h+4, T, "z", 1, M, 1); rives(p, a-1, a+1, h+4, 13); p.set(a, h+1, 13, "o:jardiniere_violette[facing=north]")
     # rez-de-chaussee : hall, grande salle a gauche, cuisine a droite, bibliotheque dans l'aile gauche
     I = "o:crepi_creme"; p.box(-5, 1, 15, -5, 4, 25, I); p.box(6, 1, 15, 6, 4, 25, I); [(p.box(a, 1, 19, a, 3, 20, "air")) for a in (-5, 6)]
     tapis(p, -1, 15, 2, 19, c="purple"); [p.box(-1+i, 1, 24-0, -1+i, 1, 24, "air") for i in ()]; [p.box(a, 1+i, 20+i if 0 else 20+i, a, 1+i, 20+i, esc("dark_oak_planks", "south")) for i in range(5) for a in (0, 1)]; [p.box(a, 1, 20+i, a, i, 20+i, "dark_oak_planks") for i in range(1, 5) for a in (0, 1)]; p.box(0, 5, 20, 1, 5, 24, "air"); p.box(0, 5, 24, 1, 5, 24, esc("dark_oak_planks", "south")); p.box(-1, 6, 20, -1, 6, 24, "dark_oak_fence"); p.box(2, 6, 20, 2, 6, 24, "dark_oak_fence"); p.box(0, 6, 19, 1, 6, 19, "dark_oak_fence"); p.box(0, 6, 25, 1, 9, 25, "air"); p.pend(0, 9, 17, 2); p.pend(-3, 4, 17, 1); p.pend(4, 4, 17, 1)
-    foyer(p, -12, 24, 1, 3); p.box(-11, 5, 25, -9, 9, 25, B); cheminee(p, -10, 25, 6, y1, B, True); p.box(-14, 1, 19, -8, 1, 19, "o:table_bois"); [(p.set(a, 1, 18, "o:tabouret"), p.set(a, 1, 20, "o:tabouret")) for a in range(-14, -7, 2)]; p.set(-11, 2, 19, "candle[candles=4,lit=true]"); [lustre(p, a, 4, 19, 1) for a in (-11,)]; tapis(p, -15, 17, -7, 21, c="purple") if 0 else None
+    foyer(p, -12, 24, 1, 3); p.box(-11, 5, 25, -9, 9, 25, "stone_bricks"); cheminee(p, -10, 25, 6, y1, "stone_bricks", True); p.box(-14, 1, 19, -8, 1, 19, "o:table_bois"); [(p.set(a, 1, 18, "o:tabouret"), p.set(a, 1, 20, "o:tabouret")) for a in range(-14, -7, 2)]; p.set(-11, 2, 19, "candle[candles=4,lit=true]"); [lustre(p, a, 4, 19, 1) for a in (-11,)]; tapis(p, -15, 17, -7, 21, c="purple") if 0 else None
     for b in range(2, 21, 2): p.box(-25, 1, b, -25, 3, b, "bookshelf")
     [p.box(a, 1, b, a, 3, b+3, "bookshelf") for a in (-21, -18) for b in (4, 10)]; p.set(-17, 1, 2, "lectern[facing=south]"); [p.pend(-20, 4, b, 1) for b in (3, 9, 16)]; p.set(-23, 1, 2, "@chest"); p.box(-22, 1, 19, -22, 3, 21, "air"); p.box(-14, 1, 17, -14, 3, 19, "air") if 0 else None
     for q, (a, b) in enumerate(((8, 25), (9, 25), (10, 25), (11, 25), (12, 25), (13, 25))): p.set(a, 1, b, ("furnace[facing=north,lit=false]", "smoker[facing=north,lit=false]", "o:table_bois", "water_cauldron[level=3]", "barrel[facing=up]", "@barrel")[q])

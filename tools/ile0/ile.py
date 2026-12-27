@@ -262,7 +262,7 @@ VC = [(140, 130), (205, 190), (262, 222), (330, 196), (400, 214), (470, 246), (5
 def esplanade(y):
     """La grande place devant le manoir : 77 x 52, plus la cour entre les ailes. q : a=38 est l'axe, b=0 le bord nord."""
     for c in (dr(352, 290, 428, 341) == 0, dr(377, 342, 403, 353) == 0):
-        c = c & ~USED; k = (np.floor((X-352)/4)+np.floor((Z-290)/4)) % 2; axe = np.abs(X-390) <= 5; bande = (np.abs(X-390) == 6) | (np.abs(Z-316) == 13) & (np.abs(X-390) < 26); T[c] = np.where(bande, pid(LIS), np.where(axe, np.where((X+Z) % 2 == 0, pid("o:pave_clair"), pid(CAL)), np.where(k == 0, pid("o:pave_gris"), pid("stone_bricks"))))[c]; H[c] = y; U[c] = pid("stone_bricks"); W[c] = True; USED[c] = True; V[c] = 0
+        c = c & ~USED; k = (np.floor((X-352)/4)+np.floor((Z-290)/4)) % 2; axe = np.abs(X-390) <= 5; bande = (np.abs(X-390) == 6) | (np.abs(Z-316) == 13) & (np.abs(X-390) < 26); T[c] = np.where(bande, pid(LIS), np.where(axe, np.where((X+Z) % 2 == 0, pid("o:pave_clair"), pid(CAL)), np.where(k == 0, pid("o:pave_gris"), pid("stone_bricks"))))[c]; H[c] = y; U[c] = pid("stone_bricks"); W[c] = True; USED[c] = True; v = V[c]; v[:, :y+1-Y0] = 0; V[c] = v
     q = P(352, y, 290); PV_ = "stone_brick_wall"
     for a in range(77):  # balustrade du bord nord, plots et lanternes ; ouverte au droit de l'escalier
         if abs(a-38) > 6: q.set(a, 1, 0, PV_); a % 9 == 2 and (q.set(a, 1, 0, "stone_bricks"), q.set(a, 2, 0, pick("lantern[hanging=false]", "o:tonneau_violet")))
@@ -291,8 +291,8 @@ def esplanade(y):
         [q.set(a+i, 2, 26+k, "lantern[hanging=false]") for i in (-3, 3) for k in (-2, 2)]
     charrette(q.sub(5, 0, 44)); s_cafe(q.sub(70, 0, 47)); s_cafe(q.sub(70, 0, 41)); s_fleuriste(q.sub(3, 0, 38))
     c = P(377, y, 342)  # la cour entre les ailes : l'allee du porche et deux massifs
-    for a0 in (0, 19): c.box(a0, 0, 0, a0+7, 0, 7, "grass_block[snowy=false]"); c.murs(a0, 1, 0, a0+7, 1, 7, "oak_leaves[persistent=true,distance=7]"); [c.set(a, 1, b, pick("allium", "o:lavande", "poppy", "pink_tulip", "white_tulip")) for a in range(a0+1, a0+7) for b in range(1, 7)]; arbre(c, a0+4, 4, 1, "pomme")
-    [lampadaire(c.sub(a, 0, 3)) for a in (9, 17)]
+    for a0 in (0, 19): c.box(a0, 0, 0, a0+7, 0, 7, "grass_block[snowy=false]"); c.murs(a0, 1, 0, a0+7, 1, 7, "oak_leaves[persistent=true,distance=7]"); [c.set(a, 1, b, pick("allium", "o:lavande", "allium", "o:lavande", "white_tulip", "pink_tulip")) for a in range(a0+1, a0+7) for b in range(1, 7)]; arbre(c, a0+4, 3, 1, "azalee")
+    [(lampadaire(c.sub(a, 0, 3)), c.set(a, 3, 2, "air"), c.libre(a, 3, 2, "o:etendard_violet_bas[facing=north]")) for a in (9, 17)]
     y0 = int(H[I(390, 272)]); n = 2*(y-y0); montee(P(385, y0, 290-n, 0), 11, n, y-y0); PIED.append((390, 288-n, y0))
 PIED = []
 def collines():
