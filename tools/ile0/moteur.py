@@ -7,6 +7,7 @@ X0 = Z0 = -960; N = 1920; Y0 = 40; NY = 160
 V = np.zeros((N, N, NY), np.uint16); H = np.zeros((N, N), np.int16); T = np.zeros((N, N), np.uint16); U = np.zeros((N, N), np.uint16)
 USED = np.zeros((N, N), bool)      # la place prise : maisons, rues
 PAL = ["", "air", "water", "stone"]; IDS = {n: i for i, n in enumerate(PAL)}
+DEDANS = np.zeros((N, N), bool)    # l'interieur des maisons : la rue n'y met rien
 SIGNS, MOBS, SAILS = [], [], []
 NSEW = ["north", "east", "south", "west"]
 def pid(s):

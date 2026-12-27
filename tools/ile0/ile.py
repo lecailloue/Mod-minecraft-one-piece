@@ -239,14 +239,14 @@ def vie(x0, z0, x1, z1, quoi, sols=(G,), pente=1):
     print("scenes", n)
 def trottoirs(x0, z0, x1, z1, y, dens):
     """Le long des facades : tonneaux fleuris, caisses, bancs, sacs ; jamais devant une porte."""
-    portes = np.array(["door" in n and "trap" not in n for n in PAL]); a, b = x0-X0, z0-Z0; q = V[a:x1-X0, b:z1-Z0, y+1-Y0]; pl = (q > 3) & np.array([not OPAQUE_NO.search(n) for n in PAL])[q]; pr = nd.binary_dilation(portes[q], np.ones((5, 5))); fr = nd.binary_dilation(pl, nd.generate_binary_structure(2, 1)) & ~pl & (q <= 1) & ~pr & (V[a:x1-X0, b:z1-Z0, y+2-Y0] <= 1) & (H[a:x1-X0, b:z1-Z0] == y) & np.isin(T[a:x1-X0, b:z1-Z0], [pid(t) for t in ("o:pave_gris", "o:pave_clair", "cobblestone", "stone_bricks", "andesite", "gravel", G)]); n = 0
+    portes = np.array(["door" in n and "trap" not in n for n in PAL]); a, b = x0-X0, z0-Z0; q = V[a:x1-X0, b:z1-Z0, y+1-Y0]; pl = (q > 3) & np.array([not OPAQUE_NO.search(n) for n in PAL])[q]; pr = nd.binary_dilation(portes[q], np.ones((5, 5))); fr = nd.binary_dilation(pl, nd.generate_binary_structure(2, 1)) & ~pl & ~DEDANS[a:x1-X0, b:z1-Z0] & (q <= 1) & ~pr & (V[a:x1-X0, b:z1-Z0, y+2-Y0] <= 1) & (H[a:x1-X0, b:z1-Z0] == y) & np.isin(T[a:x1-X0, b:z1-Z0], [pid(t) for t in ("o:pave_gris", "o:pave_clair", "cobblestone", "stone_bricks", "andesite", "gravel", G)]); n = 0
     for i, k in np.argwhere(fr & (rnd[a:x1-X0, b:z1-Z0] < dens)): p = P(i+x0, y, k+z0); t = pick("o:tonneau_rouge", "o:tonneau_violet", "o:tonneau_rouge", "o:tonneau_violet", "barrel[facing=up]", "o:caisse", "o:sac", "o:caisse_pomme", "o:caisse_legume", "o:caisse_pain"); p.libre(0, 1, 0, t); t in ("o:caisse", "barrel[facing=up]") and R.random() < .4 and p.libre(0, 2, 0, pick("lantern[hanging=false]", "o:caisse_pomme", "o:tonneau_violet")); n += 1
     print("trottoirs", n)
 def betes(x0, z0, x1, z1, y, kind, n):
     for _ in range(n*60):
         if n <= 0: break
         x, z = int(R.integers(x0, x1)), int(R.integers(z0, z1)); g = I(x, z)
-        if H[g] == y and T[g] and (V[g][y+1-Y0:y+3-Y0] <= 1).all() and (V[g][y+1-Y0:y+12-Y0] <= 1).all(): P(x, y, z).bete(0, 0, kind); n -= 1
+        if H[g] == y and T[g] and not DEDANS[g] and (V[g][y+1-Y0:y+3-Y0] <= 1).all() and (V[g][y+1-Y0:y+12-Y0] <= 1).all(): P(x, y, z).bete(0, 0, kind); n -= 1
 def lierres():
     """Du lierre et des mousses pendent aux falaises et aux murs de terrasse."""
     n = 0
