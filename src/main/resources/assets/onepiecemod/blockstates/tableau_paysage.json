@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/tableau_paysage"},"facing=east":{"model":"onepiecemod:block/ville/tableau_paysage","y":90},"facing=south":{"model":"onepiecemod:block/ville/tableau_paysage","y":180},"facing=west":{"model":"onepiecemod:block/ville/tableau_paysage","y":270}}}

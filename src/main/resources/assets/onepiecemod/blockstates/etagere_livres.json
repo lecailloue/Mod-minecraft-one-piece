@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/etagere_livres"},"facing=east":{"model":"onepiecemod:block/ville/etagere_livres","y":90},"facing=south":{"model":"onepiecemod:block/ville/etagere_livres","y":180},"facing=west":{"model":"onepiecemod:block/ville/etagere_livres","y":270}}}

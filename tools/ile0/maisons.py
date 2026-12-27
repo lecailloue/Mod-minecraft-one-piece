@@ -1,5 +1,6 @@
 """Les maisons et la vie autour : villas du sud a toit bas, maisons de campagne a colombages, cultures aux formes libres, charrettes, puits, linge..."""
 from batiments import *
+import interieurs as INT
 from scipy import ndimage as nd
 BOIS = "spruce_planks"; ALLUM = ("allium", "pink_tulip", "poppy", "oxeye_daisy", "azure_bluet", "cornflower", "dandelion", "red_tulip", "white_tulip", "orange_tulip")
 def haute(p, a, y, b, n): p.libre(a, y, b, n+"[half=lower]") if n != "sunflower" else p.libre(a, y, b, "sunflower[half=lower]"); p.libre(a, y+1, b, n+"[half=upper]")
@@ -63,13 +64,28 @@ def corps(p, a0, a1, d, fl, mur, toit, entree=True, boutique=False, vie=True, pl
     else: e = doux(p, a0, 0, a1, d-1, y, toit); R.random() < .6 and (p.box(a0+2, y, d-3, a0+2, y+3, d-3, "o:crepi_blanc"), p.set(a0+2, y+4, d-3, "campfire[lit=true,facing=north]" if R.random() < .35 else dal("bricks")))
     for a in ((a0, a1) if vie else ()):
         if R.random() < .4: drape(p, a, T_-1, int(R.integers(2, T_-1))); R.random() < .6 and drape(p, a+(1 if a == a0 else -1), T_-1, int(R.integers(1, 5)))
+    return sl[di] if entree else None
+def plaque(p, a, nom):
+    """L'enseigne du metier, a cote de la porte."""
+    for s in (1, -1, 2, -2, 3, -3):
+        if p.get(a+s, 3, 0) > 3 and p.get(a+s, 3, -1) <= 1 and p.get(a+s, 3, -2) <= 1: p.set(a+s, 3, -1, f"o:enseigne_{nom}[facing=north]"); return
 def villa(p, w, d, fl, mur, toit="o:tuile_rouge", boutique=False, murs=None):
     """Une ou deux maisons accolees de hauteurs differentes, comme sur les images du sud."""
     if w >= 11 and fl > 1:
-        c = int(R.integers(5, w-5)); g = R.random() < .5; m2 = pick(*(murs or (mur,))); A = (0, c-1, d, fl, mur); B = (c, w-1, max(7, d-pick(0, 0, 1, 2)), fl-1, m2)
-        if g: A, B = (c, w-1, d, fl, mur), (0, c-1, max(7, d-pick(0, 0, 1)), fl-1, m2)
-        p.sol(0, 0, w-1, d-1, "o:pave_clair", "stone_bricks"); corps(p, *A, toit, True, boutique); corps(p, *B, toit, R.random() < .5, boutique, plat=R.random() < .3)
-    else: corps(p, 0, w-1, d, fl, mur, toit, True, boutique, plat=R.random() < .1)
+        c = int(R.integers(5, w-5)); g = R.random() < .5; m2 = pick(*(murs or (mur,))); A = (0, c-1, d, fl, mur); B = (c, w-1, max(8, d-pick(0, 0, 1, 2)), fl-1, m2)
+        if g: A, B = (c, w-1, d, fl, mur), (0, c-1, max(8, d-pick(0, 0, 1)), fl-1, m2)
+        p.sol(0, 0, w-1, d-1, "o:pave_clair", "stone_bricks"); da = corps(p, *A, toit, True, boutique); corps(p, *B, toit, False, boutique, plat=R.random() < .3); db = B[2]
+        # une seule maison dedans : le mur du milieu s'ouvre, un pilier et une poutre le remplacent
+        piece = lambda q, n: {(a, b) for a in range(q[0]+1, q[1]) for b in range(1, n-1)}; ouvre = {(a, b) for a in (c-1, c) for b in range(2, db-2)}; pil = db//2
+        for a, b in ouvre: p.box(a, 1, b, a, 3, b, POUTRE if b == pil else "air"); p.set(a, 4, b, poutre("z"))
+        bas = piece(A, A[2]) | piece(B, db) | {q for q in ouvre if q[1] != pil}; hauts = []
+        for k in range(1, fl):
+            cs = piece(A, A[2])
+            if k < fl-1: b = pick(3, db-3); [p.box(a, 4*k+1, b, a, 4*k+2, b, "air") for a in (c-1, c)]; cs |= piece(B, db) | {(c-1, b), (c, b)}
+            hauts.append((4*k, cs))
+        th = INT.meubler(p, bas, hauts, INT.CITE5); th[2] and plaque(p, da, th[2])
+    else:
+        da = corps(p, 0, w-1, d, fl, mur, toit, True, boutique, plat=R.random() < .1); cs = {(a, b) for a in range(1, w-1) for b in range(1, d-1)}; th = INT.meubler(p, cs, [(4*k, cs) for k in range(1, fl)], INT.VILLE5, theme=1 if fl == 1 else None); th[2] and plaque(p, da, th[2])
 # ------------------------------------------------------------------ la campagne
 def rives(p, a0, b0, a1, b1, y, ax, m=BOIS):
     """Une planche de rive epaisse sous le bord des pignons, et le bout du faitage qui depasse."""
@@ -95,7 +111,7 @@ def pans(p, a0, b0, a1, b1, h, mur, bs="stone_bricks", y0=1):
 def fumee(p, a, b, y0, y1, l=1): p.box(a, y0, b, a, y1-2, b+l, "stone_bricks"); p.box(a, y1-1, b, a, y1, b+l, "bricks"); p.set(a, y1+1, b, "campfire[lit=true,facing=north]"); l and p.set(a, y1+1, b+1, dal("bricks")); [p.set(a, y, b+int(R.integers(0, l+1)), pick("cobblestone", "mossy_cobblestone")) for y in range(y0, y1-2, 3)]
 def rurale(p, toit=None, mur=None):
     """Maison de campagne en L, 20 x 18 avec son jardin clos (z 0 a 3), son aile a pignon, son porche et sa grange ouverte."""
-    toit = toit or pick("o:chaume", "o:chaume", "o:tuile_rouge"); mur = mur or pick(CAL, "o:crepi_creme", "o:crepi_blanc", CAL); w = pick(12, 13, 14); g = R.random() < .5; h = pick(5, 5, 7); D = 17; z = 7; H_ = h+1
+    toit = toit or pick("o:chaume", "o:chaume", "o:tuile_rouge"); mur = mur or pick(CAL, "o:crepi_creme", "o:crepi_blanc", CAL); w = pick(12, 13, 14); g = R.random() < .5; h = pick(5, 5, 6); D = 17; z = 7; H_ = h+1
     p.sol(0, 4, w-1, D-1, SOL, "cobblestone") if 0 else p.sol(0, z, w-1, D-1, SOL, "cobblestone"); pans(p, 0, z, w-1, D-1, h, mur); p.box(1, h, z+1, w-2, h, D-2, SOL); q = pick(1, 2) if w > 12 else 1; a0, a1 = q, q+6
     e = p.pignon(0, z, w-1, D-1, H_-1, toit, "x", 1, mur, 1); rives(p, 0, z, w-1, D-1, H_-1, "x")
     # l'aile en avant
@@ -110,6 +126,13 @@ def rurale(p, toit=None, mur=None):
     fenetre2(p, 3, 2, D-1, "south", fl="rouge", lint=None); fenetre2(p, w-5, 2, D-1, "south", lint=None)
     for a_, f in ((0, "west"), (w-1, "east")): p.box(a_, h+1, (z+D-1)//2, a_, h+2, (z+D-1)//2, f"o:fenetre[facing={f}]")
     fumee(p, -1, z+3, 1, e+2); lu = w-4; p.box(lu-1, h+1, z+1, lu+1, h+2, z+2, mur); p.box(lu, h+1, z+1, lu, h+2, z+1, "o:fenetre[facing=north]"); p.pignon(lu-1, z+1, lu+1, z+4, h+3, toit, "z", 1, mur, 0); p.libre(lu, h+3, z+1, mur)
+    # dedans : le rez-de-chaussee en L, et le grenier sous le toit
+    bas = {(q, b) for q in range(1, w-1) for b in range(z+1, D-1)} | {(q, b) for q in range(a0+1, a1) for b in range(5, z+1)}; gren = set()
+    for b in range(z+1, D-1):
+        ht = h+1+min(b-z, D-1-b); p.box(1, h+1, b, w-2, ht-1, b, "air")
+        if ht-1-h >= 2: gren |= {(q, b) for q in range(1, w-1)}
+    p.box(1, h, z+1, w-2, h, D-2, SOL); p.box(a0+1, h, 5, a1-1, h, z, SOL)
+    p.box(lu, h+1, z+2, lu, h+2, z+2, "air"); INT.meubler(p, bas, [(h, gren)], INT.RURAL5, sol="stone_bricks", h=h)
     # la grange ouverte sur le cote
     n = 19-w; p.sol(w, z+2, w+n-1, D-2, "coarse_dirt", "cobblestone"); [p.box(w+n-1, 1, b, w+n-1, 2, b, "spruce_log[axis=y]") for b in (z+2, (z+D)//2, D-2)]; p.box(w+n-1, 3, z+1, w+n-1, 3, D-1, "spruce_log[axis=z]")
     for i in range(n+1): k = n-i; p.box(w+i, 3+k//2+(k % 2 == 0)*0, z+1, w+i, 3+k//2, D-1, dal(toit, k % 2 == 1)) if i < n-1 else p.box(w+i, 4 if i == n-1 else 3, z+1, w+i, 4 if i == n-1 else 3, D-1, dal(toit, i != n-1))

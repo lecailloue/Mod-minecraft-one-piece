@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/chaise"},"facing=east":{"model":"onepiecemod:block/ville/chaise","y":90},"facing=south":{"model":"onepiecemod:block/ville/chaise","y":180},"facing=west":{"model":"onepiecemod:block/ville/chaise","y":270}}}

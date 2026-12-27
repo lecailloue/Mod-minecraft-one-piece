@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/etagere_fruits"},"facing=east":{"model":"onepiecemod:block/ville/etagere_fruits","y":90},"facing=south":{"model":"onepiecemod:block/ville/etagere_fruits","y":180},"facing=west":{"model":"onepiecemod:block/ville/etagere_fruits","y":270}}}

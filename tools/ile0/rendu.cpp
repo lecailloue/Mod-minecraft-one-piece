@@ -5,15 +5,15 @@
 #include <algorithm>
 #include <vector>
 using namespace std; typedef uint8_t u8;
-struct W { const uint16_t*V; const int16_t*H; const uint16_t*T; const uint16_t*U; int N,NY,Y0; const u8*box; const u8*nb; const u8*tex; vector<short> top; };
+struct W { const uint16_t*V; const int16_t*H; const uint16_t*T; const uint16_t*U; int N,NY,Y0; const u8*box; const u8*nb; const u8*tex; const uint16_t*tb; vector<short> top; };
 // box : [id][5][6] en seiziemes, tex : [id][16][16][4]
 static bool hitcell(const W&w,int id,double*o,double*d,int*c,double&t,int&f,float*col){
   double best=1e30;int bf=0;float bc[3];bool ok=false;
-  for(int b=0;b<w.nb[id];b++){const u8*q=w.box+id*30+b*6;double t0=-1e30,t1=1e30;int ff=0;
+  for(int b=0;b<w.nb[id];b++){const u8*q=w.box+id*240+b*6;double t0=-1e30,t1=1e30;int ff=0;
     for(int a=0;a<3;a++){double lo=c[a]+q[a]/16.,hi=c[a]+q[a+3]/16.;if(fabs(d[a])<1e-12){if(o[a]<lo||o[a]>hi){t0=1e30;break;}continue;}double u=(lo-o[a])/d[a],v=(hi-o[a])/d[a];int s=0;if(u>v){swap(u,v);s=1;}if(u>t0){t0=u;ff=a*2+s;}t1=min(t1,v);}
     if(t0>t1||t0<1e-6||t0>=best)continue;
     double p[3];for(int a=0;a<3;a++)p[a]=o[a]+d[a]*t0-c[a];int ax=ff/2;double U,Vv;if(ax==0){U=p[2];Vv=1-p[1];}else if(ax==1){U=p[0];Vv=p[2];}else{U=p[0];Vv=1-p[1];}
-    int i=min(15,max(0,(int)(U*16))),j=min(15,max(0,(int)(Vv*16)));const u8*x=w.tex+id*1024+(j*16+i)*4;if(x[3]<128)continue;best=t0;bf=ff;bc[0]=x[0];bc[1]=x[1];bc[2]=x[2];ok=true;}
+    int i=min(15,max(0,(int)(U*16))),j=min(15,max(0,(int)(Vv*16)));const u8*x=w.tex+w.tb[id*40+b]*1024+(j*16+i)*4;if(x[3]<128)continue;best=t0;bf=ff;bc[0]=x[0];bc[1]=x[1];bc[2]=x[2];ok=true;}
   if(ok){t=best;f=bf;memcpy(col,bc,12);}return ok;}
 static int cell(const W&w,int x,int y,int z,int&water){water=0;int k=x*w.N+z;int g=w.H[k];int v=0;if(y>=w.Y0&&y<w.Y0+w.NY)v=w.V[(size_t)k*w.NY+y-w.Y0];if(v>1)return v;if(v==1)return 0;if(y<=g)return y==g?w.T[k]:(w.U[k]?w.U[k]:3);if(y<=62)return 2;return 0;}
 static bool march(const W&w,double*o,double*d,double far,double&t,int&f,float*col,bool shadow){
@@ -26,8 +26,8 @@ static bool march(const W&w,double*o,double*d,double far,double&t,int&f,float*co
     else if((c[0]<0&&d[0]<0)||(c[2]<0&&d[2]<0)||(c[0]>=w.N&&d[0]>0)||(c[2]>=w.N&&d[2]>0))return false;
     if(c[1]<w.Y0-30)return false;if(d[1]>0&&c[1]>w.Y0+w.NY)return false;
     int a=tm[0]<tm[1]?(tm[0]<tm[2]?0:2):(tm[1]<tm[2]?1:2);if(tm[a]>far)return false;c[a]+=st[a];tm[a]+=td[a];}}
-extern "C" void rendu(const uint16_t*V,const int16_t*H,const uint16_t*T,const uint16_t*U,int N,int NY,int Y0,const u8*box,const u8*nb,const u8*tex,const double*cam,int w_,int h_,double fov,double far,u8*out){
-  W w{V,H,T,U,N,NY,Y0,box,nb,tex};int M=(N>>4)+1;w.top.assign(M*M,62);
+extern "C" void rendu(const uint16_t*V,const int16_t*H,const uint16_t*T,const uint16_t*U,int N,int NY,int Y0,const u8*box,const u8*nb,const u8*tex,const uint16_t*tb,const double*cam,int w_,int h_,double fov,double far,u8*out){
+  W w{V,H,T,U,N,NY,Y0,box,nb,tex,tb};int M=(N>>4)+1;w.top.assign(M*M,62);
   #pragma omp parallel for schedule(dynamic,16)
   for(int x=0;x<N;x++)for(int z=0;z<N;z++){int k=x*N+z;int m=H[k];const uint16_t*c=V+(size_t)k*NY;for(int y=NY-1;y+Y0>m;y--)if(c[y]>1){m=y+Y0;break;}short&q=w.top[(x>>4)*M+(z>>4)];
     #pragma omp critical

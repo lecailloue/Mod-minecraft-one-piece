@@ -46,7 +46,7 @@ def devantures(zone, table, dens=.9):
         while a < L-1:
             q = P(x, 0, z, r).sub(a, 0, 0); g = q.at(0, -1); i, k = g[0]-X0, g[1]-Z0; q.y = int(H[i, k]); since += 1
             if H[q.at(0, 0)[0]-X0, q.at(0, 0)[1]-Z0] != q.y or q.get(0, 3, 0) <= 1: a += 1; continue
-            if since > 6 and plein(q.get(0, 3, 0)) and q.get(0, 3, -1) <= 1 and q.get(0, 4, -1) <= 1 and q.get(0, 3, -2) <= 1 and R.random() < .55: q.set(0, 3, -1, "o:enseigne_%s[facing=north]" % pick(*(("pain", "epee", "potion", "chope", "livre", "fleur") if table is VILLE else ("poisson", "ancre", "chope", "pain", "poisson", "ancre")))); since = 0; e += 1
+            if since > 6 and not any("enseigne" in PAL[q.get(t_, 3, -1)] for t_ in range(-5, 6)) and plein(q.get(0, 3, 0)) and q.get(0, 3, -1) <= 1 and q.get(0, 4, -1) <= 1 and q.get(0, 3, -2) <= 1 and R.random() < .55: q.set(0, 3, -1, "o:enseigne_%s[facing=north]" % pick(*(("pain", "epee", "potion", "chope", "livre", "fleur") if table is VILLE else ("poisson", "ancre", "chope", "pain", "poisson", "ancre")))); since = 0; e += 1
             elif plein(q.get(0, 2, 0)) and q.get(0, 2, -1) <= 1 and R.random() < .05: q.set(0, 2, -1, "o:affiche[facing=north]")
             fait = False
             for essai in range(7 if R.random() < dens else 0):
@@ -79,7 +79,7 @@ def cordes(zone, pas=3, hauts=(6, 7, 5, 8, 4, 9)):
     print("cordes", n)
 def paves(x0, z0, x1, z1):
     """Le sol : caniveaux au pied des murs, grilles, dalles usees, mousse et petales."""
-    s = (slice(x0-X0, x1-X0), slice(z0-Z0, z1-Z0)); t = T[s]; h = H[s]; v = V[s]; ii, kk = np.mgrid[0:t.shape[0], 0:t.shape[1]]; y = np.clip(h-Y0+1, 0, NY-1); over = v[ii, kk, y]; ru = np.isin(t, [pid(m) for m in ("o:pave_gris", "o:pave_clair", "cobblestone", "andesite", "stone_bricks")]); lp = np.array([not OPAQUE_NO.search(n) for n in PAL]); mur = lp[over] & (over > 3); libre = ru & (over <= 1); d1 = nd.binary_dilation(mur, iterations=1) & libre; d2 = nd.binary_dilation(mur, iterations=2) & libre & ~d1; r = R.random(t.shape)
+    s = (slice(x0-X0, x1-X0), slice(z0-Z0, z1-Z0)); t = T[s]; h = H[s]; v = V[s]; ii, kk = np.mgrid[0:t.shape[0], 0:t.shape[1]]; y = np.clip(h-Y0+1, 0, NY-1); over = v[ii, kk, y]; ru = np.isin(t, [pid(m) for m in ("o:pave_gris", "o:pave_clair", "cobblestone", "andesite", "stone_bricks")]) & ~DEDANS[s]; lp = np.array([not OPAQUE_NO.search(n) for n in PAL]); mur = lp[over] & (over > 3); libre = ru & (over <= 1); d1 = nd.binary_dilation(mur, iterations=1) & libre; d2 = nd.binary_dilation(mur, iterations=2) & libre & ~d1; r = R.random(t.shape)
     t[d1 & (r < .8)] = pid("stone_bricks"); t[d1 & (r < .15)] = pid("mossy_stone_bricks"); t[d2 & (r < .85)] = pid("polished_andesite"); t[d2 & (r < .028)] = pid("iron_trapdoor[facing=north,half=top,open=false]"); c = libre & ~d1 & ~d2; t[c & (r < .035)] = pid("cracked_stone_bricks"); t[c & (r > .965)] = pid("mossy_cobblestone")
     r = R.random(t.shape); o = np.zeros(t.shape, np.uint16); o[d1 & (r < .05)] = pid("moss_carpet"); fl = nd.binary_dilation(np.isin(over, [i for i, n in enumerate(PAL) if "tonneau_" in n or "jardiniere" in n]), iterations=2); o[libre & fl & (r > .88)] = pid("pink_petals[facing=north,flower_amount=2]"); o[libre & fl & (r > .96)] = pid("pink_petals[facing=east,flower_amount=4]"); o[d1 & (r > .97)] = pid("short_grass"); grille = t == pid("iron_trapdoor[facing=north,half=top,open=false]"); o[grille] = 0; m = o > 0; v[ii[m], kk[m], y[m]] = o[m]; T[s] = t
 def medaillon(x, z, r=4):

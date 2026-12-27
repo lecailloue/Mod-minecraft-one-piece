@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/canape_rouge_m"},"facing=east":{"model":"onepiecemod:block/ville/canape_rouge_m","y":90},"facing=south":{"model":"onepiecemod:block/ville/canape_rouge_m","y":180},"facing=west":{"model":"onepiecemod:block/ville/canape_rouge_m","y":270}}}

@@ -32,6 +32,12 @@
     "onepiecemod:ble_murs",
     "onepiecemod:sac",
     "onepiecemod:affiche",
-    "onepiecemod:ampoules"
+    "onepiecemod:ampoules",
+    "onepiecemod:carte_g",
+    "onepiecemod:carte_d",
+    "onepiecemod:tenture_ancre",
+    "onepiecemod:tenture_laurier",
+    "onepiecemod:tenture_chope",
+    "onepiecemod:tenture_epees"
   ]
 }

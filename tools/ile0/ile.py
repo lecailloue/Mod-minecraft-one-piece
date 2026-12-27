@@ -183,7 +183,7 @@ def port():
     for x in range(456, 650, 14): P(x, Q, -312).lampe(0, 0, 1, 4)
     rangee(436, -310, 0, 119, murs=PM, ds=(8, 9), boutique=True); rangee(564, -310, 0, 90, murs=PM, ds=(8, 9), boutique=True)
     for i in range(4):
-        z, x0 = -291+26*i, 400-26*min(2, i+1)+6; rangee(x0, z, 0, 555-x0, murs=PM, trou=.6, ds=(7, 8, 9), fls=(1, 2, 2)); rangee(564, z, 0, 130, murs=PM, trou=.6, ds=(7, 8, 9), fls=(1, 2, 2)); [P(x, Q+6*(i+1), z-3).lampe(0, 0) for x in range(x0+4, 700, 21) if not 552 < x < 566]
+        z, x0 = -291+26*i, 400-26*min(2, i+1)+6; rangee(x0, z, 0, 555-x0, murs=PM, trou=.6, ds=(8, 9, 9), fls=(1, 2, 2)); rangee(564, z, 0, 130, murs=PM, trou=.6, ds=(8, 9, 9), fls=(1, 2, 2)); [P(x, Q+6*(i+1), z-3).lampe(0, 0) for x in range(x0+4, 700, 21) if not 552 < x < 566]
     for x, L, y in ((394, 150, 0), (368, 160, 0)): rangee(x, -478, 1, L, murs=PM, trou=.3, ds=(8, 9, 10))
     rangee(435, -355, 1, 34, murs=PM, ds=(9, 10)); rangee(435, -425, 1, 13, murs=PM, ds=(9, 10))
     vie(436, -322, 652, -311, {cargaison: 8, filets: 4}, ("o:pave_gris", "stone_bricks", "o:pave_clair", "andesite")); vie(400, -484, 452, -323, {cargaison: 8, filets: 3}, ("o:pave_gris", "stone_bricks", "o:pave_clair", "andesite"))
@@ -239,14 +239,14 @@ def vie(x0, z0, x1, z1, quoi, sols=(G,), pente=1):
     print("scenes", n)
 def trottoirs(x0, z0, x1, z1, y, dens):
     """Le long des facades : tonneaux fleuris, caisses, bancs, sacs ; jamais devant une porte."""
-    portes = np.array(["door" in n and "trap" not in n for n in PAL]); a, b = x0-X0, z0-Z0; q = V[a:x1-X0, b:z1-Z0, y+1-Y0]; pl = (q > 3) & np.array([not OPAQUE_NO.search(n) for n in PAL])[q]; pr = nd.binary_dilation(portes[q], np.ones((5, 5))); fr = nd.binary_dilation(pl, nd.generate_binary_structure(2, 1)) & ~pl & (q <= 1) & ~pr & (V[a:x1-X0, b:z1-Z0, y+2-Y0] <= 1) & (H[a:x1-X0, b:z1-Z0] == y) & np.isin(T[a:x1-X0, b:z1-Z0], [pid(t) for t in ("o:pave_gris", "o:pave_clair", "cobblestone", "stone_bricks", "andesite", "gravel", G)]); n = 0
+    portes = np.array(["door" in n and "trap" not in n for n in PAL]); a, b = x0-X0, z0-Z0; q = V[a:x1-X0, b:z1-Z0, y+1-Y0]; pl = (q > 3) & np.array([not OPAQUE_NO.search(n) for n in PAL])[q]; pr = nd.binary_dilation(portes[q], np.ones((5, 5))); fr = nd.binary_dilation(pl, nd.generate_binary_structure(2, 1)) & ~pl & ~DEDANS[a:x1-X0, b:z1-Z0] & (q <= 1) & ~pr & (V[a:x1-X0, b:z1-Z0, y+2-Y0] <= 1) & (H[a:x1-X0, b:z1-Z0] == y) & np.isin(T[a:x1-X0, b:z1-Z0], [pid(t) for t in ("o:pave_gris", "o:pave_clair", "cobblestone", "stone_bricks", "andesite", "gravel", G)]); n = 0
     for i, k in np.argwhere(fr & (rnd[a:x1-X0, b:z1-Z0] < dens)): p = P(i+x0, y, k+z0); t = pick("o:tonneau_rouge", "o:tonneau_violet", "o:tonneau_rouge", "o:tonneau_violet", "barrel[facing=up]", "o:caisse", "o:sac", "o:caisse_pomme", "o:caisse_legume", "o:caisse_pain"); p.libre(0, 1, 0, t); t in ("o:caisse", "barrel[facing=up]") and R.random() < .4 and p.libre(0, 2, 0, pick("lantern[hanging=false]", "o:caisse_pomme", "o:tonneau_violet")); n += 1
     print("trottoirs", n)
 def betes(x0, z0, x1, z1, y, kind, n):
     for _ in range(n*60):
         if n <= 0: break
         x, z = int(R.integers(x0, x1)), int(R.integers(z0, z1)); g = I(x, z)
-        if H[g] == y and T[g] and (V[g][y+1-Y0:y+3-Y0] <= 1).all() and (V[g][y+1-Y0:y+12-Y0] <= 1).all(): P(x, y, z).bete(0, 0, kind); n -= 1
+        if H[g] == y and T[g] and not DEDANS[g] and (V[g][y+1-Y0:y+3-Y0] <= 1).all() and (V[g][y+1-Y0:y+12-Y0] <= 1).all(): P(x, y, z).bete(0, 0, kind); n -= 1
 def lierres():
     """Du lierre et des mousses pendent aux falaises et aux murs de terrasse."""
     n = 0
@@ -337,7 +337,7 @@ def verdure():
 if __name__ == "__main__":
     commerce(); [medaillon(x, -440, 4) for x in (-436, -412, -388)]; [medaillon(x, z, 5) for x in (-528, -470) for z in (-440,)]; CV = (-645, -575, -355, -305); CP = (340, -490, 704, -190)
     devantures(CV, VILLE); cordes(CV); trottoirs(-640, -570, -360, -310, 84, .16); betes(-630, -560, -370, -320, 84, "cat", 9); port(); devantures(CP, PORT); cordes(CP); terrasses_port(); trottoirs(395, -484, 704, -297, 66, .16); [trottoirs(340, -484, 704, -190, 66+6*i, .16) for i in (1, 2, 3, 4)]; [betes(436, -322, 652, -300, 66, "cat", 6), betes(400, -300, 700, -200, 72, "cat", 3), betes(400, -300, 700, -200, 72, "chicken", 6)]
-    paves(-640, -570, -360, -310); paves(340, -486, 704, -190); collines(); moulins(); routes(); print("bords de chemin", sum(chemin(q, w, trace) for q, w in ((VM, 5), (VMO, 4), (VMS, 5), (VMP, 4), (VME, 4), (VMQ, 4), (VC[:3], 6), (VC[2:], 5), (VC4, 4), (VC2, 5), (VC3, 4)))+sum(chemin(q, w, trace, .5) for q, w in ROUTES)); adoucir(); champs_moulins(); champs_collines(); verdure(); lierres(); T[~W & (V.max(2) <= 0)] = 0; T[W & (T == 0)] = pid(G); U[(T > 0) & (U == 0)] = pid("dirt"); finir(); verifier()
+    paves(-640, -570, -360, -310); paves(340, -486, 704, -190); collines(); moulins(); routes(); print("bords de chemin", sum(chemin(q, w, trace) for q, w in ((VM, 5), (VMO, 4), (VMS, 5), (VMP, 4), (VME, 4), (VMQ, 4), (VC[:3], 6), (VC[2:], 5), (VC4, 4), (VC2, 5), (VC3, 4)))+sum(chemin(q, w, trace, .5) for q, w in ROUTES)); adoucir(); champs_moulins(); champs_collines(); verdure(); lierres(); T[~W & (V.max(2) <= 0)] = 0; T[W & (T == 0)] = pid(G); U[(T > 0) & (U == 0)] = pid("dirt"); import interieurs, json as js; print(interieurs.STATS); js.dump(interieurs.VUES, open("/tmp/ile/vues.json", "w")); finir(); verifier()
     if "--vues" not in sys.argv: d = np.where(T > 0, H+.9, F); ecrire("src/main/resources/onepiece_ile0.bin.gz", d)
     from PIL import Image
     if "--vues" in sys.argv:

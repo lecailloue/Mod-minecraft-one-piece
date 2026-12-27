@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/tableau_bouquet"},"facing=east":{"model":"onepiecemod:block/ville/tableau_bouquet","y":90},"facing=south":{"model":"onepiecemod:block/ville/tableau_bouquet","y":180},"facing=west":{"model":"onepiecemod:block/ville/tableau_bouquet","y":270}}}

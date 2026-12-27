@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/placard_mural"},"facing=east":{"model":"onepiecemod:block/ville/placard_mural","y":90},"facing=south":{"model":"onepiecemod:block/ville/placard_mural","y":180},"facing=west":{"model":"onepiecemod:block/ville/placard_mural","y":270}}}

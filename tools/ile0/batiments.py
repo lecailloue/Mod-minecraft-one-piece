@@ -54,6 +54,13 @@ def chaumiere(p, w=9, d=8, feu=True):
     y = maison(p, w, d, 1, pick("o:crepi_blanc", "o:crepi_blanc", "o:crepi_creme"), "o:chaume", "x", True, "cobblestone", fleur=pick("rouge", "violette"), cotes=True, feu=feu)
     # un toit plus haut : une lucarne au milieu
     a = w//2; p.box(a-1, 5, 0, a+1, 6, 1, "o:crepi_blanc"); fenetre(p, a, 5, 0, h=2, volets=False, fleur="rouge"); p.set(a-1, 5, 0, POUTRE); p.set(a+1, 5, 0, POUTRE); p.set(a-1, 6, 0, POUTRE); p.set(a+1, 6, 0, POUTRE); p.pignon(a-1, 0, a+1, 2, 7, "o:chaume", "z", 1, "o:crepi_blanc", 0)
+    # dedans : une piece et son grenier
+    import interieurs as INT
+    p.box(a, 5, 1, a, 6, 1, "air"); gren = set()
+    for b in range(1, d-1):
+        ht = 5+min(b, d-1-b); p.box(1, 5, b, w-2, ht-1, b, "air") if b > 1 else None
+        if ht-5 >= 2: gren |= {(q, b) for q in range(1, w-1)}
+    INT.meubler(p, {(q, b) for q in range(1, w-1) for b in range(1, d-1)}, [(4, gren)], INT.CAMP5, sol="stone_bricks")
 def tour(p, c0, d0, c1, d1, h, m, toit=None, creneau=False, base=None):
     p.sol(c0, d0, c1, d1, "stone_bricks", base or m); p.box(c0, 1, d0, c1, h, d1, "air"); p.murs(c0, 1, d0, c1, h, d1, m); p.box(c0, 0, d0, c1, 0, d1, "stone_bricks")
     e = "south" # corniche
