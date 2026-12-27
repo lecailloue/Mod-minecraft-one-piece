@@ -111,7 +111,7 @@ def bouteilles(r):
 def tapis(c, c2): 
     def f(r): o = toile(c)(r); m = (X < 2) | (X > 13) | (Y < 2) | (Y > 13); o[m, :3] = np.array(c2)*.95; return o
     return f
-ROUGE, VIOLET, VERT = (164, 62, 46), (74, 58, 122), (52, 104, 66); C = {}
+ROUGE, VIOLET, VERT = (164, 62, 46), (94, 50, 176), (52, 104, 66); C = {}
 def add(name, kind, tex, fr, en, sound="stone", hard=1.5, light=0, tool="pickaxe", **more): C[name] = dict(name=name, kind=kind, tex=tex, fr=fr, en=en, sound=sound, hard=hard, light=light, tool=tool, **more)
 for n, c, fr, en in (("tuile_rouge", ROUGE, "Tuiles rouges", "Red Roof Tiles"), ("tuile_violette", VIOLET, "Tuiles violettes", "Purple Roof Tiles"), ("tuile_verte", VERT, "Tuiles vertes", "Green Roof Tiles")): add(n, "plein", tuiles(c), fr, en)
 add("chaume", "plein", chaume, "Chaume", "Thatch", "grass", .6, tool="hoe")
