@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/assiettes"},"facing=east":{"model":"onepiecemod:block/ville/assiettes","y":90},"facing=south":{"model":"onepiecemod:block/ville/assiettes","y":180},"facing=west":{"model":"onepiecemod:block/ville/assiettes","y":270}}}

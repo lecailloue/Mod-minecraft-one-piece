@@ -183,7 +183,7 @@ def port():
     for x in range(456, 650, 14): P(x, Q, -312).lampe(0, 0, 1, 4)
     rangee(436, -310, 0, 119, murs=PM, ds=(8, 9), boutique=True); rangee(564, -310, 0, 90, murs=PM, ds=(8, 9), boutique=True)
     for i in range(4):
-        z, x0 = -291+26*i, 400-26*min(2, i+1)+6; rangee(x0, z, 0, 555-x0, murs=PM, trou=.6, ds=(7, 8, 9), fls=(1, 2, 2)); rangee(564, z, 0, 130, murs=PM, trou=.6, ds=(7, 8, 9), fls=(1, 2, 2)); [P(x, Q+6*(i+1), z-3).lampe(0, 0) for x in range(x0+4, 700, 21) if not 552 < x < 566]
+        z, x0 = -291+26*i, 400-26*min(2, i+1)+6; rangee(x0, z, 0, 555-x0, murs=PM, trou=.6, ds=(8, 9, 9), fls=(1, 2, 2)); rangee(564, z, 0, 130, murs=PM, trou=.6, ds=(8, 9, 9), fls=(1, 2, 2)); [P(x, Q+6*(i+1), z-3).lampe(0, 0) for x in range(x0+4, 700, 21) if not 552 < x < 566]
     for x, L, y in ((394, 150, 0), (368, 160, 0)): rangee(x, -478, 1, L, murs=PM, trou=.3, ds=(8, 9, 10))
     rangee(435, -355, 1, 34, murs=PM, ds=(9, 10)); rangee(435, -425, 1, 13, murs=PM, ds=(9, 10))
     vie(436, -322, 652, -311, {cargaison: 8, filets: 4}, ("o:pave_gris", "stone_bricks", "o:pave_clair", "andesite")); vie(400, -484, 452, -323, {cargaison: 8, filets: 3}, ("o:pave_gris", "stone_bricks", "o:pave_clair", "andesite"))
@@ -337,7 +337,7 @@ def verdure():
 if __name__ == "__main__":
     commerce(); [medaillon(x, -440, 4) for x in (-436, -412, -388)]; [medaillon(x, z, 5) for x in (-528, -470) for z in (-440,)]; CV = (-645, -575, -355, -305); CP = (340, -490, 704, -190)
     devantures(CV, VILLE); cordes(CV); trottoirs(-640, -570, -360, -310, 84, .16); betes(-630, -560, -370, -320, 84, "cat", 9); port(); devantures(CP, PORT); cordes(CP); terrasses_port(); trottoirs(395, -484, 704, -297, 66, .16); [trottoirs(340, -484, 704, -190, 66+6*i, .16) for i in (1, 2, 3, 4)]; [betes(436, -322, 652, -300, 66, "cat", 6), betes(400, -300, 700, -200, 72, "cat", 3), betes(400, -300, 700, -200, 72, "chicken", 6)]
-    paves(-640, -570, -360, -310); paves(340, -486, 704, -190); collines(); moulins(); routes(); print("bords de chemin", sum(chemin(q, w, trace) for q, w in ((VM, 5), (VMO, 4), (VMS, 5), (VMP, 4), (VME, 4), (VMQ, 4), (VC[:3], 6), (VC[2:], 5), (VC4, 4), (VC2, 5), (VC3, 4)))+sum(chemin(q, w, trace, .5) for q, w in ROUTES)); adoucir(); champs_moulins(); champs_collines(); verdure(); lierres(); T[~W & (V.max(2) <= 0)] = 0; T[W & (T == 0)] = pid(G); U[(T > 0) & (U == 0)] = pid("dirt"); finir(); verifier()
+    paves(-640, -570, -360, -310); paves(340, -486, 704, -190); collines(); moulins(); routes(); print("bords de chemin", sum(chemin(q, w, trace) for q, w in ((VM, 5), (VMO, 4), (VMS, 5), (VMP, 4), (VME, 4), (VMQ, 4), (VC[:3], 6), (VC[2:], 5), (VC4, 4), (VC2, 5), (VC3, 4)))+sum(chemin(q, w, trace, .5) for q, w in ROUTES)); adoucir(); champs_moulins(); champs_collines(); verdure(); lierres(); T[~W & (V.max(2) <= 0)] = 0; T[W & (T == 0)] = pid(G); U[(T > 0) & (U == 0)] = pid("dirt"); import interieurs, json as js; print(interieurs.STATS); js.dump(interieurs.VUES, open("/tmp/ile/vues.json", "w")); finir(); verifier()
     if "--vues" not in sys.argv: d = np.where(T > 0, H+.9, F); ecrire("src/main/resources/onepiece_ile0.bin.gz", d)
     from PIL import Image
     if "--vues" in sys.argv:

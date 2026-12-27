@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/presentoir_citron"},"facing=east":{"model":"onepiecemod:block/ville/presentoir_citron","y":90},"facing=south":{"model":"onepiecemod:block/ville/presentoir_citron","y":180},"facing=west":{"model":"onepiecemod:block/ville/presentoir_citron","y":270}}}

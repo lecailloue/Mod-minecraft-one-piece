@@ -205,6 +205,106 @@ add("poteries", "table", terre, "Poteries", "Pottery", "stone", .5, bx=[[1, 0, 2
 add("ardoise", "jardiniere", ardoise, "Ardoise de menu", "Menu Board", "wood", .6, tool="axe", bx=[[2, 0, 6, 14, 15, 8], [2, 0, 9, 4, 13, 11], [12, 0, 9, 14, 13, 11]])
 add("seau", "table", bois((140, 104, 62), 4), "Seau", "Bucket", "wood", .5, tool="axe", bx=[[4, 0, 4, 12, 8, 12], [3, 8, 3, 13, 9, 13]])
 
+# ------------------------------------------------------------------ les meubles : des modeles en 3D, faits de petits paves
+MAT = dict(b="spruce_planks", c="oak_planks", f="dark_oak_planks", s="stripped_spruce_log", w="white_wool", r="red_wool", u="blue_wool", g="green_wool", y="yellow_wool", P="purple_wool", K="pink_wool", L="light_blue_wool", O="orange_wool", m="iron_block", o="gold_block",
+           t="terracotta", q="quartz_block_bottom", h="hay_block_side", d="dirt", n="@pain_mat", p="@papier", v="@feuilles_palmier", C="@carte_g", N="bricks", S="smooth_stone", l="brown_wool")
+def mat(k): t = MAT[k]; return ID+"block/ville/"+t[1:] if t[0] == "@" else "minecraft:block/"+t
+def pain_mat(r): return img((206, 142, 66), .86+.2*soft(r, 4)+.08*r.random((16, 16)))
+def papier(r): o = img((238, 228, 200), .94+.08*r.random((16, 16))); o[2:15:3, 2:14, :3] *= .74; return o
+def meuble(name, spec, fr, en, sound="wood", mur=False, bx=None, tool="axe", hard=.8): add(name, "meuble_mur" if mur else "meuble", None, fr, en, sound, hard, tool=tool, el=spec, **({"bx": bx} if bx else {}))
+def paves(spec): return [(q[0], [float(v) for v in q[1:7]], q[7:]) for q in (l.split() for l in spec.split(";")) if q]
+PIED4 = "{m} 2 0 2 4 {h} 4;{m} 12 0 2 14 {h} 4;{m} 2 0 12 4 {h} 14;{m} 12 0 12 14 {h} 14"
+for col, k, fr, en in (("blanc", "w", "blanc", "White"), ("rouge", "r", "rouge", "Red")):
+    base = f"b 0 2 4 16 6 16;{k} 0 6 3 16 10 13;{k} 0 10 11 16 19 16;b 2 0 5 4 2 7;b 12 0 5 14 2 7"
+    for suf, extra, f2 in (("a", f";{k} 0 10 3 3 13 11", " (bout)"), ("m", "", " (milieu)"), ("b", f";{k} 13 10 3 16 13 11", " (autre bout)")): meuble(f"canape_{col}_{suf}", base+extra, f"Canapé {fr}{f2}", f"{en} Sofa", "wool", bx=[[0, 0, 3, 16, 10, 16], [0, 10, 11, 16, 16, 16]])
+meuble("fauteuil", "b 1 2 3 15 5 15;l 3 5 2 13 9 12;l 1 5 11 15 18 15;l 1 5 2 4 12 11;l 12 5 2 15 12 11;b 2 0 3 4 2 5;b 12 0 3 14 2 5", "Fauteuil", "Armchair", "wool", bx=[[1, 0, 2, 15, 9, 15], [1, 9, 11, 15, 16, 15]])
+meuble("chaise", "b 3 7 3 13 9 13;b 3 0 3 5 7 5;b 11 0 3 13 7 5;b 3 0 11 5 19 13;b 11 0 11 13 19 13;b 5 15 11.5 11 18 12.5;b 5 11 11.5 11 13 12.5", "Chaise", "Chair", bx=[[3, 0, 3, 13, 9, 13], [3, 9, 11, 13, 16, 13]])
+meuble("banc_bois", "s 0 6 3 16 8 13;b 2 0 4 4 6 12;b 12 0 4 14 6 12", "Banc de bois", "Wooden Bench", bx=[[0, 0, 3, 16, 8, 13]])
+KN = "o 7 {y} {z} 9 {y1} {z1}"
+meuble("commode", "b 1 1 3 15 14 16;f 0 14 2 16 16 16;s 2 2 2 14 7 3;s 2 8 2 14 13 3;o 7 4 1 9 5 2;o 7 10 1 9 11 2;f 1 0 3 3 1 5;f 13 0 3 15 1 5", "Commode", "Dresser", bx=[[0, 0, 2, 16, 16, 16]])
+meuble("chevet", "b 3 1 5 13 11 16;f 2 11 4 14 13 16;s 4 3 4 12 9 5;o 7 5.5 3 9 6.5 4;f 3 0 5 5 1 7;f 11 0 5 13 1 7", "Table de chevet", "Nightstand", bx=[[2, 0, 4, 14, 13, 16]])
+meuble("armoire", "b 1 1 4 15 30 16;f 0 30 3 16 32 16;f 0 0 3 16 1 16;s 2 2 3 7.5 29 4;s 8.5 2 3 14 29 4;o 6 14 2 7 17 3;o 9 14 2 10 17 3", "Armoire", "Wardrobe", bx=[[0, 0, 3, 16, 16, 16]])
+meuble("plan_travail", "b 0 0 4 16 13 16;q 0 13 3 16 16 16;s 1 2 3 15 11 4;o 7 9 2 9 10 3", "Plan de travail", "Countertop", bx=[[0, 0, 3, 16, 16, 16]])
+meuble("evier", "b 0 0 4 16 11 16;q 0 13 3 16 16 5;q 0 13 13 16 16 16;q 0 13 5 3 16 13;q 13 13 5 16 16 13;m 3 11 5 13 13 13;s 1 2 3 7.5 10 4;s 8.5 2 3 15 10 4;m 7 16 13 9 21 15;m 7 20 9 9 21 13", "Évier", "Sink", bx=[[0, 0, 3, 16, 16, 16]])
+meuble("placard_mural", "b 0 2 9 16 16 16;s 1 3 8 7.5 15 9;s 8.5 3 8 15 15 9;o 6 4 7 7 6 8;o 9 4 7 10 6 8", "Placard mural", "Wall Cabinet", bx=[[0, 2, 8, 16, 16, 16]])
+meuble("comptoir", "b 0 0 2 16 14 14;f 0 14 1 16 16 15;s 1 2 1.4 7.5 12 2;s 8.5 2 1.4 15 12 2;f 0 0 1.4 16 1.5 2", "Comptoir", "Shop Counter", bx=[[0, 0, 1, 16, 16, 15]])
+meuble("table_basse", "f 1 6 1 15 8 15;"+PIED4.format(m="b", h=6), "Table basse", "Coffee Table", bx=[[1, 0, 1, 15, 8, 15]])
+meuble("table_nappe", "f 0 13 0 16 15.6 16;w 4 15.6 0 12 16 16;b 6 0 6 10 13 10;b 3 0 3 13 1.5 13", "Table avec nappe", "Table with Runner", bx=[[0, 13, 0, 16, 16, 16], [6, 0, 6, 10, 13, 10]])
+meuble("bureau", "f 0 14 2 16 16 16;b 10 0 4 16 14 15;b 0 0 4 2 14 15;s 11 2 3 15 7 4;s 11 8 3 15 13 4;o 12.5 4 2 13.5 5 3;o 12.5 10 2 13.5 11 3;b 2 9 14 10 14 15", "Bureau", "Desk", bx=[[0, 0, 2, 16, 16, 16]])
+meuble("etabli", "c 0 12 0 16 15 16;"+PIED4.format(m="b", h=12)+";b 2 3 3 14 4 13;m 1 15 3 9 15.5 5;b 9 15 2 13 16 6;c 3 15 9 15 16.5 11;c 2 15 12 11 16 14;m 12 15 12 15 18 15;s 3 4 4 12 7 12", "Établi de menuisier", "Carpenter Bench", bx=[[0, 0, 0, 16, 16, 16]])
+# ce qu'on pose sur une table
+def pose(n, spec, fr, en, s="wood", h=6): meuble(n, spec, fr, en, s, bx=[[2, 0, 2, 14, h, 14]], hard=.2)
+pose("vase_fleurs", "t 6 0 6 10 5 10;v 5 5 5 11 8 11;K 4 7 5 7 10 8;K 9 7 8 12 10 11;w 8 8 4 10 11 7;K 6 9 8 9 12 11;w 5 7 9 7 9 11", "Vase de fleurs", "Flower Vase", "stone", 9)
+pose("livre_ouvert", "f 2 0 4 14 .6 13;p 2.5 .6 4.5 7.8 1.8 12.5;p 8.2 .6 4.5 13.5 1.8 12.5;r 7.5 .6 4 8.5 1.4 13.4", "Livre ouvert", "Open Book", "wool", 2)
+pose("pile_livres", "r 3 0 4 12 2 11;p 3.4 .3 3.8 12.2 1.7 10.6;u 4 2 5 13 4 12;g 3 4 4 11 6 11;y 5 6 5 12 7.5 11;r 13 0 9 15.5 5 14", "Pile de livres", "Book Stack", "wool", 8)
+pose("plateau_pain", "b 1 0 2 15 1 14;n 2 1 3 6 4 13;n 7 1 3 10.5 4 13;n 11.5 1 3 14.5 4 13", "Plateau de pains", "Bread Tray", "wood", 4)
+pose("assiettes", "q 1 0 2 7 .6 8;q 9 0 8 15 .6 14;n 2.5 .6 3.5 5.5 2 6.5;g 10.5 .6 9.5 12 1.6 12;O 12 .6 10 13.5 1.8 12.5;t 10 0 3 12.5 4 5.5;t 3 0 10 5.5 4 12.5", "Couverts", "Plates", "stone", 3)
+pose("chopes", "b 3 0 4 7 6 8;w 3.4 6 4.4 6.6 7 7.6;b 7 1.5 5.4 8.4 5 6.6;b 10 0 9 14 6 13;w 10.4 6 9.4 13.6 7 12.6;b 8.6 1.5 10.4 10 5 11.6", "Chopes", "Mugs", "wood", 7)
+pose("balance", "o 6 0 6 10 1.5 10;o 7.5 1.5 7.5 8.5 11 8.5;o 2 10 7.5 14 11 8.5;o 1 4 5.5 6 5 10.5;o 10 5 5.5 15 6 10.5;o 3.2 5 7.8 3.7 10 8.2;o 12.3 6 7.8 12.8 10 8.2;r 2.5 5 7 4.5 7 9", "Balance", "Scales", "stone", 11)
+pose("globe", "f 4 0 4 12 1.5 12;f 7 1.5 7 9 4 9;L 4 4 4 12 12 12;L 5 3.2 5 11 12.8 11;L 3.2 5 5 12.8 11 11;L 5 5 3.2 11 11 12.8;g 5 7 2.9 9 10.5 13.1;g 2.9 6 6 13.1 9 9.5;o 7.6 2.5 2 8.4 13.5 2.6;o 7.6 13 2 8.4 14 14", "Globe", "Globe", "wood", 13)
+pose("carte_posee", "C .5 0 .5 15.5 .4 15.5;f 0 0 0 1 1 1;o 11 .4 4 12.5 2.4 5.5;r 4 .4 10 5 2 11", "Carte étalée", "Spread Map", "wool", 1)
+pose("pile_linge", "w 3 0 4 13 2.5 12;u 3 2.5 4 13 5 12;r 3.4 5 4.4 12.6 7 11.6;y 3 7 4 13 9 12", "Pile de linge", "Folded Cloth", "wool", 9)
+meuble("telescope", "b 7 0 7 9 9 9;b 2 0 7 4 1.5 9;b 12 0 7 14 1.5 9;b 7 0 2 9 1.5 4;b 7 0 12 9 1.5 14;b 3 .5 7.5 13 1.5 8.5;b 7.5 .5 3 8.5 1.5 13;o 6 9 6 10 12 10 x 0;o 5.8 11 -1 10.2 15.4 11 x -22.5;f 5.4 10.6 -3 10.6 15.8 0 x -22.5;o 6.6 11.8 10 9.4 14.6 18 x -22.5", "Télescope", "Telescope", bx=[[4, 0, 4, 12, 16, 12]])
+meuble("mannequin", "b 4 0 4 12 1 12;b 7 1 7 9 10 9;c 4 10 5 12 20 11;c 3 17 5.5 13 21 10.5;c 6.5 21 6.5 9.5 24.5 9.5;r 3.6 10 4.6 12.4 14 11.4;r 6 13 4.4 10 20 5", "Mannequin de couture", "Dress Form", bx=[[4, 0, 4, 12, 16, 12]])
+meuble("armure", "f 3 0 3 13 1 13;m 4.5 1 6 7.5 11 10;m 8.5 1 6 11.5 11 10;m 4 11 5 12 22 11;m 1.5 13 6 4 22 10;m 12 13 6 14.5 22 10;m 5 23 5 11 30 11;f 5.6 25 4.8 10.4 26.5 5.2;r 7 30 6 9 32 12", "Armure sur pied", "Armour Display", "stone", bx=[[3, 0, 3, 13, 16, 13]])
+meuble("metier", "f 1 0 3 3 26 5;f 13 0 3 15 26 5;f 1 0 12 3 14 14;f 13 0 12 15 14 14;f 1 24 2.5 15 26 5.5;f 1 9 2.5 15 11 5.5;f 1 12 11 15 14 14;r 3.4 11 3.4 12.6 16 4.4;"+";".join(f"w {3.4+i*1.4:.1f} 16 3.7 {3.9+i*1.4:.1f} 24 4.1" for i in range(7))+";w 3.4 11 5 12.6 11.6 12;b 3 4 5 13 5 12", "Métier à tisser", "Weaving Loom", bx=[[1, 0, 2, 15, 16, 14]])
+# les etageres garnies, adossees au mur
+CADRE = "f 0 0 7 1 16 16;f 15 0 7 16 16 16;b 1 0 7 15 1 15;b 1 8 7 15 9 15;b 0 0 15 16 16 16;"
+def rang(items, z=(8.5, 14)):
+    out = []
+    for y0 in (1, 9):
+        x = 1.4
+        for k, w_, h_ in items[y0 == 9]: out.append(f"{k} {x:.1f} {y0} {z[0]} {x+w_:.1f} {y0+h_} {z[1]}"); x += w_+.35
+    return ";".join(out)
+def etagere(n, items, fr, en, z=(8.5, 14)): meuble("etagere_"+n, CADRE+rang(items, z), "Étagère : "+fr, en+" Shelf", bx=[[0, 0, 7, 16, 16, 16]])
+etagere("livres", ([("r", 1.6, 5.6), ("u", 1.4, 6), ("g", 1.8, 5), ("y", 1.3, 5.6), ("r", 1.5, 6), ("P", 1.6, 5.2), ("u", 1.6, 5.8)], [("g", 1.5, 6), ("r", 1.8, 5.4), ("O", 1.3, 5.8), ("u", 1.6, 5), ("w", 1.4, 5.8), ("g", 1.6, 5.6), ("r", 1.4, 6)]), "livres", "Book")
+etagere("pots", ([("t", 3.4, 5), ("q", 2.8, 4), ("t", 2.6, 6), ("q", 3, 4.6)], [("q", 2.8, 5), ("t", 3, 4), ("O", 2.8, 4.6), ("t", 3, 5.6)]), "pots", "Jar", (9, 13.5))
+etagere("potions", ([("K", 2.4, 4), ("w", .8, 6), ("P", 2.6, 4.4), ("w", .8, 6), ("L", 2.4, 4), ("w", .8, 5.6)], [("P", 2.4, 4), ("w", .8, 5.6), ("g", 2.6, 4.4), ("w", .8, 6), ("K", 2.6, 4.2), ("w", .8, 6)]), "potions", "Potion", (9.5, 12.5))
+etagere("tissus", ([("r", 3, 5), ("u", 3, 5), ("y", 3, 5), ("w", 3, 5)], [("g", 3, 5), ("w", 3, 5), ("P", 3, 5), ("O", 3, 5)]), "tissus", "Fabric", (8, 14.5))
+etagere("pain", ([("n", 3.8, 3.2), ("n", 3.8, 3.4), ("n", 3.8, 3)], [("n", 3.8, 3.4), ("n", 3.8, 3), ("n", 3.8, 3.4)]), "pains", "Bread", (8, 14.5))
+etagere("fruits", ([("r", 3, 3), ("r", 3, 3.4), ("y", 3, 3), ("y", 2.8, 3.2)], [("g", 3, 3), ("O", 3, 3.4), ("g", 3, 3), ("r", 2.8, 3)]), "fruits", "Fruit", (8, 14.5))
+etagere("colis", ([("c", 6, 6), ("c", 6.4, 5)], [("c", 4, 5), ("s", 4, 6), ("c", 4, 4.6)]), "colis", "Parcel", (8, 14.5))
+for n, a, b_, fr, en in (("pomme", "r", "r", "pommes", "Apple"), ("citron", "y", "y", "citrons", "Lemon"), ("legume", "g", "O", "légumes", "Vegetable"), ("pain", "n", "n", "pains", "Bread")):
+    meuble("presentoir_"+n, "b 0 0 8 16 10 16;b 0 0 1 16 4 8;s 0 10 8 1 13 16;s 15 10 8 16 13 16;s 0 10 15 16 14 16;s 0 10 7.4 16 12 8.4;s 0 4 1 1 7 8;s 15 4 1 16 7 8;s 0 4 .4 16 6 1.4;"+";".join(f"{(a, b_)[(i+j) % 2]} {1.4+i*4.5:.1f} {y} {z} {5.2+i*4.5:.1f} {y+2.6+((i*7+j*3) % 3)*.4:.1f} {z+3}" for i in range(3) for j, (y, z) in enumerate(((10, 8.7), (10, 11.9), (4, 1.6), (4, 4.8)))), "Présentoir : "+fr, en+" Stand", bx=[[0, 0, 1, 16, 7, 8], [0, 0, 8, 16, 13, 16]])
+meuble("plante_haute", "t 4 0 4 12 8 12;d 5 8 5 11 8.5 11;b 7 8 7 9 20 9;v 3 12 3 13 21 13;v 5 20 5 12 29 12;v 1 14 6 4 19 10;v 12 15 5 15 20 9", "Plante en pot", "Potted Shrub", "grass", bx=[[4, 0, 4, 12, 16, 12]])
+meuble("herbes", "s 0 15 7 16 16 9;v 1.5 6 6 4.5 15 10;P 6 5 6.5 8.5 10 9.5;v 6.4 10 7 8.1 15 9;y 10 6 6.5 12 9 9.5;v 10.2 9 7 11.8 15 9;v 13 7 6 15.2 15 10", "Herbes qui sèchent", "Drying Herbs", "grass", True)
+meuble("suspension", "s 7.6 11 7.6 8.4 16 8.4;t 5 6 5 11 11 11;v 3 8 3 13 13 13;v 2 1 6 5 9 10;v 11 3 5 14 9 9;v 6 0 11 10 8 14", "Plante suspendue", "Hanging Plant", "grass", True)
+meuble("cannes", "f 0 11 14 16 12.5 16;f 0 3 14 16 4.5 16;c 2 0 13.2 3 16 14;c 6 0 13.2 7 16 14;c 10 1 13.2 11 16 14;w 13 5 13 15 11 14;m 13.6 4 13.2 14.2 5 13.8", "Cannes à pêche", "Fishing Rods", mur=True)
+meuble("cadre_hache", "f 1 1 15 15 15 16;q 2.5 2.5 14.6 13.5 13.5 15;s 7.4 3.5 13.8 8.6 12.5 14.6;m 4 8.5 13.6 7.4 12 14.7;m 8.6 9.5 13.7 10 11.5 14.6", "Hache encadrée", "Framed Axe", mur=True)
+meuble("rouleaux", "r 1 0 2 5 14 6;u 6 0 3 10 12 7;y 11 0 2 15 15 6;w 2 0 8 6 13 12;g 8 0 9 12 14 13;f 0 0 0 16 1 16", "Rouleaux de tissu", "Fabric Rolls", "wool", bx=[[0, 0, 0, 16, 14, 14]])
+meuble("colis", "c 1 0 3 10 8 12;s 5 0 2.8 6 8.2 12.2;c 9 0 8 15.5 6 15;c 3 8 5 11 13.5 12;s 6.5 8 4.8 7.5 13.7 12.2", "Pile de colis", "Parcels", bx=[[1, 0, 3, 15, 13, 15]])
+meuble("panier_ble", "s 2 0 2 14 9 14;"+";".join(f"h {3+i*3} 9 {3+j*3+i%2} {5+i*3} {14+(i*2+j)%4} {5+j*3+i%2}" for i in range(4) for j in range(3)), "Panier de blé", "Wheat Basket", "grass", bx=[[2, 0, 2, 14, 12, 14]])
+def cadre(f):
+    def g(r): o = f(r); w = bois((96, 62, 32), 4)(r); m = (X < 1) | (X > 14) | (Y < 2) | (Y > 13); o[m] = w[m]; o[..., 3] = np.where((Y < 1) | (Y > 14), 0, 255); return o
+    return g
+def paysage(r): o = img((150, 200, 236), 1+.05*r.random((16, 16))); h = 8+np.round(1.6*np.sin(X[0]/2.4)).astype(int); o[Y >= h[None, :]] = (96, 150, 70, 255); o[(Y > 10) & (X > 5) & (X < 11)] = (72, 130, 190, 255); o[(Y == 4) & (X > 9) & (X < 13)] = (250, 250, 250, 255); return o
+def marine(r): o = img((236, 206, 150), 1+.05*r.random((16, 16))); o[Y > 8] = (52, 104, 158, 255); o[(X > 5) & (X < 11) & (Y == 9)] = (90, 56, 30, 255); o[(X == 8) & (Y > 3) & (Y < 9)] = (70, 44, 24, 255); o[(X > 8) & (X < 9+(Y-3)*.8) & (Y > 3) & (Y < 8)] = (246, 246, 240, 255); return o
+def bouquet(r):
+    o = img((222, 208, 176), 1+.05*r.random((16, 16))); o[(X > 5) & (X < 10) & (Y > 9)] = (110, 140, 180, 255)
+    for x, y, c in ((5, 6, (210, 70, 80)), (8, 4, (236, 170, 60)), (10, 7, (200, 100, 180)), (7, 7, (240, 240, 240))): o[y:y+3, x:x+3] = (*c, 255); o[y+1, x+1] = (250, 220, 90, 255)
+    return o
+for n, f, fr, en in (("paysage", paysage, "Tableau : paysage", "Landscape Painting"), ("marine", marine, "Tableau : marine", "Seascape Painting"), ("bouquet", bouquet, "Tableau : bouquet", "Bouquet Painting")): add("tableau_"+n, "panneau", cadre(f), fr, en, "wood", .3, tool="axe")
+def carte(side):
+    def f(r):
+        r = np.random.default_rng(5); XX = X+16*side; n = lambda x, y: np.sin(x/3.1+1)+np.sin(y/2.3+x/6)+np.sin((x+y)/4.2); terre_ = n(XX, Y) > .55; o = img((126, 176, 196), .96+.06*r.random((16, 16))); o[terre_] = (214, 190, 124, 255); o[terre_ & (n(XX, Y) > 1.3)] = (150, 170, 90, 255); o[(XX+Y*2) % 13 == 0, :3] *= .9
+        e = (XX < 1) | (XX > 30) | (Y < 1) | (Y > 14); o[e] = (104, 68, 36, 255); o[(XX == 9) & (Y == 6)] = (190, 40, 40, 255); o[(XX == 22) & (Y == 10)] = (190, 40, 40, 255); return o
+    return f
+add("carte_g", "panneau", carte(0), "Carte murale (gauche)", "Wall Map (Left)", "wool", .3, tool="hoe"); add("carte_d", "panneau", carte(1), "Carte murale (droite)", "Wall Map (Right)", "wool", .3, tool="hoe")
+def tenture(fond, trait, plan):
+    def f(r):
+        o = np.zeros((32, 32, 4)); yy, xx = np.mgrid[0:32, 0:32]; m = (xx < 16) & (yy < 28-np.abs(xx-7.5)*.5); o[m, :3] = np.array(fond)*(.92+.12*r.random((32, 32, 1)))[m]; o[m, 3] = 255; e = m & ((xx < 1) | (xx > 14) | (yy < 1)); o[e, :3] = trait
+        for y, l in enumerate(plan.split("|")):
+            for x, q in enumerate(l):
+                if q == "#": o[6+y, 3+x] = (*trait, 255)
+        return o
+    return f
+TENT = {"ancre": ((44, 72, 140), (240, 236, 224), "Tenture à l'ancre", "Anchor Tapestry", "....##....|...#..#...|....##....|.########.|....##....|....##....|#...##...#|##..##..##|.########.|...####..."),
+ "laurier": ((38, 62, 128), (226, 184, 80), "Tenture au laurier", "Laurel Tapestry", "..#....#..|.##....##.|##......##|#.#....#.#|##......##|#.#....#.#|##......##|.##....##.|..######..|....##...."),
+ "chope": ((164, 38, 40), (240, 228, 196), "Tenture à la chope", "Mug Tapestry", ".######...|.######...|.########.|.######.#.|.######.#.|.######.#.|.########.|.######...|.######..."),
+ "epees": ((158, 34, 38), (232, 232, 236), "Tenture aux épées", "Swords Tapestry", "#........#|##......##|.##....##.|..##..##..|...####...|...####...|..##..##..|###....###|.##....##.|#........#")}
+for n, (a, b_, fr, en, plan) in TENT.items(): add("tenture_"+n, "tenture", tenture(a, b_, plan), fr, en, "wool", .3, tool="hoe")
+add("pain_mat", "texture", pain_mat, "", ""); add("papier", "texture", papier, "", "")
+
 YROT = {"north": 0, "east": 90, "south": 180, "west": 270}
 def dump(path, o): os.makedirs(os.path.dirname(path), exist_ok=True); json.dump(o, open(path, "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)
 def png(name, a): os.makedirs(A+"textures/block/ville", exist_ok=True); Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(A+f"textures/block/ville/{name}.png")
@@ -225,14 +325,18 @@ ALLF = ("north", "south", "east", "west", "up", "down")
 def box(a, b, t="#t"): return el(a, b, [(f, t, None) for f in ALLF])
 def boxes(name):
     if "bx" in C[name]: return C[name]["bx"]
+    if "el" in C[name]:
+        q = [e[1] for e in paves(C[name]["el"])]; return [[max(0, min(e[0] for e in q)), max(0, min(e[1] for e in q)), max(0, min(e[2] for e in q)), min(16, max(e[3] for e in q)), min(16, max(e[4] for e in q)), min(16, max(e[5] for e in q))]]
     return formes(name)
 def formes(name):  # la forme de chaque bloc, en seiziemes, tourne vers le nord
-    return {"panneau": [[0, 0, 14.5, 16, 16, 15.5]], "vitre": [[0, 0, 7, 16, 16, 9]], "jardiniere": [[0, 0, 7, 16, 7, 16]], "table": [[0, 13, 0, 16, 16, 16], [6, 0, 6, 10, 13, 10]], "enseigne": [[7, 1, 2, 9, 13, 14]], "tonneau": [[1, 0, 1, 15, 10, 15]], "plante": [[2, 0, 2, 14, 14, 14]], "sac": [[2, 0, 3, 14, 11, 13], [5, 11, 6, 11, 14, 10]], "tabouret": [[2, 8, 2, 14, 10, 14], [3, 0, 3, 5, 8, 5], [11, 0, 3, 13, 8, 5], [3, 0, 11, 5, 8, 13], [11, 0, 11, 13, 8, 13]]}.get(C[name]["kind"], [[0, 0, 0, 16, 16, 16]])
+    return {"panneau": [[0, 0, 14.5, 16, 16, 15.5]], "vitre": [[0, 0, 7, 16, 16, 9]], "jardiniere": [[0, 0, 7, 16, 7, 16]], "table": [[0, 13, 0, 16, 16, 16], [6, 0, 6, 10, 13, 10]], "tenture": [[1, 0, 15, 15, 16, 16]], "enseigne": [[7, 1, 2, 9, 13, 14]], "tonneau": [[1, 0, 1, 15, 10, 15]], "plante": [[2, 0, 2, 14, 14, 14]], "sac": [[2, 0, 3, 14, 11, 13], [5, 11, 6, 11, 14, 10]], "tabouret": [[2, 8, 2, 14, 10, 14], [3, 0, 3, 5, 8, 5], [11, 0, 3, 13, 8, 5], [3, 0, 11, 5, 8, 13], [11, 0, 11, 13, 8, 13]]}.get(C[name]["kind"], [[0, 0, 0, 16, 16, 16]])
 def names(b): return [b["name"]]+([b["name"]+"_escalier", b["name"]+"_dalle"] if b["kind"] == "plein" else [])
 def main():
     fr, en, out, tools = {}, {}, [], {}
     for b in C.values():
-        n, k = b["name"], b["kind"]; t = ID+"block/ville/"+n; M = A+"models/block/ville/"; png(n, b["tex"](rng(n))); fr["block.onepiecemod."+n], en["block.onepiecemod."+n] = b["fr"], b["en"]; item = {"parent": t}; cut = {"render_type": "minecraft:cutout"}
+        n, k = b["name"], b["kind"]; t = ID+"block/ville/"+n; M = A+"models/block/ville/"; b["tex"] and png(n, b["tex"](rng(n)))
+        if k == "texture": continue
+        fr["block.onepiecemod."+n], en["block.onepiecemod."+n] = b["fr"], b["en"]; item = {"parent": t}; cut = {"render_type": "minecraft:cutout"}
         if k == "plein":
             dump(M+n+".json", {"parent": "minecraft:block/cube_all", "textures": {"all": t}}); s = {"textures": {"bottom": t, "top": t, "side": t}}
             for suf, p in (("_escalier", "stairs"), ("_escalier_inner", "inner_stairs"), ("_escalier_outer", "outer_stairs"), ("_dalle", "slab"), ("_dalle_top", "slab_top")): dump(M+n+suf+".json", {"parent": "minecraft:block/"+p, **s})
@@ -243,6 +347,18 @@ def main():
         elif k == "tronc": png(n+"_bout", cerne(rng(n))); s = {"textures": {"end": t+"_bout", "side": t}}; dump(M+n+".json", {"parent": "minecraft:block/cube_column", **s}); dump(A+f"blockstates/{n}.json", {"variants": {"axis=y": {"model": t}, "axis=x": {"model": t, "x": 90, "y": 90}, "axis=z": {"model": t, "x": 90}}})
         elif k == "face": c = "minecraft:block/spruce_planks"; dump(M+n+".json", {"parent": "minecraft:block/orientable", "textures": {"top": c, "front": t, "side": c}}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
         elif k == "moulin": dump(M+n+".json", {"parent": "minecraft:block/cube_all", "textures": {"all": t}}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
+        elif k == "tenture": dump(M+n+".json", {"parent": "minecraft:block/block", "textures": {"t": t, "particle": t}, "elements": [{"from": [0, -12, 15.4], "to": [16, 16, 15.4], "faces": {"north": {"texture": "#t", "uv": [0, 0, 8, 14]}, "south": {"texture": "#t", "uv": [8, 0, 0, 14]}}}], "ambientocclusion": False, **cut}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)}); item = {"parent": "minecraft:item/generated", "textures": {"layer0": t}}
+        elif k in ("meuble", "meuble_mur"):
+            tx, E = {}, []
+            for m, q, rot in paves(b["el"]):
+                tx[m] = mat(m); fs = {}
+                for f, (i, j) in {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}.items():
+                    if f == "down" and q[1] <= 0 or f == "south" and q[5] >= 16: continue
+                    u0 = (q[i]*7.3+q[1]*3) % 4; v0 = (q[j]*5.1+q[0]) % 4; a, c = min(12, max(.5, q[i+3]-q[i])), min(12, max(.5, q[j+3]-q[j])); fs[f] = {"texture": "#"+m, "uv": [round(v, 2) for v in (u0, v0, u0+a, v0+c)]}
+                e = {"from": q[:3], "to": q[3:], "faces": fs}
+                if rot and float(rot[1]): e["rotation"] = {"origin": [8, 10, 8], "axis": rot[0], "angle": float(rot[1])}
+                E.append(e)
+            tx["particle"] = next(iter(tx.values())); dump(M+n+".json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, **cut}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
         elif k == "plante": dump(M+n+".json", {"parent": "minecraft:block/cross", "textures": {"cross": t}, **cut}); dump(A+f"blockstates/{n}.json", {"variants": {"": {"model": t}}}); item = {"parent": "minecraft:item/generated", "textures": {"layer0": t}}
         else:
             tx = {"t": t, "particle": t}; bs = boxes(n)

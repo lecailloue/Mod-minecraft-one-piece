@@ -46,7 +46,7 @@ def devantures(zone, table, dens=.9):
         while a < L-1:
             q = P(x, 0, z, r).sub(a, 0, 0); g = q.at(0, -1); i, k = g[0]-X0, g[1]-Z0; q.y = int(H[i, k]); since += 1
             if H[q.at(0, 0)[0]-X0, q.at(0, 0)[1]-Z0] != q.y or q.get(0, 3, 0) <= 1: a += 1; continue
-            if since > 6 and plein(q.get(0, 3, 0)) and q.get(0, 3, -1) <= 1 and q.get(0, 4, -1) <= 1 and q.get(0, 3, -2) <= 1 and R.random() < .55: q.set(0, 3, -1, "o:enseigne_%s[facing=north]" % pick(*(("pain", "epee", "potion", "chope", "livre", "fleur") if table is VILLE else ("poisson", "ancre", "chope", "pain", "poisson", "ancre")))); since = 0; e += 1
+            if since > 6 and not any("enseigne" in PAL[q.get(t_, 3, -1)] for t_ in range(-5, 6)) and plein(q.get(0, 3, 0)) and q.get(0, 3, -1) <= 1 and q.get(0, 4, -1) <= 1 and q.get(0, 3, -2) <= 1 and R.random() < .55: q.set(0, 3, -1, "o:enseigne_%s[facing=north]" % pick(*(("pain", "epee", "potion", "chope", "livre", "fleur") if table is VILLE else ("poisson", "ancre", "chope", "pain", "poisson", "ancre")))); since = 0; e += 1
             elif plein(q.get(0, 2, 0)) and q.get(0, 2, -1) <= 1 and R.random() < .05: q.set(0, 2, -1, "o:affiche[facing=north]")
             fait = False
             for essai in range(7 if R.random() < dens else 0):
