@@ -45,6 +45,9 @@
     "onepiecemod:pave_clair",
     "onepiecemod:pave_clair_escalier",
     "onepiecemod:pave_clair_dalle",
-    "onepiecemod:poteries"
+    "onepiecemod:poteries",
+    "onepiecemod:dallage_clair",
+    "onepiecemod:dallage_clair_escalier",
+    "onepiecemod:dallage_clair_dalle"
   ]
 }

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/pouf_violet"},"facing=east":{"model":"onepiecemod:block/ville/pouf_violet","y":90},"facing=south":{"model":"onepiecemod:block/ville/pouf_violet","y":180},"facing=west":{"model":"onepiecemod:block/ville/pouf_violet","y":270}}}
