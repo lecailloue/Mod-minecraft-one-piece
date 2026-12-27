@@ -55,6 +55,13 @@ public final class Net {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Client vers serveur : payer le niveau suivant de la vision du futur. */
+    public record LearnHaki() implements CustomPacketPayload {
+        public static final Type<LearnHaki> TYPE = new Type<>(OnePieceMod.id("learn_haki"));
+        public static final StreamCodec<ByteBuf, LearnHaki> CODEC = StreamCodec.unit(new LearnHaki());
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Client vers serveur : debloquer la technique suivante de l'arbre de competences. */
     public record Unlock() implements CustomPacketPayload {
         public static final Type<Unlock> TYPE = new Type<>(OnePieceMod.id("unlock"));
@@ -116,6 +123,9 @@ public final class Net {
         registrar.playToServer(Release.TYPE, Release.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer player) Moves.release(player);
         }));
+        registrar.playToServer(LearnHaki.TYPE, LearnHaki.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer player) Haki.buy(player);
+        }));
         registrar.playToServer(Unlock.TYPE, Unlock.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer player) Skills.unlockNext(player);
         }));
@@ -131,6 +141,7 @@ public final class Net {
         }));
         registrar.playToClient(SkillSync.TYPE, SkillSync.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {
             for (int i = 0; i < payload.counts().size() && i < ClientState.SKILLS.length; i++) ClientState.SKILLS[i] = payload.counts().get(i);
+            if (payload.counts().size() > ClientState.SKILLS.length) ClientState.future = payload.counts().get(ClientState.SKILLS.length);
         }));
         registrar.playToClient(State.TYPE, State.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> ClientState.set(payload.entity(), payload.flags())));
         registrar.playToServer(TitanPunch.TYPE, TitanPunch.CODEC, (payload, ctx) -> ctx.enqueueWork(() -> {

@@ -1581,7 +1581,7 @@ public final class SelfTest {
             float[] times = new float[7];
             double[] far = new double[7];
             float bare = slap();
-            Runnable[] forms = {() -> { }, () -> cast(Move.GUMGEAR), () -> { cast(Move.GUMGEAR3); s.gearMove = null; }, () -> s.big = 1, () -> { s.big = 0; cast(Move.GUMSNAKE); },
+            Runnable[] forms = {() -> { }, () -> cast(Move.GUMGEAR), () -> { cast(Move.GUMGEAR3); s.gearMove = null; }, () -> s.big = 1, () -> { s.big = 0; Haki.set(player, 1); cast(Move.GUMSNAKE); },
                     // une epee en main, puis sans ses pouvoirs
                     () -> player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD)), () -> { player.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY); s.sealedTicks = 100; }};
             for (int i = 0; i < forms.length; i++) {
@@ -1600,11 +1600,19 @@ public final class SelfTest {
                 () -> player.entityInteractionRange() == 3 && player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) == 1);
     }
 
+    /** La seconde forme, la troisieme, la vision du futur, puis le Snakeman. */
+    private static void toSnake() {
+        cast(Move.GUMGEAR);
+        cast(Move.GUMGEAR3);
+        Powers.session(player).gearMove = null;
+        if (Haki.bought(player) == 0) Haki.set(player, 1);
+        cast(Move.GUMSNAKE);
+    }
+
     private static void snaked(String name, int wait, Runnable action, java.util.function.BooleanSupplier check) {
         with(Fruit.GOMU, "Fulgurance : " + name, wait, () -> {
             GumForm.setUsed(player, GumForm.ALL_USED);
-            cast(Move.GUMGEAR);
-            cast(Move.GUMSNAKE);
+            toSnake();
             action.run();
         }, check);
     }
@@ -1670,13 +1678,21 @@ public final class SelfTest {
         step("Suite : vingt secondes plus tard il eclate, puis se defend deux fois moins", 16, () -> { Powers.session(player).readyAt[Move.GUMBALLOON.ordinal()] = 0; cast(Move.GUMBALLOON); },
                 () -> hurt(a) && Powers.session(player).big == 0 && Powers.session(player).gumWeak > 0 && player.getScale() < 1.01F
                         && Math.abs(Powers.adjustDamage(player, bladeOf(a), 10, 0.9F) - 20F) < 0.01F);
-        with(Fruit.GOMU, "Fulgurance : pas depuis la premiere forme, mais depuis la seconde et la troisieme", 2, () -> {
+        with(Fruit.GOMU, "Fulgurance : seulement depuis la troisieme forme, et a qui voit dans le futur", 2, () -> {
             Powers.Session s = Powers.session(player);
             GumForm.setUsed(player, GumForm.ALL_USED);
+            Haki.set(player, 1);
             chargedArms = GumForm.refusal(player, Move.GUMSNAKE) != null;
             cast(Move.GUMGEAR);
+            chargedArms &= GumForm.refusal(player, Move.GUMSNAKE) != null;
             cast(Move.GUMGEAR3);
             s.gearMove = null;
+            Haki.set(player, 0);
+            chargedArms &= "onepiecemod.gum.needfuture".equals(GumForm.refusal(player, Move.GUMSNAKE));
+            player.setExperienceLevels(Haki.cost(0) - 1);
+            chargedArms &= !Haki.buy(player);
+            player.setExperienceLevels(Haki.cost(0));
+            chargedArms &= Haki.buy(player) && player.experienceLevel == 0 && Haki.future(player) == 1;
             chargedArms &= GumForm.refusal(player, Move.GUMLUNGE) != null;
             cast(Move.GUMSNAKE);
             chargedArms &= s.gear == 2 && s.snake && GumForm.refusal(player, Move.GUMLUNGE) == null && GumForm.refusal(player, Move.GUMVOLLEY) != null;
@@ -1705,6 +1721,7 @@ public final class SelfTest {
             s.big = 1;
             chargedArms &= impact() == GearForm.WAVE;
             s.big = 0;
+            Haki.set(player, 1);
             cast(Move.GUMSNAKE);
             chargedArms &= impact() == GearForm.RED;
             player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
@@ -1746,6 +1763,65 @@ public final class SelfTest {
             player.setOnGround(true);
             gumTicks(1);
             chargedArms &= s.hops == 0;
+        }, () -> chargedArms);
+        snaked("le poing rebondit sur cinq ennemis, pas six", 90, () -> {
+            for (int i = 0; i < 6; i++) mob(EntityType.HUSK, i % 2 == 0 ? 4.5 : -3.5, 6.5 + 3 * i);
+            cast(Move.GUMBROKEN);
+        }, () -> {
+            int dazed = level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(40), e -> hurt(e)).size();
+            OnePieceMod.LOGGER.info("[SELFTEST] poing rebondissant : {} touches", dazed);
+            return dazed >= 5 && Powers.session(player).snakeArms == 0;
+        });
+        snaked("les poings de cote touchent tout a dix blocs, rien a douze", 32, () -> { a = mob(EntityType.HUSK, 9.0, 0.5); b = mob(EntityType.HUSK, 0.5, -11.8); cast(Move.GUMSIDES); }, () -> hurt(a) && !hurt(b) && Powers.session(player).gearMove == null);
+        snaked("il se teleporte sur les trois plus proches, pas sur le quatrieme", 32, () -> {
+            a = mob(EntityType.IRON_GOLEM, 5.5, 5.5);
+            b = mob(EntityType.IRON_GOLEM, 0.5, 18.5);
+            mob(EntityType.IRON_GOLEM, -5.5, 9.5);
+            mob(EntityType.IRON_GOLEM, -2.5, 13.5);
+            cast(Move.GUMBLINK);
+        }, () -> hurt(a) && !hurt(b) && level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(40), e -> hurt(e)).size() == 3 && player.distanceTo(a) > 6);
+        step("Suite : et il revient a sa place", 1, () -> player.moveTo(0.5, 200, 0.5, 0, 0), () -> true);
+        snaked("le grand saut se lache plus tot, de trente a cinquante blocs", 12, () -> {
+            a = mob(EntityType.HUSK, 2.5, 2.5);
+            player.setOnGround(false);
+            cast(Move.GUMLEAP);
+            for (double high : new double[]{SnakeForm.LEAP_LOW, SnakeForm.LEAP_HIGH}) {
+                double up = 0;
+                for (double v = SnakeForm.rise(high); v > 0; v = (v - 0.08) * 0.98) up += v;
+                chargedArms = Math.abs(up - high) < 0.5 && SnakeForm.rise(high) < 3.9;
+                if (!chargedArms) break;
+            }
+        }, () -> chargedArms && !hurt(a) && Powers.session(player).gearMove == Move.GUMLEAP);
+        step("Suite : relache, il part et frappe tout pres", 4, () -> Moves.use(player, Move.GUMLEAP), () -> hurt(a) && Powers.session(player).gearMove == null);
+        snaked("les bras fous rebondissent quinze secondes, sans aller a plus de trente blocs", 200, () -> {
+            player.teleportTo(level, 0.5, 200, 0.5, 0, 30);
+            a = mob(EntityType.IRON_GOLEM, 4.5, 7.5);
+            cast(Move.GUMRICOCHET);
+        }, () -> {
+            var fists = level.getEntitiesOfClass(ShowEntity.class, player.getBoundingBox().inflate(60), e -> e.kind() == ShowEntity.Kind.ARM);
+            OnePieceMod.LOGGER.info("[SELFTEST] bras fous : {} bras, au plus a {}, golem {}", fists.size(), fists.stream().mapToDouble(e -> e.distanceTo(player)).max().orElse(-1), a.getHealth());
+            return fists.size() == 2 && fists.stream().allMatch(e -> e.distanceTo(player) < 35) && hurt(a);
+        });
+        step("Suite : puis ils rentrent", 135, () -> { }, () -> Powers.session(player).gearMove == null && Powers.session(player).snakeArms == 0);
+        snaked("il esquive les coups directs de qui voit moins loin, pas les fleches", 2, () -> {
+            player.setHealth(player.getMaxHealth());
+            a = mob(EntityType.HUSK, 0.5, 3.5);
+            player.invulnerableTime = 0;
+            chargedArms = !player.hurt(level.damageSources().mobAttack(a), 4) && player.getHealth() == player.getMaxHealth();
+            var other = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "voyant"));
+            Haki.set(player, 1);
+            Haki.set(other, 1);
+            chargedArms &= Haki.future(other) == Haki.future(player);
+            var event = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(player, new net.neoforged.neoforge.common.damagesource.DamageContainer(level.damageSources().playerAttack(other), 4));
+            SnakeForm.foresee(event);
+            chargedArms &= !event.isCanceled();
+            Haki.set(player, 2);
+            SnakeForm.foresee(event);
+            chargedArms &= event.isCanceled();
+            var arrow = new net.minecraft.world.entity.projectile.Arrow(level, a, new ItemStack(net.minecraft.world.item.Items.ARROW), null);
+            var shot = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(player, new net.neoforged.neoforge.common.damagesource.DamageContainer(level.damageSources().arrow(arrow, a), 4));
+            SnakeForm.foresee(shot);
+            chargedArms &= !shot.isCanceled();
         }, () -> chargedArms);
         snaked("la rafale frappe sans arret", 70, () -> { a = mob(EntityType.IRON_GOLEM, 0.5, 10.5); cast(Move.GUMFLURRY); }, () -> a.getHealth() < a.getMaxHealth() - 25);
         geared("en l'air, dix sauts tres hauts, un par seconde, puis il faut retoucher le sol", 2, () -> {

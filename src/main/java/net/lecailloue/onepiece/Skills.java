@@ -43,7 +43,7 @@ public final class Skills {
         tree(Fruit.LUNE, Move.MOONRIFT, Move.MOONSLASH, Move.MOONGROW, Move.MOONPIERCE, Move.MOONBLADES, Move.MOONDASH, Move.MOONFALL, Move.BLOODMOON);
         tree(Fruit.GOMU, Move.GUMPISTOL, Move.GUMROCKET, Move.GUMGATLING, Move.GUMWHIP, Move.GUMTORNADO, Move.GUMGEAR, Move.GUMCATAPULT, Move.GUMRAM, Move.GUMSAW, Move.GUMCLAP, Move.GUMGIANT,
                 Move.GUMGEAR3, Move.GUMVOLLEY, Move.GUMCANNON, Move.GUMSTOMP, Move.GUMHUNT, Move.GUMSWEEP, Move.GUMBALLOON,
-                Move.GUMSNAKE, Move.GUMLUNGE, Move.GUMBROKEN, Move.GUMFLURRY);
+                Move.GUMSNAKE, Move.GUMLUNGE, Move.GUMBROKEN, Move.GUMFLURRY, Move.GUMSIDES, Move.GUMBLINK, Move.GUMLEAP, Move.GUMRICOCHET);
         tree(Fruit.TSUCHI, Move.EARTHROCK, Move.EARTHWAVE, Move.EARTHCRUSH, Move.EARTHCLAP, Move.EARTHARENA, Move.EARTHLAND, Move.EARTHMAX);
         tree(Fruit.MORI, Move.FORESTROOTS, Move.FORESTVINE, Move.FORESTLEAVES, Move.FORESTBIND, Move.FORESTSEED, Move.FORESTGROVE, Move.FORESTTREE, Move.FORESTOAKS, Move.FORESTSKY);
         tree(Fruit.DOKU, Move.POISONSHOT, Move.POISONCLOUD, Move.POISONPOOL, Move.POISONSKIN, Move.POISONHYDRA, Move.POISONGIANT);
@@ -95,6 +95,7 @@ public final class Skills {
     public static void unlockAll(ServerPlayer player) {
         Map<String, Integer> map = new HashMap<>();
         for (Fruit fruit : Fruit.values()) if (fruit != Fruit.NONE) map.put(fruit.key, order(fruit).size());
+        Haki.put(map, Haki.MAX);
         player.setData(OnePieceMod.SKILLS, map);
         send(player);
     }
@@ -127,10 +128,11 @@ public final class Skills {
         return Result.UNLOCKED;
     }
 
-    /** Un compte par fruit (dans l'ordre des fruits), pour le client. */
+    /** Un compte par fruit (dans l'ordre des fruits), puis la vision du futur, pour le client. */
     public static List<Integer> counts(Player player) {
         List<Integer> counts = new ArrayList<>();
         for (Fruit fruit : Fruit.values()) counts.add(fruit == Fruit.NONE ? 0 : count(player, fruit));
+        counts.add(Haki.bought(player));
         return counts;
     }
 

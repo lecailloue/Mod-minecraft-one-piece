@@ -70,7 +70,7 @@ public final class GearForm {
      * jamais envoyes : le client les trouve lui-meme.
      */
     public enum Pose {
-        REST(0), TRANSFORM(56), LEAP(0), SLAM(0), IMPACT(25), CHARGE(0), PUNCH(19), BARRAGE(0), DODGE(18), SPIN(0), HOP(12), AIR(0), GUARD(0), REVERT(0), BOUND(22);
+        REST(0), TRANSFORM(56), LEAP(0), SLAM(0), IMPACT(25), CHARGE(0), PUNCH(19), BARRAGE(0), DODGE(18), SPIN(0), HOP(12), AIR(0), GUARD(0), REVERT(0), BOUND(22), SQUAT(0);
 
         public final int time;
 
@@ -89,7 +89,9 @@ public final class GearForm {
 
     /** Pourquoi cette technique est refusee (cle de texte), ou null. */
     static String refusal(ServerPlayer player, Powers.Session s, Move move) {
-        if (move == Move.GUMGEAR3 || move == Move.GUMSNAKE) return FreeRule.on(player) ? null : s.gear == 0 ? "onepiecemod.gum.needgear" : s.gear == 1 && haki(player) < HAKI_NEEDED ? "onepiecemod.gum.needhaki" : null;
+        // le Snakeman : depuis la troisieme forme, et il faut deja voir dans le futur ; on peut toujours en sortir
+        if (move == Move.GUMSNAKE) return FreeRule.on(player) || s.snake ? null : s.gear < 2 ? "onepiecemod.gum.needgear3" : Haki.future(player) < 1 ? "onepiecemod.gum.needfuture" : null;
+        if (move == Move.GUMGEAR3) return FreeRule.on(player) ? null : s.gear == 0 ? "onepiecemod.gum.needgear" : s.gear == 1 && haki(player) < HAKI_NEEDED ? "onepiecemod.gum.needhaki" : null;
         if (SnakeForm.is(move)) return s.snake ? null : "onepiecemod.gum.needsnake";
         return is(move) && (s.gear < 2 || s.snake) ? "onepiecemod.gum.needgear3" : null;
     }
@@ -106,7 +108,7 @@ public final class GearForm {
     /** Rappuyer pendant que le poing se charge l'envoie. */
     static boolean release(ServerPlayer player, Move move) {
         Powers.Session s = Powers.session(player);
-        if (move != Move.GUMCANNON || s.gearMove != move) return false;
+        if (move != Move.GUMCANNON && move != Move.GUMLEAP && move != Move.GUMRICOCHET || s.gearMove != move) return false;
         s.gumFire = true;
         return true;
     }
@@ -157,7 +159,7 @@ public final class GearForm {
     }
 
     /** Il reste sur place, sans quitter le sol des yeux. */
-    private static void still(ServerPlayer player) {
+    static void still(ServerPlayer player) {
         if (player.getAbilities().flying) return;
         player.setDeltaMovement(0, Math.min(0, player.getDeltaMovement().y), 0);
         player.hurtMarked = true;

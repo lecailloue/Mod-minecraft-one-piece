@@ -23,6 +23,8 @@ public final class ClientState {
     /** Ticks de recharge restants des techniques du joueur local. */
     public static final int[] COOLDOWNS = new int[Move.values().length];
     /** Techniques debloquees par fruit (dans l'ordre des fruits). */
+    /** Sa vision du futur (Haki), de 0 a 5. */
+    public static int future;
     public static final int[] SKILLS = new int[Fruit.values().length];
 
     /** Niveaux d'amelioration : force puis recharge de chaque technique. */
@@ -34,6 +36,7 @@ public final class ClientState {
 
     private static void reset() {
         java.util.Arrays.fill(SKILLS, 1);
+        future = 0;
         SKILLS[Fruit.NEKO.ordinal()] = 3;
     }
 

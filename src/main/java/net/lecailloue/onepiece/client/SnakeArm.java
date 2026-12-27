@@ -27,6 +27,8 @@ final class SnakeArm {
     private static final BastionBody HANDS = new BastionBody(new BastionBody.Pose());
     /** Les rayons a l'epaule et au poing, la taille du poing, et la longueur du bout de bras d'un poing de la rafale, en blocs. */
     private static final float THIN = 0.15F, THICK = 0.33F, FIST = 1.6F, TAIL = 5;
+    /** Un bras qui rebondit partout : on n'en garde que le dernier bout, tendu depuis l'epaule. */
+    private static final float WEB = 130;
 
     static void draw(ShowEntity show, float left, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         boolean free = (show.aux() & SnakeForm.FREE) != 0, eyes = ZoanShot.eyes(show);
@@ -34,7 +36,7 @@ final class SnakeArm {
         float reach = Mth.lerp(partialTick, show.lengthO, show.length);
         if (show.path.size() < 2 || reach < 0.1F) return;
         Vec3 me = new Vec3(Mth.lerp(partialTick, show.xOld, show.getX()), Mth.lerp(partialTick, show.yOld, show.getY()), Mth.lerp(partialTick, show.zOld, show.getZ()));
-        List<Vector3f> line = line(show.path, me, reach, free ? Math.max(0, reach - TAIL) : 0);
+        List<Vector3f> line = line(show.path, me, reach, free ? Math.max(0, reach - TAIL) : (show.aux() & SnakeForm.WEB) != 0 ? Math.max(0, reach - WEB) : 0);
         if (line.size() < 2) return;
         AbstractClientPlayer owner = !free && ShowRenderer.owner(show) instanceof AbstractClientPlayer player && SurgeBody.shown(player) ? player : null;
         if (owner != null && eyes) line.set(0, local(corner(owner, side, partialTick), me));

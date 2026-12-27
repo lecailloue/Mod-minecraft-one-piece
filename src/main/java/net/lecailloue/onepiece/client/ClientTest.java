@@ -144,6 +144,7 @@ public final class ClientTest {
                     // l'ecran s'ouvre quand le serveur a fini d'envoyer le fruit et les techniques
                     if (wait == 12 && SCENES.get(index).name.contains("_arbre"))
                         mc.setScreen(SCENES.get(index).name.contains("_branche") ? new SkillScreen(0, 1) : new SkillScreen());
+                    if (wait == 12 && SCENES.get(index).name.contains("_haki")) mc.setScreen(new SkillScreen(2));
                     // la souris se pose sur une technique
                     if (wait == 9 && SCENES.get(index).name.endsWith("_info")) org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), 672, 401);
                     if (wait == 12 && SCENES.get(index).name.contains("_liste")) mc.setScreen(new MoveScreen());
@@ -632,6 +633,8 @@ public final class ClientTest {
     private static final boolean ONLY_SHIP = false;
     /** Les quatre villes de l'ile 0. */
     private static final boolean ONLY_TOWN = false;
+    /** Les attaques du Snakeman et l'onglet Haki. */
+    private static final boolean ONLY_SNAKE = false;
     private static final java.util.Set<String> CARTE = java.util.Set.of();
     /** Pour l'instant on ne photographie que les monstres marins et les oceans profonds. */
     private static final boolean ONLY_SEA = false;
@@ -1301,6 +1304,15 @@ public final class ClientTest {
         if (ONLY_CARTE) {
             chartScenes();
             if (!CARTE.isEmpty()) SCENES.removeIf(s -> s.name.startsWith("V_") && CARTE.stream().noneMatch(s.name::startsWith));
+            return;
+        }
+        if (ONLY_SNAKE) {
+            CameraType eyes = CameraType.FIRST_PERSON;
+            snake("zG_brise_cote", 44, eyes, "steve", 14, cast(Move.GUMBROKEN), 14.5, 206.5, 9.5, 28, 90);
+            snake("zH_cotes_cote", 40, eyes, "steve", 10, cast(Move.GUMSIDES), 0.5, 206.5, 12.5, 32, 180);
+            snake("zI_saut_cote", 60, eyes, "steve", 45, cast(Move.GUMLEAP), 6.5, 201.5, 4.5, 8, 124);
+            snake("zJ_fous_cote", 190, eyes, "steve", 150, cast(Move.GUMRICOCHET), 24.5, 214.5, 18.5, 32, 125);
+            skillScene("S1_haki", Fruit.GOMU, 19, 30, p -> net.lecailloue.onepiece.Haki.set(p, 2));
             return;
         }
         if (ONLY_TOWN) {

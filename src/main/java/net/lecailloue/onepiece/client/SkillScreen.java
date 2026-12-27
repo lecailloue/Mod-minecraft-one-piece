@@ -25,7 +25,7 @@ import java.util.Map;
  * L'arbre de competences du fruit, sur une carte au tresor : le fruit en bas, ses techniques en eventail au milieu
  * (de la plus faible a la plus forte) et, au-dessus de chacune, deux branches de 5 niveaux : recharge plus rapide a
  * gauche, plus de degats a droite. On clique un element pour le lire en bas, et le bouton le debloque ou l'ameliore.
- * Le sixieme onglet est celui du bateau (ShipPanel). Le fond est dessine par tools/skillgui.py : les positions ci-dessous doivent rester les memes.
+ * Le troisieme onglet est celui du haki (HakiPanel), le sixieme celui du bateau (ShipPanel). Le fond est dessine par tools/skillgui.py : les positions ci-dessous doivent rester les memes.
  */
 public class SkillScreen extends Screen {
     private static final ResourceLocation BG = OnePieceMod.id("textures/gui/skills.png");
@@ -37,17 +37,24 @@ public class SkillScreen extends Screen {
     private static final int COOL = 0xFF3CB4F0, FORCE = 0xFFF0643C;
     private static final Map<String, Boolean> ICONS = new HashMap<>();
 
-    private static final int TABS = 6, SHIP = 5;
+    private static final int TABS = 6, HAKI = 2, SHIP = 5;
     /** Le dernier onglet ouvert : on y revient. */
     private static int last = 1;
 
     private int tab = fruit() == Fruit.NONE ? SHIP : last;
     private final ShipPanel ships = new ShipPanel();
+    private final HakiPanel haki = new HakiPanel();
     private int selIndex = -1, selKind = 0, lastHave = -1;
     private float scale = 1;
     private int left, top;
 
     public SkillScreen() { super(Component.translatable("onepiecemod.skills.title")); }
+
+    /** Pour les captures : ouvre directement cet onglet. */
+    SkillScreen(int tab) {
+        this();
+        this.tab = tab;
+    }
 
     /** Pour les captures : ouvre l'arbre avec un element deja choisi. */
     public SkillScreen(int index, int kind) {
@@ -208,6 +215,11 @@ public class SkillScreen extends Screen {
 
         if (tab == SHIP) {
             ships.render(this, g, mx, my, free(), levels());
+            g.pose().popPose();
+            return;
+        }
+        if (tab == HAKI) {
+            haki.render(this, g, mx, my, free(), levels());
             g.pose().popPose();
             return;
         }
@@ -452,6 +464,7 @@ public class SkillScreen extends Screen {
                 return true;
             }
         }
+        if (tab == HAKI) return haki.click(mx, my) || super.mouseClicked(mouseX, mouseY, button);
         if (tab == SHIP) return ships.click(mx, my) || super.mouseClicked(mouseX, mouseY, button);
         Fruit fruit = fruit();
         if (tab != 1 || fruit == Fruit.NONE) return super.mouseClicked(mouseX, mouseY, button);
