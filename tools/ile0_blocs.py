@@ -207,7 +207,7 @@ add("seau", "table", bois((140, 104, 62), 4), "Seau", "Bucket", "wood", .5, tool
 
 # ------------------------------------------------------------------ les meubles : des modeles en 3D, faits de petits paves
 MAT = dict(b="spruce_planks", c="oak_planks", f="dark_oak_planks", s="stripped_spruce_log", w="white_wool", r="red_wool", u="blue_wool", g="green_wool", y="yellow_wool", P="purple_wool", K="pink_wool", L="light_blue_wool", O="orange_wool", m="iron_block", o="gold_block",
-           t="terracotta", q="quartz_block_bottom", h="hay_block_side", d="dirt", n="@pain_mat", p="@papier", v="@feuilles_palmier", C="@carte_g", N="bricks", S="smooth_stone", l="brown_wool")
+           t="terracotta", q="quartz_block_bottom", h="hay_block_side", d="dirt", n="@pain_mat", p="@papier", v="@feuilles_palmier", C="@carte_g", N="bricks", S="smooth_stone", l="brown_wool", k="spruce_log", X="stone_bricks", B="@bardeau")
 def mat(k): t = MAT[k]; return ID+"block/ville/"+t[1:] if t[0] == "@" else "minecraft:block/"+t
 def pain_mat(r): return img((206, 142, 66), .86+.2*soft(r, 4)+.08*r.random((16, 16)))
 def papier(r): o = img((238, 228, 200), .94+.08*r.random((16, 16))); o[2:15:3, 2:14, :3] *= .74; return o
@@ -305,6 +305,73 @@ TENT = {"ancre": ((44, 72, 140), (240, 236, 224), "Tenture à l'ancre", "Anchor 
 for n, (a, b_, fr, en, plan) in TENT.items(): add("tenture_"+n, "tenture", tenture(a, b_, plan), fr, en, "wool", .3, tool="hoe")
 add("pain_mat", "texture", pain_mat, "", ""); add("papier", "texture", papier, "", "")
 
+def el(a, b, faces, **k): return {"from": a, "to": b, "faces": {f: {"texture": t, **({"uv": u} if u else {})} for f, t, u in faces}, **k}
+# --- la place du milieu : panneaux a fleches (toit, poteaux, planches peintes) et la grande carte de l'ile
+GRAND = {k: v.split("/") for k, v in dict(A="01110/10001/10001/11111/10001/10001/10001", B="11110/10001/10001/11110/10001/10001/11110", C="01111/10000/10000/10000/10000/10000/01111", D="11110/10001/10001/10001/10001/10001/11110", E="11111/10000/10000/11110/10000/10000/11111", H="10001/10001/10001/11111/10001/10001/10001",
+    I="111/010/010/010/010/010/111", L="10000/10000/10000/10000/10000/10000/11111", M="10001/11011/10101/10101/10001/10001/10001", N="10001/11001/10101/10011/10001/10001/10001", O="01110/10001/10001/10001/10001/10001/01110", P="11110/10001/10001/11110/10000/10000/10000", R="11110/10001/10001/11110/10100/10010/10001",
+    S="01111/10000/10000/01110/00001/00001/11110", T="11111/00100/00100/00100/00100/00100/00100", U="10001/10001/10001/10001/10001/10001/01110").items()} | {"'": ["1", "1", "0", "0", "0", "0", "0"], " ": ["00"]*7}
+def ecrit(o, x, y, mot, c, f=GRAND, gras=False, haut=1):
+    """Ecrit un mot en pixels ; haut : lignes doublees pour des lettres elancees."""
+    for l in mot:
+        accent = l == "É"; g = f["E" if accent else l]; rows = [r for i, r in enumerate(g) for _ in range(2 if haut > 1 and i in (1, 2, 4, 5) else 1)]
+        for j, r in enumerate(rows):
+            for i, q in enumerate(r):
+                if q == "1": o[y+j, x+i:x+i+1+gras, :3] = c
+        if accent: o[y-3, x+3:x+5, :3] = c; o[y-2, x+2:x+4, :3] = c
+        x += len(g[0])+1+gras
+    return x
+def large(mot, f=GRAND, gras=False): return sum(len(f["E" if l == "É" else l][0])+1+gras for l in mot)-1
+ICONES = {"bateau": ".......#......|.......##.....|.....#.###....|....##.####...|...###.#####..|..####.######.|.#####.######.|.......#......|##############|.############.|..##########..", "etal": ".############.|.##.##.##.##..|###.##.##.###.|###.##.##.###.|.#..........#.|.#..........#.|.#.########.#.|.############.|.############.|.############.|.############.",
+    "moulin": "##.........##.|.##.......##..|..##.....##...|...##.#.##....|....#####.....|.....###......|...##.#.##....|..##.###.##...|.##..###..##..|##..#####..##.|....##.##.....", "colline": "......#.......|.....###......|....#####.....|...#######....|....#...#.....|....#.#.#.....|...#######....|..#########...|.###########..|#############.|##############", "ponton": "......##......|.....#..#.....|......##......|......##......|...########...|......##......|......##......|#.....##.....#|##....##....##|.###..##..###.|...########..."}
+DEST = {"port": ("PORT", (168, 48, 42), "bateau", "le port", "Harbour"), "marche": ("MARCHÉ", (46, 90, 148), "etal", "le marché", "Market"), "moulins": ("MOULINS", (84, 116, 46), "moulin", "les moulins", "Windmills"), "collines": ("COLLINES", (112, 66, 134), "colline", "les collines", "Hills"), "ponton": ("PONTON", (190, 122, 40), "ponton", "le ponton", "Pier")}
+CREME = np.array((246, 230, 190))
+def silhouette(sens):
+    """Pour chaque colonne (96 pixels), la demi-hauteur de la planche : pointe a droite, a gauche, ou coins coupes."""
+    q = np.zeros(96, int); x = np.arange(96); q[4:92] = 13
+    for i in range(3): q[4+i*2:6+i*2] = q[90-i*2:92-i*2] = 9+i*2 if i else 9
+    if sens in "gd":
+        q[76:92] = 13-2*((x[76:92]-76)//2+1)+2; q[92:96] = 0
+        q[4:6] = 11; q[6:8] = 13
+        if sens == "g": q = q[::-1].copy()
+    return np.maximum(q, 0)
+def planche(d, sens):
+    mot, c, ic, *_ = DEST[d]; r = rng(d+sens); o = np.zeros((32, 96, 4)); o[..., :3] = np.array(c)*.6; o[..., 3] = 255; q = silhouette(sens); y, x = np.mgrid[0:32, 0:96]; g = np.repeat(r.random((32, 24)), 4, 1)
+    dedans = np.abs(y-15.5) < q[None, :]; o[dedans, :3] = (np.array(c)*(.9+.14*g+.06*r.random((32, 96)))[..., None])[dedans]
+    def recule(n): m = dedans.copy(); [m.__iand__(np.roll(dedans, s, a)) for a in (0, 1) for s in (-n, n)]; m &= np.roll(np.roll(dedans, n, 0), n, 1) & np.roll(np.roll(dedans, -n, 0), n, 1) & np.roll(np.roll(dedans, n, 0), -n, 1) & np.roll(np.roll(dedans, -n, 0), -n, 1); return m
+    o[recule(2) & ~recule(3), :3] = CREME*.95
+    fin = len(mot) > 6; w = large(mot, gras=not fin); lx = 18+w+(14 if sens in "gd" else 12); x0 = (96-lx)//2+(-1 if sens == "d" else 0); fl = np.zeros((11, 11), bool); fl[5, :] = fl[4, :] = True
+    for i in range(5): fl[4-i, 10-i] = fl[5+i, 10-i] = fl[4-i, max(0, 9-i)] = fl[5+i, max(0, 9-i)] = True
+    if sens == "g": fl = fl[:, ::-1]
+    if sens == "h": fl = np.rot90(fl)
+    if sens == "b": fl = np.rot90(fl, 3)
+    xi, xt, xf = (x0+15, x0+33, x0) if sens == "g" else (x0, x0+18, x0+18+w+3)
+    for dy, col in ((1, np.array(c)*.5), (0, CREME)):
+        for j, l in enumerate(ICONES[ic].split("|")):
+            for i, k in enumerate(l):
+                if k == "#": o[10+j+dy, xi+i, :3] = col
+        ecrit(o, xt, 10+dy, mot, col, gras=not fin, haut=2); m = np.argwhere(fl); o[10+m[:, 0]+dy, xf+m[:, 1], :3] = col
+    o[:2, :, :3] = np.array(c)*.62; return o
+def fleche(d, sens, i):
+    """Un tiers de planche : fond de bois clair et planche peinte en relief."""
+    q = silhouette(sens)[i*32:i*32+32]; E = [el([0, 0, 8], [16, 16, 11], [("north", "#w", [0, 0, 16, 16]), ("south", "#b", [0, 0, 16, 16]), ("up", "#b", [0, 0, 16, 3]), ("down", "#b", [0, 0, 16, 3])])]; a = 0
+    while a < 32:
+        b = a
+        while b < 32 and q[b] == q[a]: b += 1
+        if q[a]: h = q[a]/2; x0, x1, y0, y1 = 16-b/2, 16-a/2, 8-h, 8+h; s = [0, 0, 8, .9]; E.append(el([x0, y0, 5.5], [x1, y1, 8], [("north", "#t", [a/2, 16-y1, b/2, 16-y0]), ("up", "#t", s), ("down", "#t", s)]+([("east", "#t", s)] if a == 0 and i == 0 or a and q[a-1] < q[a] else [])+([("west", "#t", s)] if b == 32 and i == 2 or b < 32 and q[b] < q[a] else [])))
+        a = b
+    return E
+add("bardeau", "texture", briques((142, 84, 54), 2, .66, .12), "", ""); add("panneau_fond", "texture", lambda r: img((226, 206, 164), .94+.06*soft(r, 4)+.05*np.repeat(r.random((16, 4)), 4, 1)), "", "")
+for cote, a, b in (("gauche", 0, 9), ("droite", 7, 16)):
+    f2, e2 = f" ({cote})", " (Left)" if a == 0 else " (Right)"; g = a == 0; bord = lambda n: (0, 16+n) if g else (-n, 16)
+    meuble("panneau_pied_"+cote, f"X {a-1 if a else 0} 0 2 {b if a else b+1} 7 14;k {a} 7 4 {b} 16 12;s {a-.6 if a else 0} 10 3.4 {b if a else b+.6} 15 12.6;f {a+3} 11.5 3 {a+6} 13.5 3.5", "Pied de panneau"+f2, "Signboard Foot"+e2, bx=[[a, 0, 3, b, 16, 13]], hard=1.5)
+    meuble("panneau_poteau_"+cote, f"k {a} 0 4 {b} 16 12", "Poteau de panneau"+f2, "Signboard Post"+e2, bx=[[a, 0, 4, b, 16, 12]], hard=1.5)
+    t = [bord(n) for n in (8, 5, 2)]; meuble("panneau_toit_"+cote, f"k {a} -6 4 {b} 3 12;s {a-.6 if a else 0} -5 2.4 {b if a else b+.6} -1 13.6;s {a+1} -1 0 {b-1} 3 16;f 0 0 5 16 3 11;B {t[0][0]} 3 -3 {t[0][1]} 7 19;B {t[1][0]} 7 0 {t[1][1]} 11 16;B {t[2][0]} 11 3 {t[2][1]} 15 13", "Bout de toit de panneau"+f2, "Signboard Roof End"+e2, bx=[[0, 0, 0, 16, 15, 16]], hard=1.5)
+meuble("panneau_traverse", "k 0 11 5 16 16 11", "Traverse de panneau", "Signboard Rail", bx=[[0, 11, 5, 16, 16, 11]], hard=1.5)
+meuble("panneau_toit", "f 0 0 5 16 3 11;s 5 -1 1 11 3 15;B 0 3 -3 16 7 19;B 0 7 0 16 11 16;B 0 11 3 16 15 13", "Toit de panneau", "Signboard Roof", bx=[[0, 0, 0, 16, 15, 16]], hard=1.5)
+for d, senses in (("marche", "gd"), ("port", "gd"), ("moulins", "gd"), ("collines", "gd"), ("ponton", "gdhb")):
+    for q in senses:
+        for i in range(3): add(f"fleche_{d}_{q}{i}", "planche", (lambda d, q, i: lambda r: planche(d, q)[:, i*32:i*32+32])(d, q, i), f"Panneau : {DEST[d][3]} ({ {'g': 'gauche', 'd': 'droite', 'h': 'tout droit', 'b': 'derrière'}[q]}, {i+1}/3)", f"Sign: {DEST[d][4]} ({ {'g': 'left', 'd': 'right', 'h': 'ahead', 'b': 'behind'}[q]}, {i+1}/3)", "wood", 1.5, light=5, tool="axe", els=fleche(d, q, i), bx=[[0, 0, 5, 16, 16, 11]])
+
 YROT = {"north": 0, "east": 90, "south": 180, "west": 270}
 def dump(path, o): os.makedirs(os.path.dirname(path), exist_ok=True); json.dump(o, open(path, "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)
 def png(name, a): os.makedirs(A+"textures/block/ville", exist_ok=True); Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(A+f"textures/block/ville/{name}.png")
@@ -320,7 +387,6 @@ def stairs(name):
                 if len(e) > 1: e["uvlock"] = True
                 v[f"facing={f},half={half},shape={shape}"] = e
     return v
-def el(a, b, faces, **k): return {"from": a, "to": b, "faces": {f: {"texture": t, **({"uv": u} if u else {})} for f, t, u in faces}, **k}
 ALLF = ("north", "south", "east", "west", "up", "down")
 def box(a, b, t="#t"): return el(a, b, [(f, t, None) for f in ALLF])
 def boxes(name):
@@ -348,6 +414,8 @@ def main():
         elif k == "face": c = "minecraft:block/spruce_planks"; dump(M+n+".json", {"parent": "minecraft:block/orientable", "textures": {"top": c, "front": t, "side": c}}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
         elif k == "moulin": dump(M+n+".json", {"parent": "minecraft:block/cube_all", "textures": {"all": t}}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
         elif k == "tenture": dump(M+n+".json", {"parent": "minecraft:block/block", "textures": {"t": t, "particle": t}, "elements": [{"from": [0, -12, 15.4], "to": [16, 16, 15.4], "faces": {"north": {"texture": "#t", "uv": [0, 0, 8, 14]}, "south": {"texture": "#t", "uv": [8, 0, 0, 14]}}}], "ambientocclusion": False, **cut}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)}); item = {"parent": "minecraft:item/generated", "textures": {"layer0": t}}
+        elif k == "planche":
+            dump(M+n+".json", {"parent": "minecraft:block/block", "textures": {"t": t, "particle": t, "b": "minecraft:block/spruce_planks", "w": ID+"block/ville/panneau_fond"}, "elements": b["els"], **cut}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
         elif k in ("meuble", "meuble_mur"):
             tx, E = {}, []
             for m, q, rot in paves(b["el"]):

@@ -169,11 +169,11 @@ def escalier(t, haut, n, bois="spruce_planks"):
         for d in NOM:
             c = [(c0[0]+d[0]*i, c0[1]+d[1]*i) for i in range(1, n+1)]
             if any(q not in t.libres or q in t.tabou for q in c): continue
-            if not all(vide(*c[i-1], k) or dal_(k) for i in range(1, n+1) for k in range(i, i+3 if i < n else i+3)): continue
+            if not all(vide(*q, k) or dal_(k) for i, q in enumerate([c0]+c) for k in range(max(i, 1), i+(4 if i < n else 3))): continue  # 3 blocs de vide au-dessus de chaque marche : on saute d'une demi-marche a l'autre
             cote = [s for s in ((d[1], d[0]), (-d[1], -d[0])) if all((q[0]+s[0], q[1]+s[1]) not in t.tout for q in c)]
             sort = [q for s in NOM if s != (-d[0], -d[1]) for q in ((c[-1][0]+s[0], c[-1][1]+s[1]),) if q in haut and q not in c and vide(*q, n+1) and vide(*q, n+2)]
             if not sort or not t.essai(c, [c0]): continue
-            reste = {q for q in haut if q not in c[-3:] and vide(*q, n+1) and vide(*q, n+2)}; vu = {sort[0]}; r = [sort[0]]
+            reste = {q for q in haut if q not in ([c0]+c)[-4:] and vide(*q, n+1) and vide(*q, n+2)}; vu = {sort[0]}; r = [sort[0]]
             while r:
                 a, b = r.pop()
                 for q in ((a+1, b), (a-1, b), (a, b+1), (a, b-1)):
@@ -183,13 +183,16 @@ def escalier(t, haut, n, bois="spruce_planks"):
     if not best: return None
     _, c0, d, c, cote, sort = best; f = NOM[d]
     for i, (a, b) in enumerate(c, 1):
-        i > 1 and p.box(a, y+1, b, a, y+i-1, b, bois); p.set(a, y+i, b, esc(bois, f)); i < n and i >= n-2 and p.set(a, y+n, b, "air")
-        if n-2 <= i < n:
+        i > 1 and p.box(a, y+1, b, a, y+i-1, b, bois); p.set(a, y+i, b, esc(bois, f))
+    rails = set()
+    for i, (a, b) in enumerate([c0]+c):
+        if n-3 <= i < n:
+            p.set(a, y+n, b, "air")
             s = next((s for s in ((d[1], d[0]), (-d[1], -d[0])) if s not in cote and (a+s[0], b+s[1]) in haut), None)
-            if s: p.set(a, y+n+1, b, f"spruce_trapdoor[facing={OPP[NOM[s]]},half=bottom,open=true]")
-    t.libres -= set(c); t.tabou.add(c0); ouvert = {q for i, q in enumerate(c, 1) if i >= n-2}; bord = c[n-4] if n >= 4 else c0
-    if n > 3 and bord in haut and len(sort) and bord not in sort: p.libre(*(lambda q: (q[0], y+n+1, q[1]))(bord), "spruce_fence")
-    return sort[0], ouvert
+            if s and (a+s[0], b+s[1]) not in c+[c0] and (a+s[0], b+s[1]) not in sort and vide(a+s[0], b+s[1], n+1): p.set(a+s[0], y+n+1, b+s[1], f"spruce_trapdoor[facing={NOM[s]},half=bottom,open=true]"); rails.add((a+s[0], b+s[1]))  # le garde-corps est sur le plancher, pas dans le passage
+    t.libres -= set(c); t.tabou.add(c0); ouvert = {q for i, q in enumerate([c0]+c) if i >= n-3}; bord = ([c0]+c)[n-4] if n >= 4 else None
+    if bord in haut and bord not in sort: p.libre(*(lambda q: (q[0], y+n+1, q[1]))(bord), "spruce_fence")
+    return sort[0], ouvert, rails
 SUITE = {}
 def tirage(genre):
     """Les cinq modeles reviennent aussi souvent les uns que les autres, dans le desordre."""
@@ -212,7 +215,7 @@ def meubler(p, bas, hauts, genre, porte_a=None, sol="o:pave_clair", h=4, theme=N
     for (y, cs) in hauts:
         t0 = etages[-1]; cs = {c for c in cs}; e = escalier(t0, cs, y-y0) if t0.entrees else None
         if not e: STATS["sans escalier"] = STATS.get("sans escalier", 0)+1; break
-        s, ouvert = e; t2 = Etage(p, y, cs-ouvert, [s], haut=3); t2.entrees = [s]; t2.tabou |= {s}; etages.append(t2); y0 = y
+        s, ouvert, rails = e; t2 = Etage(p, y, cs-ouvert, [s], haut=3); t2.entrees = [s]; t2.tabou |= {s} | rails; etages.append(t2); y0 = y
     if not hauts and genre is VILLE5: t.mur(chambre, 3, 2, 1, pick("red", "blue"), 3) or t.mur(lit1, 1, 2, 1, "red"); t.mur(armoire, 1, 1, 2)
     th[0](t); remplir(t, genre)
     for i, t2 in enumerate(etages[1:]): (th[1] if i == 0 else lambda q: dortoir(q, pick("red", "blue", "white"), "white"))(t2)

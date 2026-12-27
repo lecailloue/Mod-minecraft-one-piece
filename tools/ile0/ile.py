@@ -305,9 +305,17 @@ def collines():
     ponton(P(x-3, 65, z, 1), 36); voilier(P(x+20, 62, z+12, 1), 24, 1, "white_wool", "purple_wool"); g = I(x-16, z-14); phare(P(x-16, int(H[g]), z-14), 18, True); talus(P(x-20, int(H[g]), z-18), 9, 9, 8); print("cote est", x)
 # ------------------------------------------------------------------ 7. routes, place du milieu, debarcadere
 ROUTES = (([(-8, -8), (-90, -110), (-160, -250), (-245, -390), (-290, -432), (-333, -440)], 7), ([(8, -7), (110, -70), (220, -150), (320, -240), (385, -300), (410, -318)], 7), ([(-8, 8), (-70, 70), (-140, 130)], 6), ([(8, 8), (70, 60), (140, 130)], 6), ([(0, 14), (30, 150), (-20, 320), (12, 480), (0, 620), (4, 740)], 5))
+def cadre(p, w, y0, h):
+    """Les poteaux et le toit ; la face se lit du nord avant la rotation, la gauche du lecteur est du cote des x hauts."""
+    for a, c in ((w, "gauche"), (-w, "droite")): p.box(a, y0, 0, a, y0+h-1, 0, f"o:panneau_poteau_{c}[facing=north]"); p.set(a, y0+h, 0, f"o:panneau_toit_{c}[facing=north]")
+    p.box(1-w, y0+h, 0, w-1, y0+h, 0, "o:panneau_toit[facing=north]")
+def panneau(p, noms):
+    p.box(-3, 1, -1, 3, 6, 1, "air"); cadre(p, 2, 2, 3); [p.set(a, 1, 0, f"o:panneau_pied_{c}[facing=north]") for a, c in ((2, "gauche"), (-2, "droite"))]; p.box(-1, 1, 0, 1, 1, 0, "o:panneau_traverse[facing=north]")
+    for l, n in enumerate(noms): [p.set(1-i, 4-l, 0, f"o:fleche_{n}{i}[facing=north]") for i in range(3)]
 def routes():
     RT = ("dirt_path", "dirt_path", "coarse_dirt", "gravel"); m = np.hypot(X, Z) < 15; y = int(np.median(H[m])); m2 = np.hypot(X, Z); q = m2 < 40; H[q] = np.clip(H[q], y-np.maximum(0, m2[q]-15)*.7, y+np.maximum(0, m2[q]-15)*.7); W[q & (m2 < 30)] = True; T[q & (m2 < 30)] = pid(G); U[q & (m2 < 30) & (U == 0)] = pid("dirt"); T[m] = np.where((np.floor(m2[m]) % 4 == 0), pid("o:pave_clair"), pid("o:pave_gris")); H[m] = y; USED[m] = True; p = P(0, y, 0); fontaine(p, 4); [p.lampe(a, b, 1, 4) for a in (-10, 10) for b in (-10, 10)]
-    for a, b, r, k in ((-8, -7, 14, "commerce"), (8, -7, 2, "port"), (-8, 7, 10, "moulins"), (8, 7, 6, "collines")): p.box(a, 1, b, a, 2, b, "spruce_log[axis=y]"); p.signe(a, 3, b, (r+8) % 16 if 0 else {"commerce": 14, "port": 2, "moulins": 10, "collines": 6}[k], "sign.onepiecemod."+k)
+    # chaque panneau est lu de la place : g a gauche, d a droite, h tout droit, b derriere le lecteur
+    panneau(P(0, y, -12, 2), ("marche_g", "port_d", "ponton_b")); panneau(P(12, y, 0, 3), ("port_g", "collines_d", "ponton_d")); panneau(P(-12, y, 0, 1), ("marche_d", "moulins_g", "ponton_g")); panneau(P(-6, y, 12, 0), ("ponton_h", "moulins_d", "collines_g"))
     rue([(-8, -8), (-90, -110), (-160, -250), (-245, -390), (-290, -432), (-333, -440)], 7, ends=(y, 84)); sol_zone(-340, -445, -326, -435, ("dirt_path", "o:pave_gris")); rue([(8, -7), (110, -70), (220, -150), (320, -240), (385, -300), (410, -318), (436, -318)], 7, ends=(y, 66), pente=.5)
     rue([(-8, 8), (-70, 70), VM[0]], 6, ends=(y, None)); rue([(8, 8), (70, 60), VC[0]], 6, ends=(y, None)); z = 700
     while H[I(4, z)] > 63: z += 1
