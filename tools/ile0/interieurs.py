@@ -190,6 +190,12 @@ def escalier(t, haut, n, bois="spruce_planks"):
     t.libres -= set(c); t.tabou.add(c0); ouvert = {q for i, q in enumerate(c, 1) if i >= n-2}; bord = c[n-4] if n >= 4 else c0
     if n > 3 and bord in haut and len(sort) and bord not in sort: p.libre(*(lambda q: (q[0], y+n+1, q[1]))(bord), "spruce_fence")
     return sort[0], ouvert
+SUITE = {}
+def tirage(genre):
+    """Les cinq modeles reviennent aussi souvent les uns que les autres, dans le desordre."""
+    q = SUITE.setdefault(id(genre), [])
+    if not q: q += [int(v) for v in R.permutation(5)]
+    return q.pop()
 def remplir(t, genre):
     """De petites choses le long des murs, tant que la piece parait vide."""
     ch = genre is CAMP5 or genre is RURAL5; petits = [lambda: t.mur(tonneaux, 1, 1, 2, 1), lambda: t.mur(un, 1, 1, 1, "o:sac"), lambda: t.mur(commode, 2, 1), lambda: t.mur(rayon, 1, 1, 3, 1, ("pots", "colis", "livres")), lambda: plante(t), lambda: t.mur(un, 1, 1, 1, m("chevet"), pick("lantern[hanging=false]", m("vase_fleurs"))), lambda: t.mur(un, 1, 1, 1, m("fauteuil")), lambda: t.mur(armoire, 1, 1, 2), lambda: t.mur(coffre), lambda: t.mur(un, 1, 1, 1, "o:poteries"), lambda: t.paroi(3, m("suspension")), lambda: t.paroi(3, m("herbes")) if ch else deco(t), lambda: t.mur(un, 1, 1, 1, m("panier_ble")) if ch else t.mur(bibli, 1, 1, 3, 1)]
@@ -199,7 +205,7 @@ def remplir(t, genre):
         f()
 def meubler(p, bas, hauts, genre, porte_a=None, sol="o:pave_clair", h=4, theme=None):
     """bas : cases du rez-de-chaussee ; hauts : [(hauteur du plancher, cases)] ; genre : une des quatre listes."""
-    k = int(R.integers(5)) if theme is None else theme; th = genre[k]
+    k = tirage(genre) if theme is None else theme; th = genre[k]
     for a, b in bas: p.sol(a, b, a, b, sol if (a+b) % 7 else pick(sol, "polished_andesite" if "pave" in sol else "cobblestone"), "stone_bricks")
     for a, b in bas: x, z = p.at(a, b); DEDANS[x-X0, z-Z0] = True
     t = Etage(p, 0, bas, haut=h-1); etages = [t]; y0 = 0
@@ -213,5 +219,5 @@ def meubler(p, bas, hauts, genre, porte_a=None, sol="o:pave_clair", h=4, theme=N
     for (y, cs) in hauts:  # les poutres du plafond
         for a, b in cs: (a % 3 == 2) and PAL[p.get(a, y, b)] == "spruce_planks" and p.set(a, y, b, "stripped_spruce_log[axis=z]")
     if t.libres:
-        ca, cb = sum(a for a, _ in t.tout)/len(t.tout), sum(b for _, b in t.tout)/len(t.tout); a, b = max(t.libres, key=lambda c: np.hypot(c[0]-ca, c[1]-cb)); VUES.setdefault(th[0].__name__, []).append([*p.at(a, b), p.y, *p.at(int(ca), int(cb))])
+        ca, cb = sum(a for a, _ in t.tout)/len(t.tout), sum(b for _, b in t.tout)/len(t.tout); a, b = t.entrees[0] if t.entrees else max(t.libres, key=lambda c: np.hypot(c[0]-ca, c[1]-cb)); VUES.setdefault(th[0].__name__, []).append([*p.at(a, b), p.y, *p.at(int(ca), int(cb))])
     STATS[th[0].__name__] = STATS.get(th[0].__name__, 0)+1; return th
