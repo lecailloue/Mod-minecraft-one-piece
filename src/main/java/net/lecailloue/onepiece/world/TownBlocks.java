@@ -71,7 +71,7 @@ public final class TownBlocks {
                 Supplier<Block> make = switch (kind) {
                     case "panneau" -> () -> new Facing(solid ? base.get().noOcclusion() : base.get().noOcclusion().noCollission(), boxes);
                     case "enseigne", "tenture", "meuble_mur" -> () -> new Facing(base.get().noOcclusion().noCollission(), boxes);
-                    case "vitre", "jardiniere", "meuble" -> () -> new Facing(base.get().noOcclusion(), boxes);
+                    case "vitre", "jardiniere", "meuble", "planche" -> () -> new Facing(base.get().noOcclusion(), boxes);
                     case "face" -> () -> new Facing(base.get(), boxes);
                     case "plante" -> () -> new Shaped(BlockBehaviour.Properties.of().instabreak().sound(sound).noOcclusion().noCollission().offsetType(BlockBehaviour.OffsetType.XZ), boxes);
                     case "table", "tabouret", "tonneau", "sac" -> () -> new Shaped(base.get().noOcclusion(), boxes);

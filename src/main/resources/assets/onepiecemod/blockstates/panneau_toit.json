@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/panneau_toit"},"facing=east":{"model":"onepiecemod:block/ville/panneau_toit","y":90},"facing=south":{"model":"onepiecemod:block/ville/panneau_toit","y":180},"facing=west":{"model":"onepiecemod:block/ville/panneau_toit","y":270}}}

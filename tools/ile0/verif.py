@@ -18,7 +18,20 @@ def hauteurs():
         t[i] = max(q[4] for q in modele(n)[0]); 
         if min(q[1] for q in modele(n)[0]) >= 9 and t[i][0] < 16: t[i] = 0
     return t
+def tetes():
+    """Chaque marche suivie d'une autre marche demande trois blocs de vide au-dessus d'elle : sinon on se cogne en montant."""
+    hts = hauteurs().max(1); d = {}; mauvais = []; total = 0
+    for i, n in enumerate(PAL):
+        if n and not re.search("tuile|chaume", n) and re.search("stairs|escalier", n.split("[")[0]) and "half=bottom" in n: d.setdefault(re.search(r"facing=(\w+)", n)[1], []).append(i)
+    for f, ids in d.items():
+        dx, dz = D4[f]; m = np.isin(V, ids); suite = np.zeros_like(m); u = np.roll(m, (-dx, -dz, -1), (0, 1, 2)); suite = m & u; x, z, y = np.nonzero(suite); total += len(x)
+        libre2 = (hts[V[x, z, y+1]] == 0) & (hts[V[x, z, y+2]] == 0)   # sinon c'est un toit ou un decor, personne n'y monte
+        b = libre2 & (hts[V[x, z, np.minimum(y+3, NY-1)]] > 0); mauvais += [(int(i)+X0, int(k)+Y0, int(j)+Z0, PAL[V[i, j, k+3]].split("[")[0]) for i, j, k in zip(x[b], z[b], y[b])]
+    for q in mauvais:  # un parapet pose trop bas au-dessus d'une marche : on l'ote
+        if "_wall" in q[3] or "_fence" in q[3]: V[q[0]-X0, q[2]-Z0, q[1]+3-Y0] = 1
+    print("marches sous plafond bas :", len(mauvais), "sur", total); [print("  ", q) for q in mauvais[:40]]
 def verifier():
+    tetes()
     lib = M._so or ctypes.CDLL("/tmp/ile/rendu.so"); lib.marche.restype = ctypes.c_long; hts = hauteurs(); q = lambda a: a.ctypes.data_as(ctypes.c_void_p); bad = 0
     def va(dep, pas, chute, bb):
         bits = np.zeros(N*N*NY//8+1, np.uint8); d = np.array([dep[0]-X0, dep[1], dep[2]-Z0], np.int32); b = np.array([max(1, bb[0]-X0), max(1, bb[1]-Z0), min(N-2, bb[2]-X0), min(N-2, bb[3]-Z0)], np.int32); n = lib.marche(q(V), q(H), N, NY, Y0, q(hts), q(d), ctypes.c_double(pas), ctypes.c_double(chute), q(b), q(bits)); return bits, n

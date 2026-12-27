@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/fleche_marche_d1"},"facing=east":{"model":"onepiecemod:block/ville/fleche_marche_d1","y":90},"facing=south":{"model":"onepiecemod:block/ville/fleche_marche_d1","y":180},"facing=west":{"model":"onepiecemod:block/ville/fleche_marche_d1","y":270}}}
