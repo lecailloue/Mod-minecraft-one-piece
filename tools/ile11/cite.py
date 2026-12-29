@@ -148,12 +148,12 @@ def auberge(p):
     corps(p, 14, 5, 28, 22, 14); n = F(p, "north", 14, 5, 28, 22); s = F(p, "south", 14, 5, 28, 22); deux_pans(p, 14, 6, 28, 21, 14, "z", 1); gradins_(n, 15, 15); gradins_(s, 15, 15)
     baie(n, 5, 9, 10, 17); baie(s, 5, 9, 9, 16); [pilastre(n, a, 1, 13) for a in (0, 14)]; [pilastre(s, a, 1, 13) for a in (0, 14)]; [fenetre(s, a, 2, 2, 3) for a in (2, 11)]
     # le porche : a 19..28, b 0..4
-    corps(p, 19, 0, 28, 5, 6); q = F(p, "north", 19, 0, 28, 4); p.box(20, 1, 5, 27, 5, 5, "air"); p.box(19, 6, 0, 28, 6, 5, PC); deux_pans(p, 19, 1, 28, 4, 6, "z", 1, False); p.box(20, 7, 1, 27, 9, 4, PC); p.box(22, 10, 1, 25, 11, 4, PC)
+    corps(p, 19, 0, 28, 5, 6); q = F(p, "north", 19, 0, 28, 4); p.box(20, 1, 5, 27, 5, 5, "air"); p.box(19, 6, 0, 28, 6, 5, PC); deux_pans(p, 19, 1, 28, 4, 6, "z", 1, False); [p.box(a, 7, 1, a, 5+min(a-18, 29-a), 4, PC) for a in range(20, 28)]
     for a in range(-1, 11): k = min(a+1, 10-a); q.box(a, 6, 0, a, 6+k, 0, PC); q.box(a, max(5, 4+k), -1, a, 6+k, -1, PC); [q.set(a, 7+k, b, esc(TT, "east" if a < 5 else "west")) if a not in (4, 5) else q.set(a, 7+k, b, TT) for b in (0, -1)]
     q.set(4, 13, -1, MO); q.set(4, 14, -1, LD); q.set(4, 9, -2, N_("clef_voute")); porte_(q, 4); pilastre(q, 0, 1, 5); pilastre(q, 9, 1, 5); [q.libre(a, 3, -2, LM) for a in (1, 8)]; None
     for i, b in enumerate((-2, -3, -4)): q.box(2+0*i, 0, b, 7, 0, b, PD)
     # l'aile gauche : a 4..14, b 7..19, deux etages, pignon a gauche
-    corps(p, 4, 7, 14, 19, 11); p.box(14, 1, 15, 14, 4, 17, "air"); [p.set(14, 4, b, esc(PC, f, True)) for b, f in ((15, "north"), (17, "south"))]; p.box(14, 8, 12, 14, 10, 13, "air"); g = F(p, "west", 4, 7, 14, 19); l = F(p, "north", 4, 7, 14, 19); d = F(p, "south", 4, 7, 14, 19); deux_pans(p, 5, 7, 13, 19, 11, "x", 1); gradins_(g, 13, 12); chevrons(l, 10, 10); chevrons(d, 10, 10)
+    corps(p, 4, 7, 14, 19, 11); p.box(14, 1, 15, 14, 4, 17, "air"); [p.set(14, 4, b, esc(PC, f, True)) for b, f in ((15, "north"), (17, "south"))]; p.box(14, 8, 12, 14, 10, 13, "air"); g = F(p, "west", 4, 7, 14, 19); l = F(p, "north", 4, 7, 14, 19); d = F(p, "south", 4, 7, 14, 19); deux_pans(p, 5, 7, 13, 19, 11, "x", 1); [p.libre(14, y, b, PC) for y in range(15, 18) for b in range(7+y-11, 20-(y-11))]; [(p.libre(a, 11+i, 6+i, esc(TT, "south")), p.libre(a, 11+i, 20-i, esc(TT, "north"))) for a in (14, 15, 16) for i in range(7) if 11+i > 15+a-14]; [p.libre(a, 18, 13, N_("faitiere")) for a in (14, 15, 16)]; gradins_(g, 13, 12); chevrons(l, 10, 10); chevrons(d, 10, 10)
     baie(g, 5, 7, 8, 12); [fenetre(l, a, 9, 2, 2) for a in (2, 6)]; [fenetre(l, a, 2, 1, 2) for a in (3, 8)]; [fenetre(d, a, y, 2, 2, volets=True) for a in (2, 6) for y in (2, 8)]; [fenetre(g, a, 2, 2, 3) for a in (2, 9)]; [pilastre(g, a, 1, 10) for a in (0, 12)]
     # l'appentis de bois : a 0..12, b 2..6
     p.sol(-1, 0, 13, 6, PD, RG)
@@ -269,6 +269,7 @@ def bains(p):
     p.box(0, 12, 10, 27, 12, 22, PD); q = F(p, "north", 0, 10, 27, 22); rail(p, 0, 10, 27, 10, 13, 5, True, 2); rail(p, 0, 11, 0, 21, 13, 5, False)
     corps_h = lambda a0, b0, a1, b1, h: (p.box(a0, 13, b0, a1, 12+h, b1, PC), p.box(a0+1, 13, b0+1, a1-1, 12+h, b1-1, "air"))
     corps_h(2, 14, 10, 22, 4); corps_h(20, 15, 27, 22, 4); corps_h(9, 13, 21, 22, 7); deux_pans(p, 2, 14, 9, 22, 17, "x", 1); p.box(1, 17, 14, 1, 17, 22, PC) if 0 else None; g = F(p, "west", 2, 14, 10, 22); [gradins_(g, 9, 17)]; deux_pans(p, 21, 15, 27, 22, 17, "x", 1)
+    [p.box(27, 17+i, 15+i, 27, 17+i, 22-i, PC) for i in range(4)]; [p.set(27, 18+i, b, PC) for i in range(4) for b in (15+i, 22-i)] if 0 else None
     p2 = p.sub(0, 12, 0); h = F(p2, "north", 9, 13, 21, 22); deux_pans(p, 9, 14, 21, 22, 19, "z", 1); gradins_(h, 13, 8); k = F(p2, "south", 9, 13, 21, 22); gradins_(k, 13, 8); baie(h, 4, 8, 2, 9); [fenetre(h, a, 3, 1, 3) for a in (2, 10)]; [pilastre(h, a, 1, 6) for a in (0, 12)]; baie(k, 4, 8, 3, 8)
     l = F(p2, "north", 2, 14, 10, 22); [fenetre(l, a, 2, 1, 2) for a in (2, 5)]; r = F(p2, "north", 20, 15, 27, 22); fenetre(r, 3, 2, 1, 2); r.box(5, 1, 0, 5, 2, 0, "air"); porte(r, 5, 0, m="dark_oak") if 0 else None; [chevrons(F(p2, "north", *c), L, 4) for c, L in (((2, 14, 10, 22), 7), ((21, 15, 27, 22), 7))]; cheminee_(p, 4, 18, 17, 23)
     # le bassin, sa margelle, les chutes de la galerie
