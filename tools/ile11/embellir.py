@@ -48,14 +48,14 @@ def escalier_arcades(x0, z0, w, y0, plan):
     for n, dy in plan:
         for i in range(n): v = y+int((i+1)*dy/n+1e-6); vol.append((v > (ys[-1] if ys else y0), dy > 0, i in (0, n-1))); ys.append(v)
         y += dy
-    LB = len(ys)
+    LB = len(ys); VOLEES.append((p, w, LB))
     for b in range(LB):
         yb = ys[b]; t = b % 8; s = b-t; bas = min(ys[s:min(LB, s+8)]); d = cintre(6)
         for a in range(-1, w+1):
             X_, Z_ = p.at(a, b); i, k = X_-X0, Z_-Z0; g = int(H[i, k]); USED[i, k] = True; WL[i, k] = 0
             if g >= yb: V[i, k, yb+1-Y0:g+2-Y0] = 0; H[i, k] = g = yb-1; U[i, k] = pid(RG); T[i, k] = pid(PC)
             vide = bas-4-d[t-2] if t >= 2 else g; p.box(a, max(g, vide)+1, b, a, yb, b, PC); p.box(a, yb+1, b, a, yb+7, b, "air")
-            if 0 <= a < w: p.set(a, yb, b, esc(PD, "south") if vol[b][0] else (PD if (a+b) % 3 else "o:pave_clair"))
+            if 0 <= a < w: p.set(a, yb, b, esc("o:marbre", "south") if vol[b][0] else (PD if (a+b) % 3 else "o:pave_clair"))
             else:
                 if vol[b][1]: p.set(a, yb+1, b, PC); vol[b][2] and (p.set(a, yb+2, b, PIL), p.set(a, yb+3, b, LD))
                 else: p.set(a, yb+1, b, RAM.replace("north", "east") if b % 4 else PIL); b % 4 or p.set(a, yb+2, b, LD)

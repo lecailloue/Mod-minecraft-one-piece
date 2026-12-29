@@ -16,6 +16,7 @@ def sculpture(nom, x, y, z, f="north", force=False):
     if not (8 < x-X0 < N-8 and 8 < z-Z0 < N-8): return False
     if not force:
         for a, h, c, b in L:
+            if DEGAGE[a-X0, c-Z0] and h <= y+2: return False
             v = V[a-X0, c-Z0, h-Y0]
             if v > 1 and (PAL[v][2:5] == "sc_" or PAL[v][2:].split("[")[0] not in PL): return False
             if h == y and V[a-X0, c-Z0, y-1-Y0] <= 1 and H[a-X0, c-Z0] != y-1: return False
@@ -28,6 +29,11 @@ def autour(nom, x, y, z, f="north", r=3):
     for d in sorted(((a, b) for a in range(-r, r+1) for b in range(-r, r+1)), key=lambda q: q[0]**2+q[1]**2):
         if sculpture(nom, x+d[0], y, z+d[1], f): return True
     print("  pas de place pour", nom, (x, y, z)); return False
+DEGAGE = np.zeros((N, N), bool)
+def degager(l=9):
+    """Devant chaque escalier, en bas comme en haut, et sur ses marches : un couloir ou rien ne se pose. Devant les portes aussi."""
+    for p, w, n in VOLEES: DEGAGE[p.rect(-1, -l, w, n+l-1)] = True
+    D = np.isin(V[..., 1:], [i for i, q in enumerate(PAL) if "door[" in q and "trapdoor" not in q]).any(2); DEGAGE[nd.binary_dilation(D, np.ones((5, 5), bool)) & USED] = True
 def ote(x, z, y, r=1, h=6):
     """Libere un emplacement : on retire l'ancien objet pose la."""
     V[x-r-X0:x+r+1-X0, z-r-Z0:z+r+1-Z0, y-Y0:y+h-Y0] = 0
@@ -45,7 +51,7 @@ PORTE = lambda: np.isin(V, [i for i, q in enumerate(PAL) if "door[" in q or "esc
 def plat_libre(i, k, r, h=5, demi=False):
     """Le carre de rayon r autour de (i, k) est-il plat, sec et vide sur h blocs ?"""
     s = (slice(i-r, i+r+1), slice(k-r, k+r+1)); y = int(H[i, k])
-    return (H[s] == y).all() and not (WL[s] > 0).any() and not DEMI[s].any() and (V[s][..., y+1-Y0:y+1+h-Y0] <= 1).all()
+    return not DEGAGE[s].any() and (H[s] == y).all() and not (WL[s] > 0).any() and not DEMI[s].any() and (V[s][..., y+1-Y0:y+1+h-Y0] <= 1).all()
 def pres_porte(i, k, r=3): y = int(H[i, k])+1-Y0; w = V[i-r:i+r+1, k-r:k+r+1, y:y+2]; return any("door[" in PAL[v] for v in np.unique(w))
 ARB = ("cer_jeune", "era_jeune", "oli_jeune2", "cer_boule", "erv_jeune", "laurier_haut", "cer_vase", "oli_jeune", "cer_penche", "laurier")
 def bambou_(x, z, y, petit=True):
@@ -93,7 +99,7 @@ def bosquets_bambou():
     for i, k in c:
         if n >= 46: break
         i, k = int(i)+s[0].start, int(k)+s[1].start; y = int(H[i, k])+1-Y0
-        if np.hypot(i+X0-497, k+Z0-70) < 13 or any(abs(i-a)+abs(k-b) < 7 for a, b in mis) or PIED[i-2:i+3, k-2:k+3].any() or pres_porte(i, k, 3): continue
+        if DEGAGE[i-1:i+2, k-1:k+2].any() or any(abs(i-a)+abs(k-b) < 7 for a, b in mis) or PIED[i-2:i+3, k-2:k+3].any() or pres_porte(i, k, 3): continue
         w = V[i-1:i+2, k-1:k+2, y:y+8]
         if any(PAL[v][2:].split("[")[0] not in PL for v in np.unique(w[w > 1])) or (H[i-1:i+2, k-1:k+2] != H[i, k]).any(): continue
         mur = (V[i-3:i+4, k-3:k+4, y+1] > 1); 
@@ -148,9 +154,20 @@ def glycines():
             if W[a, b, j] > 1 or R.random() < .22: continue
             W[a, b, j] = pid(f"o:glycine_royale[facing={f}]"); pose_ += 1
     print("glycines", n, "+", pose_)
+def ilot(x, z, y, r=6.6):
+    """Une plate-forme ronde de marbre dans l'eau, au flanc de la digue : le socle du colosse, un tour de promenade et sa rambarde."""
+    for a in range(x-8, x+9):
+        for b in range(z-8, z+9):
+            d = np.hypot(a-x, b-z); i, k = I(a, b)
+            if d > r+1.2 or b <= 140: continue
+            g = min(int(H[i, k]), y)
+            if d > r: rnd[i, k] < .7 and V.__setitem__((i, k, slice(max(0, g+1-Y0), int(60+4*rnd[i, k])-Y0)), pid(RM)); continue
+            V[i, k, max(0, g+1-Y0):y-Y0] = pid((PC, PC, RG)[int(rnd[i, k]*3)]); V[i, k, y-Y0] = pid(PC if d > r-1 else "o:mosaique_turquoise" if 4.6 < d < 5.4 else PD); V[i, k, y+1-Y0:y+14-Y0] = 0; USED[i, k] = True
+            if d > r-1 and b > 141: V[i, k, y+1-Y0] = pid(PIL if (a+b) % 4 == 0 else PC); (a+b) % 4 == 0 and V.__setitem__((i, k, y+2-Y0), pid(LD))
+    for a in range(x-3, x+4): V[(*I(a, 140), slice(y+1-Y0, y+4-Y0))] = 0; V[(*I(a, 141), slice(y+1-Y0, y+4-Y0))] = 0; V[(*I(a, 141), y-Y0)] = pid(PD)
 def statues():
     """Les emplacements choisis : (sculpture, x, y, z, orientation, rayon de recherche)."""
-    ote(495, 70, 125, 3, 12); sculpture("colosse", 495, 125, 70, "east", True)
+    ilot(672, 148, 65); sculpture("colosse", 672, 66, 148, "north", True)
     n = 0
     for q in LIEUX_: n += autour(*q)
     for vieux in ("statue_assise", "fontaine_bambou"):   # les anciennes, partout ailleurs
@@ -160,4 +177,4 @@ def statues():
     print("statues et fontaines", n)
 LIEUX_ = [("deesse", 485, 119, 9, "south", 4), ("porteuse", 600, 67, 16, "east", 3), ("porteuse", 600, 67, 32, "east", 3), ("fontaine_ely", 622, 67, 20, "west", 4), ("deesse", 612, 67, 40, "north", 4), ("porteuse", 488, 125, 62, "east", 3), ("porteuse", 488, 125, 78, "east", 3), ("buste_ely", 500, 125, 65, "east", 3), ("buste_ely", 500, 125, 75, "east", 3), ("buste_ely", 505, 125, 65, "east", 3), ("buste_ely", 505, 125, 75, "east", 3),
     ("deesse", 571, 84, 70, "west", 6), ("fontaine_ely", 566, 84, 84, "west", 6), ("buste_ely", 562, 84, 60, "east", 5), ("buste_ely", 562, 84, 90, "east", 5), ("fontaine_ely", 545, 84, 12, "east", 6), ("fontaine_ely", 519, 102, 24, "east", 6), ("porteuse", 625, 68, -138, "south", 4), ("fontaine_ely", 645, 68, -120, "west", 5), ("deesse", 584, 87, -143, "east", 4), ("porteuse", 584, 87, -122, "east", 4), ("porteuse", 646, 66, 70, "east", 4), ("porteuse", 646, 66, 134, "east", 4), ("fontaine_ely", 638, 66, 106, "east", 6), ("fontaine_ely", 436, 133, 90, "east", 6), ("porteuse", 480, 119, -56, "east", 5), ("fontaine_ely", 577, 75, 8, "west", 5), ("deesse", 632, 71, 152, "north", 7)]
-def jardins(): remplace(); statues(); portiques(); arbres_des_rues(); bacs(); bosquets_bambou(); glycines()
+def jardins(): degager(); remplace(); statues(); portiques(); arbres_des_rues(); bacs(); bosquets_bambou(); glycines()
