@@ -252,7 +252,7 @@ def hash_(s):
 _so = None
 def creux():
     global _creux
-    if _creux is None: sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../vege")); from plantes import P; _creux = set(P) | {"tronc_corps"}
+    if _creux is None: sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../vege")); from plantes import P; _creux = set(P) | {"tronc_corps", "ecume"}
     return _creux
 _creux = None
 def vue(path, cam, to, w=1100, h=620, fov=62, far=1500):

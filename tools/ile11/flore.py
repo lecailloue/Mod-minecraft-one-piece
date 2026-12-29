@@ -10,7 +10,9 @@ flou = .5*fbm(X, Z, 90, 1201)+.22*noise(X/17, Z/17, 1202)
 poids = np.stack([1.25*gauss(300, -120, 165, 130)+.95*gauss(180, 370, 95, 80)+.8*gauss(-440, -340, 70, 60)+.45*gauss(505, -70, 60, 50), 1.2*gauss(-430, 60, 190, 190)+.8*gauss(-560, 300, 130, 90)+.7*gauss(400, 480, 90, 60)+1.15*gauss(560, 150, 130, 90)+.7*gauss(610, -230, 90, 70),
     1.35*gauss(185, 60, 95, 90)+.75*gauss(-60, 470, 60, 55)+.8*gauss(560, -330, 80, 60), 1.15*smooth((H-104)/40)+.9*gauss(-360, -210, 130, 70)+.7*gauss(-600, -160, 90, 80)+.6*gauss(300, 300, 70, 50)+.7*gauss(455, -20, 60, 90), .66+.4*gauss(-120, 330, 170, 120)+0*X])
 poids[:5] += np.stack([np.roll(flou, 37*i, (0, 1)[i % 2]) for i in range(5)])*.38; BIO = (np.argmax(poids, 0)+1).astype(np.uint8); BIO[(S < 9) | (plage > .5) & (S < 24)] = 6; BIO[S < -96] = 0
-q = np.exp(np.clip(poids[:, 2::4, 2::4]*9, -20, 20)); PZ = (q/q.sum(0)).astype(np.float32); del poids, q   # la part de chaque coin, tous les 4 blocs : les especes se melangent aux lisieres
+q = np.exp(np.clip(poids[:, 2::4, 2::4]*9, -20, 20)); PZ = (q/q.sum(0)).astype(np.float32); ap_ = AP[2::4, 2::4][:PZ.shape[1], :PZ.shape[2]]
+for g_, l_ in ((1, (.12, .80, 0, .04, .04)), (2, (.12, .06, 0, .78, .04)), (3, (.03, .16, 0, 0, .81)), (4, (.10, .10, .76, .04, 0)), (5, (.34, .10, .06, .50, 0))): PZ[:, ap_ == g_] = np.array(l_, np.float32)[:, None]*.9+PZ[:, ap_ == g_]*.1   # derriere chaque plage, son paysage
+del poids, q   # la part de chaque coin, tous les 4 blocs : les especes se melangent aux lisieres
 BIO4 = BIO[2::4, 2::4].copy(); bio = lambda *n: np.isin(BIO, [BIOMES.index(q) for q in n])
 # ------------------------------------------------------------------ 2. les sols
 pente = np.maximum.reduce([np.abs(H-np.roll(H, d, a)) for d in (-1, 1) for a in (0, 1)]); chute = np.maximum.reduce([H-np.roll(H, d, a) for d in (-1, 1) for a in (0, 1)]); a_terre = S > -96
@@ -34,15 +36,19 @@ roc = (chute >= 4) | (pente >= 7) | (chute >= 2) & (rnd < .55) | bio("montagne")
 fac = np.where(near | bio("bambouseraie"), mou[(rnd*5).astype(int)], cl[np.clip((rnd*.35+.33+.5*noise(X/11, Z/11, 1212))*8, 0, 7).astype(int)]); T[roc & a_terre] = fac[roc & a_terre]; q = a_terre & ((chute >= 2) | roc); U[q] = fac[q]
 vert_ = roc & a_terre & (chute < 6) & (H < 168) & (noise(X/7, Z/7, 1219)+.5*noise(X/2.6, Z/2.6, 1220) > -.22) & (S > 5); q = np.clip((.5+.6*noise(X/5, Z/5, 1221)[vert_]+.2*(rnd[vert_]-.5))*5, 0, 4).astype(int); T[vert_] = np.array([pid(n) for n in ("o:mousse_sol", "o:gazon_ombre", "o:gazon_alpin", "o:mousse_sol", "o:gazon_ombre")])[q]   # la verdure coiffe les rochers
 neige = H+9*n2+5*n1 > 176; T[neige & (chute < 5)] = pid("snow_block")
-sable = a_terre & ((S <= 0) | (plage > .45) & (S < 25+4*n1) & (H < 70) & (chute < 3) | (H <= 63) & (S < 14)); g = sable & galets & (S > -30); T[sable] = pid("o:sable_ely"); U[sable] = pid("sandstone"); q = sable & (S < 3.2+1.6*n1) & (H < 65); T[q] = pid("o:sable_humide"); n5 = noise(X/5, Z/5, 1216)+.4*noise(X/2.1, Z/2.1, 1217); T[g] = np.array([pid(q_) for q_ in ("o:sable_humide", "o:gravier_ely", "o:galets_ely", "o:galets_ely", "o:gravier_ely")])[np.clip((n5[g]*.55+.5)*5, 0, 4).astype(int)]; q = sable & (S < 0) & (n2+.4*n5 > .3) & ~g; T[q] = np.where(n5[q] > .1, pid("o:galets_ely"), pid("o:gravier_ely"))
+sable = a_terre & ((S <= 0) | (plage > .45) & (S < np.where(ZONE, LP, 25)+4*n1) & (H < 70) & (chute < 3) | (H <= 63) & (S < 14)); g = sable & galets & (S > -30); T[sable] = pid("o:sable_ely"); U[sable] = pid("sandstone"); q = sable & (S < 3.2+1.6*n1) & (H < 65); T[q] = pid("o:sable_humide"); n5 = noise(X/5, Z/5, 1216)+.4*noise(X/2.1, Z/2.1, 1217); T[g] = np.array([pid(q_) for q_ in ("o:sable_humide", "o:gravier_ely", "o:galets_ely", "o:galets_ely", "o:gravier_ely")])[np.clip((n5[g]*.55+.5)*5, 0, 4).astype(int)]; q = sable & (S < 0) & (n2+.4*n5 > .3) & ~g; T[q] = np.where(n5[q] > .1, pid("o:galets_ely"), pid("o:gravier_ely"))
 ilot = (S < -8) & (H >= 60); T[ilot] = fac[ilot]; U[ilot] = fac[ilot]; q = ilot & (H > 70) & (chute < 3); T[q] = pid("o:gazon_alpin"); q = (S > -14) & (S <= 0) & (plage < .4); T[q] = fac[q]; U[q] = fac[q]
 lit_ = WL > 0; T[lit_] = np.array([pid(q) for q in ("o:sable_ely", "o:gravier_ely", "o:galets_ely", M_, "o:galets_ely", "o:gravier_ely", "o:sable_humide")])[np.clip((.5+.62*noise(X/4.5, Z/4.5, 1218)[lit_]+.24*(rnd[lit_]-.5))*7, 0, 6).astype(int)]; U[lit_] = pid("gravel")
+q = ZONE & (SP > 0) & (SP < LP+3.5*n1) & (WL == 0) & (chute < 3) & (H < 70); T[q] = pid("o:sable_ely"); U[q] = pid("sandstone"); q2 = q & (SP < 2.4+1.1*n1); T[q2] = pid("o:sable_humide")
+q2 = q & (GP == GENRES.index("galets")); T[q2] = pid("o:galets_blancs"); q2 &= SP > LP*.62+4*n1; T[q2] = np.where(n5[q2] > .1, pid("o:galets_blancs"), pid("o:sable_ely"))
+q = ZONE & (SP <= 0) & (WL == 0); T[q] = np.where((n5[q] > .52) & (SP[q] < -9), pid("o:sable_humide"), pid("o:sable_ely")); U[q] = pid("sandstone"); q &= (GP == GENRES.index("galets")) & (SP > -26); T[q] = np.where(n5[q] > -.35, pid("o:galets_blancs"), pid("o:sable_ely"))
 # ------------------------------------------------------------------ 3. l'eau : les biefs, puis les chutes contre leurs voisins plus hauts
 ii, kk = np.nonzero(lit_)
 for i, k in zip(ii, kk): V[i, k, H[i, k]+1-Y0:WL[i, k]+1-Y0] = 2
 haut = np.maximum.reduce([np.where(np.roll(lit_, d, a), np.roll(WL, d, a), 0) for d in (-1, 1) for a in (0, 1)]); q = lit_ & (haut > WL); tomb = pid("water[level=8]")
 for i, k in zip(*np.nonzero(q)): V[i, k, WL[i, k]+1-Y0:haut[i, k]+1-Y0] = tomb
-CHU = np.zeros((N, N), bool); CHU[:] = q
+mer_ = ~lit_ & (H < 62) & (haut > 65) & (S < 12); CHU = np.zeros((N, N), bool); CHU[:] = q | mer_   # une chute qui tombe droit dans la mer
+for i, k in zip(*np.nonzero(mer_)): V[i, k, 63-Y0:haut[i, k]+1-Y0] = tomb
 def rochers_eau():
     """Des rochers dans le courant et en travers des chutes, des pierres noyees."""
     n = noise(X/2.3, Z/2.3, 1255); g = noise(X/9, Z/9, 1256); rapide = nd.binary_dilation(CHU, iterations=5)

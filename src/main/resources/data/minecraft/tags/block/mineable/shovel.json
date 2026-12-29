@@ -107,6 +107,8 @@
     "onepiecemod:herbe_petales_escalier",
     "onepiecemod:herbe_petales_dalle",
     "onepiecemod:litiere_bambou_escalier",
-    "onepiecemod:litiere_bambou_dalle"
+    "onepiecemod:litiere_bambou_dalle",
+    "onepiecemod:galets_blancs_escalier",
+    "onepiecemod:galets_blancs_dalle"
   ]
 }

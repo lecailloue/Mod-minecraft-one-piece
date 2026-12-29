@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -61,6 +62,7 @@ public final class Nature {
                     case "corps" -> () -> new Corps(mou.get().sound(SoundType.WOOD).strength(1.2F).noLootTable());
                     case "feuillage" -> () -> new Feuillage(mou.get().sound(SoundType.CHERRY_LEAVES).strength(.2F));
                     case "mur" -> () -> new TownBlocks.Facing(mou.get().instabreak().noCollission(), o.getAsJsonArray("boite"));
+                    case "ecume" -> () -> new Ecume(BlockBehaviour.Properties.of().noCollission().noOcclusion().replaceable().instabreak().noLootTable().sound(SoundType.POWDER_SNOW).pushReaction(PushReaction.DESTROY));
                     case "sculpt" -> () -> new Sculpt((o.has("cases") ? BlockBehaviour.Properties.of() : BlockBehaviour.Properties.of().noLootTable()).sound(SoundType.STONE).strength(2, 6).noOcclusion().lightLevel(b -> o.get("lum").getAsInt())
                             .isValidSpawn((s, l, p, t) -> false).isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false), o);
                     case "pierre" -> () -> Plante.cree(BlockBehaviour.Properties.of().sound(SoundType.STONE).strength(1.5F, 6).noOcclusion(), o);
@@ -69,7 +71,7 @@ public final class Nature {
                 };
                 DeferredBlock<Block> block = OnePieceMod.BLOCKS.register(name, make);
                 TOUT.put(name, new Fiche(block, o));
-                if (!genre.equals("corps") && !genre.equals("arbre") && (!genre.equals("sculpt") || o.has("cases"))) tab.accept(OnePieceMod.ITEMS.registerSimpleBlockItem(block));
+                if (!genre.equals("corps") && !genre.equals("ecume") && !genre.equals("arbre") && (!genre.equals("sculpt") || o.has("cases"))) tab.accept(OnePieceMod.ITEMS.registerSimpleBlockItem(block));
             }
         } catch (IOException e) {
             throw new IllegalStateException("onepiece_nature.json illisible", e);
@@ -123,6 +125,29 @@ public final class Nature {
 
         @Override
         protected RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
+
+        @Override
+        protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) { return 1; }
+
+        @Override
+        protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return true; }
+    }
+
+    /** L'ecume au bord de la mer : la distance au rivage aux quatre coins de la case, de 0 (sur le sable) a 8 (au large). La vague est dans l'image. */
+    public static final class Ecume extends Block {
+        public static final IntegerProperty A = IntegerProperty.create("a", 0, 8), B = IntegerProperty.create("b", 0, 8), C = IntegerProperty.create("c", 0, 8), D = IntegerProperty.create("d", 0, 8);
+        public static final BooleanProperty SABLE = BooleanProperty.create("sable");
+
+        Ecume(Properties properties) {
+            super(properties);
+            registerDefaultState(defaultBlockState().setValue(A, 4).setValue(B, 4).setValue(C, 4).setValue(D, 4).setValue(SABLE, false));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(A, B, C, D, SABLE); }
+
+        @Override
+        protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return Shapes.empty(); }
 
         @Override
         protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) { return 1; }

@@ -128,12 +128,38 @@ gr = np.hypot(*np.gradient(nd.gaussian_filter(F, 1.4))); RAIDE = smooth((gr-.7)/
 crev = 1-np.abs(noise(X/15+.6*noise(X/9, Z/9, 1171), Z/15, 1170)); crev2 = 1-np.abs(noise(X/6.5, Z/6.5, 1172)); blocs = np.where(rnd < .5, 0, 0)+2.4*noise(X/7, Z/7, 1173)+1.5*noise(X/3.1, Z/3.1, 1174)
 F = F+RAIDE*(blocs-5.5*smooth((crev-.88)/.12)-2.2*smooth((crev2-.86)/.14)); eb = smooth((gr-.45)/.3)*(1-smooth((gr-.9)/.4))*~plats_*(WL == 0)*(S > 2); F += eb*1.1*np.maximum(0, noise(X/2.6, Z/2.6, 1175))*2   # et des eboulis au pied
 ici = RAIDE > .3
+# ------------------------------------------------------------------ 6. les plages : un croissant net, une pente douce de sable, un lagon peu profond (sols et decor : plages.py)
+# nom : (x, z, rayon, genre, largeur du sable, avancee vers la mer)
+PLAGES = {"cite": (664, 28, 62, "cite", 34, 0), "estuaire": (676, -100, 60, "olive", 20, 4), "sud du port": (700, 178, 60, "dunes", 18, 2), "crique blanche": (672, 338, 92, "galets", 15, 5), "baie du sud": (330, 590, 130, "olive", 27, 8),
+    "embouchure": (78, 668, 105, "bambou", 24, 6), "baie de l'ouest": (-300, 560, 210, "dunes", 28, 8), "crique des pecheurs": (-690, 55, 130, "olive", 24, 6), "crique de la cascade": (-555, -355, 130, "cascade", 21, 6), "plage du nord": (76, -622, 90, "bambou", 21, 6), "pointe du nord": (-70, -680, 95, "dunes", 20, 5)}
+GENRES = ["", "olive", "galets", "dunes", "bambou", "cascade", "cite"]; NOMP = list(PLAGES)
+def capsule(x0, z0, x1, z1, r0, r1): q = (x1-x0)**2+(z1-z0)**2; t = np.clip(((X-x0)*(x1-x0)+(Z-z0)*(z1-z0))/q, 0, 1); return r0+(r1-r0)*t-np.hypot(X-x0-t*(x1-x0), Z-z0-t*(z1-z0))
+SL = nd.gaussian_filter(S, 7); dmin = np.full((N, N), 9.); QP = np.zeros((N, N), np.int8); LP = np.zeros((N, N), np.float32); av = np.zeros((N, N), np.float32); ZP = np.zeros((N, N), np.float32)
+for j, (x, z, r, g, l, a) in enumerate(PLAGES.values(), 1):
+    if g == "cite": continue
+    d = np.hypot(X-x, Z-z)/r; q = d < dmin; dmin[q] = d[q]; QP[q] = j; LP[q] = l; av[q] = a*(1-smooth((d[q]-.7)/.35)); ZP[q] = 1-smooth((d[q]-.86)/.2)
+ZP *= smooth((plage-.25)/.3); SP = SL+av*ZP+.9*noise(X/16, Z/16, 1301)
+for x0, z0, x1, z1, w0, w1 in ((74, 628, 80, 690, 4.5, 9), (-376, 478, -372, 522, 3.5, 7), (-529, -324, -556, -376, 8.5, 13), (648, -88, 712, -96, 4, 8)): SP = np.minimum(SP, -capsule(x0, z0, x1, z1, w0, w1)+.8*noise(X/6, Z/6, 1309))   # les rivieres rejoignent la mer a travers le sable
+# la plage de la cite : un croissant entre le quai de l'auberge et le port, ferme par une langue de sable et son ilot
+croissant = 659+9*((Z-24)/30)**2-X; sc = np.maximum(np.minimum(croissant, 62.5-Z+0*X), np.maximum(capsule(664, 54, 692, 47, 5.5, 4), 10.5-np.hypot(X-697, Z-45)*(1+.10*noise(X/5, Z/5, 1302)))); wc = smooth((Z+3)/2)*smooth((63-Z)/2)*smooth((X-622)/8)*smooth((735-X)/40); j = NOMP.index("cite")+1; q = wc > ZP; QP[q] = j; LP[q] = 34; ZP = np.maximum(ZP, wc); SP = np.where(wc > 0, mix(SP, sc+.7*noise(X/12, Z/12, 1303), smooth(wc*2)), SP)
+CHM = capsule(-529, -324, -556, -376, 8.5, 13) > 0; WL[CHM & (WL < 70)] = 0; CHM &= WL == 0; d = np.hypot(X+521, Z+316); LP = np.where(QP == NOMP.index("crique de la cascade")+1, mix(LP, 1.5, smooth((46-d)/26)), LP).astype(np.float32); HCH = 36*smooth((44-d)/20)*(1+.10*noise(X/7, Z/7, 1312))   # la grande chute de l'ouest tombe droit dans le lagon
+prot = nd.binary_dilation(plats_, iterations=2) | (WL > 0) | (nd.maximum_filter(WL, 3) > 0) | (F < 62.6) & (S > 3) & (NOMP.index("cite")+1 != QP); ZP[prot & ~CHM] = 0; ZP[CHM] = np.maximum(ZP[CHM], .9)
+AP = np.where((S > -4) & (S < 95) & (dmin < 1.05), QP, 0)   # l'arriere-plage : ce qui y pousse depend du genre
+GP = np.array([0]+[GENRES.index(v[3]) for v in PLAGES.values()], np.int8)[QP]; ZONE = ZP > .5; NUL = ZONE & (SP < LP-1) & (SP > -3)   # le sable nu : aucun arbre n'y pousse
+AP = np.array([0]+[GENRES.index(v[3]) for v in PLAGES.values()], np.int8)[AP]
+t = np.maximum(SP, 0); p = np.minimum(t, LP); sab = np.where(QP == NOMP.index("cite")+1, 62.25+.052*p+.0017*p*p, 62.3+.026*p+.0013*p*p); m = np.maximum(0, -SP); mer = 61.98-.060*m-.0011*m*m+(.42*noise(X/7, Z/7, 1313)+.30*noise(X/2.6, Z/2.6, 1314))*smooth((m-4)/8); dune = 1.25*np.maximum(0, noise(X/12, Z/9, 1304)+.15)*smooth((t-11)/8)*(1-smooth((t-LP-10)/14))*np.isin(GP, (1, 3))
+fal = np.isin(GP, (GENRES.index("galets"), GENRES.index("cascade"))); u = np.maximum(0, t-LP); paroi = 64.5+np.maximum(19+8*noise(X/37, Z/37, 1305), HCH)*smooth((u-1.5-3.2*noise(X/9, Z/9, 1306))/6)+.10*u+RAIDE*0+1.9*noise(X/6.5, Z/6.5, 1307)*smooth(u/4)+1.3*noise(X/3.1, Z/3.1, 1308)*smooth(u/4)
+arr = np.where(fal, mix(np.maximum(F, paroi), F, smooth((u-22)/34)), np.minimum(F, sab+.10*u+.018*u*u)); arr = np.where(GP == GENRES.index("cite"), np.minimum(np.maximum(F, 65), sab+.3*u), arr)
+neuf = np.where(SP > 0, np.where(t < LP, sab+dune, np.maximum(arr, sab)), np.minimum(mer, 61.98)); prof_ = smooth((m-62)/30); neuf = mix(neuf, np.minimum(F, neuf), prof_); F = np.where(ZP > .02, mix(F, neuf, smooth(ZP*1.6-.3)), F); bas_ = ZONE & (SP <= 0); F[bas_] = np.minimum(F[bas_], 61.98); q = ZONE & (SP > 0) & (SP < 3); F[q] = np.clip(F[q], 62.05, 63)
+d = np.hypot(X-697, Z-45)+1.1*noise(X/4, Z/4, 1310); q = (d < 11) & (wc > 0); F[q] = np.maximum(F[q], (62.4+4.7*smooth((9.6-d)/2.4)+1.2*noise(X/2.6, Z/2.6, 1311)*smooth((d-5.8)/2))[q]); NUL &= ~q; ILOT_ = q
+S = np.where(ZONE, SP, S).astype(np.float32); plage = np.where(ZONE, 1., np.where(ZP > .02, plage, np.minimum(plage, .3))); galets = np.where(ZONE, GP == GENRES.index("galets"), galets); RAIDE = np.where(ZONE & (SP < LP), 0, RAIDE)
+del SL, dmin, av, croissant, sc, t, p, sab, m, mer, dune, fal, u, paroi, arr, neuf, prof_, wc, bas_, q
 # l'eau reste dans son lit : aucune berge plus basse qu'elle
-v8 = nd.maximum_filter(WL, 3); berge = (WL == 0) & (v8 > 0); F = np.where(berge, np.maximum(F, v8+.6), F)
+F[CHM] = np.minimum(F[CHM], 60.5); v8 = nd.maximum_filter(WL, 3); berge = (WL == 0) & (v8 > 0) & ~CHM; F = np.where(berge, np.maximum(F, v8+.6), F)
 DENS = F.copy(); H[:] = (np.ceil(F)-1).astype(np.int16); H[berge] = np.maximum(H[berge], v8[berge])
 # le sol monte par demi-blocs : la ou la hauteur tombe entre deux, une dalle (DEMI) adoucit la marche ; elle est posee a la fin, par vegetation.py
-_f = F-np.floor(F); DEMI = (_f > .02) & (_f <= .5) & (WL == 0) & ~berge & (S > 3) & (H >= 64) & ~plats_; H[DEMI] -= 1
-_l = H+1+.5*DEMI; _m = nd.median_filter(_l, 3); _q = (np.abs(_l-_m) >= .5) & (RAIDE < .12) & (WL == 0) & ~berge & (S > 3) & (H >= 64) & ~plats_; _l[_q] = _m[_q]; H[_q] = np.ceil(_l[_q]-.5).astype(np.int16)-1; DEMI[_q] = _l[_q] % 1 > 0   # pas de cube tout seul au milieu d'un pre
+_f = F-np.floor(F); DEMI = (_f > .02) & (_f <= .5) & (WL == 0) & ~berge & ((S > 3) & (H >= 64) | ZONE & (SP > 5) & (H >= 63)) & ~plats_; H[DEMI] -= 1
+_l = H+1+.5*DEMI; _m = np.where(ZONE & (S < LP), nd.median_filter(_l, 7), nd.median_filter(_l, 3)); _q = (np.abs(_l-_m) >= .5) & (~ZONE | (np.abs(_l-_m) < 1.6)) & (RAIDE < .12) & (WL == 0) & ~berge & (S > 3) & ((H >= 64) | ZONE & (S > 5)) & ~plats_; _l[_q] = _m[_q]; H[_q] = np.ceil(_l[_q]-.5).astype(np.int16)-1; DEMI[_q] = _l[_q] % 1 > 0   # pas de cube tout seul au milieu d'un pre
 if __name__ == "__main__":
     print("terre", round(float((S > 0).mean()*N*N/1e6), 2), "M blocs, sommet", H.max(), "chutes", len(CHUTES), "ilots", len(ILOTS)); from PIL import Image
     im = np.zeros((N, N, 3)); h = H.astype(float); im[...] = (30, 80, 150); w = h < 63; im[w] = np.stack([20+(h[w]-20)*1.6, 80+(h[w]-20)*2.6, 150+(h[w]-20)*1.2], 1); g = ~w; im[g] = np.stack([70+(h[g]-63)*1.0, 130+(h[g]-63)*.6, 60+(h[g]-63)*1.0], 1); im[g & (S < 24) & (plage > .5)] = (236, 214, 160); im[ici & g] = (190, 184, 178); im[WL > 0] = (60, 150, 230)

@@ -493,7 +493,7 @@ def ponton(p, a0, a1, L, larg=5):
             pieu(a, b) if (b+L) % 6 == 0 else p.set(a, 1, b, N_("rambarde", "east"))
 QX = 648   # le bord du quai
 def quai_auberge():
-    s = (slice(QX+1-X0, 746-X0), slice(-92-Z0, 26-Z0)); e_ = np.minimum(np.minimum(Z[s]+92, 26-Z[s]), 746-X[s])+5*noise(X[s]/15, Z[s]/15, 6); prof = 58-(X[s]-QX)*.08+1.6*noise(X[s]/9, Z[s]/9, 5)+12*(1-smooth(e_/30)); H[s] = np.minimum(H[s], prof).astype(np.int16); q = H[s] < 62; V[s][q] = 0; WL[s][q] = 0; T[s][q] = pid("sand")
+    s = (slice(QX+1-X0, 746-X0), slice(-84-Z0, -3-Z0)); e_ = np.minimum(np.minimum(Z[s]+84, 14-Z[s]), 746-X[s])+5*noise(X[s]/15, Z[s]/15, 6); prof = 58-(X[s]-QX)*.08+1.6*noise(X[s]/9, Z[s]/9, 5)+12*(1-smooth(e_/30)); H[s] = np.minimum(H[s], prof).astype(np.int16); q = H[s] < 62; V[s][q] = 0; WL[s][q] = 0; T[s][q] = pid("sand")
     plat(618, -62, QX, -2, 65, (PD, PD, "o:pave_clair", "o:pave_gris"), RG, 0)
     for z in range(-62, -1):
         for y in range(54, 66): V[QX-X0, z-Z0, y-Y0] = pid(PC if (z+62) % 9 == 0 or y == 65 else (RG, "o:falaise_claire", RG, RM)[int(R.integers(4))])
@@ -510,7 +510,7 @@ def batir_cite():
         for z in range(-56, -39): V[x-X0, z-Z0, 86-Y0] = pid(PC if x in (565, 572) else PD); V[x-X0, z-Z0, 87-Y0:92-Y0] = 0
     b = P(565, 86, -56); rail(b, 0, 0, 0, 16, 1, 8); rail(b, 7, 0, 7, 16, 1, 8)
     echoppe_longue(E_(562, 74, -3)); maison_tour(E_(561, 74, 24)); maison_haute(P(604, 66, 44, 0))
-    chemin_([(622, -2), (621, 6), (619, 12)], 3.4, PAV, False); chemin_([(628, 30), (640, 34), (652, 36), (662, 40)], 2.4); chemin_([(630, -62), (632, -72), (640, -78)], 2.0); pont_ely(P(638, 64, -96), 19) if 0 else None
+    chemin_([(622, -2), (621, 6), (619, 12)], 3.4, PAV, False); chemin_([(629, 24), (640, 24), (653, 24)], 2.4); chemin_([(630, -62), (632, -72), (640, -78)], 2.0); pont_ely(P(638, 64, -96), 19) if 0 else None
     # les sols du jeu deviennent les notres ; plus de demi-marches sous la cite
     for v, n in {"grass_block": "o:gazon_frais", "moss_block": "o:mousse_sol", "gravel": "o:gravier_ely", "sand": "o:sable_ely"}.items(): T[T == pid(v)] = pid(n)
     DEMI[USED] = False

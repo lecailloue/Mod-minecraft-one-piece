@@ -93,7 +93,7 @@ def pont_rue(x, z0, z1, y, w=6):
     for f in ("east", "west"): q = F(p, f, -1, 0, w, L-1); verdure(q, 2, L-3, 1, .5, 4, .5, b=-1); q.libre(L//2, int(-5.5+r*.86), -1, N_("clef_voute"))
 def port():
     """Le quai, ses entrepots, la capitainerie, la criee, la grue, trois pontons, le phare au bout de la digue, le chantier naval."""
-    y = 65; s = (slice(651-X0, 760-X0), slice(58-Z0, 176-Z0)); e_ = np.minimum(np.minimum(Z[s]-58, 176-Z[s]), 760-X[s])+4*noise(X[s]/15, Z[s]/15, 6); prof = 57-(X[s]-651)*.07+1.4*noise(X[s]/9, Z[s]/9, 5)+12*(1-smooth(e_/22)); q = (Z[s] < 142) | (X[s] > 662); H[s] = np.where(q, np.minimum(H[s], prof), H[s]).astype(np.int16); q = H[s] < 62; V[s][q] = 0; WL[s][q] = 0; T[s][q] = pid("o:sable_ely"); DEMI[s] = False
+    y = 65; s = (slice(651-X0, 760-X0), slice(63-Z0, 150-Z0)); e_ = np.minimum(np.minimum(Z[s]-48, 160-Z[s]), 760-X[s])+4*noise(X[s]/15, Z[s]/15, 6); prof = 57-(X[s]-651)*.07+1.4*noise(X[s]/9, Z[s]/9, 5)+12*(1-smooth(e_/22)); q = (Z[s] < 142) | (X[s] > 662); H[s] = np.where(q, np.minimum(H[s], prof), H[s]).astype(np.int16); q = H[s] < 62; V[s][q] = 0; WL[s][q] = 0; T[s][q] = pid("o:sable_ely"); DEMI[s] = False
     plat(614, 64, 650, 140, y, MATS["pave"], RG, 4)
     for z in range(64, 141):
         for yy in range(54, 66): V[650-X0, z-Z0, yy-Y0] = pid(PC if z % 9 == 0 or yy == 65 else (RG, "o:falaise_claire", RG, RM)[int(R.integers(4))])

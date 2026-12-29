@@ -3,7 +3,7 @@ import numpy as np
 from atelier import ANIM; from formes import Forme
 from sculptures import S, lire
 D = lire()
-MOU = ("sc_feu", "sc_chute", "sc_feuille", "sc_tige", "sc_mousse", "sc_etoffe", "sc_onde")
+MOU = ("sc_feu", "sc_chute", "sc_feuille", "sc_tige", "sc_mousse", "sc_etoffe", "sc_onde", "sc_toile", "sc_macrame", "sc_frange")
 from textures import TEX
 TEX.update({"ic_"+n: a for n, a in D.pop("_icones").items()})
 def Morceau(q): f = Forme(); f.q = q; return f

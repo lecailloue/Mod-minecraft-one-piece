@@ -23,7 +23,7 @@ def plante(n, x, z, y=None, t=None, gene=.02, pente_=3):
     s = (slice(i-e, i+e+1), slice(k-e, k+e+1)); h = H[s]
     if PIED[i-1:i+2, k-1:k+2].any(): return False
     if y is None:
-        if ABORDS[s].any(): return False
+        if ABORDS[s].any() or NUL[i, k]: return False
         if USED[i-e-1:i+e+2, k-e-1:k+e+2].any() or eau_[s].any() or h.max()-h.min() > pente_: return False
         r = int(m.rc*.62)
         if r > 1 and USED[i-r:i+r+1, k-r:k+r+1].any(): return False
@@ -76,7 +76,7 @@ def rochers(n):
     m_, g_, c_ = F_.M_, F_.G_, F_.C_
     for _ in range(n):
         x, z = R.uniform(-800, 800, 2); i, k = I(x, z)
-        if not (8 < i < N-8 and 8 < k < N-8) or S[i, k] < 3 or USED[i-4:i+5, k-4:k+5].any() or WL[i-3:i+4, k-3:k+4].any() or PIED[i-3:i+4, k-3:k+4].any(): continue
+        if not (8 < i < N-8 and 8 < k < N-8) or NUL[i, k] and R.random() < .85 or S[i, k] < 3 or USED[i-4:i+5, k-4:k+5].any() or WL[i-3:i+4, k-3:k+4].any() or PIED[i-3:i+4, k-3:k+4].any(): continue
         mats = (m_, m_, g_) if BIO[i, k] in (1, 3) else (c_, g_, c_, m_); s = R.uniform(.7, 1.5)*(1.5 if R.random() < .12 else 1)
         for _ in range(int(R.integers(1, 4))):
             a0, b0 = R.normal(0, 1.6*s, 2); r = R.uniform(.9, 2.1)*s; e = int(r+1); f = R.random()*6.28
@@ -86,7 +86,7 @@ def rochers(n):
                     if d < 1 and 0 <= i2 < N and 0 <= k2 < N: h = max(1, int(round((1-d*d)*r*1.05))); y = H[i2, k2]+1-Y0; c = V[i2, k2, y:y+h]; c[c <= 1] = pid(pick(*mats))
 def bassins(n):
     """Des bassins naturels dans les rochers du rivage, a maree basse."""
-    m_, g_, c_ = F_.M_, F_.G_, F_.C_; c = np.argwhere((S > 1) & (S < 7) & (H >= 63) & (H < 67) & (WL == 0) & ~nd.binary_dilation(USED, iterations=9)); f = []
+    m_, g_, c_ = F_.M_, F_.G_, F_.C_; c = np.argwhere((S > 1) & (S < 7) & (H >= 63) & (H < 67) & (WL == 0) & ~ZONE & ~nd.binary_dilation(USED, iterations=9)); f = []
     for i, k in c[R.permutation(len(c))]:
         if len(f) >= n: break
         if not (6 < i < N-6 and 6 < k < N-6) or any(np.hypot(i-a, k-b) < 40 for a, b in f): continue
@@ -106,7 +106,7 @@ def tronc_couche(i, k, L, ess="figuier"):
         if V[a, b, y-Y0] > 1 or av is not None and abs(y-av) > 1 or USED[a, b]: break
         p = 13 if av is None else (av-y+1)*9+(-dz+1)*3-dx+1; V[a, b, y-Y0] = pid(f"o:branche_{ess}[parent={p},rayon={max(3, 6-j//2)}]"); av = y
 def bois(n):
-    c = np.argwhere((plage > .5) & (S > 3) & (S < 11) & ~nd.binary_dilation(USED, iterations=7)); [tronc_couche(int(i), int(k), int(R.integers(3, 7))) for i, k in c[R.permutation(len(c))[:n]]]
+    c = np.argwhere((plage > .5) & (S > 3) & (S < 11) & ~ZONE & ~nd.binary_dilation(USED, iterations=7)); [tronc_couche(int(i), int(k), int(R.integers(3, 7))) for i, k in c[R.permutation(len(c))[:n]]]
     c = np.argwhere((OMBRE > 0) & (S > 10) & (pente <= 2) & ~USED & ~PIED); [tronc_couche(int(i), int(k), int(R.integers(3, 6)), "cerisier" if OMBRE[i, k] == 2 else "pin") for i, k in c[R.permutation(len(c))[:n*3]]]
 # ------------------------------------------------------------------ le ras du sol
 # (plante, poids, taille des taches) : a chaque case la plus forte l'emporte, ce qui fait des taches d'une seule espece aux bords meles. "" : rien
@@ -119,7 +119,7 @@ SOUSBOIS = {1: (("", 1.15, 13), ("petite_fougere", 1.0, 9), ("fougere_ely", .95,
 FOND = {"o:gazon_frais": (("gazon_touffe", 1.0, 7), ("sol_brins", 1.05, 6), ("sol_trefles", .98, 8), ("sol_fleurs_blanc", .62, 7), ("sol_fleurs_jaune", .52, 6), ("sol_fleurs_mauve", .46, 6), ("sol_fleurs_rose", .36, 6), ("", .62, 9)), "o:gazon_sec": (("gazon_touffe_sec", 1.05, 7), ("sol_seche", 1.0, 6), ("sol_brins", .66, 7), ("sol_cailloux", .60, 5), ("sol_fleurs_jaune", .48, 6), ("", .62, 8)), "o:herbe_rase": (("gazon_touffe", .82, 7), ("gazon_touffe_sec", .72, 7), ("sol_brins", .95, 6), ("sol_seche", .74, 7), ("sol_trefles", .66, 7), ("sol_cailloux", .46, 5), ("sol_fleurs_jaune", .50, 6), ("sol_fleurs_blanc", .42, 6), ("", .60, 8)),
     "o:gazon_alpin": (("gazon_touffe", .98, 7), ("sol_brins", .92, 6), ("sol_cailloux", .76, 5), ("sol_fleurs_mauve", .58, 6), ("sol_fleurs_blanc", .52, 6), ("sol_mousse", .62, 6), ("", .62, 8)), "o:gazon_ombre": (("sol_mousse", .92, 6), ("sol_feuilles", .78, 7), ("sol_brindilles", .72, 5), ("sol_brins", .92, 6), ("gazon_touffe", .84, 7), ("sol_trefles", .72, 6), ("", .60, 8)), "o:mousse_sol": (("sol_mousse", 1.0, 5), ("sol_trefles", .78, 6), ("sol_brindilles", .66, 5), ("sol_brins", .62, 6), ("sol_fleurs_blanc", .46, 5), ("", .62, 7)), "o:terre_brune": (("sol_brindilles", .90, 5), ("sol_cailloux", .92, 5), ("sol_feuilles", .80, 6), ("sol_brins", .80, 6), ("gazon_touffe", .62, 6), ("", .72, 7)),
     "o:terre_seche": (("sol_cailloux", .95, 5), ("sol_seche", .92, 6), ("gazon_touffe_sec", .84, 6), ("sol_brindilles", .52, 5), ("", .84, 7)), "o:herbe_petales": (("sol_petales", 1.4, 6), ("sol_brins", .82, 6), ("sol_trefles", .72, 6), ("gazon_touffe", .60, 7), ("sol_fleurs_rose", .52, 5)), "o:litiere_bambou": (("sol_feuilles_bambou", 1.35, 5), ("sol_brindilles", .74, 5), ("sol_mousse", .72, 6), ("", .52, 6)), "o:sol_aiguilles": (("sol_aiguilles_pin", 1.35, 5), ("sol_brindilles", .74, 5), ("sol_cailloux", .62, 5), ("sol_mousse", .52, 6)), "o:gravier_ely": (("sol_cailloux", 1.0, 5), ("", .92, 6), ("sol_seche", .52, 5), ("sol_brins", .42, 5)),
-    "roche": (("sol_mousse", .92, 6), ("sol_cailloux", .96, 5), ("", 1.02, 6), ("sol_seche", .62, 5), ("gazon_touffe", .56, 5), ("sol_brins", .52, 5)), "o:sable_ely": (("", 1.35, 7), ("sol_coquilles", .46, 4), ("sol_cailloux", .56, 5), ("sol_seche", .46, 6), ("sol_brindilles", .40, 4)), "o:sable_humide": (("", 1.1, 5), ("sol_coquilles", .72, 4), ("sol_laisse", .74, 4), ("sol_cailloux", .72, 4)), "o:galets_ely": (("", 1.0, 5), ("sol_laisse", .62, 4), ("sol_coquilles", .56, 4), ("sol_cailloux", .62, 5))}
+    "roche": (("sol_mousse", .92, 6), ("sol_cailloux", .96, 5), ("", 1.02, 6), ("sol_seche", .62, 5), ("gazon_touffe", .56, 5), ("sol_brins", .52, 5)), "o:sable_ely": (("", 1.35, 7), ("sol_coquilles", .46, 4), ("sol_cailloux", .56, 5), ("sol_seche", .46, 6), ("sol_brindilles", .40, 4)), "o:sable_humide": (("", 1.1, 5), ("sol_coquilles", .72, 4), ("sol_laisse", .74, 4), ("sol_cailloux", .72, 4)), "o:galets_blancs": (("", 1.2, 5), ("sol_coquilles", .60, 4), ("sol_cailloux", .52, 4), ("sol_laisse", .40, 4)), "o:galets_ely": (("", 1.0, 5), ("sol_laisse", .62, 4), ("sol_coquilles", .56, 4), ("sol_cailloux", .62, 5))}
 FOND_OMBRE = {1: (("sol_feuilles", 1.0, 5), ("sol_mousse", .84, 5), ("sol_brindilles", .84, 4), ("sol_brins", .74, 6), ("", .52, 6)), 2: (("sol_petales", 1.45, 6), ("sol_mousse", .72, 5), ("sol_brindilles", .62, 4), ("sol_trefles", .62, 5)), 3: (("sol_feuilles_rouges", 1.45, 6), ("sol_mousse", .72, 5), ("sol_brindilles", .62, 4)), 4: (("sol_aiguilles_pin", 1.35, 6), ("sol_brindilles", .74, 4), ("sol_cailloux", .62, 5), ("sol_mousse", .72, 5)), 5: (("sol_feuilles_olivier", 1.25, 6), ("sol_seche", .84, 5), ("sol_cailloux", .72, 5), ("gazon_touffe_sec", .66, 6), ("", .42, 6))}
 # la part des cases garnies dans une tache
 SERRE = {"herbe_ely": .52, "herbe_haute_ely": .42, "herbe_doree": .50, "graminee": .46, "lavande_ely": .66, "lavande_jeune": .5, "marguerites_ely": .46, "boutons_or": .42, "coquelicots": .40, "petales_ely": .62, "feuilles_mortes": .55, "fougere_ely": .36, "petite_fougere": .42, "fougere_sombre": .34, "tapis_mousse": .42, "azalee_ely": .30, "azalee_pale": .28, "camelia": .22, "arbuste": .20, "arbuste_sec": .24, "genet_ely": .24, "romarin": .34, "thym": .42, "campanules": .38, "oeillets": .36, "lys_ely": .26, "cailloux_ely": .16, "joubarbe": .20, "herbe_dune_ely": .42, "rameau_mort": .10, "gazon_touffe": .72, "gazon_touffe_sec": .70}
@@ -128,7 +128,7 @@ def taches(l, m, base):
     x, z = X[m], Z[m]; best = np.full(len(x), -9.); q = np.zeros(len(x), np.int64)
     for j, (n, w, e) in enumerate(l): v = w-(0 if n else .30)+.85*noise(x/e, z/e, base+j)+.30*noise(x/(e*.31), z/(e*.31), base+50+j); u = v > best; best[u] = v[u]; q[u] = j
     s = np.array([min(.92, 1.28*SERRE.get(n, .72 if n[:4] == "sol_" else 0)) for n, *_ in l])[q]; g = np.array([pid("o:"+n) if n else 0 for n, *_ in l], np.uint16)[q]; bord = np.clip(1.15+.5*noise(x/3.1, z/3.1, base+99), .3, 1.6); g[R.random(len(x)) > s*bord] = 0; return g
-SABLES = ("o:sable_ely", "o:sable_humide", "sand"); ROCHES = (F_.C_, F_.G_, F_.M_, "o:falaise_ocre")
+SABLES = ("o:sable_ely", "o:sable_humide", "sand", "o:galets_blancs"); ROCHES = (F_.C_, F_.G_, F_.M_, "o:falaise_ocre")
 def sols_d_ombre():
     """Le sol change sous les arbres : petales, aiguilles, mousse, terre nue autour des troncs."""
     n = noise(X/4, Z/4, 1261)+.4*noise(X/1.9, Z/1.9, 1262); herbe = np.isin(T, [pid(q) for q in FOND if q[:2] == "o:" and q not in SABLES and "galets" not in q]) & ~USED
@@ -150,10 +150,10 @@ def tapis():
     d_eau = nd.distance_transform_edt(~lit_); m = libre & (d_eau < 5) & (S > 6) & herbe & (r2 < .5-.07*d_eau); q[m] = np.array([pid("o:"+n) for n in ("fougere_ely", "fougere_ely", "petite_fougere", "tapis_mousse", "herbe_haute_ely", "azalee_pale")])[(r3[m]*6).astype(int)]
     jonc = libre & (d_eau < 2.1) & (noise(X/9, Z/9, 1246) > .12) & (r2 < .42); q[jonc] = pid("o:roseau_ely"); haut4 = np.maximum.reduce([np.roll(H, d, a) for d in (-2, 2, -1, 1) for a in (0, 1)]); pied_ = libre & (haut4-H >= 4) & (r2 < .20); q[pied_] = np.array([pid("o:"+n) for n in ("cailloux_ely", "rocher_ely", "rocher_moussu", "fougere_sombre", "fougere_ely", "arbuste")])[(r3[pied_]*6).astype(int)]
     # la plage et la dune : du sable nu, puis des touffes de plus en plus serrees, des plumets par groupes
-    sable = libre & np.isin(T, [pid(n) for n in SABLES]); g = noise(X/13, Z/13, 1247); dune = sable & (S > 6) & (r2 < np.clip(.02+.028*(S-6), 0, .30)*np.clip(1+1.6*g, .1, 2)); q[dune] = np.where(g[dune]+.4*r3[dune] > .42, pid("o:plumet_dune"), pid("o:herbe_dune_ely")); m = libre & (S > 1) & (S < 12) & (H < 67) & (r3 < .005) & ~DEMI; q[m & (sable | (T == pid("o:galets_ely")))] = pid("o:coquillages[facing=north]")
+    sable = libre & np.isin(T, [pid(n) for n in SABLES]); g = noise(X/13, Z/13, 1247); dune = sable & (S > 6) & (r2 < np.where(ZONE, .46*smooth((g-.18)/.25)*smooth((S-LP*.38)/5)*np.where(np.isin(GP, (2, 6)), .55, 1), np.clip(.02+.028*(S-6), 0, .30)*np.clip(1+1.6*g, .1, 2))); q[dune] = np.where(g[dune]+.4*r3[dune] > .42, pid("o:plumet_dune"), pid("o:herbe_dune_ely")); m = libre & (S > 1) & (S < 12) & (H < 67) & (r3 < .005) & ~DEMI; q[m & (sable | (T == pid("o:galets_ely")))] = pid("o:coquillages[facing=north]")
     # la roche nue : des plantes dans les fissures, des pierres sur les replats
     pierre = libre & roche & (S > 2); fissure = noise(X/6, Z/6, 1263)+.5*noise(X/2.2, Z/2.2, 1264); m = pierre & (q == 0) & (fissure > -.05) & (r2 < .52); l = [pid("o:"+n) for n in ("herbe_ely", "petite_fougere", "arbuste", "herbe_ely", "tapis_mousse", "fougere_ely", "herbe_haute_ely", "thym", "campanules", "gazon_touffe", "arbuste", "fougere_sombre", "genet_ely", "herbe_ely")]; q[m] = np.array(l)[(r3[m]*len(l)).astype(int)]; m = pierre & (q == 0) & (chute < 3) & (r2 > .93); q[m] = np.array([pid("o:"+n) for n in ("rocher_ely", "cailloux_ely", "rocher_ely", "cailloux_ely", "rocher_moussu")])[(r3[m]*5).astype(int)]
-    greve = libre & (S > 1) & (S < 16) & np.isin(T, [pid(n) for n in ("o:galets_ely", "o:gravier_ely", "o:sable_humide")]) & (noise(X/7, Z/7, 1265) > .10); m = greve & (r2 < .10); q[m] = np.array([pid("o:"+n) for n in ("rocher_ely", "cailloux_ely", "cailloux_ely", "gros_rocher")])[(r3[m]*4).astype(int)]
+    greve = libre & (S > 1) & (S < 16) & np.isin(T, [pid(n) for n in ("o:galets_ely", "o:gravier_ely", "o:sable_humide")]) & (noise(X/7, Z/7, 1265) > .10); m = greve & (r2 < np.where(ZONE, .012, .10)); q[m] = np.array([pid("o:"+n) for n in ("rocher_ely", "cailloux_ely", "cailloux_ely", "gros_rocher")])[(r3[m]*4).astype(int)]
     m = libre & (S > 7) & (q == 0) & np.isin(T, [pid(n) for n in ("o:galets_ely", "o:gravier_ely")]) & (noise(X/6, Z/6, 1269) > -.15) & (r2 < .42); l = [pid("o:"+n) for n in ("herbe_dune_ely", "thym", "arbuste_sec", "herbe_ely", "romarin", "oeillets", "arbuste", "herbe_haute_ely", "lavande_jeune")]; q[m] = np.array(l)[(r3[m]*9).astype(int)]
     # les gros rochers sculptes, par deux ou trois, avec leurs petites pierres
     c = np.argwhere(libre & herbe & ~PIED & ~ABORDS & (pente <= 2) & (noise(X/29, Z/29, 1248) > .18))
@@ -176,7 +176,7 @@ def tapis():
 def fond_marin(r2, r3):
     """Sous la mer : des prairies d'herbes, des bancs de rochers, du corail et des algues hautes par taches."""
     d = np.clip(H+1-Y0, 0, NY-1); vide = np.take_along_axis(V, d[..., None].astype(np.int64), 2)[..., 0] == 0; m0 = a_terre & (H < 61) & (H > Y0+2) & vide & ~lit_ & ~USED; pre = noise(X/21, Z/21, 1243)+.35*noise(X/6, Z/6, 1249); ban = noise(X/15, Z/15, 1267)+.45*noise(X/4.5, Z/4.5, 1268); q = np.zeros((N, N), np.uint16)
-    q[m0 & (pre > .12) & (r2 < .55)] = pid("seagrass"); roc_ = m0 & (ban > .52); i, k = np.nonzero(roc_)
+    q[m0 & np.where(ZONE & (S > -70), (pre > .42) & (r2 < .40), (pre > .12) & (r2 < .55))] = pid("seagrass"); roc_ = m0 & (ban > np.where(ZONE & (S > -60), .70, .52)) & ~(ZONE & (S > -13)); i, k = np.nonzero(roc_)
     for a, b in zip(i, k):   # des bancs de roche bosseles
         h = 1+int((ban[a, b]-.52)*6); y = int(H[a, b])+1-Y0; h = min(h, 60-int(H[a, b])); h > 0 and V[a, b, y:y+h].__setitem__(slice(None), pid((F_.G_, F_.M_, F_.M_, F_.C_)[int(r3[a, b]*4)]))
         if h > 0 and r2[a, b] < .34 and y+h+Y0 < 61: V[a, b, y+h] = pid(("seagrass", "tube_coral[waterlogged=true]", "brain_coral_fan[waterlogged=true]", "fire_coral_fan[waterlogged=true]", "horn_coral[waterlogged=true]", "seagrass")[int(r3[a, b]*997) % 6])

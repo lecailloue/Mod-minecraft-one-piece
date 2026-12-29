@@ -236,6 +236,82 @@ def brasero(b):
     b.pose(); b.boite((-8.4, 26, -8.4), (8.4, 27.9, 8.4), None, mats={"y+": "sc_ebene"}); r = rg("braises")
     for i in range(34): x, z = r.uniform(-7.6, 5.8, 2); k = r.uniform(1.3, 2.4); b.face([(x, 28.1+k*.2, z+k), (x+k, 28.1+k*.2, z+k), (x+k, 28.1+k*.2, z), (x, 28.1+k*.2, z)], "sc_braise", fl=LUEUR); b.boite((x, 27.9, z), (x+k, 28.1+k*.2, z+k), "sc_ebene", mats={"y+": None, "y-": None})
     b.pose(rot(ay=-45)); anse(b, -12.2, 20.4, 0, -1); anse(b, 12.2, 20.4, 0, 1); b.pose(); flamme(b, 28.0)
+# ------------------------------------------------------------------ la plage : voile d'ombrage, transat, porte-banniere, bois flotte
+def coussin(b, a, d, mat, R=None, pivot=None, bis=1.): b.boite(a, d, mat, R, pivot, bis, mat, clair=1.06)
+@sculpture("voile_plage", "Voile d'ombrage", "Beach Shade Sail")
+def voile(b):
+    """Quatre poteaux de bois et une toile tendue qui creuse au milieu, bordee d'un filet noue et de franges."""
+    A, D = 37, 24; h = {(-1, -1): 47, (1, -1): 50, (-1, 1): 43, (1, 1): 46}
+    for (sx, sz), y in h.items(): b.boite((sx*A-1.7, 0, sz*D-1.7), (sx*A+1.7, y+3, sz*D+1.7), "sc_bois", rot(az=-1.6*sx, ax=1.4*sz), (sx*A, 0, sz*D), .35, "sc_bois", clair=1.25); b.boite((sx*A-2.1, y-1.5, sz*D-2.1), (sx*A+2.1, y+.6, sz*D+2.1), "sc_corde", bis=.4)
+    n, m = 15, 11; u, v = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, m), indexing="ij"); Y = (h[-1, -1]*(1-u)+h[1, -1]*u)*(1-v)+(h[-1, 1]*(1-u)+h[1, 1]*u)*v; Y = Y-1.-26*u*(1-u)*(.35+v*(1-v)*1.3)-20*v*(1-v)*(.35+u*(1-u)*1.3)+.7*np.sin(u*21)*np.sin(v*3.1); ru, rv = 4*u*(1-u), 4*v*(1-v)
+    G_ = np.stack([(-A+2*A*u)*(1-.07*rv), Y, (-D+2*D*v)*(1-.09*ru)], -1)
+    for i in range(n-1):
+        for j in range(m-1): q = [G_[i, j+1], G_[i+1, j+1], G_[i+1, j], G_[i, j]]; bord = i in (0, n-2) or j in (0, m-2); b.face(q, "sc_macrame" if bord else "sc_toile", fl=DOUBLE)
+    for l in (G_[:, 0], G_[:, -1], G_[0], G_[-1]):
+        for p, q in zip(l[:-1], l[1:]): b.face([p-(0, 5, 0), q-(0, 5, 0), q, p], "sc_frange", uv=[(0, 1), (.7, 1), (.7, 0), (0, 0)], fl=DOUBLE); b.latte(p, q, .7, .7, (0, 1, 0), "sc_corde")
+@sculpture("transat", "Transat", "Sun Lounger", dec=(0, .5))
+def transat(b):
+    """Un lit de plage en bois et osier : matelas creme a boudins, dossier releve, coussin turquoise ; il s'allonge vers l'avant sur deux cases."""
+    b.boite((-6.6, 1.6, -13), (6.6, 4.2, 14.6), "sc_osier", bis=.35)
+    for x in (-6.8, 6.8): b.boite((x-.9, 0, -14.6), (x+.9, 5, 15.4), "sc_bois", bis=.3, clair=1.25, mats={})
+    for z in (-14.2, 15): b.boite((-7.4, 1.2, z-.9), (7.4, 4.6, z+.9), "sc_bois", bis=.3, clair=1.25)
+    for i in range(5): coussin(b, (-5.9, 4.2, -2.6+3.45*i), (5.9, 6.9, .8+3.45*i), "sc_toile", bis=.9)
+    R = rot(ax=34); pv = (0, 4.6, -2.6); b.boite((-6.4, 3.6, -14.6), (6.4, 4.9, -2.6), "sc_osier", R, pv, .3)
+    for i in range(3): coussin(b, (-5.9, 4.9, -14.2+3.9*i), (5.9, 7.4, -10.4+3.9*i), "sc_toile", R, pv, .9)
+    b.boite((-5.6, 1.4, -13.6), (5.6, 8.4, -12.4), "sc_bois", bis=.2)
+    coussin(b, (-4.6, 7.2, -12.2), (4.6, 9.9, -5.8), "sc_coussin", R, pv, 1.); T = b.T; c = np.array(pv, float); b.T = (T[0]@R, T[0]@(c-R@c)+T[1]); b.motif(["#######", "#.....#", "#.###.#", "#.#...#", "#.#####"], (-2.8, 9.9, -11), (1, 0, 0), (0, 0, -1), .8, .16, "sc_toile"); b.T = T
+@sculpture("porte_banniere", "Portique à bannière", "Pier Banner")
+def porte_banniere(b):
+    """Deux mats au bout du ponton, une toile a frise bleue pendue entre eux."""
+    for x in (-21, 21): b.boite((x-2, 0, -2), (x+2, 37, 2), "sc_bois", bis=.4, clair=1.3); b.boite((x-2.6, 0, -2.6), (x+2.6, 2.4, 2.6), "sc_bois", bis=.3, clair=1.2); b.boite((x-2.5, 34, -2.5), (x+2.5, 36, 2.5), "sc_corde", bis=.4)
+    b.boite((-27, 32.6, -1.5), (27, 35.8, 1.5), "sc_bois", bis=.4, clair=1.3); n = 13; X = np.linspace(-16.5, 16.5, n); Z = .8*np.sin(X*.55)
+    for y0, y1, mt in ((14, 31.6, "sc_toile"), (12.6, 14, "sc_bleu"), (8.4, 12.6, "sc_toile"), (7, 8.4, "sc_bleu"), (6, 7, "sc_toile")):
+        for i in range(n-1): b.face([(X[i], y0, Z[i]), (X[i+1], y0, Z[i+1]), (X[i+1], y1, Z[i+1]), (X[i], y1, Z[i])], mt, fl=DOUBLE)
+    for i in range(n-1): b.face([(X[i], 1.8, Z[i]), (X[i+1], 1.8, Z[i+1]), (X[i+1], 6, Z[i+1]), (X[i], 6, Z[i])], "sc_frange", uv=[(0, 1), (.4, 1), (.4, 0), (0, 0)], fl=DOUBLE)
+    for sg in (1, -1): b.pose(rot(ay=0 if sg > 0 else 180)); b.motif([q[:-1] for q in frise(4)], (-15.6, 12.5, .95), (1, 0, 0), (0, 1, 0), (1.005, .57), .3, "sc_bleu"); b.pose()
+    for x in np.linspace(-14, 14, 6): b.boite((x-.6, 31, -1.8), (x+.6, 36.2, 1.8), "sc_corde", bis=.2)
+def branche_morte(b, P, r, bouts=True):
+    P = np.array(P, float); n = len(P); A = b.tube(P, r, "sc_bois_mort", 8, haut="sc_aubier" if bouts else "sc_bois_mort", bas="sc_aubier" if bouts else "sc_bois_mort", axe=unit(P[-1]-P[0])); return A
+@sculpture("bois_flotte", "Tronc échoué", "Driftwood Log")
+def bois_flotte(b):
+    r = rg("tronc"); t = np.linspace(0, 1, 13); P = np.stack([-33+66*t, 6.2+1.2*np.sin(t*5)-2*t, 2.4*np.sin(t*3.6)], 1); branche_morte(b, P, 6.4-3.0*t+.5*np.sin(t*17))
+    for i in range(9): a, c = P[int(i*1.3)], P[int(i*1.3)+1]; g = r.uniform(.2, 2.9); k = (6.4-3*(i*1.3/12)); n = A_(0, np.sin(g), np.cos(g)); b.latte(a+n*k*.97, c+n*k*.94, r.uniform(1.2, 2.2), .9, n, "sc_bois_mort", c=r.uniform(.72, 1.18))
+    for p0, d, L, r0 in ((P[7], (.55, 1.3, .35), 13, 2.0), (P[10], (.9, .75, -.6), 11, 1.6), (P[4], (.2, .35, 1.2), 10, 1.8), (P[9], (.6, .1, 1.1), 14, 1.5)): d = unit(A_(*d)); q = p0+d*L; branche_morte(b, [p0, p0+d*L*.5+(0, .6, 0), q], (r0, r0*.8, r0*.5)); e = unit(d+A_(.5, .4, -.5)); branche_morte(b, [p0+d*L*.55, p0+d*L*.55+e*5.5], (r0*.6, r0*.3))
+@sculpture("branche_flottee", "Branche échouée", "Driftwood Branch")
+def branche_flottee(b):
+    P = A_((-13, 2, -2), (-5, 2.4, 0), (3, 2.2, 1), (12, 1.6, -1)); branche_morte(b, P, (2.3, 2.1, 1.8, 1.2)); branche_morte(b, [P[2], P[2]+(4, 2.4, 4.5), P[2]+(8, 3, 7)], (1.2, .9, .5)); branche_morte(b, [P[1], P[1]+(1, 3.4, -4)], (1.1, .5))
+# les petits coquillages : posses au hasard sur le sable humide (plantes.py)
+COQUES = {}
+def coquille(n):
+    def d(f): COQUES[n] = f; return f
+    return d
+@coquille("saint_jacques")
+def saint_jacques(b, m=("sc_nacre_rose", "sc_nacre_blanc")):
+    """Un eventail a cotes, bombe, une oreille de chaque cote de la charniere."""
+    n = 11; a = np.linspace(-1.25, 1.25, n); C = A_(0, .4, -3.4); L = [0, 2.2, 4.6, 6.6, 7.6]; Y = [1.1, 2.6, 3.1, 2.2, .3]
+    P = np.array([[C+(np.sin(t)*l*(1+.05*(j % 2)), y*(1.12 if j % 2 else .86)*np.cos(t*.62), np.cos(t)*l) for j, t in enumerate(a)] for l, y in zip(L, Y)])
+    for i in range(4):
+        for j in range(n-1): q = [P[i+1, j], P[i+1, j+1], P[i, j+1], P[i, j]]; v = np.cross(q[2]-q[0], q[3]-q[1]); b.face(q if v[1] > 0 else q[::-1], m[(i+j//2) % 2] if i < 3 else m[1], 1.06 if j % 2 else .9)
+    for sx in (-1, 1): b.boite((sx*.3, .1, -4.4), (sx*3.0, 1.2, -2.6), m[1], bis=.3)
+@coquille("conque")
+def conque(b):
+    for i, (z, r) in enumerate(((-3.6, 2.6), (-1.4, 2.9), (.8, 2.3), (2.6, 1.7), (4.0, 1.1), (5.0, .6))): b.tube([(0, 2.1-.1*i, z-1.1), (0, 2.1-.1*i, z), (0, 2.1-.1*i, z+1.1)], (r*.82, r, r*.72), "sc_nacre_blanc" if i % 2 else "sc_ocre", 7, haut="sc_nacre_blanc", bas="sc_nacre_rose", aplat=.84)
+    b.boite((.4, .1, -5.4), (3.2, 1.4, 0), "sc_nacre_rose", rot(ay=-14), None, .5)
+@coquille("etoile_mer")
+def etoile_mer(b):
+    for i in range(5):
+        t = 2*np.pi*i/5+.3; d, w = A_(np.cos(t), 0, np.sin(t)), A_(-np.sin(t), 0, np.cos(t)); o = A_(0, 1.9, 0); p = [d*.9+w*1.7+(0, .1, 0), d*6.6+(0, .2, 0), d*.9-w*1.7+(0, .1, 0)]; m = d*3.0+(0, 1.5, 0)
+        for q in ([o, p[0], m, m], [p[0], p[1], m, m], [p[1], p[2], m, m], [p[2], o, m, m]): q = [np.asarray(e, float) for e in q]; v = np.cross(q[1]-q[0], q[2]-q[0]); b.face(q if v[1] > 0 else [q[1], q[0], q[2], q[2]], "sc_etoile")
+        for l in (1.6, 3.0, 4.4): b.boite(d*l+(-.35, 1.35-l*.2, -.35), d*l+(.35, 2.05-l*.24, .35), "sc_ocre")
+@coquille("praire")
+def praire(b): saint_jacques(b, ("sc_ocre", "sc_nacre_blanc"))
+def coquillages(s, v):
+    """Une a trois coquilles sur la meme case ; v : la variante."""
+    R = s.R; noms = list(COQUES); k = [("saint_jacques",), ("conque",), ("etoile_mer",), ("praire", "saint_jacques"), ("praire",), ("etoile_mer", "praire")][v % 6]
+    for i, n in enumerate(k):
+        b = Bloc(n+str(v)); b.var = .05; e = R.uniform(.62, .95)*(.8 if len(k) > 1 else 1); T = rot(ay=R.uniform(0, 360), ax=R.uniform(-9, 9)); COQUES[n](b); o = A_(*(R.uniform(-2.5, 2.5, 2) if len(k) == 1 else (R.uniform(2, 4)*(-1)**i, R.uniform(2, 4)*(-1)**i)))
+        for p, uv, t, c, nn, fl in b.q: p2 = (p*e)@T.T; p2[:, 1] = np.maximum(p2[:, 1], .05); n2 = T@nn; s.q.append((np.stack([p2[:, 0]+8+o[0], p2[:, 1], p2[:, 2]+8+o[1]], 1)/16, np.asarray(uv), t, np.clip(c*(.3+.7*ombre(n2)), 0, 1), np.broadcast_to(n2, (4, 3)), fl))
+    return s
 # ------------------------------------------------------------------ cuisson : l'ombre douce, puis le partage en cases
 def cuire(nom, rays=40, R=9.):
     b = Bloc(nom); S[nom]["f"](b); P = np.array([q[0] for q in b.q], np.float32); N_ = np.array([q[4] for q in b.q], np.float32); fl = np.array([q[5] for q in b.q]); ex = np.array([q[2].startswith(("sc_feu", "sc_chute")) for q in b.q])

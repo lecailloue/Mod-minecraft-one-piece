@@ -7,7 +7,7 @@ def hauteurs_():
     for i, n in enumerate(PAL):
         b = n[2:].split("[")[0]
         if n[:2] == "o:" and b in PL and PL[b]["genre"] == "sculpt": h[i] = max([q[4] for q in PL[b]["boite"]] or [0]); continue
-        if n[:2] == "o:" and (b in PL and PL[b]["genre"] != "pierre" or b.startswith(("arbre_", "branche_"))): h[i] = 0
+        if n[:2] == "o:" and (b in PL and PL[b]["genre"] != "pierre" or b.startswith(("arbre_", "branche_", "ecume"))): h[i] = 0
     return h
 def marche_(dep, bb=None):
     lib = M._so or ctypes.CDLL("/tmp/ile/rendu.so"); lib.marche.restype = ctypes.c_long; hts = hauteurs_(); q = lambda a: a.ctypes.data_as(ctypes.c_void_p); bits = np.zeros(N*N*NY//8+1, np.uint8); d = np.array([dep[0]-X0, dep[1], dep[2]-Z0], np.int32); bb = bb or (X0, Z0, X0+N, Z0+N); b = np.array([max(1, bb[0]-X0), max(1, bb[1]-Z0), min(N-2, bb[2]-X0), min(N-2, bb[3]-Z0)], np.int32)
