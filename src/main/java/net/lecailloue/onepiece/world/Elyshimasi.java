@@ -1,0 +1,39 @@
+package net.lecailloue.onepiece.world;
+
+import java.util.List;
+
+import net.lecailloue.onepiece.world.Islands.Island;
+
+/** Les lieux d'Elyshimasi (ile 1.1) : ou mene /ile, et le nom qui s'affiche quand on y entre. Reperes de tools/ile11 : le milieu de l'ile est 0, 0. */
+final class Elyshimasi {
+    /** cle : le nom tape et la cle de traduction ; y : la hauteur des pieds ; rayon : 0 = pas de titre a l'arrivee ; cap : vers ou l'on regarde. */
+    record Lieu(String cle, int x, int y, int z, int rayon, float cap) {}
+
+    static final List<Lieu> LIEUX = List.of(
+            new Lieu("cite", 621, 67, 33, 0, 135), new Lieu("palais", 503, 125, 71, 0, 90), new Lieu("place_haute", 494, 119, 11, 0, 90),
+            new Lieu("pont", 484, 119, -6, 0, 180), new Lieu("observatoire", 462, 141, -50, 0, 100), new Lieu("bibliotheque", 583, 84, 70, 0, 90),
+            new Lieu("port", 647, 66, 101, 0, -90), new Lieu("phare", 696, 66, 138, 0, -90), new Lieu("theatre", 616, 71, 172, 0, -90),
+            new Lieu("marche", 634, 68, -113, 0, 180), new Lieu("temple", 590, 80, -133, 0, 90),
+            new Lieu("bambous", 233, 89, 94, 58, 180), new Lieu("cerisiers", 193, 90, 316, 55, 180), new Lieu("oliviers", -413, 85, 56, 58, 180),
+            new Lieu("lac", -256, 99, -127, 55, 180), new Lieu("prairie", -75, 80, 359, 58, 180), new Lieu("crique", -628, 74, 92, 52, 180),
+            new Lieu("plage_sud", 325, 73, 526, 52, 180), new Lieu("plage_ouest", -248, 68, 495, 52, 180), new Lieu("lande", 469, 109, -291, 52, 180),
+            new Lieu("cap", -266, 101, -463, 48, 180));
+
+    private Elyshimasi() {}
+
+    static Lieu lieu(String cle) {
+        for (Lieu l : LIEUX) if (l.cle.equals(cle)) return l;
+        return null;
+    }
+
+    /** Le hameau, ou la cite, ou se trouve ce point du monde ; null ailleurs. */
+    static String ici(double x, double z, double marge) {
+        Island ely = Islands.byId("1.1");
+        x -= ely.x();
+        z -= ely.z();
+        if (Math.abs(x) > 1000 || Math.abs(z) > 1000) return null;
+        if (Math.hypot((x - 570) / (150 + marge), z / (215 + marge)) < 1) return "ely_cite";
+        for (Lieu l : LIEUX) if (l.rayon > 0 && Math.hypot(x - l.x, z - l.z) < l.rayon + marge) return "ely_" + l.cle;
+        return null;
+    }
+}

@@ -22,7 +22,7 @@ class Etage:
             a, b = r.pop()
             for c in ((a+1, b), (a-1, b), (a, b+1), (a, b-1)):
                 if c in libres and c not in vu: vu.add(c); r.append(c)
-        return len(libres)-len(vu) <= 1 and all(e in vu for e in s.entrees if e in s.libres)
+        return len(libres)-len(vu) <= 1 and all(e in vu for e in s.entrees if e in s.libres) and all(e in vu for e in s.tabou if e in libres)   # le pied de l'escalier reste accessible
     def essai(s, cs, front):
         if any(c not in s.libres or c in s.tabou for c in cs): return False
         reste = s.libres-set(cs); return (not front or any(c in reste for c in front)) and s.relie(reste)
@@ -39,7 +39,7 @@ class Etage:
             if s.essai(cs, [at(i, d) for i in range(w)]): best = (coin, a, b, r, cs)
             if best and best[0] >= 1: break
         if not best: return None
-        _, a, b, r, cs = best; s.libres -= set(cs); q = s.p.sub(a, s.y, b, r); fn(q, *k, **kw); return q
+        _, a, b, r, cs = best; s.libres -= set(cs); q = s.p.sub(a, s.y, b, -r if s.p.m else r); fn(q, *k, **kw); return q
     def centre(s, fn, w, d, *k, **kw):
         """Au milieu de la piece."""
         n = max(1, len(s.tout)); ca, cb = sum(a for a, _ in s.tout)/n, sum(b for _, b in s.tout)/n; best = None
@@ -50,14 +50,14 @@ class Etage:
                 cs = [at(i, j) for i in range(w) for j in range(d)]
                 if s.essai(cs, None): best = (note, a, b, r, cs)
         if not best: return None
-        _, a, b, r, cs = best; s.libres -= set(cs); q = s.p.sub(a, s.y, b, r); fn(q, *k, **kw); return q
+        _, a, b, r, cs = best; s.libres -= set(cs); q = s.p.sub(a, s.y, b, -r if s.p.m else r); fn(q, *k, **kw); return q
     def paroi(s, k, *etats, tout=False):
         """Accroche au mur a la hauteur k, un bloc par etat, cote a cote."""
         w = len(etats); c = [(a, b, r) for a, b in s.tout for r in range(4)]; R.shuffle(c)
         for a, b, r in c:
             a, b, r = int(a), int(b), int(r); at = lambda i, j: (a+tour4(r, i, j)[0], b+tour4(r, i, j)[1])
             if all(at(i, 0) in s.tout and at(i, -1) not in s.tout and s.plein(*at(i, -1), k) and s.p.get(at(i, 0)[0], s.y+k, at(i, 0)[1]) <= 1 and "escalier" not in PAL[s.p.get(at(i, 0)[0], s.y+k-1, at(i, 0)[1])] for i in range(w)):
-                q = s.p.sub(a, s.y, b, r); [q.set(i, k, 0, e) for i, e in enumerate(etats)]; return q
+                q = s.p.sub(a, s.y, b, -r if s.p.m else r); [q.set(i, k, 0, e) for i, e in enumerate(etats)]; return q
     def lanternes(s, n=None):
         n = n or max(1, len(s.tout)//14); c = sorted(s.tout, key=lambda _: R.random()); pris = []
         for a, b in c:

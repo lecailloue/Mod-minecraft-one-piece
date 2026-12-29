@@ -105,7 +105,7 @@ public final class Travel {
     private static void onCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("ile").requires(source -> source.hasPermission(2))
                 .then(Commands.argument("numero", StringArgumentType.word())
-                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(java.util.stream.Stream.concat(Islands.ALL.stream().map(Island::id), java.util.stream.Stream.of("pepiniere")), builder))
+                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(java.util.stream.Stream.concat(Islands.ALL.stream().map(Island::id), java.util.stream.Stream.concat(java.util.stream.Stream.of("pepiniere"), Elyshimasi.LIEUX.stream().map(Elyshimasi.Lieu::cle))), builder))
                         .executes(context -> command(context.getSource().getPlayerOrException(),
                                 StringArgumentType.getString(context, "numero")))));
         event.getDispatcher().register(Commands.literal("mer").requires(source -> source.hasPermission(2))
@@ -210,6 +210,13 @@ public final class Travel {
             player.teleportTo(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
             return 1;
         }
+        Elyshimasi.Lieu lieu = Elyshimasi.lieu(id);
+        if (lieu != null && level != null) {   // un quartier de la cite ou un hameau
+            Island ely = Islands.byId("1.1");
+            player.stopRiding();
+            player.teleportTo(level, ely.x() + lieu.x() + 0.5, lieu.y(), ely.z() + lieu.z() + 0.5, lieu.cap(), 0);
+            return 1;
+        }
         Island island = Islands.byId(id);
         if (island == null) {
             player.sendSystemMessage(Component.translatable("onepiecemod.island.unknown"));
@@ -221,12 +228,17 @@ public final class Travel {
 
     private static final Map<UUID, String> VILLAGE = new HashMap<>();
 
+    private static String nom(double x, double z, double marge) {
+        String ely = Elyshimasi.ici(x, z, marge);
+        return ely != null ? ely : Town.village(x, z, marge);
+    }
+
     /** Le nom d'une des villes de l'ile 0 s'affiche en grand quand on y entre ; il faut en sortir pour de bon avant de le revoir. */
     private static void village(ServerPlayer player) {
         double x = player.getX(), z = player.getZ();
-        String here = Town.village(x, z, 0), before = VILLAGE.get(player.getUUID());
+        String here = nom(x, z, 0), before = VILLAGE.get(player.getUUID());
         if (here == null) {
-            if (before != null && !before.equals(Town.village(x, z, 30))) VILLAGE.remove(player.getUUID());
+            if (before != null && !before.equals(nom(x, z, 30))) VILLAGE.remove(player.getUUID());
             return;
         }
         if (here.equals(before)) return;

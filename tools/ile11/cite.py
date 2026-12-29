@@ -357,8 +357,9 @@ def colombage(q, L, y0, y1, pas=3):
     """Un etage a pans de bois : poteaux et traverses en saillie sur l'enduit creme."""
     q.box(0, y0, 0, L-1, y1, 0, "o:crepi_blanc"); [q.box(a, y0, 0, a, y1, 0, f"{POU}[axis=y]") for a in list(range(0, L, pas))+[L-1]]; [q.box(0, y, 0, L-1, y, 0, f"{POU}[axis=x]") for y in (y0, y1)]
 def lucarne(p, a, b, y):
-    """Une petite lucarne posee sur le pan du toit, face au nord."""
-    p.box(a-1, y, b, a+1, y+1, b+2, PC); p.set(a, y+1, b, CRO); p.set(a, y, b, PC); [p.box(a+i, y+2-abs(i)+(0 if i else 1)-1+(1 if i else 0)-0, b-1, a+i, y+2-abs(i)+(0 if i else 1)-1+(1 if i else 0), b+2, esc(TT, "east" if i < 0 else "west")) for i in (-2, 2)]; [p.box(a+i, y+2, b-1, a+i, y+2, b+3, esc(TT, "east" if i < 0 else "west")) for i in (-1, 1)]; p.box(a, y+2, b, a, y+2, b+3, TT); p.box(a, y+3, b-1, a, y+3, b+3, N_("faitiere", "east"))
+    """Une lucarne de trois de large sur le pan du toit, face au nord : murets creme, fenetre haute, bac a fleurs, petit toit a deux pentes qui se perd dans le grand."""
+    p.box(a-1, y+1, b, a+1, y+2, b, PC); p.box(a, y+1, b, a, y+2, b, CRO); [p.set(i, y+2, b+1, PC) for i in (a-1, a+1)]; p.libre(a, y+1, b-1, N_("jardiniere_rose")); [p.libre(i, y+1, b-1, esc(MO, "south", True)) for i in (a-1, a+1)] if 0 else None
+    for q in range(b-1, b+5): [p.libre(a+i, y+3-abs(i)+1, q, esc(TT, "east" if i < 0 else "west")) for i in (-2, -1, 1, 2) if abs(i) < 2 or q < b+1]; q >= b and p.libre(a, y+3, q, PC if q == b else TT); p.libre(a, y+4, q, N_("faitiere", "east"))
 def maison_haute(p, theme=4):
     """Etroite et haute : un rez-de-chaussee de pierre, deux etages de bois en encorbellement, un balcon, un pignon a grande croupe."""
     w, d = 9, 11; p.sol(0, 0, w-1, d-1, None, RG); p.box(-2, 1, -3, w+1, 26, d+2, "air"); p.murs(0, 1, 0, w-1, 15, d-1, PC); p.murs(0, 1, 0, w-1, 1, d-1, RG)

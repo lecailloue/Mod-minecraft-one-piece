@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/vitrail_lune_2_1"},"facing=east":{"model":"onepiecemod:block/ville/vitrail_lune_2_1","y":90},"facing=south":{"model":"onepiecemod:block/ville/vitrail_lune_2_1","y":180},"facing=west":{"model":"onepiecemod:block/ville/vitrail_lune_2_1","y":270}}}

@@ -159,6 +159,7 @@ def texture(base, own):
 _JS = {}
 def peinture(ref):
     """La texture d'une reference de modele, vraie si c'est la notre, inventee sinon."""
+    if ref.endswith("|m"): return peinture(ref[:-2])[:, ::-1].copy()   # la piece est retournee : son dessin aussi
     if ref.startswith("onepiecemod:"): from PIL import Image; q = np.array(Image.open("src/main/resources/assets/onepiecemod/textures/"+ref[12:]+".png").convert("RGBA")); return q[:16, :16]
     return texture(ref.split("/")[-1], False)
 def modele3d(n, tout=False):
@@ -173,7 +174,7 @@ def modele3d(n, tout=False):
     else: return None
     e = e[0] if isinstance(e, list) else e; m = e["model"].split("/")[-1]
     if m not in _JS: f = D+f"models/block/ville/{m}.json"; _JS[m] = json.load(open(f)) if os.path.exists(f) else {}
-    j = _JS[m]
+    j = _JS[m]; mi = "|m" if m[:5] in ("vitre", "vitra") and e.get("y", 0) >= 180 else ""
     if "elements" not in j or len(j["elements"]) > 64 or "bosses" in n: return None
     bs, ts = [], []
     for g in j["elements"]:
@@ -184,7 +185,7 @@ def modele3d(n, tout=False):
             if v[i] == v[i+3]: v[i+3] += 1
         if not tout: v = [max(0, min(16, q)) for q in v]
         if any(v[i] >= v[i+3] for i in range(3)): continue
-        fc = g["faces"]; k = (fc.get("north") or fc.get("up") or next(iter(fc.values())))["texture"][1:]; bs.append(v); ts.append(j["textures"][k])
+        fc = g["faces"]; k = (fc.get("north") or fc.get("up") or next(iter(fc.values())))["texture"][1:]; bs.append(v); ts.append(j["textures"][k]+mi)
     return bs, ts
 def deborde(n):
     """Les morceaux d'un modele qui sortent de sa case : {(dx, dy, dz): (paves, textures)}."""
