@@ -3,7 +3,7 @@ Charge par ile0_blocs.py apres ile11_blocs.py. « variantes » : plusieurs teint
 def pierre_v(c, joint, k, plan=0, grain=.10, biseau=1.):
     """Une pierre biseautee : bord clair en haut a gauche, sombre en bas a droite. plan : 0 = une pierre, 1 = deux assises, 2 = trois pierres."""
     def f(r):
-        o = img(c, k*(1-grain/2+grain*soft(r, 4)+.05*(r.random((16, 16))-.5))); B_ = {0: [(0, 0, 16, 16)], 1: [(0, 0, 16, 8), (0, 8, 16, 16)], 2: [(0, 0, 16, 8), (0, 8, 9, 16), (9, 8, 16, 16)], 3: [(0, 0, 6, 16), (6, 0, 16, 16)]}[plan]
+        o = img(c, k*(1-grain/2+grain*soft(r, 4)+.05*(r.random((16, 16))-.5))); B_ = {0: [(0, 0, 16, 16)], 1: [(0, 0, 16, 8), (0, 8, 16, 16)], 2: [(0, 0, 16, 8), (0, 8, 9, 16), (9, 8, 16, 16)], 3: [(0, 0, 6, 16), (6, 0, 16, 16)], 4: [(0, 0, 10, 7), (10, 0, 16, 7), (0, 7, 5, 16), (5, 7, 16, 16)], 5: [(0, 0, 16, 5), (0, 5, 7, 11), (7, 5, 16, 11), (0, 11, 16, 16)]}[plan]
         for a, b, a1, b1 in B_:
             q = 1+.09*(r.random()-.5); o[b:b1, a:a1, :3] *= q; o[b, a:a1, :3] *= 1+.10*biseau; o[b:b1, a, :3] *= 1+.05*biseau; o[b1-1, a:a1, :3] = np.array(joint)*q*(.95+.1*r.random((a1-a, 1))); o[b:b1, a1-1, :3] = np.array(joint)*q*(.95+.1*r.random((b1-b, 1)))
             o[b1-2, a:a1-1, :3] *= 1-.06*biseau
@@ -13,7 +13,20 @@ def teintes(n, *fs):
     C[n]["tex"] = fs[0]; C[n]["variantes"] = len(fs)
     for i, f in enumerate(fs[1:], 2): add(f"{n}_v{i}", "texture", f, "", "")
 CRM_, JCR = (238, 217, 188), (186, 156, 128)
-teintes("pierre_creme", pierre_v(CRM_, JCR, 1.), pierre_v(CRM_, JCR, .965), pierre_v((242, 224, 198), JCR, 1.02), pierre_v((232, 206, 176), JCR, .97, 1), pierre_v(CRM_, JCR, .985, 2), pierre_v((236, 212, 182), JCR, 1., 3))
+def use_(f, eclats=0, fissure=0, taches=0, mousse=0):
+    """La pierre qui a vecu : des coins eclates, une fissure, des coulures, un peu de mousse."""
+    def g(r):
+        o = f(r)
+        for _ in range(eclats): x, y = int(r.choice((0, 13, 5, 9))), int(r.choice((0, 12, 6))); w, h = int(r.integers(2, 5)), int(r.integers(1, 4)); o[y:y+h, x:x+w, :3] *= .84; o[y+h-1:y+h, x:x+w, :3] *= 1.10
+        for _ in range(fissure):
+            x, y = r.uniform(3, 13), 0.
+            for _ in range(int(r.integers(9, 15))): o[int(y) % 16, int(x) % 16, :3] *= .70; y += 1; x += r.uniform(-1.2, 1.2)
+        for _ in range(taches): x = int(r.integers(1, 14)); l = int(r.integers(5, 14)); o[1:1+l, x:x+2, :3] *= np.linspace(.86, .98, l)[:, None, None] if l <= 14 else 1
+        for _ in range(mousse): x, y = int(r.integers(0, 13)), int(r.integers(9, 15)); q = r.random((3, 4)) < .6; o[y:y+3, x:x+4, :3][q[:o[y:y+3, x:x+4].shape[0], :o[y:y+3, x:x+4].shape[1]]] = (142, 152, 92)
+        return np.clip(o, 0, 255)
+    return g
+ROS, OCR, GRI = (234, 206, 184), (232, 206, 164), (222, 210, 194)
+teintes("pierre_creme", pierre_v(CRM_, JCR, 1.), pierre_v(CRM_, JCR, .94), pierre_v((242, 224, 198), JCR, 1.03), pierre_v(ROS, JCR, .98, 1), use_(pierre_v(CRM_, JCR, .985, 2), 1), pierre_v(OCR, JCR, 1., 3), use_(pierre_v(CRM_, JCR, 1.), 2, 1), use_(pierre_v(GRI, JCR, .97), 1, 0, 2), pierre_v(CRM_, JCR, .97, 4), use_(pierre_v(GRI, JCR, 1.0, 5), 0, 0, 1), use_(pierre_v(OCR, JCR, .95, 1), 1, 0, 1, 1), pierre_v((244, 228, 204), JCR, 1.04, 4))
 RO1, RO2, RO3 = (172, 166, 174), (146, 140, 150), (128, 128, 128)
 teintes("falaise_claire", *[pierre_v(c, (130, 124, 136), k, p, .2, .9) for c, k, p in ((RO1, 1., 0), (RO1, .9, 0), ((156, 150, 158), 1., 1), (RO1, .95, 3), ((138, 132, 146), .92, 0))])
 teintes("falaise_grise", *[pierre_v(c, (110, 104, 118), k, p, .2, .9) for c, k, p in ((RO2, 1., 0), (RO2, .9, 0), ((126, 120, 134), 1., 1), (RO2, .94, 3))])

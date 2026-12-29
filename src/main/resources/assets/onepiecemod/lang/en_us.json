@@ -2324,5 +2324,13 @@
   "block.onepiecemod.muse_masque": "Muse with a Mask",
   "block.onepiecemod.feu_de_rampe": "Footlight",
   "block.onepiecemod.taiko": "Taiko Drum",
-  "block.onepiecemod.harpe": "Harp"
+  "block.onepiecemod.harpe": "Harp",
+  "block.onepiecemod.triglyphe": "Triglyph",
+  "block.onepiecemod.metope_fleur": "Blossom Metope",
+  "block.onepiecemod.denticules": "Dentils",
+  "block.onepiecemod.bossage_a": "Raised Stone",
+  "block.onepiecemod.bossage_b": "Raised Stone",
+  "block.onepiecemod.bossage_c": "Raised Stone",
+  "block.onepiecemod.bossage_d": "Raised Stone",
+  "block.onepiecemod.volute": "Stone Scroll"
 }

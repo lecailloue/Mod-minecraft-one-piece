@@ -2324,5 +2324,13 @@
   "block.onepiecemod.muse_masque": "Muse au masque",
   "block.onepiecemod.feu_de_rampe": "Feu de rampe",
   "block.onepiecemod.taiko": "Grand tambour taiko",
-  "block.onepiecemod.harpe": "Harpe"
+  "block.onepiecemod.harpe": "Harpe",
+  "block.onepiecemod.triglyphe": "Triglyphe",
+  "block.onepiecemod.metope_fleur": "Métope à la fleur",
+  "block.onepiecemod.denticules": "Denticules",
+  "block.onepiecemod.bossage_a": "Pierre en relief",
+  "block.onepiecemod.bossage_b": "Pierre en relief",
+  "block.onepiecemod.bossage_c": "Pierre en relief",
+  "block.onepiecemod.bossage_d": "Pierre en relief",
+  "block.onepiecemod.volute": "Volute"
 }
