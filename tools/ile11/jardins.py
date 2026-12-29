@@ -29,11 +29,15 @@ def autour(nom, x, y, z, f="north", r=3):
     for d in sorted(((a, b) for a in range(-r, r+1) for b in range(-r, r+1)), key=lambda q: q[0]**2+q[1]**2):
         if sculpture(nom, x+d[0], y, z+d[1], f): return True
     print("  pas de place pour", nom, (x, y, z)); return False
-DEGAGE = np.zeros((N, N), bool)
+DEGAGE = np.zeros((N, N), bool); CITE = (slice(max(4, 400-X0), min(N-4, 760-X0)), slice(max(4, -230-Z0), min(N-4, 225-Z0)))   # on ne fouille que la cite : l'ile entiere tiendrait mal en memoire
+def ou(noms):
+    """Les cases (i, k, j) de la cite qui portent l'un de ces blocs."""
+    m = np.zeros(65536, bool); m[[i for i, q in enumerate(PAL) if q[2:].split('[')[0] in noms]] = True; return np.argwhere(m[V[CITE]])+(CITE[0].start, CITE[1].start, 0)
 def degager(l=9):
     """Devant chaque escalier, en bas comme en haut, et sur ses marches : un couloir ou rien ne se pose. Devant les portes aussi."""
     for p, w, n in VOLEES: DEGAGE[p.rect(-1, -l, w, n+l-1)] = True
-    D = np.isin(V[..., 1:], [i for i, q in enumerate(PAL) if "door[" in q and "trapdoor" not in q]).any(2); DEGAGE[nd.binary_dilation(D, np.ones((5, 5), bool)) & USED] = True
+    X0 < 400 and DEGAGE.__setitem__((slice(480-X0, 509-X0), slice(66-Z0, 75-Z0)), True)   # la grande allee du palais reste ouverte
+    por = np.zeros(65536, bool); por[[i for i, q in enumerate(PAL) if "door[" in q and "trapdoor" not in q]] = True; D = por[V[CITE]].any(2); DEGAGE[CITE] |= nd.binary_dilation(D, np.ones((5, 5), bool)) & USED[CITE]
 def ote(x, z, y, r=1, h=6):
     """Libere un emplacement : on retire l'ancien objet pose la."""
     V[x-r-X0:x+r+1-X0, z-r-Z0:z+r+1-Z0, y-Y0:y+h-Y0] = 0
@@ -41,8 +45,7 @@ def remplace():
     """Les anciens objets de la cite cedent la place aux nouveaux : braseros, statues assises, fontaines."""
     n = {}
     for vieux, neuf in (("grand_brasero", "brasero_ely"),):
-        ids = [i for i, q in enumerate(PAL) if q[2:].split("[")[0] == vieux]
-        for i, k, j in np.argwhere(np.isin(V, ids)):
+        for i, k, j in ou((vieux,)):
             f = PAL[V[i, k, j]].split("facing=")[-1][:-1]; f = f if f in FACES else "north"
             if (V[i, k, j+1:j+3] > 1).any(): continue
             V[i, k, j] = 0; ok = sculpture(neuf, int(i)+X0, int(j)+Y0, int(k)+Z0, f); n[neuf] = n.get(neuf, 0)+ok
@@ -140,11 +143,11 @@ def portiques():
     print("portiques", n)
 def glycines():
     """Les anciennes grappes deviennent des glycines serrees, et de nouvelles pendent sous les avant-toits et les corniches."""
-    n = 0; F4 = {"north": (0, 1), "south": (0, -1), "east": (-1, 0), "west": (1, 0)}   # vers le mur
+    n = 0; W0 = V[CITE]; F4 = {"north": (0, 1), "south": (0, -1), "east": (-1, 0), "west": (1, 0)}   # vers le mur
     for i, q in list(enumerate(PAL)):
         b = q[2:].split("[")[0]
-        if b == "glycine_cascade": f = q.split("facing=")[-1][:-1] if "facing=" in q else "north"; m = V == i; n += int(m.sum()); V[m] = pid(f"o:glycine_royale[facing={f}]")
-        elif b.startswith("grappes_"): m = V == i; n += int(m.sum()); V[m] = pid("o:glycine_royale_libre")
+        if b == "glycine_cascade": f = q.split("facing=")[-1][:-1] if "facing=" in q else "north"; m = W0 == i; n += int(m.sum()); W0[m] = pid(f"o:glycine_royale[facing={f}]")
+        elif b.startswith("grappes_"): m = W0 == i; n += int(m.sum()); W0[m] = pid("o:glycine_royale_libre")
     s = (slice(max(4, 420-X0), min(N-4, 720-X0)), slice(max(4, -215-Z0), min(N-4, 215-Z0))); W = V[s]; h = (H[s]-Y0)[..., None]; J = np.arange(NY)[None, None]
     nom = [q[2:].split("[")[0] if q[:2] == "o:" else q for q in PAL]; plein = np.array([i > 2 and bool(re.search("pierre_creme|falaise|marbre|moulure|crepi|enduit|pan_|bois|planks|bricks|briques|colombage|mur_", q)) and not re.search("dalle|escalier|vitr|croisee|door|slab|stairs|fence|trap|bannier", q) for i, q in enumerate(nom)]); toit = np.array([i > 2 and bool(re.search("tuile|poutre|biseau|dalle|escalier|moulure|corniche|slab|stairs", q)) and "vitr" not in q for i, q in enumerate(nom)])
     vide = W <= 1; A = toit[W]; haut = np.zeros_like(vide); haut[..., :-1] = A[..., 1:]; ok = vide & haut & (J >= h+4) & (J <= h+22); ok[..., 1:] &= vide[..., :-1]; ok[..., 2:] &= vide[..., :-2]; touffe = noise(X[s]/7, Z[s]/7, 2101); pose_ = 0
@@ -171,7 +174,7 @@ def statues():
     n = 0
     for q in LIEUX_: n += autour(*q)
     for vieux in ("statue_assise", "fontaine_bambou"):   # les anciennes, partout ailleurs
-        for i, k, j in np.argwhere(np.isin(V, [a for a, q in enumerate(PAL) if q[2:].split("[")[0] == vieux])):
+        for i, k, j in ou((vieux,)):
             f = PAL[V[i, k, j]].split("facing=")[-1][:-1]; f = f if f in FACES else "north"; anc = V[i, k, j]; V[i, k, j] = 0; ok = any(sculpture(c, int(i)+X0+a, int(j)+Y0, int(k)+Z0+b, f) for c in (("deesse", "porteuse", "buste_ely") if vieux == "statue_assise" else ("fontaine_ely",)) for a in (0, -1, 1) for b in (0, -1, 1)); n += ok
             if not ok: V[i, k, j] = anc
     print("statues et fontaines", n)

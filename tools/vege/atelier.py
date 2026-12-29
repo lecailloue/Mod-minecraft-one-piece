@@ -25,7 +25,7 @@ def marbre(nom, base, veine, n=4, force=1., nuage=.035):
     for i in range(n):
         p, q = [(1, 1), (1, -2), (2, 1), (1, 0), (-1, 2)][i % 5]; v = np.abs(np.sin((x*p+y*q)/2*2+1.1*w*(1 if i % 2 else -1)+.45*onde(2, 3)+r.random()*6.28)); k = np.clip(1.25-v/(.16 if i else .24), 0, 1)*force*(.5 if i else .8)*np.clip(.45+.6*onde(1, 2), 0, 1); a = a*(1-k[..., None])+np.array(veine, float)*k[..., None]
     o = np.full((G, G, 4), 255, np.uint8); o[..., :3] = np.clip(a*(1+.006*(r.random((G, G, 1))*2-1)), 0, 255); TEX[nom] = o
-marbre("sc_marbre", (240, 232, 218), (196, 182, 162), 3); marbre("sc_marbre_l", (240, 232, 218), (214, 203, 186), 2, .35, .02); marbre("sc_marbre_b", (228, 217, 199), (186, 171, 150), 3); marbre("sc_creux", (170, 149, 123), (146, 126, 102), 3, .6)
+marbre("sc_marbre", (232, 221, 203), (196, 182, 162), 3); marbre("sc_marbre_l", (232, 221, 203), (206, 193, 174), 2, .35, .02); marbre("sc_marbre_b", (220, 208, 188), (186, 171, 150), 3); marbre("sc_creux", (170, 149, 123), (146, 126, 102), 3, .6)
 def matiere(nom, base, nuage=.05, grain=.03, stries=0., taches=None, k=3, trait=None):
     """Une matiere unie et douce : des nuances larges, un grain fin, des fibres (stries, le long de l'axe), des taches a bord irregulier (couleur, part)."""
     r = rg(nom); y, x = np.mgrid[0:G, 0:G]/G*2*np.pi; onde = lambda k, m: sum(np.sin(x*int(r.integers(-k, k+1))+y*int(r.integers(-k, k+1))+r.random()*6.28) for _ in range(m))/m**.5

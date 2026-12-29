@@ -280,7 +280,7 @@ def vue(path, cam, to, w=1100, h=620, fov=62, far=1500):
     RELIEF = any(p[:10] == "o:branche_" or p[:8] == "o:arbre_" or p[:2] == "o:" and p[2:].split("[")[0] in creux() for p in PAL)
     if RELIEF: sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../vege")); import apercu; omb = apercu.tables()[1]; prof = np.full((h, w), 1e9, np.float32); _so.reglages(q(omb), q(prof))
     _so.rendu(q(V), q(H), q(top), q(U), N, NY, Y0, q(box), q(nb), q(tex), q(tb), q(c), w, h, ctypes.c_double(fov), ctypes.c_double(far), q(out)); from PIL import Image
-    if RELIEF: _so.reglages(None, None); apercu.relief(cam, to, w, h, fov, far, prof, out)
+    if RELIEF: _so.reglages(None, None); avant = prof.copy(); apercu.relief(cam, to, w, h, fov, far, prof, out); _so.reglages(q(omb), None); _so.ombrer(q(V), q(H), q(top), q(U), N, NY, Y0, q(box), q(nb), q(tex), q(tb), q(c), w, h, ctypes.c_double(fov), q(avant), q(prof), q(out)); _so.reglages(None, None)
     Image.fromarray(out).save(path); [VV.__setitem__((e[:, 0], e[:, 1], e[:, 2]), 0) for e in remis]
 def pid_ro(s): return IDS[s] if s in IDS else 3
 pid("o:aube_soil"); pid("sand"); pid("dirt")

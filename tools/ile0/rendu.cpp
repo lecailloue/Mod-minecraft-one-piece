@@ -48,6 +48,14 @@ extern "C" void rendu(const uint16_t*V,const int16_t*H,const uint16_t*T,const ui
     for(int q=0;q<3;q++)c[q]=c[q]*VT+VC[q];
     for(int q=0;q<3;q++)out[(j*w_+i)*3+q]=(u8)min(255.f,max(0.f,c[q]));}
 }
+// L'ombre portee sur ce que les plantes en relief viennent de dessiner (avant : la profondeur d'avant elles) : la meme lumiere que les murs.
+extern "C" void ombrer(const uint16_t*V,const int16_t*H,const uint16_t*T,const uint16_t*U,int N,int NY,int Y0,const u8*box,const u8*nb,const u8*tex,const uint16_t*tb,const double*cam,int w_,int h_,double fov,const float*avant,const float*prof,u8*out){
+  W w{V,H,T,U,N,NY,Y0,box,nb,tex,tb};int M=(N>>4)+1;w.top.assign(M*M,(short)(Y0+NY));
+  double f[3]={cam[3]-cam[0],cam[4]-cam[1],cam[5]-cam[2]},l=sqrt(f[0]*f[0]+f[1]*f[1]+f[2]*f[2]);for(double&v:f)v/=l;double r[3]={-f[2],0,f[0]};l=sqrt(r[0]*r[0]+r[2]*r[2]);r[0]/=l;r[2]/=l;double u[3]={-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]};double S[3]={-.5,.72,.48};l=sqrt(.25+.72*.72+.48*.48);for(double&v:S)v/=l;double k=tan(fov*M_PI/360);
+  #pragma omp parallel for schedule(dynamic,4)
+  for(int j=0;j<h_;j++)for(int i=0;i<w_;i++){float z=prof[j*w_+i];if(z>avant[j*w_+i]-1e-4||z>400)continue;double a=(2*(i+.5)/w_-1)*k,b=(1-2*(j+.5)/h_)*k*h_/w_;double p[3];for(int q=0;q<3;q++)p[q]=cam[q]+(f[q]+r[q]*a+u[q]*b)*z+S[q]*1.1;
+    double tt;int ff;float cc[3];if(march(w,p,S,140,tt,ff,cc,true))for(int q=0;q<3;q++)out[(j*w_+i)*3+q]=(u8)(out[(j*w_+i)*3+q]*(q==2?.62:.56));}
+}
 // Un joueur a pied : d'ou peut-on aller en montant au plus « pas » blocs a la fois ? haut = [id][2] : hauteur d'entree et de sortie en seiziemes, 0 = on passe a travers.
 extern "C" long marche(const uint16_t*V,const int16_t*H,int N,int NY,int Y0,const u8*haut,const int*dep,double pas,double chute,const int*bb,u8*bits){
   auto id=[&](int x,int y,int z)->int{int k=x*N+z;int v=(y>=Y0&&y<Y0+NY)?V[(size_t)k*NY+y-Y0]:0;if(v>1)return v;if(v==1)return 0;if(y<=H[k])return 3;return y<=62?2:0;};
