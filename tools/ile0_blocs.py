@@ -377,6 +377,7 @@ exec(open("tools/ile0_manoir.py", encoding="utf-8").read())  # les blocs du mano
 exec(open("tools/ile11_blocs.py", encoding="utf-8").read())  # les blocs d'Elyshimasi
 exec(open("tools/ile11_blocs2.py", encoding="utf-8").read())  # Elyshimasi : les modeles en relief
 exec(open("tools/ile11_vitres.py", encoding="utf-8").read())  # Elyshimasi : les fenetres et les vitraux
+exec(open("tools/ile11_scene.py", encoding="utf-8").read())  # Elyshimasi : la scene du theatre
 
 YROT = {"north": 0, "east": 90, "south": 180, "west": 270}
 def dump(path, o): os.makedirs(os.path.dirname(path), exist_ok=True); json.dump(o, open(path, "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)
@@ -492,7 +493,7 @@ def main():
                 if rot and float(rot[1]): e["rotation"] = {"origin": [8, 10, 8], "axis": rot[0], "angle": float(rot[1])}
                 E.append(e)
             tx["particle"] = next(iter(tx.values())); dump(M+n+".json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, "render_type": b.get("rendu", "minecraft:cutout")}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
-        elif k == "verriere": [png(q, a) for q, a in b["png"].items()]; dump(M+n+".json", {"parent": "minecraft:block/block", "textures": b["tx"], "elements": b["els"], "ambientocclusion": False, "render_type": "minecraft:translucent"}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
+        elif k in ("verriere", "draperie"): [png(q, a) for q, a in b["png"].items()]; dump(M+n+".json", {"parent": "minecraft:block/block", "textures": b["tx"], "elements": b["els"], "ambientocclusion": k == "draperie", "render_type": "minecraft:translucent" if k == "verriere" else "minecraft:solid"}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
         elif k == "plante": dump(M+n+".json", {"parent": "minecraft:block/cross", "textures": {"cross": t}, **cut}); dump(A+f"blockstates/{n}.json", {"variants": {"": {"model": t}}}); item = {"parent": "minecraft:item/generated", "textures": {"layer0": t}}
         else:
             tx = {"t": t, "particle": t}; bs = boxes(n)

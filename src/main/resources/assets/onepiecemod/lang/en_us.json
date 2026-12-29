@@ -2317,5 +2317,12 @@
   "title.onepiecemod.ely_lande": "Moor Hamlet",
   "title.onepiecemod.ely_lande.sub": "The northern watchtower",
   "title.onepiecemod.ely_cap": "Cape Hamlet",
-  "title.onepiecemod.ely_cap.sub": "The last house before the sea"
+  "title.onepiecemod.ely_cap.sub": "The last house before the sea",
+  "block.onepiecemod.masque_rire": "Comedy Mask",
+  "block.onepiecemod.masque_pleurs": "Tragedy Mask",
+  "block.onepiecemod.muse_lyre": "Muse with a Lyre",
+  "block.onepiecemod.muse_masque": "Muse with a Mask",
+  "block.onepiecemod.feu_de_rampe": "Footlight",
+  "block.onepiecemod.taiko": "Taiko Drum",
+  "block.onepiecemod.harpe": "Harp"
 }

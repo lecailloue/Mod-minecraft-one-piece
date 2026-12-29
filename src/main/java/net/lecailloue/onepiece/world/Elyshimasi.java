@@ -12,6 +12,7 @@ final class Elyshimasi {
     static final List<Lieu> LIEUX = List.of(
             new Lieu("cite", 621, 67, 33, 0, 135), new Lieu("palais", 503, 125, 71, 0, 90), new Lieu("place_haute", 494, 119, 11, 0, 90),
             new Lieu("pont", 484, 119, -6, 0, 180), new Lieu("observatoire", 462, 141, -50, 0, 100), new Lieu("bibliotheque", 583, 84, 70, 0, 90),
+            new Lieu("escalier", 560, 91, 98, 0, 90),
             new Lieu("port", 647, 66, 101, 0, -90), new Lieu("phare", 696, 66, 138, 0, -90), new Lieu("theatre", 616, 71, 172, 0, -90),
             new Lieu("marche", 634, 68, -113, 0, 180), new Lieu("temple", 590, 80, -133, 0, 90),
             new Lieu("bambous", 233, 89, 94, 58, 180), new Lieu("cerisiers", 193, 90, 316, 55, 180), new Lieu("oliviers", -413, 85, 56, 58, 180),

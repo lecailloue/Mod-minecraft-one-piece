@@ -174,7 +174,7 @@ def modele3d(n, tout=False):
     else: return None
     e = e[0] if isinstance(e, list) else e; m = e["model"].split("/")[-1]
     if m not in _JS: f = D+f"models/block/ville/{m}.json"; _JS[m] = json.load(open(f)) if os.path.exists(f) else {}
-    j = _JS[m]; mi = "|m" if m[:5] in ("vitre", "vitra") and e.get("y", 0) >= 180 else ""
+    j = _JS[m]; mi = "|m" if (m[:5] in ("vitre", "vitra") or m[:11] == "toile_scene") and e.get("y", 0) >= 180 else ""
     if "elements" not in j or len(j["elements"]) > 64 or "bosses" in n: return None
     bs, ts = [], []
     for g in j["elements"]:

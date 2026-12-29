@@ -2317,5 +2317,12 @@
   "title.onepiecemod.ely_lande": "Hameau de la Lande",
   "title.onepiecemod.ely_lande.sub": "La tour de garde du nord",
   "title.onepiecemod.ely_cap": "Hameau du Cap",
-  "title.onepiecemod.ely_cap.sub": "La dernière maison avant la mer"
+  "title.onepiecemod.ely_cap.sub": "La dernière maison avant la mer",
+  "block.onepiecemod.masque_rire": "Masque de comédie",
+  "block.onepiecemod.masque_pleurs": "Masque de tragédie",
+  "block.onepiecemod.muse_lyre": "Muse à la lyre",
+  "block.onepiecemod.muse_masque": "Muse au masque",
+  "block.onepiecemod.feu_de_rampe": "Feu de rampe",
+  "block.onepiecemod.taiko": "Grand tambour taiko",
+  "block.onepiecemod.harpe": "Harpe"
 }

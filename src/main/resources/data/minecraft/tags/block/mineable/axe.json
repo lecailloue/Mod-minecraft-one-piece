@@ -237,6 +237,9 @@
     "onepiecemod:banc_dos",
     "onepiecemod:ely_door",
     "onepiecemod:lambris",
-    "onepiecemod:lambris_haut"
+    "onepiecemod:lambris_haut",
+    "onepiecemod:feu_de_rampe",
+    "onepiecemod:taiko",
+    "onepiecemod:harpe"
   ]
 }

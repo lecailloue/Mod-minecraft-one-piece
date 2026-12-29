@@ -102,9 +102,10 @@ def volee(p, w, n, h, cote=(1, 1), lum=True, m=PD):
         if c:
             for b, y in ((0, int(h/n+1e-6)), (n-1, h)): p.box(a, y, b, a, y+1, b, PC); p.set(a, y+2, b, PIL); lum and p.set(a, y+3, b, LD)
 PAV = ("o:pave_gris", "o:pave_gris", "o:pave_clair", PD)
+TERRASSES = []
 def terrasse(x0, z0, x1, z1, y, top=PAV, bord="nesw", pas=7, garde="nesw", bande=True):
     """Une terrasse dans la pente : dallage, bordure creme, mur de soutenement sur les cotes qui tombent, rambarde et plantes qui debordent."""
-    plat(x0, z0, x1, z1, y, top, RG, 3)
+    plat(x0, z0, x1, z1, y, top, RG, 3); TERRASSES.append((x0, z0, x1, z1, y))
     if bande:
         for x in range(x0, x1+1):
             for z in (z0, z1): T[x-X0, z-Z0] = pid(PC)
@@ -118,7 +119,7 @@ def terrasse(x0, z0, x1, z1, y, top=PAV, bord="nesw", pas=7, garde="nesw", bande
             bas = q.h(a, -1)
             if bas < -1:
                 for j in range(0, max(bas, -14), -1): q.set(a, j, 0, PC if j > -2 else (RG, RG, "o:falaise_claire", RM)[int(R.integers(4))])
-                q.libre(a, 0, -1, esc(MO, "south", True)); a % 7 == 3 and [q.set(a, j, -1, PC) for j in range(-1, max(bas, -14), -1)]
+                q.libre(a, 0, -1, esc(MO, "south", True))
         if c in garde: [None for _ in ()]; rail_libre(q, L, pas)
         verdure(q, 0, L-1, -1, .55, 4, .35)
 def rail_libre(q, L, pas):
@@ -471,10 +472,10 @@ def haies_():
     y = 84-Y0
     for z in list(range(63, 70))+list(range(75, 80)): i, k = I(583, z); V[i, k, y] <= 1 and V.__setitem__((i, k, y), pid("o:haie_ely"))
     for x in range(570, 583): i, k = I(x, 93); x % 6 and V[i, k, y] <= 1 and V.__setitem__((i, k, y), pid("o:haie_ely"))
-    arbre_ici("era_jeune", 570, 90)
+    arbre_ici("era_jeune", 566, 80)
 def jardin_haut(p0=None):
     terrasse(559, 46, 584, 94, 83, ("grass_block", "grass_block", "moss_block"), "ne", 7, "ne"); m = ((np.abs(Z-72) < 4) & (X >= 559) & (X <= 580) | (np.abs(X-573) < 3) & (Z >= 46) & (Z <= 72) | (np.hypot(X-574, Z-72) < 7)); m &= (H == 83); pave(m, "o:pave_clair", "o:pave_gris", PD); [T.__setitem__((slice(559-X0, 585-X0), z-Z0), pid(PC)) for z in (46,)]
-    arbre_ici("cer_grand", 579, 84); parterre(562, 61, 567, 64); jardin_sec(561, 48, 569, 58); etang(564, 87, 4.6, 3.6); treille_(571, 575, 47, 62); haies_(); parterre(578, 52, 582, 60); q = P(574, 83, 72); q.set(0, 1, 0, N_("fontaine_jet")); [q.set(a, 1, b, MO) for a in range(-2, 3) for b in range(-2, 3) if max(abs(a), abs(b)) == 2]; [q.set(a, 1, b, "water") for a in (-1, 0, 1) for b in (-1, 0, 1) if (a, b) != (0, 0)]
+    arbre_ici("cer_grand", 579, 84); parterre(562, 61, 567, 64); jardin_sec(561, 48, 569, 58); etang(571, 87, 4.4, 3.6); treille_(571, 575, 47, 62); haies_(); parterre(578, 52, 582, 60); q = P(574, 83, 72); q.set(0, 1, 0, N_("fontaine_jet")); [q.set(a, 1, b, MO) for a in range(-2, 3) for b in range(-2, 3) if max(abs(a), abs(b)) == 2]; [q.set(a, 1, b, "water") for a in (-1, 0, 1) for b in (-1, 0, 1) if (a, b) != (0, 0)]
     [q.libre(a, 1, b, N_("banc_dos", f)) for a, b, f in ((5, -1, "west"), (5, 0, "west"), (0, 6, "north"), (1, 6, "north"))]; q.libre(-7, 1, 14, N_("lanterne_pierre")); q.libre(-7, 2, 14, N_("lanterne_pierre_haut"))
 # ------------------------------------------------------------------ le quai de l'auberge
 def ponton(p, a0, a1, L, larg=5):
