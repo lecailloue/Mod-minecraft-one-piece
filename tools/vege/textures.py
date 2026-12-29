@@ -166,6 +166,12 @@ def f_glycine(r, q):
     for _ in range(3): y, x = r.integers(0, 7, 2); o[y:y+2, x:x+2] = np.array((224, 184, 252))*r.uniform(.94, 1.05); o[y+1, x+1] = (250, 232, 255)
     return o
 texture("cube_glycine", cubes(f_glycine))
+def f_glycine_pleine(r, q):
+    """La glycine serree des treilles : des petales pleins, clairs sur le dessus des cubes."""
+    o = np.array((158, 104, 214))*(.80+.36*r.random((8, 8)))[..., None]
+    for _ in range(4): y, x = r.integers(0, 7, 2); o[y:y+2, x:x+2] = np.array(((206, 164, 246), (184, 136, 236), (226, 196, 252))[int(r.integers(3))])*r.uniform(.95, 1.04)
+    return o
+texture("cube_glycine_pleine", cubes(f_glycine_pleine))
 def eventail(bas, n):
     """Un bouquet de longues feuilles de bambou en vrais pixels : en etoile vue de dessus, ou qui retombe."""
     def f(r):

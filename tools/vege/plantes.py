@@ -12,7 +12,7 @@ def allege(s, mur=False):
         elif mur and fl & DOUBLE and abs(g[2]) > .30: fl &= ~DOUBLE; p, uv, c, n = (p, uv, c, n) if g[2] < 0 else (p[::-1].copy(), uv[::-1].copy(), c[::-1].copy(), n[::-1].copy())   # contre un mur : la face du dehors suffit
         o.append((p, uv, tex, c, n, fl))
     s.q = o; return s
-def plante(nom, genre, f, fr, en, n=3, **k): P[nom] = dict(genre=genre, formes=[(allege if genre in ("herbe", "plat") else (lambda s: allege(s, True)) if genre == "mur" else lambda s: s)(f(Forme(sum(map(ord, nom))*7+i))) for i in range(n)], fr=fr, en=en, **k)
+def plante(nom, genre, f, fr, en, n=3, **k): P[nom] = dict(genre=genre, formes=[(allege if genre in ("herbe", "plat") else (lambda s: allege(s, True)) if genre == "mur" and not k.get("brut") else lambda s: s)(f(Forme(sum(map(ord, nom))*7+i))) for i in range(n)], fr=fr, en=en, **k)
 def dirs(n, R, haut=0.): """n directions bien reparties sur une boule."""; i = np.arange(n)+.5; f = np.arccos(1-2*i/n); t = np.pi*(1+5**.5)*i+R.random()*6.28; d = np.stack([np.sin(f)*np.cos(t), np.cos(f)+haut, np.sin(f)*np.sin(t)], 1); return unit(d+R.normal(0, .18, d.shape))
 C_ = np.array((.5, .5, .5))
 # ------------------------------------------------------------------ le bambou
@@ -216,6 +216,17 @@ def grappe(s, o, L, r=.10):
 def feuilles_haut(s, n=4, z=.72, t=.34): [s.carte((s.R.uniform(.1, .9), s.R.uniform(.72, .98), z+s.R.uniform(-.2, .14)), np.array((1, s.R.uniform(-.3, .3), s.R.uniform(-.3, .3)))*t, np.array((0, .45, -.8))*t, "azalee_1", n=(0, 1, -.4), c=(1.1, 1.12, .9)) for _ in range(n)]
 plante("glycine_mur", "mur", lambda s: [feuilles_haut(s), [grappe(s, (x, s.R.uniform(.78, .95), s.R.uniform(.55, .84)), s.R.uniform(.7, 1.5)) for x in (.12, .38, .62, .88)]] and s, "Glycine tombante", "Trailing Wisteria", 4)
 plante("glycine_libre", "pend", lambda s: [feuilles_haut(s, 4, .5, .36), [grappe(s, (.5+.36*np.cos(a), s.R.uniform(.82, 1), .5+.36*np.sin(a)), s.R.uniform(.8, 1.7), .11) for a in np.arange(4)*1.6+s.R.random()]] and s, "Grappes de glycine", "Hanging Wisteria", 4)
+def grappe_pleine(s, o, L):
+    """Une longue grappe serree, comme sur l'image : large et touffue en haut, un pixel au bout, des petales qui depassent."""
+    R = s.R; o = np.round(np.asarray(o, float)*16)/16; y = 0; i = 0; t = R.uniform(.86, 1.1)
+    while y < L:
+        q = y/L; k = 3 if i == 0 else (5, 5, 4, 3, 2, 1)[min(5, int(q*5.6+R.random()*.6))]; h = (3, 4, 4, 3, 3, 2)[min(5, int(q*6))]; e = R.integers(-1, 2, 2)*(1 if 1 < k else 0); a = o+np.array((e[0]*.6-k/2, 0, e[1]*.6-k/2))/16-(0, y+h/16, 0); c = t*R.uniform(.84, 1.14)*(1.06-.2*q); s.boite(a, a+np.array((k, h, k))/16, "cube_glycine_pleine", (c,)*3)
+        if k > 2:
+            g = R.random()*6.28; b = o+np.array((np.cos(g)*k*.62-1, -R.uniform(0, h-1), np.sin(g)*k*.62-1))/16-(0, y+2/16, 0); s.boite(b, b+2/16, "cube_glycine_pleine", (c*1.16,)*3)
+        y += (h-.4)/16; i += 1
+feuillage_gly = lambda s, n, z, e, ha=.92: [s.carte((s.R.uniform(.02, .98), s.R.uniform(ha-.22, ha+.06), z+s.R.uniform(-e, e)), np.array((1, s.R.uniform(-.4, .4), s.R.uniform(-.4, .4)))*.27, np.array((s.R.uniform(-.3, .3), .85, -.45))*.27, "lierre_1" if s.R.random() < .45 else "azalee_1", n=(0, 1, -.4), c=np.array((.84, .92, .62))*s.R.uniform(.8, 1.1)) for _ in range(n)]
+plante("glycine_royale", "mur", lambda s: [feuillage_gly(s, 7, .74, .2), [grappe_pleine(s, (x+s.R.uniform(-.07, .07), s.R.uniform(.74, .98), z), s.R.uniform(*l)) for x, z, l in ((.12, .74, (.9, 2.3)), (.36, .58, (.7, 1.6)), (.60, .76, (1.0, 2.5)), (.86, .62, (.7, 1.9)))]] and s, "Glycine royale", "Royal Wisteria", 6, brut=True)
+plante("glycine_royale_libre", "pend", lambda s: [feuillage_gly(s, 6, .5, .4), [grappe_pleine(s, (.5+.33*np.cos(a), s.R.uniform(.78, 1), .5+.33*np.sin(a)), s.R.uniform(.7, 1.9)) for a in np.arange(4)*1.57+s.R.random()]] and s, "Grappes de glycine royale", "Hanging Royal Wisteria", 6)
 def lierre(L, n, larg=1., tex="lierre_1", c=(1, 1, 1)):
     def f(s):
         R = s.R
@@ -229,4 +240,8 @@ def racines_mur(s):
     for i in range(3): x = .18+.32*i+R.uniform(-.08, .08); L = R.uniform(.6, 1.3); chaine(s, [(x, 1.02, .98), (x+R.uniform(-.1, .1), .90, .82), (x+R.uniform(-.2, .2), 1-L*.6, .86), (x+R.uniform(-.25, .25), 1-L, .92)], .1875, "ecorce_figuier")
     return s
 plante("racines_mur", "mur", racines_mur, "Racines de falaise", "Cliff Roots", 4)
+# ------------------------------------------------------------------ les sculptures (atelier.py, sculptures.py), partagees en cases
+from cases import enregistre, SCULPTURES
+for n_ in ("deesse", "porteuse", "buste_ely", "fontaine_ely", "brasero_ely"): enregistre(P, n_, "sc_"+n_)
+enregistre(P, "deesse", "sc_colosse", 2.5, 2, "Colosse d'Elyshimasi", "Colossus of Elyshimasi")
 if __name__ == "__main__": print(len(P), "plantes", {n: [len(f.q) for f in p["formes"]] for n, p in P.items()})

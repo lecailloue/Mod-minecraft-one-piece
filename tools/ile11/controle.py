@@ -6,6 +6,7 @@ def hauteurs_():
     from plantes import P as PL; h = verif.hauteurs()
     for i, n in enumerate(PAL):
         b = n[2:].split("[")[0]
+        if n[:2] == "o:" and b in PL and PL[b]["genre"] == "sculpt": h[i] = max([q[4] for q in PL[b]["boite"]] or [0]); continue
         if n[:2] == "o:" and (b in PL and PL[b]["genre"] != "pierre" or b.startswith(("arbre_", "branche_"))): h[i] = 0
     return h
 def marche_(dep, bb=None):

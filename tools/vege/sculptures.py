@@ -1,0 +1,263 @@
+"""Les sculptures d'Elyshimasi, au plus pres des images du joueur : la deesse assise, la fontaine de bambou, le brasero de bronze...
+Usage : python3 tools/vege/sculptures.py [noms]   (retaille et range dans sculptures.pkl, lu par plantes.py)"""
+import ctypes, os, pickle, sys; import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from atelier import Bloc, rot, frise, CLE, ANIM, FL, rg, TEX
+from formes import ombre, unit, LUEUR, DOUBLE
+S = {}
+def sculpture(nom, fr, en, **k):
+    def d(f): S[nom] = dict(f=f, fr=fr, en=en, **k); return f
+    return d
+A_ = lambda *v: np.array(v, float)
+def courbe(cles, t):
+    """Passe en douceur par des points cles (t de 0 a 1)."""
+    c = np.asarray(cles, float); c = c.reshape(len(c), -1); x = np.linspace(0, 1, len(c)); t = np.atleast_1d(t); i = np.clip(np.searchsorted(x, t)-1, 0, len(c)-2); f = ((t-x[i])/(x[i+1]-x[i]))[:, None]; g = np.gradient(c, axis=0); h = f*f*(3-2*f); return c[i]*(1-h)+c[i+1]*h if len(c) < 3 else (2*f**3-3*f**2+1)*c[i]+(f**3-2*f**2+f)*g[i]+(-2*f**3+3*f**2)*c[i+1]+(f**3-f**2)*g[i+1]
+def anneau(y, cx, cz, rx, rz, n=20, e=2.6, plis=0., k=7, ph=0., t0=0.):
+    """Un anneau a plat, presque carre (e), avec des plis."""
+    t = np.arange(n)*2*np.pi/n+t0; c, s = np.cos(t), np.sin(t); r = (np.abs(c)**e+np.abs(s)**e)**(-1/e); r = r*(1+plis*np.where(np.sin(k*t+ph) > 0, 1, -1)*.5); return np.stack([cx+rx*r*c, np.full(n, float(y)), cz-rz*r*s], 1)
+rd = lambda P, q=.5: np.round(np.asarray(P)/q)*q
+# ------------------------------------------------------------------ le socle a la grecque
+def grecque(b, a, d, y0, y1, px, ep, mat, n, creux="sc_creux", bord="sc_marbre", lig=CLE):
+    """Sur les quatre cotes d'un bloc (demi-cotes a en x et d en z) : un panneau creux et sa frise en relief."""
+    for i in range(4):
+        R = rot(ay=90*i); T = b.T; l, p = (a, d) if i % 2 == 0 else (d, a); b.pose(R); m = n; qx = (2*l-6.2)/(len(lig[0])*m-1); W = (len(lig[0])*m-1)*qx; H = len(lig)*px; ym = (y0+y1)/2; b.face([(-l+1, y0, p+.02), (l-1, y0, p+.02), (l-1, y1, p+.02), (-l+1, y1, p+.02)], creux)
+        b.motif([q[:-1] if len(lig[0]) == 8 else q for q in frise(m, lig)] if len(lig[0]) == 8 else frise(m, lig), (-W/2, ym+H/2, p+.02), (1, 0, 0), (0, 1, 0), (qx, px), ep, mat); b.T = T
+def socle(b, a=21, d=23, h=11.5, marche=(18.5, 20.5, 3.5)):
+    b.boite((-a, 0, -d), (a, 1.6, d), "sc_marbre", bis=.35); b.boite((-a+1, 1.6, -d+1), (a-1, h-1.8, d-1), "sc_marbre_b"); grecque(b, a-1, d-1, 2.1, h-2.2, .92, .8, "sc_marbre", 5); b.boite((-a, h-1.8, -d), (a, h, d), "sc_marbre", bis=.4)
+    for sx in (-1, 1):
+        for sz in (-1, 1): b.boite((sx*a, 1.6, sz*d), (sx*(a-2.4), h-1.8, sz*(d-2.4)), "sc_marbre", bis=.2)
+    if marche: b.boite((-marche[0], h, -marche[1]), (marche[0], h+marche[2], marche[1]), "sc_marbre", bis=.4)
+def rameau(b, P, feuilles, L=5.4, l=1.5, r=(.5, .22), n=(0, 0, 1)):
+    P = np.asarray(P, float); b.tube(P, np.linspace(*r, len(P)), "sc_tige", 5, haut="sc_tige")
+    for t, sg, k in feuilles: i = min(int(t*(len(P)-1)), len(P)-2); o = P[i]+(P[i+1]-P[i])*(t*(len(P)-1)-i); d = unit(P[i+1]-P[i]); n_ = np.asarray(n, float); w = np.cross(d, n_); q = d*(.62 if abs(sg) < 2 else 1.)+w*(sg if abs(sg) < 2 else 0)*.86+n_*.12*k; b.feuille(o, q, n_*1.+w*sg*.5+A_(0, .35, 0), L*k, l*k)
+# ------------------------------------------------------------------ la deesse assise
+def tete(b, lauriers=True):
+    """La tete, sans visage, sous une coiffe a ondes et sa couronne de laurier ; origine : le cou."""
+    m = "sc_marbre_l"; F = lambda y, x, z0, z1, k, f=.7: np.array([(-x, y, z0), (x, y, z0), (x, y, z1-1.9), (k*x, y, z1), (0, y, z1+f), (-k*x, y, z1), (-x, y, z1-1.9)], float)[::-1]
+    b.nappe([F(-4.5, 2.6, -2.4, 2.0, .6, .1), F(3, 2.8, -2.6, 2.2, .6, .1)], m); b.nappe([F(1.0, 2.4, -3, 4.4, .5, .3), F(2.1, 3.7, -3.4, 5.2, .5, .5), F(4.0, 4.5, -4, 5.4, .5, .55), F(5.2, 4.7, -4, 5.4, .5, .95), F(7.4, 4.8, -4.2, 5.2, .5, .75), F(8.2, 4.8, -4.2, 5.3, .5, .4), F(11.2, 4.7, -4.2, 5.0, .5, .3)], m, bas=m, haut=m)
+    n = 22; T = np.arange(n)*2*np.pi/n+np.pi/n; Y = [0.4, 3.2, 6.2, 8.6, 10.6, 12.2, 13.3]; RX = [5.2, 5.9, 6.3, 6.4, 6.0, 4.7, 2.6]; RZ = [5.0, 5.8, 6.3, 6.5, 6.2, 5.0, 2.9]   # la coiffe : l'avant s'ouvre sur le visage
+    P = []
+    for i, y in enumerate(Y):
+        A = []
+        for t in T:
+            c, s = np.cos(t), -np.sin(t); r = (abs(c)**2.6+abs(s)**2.6)**(-1/2.6); x, z = RX[i]*r*c, -.5+RZ[i]*r*s; av = z > 1.2; fr = 9.5+.55*np.cos(x*2.1)-abs(x)*.30; yy = max(y, fr) if av else y; yy = y if y >= fr else yy
+            if av and y < fr: x *= 1.0; z = z+.1
+            z += .35*np.sin(5*y+x*1.3)*(av and y > 8); A.append((x*(1+.03*np.sin(3*t*2+y)), yy, z))
+        P.append(A)
+    b.nappe(rd(P, .4), m, haut=m)
+    for x, z, y0, y1, l in ((-5.1, 1.6, 1.0, 9.2, 1.5), (5.1, 1.6, 2.2, 9.2, 1.4), (-5.6, -.6, -2.2, 8, 1.7), (5.6, -.6, -1, 8, 1.7)): b.boite((x-l*.6, y0, z-l), (x+l*.6, y1, z+l), m, bis=.45, R=rot(az=3*np.sign(x)))
+    for x in (-3.4, -1.15, 1.15, 3.4): b.nappe(rd([anneau(y, x*k, -6.2-.35*q, 1.35, 1.5+.3*q, 8, 3) for q, (y, k) in enumerate(((-9.5, .8), (-6, 1.02), (-2, 1.1), (3, 1.1), (8, .9)))], .25), m, bas=m, haut=m)
+    b.boite((-4.8, -3.2, -8.6), (4.8, -1.2, -4.2), "sc_marbre_b", bis=.4)
+    if lauriers:
+        N = 40; t = np.arange(N+1)*2*np.pi/N; C = np.stack([6.75*np.cos(t), 9.4+2.0*np.sin(t)+.25*np.cos(3*t), -.4+7.0*np.sin(t)], 1); b.tube(C, .42, "sc_tige", 5); r = rg("laurier")
+        for i in range(0, N, 1):
+            if i % 3: continue
+            o = C[i]; d = unit(C[i+1]-C[i])*(1 if np.sin(t[i]) > 0 and np.cos(t[i]) < 0 or np.sin(t[i]) <= 0 and np.cos(t[i]) < 0 else -1); e = unit(o-A_(0, o[1], -.4)); up = A_(0, 1, 0)
+            for sg in (1, -1): k = r.uniform(.82, 1.12); b.feuille(o+e*.3, d*.75+up*sg*.72+e*r.uniform(.25, .75), e+up*.25*sg, 3.5*k, 1.05*k, c=r.uniform(.82, 1.02))
+        for x, a in ((-6.6, -1), (6.6, 1)):   # les deux bouquets des tempes
+            for y, dy, dz in ((8.6, 1.1, .4), (7.6, .1, .6), (6.9, -.9, .2), (8.2, .5, -.7), (7.2, -.5, -.6)): b.feuille((x, y+.4, .4), A_(a*.9, dy, dz), A_(a*.2, .4, 1), 4.2, 1.2, c=r.uniform(.92, 1.1))
+def buste(b, y=0., z=0.):
+    """Le buste drape, ceinture turquoise et boucle d'or ; y : la taille."""
+    m = "sc_marbre_l"; an = lambda dy, dz, rx, rz, pl=0., e=2.4: anneau(y+dy, 0, z+dz, rx, rz, 28, e, pl, 9, .4)
+    b.nappe(rd([an(-3, .4, 9.4, 7.2, .06), an(0, 0, 7.4, 5.9, .05), an(2, 0, 6.7, 5.3, .03)], .25), m); b.nappe(rd([an(7, 0, 6.6, 5.2, .03), an(10, 0, 7.6, 5.7, .03), an(13.6, -.2, 9.1, 5.7, .02), an(16.6, -.5, 9.7, 5.0, .0, 2.8), an(18.4, -.8, 7.6, 4.2), an(19.8, -.9, 4.2, 3.4)], .25), m, haut=m)
+    e = "sc_etoffe"; b.nappe([an(1, 0, 7.1, 5.7), an(1.3, 0, 7.5, 6.0), an(8.2, 0, 7.3, 5.9), an(8.5, 0, 6.9, 5.5)], e, bas=e, haut=e); b.nappe([an(3.9, 0, 7.4, 5.95), an(3.9, 0, 7.75, 6.25), an(5.6, 0, 7.7, 6.2), an(5.6, 0, 7.3, 5.9)], "sc_or")
+    b.boite((-1.9, y+2.9, z+5.6), (1.9, y+6.6, z+7.4), "sc_or", bis=.5, arete="sc_or", clair=1.2); b.nappe([[(-1.0, y+3.8, z+7.4), (1.0, y+3.8, z+7.4), (1.0, y+5.7, z+7.4), (-1.0, y+5.7, z+7.4)], [(0, y+4.75, z+8.1)]*4], "sc_or")
+    for k, (la, ep) in enumerate(((3.4, 1.0), (2.3, 1.7), (1.1, 2.3))):   # le col croise : trois epaisseurs qui suivent la poitrine
+        for sg in (-1, 1):
+            d = .35 if sg > 0 else 0.; C = A_((sg*(3.6-k*.5), 20.9, .2), (sg*(4.3-k*.6), 18.9, 3.2), (sg*(3.9-k*.6), 16.2, 4.9+d*.6), (sg*(1.6-k*.55), 12.4, 5.6+d), (-sg*(1.9+k*.5), 8.2, 5.5+d))+A_(0, y, z)
+            for i in range(4): e_ = unit(C[i+1]-C[i])*.35; b.latte(C[i]-e_, C[i+1]+e_, la, ep, [(0, 1, .8), (sg*.2, .8, 1), (sg*.1, .25, 1), (0, .1, 1)][i], m, .15)
+    for sg in (1, -1): b.latte((sg*3.9, y+20.2, z-.6), (sg*3.2, y+19.4, z-4.6), 2.6, 1.2, (sg, .8, 0), m, .2)
+def manche(b, C, RX, RZ, k=5, am=.22, n=20, mat="sc_marbre_l", bas=None, haut=None, inc=None):
+    """Une manche ample et ses plis, du haut vers le bas ; inc : l'inclinaison de chaque anneau."""
+    b.nappe(rd([np.array(C[i])+(anneau(0, 0, 0, RX[i], RZ[i], n, 2.3, am*(i+.6)/len(C), k, 1.)@(rot(*inc[i]).T if inc else np.eye(3))) for i in range(len(C))])[::-1], mat, bas=haut, haut=bas)
+@sculpture("deesse", "Déesse assise", "Seated Goddess")
+def deesse(b):
+    m, e = "sc_marbre", "sc_etoffe"; socle(b); b.boite((-12.5, 15, -15), (12.5, 33.5, 7), "sc_marbre_b")   # le trone
+    b.boite((-13.6, 15, -17), (13.6, 17.4, 8.4), m, bis=.35); b.boite((-13.2, 32, -16), (13.2, 34.6, 8), m, bis=.35); b.boite((-12.6, 34, -18), (12.6, 47, -12.6), "sc_marbre_b", bis=.3); b.boite((-14.2, 46.4, -18.8), (14.2, 48.6, -11.8), m, bis=.4); b.boite((-13.2, 48.6, -18.2), (13.2, 51.2, -12.4), m, bis=.4); b.boite((-8, 51, -17.6), (8, 57, -13.2), m, bis=.4)
+    for sx in (-1, 1): b.boite((sx*11, 15, -18.2), (sx*14.8, 46.6, -12.4), m, bis=.35); b.boite((sx*12.2, 15, 4.6), (sx*16, 34.4, 8.8), m, bis=.35); b.boite((sx*11.6, 34.4, -13), (sx*16.6, 37.2, 9.8), m, bis=.4); b.boite((sx*11.8, 15, 4.2), (sx*16.5, 17.6, 9.3), m, bis=.3)
+    zb = -4.; m = "sc_marbre_l"; buste(b, 41., zb)
+    # la robe : un tube de tissu qui va de la taille aux genoux, puis tombe en plis jusqu'au socle et glisse vers la droite de la deesse
+    H = A_((42.4, -1), (41.2, 3.5), (40.4, 8.5), (39.9, 13), (38.6, 16.8), (35, 19.2), (29.6, 19.7), (24.4, 19.9), (19.6, 20.6), (15.1, 21.6)); B_ = A_((34, -9), (33.6, -3), (33.4, 2), (33, 5), (31, 7), (27.5, 8.3), (23.8, 8.6), (20.2, 8.4), (17.4, 8), (15.1, 7.4)); L_ = A_(8.8, 10.8, 12.2, 12.8, 13, 12.7, 12.6, 13, 13.8, 14.8); X_ = A_(0, 0, 0, 0, 0, 0, -.4, -1, -1.9, -2.8)
+    M, n = 23, 64; t = np.linspace(0, 1, M); h, bb = courbe(H, t), courbe(B_, t); l, xs = courbe(L_, t)[:, 0], courbe(X_, t)[:, 0]; th = np.arange(n)*2*np.pi/n
+    def robe(t, h, bb, l, xs, gonfle=0., k=9, amp=(.4, 2.9), vr=1.5, th=th):
+        c, s = np.cos(th), np.sin(th); e_ = 2.7; r = (np.abs(c)**e_+np.abs(s)**e_)**(-1/e_); u, v = c*r, s*r   # u : la largeur ; v : 1 dessus-devant, -1 dessous
+        a = amp[0]+(amp[1]-amp[0])*np.clip((t-.30)/.6, 0, 1); f = k*u*1.55+vr*(t-.4)*5; pli = (np.abs((f/np.pi) % 2-1)*2-1)*a*(v > -.2); gen = (1.9*np.exp(-((u*l-6.2)/3.4)**2)+1.9*np.exp(-((u*l+6.2)/3.4)**2)-1.5*np.exp(-(u*l/2.2)**2))*np.exp(-((t-.42)/.17)**2)*np.clip(v, 0, 1)
+        mi, ax = (h+bb)/2, (h-bb)/2; q = mi+ax*v[:, None]*(1+(gonfle+pli+gen)[:, None]/np.linalg.norm(ax)); return np.stack([xs+u*(l+gonfle+pli*.25), q[:, 0], q[:, 1]], 1)
+    P = np.array([robe(t[i], h[i], bb[i], l[i], xs[i]) for i in range(M)]); P[-1, :, 1] = 15.05; b.nappe(rd(P, .2)[:, ::-1], m)
+    # le pan de dessus : son bord descend en biais, du genou gauche au pied droit
+    Q = []
+    for i in range(M-3):
+        u = np.cos(th); tm = .985-.36*np.clip((u+.75)/1.6, 0, 1); ti = np.minimum(t[i+2], 1)*0+.16+(tm-.16)*i/(M-4); R_ = np.empty((n, 3))
+        for j in range(n): a = ti[j]; hh, b2, ll, xx = courbe(H, a)[0], courbe(B_, a)[0], courbe(L_, a)[0, 0], courbe(X_, a)[0, 0]; R_[j] = robe(a, hh, b2, ll, xx, .95, 7, (.7, 2.2), 2.6, th[j:j+1])[0]
+        Q.append(R_)
+    Q = np.array(Q); av = np.arange(4, n//2-3); b.nappe(np.maximum(rd(Q[:, av], .2), (-99, 15.2, -99)), m, ferme=False); E_ = rd(Q[-1, av], .2); b.nappe(np.array([E_, E_-(0, -.2, 1.2)]), m, ferme=False)
+    for sx in (-1, 1): b.boite((sx*3.2-2-2, 15, 19), (sx*3.2+2-2, 17, 23), m, bis=.5)   # le bout des sandales
+    # la manche droite : le bras est pose sur l'accoudoir, l'etoffe pend jusqu'au trone
+    manche(b, [(-7.0, 59.2, zb-.6), (-10.4, 56.8, zb-.3), (-12.6, 52.2, zb+.4), (-13.8, 47.4, zb+1.6), (-15, 43, zb+2.6), (-15.8, 40.2, zb+3.2)], (2.9, 3.7, 3.9, 4.4, 5.3, 6.0), (3.6, 4.3, 4.5, 5.2, 6.6, 7.6), haut=m, bas="sc_creux", inc=[(0, 0, 55), (0, 0, 32), (0, 0, 18), (4, 0, 14), (8, 0, 10), (10, 0, 8)])
+    manche(b, [(-14.4, 43.4, zb+2.4), (-15.2, 38.6, zb+4.4), (-16.4, 33.6, zb+6.6), (-17.6, 28.8, zb+8.6), (-18.4, 25.0, zb+10.4), (-18.8, 23.2, zb+11.6)], (3.4, 3.9, 3.9, 3.4, 2.7, 1.5), (4.6, 5.6, 6.2, 6.0, 5.0, 3.0), am=.24, haut=m, bas=m, inc=[(6, 0, 6), (14, 0, 8), (20, 0, 8), (24, 0, 8), (30, 0, 8), (38, 0, 8)])
+    # le bras gauche, leve, et sa grande manche
+    manche(b, [(7.0, 59.2, zb-.6), (10.4, 56.8, zb-.2), (12.2, 52.6, zb+.8), (13, 48.4, zb+2.4), (13.6, 45.4, zb+4.4)], (2.9, 3.7, 3.9, 4.0, 3.9), (3.6, 4.3, 4.4, 4.6, 4.5), haut=m, bas=m, inc=[(0, 0, -55), (0, 0, -32), (0, 0, -16), (-14, 0, -8), (-30, 0, -4)])
+    manche(b, [(13.7, 50.4, zb+6.4), (13.9, 47.4, zb+5.6), (14, 43.6, zb+4.6), (14, 40.2, zb+4.2), (13.8, 37.4, zb+4.2)], (2.9, 3.3, 3.1, 2.8, 2.2), (2.9, 4.4, 5.6, 6.2, 6.0), am=.24, haut="sc_creux", bas=m, inc=[(24, 0, 0), (10, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)])
+    b.tube([(13.6, 46, zb+5), (14.1, 50, zb+7.4), (14.4, 53.6, zb+8.8)], (2.0, 1.9, 1.8), m, 8, phase=.4); R = rot(-12, 0, 0); pm = (14.5, 55.4, zb+9.4); b.boite((12.2, 53.2, zb+7.2), (16.8, 57.6, zb+11.6), m, R, pm, .5)
+    for i in range(4): b.boite((12.4+1.1*i, 53.6, zb+10.6), (13.4+1.1*i, 57.2, zb+12.4), m, R, pm, .25)
+    b.boite((11.4, 55.4, zb+8.6), (13, 57.2, zb+12), m, R, pm, .3); P = courbe([(14.2, 51.8, zb+8.8), (14.8, 58, zb+9.6), (16.6, 64.4, zb+10), (19.6, 70.4, zb+10)], np.linspace(0, 1, 12)); rameau(b, P, [(.44, 1, .95), (.54, -1, 1.), (.66, 1, 1.05), (.74, -1, 1.05), (.86, 1, 1.05), (.90, -1, .95), (.98, 9, 1.05)], 6.0, 1.55, (.62, .3), (-.42, 0, .9))
+    # l'echarpe : de la boucle au socle, bordee d'or
+    C = courbe([(0, 44.6, zb+7), (-.3, 42.6, zb+8.6), (-.8, 41.8, 9), (-1.6, 41.4, 14), (-2.4, 39.6, 19.4), (-3.4, 34.6, 21.6), (-4.8, 28.6, 22.4), (-7, 22.6, 22.9), (-10.4, 17.4, 23.8), (-12.6, 15.8, 25)], np.linspace(0, 1, 26)); C = rd(C, .2); la = np.linspace(2.0, 3.6, 26)
+    dd = unit(np.gradient(C, axis=0)); W_ = unit(A_(1, .10, 0)-dd*(dd@A_(1, .10, 0))[:, None]); Nn = np.cross(W_, dd); Nn *= np.where(Nn[:, 1]+Nn[:, 2] > 0, 1, -1)[:, None]
+    for w0, w1, ep, mt in ((-1, 1, .5, e), (-.92, -.72, .78, "sc_or"), (.72, .92, .78, "sc_or")):
+        g = lambda w, h: C+W_*(w*la)[:, None]+Nn*h; b.nappe(np.stack([g(w0, -.7), g(w0, ep), g(w1, ep), g(w1, -.7)], 1), mt, bas=mt, haut=mt)
+    def carre(t, r):   # les motifs d'or de l'echarpe
+        i = int(t*25); d = unit(C[i+1]-C[i]); w = unit(A_(1, .10, .0)-d*(A_(1, .10, 0)@d)); nn = np.cross(w, d); sg = 1 if nn[2]+nn[1] > 0 else -1; nn = nn*sg; up = -d; w_ = np.cross(up, nn); b.motif(["#######", "#.....#", "#.###.#", "#.#.#.#", "#.#...#", "#.#####"], C[i]-w_*r*3.5+up*r*3+nn*.5, w_, up, r, .3, "sc_or")
+    for t in (.62, .80): carre(t, .62)
+    b.pose(None, (0, 58.6, zb-.6)); b.pose(rot(ay=14), (0, 59.4, zb-.4)); tete(b); b.pose()
+@sculpture("porteuse", "Porteuse de flamme", "Flame Bearer", lum=13)
+def porteuse(b):
+    m, e = "sc_marbre_l", "sc_etoffe"; socle(b, 14, 14, 11.5, (12, 12, 2.5)); Y = 14; n = 56; zb = 0.   # debout : la robe tombe droite, en longs plis
+    b.nappe(rd([anneau(Y+y, x, z, rx, rz, n, 2.4, p, 13, .4+y*.012) for y, x, z, rx, rz, p in ((0, -.4, .5, 9.6, 9.0, .20), (3, -.4, .3, 8.9, 8.1, .19), (10, -.2, .2, 8.5, 7.5, .16), (18, 0, .2, 8.4, 7.2, .12), (25, 0, .1, 8.3, 7.0, .08), (30, 0, 0, 7.6, 6.2, .05))], .2), m, bas=m); buste(b, Y+29., zb)
+    P = []   # la tunique, dont le bord monte et descend
+    for i in range(7):
+        t = i/6; A = anneau(0, 0, .2, 7.9+2.2*t**.5, 6.6+2.2*t**.5, n, 2.4, .13*t, 11, 1.); A[:, 1] = Y+30-t*(11.5+3.2*np.sin(np.arange(n)*2*np.pi/n*2+.6)+1.5*np.abs((np.arange(n)*4/n*2) % 2-1)); P.append(A)
+    b.nappe(rd(P, .2), m); b.nappe(rd([P[-1], P[-1]*(.93, 1, .93)+(0, .2, 0)], .2), m, sens=False); b.nappe(rd([P[-1], P[-1]*(.93, 1, .93)+(0, .2, 0)], .2)[:, ::-1], m, sens=False)
+    for sx in (-1, 1): b.boite((sx*3.4-2, Y, 7.5), (sx*3.4+2, Y+2, 11.4), m, bis=.5)
+    S_ = Y+47.2   # les epaules
+    manche(b, [(-7.0, S_, -.8), (-10.2, S_-2.6, -.4), (-12.2, S_-7.6, .2), (-13.2, S_-12.4, 1.2), (-13.8, S_-17, 2.6), (-14, S_-21, 3.6)], (2.9, 3.7, 3.7, 3.7, 4.2, 4.5), (3.6, 4.3, 4.3, 4.6, 5.4, 6.0), haut=m, bas="sc_creux", inc=[(0, 0, 55), (0, 0, 32), (0, 0, 16), (4, 0, 10), (8, 0, 6), (12, 0, 4)])
+    b.tube([(-14, S_-18, 3.4), (-13.8, S_-23.5, 5.0), (-13.4, S_-26, 5.6)], (1.8, 1.6, 1.5), m, 8, bas=m); b.boite((-15.2, S_-30, 4.2), (-11.6, S_-25.4, 7.6), m, bis=.6)
+    for i in range(3): b.boite((-15.1+1.2*i, S_-30.4, 6.6), (-14.0+1.2*i, S_-26.6, 8.2), m, bis=.25)
+    manche(b, [(7.0, S_, -.8), (10.4, S_-1.8, 0), (13.2, S_-5, 1.6), (14.6, S_-7.6, 4.4), (15, S_-7, 7)], (2.9, 3.7, 3.7, 3.7, 3.6), (3.6, 4.3, 4.3, 4.2, 4.0), haut=m, bas=m, inc=[(0, 0, -55), (0, 0, -40), (-10, 0, -30), (-40, 0, -10), (-70, 0, 0)])
+    manche(b, [(15, S_-1.4, 7.6), (15, S_-4.4, 7.4), (15, S_-9, 6.8), (15, S_-13.4, 6.2), (14.8, S_-16.6, 6)], (2.7, 3.2, 3.1, 2.8, 2.1), (2.7, 4.2, 5.4, 6.0, 5.6), am=.24, haut="sc_creux", bas=m, inc=[(8, 0, 0), (4, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)])
+    b.tube([(15, S_-6, 7.4), (15, S_-1, 8), (15, S_+4, 8.4)], (1.9, 1.7, 1.6), m, 8); b.boite((12.8, S_+3.6, 6.2), (17.2, S_+6.6, 10.8), m, bis=.6)
+    c = A_(15, S_+6.4, 8.5); k8 = lambda y, r: anneau(c[1]+y, c[0], c[2], r, r, 8, 2, t0=np.pi/8); b.nappe([k8(0, 1.8), k8(.9, 2.0), k8(1.2, 3.4), k8(3.2, 5.0), k8(3.9, 5.2)], "sc_patine", bas="sc_bronze"); b.nappe([k8(3.7, 4.9), k8(3.7, 5.7), k8(4.8, 5.7), k8(4.8, 4.5), k8(4.2, 4.4)], "sc_or", haut="sc_braise")
+    b.pose(None, c); flamme(b, 4.3, e=(.98, 1.05)); b.pose(rot(ay=10), (0, S_+.4, .2)); tete(b); b.pose()
+@sculpture("buste_ely", "Buste de marbre", "Marble Bust")
+def buste_(b):
+    """Un buste sur sa colonne cannelee."""
+    m = "sc_marbre"; b.boite((-7.5, 0, -7.5), (7.5, 2.4, 7.5), m, bis=.35); b.boite((-6.6, 2.4, -6.6), (6.6, 4, 6.6), m, bis=.35); b.nappe([anneau(y, 0, 0, r, r, 32, 2, .09, 16) for y, r in ((4, 5.7), (8, 5.6), (12, 5.4), (16, 5.3), (20, 5.1))], "sc_marbre_l")
+    b.boite((-6, 19.8, -6), (6, 21.2, 6), "sc_or", bis=.35); b.boite((-7.6, 21.2, -7.6), (7.6, 24.6, 7.6), m, bis=.45)
+    for i in range(4): b.pose(rot(ay=90*i)); b.motif(["#.#####.#", "#.#...#.#", "#.#.#.#.#", "#.#.###.#", "#.#.....#", "#.#######"], (-3.6, 24.1, 7.55), (1, 0, 0), (0, 1, 0), (.8, .42), .3, "sc_or")
+    b.pose(); b.nappe([anneau(y, 0, 0, a, d, 20, 2.4) for y, a, d in ((24.6, 4.6, 4.2), (26, 4.4, 3.8), (27.4, 3.4, 3.2), (28.6, 5.6, 4.2))], "sc_marbre_l"); L = "sc_marbre_l"
+    b.nappe(rd([anneau(y, 0, 0, a, d, 28, 2.4, p, 9, .4) for y, a, d, p in ((28.4, 8.0, 5.0, .05), (30, 9.6, 5.7, .05), (34, 10.8, 6.0, .05), (37.6, 11.2, 5.6, .03), (39.6, 10.2, 4.8, 0), (41.2, 6.8, 4.0, 0), (42.4, 4, 3.4, 0))], .25), L, bas=L, haut=L)
+    for k, (la, ep) in enumerate(((3.2, 1.0), (2.1, 1.6), (1., 2.1))):
+        for sg in (-1, 1):
+            d = .35 if sg > 0 else 0.; C = A_((sg*(3.6-k*.5), 42.6, 1.0), (sg*(4.2-k*.6), 40.6, 4.0), (sg*(3.4-k*.6), 37.4, 5.6+d*.6), (sg*(.8-k*.5), 33.4, 5.9+d), (-sg*(1.8+k*.4), 30.4, 5.2+d))
+            for i in range(4): e_ = unit(C[i+1]-C[i])*.35; b.latte(C[i]-e_, C[i+1]+e_, la, ep, [(0, 1, .8), (sg*.2, .8, 1), (sg*.1, .25, 1), (0, -.1, 1)][i], L, .15)
+    b.pose(rot(ay=-8), (0, 41.6, .3)); tete(b); b.pose()
+# ------------------------------------------------------------------ la fontaine de bambou
+VAGUE = ["...#####.", "..##...##", "..#.....#", "..#..##.#", ".##...###", ".##......", "##.......", "#........"]
+def chaume(b, a, d, r, n=8, noeuds=(), haut="sc_coeur", creux=False, m="sc_canne"):
+    """Une canne taillee a pans, avec ses noeuds ; creuse au bout si on veut."""
+    a, d = np.asarray(a, float), np.asarray(d, float); L = np.linalg.norm(d-a); u = (d-a)/L; b.tube([a, d], r, m, n, haut=None if creux else haut, bas=None if creux else haut, axe=u, phase=np.pi/n)
+    for t in noeuds: p = a+u*L*t; b.tube([p-u*.75, p-u*.35, p+u*.35, p+u*.75], (r*.99, r*1.07, r*1.07, r*.99), "sc_noeud", n, axe=u, phase=np.pi/n)
+    return u, L
+@sculpture("fontaine_ely", "Fontaine de bambou", "Bamboo Fountain", dec=(.5, .5))
+def fontaine(b):
+    p, q = "sc_pierre", "sc_mousse"; W, h = 16, 17
+    for s, (a, d) in enumerate((((-W, 0, -W), (W, h, -W+5)), ((-W, 0, W-5), (W, h, W)), ((-W, 0, -W+5), (-W+5, h, W-5)), ((W-5, 0, -W+5), (W, h, W-5)))): b.boite(a, d, p, bis=.0, mats={"y-": None, **({"z+": None} if s == 1 else {}), **({"z-": None} if s == 0 else {}), **({"x-": None} if s == 2 else {}), **({"x+": None} if s == 3 else {})})
+    r = rg("margelle")   # le muret : des pierres une a une, le dessus un peu inegal
+    for i in range(4):
+        R = rot(ay=90*i); b.pose(R); y = 0
+        for ye in (0, 4.4, 5.2, 11.4, 12.2, h):
+            if ye == 0: y = 0; continue
+            mt = {5.2: "sc_bleu", 11.4: "sc_bleu", 12.2: "sc_bleu"}.get(ye, p); re = {5.2: .22, 11.4: -.05, 12.2: .22}.get(ye, .1); b.boite((-W, y, W-1), (W, ye, W+re), mt, mats={"z-": None, "x-": None, "x+": None, "y-": None if y == 0 else mt}); y = ye
+        px = 30/36; b.motif(frise(4, VAGUE), (-14.6, 11.0, W-.04), (1, 0, 0), (0, 1, 0), (px, .68), .3, "sc_marbre_l"); x = -W
+        while x < W-5: l = min(r.uniform(4, 7), W-5-x); l = W-5-x if W-5-x-l < 2.5 else l; b.boite((x+.08, h-.5, W-5.3), (x+l-.08, h+r.uniform(.3, 1.), W+.35), p if r.random() < .8 else "sc_pierre_b", bis=.25); x += l
+    b.pose()
+    def mousse_(i, x0, x1, chute):
+        """Un coussin de mousse sur le rebord i, et ses coulures."""
+        b.pose(rot(ay=90*i)); x = x0
+        while x < x1:
+            l = r.uniform(1.6, 3.); b.boite((x, h+.2, W-r.uniform(3.2, 5.8)), (x+l, h+r.uniform(1.1, 1.7), W+.7), q, bis=.2); H_ = max(0, chute*r.uniform(.35, 1.)-abs(x-(x0+x1)/2)*.5); y = h+1
+            while y > h-H_: k = r.uniform(1.6, 2.8); w = r.uniform(.0, .5); b.boite((x+w, y-k, W-.2), (x+l-w, y, W+r.uniform(.5, .95)), q if r.random() < .86 else "sc_feuille", bis=.15); y -= k
+            x += l
+        b.pose()
+    mousse_(0, 5, 14, 17); mousse_(3, -13, -5, 15); mousse_(1, -14, -4, 13); mousse_(2, -4, 6, 11); mousse_(3, 9, 14, 7); mousse_(0, -15, -11, 5)
+    for x, y in ((-12, 2.4), (-6, 0), (3, 1), (12, 3)): b.boite((x, y, W), (x+2.4, y+2.2, W+.45), q, bis=.1)
+    b.boite((-W+4.8, 8, -W+4.8), (W-4.8, 13.6, W-4.8), None, mats={"y+": "sc_onde"})
+    # le grand bambou, ses liens de corde, le bec
+    P = A_(-6.4, 0, -6.4); r1 = 3.7; chaume(b, P+(0, 12, 0), P+(0, 54.5, 0), r1, 10, (.16, .42, .73)); a = np.arange(5)*2*np.pi/5
+    for t in a: c, s = np.cos(t+.3), np.sin(t+.3); b.boite(P+(c*r1*.95-.35, 12, s*r1*.95-.35), P+(c*r1*.95+.35, 53, s*r1*.95+.35), "sc_canne", rot(ay=-np.degrees(t+.3)), None, .1, c=.82)
+    b.tube([P+(0, 53, 0), P+(0, 53.4, 0), P+(0, 55.4, 0), P+(0, 55.8, 0)], (r1*.98, r1*1.12, r1*1.12, r1*1.0), "sc_bout", 10, haut="sc_coeur", phase=np.pi/10)
+    for y in (25.4, 28.2, 41.4, 44.2):   # deux tours de corde torsadee, deux fois
+        n = 14
+        for i in range(n): t = 2*np.pi*i/n; c, s = np.cos(t), np.sin(t); o = P+(c*(r1+.45), y, s*(r1+.45)); b.boite(o-(1.15, .78, .85), o+(1.15, .78, .85), "sc_corde", rot(ay=-np.degrees(t)+90)@rot(az=24), o, .3)
+    d = unit(A_(1, -.24, .10)); o = P+A_(2.6, 47.6, .4); L = 15.5; chaume(b, o, o+d*L, 2.75, 8, (.42,), creux=True); f = o+d*L; b.tube([f-d*.9, f-d*.4, f+d*.35], (2.75, 3.05, 3.05), "sc_coeur", 8, phase=np.pi/8); b.tube([f+d*.35, f+d*.34, f-d*3], (3.05, 2.05, 1.9), "sc_coeur", 8, phase=np.pi/8)
+    b.tube([f-d*3.05, f-d*3], (1.95, 1.95), "sc_ebene", 8, haut="sc_ebene", phase=np.pi/8); b.boite(o-(1.6, 3.4, 3.4), o+(1.4, 3.2, 3.4), "sc_noeud", rot(az=-13), o, .5)
+    # le balancier : une canne fendue au bec, posee sur son chevalet
+    g, k = A_(-7.6, 24.8, -1.2), A_(13.4, 34.0, -1.2); u = unit(k-g); L = np.linalg.norm(k-g); up = np.cross(A_(0, 0, 1), u); r2 = 2.9; n = 10; th = np.arange(n+1)*np.pi/n+np.pi   # la moitie du dessous, puis celle du dessus la ou elle reste
+    demi = lambda s, r_, t: np.array([g+u*s+(A_(0, 0, 1)*np.cos(a_)+up*np.sin(a_))*r_ for a_ in t])
+    b.nappe([demi(L, r2, th), demi(0, r2, th)], "sc_canne", ferme=False, axe=u); b.nappe([demi(0, r2-.75, th), demi(L, r2-.75, th)], "sc_coeur", ferme=False, axe=u); b.nappe([demi(0, r2, th), demi(0, r2-.75, th)], "sc_coeur", ferme=False)
+    ht = np.arange(n+1)*np.pi/n; c0, c1, c2 = 9.4, 13.6, L
+    for a_, d_ in ((c1, c2),): b.nappe([demi(d_, r2, ht), demi(a_, r2, ht)], "sc_canne", ferme=False, axe=u); b.nappe([demi(a_, r2-.75, ht), demi(d_, r2-.75, ht)], "sc_coeur", ferme=False, axe=u); b.nappe([demi(a_, r2, ht), demi(a_, r2-.75, ht)], "sc_coeur", ferme=False)
+    b.nappe([demi(L, r2, np.arange(2*n)*np.pi/n), demi(L+.5, r2+.3, np.arange(2*n)*np.pi/n), demi(L+1.4, r2+.3, np.arange(2*n)*np.pi/n)], "sc_coeur", haut="sc_coeur"); b.nappe([demi(L-.6, r2+.02, np.arange(2*n)*np.pi/n), demi(L-.6, r2+.3, np.arange(2*n)*np.pi/n), demi(L, r2+.3, np.arange(2*n)*np.pi/n)], "sc_coeur")
+    for s in (0, 1):   # les levres claires de la fente
+        zz = (1, -1)[s]; q0, q1 = g+A_(0, 0, zz*(r2-.38)), g+u*c1+A_(0, 0, zz*(r2-.38)); b.latte(q0, q1, .95, .5, up, "sc_coeur", .1)
+    for t in (.36, .78): b.nappe([demi(L*t-.5, r2, th), demi(L*t-.3, r2+.28, th), demi(L*t+.3, r2+.28, th), demi(L*t+.5, r2, th)][::-1], "sc_noeud", ferme=False, axe=u)
+    for z0, z1, y1 in ((-8.6, -5, 32.2), (3.0, 7.2, 34.6)): b.boite((9.0, h, z0), (12.8, y1-2.4, z1), "sc_bois", bis=.25); b.boite((8.8, y1-2.4, z0-.2), (13, y1, z1+.2), "sc_bout", bis=.3)
+    b.boite((9.6, 27.0, -5.2), (12.2, 29.8, 3.2), "sc_bois", bis=.25, mats={}); b.boite((9.5, 29.4, -5.2), (12.3, 30.0, 3.2), "sc_bout")
+    # l'eau : du bec au balancier, du balancier au bassin
+    def jet(P, w, m="sc_chute"):
+        P = np.array(P, float); w = np.broadcast_to(np.asarray(w, float), (len(P),))
+        for i in range(len(P)-1):
+            for a_ in (0, 1):
+                e = A_(1, 0, 0) if a_ else A_(0, 0, 1); L = np.linalg.norm(P[i+1]-P[i]); v0 = (i*5) % 16/32
+                for sg in (-1, 1): o_ = A_(0, 0, sg*w[i]*.5) if a_ else A_(sg*w[i]*.5, 0, 0); q_ = [P[i+1]-e*w[i+1]+o_, P[i+1]+e*w[i+1]+o_, P[i]+e*w[i]+o_, P[i]-e*w[i]+o_]; q_ = q_ if np.cross(q_[1]-q_[0], q_[2]-q_[0])@o_ > 0 else [q_[1], q_[0], q_[3], q_[2]]; b.face(q_, m, uv=[(0, v0+min(.5, L/16)), (w[i]/8, v0+min(.5, L/16)), (w[i]/8, v0), (0, v0)], fl=LUEUR*0)
+    f0 = f+d*.2-A_(0, 1.0, 0); cible = g+u*10.6+up*-1.6; t = np.linspace(0, 1, 9); J = np.stack([f0[0]+(cible[0]-f0[0])*t**.7, f0[1]+(cible[1]-f0[1])*(t*.25+t*t*.75), f0[2]+(cible[2]-f0[2])*t], 1); J[:, 0] = f0[0]+(t**.6)*1.9; J[-1, 1] = (g+u*((J[-1, 0]-g[0])/u[0]))[1]-1.6; J[:, 2] = f0[2]+(-1.2-f0[2])*t; jet(J, np.linspace(1.35, 1.05, 9))
+    e0 = g+u*c1-up*1.5; b.latte(e0+A_(0, 0, 0), g-u*.4-up*1.55, 3.4, .5, up, "sc_chute"); g0 = g-u*.3-up*1.5; t = np.linspace(0, 1, 7); J = np.stack([g0[0]-1.5*t**.5, g0[1]+(13.6-g0[1])*(t*.3+t*t*.7), np.full(7, g0[2])], 1); jet(J, np.linspace(1.5, 1.15, 7)); o = A_(J[-1, 0], 13.65, J[-1, 2])
+    for i in range(9): t = i*2.4; b.boite(o+(np.cos(t)*2-.5, -.1, np.sin(t)*2-.5), o+(np.cos(t)*2+.5, r.uniform(.3, 1.1), np.sin(t)*2+.5), "sc_chute")
+    for x, z in ((3, 4), (5.6, -1), (1, 8), (7, 7), (-8, 6)): b.boite((x, 13.6, z), (x+1.3, 13.75, z+1.3), "sc_nacre")   # des petales sur l'eau
+# ------------------------------------------------------------------ le brasero de bronze
+def flamme(b, y, r=1., e=(1.45, 1.55)):
+    """La flamme de cubes : un plan par tranche et par sens, chacun avec son image animee."""
+    X, Y = FL; ex, ey = e; o = A_(-X/2*ex, y, -X/2*ex); case = lambda i, w, h: (lambda x0, y0: (x0, y0, x0+w/32, y0+h/32))((i % 4)*8/32, (i//4)*16/32)
+    for k in range(X):
+        u0, v0, u1, v1 = case(k, 8, Y)
+        for sg in (0, 1): z = o[2]+(k+sg)*ex; q = [(o[0], y, z), (o[0]+X*ex, y, z), (o[0]+X*ex, y+Y*ey, z), (o[0], y+Y*ey, z)]; uv = [(u0, v1), (u1, v1), (u1, v0), (u0, v0)]; b.face(q if sg else q[::-1], "sc_feu_z", uv=uv if sg else uv[::-1], fl=LUEUR)
+        for sg in (0, 1): x = o[0]+(k+sg)*ex; q = [(x, y, o[2]+X*ex), (x, y, o[2]), (x, y+Y*ey, o[2]), (x, y+Y*ey, o[2]+X*ex)]; uv = [(u1, v1), (u0, v1), (u0, v0), (u1, v0)]; b.face(q if sg else q[::-1], "sc_feu_x", uv=uv if sg else uv[::-1], fl=LUEUR)
+    for k in range(Y):
+        u0, v0, u1, v1 = case(k if k < 8 else k-8, 8, 8); t = "sc_feu_y" if k < 8 else "sc_feu_h"
+        for sg in (0, 1): h = y+(k+sg)*ey; q = [(o[0], h, o[2]+X*ex), (o[0]+X*ex, h, o[2]+X*ex), (o[0]+X*ex, h, o[2]), (o[0], h, o[2])]; uv = [(u0, v1), (u1, v1), (u1, v0), (u0, v0)]; b.face(q if sg else q[::-1], t, uv=uv if sg else uv[::-1], fl=LUEUR)
+GR = ["######..######", "#....#..#....#", "#.##.#..#.##.#", "#.#..#..#..#.#", "#.####..####.#", "#............#", "##############"]
+SP = ["#######", "#.....#", "#.###.#", "#.#...#", "#.#####"]
+def anse(b, x, y, z, sg, R=3.6, ep=1.15):
+    """Un anneau de bronze a huit pans, qui pend a son attache."""
+    n = 8; t = np.arange(n+1)*2*np.pi/n+np.pi/8; P = [A_(x+sg*(R*.86+R*.86*np.cos(a)), y+R*1.12*np.sin(a), z) for a in t]
+    for i in range(n): d = unit(P[i+1]-P[i]); b.latte(P[i]-d*.55, P[i+1]+d*.55, 2.5, 2.1, unit(np.cross(d, (0, 0, 1))), "sc_dore", .45, "sc_or")
+    b.boite((x-sg*1., y+R*.55, z-1.7), (x+sg*2.2, y+R*1.5, z+1.7), "sc_dore", bis=.4, arete="sc_or")
+@sculpture("brasero_ely", "Brasero de bronze", "Bronze Brazier", lum=15, col=True)
+def brasero(b):
+    br, pa, do, o = "sc_bronze", "sc_patine", "sc_dore", "sc_or"
+    for i in range(4):   # quatre pieds qui s'ecartent, tournes vers les angles
+        b.pose(rot(ay=45+90*i)); a, d = A_(0, 14.6, 5.2), A_(0, 2.6, 10.6); b.latte(d, a, 3.7, 3.7, (0, .4, 1), pa, .35, br); c = A_(0, 11.2, 6.9); R = rot(ax=-24); b.boite(c-(2.55, 2.1, 2.5), c+(2.55, 2.1, 2.5), do, R, c, .4, o)
+        T = b.T; b.T = (T[0]@R, T[0]@(c-R@c)+T[1]); b.motif(["#####", "#...#", "#.#.#", "#...#", "#####"], c+A_(-1.55, 1.55, 2.5), (1, 0, 0), (0, 1, 0), .62, .22, o); b.T = T; b.boite((-2.7, 0, 8.4), (2.7, 3.1, 13.6), do, bis=.5, arete=o)
+    b.pose(); b.boite((-4.6, 11.6, -4.6), (4.6, 14.2, 4.6), pa, bis=.4, arete=br); c4 = lambda y, r: A_((-r, y, r), (r, y, r), (r, y, -r), (-r, y, -r))
+    b.nappe([c4(13.6, 5.0), c4(15.0, 6.4), c4(17.6, 8.9)], br, bas=br); b.boite((-9.3, 17.4, -9.3), (9.3, 18.7, 9.3), br, bis=.35, arete=do); b.boite((-9, 18.6, -9), (9, 26.2, 9), pa, mats={"y+": None}); b.boite((-9.2, 25.4, -9.2), (9.2, 26.6, 9.2), pa, bis=.3)
+    for i in range(4):
+        b.pose(rot(ay=90*i)); b.boite((-10.6, 26.4, 8.2), (10.6, 29.4, 10.8), do, bis=.45, arete=o); px = .74; w = 22*px; K = ["#"*22]+["#"+"."*20+"#"]+[f"#.{l}.#" for l in (GR[0][:6]+"."+"#######"+"."+GR[0][8:], GR[1][:6]+"."+"#.....#"+"."+GR[1][8:], GR[2][:6]+"."+"#.###.#"+"."+GR[2][8:], GR[3][:6]+"."+"#.#...#"+"."+GR[3][8:], GR[4][:6]+"."+"#.#####"+"."+GR[4][8:])]+["#"+"."*20+"#"]+["#"*22]
+        K = [l[:22].ljust(22, ".") for l in K]; K = [l[:-1]+"#" if i_ not in (1, len(K)-2) else l for i_, l in enumerate(K)]; b.motif(K, (-w/2, 25.2, 9), (1, 0, 0), (0, 1, 0), (px, .72), .42, do, cote=o)
+    b.pose(); b.boite((-8.4, 26, -8.4), (8.4, 27.9, 8.4), None, mats={"y+": "sc_ebene"}); r = rg("braises")
+    for i in range(34): x, z = r.uniform(-7.6, 5.8, 2); k = r.uniform(1.3, 2.4); b.face([(x, 28.1+k*.2, z+k), (x+k, 28.1+k*.2, z+k), (x+k, 28.1+k*.2, z), (x, 28.1+k*.2, z)], "sc_braise", fl=LUEUR); b.boite((x, 27.9, z), (x+k, 28.1+k*.2, z+k), "sc_ebene", mats={"y+": None, "y-": None})
+    b.pose(rot(ay=-45)); anse(b, -12.2, 20.4, 0, -1); anse(b, 12.2, 20.4, 0, 1); b.pose(); flamme(b, 28.0)
+# ------------------------------------------------------------------ cuisson : l'ombre douce, puis le partage en cases
+def cuire(nom, rays=40, R=9.):
+    b = Bloc(nom); S[nom]["f"](b); P = np.array([q[0] for q in b.q], np.float32); N_ = np.array([q[4] for q in b.q], np.float32); fl = np.array([q[5] for q in b.q]); ex = np.array([q[2].startswith(("sc_feu", "sc_chute")) for q in b.q])
+    so = ctypes.CDLL("/tmp/ile/occ.so"); g = lambda a: a.ctypes.data_as(ctypes.c_void_p); C = P*.94+P.mean(1, keepdims=True)*.06; pts = np.ascontiguousarray(C.reshape(-1, 3)); nn = np.ascontiguousarray(np.repeat(N_, 4, 0)); o = np.zeros(len(pts), np.float32); m = np.ascontiguousarray(P[~ex]); so.occ(g(m), ctypes.c_long(len(m)), g(pts), g(nn), ctypes.c_long(len(pts)), rays, ctypes.c_float(R), g(o)); o = o.reshape(-1, 4)
+    F = []; f3 = rg("veines"); K = f3.normal(0, 1, (5, 3))*.13; h3 = f3.random(5)*6.28
+    def veine(p): w = sum(np.sin(p@K[i]+h3[i]) for i in range(5)); a = np.abs(np.sin(p@A_(.10, .16, .07)+.9*w)); d = np.abs(np.sin(p@A_(-.21, .09, .13)+1.3*w+1)); return 1-.17*np.clip(1-a/.16, 0, 1)[:, None]*A_(.85, 1., 1.25)-.09*np.clip(1-d/.13, 0, 1)[:, None]*A_(.85, 1., 1.25)
+    for i, (p, uv, t, c, n, f) in enumerate(b.q): c = c*veine(p) if t == "sc_marbre_l" else c; k = np.ones(4) if ex[i] or f & LUEUR else (.36+.64*np.clip(o[i]*1.06, 0, 1)**.9)*(.24+.76*ombre(n)); F.append((np.stack([-p[:, 0]/16+.5, p[:, 1]/16, -p[:, 2]/16+.5], 1), uv, t, np.clip(c*k[:, None], 0, 1), n*(-1, 1, -1), f))
+    return F
+FICHIER = os.path.dirname(os.path.abspath(__file__))+"/sculptures.npz"
+def lire():
+    if not os.path.exists(FICHIER): return {"_icones": {}}
+    z = np.load(FICHIER); D = {"_icones": {k[3:]: z[k] for k in z if k[:3] == "ic_"}}
+    for n in {k[2:] for k in z if k[:2] == "p_"}: tx = [str(t) for t in z["t_"+n]]; D[n] = [(p, uv, tx[t], c, nn, int(f)) for p, uv, t, c, nn, f in zip(z["p_"+n].astype(float), z["u_"+n].astype(float), z["i_"+n], z["c_"+n]/255., z["n_"+n].astype(float), z["f_"+n])]
+    return D
+def ranger(D):
+    o = {"ic_"+n: a for n, a in D["_icones"].items()}
+    for n, F in D.items():
+        if n[0] == "_": continue
+        tx = sorted({q[2] for q in F}); o["t_"+n] = np.array(tx); o["i_"+n] = np.array([tx.index(q[2]) for q in F], np.uint8); o["f_"+n] = np.array([q[5] for q in F], np.uint8); o["p_"+n] = np.array([q[0] for q in F], np.float32).round(4); o["u_"+n] = np.array([q[1] for q in F], np.float16); o["c_"+n] = np.array([np.round(q[3]*255) for q in F], np.uint8); o["n_"+n] = np.array([q[4] for q in F], np.float16)
+    np.savez_compressed(FICHIER, **o)
+if __name__ == "__main__":
+    D = lire()
+    for n in sys.argv[1:] or S: D[n] = cuire(n); print(n, len(D[n]), "facettes")
+    D = {n: D[n] for n in [*S, "_icones"] if n in D}; from voir import vue
+    D["_icones"] = {n: vue(n, -33, 12, W=32, alpha=True, D=D) for n in S if n in D}; ranger(D)

@@ -1,6 +1,7 @@
 """La grande cite d'Elyshimasi : autour de la place et de la bibliotheque, le village en gradins, la place haute, le pont aux deux tours,
 le palais, l'observatoire, le quartier marchand du nord et son temple, le port, le faubourg du sud et le theatre."""
 from embellir import *
+from jardins import jardins
 def village():
     """Quatre gradins dans la pente ; sur chacun une ruelle au bord du vide et des maisons adossees au mur du gradin suivant."""
     G = ((537, 83), (524, 92), (511, 101), (498, 110))
@@ -122,7 +123,7 @@ def sud():
     C = Rue([(607, 70), (613, 70)], 2.4, bord=False, lampes=0); C2 = Rue([(606, 112), (613, 112)], 2.4, bord=False, lampes=0)
 def batir_ville():
     if X0 <= 400 and X0+N >= 780 and Z0 <= -230 and Z0+N >= 210: batir_cite(); village(); place_haute(); pont_aux_tours(); palais_(); cour_palais(); mont(); parc(); nord(); port(); sud()
-    if N > 1000 or X0 <= 400 and X0+N >= 780 and Z0 <= -230: embellir()
+    if N > 1000 or X0 <= 400 and X0+N >= 780 and Z0 <= -230: embellir(); jardins()
     hameaux()
     for v, n in {"grass_block": "o:gazon_frais", "moss_block": "o:mousse_sol", "gravel": "o:gravier_ely", "sand": "o:sable_ely"}.items(): T[T == pid(v)] = pid(n)
     DEMI[USED & ~RUE & ~PAS] = False; from sentiers import SENTIER; SENTIER[RUE | PAS] = True

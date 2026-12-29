@@ -1,5 +1,6 @@
 """Elyshimasi, la grande cite : les modeles en relief (tuiles, corniches, portes, lanternes, fontaines, feuillages...).
 Charge par ile0_blocs.py apres ile11_blocs.py. « variantes » : plusieurs teintes tirees au hasard par le jeu ; « profil » : la coupe des escaliers."""
+from PIL import Image
 def pierre_v(c, joint, k, plan=0, grain=.10, biseau=1.):
     """Une pierre biseautee : bord clair en haut a gauche, sombre en bas a droite. plan : 0 = une pierre, 1 = deux assises, 2 = trois pierres."""
     def f(r):
@@ -26,7 +27,29 @@ def use_(f, eclats=0, fissure=0, taches=0, mousse=0):
         return np.clip(o, 0, 255)
     return g
 ROS, OCR, GRI = (234, 206, 184), (232, 206, 164), (222, 210, 194)
-teintes("pierre_creme", pierre_v(CRM_, JCR, 1.), pierre_v(CRM_, JCR, .94), pierre_v((242, 224, 198), JCR, 1.03), pierre_v(ROS, JCR, .98, 1), use_(pierre_v(CRM_, JCR, .985, 2), 1), pierre_v(OCR, JCR, 1., 3), use_(pierre_v(CRM_, JCR, 1.), 2, 1), use_(pierre_v(GRI, JCR, .97), 1, 0, 2), pierre_v(CRM_, JCR, .97, 4), use_(pierre_v(GRI, JCR, 1.0, 5), 0, 0, 1), use_(pierre_v(OCR, JCR, .95, 1), 1, 0, 1, 1), pierre_v((244, 228, 204), JCR, 1.04, 4))
+def marbre_v(c, k=1., veines=1, fines=2, or_=0):
+    """Du marbre poli, 32 x 32 : un nuage doux, une veine qui serpente et ses filets, aucun joint. Les veines s'effacent au bord : d'un bloc a l'autre rien ne se coupe net."""
+    def f(r):
+        g = lambda n: (lambda q: np.array(Image.fromarray(np.pad(q, 1, mode="wrap").astype(np.float32)).resize((32+64//n, 32+64//n), Image.BICUBIC))[32//n:32//n+32, 32//n:32//n+32])(r.random((n, n)))
+        o = np.zeros((32, 32, 4)); o[..., 3] = 255; o[..., :3] = np.array(c, float)*k*(1+.055*(g(3)-.5)+.03*(g(6)-.5)+.008*(r.random((32, 32))-.5))[..., None]; y, x = np.mgrid[0:32, 0:32]+.5; bord = np.clip(np.minimum(np.minimum(x, 32-x), np.minimum(y, 32-y))/6, 0, 1)
+        for i in range(veines+fines+or_):
+            t = r.uniform(.35, 1.2)*(1 if r.random() < .72 else -1); d = np.array((np.cos(t), np.sin(t))); n = np.array((-d[1], d[0])); c0 = r.uniform(8, 24, 2); u = (x-c0[0])*d[0]+(y-c0[1])*d[1]; w = (x-c0[0])*n[0]+(y-c0[1])*n[1]; p = r.random(3)*6.28; w = w+2.6*np.sin(u/5.5+p[0])+1.1*np.sin(u/2.3+p[1]); gros = i < veines; L = 1.15 if gros else .62; a = np.clip(1.35-np.abs(w)/L, 0, 1)*(.50 if gros else .30)*np.clip(.65+.5*np.sin(u/7+p[2]), .1, 1)*bord; halo = np.exp(-(w/3.4)**2)*.10*bord if gros else 0
+            t_ = np.array((214, 178, 118) if i >= veines+fines else (168, 152, 138), float); o[..., :3] = o[..., :3]*(1-a[..., None])+t_*a[..., None]; o[..., :3] *= 1-np.asarray(halo)[..., None] if gros else 1
+        return np.clip(o, 0, 255)
+    return f
+def marbre_grand(r, L=256, c=(236, 224, 204.)):
+    """Une seule grande plaque de marbre de 8 x 8 blocs, qui se raccorde a elle-meme : les veines courent d'un bloc a l'autre (client/Vegetation.java, « continu »)."""
+    k = np.fft.fftfreq(L)*L; K = np.hypot(*np.meshgrid(k, k)); K[0, 0] = 1
+    def bruit(p, c=0): q = np.fft.ifft2(np.fft.fft2(r.normal(size=(L, L)))*K**-p*np.exp(-(K/60)**2)*(K > c)).real; return q/q.std()
+    y, x = np.mgrid[0:L, 0:L]/L*2*np.pi; o = np.zeros((L, L, 4)); o[..., 3] = 255; nu = bruit(1.9); o[..., :3] = np.array(c)*(1+.017*nu+.006*bruit(.9)+.004*(r.random((L, L))-.5))[..., None]; o[..., :3] += np.clip(bruit(2.1), -1.5, 1.5)[..., None]*np.array((-1.2, .2, 2.4))
+    def veines(p, q, warp, larg, force, teinte, masque):
+        """Les lignes de niveau d'une onde tordue : longues, continues, d'epaisseur changeante."""
+        f = p*x+q*y+warp+r.random()*6.28; g = np.hypot(*np.gradient(np.unwrap(np.unwrap(f, axis=0), axis=1)))+1e-6; d = np.abs((f+np.pi) % (2*np.pi)-np.pi)/g; w = larg*np.clip(1+.55*bruit(1.6), .25, 2.2); a = np.clip(1.4-d/w, 0, 1)*force*np.clip(masque, 0, 1); o[..., :3] = o[..., :3]*(1-a[..., None])+np.array(teinte, float)*a[..., None]; return d
+    d = veines(1, 2, 1.7*bruit(2.0), 1.5, .46, (172, 156, 142), .62+.5*bruit(1.8)); o[..., :3] *= (1-.055*np.exp(-(d/9)**2))[..., None]
+    veines(-1, 2, 2.3*bruit(1.9), .8, .34, (186, 168, 150), .35+.6*bruit(1.7)); veines(2, 3, 2.6*bruit(1.7), .55, .30, (190, 172, 154), .25+.6*bruit(1.7)); veines(3, -2, 3.0*bruit(1.7), .5, .26, (196, 178, 158), .2+.6*bruit(1.7)); veines(2, 1, 2.4*bruit(1.8), .6, .30, (216, 182, 126), .05+.6*bruit(1.8))
+    return np.clip(o, 0, 255)
+C["pierre_creme"]["tex"] = marbre_v((236, 224, 204), 1., 0, 1); C["pierre_creme"].pop("variantes", None); C["pierre_creme"]["continu"] = 8; add("pierre_creme_grand", "texture", marbre_grand, "", "")
+C["marbre"]["tex"] = marbre_v((246, 243, 238), 1., 0, 1); C["marbre"]["continu"] = 8; add("marbre_grand", "texture", lambda r: marbre_grand(r, 256, (246, 243, 238.)), "", "")
 RO1, RO2, RO3 = (172, 166, 174), (146, 140, 150), (128, 128, 128)
 teintes("falaise_claire", *[pierre_v(c, (130, 124, 136), k, p, .2, .9) for c, k, p in ((RO1, 1., 0), (RO1, .9, 0), ((156, 150, 158), 1., 1), (RO1, .95, 3), ((138, 132, 146), .92, 0))])
 teintes("falaise_grise", *[pierre_v(c, (110, 104, 118), k, p, .2, .9) for c, k, p in ((RO2, 1., 0), (RO2, .9, 0), ((126, 120, 134), 1., 1), (RO2, .94, 3))])
@@ -46,7 +69,7 @@ def tuile_t(k, dec=0):
     return f
 teintes("tuile_turquoise", tuile_t(1.), tuile_t(.93, 4), tuile_t(1.07, 2)); add("tuile_dessus", "texture", lambda r: img((104, 178, 158), .9+.1*soft(r, 4)+.08*r.random((16, 16))), "", "")
 TUILE = [q for i in range(4) for q in ((4*i, 4*i+1, 4*i+.6), (4*i+1, 4*i+4, 4*i-1.6))]; C["tuile_turquoise"]["profil"] = (TUILE, [(0, 8, 8), (8, 16, 0)], "tuile_dessus")
-add("moulure", "plein", pierre_v((244, 226, 198), JCR, 1.02, 1), "Moulure crème", "Cream Moulding"); C["moulure"]["profil"] = ([(0, 5, -2), (5, 8, 1), (8, 11, 5), (11, 16, 9)], [(0, 4, 11), (4, 7, 8), (7, 10, 4), (10, 13, 1), (13, 16, -2)], None)
+add("moulure", "plein", marbre_v((242, 231, 212), 1., 0, 1), "Moulure crème", "Cream Moulding"); C["moulure"]["continu"] = 8; add("moulure_grand", "texture", lambda r: marbre_grand(r, 256, (242, 231, 212.)), "", ""); C["moulure"]["profil"] = ([(0, 5, -2), (5, 8, 1), (8, 11, 5), (11, 16, 9)], [(0, 4, 11), (4, 7, 8), (7, 10, 4), (10, 13, 1), (13, 16, -2)], None)
 add("roche_dallee", "plein", pierre_v((186, 178, 176), (128, 118, 120), 1., 0, .12), "Dalle de granit", "Granite Paving"); teintes("roche_dallee", *[pierre_v(c, (132, 122, 124), k, p, .12) for c, k, p in (((188, 180, 178), 1., 0), ((178, 170, 170), .97, 1), ((196, 186, 182), 1., 3))])
 # --- la lumiere : ces matieres brillent d'elles-memes
 def ambre(a): return lambda r: (lambda o: (o.__setitem__((..., 3), a), np.clip(o, 0, 255))[1])(img((255, 196, 84), .84+.22*soft(r, 4)+.10*(1-np.hypot(X-7.5, Y-7.5)/10)))

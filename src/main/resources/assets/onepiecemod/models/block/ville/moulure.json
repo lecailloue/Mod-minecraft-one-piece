@@ -1,1 +1,1 @@
-{"parent":"minecraft:block/cube_all","textures":{"all":"onepiecemod:block/ville/moulure"}}
+{"parent":"minecraft:block/block","loader":"onepiecemod:continu","cases":8,"textures":{"all":"onepiecemod:block/ville/moulure_grand","particle":"onepiecemod:block/ville/moulure"}}

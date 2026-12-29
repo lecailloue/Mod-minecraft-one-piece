@@ -1,1 +1,1 @@
-{"parent":"minecraft:block/cube_all","textures":{"all":"onepiecemod:block/ville/pierre_creme"}}
+{"parent":"minecraft:block/block","loader":"onepiecemod:continu","cases":8,"textures":{"all":"onepiecemod:block/ville/pierre_creme_grand","particle":"onepiecemod:block/ville/pierre_creme"}}

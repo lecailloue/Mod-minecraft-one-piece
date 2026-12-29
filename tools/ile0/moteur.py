@@ -160,7 +160,7 @@ _JS = {}
 def peinture(ref):
     """La texture d'une reference de modele, vraie si c'est la notre, inventee sinon."""
     if ref.endswith("|m"): return peinture(ref[:-2])[:, ::-1].copy()   # la piece est retournee : son dessin aussi
-    if ref.startswith("onepiecemod:"): from PIL import Image; q = np.array(Image.open("src/main/resources/assets/onepiecemod/textures/"+ref[12:]+".png").convert("RGBA")); return q[:16, :16]
+    if ref.startswith("onepiecemod:"): from PIL import Image; q = np.array(Image.open("src/main/resources/assets/onepiecemod/textures/"+ref[12:]+".png").convert("RGBA")); q = q[:32, :32] if ref.endswith("_grand") else q; e = q.shape[1]//16 or 1; return (q[:16*e, :16*e].reshape(16, e, 16, e, 4).mean((1, 3)).astype(np.uint8) if e > 1 and len(q) >= 16*e else q[:16, :16])
     return texture(ref.split("/")[-1], False)
 def modele3d(n, tout=False):
     """Les paves (bornes a leur case, sauf tout=True) et les textures d'un de nos modeles a elements, ou None ; lit l'etat du bloc comme le jeu."""
@@ -201,7 +201,7 @@ def modele(n):
     """boites et texture d'un etat"""
     base = n.split("[")[0]; pr = dict(p.split("=") for p in n.split("[")[1][:-1].split(",")) if "[" in n else {}; r = np.random.default_rng(abs(hash_(base)) % 2**32); own = n[:2] == "o:"
     fam = re.sub(r"_(escalier|dalle)$", "", base[2:]) if own else base; f = f"src/main/resources/assets/onepiecemod/textures/block/ville/{fam}.png"
-    if own and os.path.exists(f): from PIL import Image; tx = np.array(Image.open(f).convert("RGBA"))[:16, :16]
+    if own and os.path.exists(f): from PIL import Image; tx = np.array(Image.open(f).convert("RGBA")); e = tx.shape[1]//16 or 1; tx = tx[:16*e, :16*e].reshape(16, e, 16, e, 4).mean((1, 3)).astype(np.uint8) if e > 1 and len(tx) >= 16*e else tx[:16, :16]
     else: tx = texture(base, own)
     if 0:
         c = next((c for k, c in COL if re.search(k, base[2:] if own else base)), (255, 0, 255)); k = .92+.16*r.random((16, 16)); Y, X = np.mgrid[0:16, 0:16]

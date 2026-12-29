@@ -9,6 +9,7 @@ import net.lecailloue.onepiece.world.Nature.Branche;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
+import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.Material;
@@ -58,6 +59,8 @@ public final class Vegetation {
     static void register(IEventBus modBus) {
         modBus.addListener((ModelEvent.RegisterGeometryLoaders e) -> {
             IGeometryLoader<Maille> maille = (json, context) -> new Maille(json.get("maille").getAsString(), json.has("bas"));
+            IGeometryLoader<Continu> continu = (json, context) -> new Continu(json.get("cases").getAsInt());
+            e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "continu"), continu);
             IGeometryLoader<Bois> bois = (json, context) -> new Bois(json.get("essence").getAsInt());
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "maille"), maille);
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "branche"), bois);
@@ -158,6 +161,80 @@ public final class Vegetation {
             }
             return builder.build();
         }
+    }
+
+    // ------------------------------------------------------------------ le marbre : une grande image de n x n blocs, ses veines passent d'un bloc a l'autre
+    private record Continu(int n) implements IUnbakedGeometry<Continu> {
+        @Override
+        public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, ItemOverrides overrides) {
+            TextureAtlasSprite s = sprites.apply(context.getMaterial("all"));
+            BakedQuad[][] faces = new BakedQuad[6][n * n];
+            QuadBakingVertexConsumer q = new QuadBakingVertexConsumer();
+            for (Direction d : Direction.values()) {
+                Vec3i a = d.getNormal(), r = DROITE[d.ordinal()], h = HAUT[d.ordinal()];
+                for (int i = 0; i < n * n; i++) {
+                    q.setSprite(s);
+                    q.setDirection(d);
+                    q.setShade(true);
+                    q.setHasAmbientOcclusion(true);
+                    q.setTintIndex(-1);
+                    for (int k = 0; k < 4; k++) {
+                        int u = k == 1 || k == 2 ? 1 : 0, v = k > 1 ? 1 : 0;
+                        float x = .5F + a.getX() * .5F + r.getX() * (u - .5F) + h.getX() * (v - .5F), y = .5F + a.getY() * .5F + r.getY() * (u - .5F) + h.getY() * (v - .5F),
+                                z = .5F + a.getZ() * .5F + r.getZ() * (u - .5F) + h.getZ() * (v - .5F);
+                        q.addVertex(x, y, z).setColor(255, 255, 255, 255).setUv(s.getU((i % n + u) / (float) n), s.getV(1 - (i / n + v) / (float) n)).setNormal(a.getX(), a.getY(), a.getZ());
+                    }
+                    faces[d.ordinal()][i] = q.bakeQuad();
+                }
+            }
+            return new ContinuModel(sprites.apply(context.getMaterial("particle")), faces, n, context.getTransforms());
+        }
+    }
+
+    /** Le cote droit et le haut de chaque face, vue de dehors (bas, haut, nord, sud, ouest, est). */
+    private static final Vec3i[] DROITE = {new Vec3i(1, 0, 0), new Vec3i(1, 0, 0), new Vec3i(-1, 0, 0), new Vec3i(1, 0, 0), new Vec3i(0, 0, 1), new Vec3i(0, 0, -1)},
+            HAUT = {new Vec3i(0, 0, 1), new Vec3i(0, 0, -1), new Vec3i(0, 1, 0), new Vec3i(0, 1, 0), new Vec3i(0, 1, 0), new Vec3i(0, 1, 0)};
+    private static final ModelProperty<BlockPos> PLACE = new ModelProperty<>();
+
+    private record ContinuModel(TextureAtlasSprite grain, BakedQuad[][] faces, int n, ItemTransforms poses) implements IDynamicBakedModel {
+        @Override
+        public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) { return ModelData.builder().with(PLACE, pos.immutable()).build(); }
+
+        @Override
+        public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand, ModelData data, RenderType type) {
+            if (side == null) return List.of();
+            BlockPos p = data.get(PLACE);
+            int i = 0;
+            if (p != null) {
+                Vec3i r = DROITE[side.ordinal()], h = HAUT[side.ordinal()];
+                i = Math.floorMod(p.getX() * h.getX() + p.getY() * h.getY() + p.getZ() * h.getZ(), n) * n + Math.floorMod(p.getX() * r.getX() + p.getY() * r.getY() + p.getZ() * r.getZ(), n);
+            }
+            return List.of(faces[side.ordinal()][i]);
+        }
+
+        @Override
+        public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) { return ChunkRenderTypeSet.of(RenderType.solid()); }
+
+        @Override
+        public boolean useAmbientOcclusion() { return true; }
+
+        @Override
+        public boolean isGui3d() { return true; }
+
+        @Override
+        public boolean usesBlockLight() { return true; }
+
+        @Override
+        public boolean isCustomRenderer() { return false; }
+
+        @Override
+        public TextureAtlasSprite getParticleIcon() { return grain; }
+
+        @Override
+        public ItemTransforms getTransforms() { return poses; }
+
+        @Override
+        public ItemOverrides getOverrides() { return ItemOverrides.EMPTY; }
     }
 
     // ------------------------------------------------------------------ les arbres sculptes : chaque morceau a ses faces toutes faites (world/Arbres)

@@ -1,16 +1,19 @@
 """Ecrit la nature d'Elyshimasi dans le mod : images, maillages, modeles, etats de blocs, objets, noms, et onepiece_nature.json lu par world/Nature.java.
 Usage : python3 tools/vege/ecrire.py   (depuis la racine du mod)"""
 import glob, json, os, sys
+import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image
 from textures import TEX, DOSSIER
-from plantes import P
+from plantes import P, SCULPTURES
+from atelier import ANIM
 RES = "src/main/resources/"; A = RES+"assets/onepiecemod/"; ID = "onepiecemod:"; TX = ID+"block/nature/"
 def dump(p, o): os.makedirs(os.path.dirname(p), exist_ok=True); json.dump(o, open(p, "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)
 ESSENCES = [("cerisier", "cerisier", "Cherry"), ("olivier", "olivier", "Olive"), ("pin", "pin", "Pine"), ("cypres", "cyprès", "Cypress"), ("erable", "érable", "Maple"), ("figuier", "figuier", "Fig"), ("bambou", "bambou", "Bamboo")]
 for d in (DOSSIER, A+"maillages/", A+"models/block/nature/"): os.makedirs(d, exist_ok=True); [os.remove(f) for f in glob.glob(d+"*")]
 for n, a in TEX.items():
     im = Image.fromarray(a); im = im if (a[..., 3] < 255).any() else im.convert("RGB"); im.quantize(255, method=Image.Quantize.FASTOCTREE).save(DOSSIER+n+".png", optimize=True) if 0 else im.save(DOSSIER+n+".png", optimize=True)
+for n, (F, d) in ANIM.items(): im = Image.fromarray(np.concatenate(F)); im.save(DOSSIER+n+".png", optimize=True); dump(DOSSIER+n+".png.mcmeta", {"animation": {"frametime": d}})
 fr, en, out = {}, {}, []
 def objet(n, tex, f, e): dump(A+f"models/item/{n}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": TX+tex}}); fr["block.onepiecemod."+n], en["block.onepiecemod."+n] = f, e; dump(RES+f"data/onepiecemod/loot_table/blocks/{n}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": ID+n}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 for i, (n, f, e) in enumerate(ESSENCES, 1):
@@ -22,9 +25,11 @@ for n, p in P.items():
     ms = []
     for i, f in enumerate(p["formes"]):
         m = f"{n}_{i}"; open(A+f"maillages/{m}.bin", "wb").write(f.octets()); t = f.textures(); cut = any((TEX[q][..., 3] < 255).any() for q in t)
-        dump(A+f"models/block/nature/{m}.json", {"loader": ID+"maille", "maille": m, "render_type": "minecraft:cutout_mipped" if cut else "minecraft:solid", "textures": {**{f"t{k}": TX+q for k, q in enumerate(t)}, "particle": TX+t[0]}}); ms.append(ID+"block/nature/"+m)
+        dump(A+f"models/block/nature/{m}.json", {"loader": ID+"maille", "maille": m, "render_type": ("minecraft:cutout" if p["genre"] == "sculpt" else "minecraft:cutout_mipped") if cut else "minecraft:solid", "textures": {**{f"t{k}": TX+q for k, q in enumerate(t)}, "particle": TX+t[0]}}); ms.append(ID+"block/nature/"+m)
         if BAS(p): j = json.load(open(A+f"models/block/nature/{m}.json")); dump(A+f"models/block/nature/{m}_bas.json", {**j, "bas": True})
-    dump(A+f"blockstates/{n}.json", {"variants": {f"facing={f}": [{"model": m, **({"y": y} if y else {})} for m in ms] for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270))} if p["genre"] == "mur" else {f"bas={str(b).lower()}": [{"model": m+"_bas"*b, **({"y": y} if y else {})} for m in ms for y in (0, 90, 180, 270)] for b in (False, True)} if BAS(p) else {"": [{"model": m, **({"y": y} if y else {})} for m in ms for y in (0, 90, 180, 270)]}})
+    dump(A+f"blockstates/{n}.json", {"variants": {f"facing={f}": [{"model": m, **({"y": y} if y else {})} for m in ms] for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270))} if p["genre"] in ("mur", "sculpt") else {f"bas={str(b).lower()}": [{"model": m+"_bas"*b, **({"y": y} if y else {})} for m in ms for y in (0, 90, 180, 270)] for b in (False, True)} if BAS(p) else {"": [{"model": m, **({"y": y} if y else {})} for m in ms for y in (0, 90, 180, 270)]}})
+    if p["genre"] == "sculpt":
+        tete = n == p["sculpture"]; fr["block.onepiecemod."+n], en["block.onepiecemod."+n] = p["fr"], p["en"]; tete and objet(n, p["icone"], p["fr"], p["en"]); out.append(dict(name=n, genre="sculpt", boite=p["boite"], lum=p["lum"], sculpture=p["sculpture"], case=p["case"], **({"cases": [list(q) for q in SCULPTURES[n]]} if tete else {}))); continue
     objet(n, FLEUR.get(n, p["formes"][0].textures()[0]), p["fr"], p["en"]); o = dict(name=n, genre=p["genre"], boite=p.get("boite", [2, 0, 2, 14, 12, 14]))
     if p["genre"] == "mur": o["boite"] = [[1, 0, 11, 15, 16, 16]]
     if n in ("petales_ely", "feuilles_mortes", "tapis_mousse", "cailloux_ely", "rameau_mort") or p["genre"] in ("eau", "plat"): o["boite"] = [0, 0, 0, 16, 1 if p["genre"] == "plat" else 1.5, 16]; o["genre"] = "tapis"
