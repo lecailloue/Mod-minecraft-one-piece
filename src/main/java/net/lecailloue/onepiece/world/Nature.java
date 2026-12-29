@@ -1,0 +1,153 @@
+package net.lecailloue.onepiece.world;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.lecailloue.onepiece.OnePieceMod;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredItem;
+
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+/** La nature d'Elyshimasi (onepiece_nature.json, ecrit par tools/vege/ecrire.py) : branches rondes, bouquets, plantes et rochers sculptes. Le dessin est dans client/Vegetation. */
+public final class Nature {
+    /** Un bloc et sa fiche : genre, teintes... */
+    public record Fiche(DeferredBlock<Block> block, JsonObject json) {}
+
+    public static final Map<String, Fiche> TOUT = new LinkedHashMap<>();
+
+    /** Les grosseurs de branche, en blocs. */
+    public static final float[] RAYONS = {.055F, .08F, .115F, .16F, .23F, .32F, .44F, .60F, .80F, 1.05F, 1.35F, 1.75F, 2.25F, 2.9F};
+
+    static void register(Consumer<DeferredItem<?>> tab) {
+        try (var in = Nature.class.getResourceAsStream("/onepiece_nature.json")) {
+            for (var element : JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonArray()) {
+                JsonObject o = element.getAsJsonObject();
+                String name = o.get("name").getAsString(), genre = o.get("genre").getAsString();
+                Supplier<BlockBehaviour.Properties> mou = () -> BlockBehaviour.Properties.of().sound(SoundType.GRASS).noOcclusion().ignitedByLava()
+                        .isValidSpawn((s, l, p, t) -> false).isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false);
+                Supplier<Block> make = switch (genre) {
+                    case "branche" -> () -> new Branche(mou.get().sound(SoundType.WOOD).strength(1.2F));
+                    case "corps" -> () -> new Corps(mou.get().sound(SoundType.WOOD).strength(1.2F).noLootTable());
+                    case "feuillage" -> () -> new Feuillage(mou.get().sound(SoundType.CHERRY_LEAVES).strength(.2F));
+                    case "mur" -> () -> new TownBlocks.Facing(mou.get().instabreak().noCollission(), o.getAsJsonArray("boite"));
+                    case "pierre" -> () -> new Plante(BlockBehaviour.Properties.of().sound(SoundType.STONE).strength(1.5F, 6).noOcclusion(), o.getAsJsonArray("boite"));
+                    case "herbe" -> () -> new Plante(mou.get().instabreak().noCollission().offsetType(BlockBehaviour.OffsetType.XZ), o.getAsJsonArray("boite"));
+                    default -> () -> new Plante(mou.get().instabreak().noCollission(), o.getAsJsonArray("boite"));
+                };
+                DeferredBlock<Block> block = OnePieceMod.BLOCKS.register(name, make);
+                TOUT.put(name, new Fiche(block, o));
+                if (!genre.equals("corps")) tab.accept(OnePieceMod.ITEMS.registerSimpleBlockItem(block));
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("onepiece_nature.json illisible", e);
+        }
+    }
+
+    /** Une case de branche : elle tient a sa voisine « parent » (une des 26, 13 = le pied) et mesure RAYONS[rayon]. Le dessin relie les cases par un bois rond et courbe. */
+    public static final class Branche extends Block {
+        public static final IntegerProperty PARENT = IntegerProperty.create("parent", 0, 26), RAYON = IntegerProperty.create("rayon", 0, 13);
+        private static final VoxelShape[] SHAPES = new VoxelShape[14];
+
+        static {
+            for (int i = 0; i < 14; i++) {
+                double r = Math.min(8, Math.max(2, RAYONS[i] * 16));
+                SHAPES[i] = Block.box(8 - r, 8 - r, 8 - r, 8 + r, 8 + r, 8 + r);
+            }
+        }
+
+        Branche(Properties properties) {
+            super(properties);
+            registerDefaultState(defaultBlockState().setValue(PARENT, 13).setValue(RAYON, 4));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(PARENT, RAYON); }
+
+        @Override
+        public BlockState getStateForPlacement(BlockPlaceContext context) {
+            Direction d = context.getClickedFace().getOpposite();
+            return defaultBlockState().setValue(PARENT, (d.getStepY() + 1) * 9 + (d.getStepZ() + 1) * 3 + d.getStepX() + 1);
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return SHAPES[state.getValue(RAYON)]; }
+
+        @Override
+        protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+            return state.getValue(RAYON) < 4 ? Shapes.empty() : SHAPES[state.getValue(RAYON)];
+        }
+
+        @Override
+        protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) { return 1; }
+
+        @Override
+        protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return true; }
+    }
+
+    /** L'interieur d'un gros tronc : rien a voir, mais on ne passe pas. */
+    static final class Corps extends Block {
+        Corps(Properties properties) { super(properties); }
+
+        @Override
+        protected RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
+
+        @Override
+        protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) { return 1; }
+
+        @Override
+        protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return true; }
+    }
+
+    /** Un bouquet de feuilles ou de fleurs au bout d'un rameau : il ne fane pas et fait un peu d'ombre. */
+    public static final class Feuillage extends Block {
+        Feuillage(Properties properties) { super(properties); }
+
+        @Override
+        protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) { return 1; }
+
+        @Override
+        protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) { return 1; }
+    }
+
+    /** Une plante, un rocher, un nenuphar : une boite simple autour du modele. */
+    static final class Plante extends Block {
+        private final VoxelShape shape;
+
+        Plante(Properties properties, JsonArray b) {
+            super(properties);
+            shape = Block.box(b.get(0).getAsDouble(), b.get(1).getAsDouble(), b.get(2).getAsDouble(), b.get(3).getAsDouble(), b.get(4).getAsDouble(), b.get(5).getAsDouble());
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return shape; }
+
+        @Override
+        protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) { return 1; }
+
+        @Override
+        protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return true; }
+    }
+
+    private Nature() {}
+}

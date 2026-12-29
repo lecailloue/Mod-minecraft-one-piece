@@ -1,6 +1,6 @@
 """Le moteur de l'ile 0 : le volume de blocs, le sol, un « crayon » que l'on tourne d'un quart de tour, les finitions
 (coins d'escaliers, clotures reliees), l'ecriture du fichier que lit world/Town.java, et un apercu en image."""
-import ctypes, gzip, json, os, re, struct
+import sys, ctypes, gzip, json, os, re, struct
 import numpy as np
 from functools import lru_cache
 X0 = Z0 = -960; N = 1920; Y0 = 40
@@ -249,6 +249,11 @@ def hash_(s):
     for c in s: h = (h*31+ord(c)) & 0x7fffffff
     return h
 _so = None
+def creux():
+    global _creux
+    if _creux is None: sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../vege")); from plantes import P; _creux = set(P) | {"tronc_corps"}
+    return _creux
+_creux = None
 def vue(path, cam, to, w=1100, h=620, fov=62, far=1500):
     global _so
     _so = _so or ctypes.CDLL("/tmp/ile/rendu.so"); n = len(PAL); box = np.zeros((n+4000, 64, 6), np.uint8); nb = np.zeros(n+4000, np.uint8); tb = np.zeros((n+4000, 64), np.uint16); tl = []; ti = {}
@@ -256,6 +261,7 @@ def vue(path, cam, to, w=1100, h=620, fov=62, far=1500):
         if k not in ti: ti[k] = len(tl); tl.append(t() if callable(t) else t)
         return ti[k]
     for i in range(2, n):
+        if PAL[i][:10] == "o:branche_" or PAL[i][:2] == "o:" and PAL[i][2:].split("[")[0] in creux(): continue
         m = modele3d(PAL[i])
         if m: b = m[0]; tb[i, :len(b)] = [tid(q, lambda: peinture(q)) for q in m[1]]
         else: b, t = modele(PAL[i]); tb[i] = tid(i, t)
@@ -270,6 +276,10 @@ def vue(path, cam, to, w=1100, h=620, fov=62, far=1500):
             tb[nn_, :len(b)] = [tid(q, lambda: peinture(q)) for q in ts]; nb[nn_] = len(b); box[nn_, :len(b)] = b; e = c+(d[0], d[2], d[1]); e = e[(e >= 0).all(1) & (e < VV.shape).all(1)]; e = e[VV[e[:, 0], e[:, 1], e[:, 2]] == 0]; e = e[e[:, 2]+Y0 > H[s0][e[:, 0], e[:, 1]]]; VV[e[:, 0], e[:, 1], e[:, 2]] = nn_; remis.append(e); nn_ += 1
     tex = np.ascontiguousarray(np.array(tl, np.uint8))
     top = T.copy(); g = pid_ro("o:aube_soil"); s = pid_ro("sand"); top[(top == 0) & (H >= 65)] = g; top[top == 0] = s; out = np.zeros((h, w, 3), np.uint8); c = np.array([cam[0]-X0, cam[1], cam[2]-Z0, to[0]-X0, to[1], to[2]-Z0], float); q = lambda a: a.ctypes.data_as(ctypes.c_void_p)
-    _so.rendu(q(V), q(H), q(top), q(U), N, NY, Y0, q(box), q(nb), q(tex), q(tb), q(c), w, h, ctypes.c_double(fov), ctypes.c_double(far), q(out)); from PIL import Image; Image.fromarray(out).save(path); [VV.__setitem__((e[:, 0], e[:, 1], e[:, 2]), 0) for e in remis]
+    RELIEF = any(p[:10] == "o:branche_" or p[:2] == "o:" and p[2:].split("[")[0] in creux() for p in PAL)
+    if RELIEF: sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../vege")); import apercu; omb = apercu.tables()[1]; prof = np.full((h, w), 1e9, np.float32); _so.reglages(q(omb), q(prof))
+    _so.rendu(q(V), q(H), q(top), q(U), N, NY, Y0, q(box), q(nb), q(tex), q(tb), q(c), w, h, ctypes.c_double(fov), ctypes.c_double(far), q(out)); from PIL import Image
+    if RELIEF: _so.reglages(None, None); apercu.relief(cam, to, w, h, fov, far, prof, out)
+    Image.fromarray(out).save(path); [VV.__setitem__((e[:, 0], e[:, 1], e[:, 2]), 0) for e in remis]
 def pid_ro(s): return IDS[s] if s in IDS else 3
 pid("o:aube_soil"); pid("sand"); pid("dirt")

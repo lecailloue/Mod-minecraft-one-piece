@@ -112,6 +112,7 @@ public final class WorldContent {
         FEATURES.register("squelettes_terre", () -> new GiantBones(true));
         registerDecorBlocks();
         TownBlocks.register(TAB_ITEMS::add);
+        Nature.register(TAB_ITEMS::add);
     }
 
     private static SoundType sound(String name) {
