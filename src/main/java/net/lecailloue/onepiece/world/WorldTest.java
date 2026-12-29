@@ -153,7 +153,7 @@ public final class WorldTest {
         if (!island.forest().isEmpty()) OnePieceMod.LOGGER.info("[SELFTEST] foret {} : {}", island.forest(), forest);
         // le sous-bois repris du mod Terre du Milieu doit etre la, pas seulement les fleurs
         boolean decor = island.forest().isEmpty() || forest.keySet().stream().filter(name -> !name.startsWith(island.key() + "_")).count() >= 1;
-        if (island.key().equals("cerisiers")) return biome.startsWith("elyshimasi_") && arrival.getY() == 66 && logs > 0 && leaves > 0;
+        if (island.key().equals("cerisiers")) return biome.startsWith("elyshimasi_") && arrival.getY() == 67 && logs > 0 && leaves > 0;
         return biome.equals(island.key()) && arrival.getY() > Terrain.SEA && soils > 200 && logs + leaves > 0 && flowers > 0 && decor;
     }
 

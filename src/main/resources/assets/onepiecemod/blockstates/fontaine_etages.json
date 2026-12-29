@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/fontaine_etages"},"facing=east":{"model":"onepiecemod:block/ville/fontaine_etages","y":90},"facing=south":{"model":"onepiecemod:block/ville/fontaine_etages","y":180},"facing=west":{"model":"onepiecemod:block/ville/fontaine_etages","y":270}}}

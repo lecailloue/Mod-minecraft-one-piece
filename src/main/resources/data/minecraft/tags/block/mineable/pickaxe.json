@@ -75,6 +75,22 @@
     "onepiecemod:mosaique_creme",
     "onepiecemod:mosaique_rose",
     "onepiecemod:colonne",
-    "onepiecemod:vitrail"
+    "onepiecemod:vitrail",
+    "onepiecemod:moulure",
+    "onepiecemod:moulure_escalier",
+    "onepiecemod:moulure_dalle",
+    "onepiecemod:roche_dallee",
+    "onepiecemod:roche_dallee_escalier",
+    "onepiecemod:roche_dallee_dalle",
+    "onepiecemod:pilier_rampe",
+    "onepiecemod:placage",
+    "onepiecemod:clef_voute",
+    "onepiecemod:console_pierre",
+    "onepiecemod:faitiere",
+    "onepiecemod:fontaine_etages",
+    "onepiecemod:fontaine_jet",
+    "onepiecemod:falaise_ocre",
+    "onepiecemod:falaise_ocre_escalier",
+    "onepiecemod:falaise_ocre_dalle"
   ]
 }

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/console_pierre"},"facing=east":{"model":"onepiecemod:block/ville/console_pierre","y":90},"facing=south":{"model":"onepiecemod:block/ville/console_pierre","y":180},"facing=west":{"model":"onepiecemod:block/ville/console_pierre","y":270}}}
