@@ -374,6 +374,7 @@ for d, senses in (("marche", "gd"), ("port", "gd"), ("moulins", "gd"), ("colline
         for i in range(3): add(f"fleche_{d}_{q}{i}", "planche", (lambda d, q, i: lambda r: planche(d, q)[:, i*32:i*32+32])(d, q, i), f"Panneau : {DEST[d][3]} ({ {'g': 'gauche', 'd': 'droite', 'h': 'tout droit', 'b': 'derrière'}[q]}, {i+1}/3)", f"Sign: {DEST[d][4]} ({ {'g': 'left', 'd': 'right', 'h': 'ahead', 'b': 'behind'}[q]}, {i+1}/3)", "wood", 1.5, light=5, tool="axe", els=fleche(d, q, i), bx=[[0, 0, 5, 16, 16, 11]])
 
 exec(open("tools/ile0_manoir.py", encoding="utf-8").read())  # les blocs du manoir
+exec(open("tools/ile11_blocs.py", encoding="utf-8").read())  # les blocs d'Elyshimasi
 
 YROT = {"north": 0, "east": 90, "south": 180, "west": 270}
 def dump(path, o): os.makedirs(os.path.dirname(path), exist_ok=True); json.dump(o, open(path, "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)

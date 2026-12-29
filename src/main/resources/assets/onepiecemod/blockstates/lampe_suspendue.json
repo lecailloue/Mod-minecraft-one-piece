@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/lampe_suspendue"},"facing=east":{"model":"onepiecemod:block/ville/lampe_suspendue","y":90},"facing=south":{"model":"onepiecemod:block/ville/lampe_suspendue","y":180},"facing=west":{"model":"onepiecemod:block/ville/lampe_suspendue","y":270}}}

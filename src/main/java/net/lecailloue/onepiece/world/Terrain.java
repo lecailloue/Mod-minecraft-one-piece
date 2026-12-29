@@ -70,6 +70,8 @@ public final class Terrain {
 
     /** L'indice de l'ile ou l'on se trouve, ou -1 en mer. */
     public static int islandAt(double x, double z) {
+        // la cote d'Elyshimasi est dessinee
+        if (Town.elyshimasi(x, z)) return Town.nature((int) Math.floor(x), (int) Math.floor(z)) > 0 ? 1 : -1;
         Island island = near(x, z);
         return island != null && distance(island, x, z) < COAST_BIOME ? island.index() : -1;
     }
@@ -281,7 +283,7 @@ public final class Terrain {
     private static double baseHeight(double x, double z) {
         if (!Town.covers(x, z)) return natural(x, z);
         // au large, le relief dessine rejoint le fond calcule
-        double edge = smooth((958 - Math.max(Math.abs(x), Math.abs(z))) / 90);
+        double edge = smooth(Town.inside(x, z) / 90);
         return edge >= 1 ? Town.height(x, z) : mix(natural(x, z), Town.height(x, z), edge);
     }
 

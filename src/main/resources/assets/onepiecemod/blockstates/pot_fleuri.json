@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/pot_fleuri"},"facing=east":{"model":"onepiecemod:block/ville/pot_fleuri","y":90},"facing=south":{"model":"onepiecemod:block/ville/pot_fleuri","y":180},"facing=west":{"model":"onepiecemod:block/ville/pot_fleuri","y":270}}}

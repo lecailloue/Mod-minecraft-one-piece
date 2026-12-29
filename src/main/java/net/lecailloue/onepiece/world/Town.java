@@ -31,15 +31,15 @@ import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.GZIPInputStream;
 
 /**
- * L'ile 0 et ses quatre villes, dessinees d'avance par tools/ile0/ile.py (onepiece_ile0.bin.gz) : la hauteur du terrain bloc par bloc, puis pour chaque
+ * L'ile 0 (tools/ile0/ile.py, onepiece_ile0.bin.gz) et Elyshimasi (tools/ile11/ile.py, onepiece_ile11.bin.gz), dessinees d'avance : la hauteur du terrain bloc par bloc, puis pour chaque
  * chunk le sol exact et les blocs des batiments. Chaque chunk ne pose que les siens.
  */
 public final class Town extends Feature<NoneFeatureConfiguration> {
@@ -49,22 +49,30 @@ public final class Town extends Feature<NoneFeatureConfiguration> {
     /** Un chunk : hauteur, dessus et dessous de chaque colonne, puis les suites de blocs (place, longueur, bloc). */
     private record Piece(byte[] high, short[] top, short[] under, short[] runs) {}
 
-    private record Data(int x0, int z0, int n, int y0, short[] ground, Map<Integer, Piece> pieces, String[] names, BlockState[] states, JsonArray signs, JsonArray mobs) {}
+    /** Une ile dessinee d'avance. ox, oz : ou tombe le milieu de son plan dans le monde (des multiples de 16). biomes : une case pour 4 x 4 blocs, 0 en mer. */
+    private record Data(int ox, int oz, int x0, int z0, int n, int y0, int ny, short[] ground, byte[] biomes, Map<Integer, Piece> pieces, String[] names, BlockState[] states,
+                        JsonArray signs, JsonArray mobs) {}
 
-    private static final class Holder { static final Data DATA = read(); }
+    /** Les iles dessinees : l'ile 0 et Elyshimasi (1.1). Chacune n'est lue que si l'on s'en approche. */
+    private static final class Aube { static final Data DATA = read("/onepiece_ile0.bin.gz", 0, 0); }
+    private static final class Elyshimasi { static final Data DATA = read("/onepiece_ile11.bin.gz", EX, EZ); }
+
+    /** Le milieu du plan d'Elyshimasi. */
+    static final int EX = -6496, EZ = -6496;
 
     public Town() { super(NoneFeatureConfiguration.CODEC); }
 
+    /** Des nombres de deux octets : d'abord tous les premiers octets, puis tous les seconds. */
     private static short[] shorts(DataInputStream in, int n) throws IOException {
         byte[] raw = new byte[n * 2];
         in.readFully(raw);
         short[] out = new short[n];
-        ByteBuffer.wrap(raw).asShortBuffer().get(out);
+        for (int i = 0; i < n; i++) out[i] = (short) (raw[i] << 8 | raw[n + i] & 255);
         return out;
     }
 
-    private static Data read() {
-        try (DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(Town.class.getResourceAsStream("/onepiece_ile0.bin.gz"), 1 << 16), 1 << 16))) {
+    private static Data read(String file, int ox, int oz) {
+        try (DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(Town.class.getResourceAsStream(file), 1 << 16), 1 << 16))) {
             byte[] head = new byte[in.readInt()];
             in.readFully(head);
             var o = JsonParser.parseString(new String(head, StandardCharsets.UTF_8)).getAsJsonObject();
@@ -72,36 +80,68 @@ public final class Town extends Feature<NoneFeatureConfiguration> {
             short[] ground = shorts(in, n * n);
             for (int x = 0; x < n; x++) for (int z = 1; z < n; z++) ground[x * n + z] += ground[x * n + z - 1];
             Map<Integer, Piece> pieces = new HashMap<>();
-            for (int count = in.readInt(); count > 0; count--) {
-                int cx = in.readUnsignedShort(), cz = in.readUnsignedShort();
-                byte[] high = new byte[256];
-                in.readFully(high);
-                short[] top = shorts(in, 256), under = shorts(in, 256);
-                pieces.put(cx << 16 | cz, new Piece(high, top, under, shorts(in, in.readInt() * 3)));
+            int count = in.readInt();
+            short[] at = shorts(in, count * 2), high = shorts(in, count * 256), top = shorts(in, count * 256), under = shorts(in, count * 256), sizes = shorts(in, count);
+            int all = in.readInt();
+            short[] places = shorts(in, all), lengths = shorts(in, all), ids = shorts(in, all);
+            for (int c = 0, r = 0; c < count; c++) {
+                byte[] h = new byte[256];
+                for (int i = 0; i < 256; i++) h[i] = (byte) high[c * 256 + i];
+                short[] runs = new short[(sizes[c] & 0xFFFF) * 3];
+                for (int i = 0, place = 0; i < runs.length; i += 3, r++) {
+                    place += places[r] & 0xFFFF;
+                    runs[i] = (short) place;
+                    runs[i + 1] = lengths[r];
+                    runs[i + 2] = ids[r];
+                }
+                pieces.put(at[c * 2] << 16 | at[c * 2 + 1], new Piece(h, Arrays.copyOfRange(top, c * 256, c * 256 + 256), Arrays.copyOfRange(under, c * 256, c * 256 + 256), runs));
             }
+            byte[] biomes = new byte[o.get("biomes").getAsInt() * o.get("biomes").getAsInt()];
+            in.readFully(biomes);
             JsonArray list = o.getAsJsonArray("palette");
             String[] names = new String[list.size()];
             for (int i = 0; i < names.length; i++) names[i] = list.get(i).getAsString();
-            return new Data(o.get("x0").getAsInt(), o.get("z0").getAsInt(), n, o.get("y0").getAsInt(), ground, pieces, names, new BlockState[names.length], o.getAsJsonArray("signs"), o.getAsJsonArray("mobs"));
+            return new Data(ox, oz, o.get("x0").getAsInt() + ox, o.get("z0").getAsInt() + oz, n, o.get("y0").getAsInt(), o.get("ny").getAsInt(), ground, biomes, pieces, names,
+                    new BlockState[names.length], o.getAsJsonArray("signs"), o.getAsJsonArray("mobs"));
         } catch (IOException e) {
-            throw new UncheckedIOException("onepiece_ile0.bin.gz illisible", e);
+            throw new UncheckedIOException(file + " illisible", e);
         }
     }
 
     // ------------------------------------------------------------------ le terrain
 
-    static boolean covers(double x, double z) { return x >= -960 && z >= -960 && x < 959 && z < 959; }
+    private static boolean aube(double x, double z) { return x >= -960 && z >= -960 && x < 959 && z < 959; }
+
+    static boolean elyshimasi(double x, double z) { return aube(x - EX, z - EZ); }
+
+    static boolean covers(double x, double z) { return aube(x, z) || elyshimasi(x, z); }
+
+    /** L'ile dessinee qui est ici, ou null. */
+    private static Data data(double x, double z) { return aube(x, z) ? Aube.DATA : elyshimasi(x, z) ? Elyshimasi.DATA : null; }
+
+    /** Distance au bord du plan le plus proche : le relief dessine y rejoint le fond calcule. */
+    static double inside(double x, double z) {
+        return aube(x, z) ? 958 - Math.max(Math.abs(x), Math.abs(z)) : 958 - Math.max(Math.abs(x - EX), Math.abs(z - EZ));
+    }
 
     /** La hauteur dessinee ; a n'appeler que si covers(x, z). */
     static double height(double x, double z) {
-        Data d = Holder.DATA;
+        Data d = data(x, z);
         return (d.ground[((int) Math.floor(x) - d.x0) * d.n + (int) Math.floor(z) - d.z0] & 0xFFFF) / 16.0;
     }
 
+    /** Le coin de nature d'Elyshimasi ici (de 1 a 6), 0 dans la mer. */
+    static int nature(int x, int z) {
+        if (!elyshimasi(x, z)) return 0;
+        Data d = Elyshimasi.DATA;
+        return d.biomes[(x - d.x0 >> 2) * (d.n >> 2) + (z - d.z0 >> 2)];
+    }
+
     private static Piece piece(int x, int z) {
-        Data d = Holder.DATA;
+        Data d = data(x, z);
+        if (d == null) return null;
         int i = x - d.x0, k = z - d.z0;
-        return i < 0 || k < 0 || i >= d.n || k >= d.n ? null : d.pieces.get((i >> 4) << 16 | k >> 4);
+        return d.pieces.get((i >> 4) << 16 | k >> 4);
     }
 
     private static boolean built(int x, int z) {
@@ -128,14 +168,13 @@ public final class Town extends Feature<NoneFeatureConfiguration> {
 
     // ------------------------------------------------------------------ les blocs
 
-    private static BlockState state(int i) {
-        Data d = Holder.DATA;
+    private static BlockState state(Data d, int i) {
         BlockState state = d.states[i];
         if (state == null) {
             try {
                 state = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), d.names[i], false).blockState();
             } catch (CommandSyntaxException e) {
-                OnePieceMod.LOGGER.error("ile 0 : bloc inconnu {}", d.names[i], e);
+                OnePieceMod.LOGGER.error("ile dessinee : bloc inconnu {}", d.names[i], e);
                 state = Blocks.AIR.defaultBlockState();
             }
             d.states[i] = state;
@@ -146,8 +185,8 @@ public final class Town extends Feature<NoneFeatureConfiguration> {
     /** Pour les essais : combien de noms de la palette n'existent pas dans le jeu. */
     static int unknown() {
         int bad = 0;
-        Data d = Holder.DATA;
-        for (int i = 1; i < d.names.length; i++) if (!d.names[i].startsWith("@") && !d.names[i].endsWith(":air") && state(i).isAir()) bad++;
+        for (Data d : List.of(Aube.DATA, Elyshimasi.DATA))
+            for (int i = 1; i < d.names.length; i++) if (!d.names[i].startsWith("@") && !d.names[i].endsWith(":air") && state(d, i).isAir()) bad++;
         return bad;
     }
 
@@ -155,7 +194,7 @@ public final class Town extends Feature<NoneFeatureConfiguration> {
 
     /** Pour les essais : les blocs du chunk qui sont, ou non, ceux du plan. */
     static int[] compare(net.minecraft.world.level.Level level, int cx, int cz) {
-        Data d = Holder.DATA;
+        Data d = data(cx << 4, cz << 4);
         Piece piece = piece(cx << 4, cz << 4);
         int[] out = new int[2];
         odd = "";
@@ -164,8 +203,8 @@ public final class Town extends Feature<NoneFeatureConfiguration> {
             int at = piece.runs[r] & 0xFFFF, id = piece.runs[r + 2] & 0xFFFF;
             if (d.names[id].startsWith("@")) continue;
             for (int i = at; i < at + (piece.runs[r + 1] & 0xFFFF); i++) {
-                BlockPos pos = new BlockPos((cx << 4) + (i / 160 >> 4), d.y0 + i % 160, (cz << 4) + (i / 160 & 15));
-                boolean same = level.getBlockState(pos) == state(id);
+                BlockPos pos = new BlockPos((cx << 4) + (i / d.ny >> 4), d.y0 + i % d.ny, (cz << 4) + (i / d.ny & 15));
+                boolean same = level.getBlockState(pos) == state(d, id);
                 out[same ? 0 : 1]++;
                 if (!same && out[1] <= 6) odd += d.names[id] + " -> " + level.getBlockState(pos) + " ; ";
             }
@@ -176,35 +215,34 @@ public final class Town extends Feature<NoneFeatureConfiguration> {
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         int x0 = context.origin().getX() & ~15, z0 = context.origin().getZ() & ~15;
-        if (!covers(x0, z0) || !covers(x0 + 15, z0 + 15) && (x0 > 944 || z0 > 944)) return false;
         Piece piece = piece(x0, z0);
         if (piece == null) return false;
+        Data d = data(x0, z0);
         WorldGenLevel level = context.level();
         RandomSource random = RandomSource.create(x0 * 341873128712L + z0 * 132897987541L);
-        for (int i = 0; i < 256; i++) if (piece.top[i] != 0) column(level, piece, i, x0 + (i >> 4), z0 + (i & 15));
-        Data d = Holder.DATA;
+        for (int i = 0; i < 256; i++) if (piece.top[i] != 0) column(d, level, piece, i, x0 + (i >> 4), z0 + (i & 15));
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int r = 0; r < piece.runs.length; r += 3) {
             int at = piece.runs[r] & 0xFFFF, n = piece.runs[r + 1] & 0xFFFF, id = piece.runs[r + 2] & 0xFFFF;
             for (int i = at; i < at + n; i++) {
-                int column = i / 160;
-                pos.set(x0 + (column >> 4), d.y0 + i % 160, z0 + (column & 15));
+                int column = i / d.ny;
+                pos.set(x0 + (column >> 4), d.y0 + i % d.ny, z0 + (column & 15));
                 if (d.names[id].startsWith("@")) {
                     boolean chest = d.names[id].equals("@chest");
                     level.setBlock(pos, (chest ? Blocks.CHEST : Blocks.BARREL).defaultBlockState(), 2);
                     RandomizableContainer.setBlockEntityLootTable(level, random, pos, chest ? CHEST : BARREL);
                 } else {
-                    level.setBlock(pos, state(id), 2);
+                    level.setBlock(pos, state(d, id), 2);
                 }
             }
         }
-        signs(level, x0, z0);
-        mobs(level, x0, z0, random);
+        signs(d, level, x0, z0);
+        mobs(d, level, x0, z0, random);
         return true;
     }
 
     /** Le sol exact d'une colonne : on degage au-dessus, on remplit dessous jusqu'au pied de ses voisines. */
-    private static void column(WorldGenLevel level, Piece piece, int i, int x, int z) {
+    private static void column(Data d, WorldGenLevel level, Piece piece, int i, int x, int z) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int high = piece.high[i] & 255, old = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
         for (int y = Math.max(old, high) + 1; y > high; y--) {
@@ -212,19 +250,19 @@ public final class Town extends Feature<NoneFeatureConfiguration> {
             if (there != want) level.setBlock(pos, want, 2);
         }
         for (int y = high + 1; y < Terrain.SEA; y++) if (!level.getBlockState(pos.set(x, y, z)).is(Blocks.WATER)) level.setBlock(pos, Blocks.WATER.defaultBlockState(), 2);
-        level.setBlock(pos.set(x, high, z), state(piece.top[i] & 0xFFFF), 2);
+        level.setBlock(pos.set(x, high, z), state(d, piece.top[i] & 0xFFFF), 2);
         int foot = Math.min(high - 3, Math.min(Math.min(surface(x - 1, z), surface(x + 1, z)), Math.min(surface(x, z - 1), surface(x, z + 1))) - 1);
-        BlockState under = state(piece.under[i] & 0xFFFF);
+        BlockState under = state(d, piece.under[i] & 0xFFFF);
         for (int y = high - 1; y > high - 80; y--) {
             if (y < foot && level.getBlockState(pos.set(x, y, z)).isSolid()) break;
             level.setBlock(pos.set(x, y, z), under, 2);
         }
     }
 
-    private static void signs(WorldGenLevel level, int x0, int z0) {
-        for (var element : Holder.DATA.signs) {
+    private static void signs(Data d, WorldGenLevel level, int x0, int z0) {
+        for (var element : d.signs) {
             JsonArray s = element.getAsJsonArray();
-            BlockPos pos = new BlockPos(s.get(0).getAsInt(), s.get(1).getAsInt(), s.get(2).getAsInt());
+            BlockPos pos = new BlockPos(s.get(0).getAsInt() + d.ox, s.get(1).getAsInt(), s.get(2).getAsInt() + d.oz);
             if ((pos.getX() & ~15) != x0 || (pos.getZ() & ~15) != z0) continue;
             CompoundTag tag = new CompoundTag();
             tag.putString("id", "minecraft:sign");
@@ -245,10 +283,10 @@ public final class Town extends Feature<NoneFeatureConfiguration> {
         }
     }
 
-    private static void mobs(WorldGenLevel level, int x0, int z0, RandomSource random) {
-        for (var element : Holder.DATA.mobs) {
+    private static void mobs(Data d, WorldGenLevel level, int x0, int z0, RandomSource random) {
+        for (var element : d.mobs) {
             JsonArray m = element.getAsJsonArray();
-            int x = m.get(0).getAsInt(), y = m.get(1).getAsInt(), z = m.get(2).getAsInt();
+            int x = m.get(0).getAsInt() + d.ox, y = m.get(1).getAsInt(), z = m.get(2).getAsInt() + d.oz;
             if ((x & ~15) != x0 || (z & ~15) != z0) continue;
             if (!(EntityType.byString("minecraft:" + m.get(3).getAsString()).orElseThrow().create(level.getLevel()) instanceof Mob mob)) continue;
             mob.moveTo(x + 0.5, y, z + 0.5, random.nextFloat() * 360, 0);

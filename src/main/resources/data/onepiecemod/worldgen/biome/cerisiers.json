@@ -4,12 +4,12 @@
   "downfall": 0.6,
   "creature_spawn_probability": 0.2,
   "effects": {
-    "sky_color": 9480436,
-    "fog_color": 14996720,
-    "water_color": 4169700,
-    "water_fog_color": 667744,
-    "grass_color": 8432712,
-    "foliage_color": 6854704,
+    "sky_color": 7910644,
+    "fog_color": 13624566,
+    "water_color": 4176062,
+    "water_fog_color": 940646,
+    "grass_color": 8368202,
+    "foliage_color": 6986300,
     "mood_sound": {
       "sound": "minecraft:ambient.cave",
       "tick_delay": 6000,
@@ -24,78 +24,9 @@
     }
   },
   "spawners": {
-    "creature": [
-      {
-        "type": "minecraft:pig",
-        "weight": 8,
-        "minCount": 2,
-        "maxCount": 3
-      },
-      {
-        "type": "minecraft:rabbit",
-        "weight": 12,
-        "minCount": 2,
-        "maxCount": 3
-      },
-      {
-        "type": "minecraft:sheep",
-        "weight": 8,
-        "minCount": 2,
-        "maxCount": 4
-      },
-      {
-        "type": "minecraft:chicken",
-        "weight": 8,
-        "minCount": 2,
-        "maxCount": 4
-      }
-    ],
-    "monster": [
-      {
-        "type": "minecraft:spider",
-        "weight": 100,
-        "minCount": 2,
-        "maxCount": 4
-      },
-      {
-        "type": "minecraft:zombie",
-        "weight": 95,
-        "minCount": 2,
-        "maxCount": 4
-      },
-      {
-        "type": "minecraft:skeleton",
-        "weight": 100,
-        "minCount": 2,
-        "maxCount": 4
-      },
-      {
-        "type": "minecraft:creeper",
-        "weight": 100,
-        "minCount": 2,
-        "maxCount": 4
-      },
-      {
-        "type": "minecraft:enderman",
-        "weight": 10,
-        "minCount": 1,
-        "maxCount": 2
-      },
-      {
-        "type": "minecraft:witch",
-        "weight": 5,
-        "minCount": 1,
-        "maxCount": 1
-      }
-    ],
-    "ambient": [
-      {
-        "type": "minecraft:bat",
-        "weight": 10,
-        "minCount": 2,
-        "maxCount": 8
-      }
-    ],
+    "creature": [],
+    "monster": [],
+    "ambient": [],
     "water_creature": [
       {
         "type": "minecraft:squid",
@@ -134,9 +65,7 @@
   "features": [
     [],
     [],
-    [
-      "minecraft:amethyst_geode"
-    ],
+    [],
     [],
     [],
     [],
@@ -169,13 +98,9 @@
     ],
     [],
     [
-      "minecraft:spring_water"
+      "onepiecemod:villes"
     ],
-    [
-      "onepiecemod:decor_cerisiers",
-      "onepiecemod:cerisiers_flowers",
-      "minecraft:patch_sugar_cane"
-    ],
+    [],
     [
       "minecraft:freeze_top_layer"
     ]

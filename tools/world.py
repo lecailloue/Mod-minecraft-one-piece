@@ -56,7 +56,7 @@ ISLANDS = [
          trees=[("rond", 1), ("large", "rare:3")], creatures=FARM + [("horse", 6, 4)], radius=800,  # le relief et les villes : tools/ile0/ile.py
          plants=["patch_grass_plain", "flower_default", "patch_tall_grass_2", "patch_sugar_cane", "citrouilles"],
          names=("Herbe d'aube", "Tronc d'aubier", "Feuillage d'aube", "Coquelicot d'aube")),
-    isle("1.1", "cerisiers", "Île des Cerisiers", "Blossom Island", "collines",
+    isle("1.1", "cerisiers", "Elyshimasi", "Elyshimasi", "collines",  # dessinee par tools/ile11 : rayon 800, six biomes ; ne pas relancer sans les garder
          soil=((132, 190, 100), (226, 170, 190)), log=((88, 52, 56), (64, 38, 42), (206, 150, 140)),
          leaves=((244, 150, 190), (255, 184, 212), (255, 222, 234)), flower=("tulipe", (255, 120, 170), (255, 240, 244)),
          trees=[("sakura", 1)], creatures=[("pig", 8, 3), ("rabbit", 12, 3), ("sheep", 8, 4), ("chicken", 8, 4)],

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/jarre"},"facing=east":{"model":"onepiecemod:block/ville/jarre","y":90},"facing=south":{"model":"onepiecemod:block/ville/jarre","y":180},"facing=west":{"model":"onepiecemod:block/ville/jarre","y":270}}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/borne_amarrage"},"facing=east":{"model":"onepiecemod:block/ville/borne_amarrage","y":90},"facing=south":{"model":"onepiecemod:block/ville/borne_amarrage","y":180},"facing=west":{"model":"onepiecemod:block/ville/borne_amarrage","y":270}}}

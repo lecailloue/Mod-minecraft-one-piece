@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/jardiniere_rose"},"facing=east":{"model":"onepiecemod:block/ville/jardiniere_rose","y":90},"facing=south":{"model":"onepiecemod:block/ville/jardiniere_rose","y":180},"facing=west":{"model":"onepiecemod:block/ville/jardiniere_rose","y":270}}}

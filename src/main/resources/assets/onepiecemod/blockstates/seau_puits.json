@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/seau_puits"},"facing=east":{"model":"onepiecemod:block/ville/seau_puits","y":90},"facing=south":{"model":"onepiecemod:block/ville/seau_puits","y":180},"facing=west":{"model":"onepiecemod:block/ville/seau_puits","y":270}}}
