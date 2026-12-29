@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/muse_lyre"},"facing=east":{"model":"onepiecemod:block/ville/muse_lyre","y":90},"facing=south":{"model":"onepiecemod:block/ville/muse_lyre","y":180},"facing=west":{"model":"onepiecemod:block/ville/muse_lyre","y":270}}}

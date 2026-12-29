@@ -1,6 +1,6 @@
 """La grande cite d'Elyshimasi : autour de la place et de la bibliotheque, le village en gradins, la place haute, le pont aux deux tours,
 le palais, l'observatoire, le quartier marchand du nord et son temple, le port, le faubourg du sud et le theatre."""
-from hameaux import *
+from embellir import *
 def village():
     """Quatre gradins dans la pente ; sur chacun une ruelle au bord du vide et des maisons adossees au mur du gradin suivant."""
     G = ((537, 83), (524, 92), (511, 101), (498, 110))
@@ -39,7 +39,6 @@ def mur_arcs(p, a1, b1, h, sauf=(-9, -9), f="east", pas=8):
         q.h(a+3, -1) <= -4 and (q.libre(a+pas//2-1, -1, -2, N_("clef_voute")), j % 2 == 0 and banniere(q, a+pas//2-1, -4)); verdure(q, a, a+pas-1, 0, .6, 5, .6)
 def palais_():
     terrasse(430, 38, 481, 102, 132, PAV, "nes", 8, "nes"); parterre_palais(); [V.__setitem__((*I(x, 40), slice(125-Y0, 128-Y0)), 0) for x in range(486, 493)]
-    mur_arcs(P(430, 132, 38), 51, 64, 8, (25, 40)); mur_arcs(P(430, 132, 38), 51, 64, 8, (25, 40), "north")
     for z in range(66, 75): V[(*I(481, z), slice(133-Y0, 136-Y0))] = 0
     volee(E_(489, 124, 74), 9, 8, 8); palais(E_(473, 132, 101)); m = (X >= 474) & (X <= 480) & (Z >= 40) & (Z <= 100); T[m & (np.abs(Z-70) % 12 < 1)] = pid("o:mosaique_turquoise"); [P(478, 132, z).libre(0, 1, 0, N_(e, "east")) for z, e in ((60, "grand_brasero"), (80, "grand_brasero"), (52, "statue_assise"), (88, "statue_assise"), (45, "buisson_rose"), (95, "buisson_rose"))]
 def mont():
@@ -123,6 +122,7 @@ def sud():
     C = Rue([(607, 70), (613, 70)], 2.4, bord=False, lampes=0); C2 = Rue([(606, 112), (613, 112)], 2.4, bord=False, lampes=0)
 def batir_ville():
     if X0 <= 400 and X0+N >= 780 and Z0 <= -230 and Z0+N >= 210: batir_cite(); village(); place_haute(); pont_aux_tours(); palais_(); cour_palais(); mont(); parc(); nord(); port(); sud()
+    if N > 1000 or X0 <= 400 and X0+N >= 780 and Z0 <= -230: embellir()
     hameaux()
     for v, n in {"grass_block": "o:gazon_frais", "moss_block": "o:mousse_sol", "gravel": "o:gravier_ely", "sand": "o:sable_ely"}.items(): T[T == pid(v)] = pid(n)
     DEMI[USED & ~RUE & ~PAS] = False; from sentiers import SENTIER; SENTIER[RUE | PAS] = True

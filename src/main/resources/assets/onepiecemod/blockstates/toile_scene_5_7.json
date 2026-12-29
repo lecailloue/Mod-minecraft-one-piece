@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/toile_scene_5_7"},"facing=east":{"model":"onepiecemod:block/ville/toile_scene_5_7","y":90},"facing=south":{"model":"onepiecemod:block/ville/toile_scene_5_7","y":180},"facing=west":{"model":"onepiecemod:block/ville/toile_scene_5_7","y":270}}}
