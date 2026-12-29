@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/filet_sec"},"facing=east":{"model":"onepiecemod:block/ville/filet_sec","y":90},"facing=south":{"model":"onepiecemod:block/ville/filet_sec","y":180},"facing=west":{"model":"onepiecemod:block/ville/filet_sec","y":270}}}

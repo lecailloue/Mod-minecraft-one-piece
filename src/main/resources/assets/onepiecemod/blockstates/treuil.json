@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/treuil"},"facing=east":{"model":"onepiecemod:block/ville/treuil","y":90},"facing=south":{"model":"onepiecemod:block/ville/treuil","y":180},"facing=west":{"model":"onepiecemod:block/ville/treuil","y":270}}}

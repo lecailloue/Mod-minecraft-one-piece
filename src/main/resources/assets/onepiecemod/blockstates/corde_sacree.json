@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/corde_sacree"},"facing=east":{"model":"onepiecemod:block/ville/corde_sacree","y":90},"facing=south":{"model":"onepiecemod:block/ville/corde_sacree","y":180},"facing=west":{"model":"onepiecemod:block/ville/corde_sacree","y":270}}}

@@ -55,6 +55,8 @@ public final class Travel {
 
     /** Le point d'arrivee sur une ile : de preference sur la cote sud, les pieds au sec. */
     public static BlockPos arrival(ServerLevel level, Island island) {
+        // Elyshimasi : sur la place du port
+        if (island.key().equals("cerisiers")) return surface(level, Town.EX + 640, Town.EZ + 24);
         double south = switch (island.relief()) {
             case "marineford" -> -0.55;
             case "collines" -> island.index() == 0 ? 0.905 : 0.66;

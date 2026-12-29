@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/etal_poissons"},"facing=east":{"model":"onepiecemod:block/ville/etal_poissons","y":90},"facing=south":{"model":"onepiecemod:block/ville/etal_poissons","y":180},"facing=west":{"model":"onepiecemod:block/ville/etal_poissons","y":270}}}

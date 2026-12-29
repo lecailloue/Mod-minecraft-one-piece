@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/autel"},"facing=east":{"model":"onepiecemod:block/ville/autel","y":90},"facing=south":{"model":"onepiecemod:block/ville/autel","y":180},"facing=west":{"model":"onepiecemod:block/ville/autel","y":270}}}

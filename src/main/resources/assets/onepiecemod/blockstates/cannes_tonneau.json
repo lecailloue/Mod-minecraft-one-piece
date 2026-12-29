@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/cannes_tonneau"},"facing=east":{"model":"onepiecemod:block/ville/cannes_tonneau","y":90},"facing=south":{"model":"onepiecemod:block/ville/cannes_tonneau","y":180},"facing=west":{"model":"onepiecemod:block/ville/cannes_tonneau","y":270}}}

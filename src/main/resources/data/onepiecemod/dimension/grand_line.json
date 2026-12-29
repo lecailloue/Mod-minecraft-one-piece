@@ -40,7 +40,12 @@
         "onepiecemod:lucioles",
         "onepiecemod:prehistoire",
         "onepiecemod:arc_en_ciel",
-        "onepiecemod:laugh_tale"
+        "onepiecemod:laugh_tale",
+        "onepiecemod:elyshimasi_oliveraie",
+        "onepiecemod:elyshimasi_bambouseraie",
+        "onepiecemod:elyshimasi_montagne",
+        "onepiecemod:elyshimasi_prairie",
+        "onepiecemod:elyshimasi_littoral"
       ]
     }
   }

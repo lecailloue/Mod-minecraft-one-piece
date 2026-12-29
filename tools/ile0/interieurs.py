@@ -209,7 +209,7 @@ def remplir(t, genre):
 def meubler(p, bas, hauts, genre, porte_a=None, sol="o:pave_clair", h=4, theme=None):
     """bas : cases du rez-de-chaussee ; hauts : [(hauteur du plancher, cases)] ; genre : une des quatre listes."""
     k = tirage(genre) if theme is None else theme; th = genre[k]
-    for a, b in bas: p.sol(a, b, a, b, sol if (a+b) % 7 else pick(sol, "polished_andesite" if "pave" in sol else "cobblestone"), "stone_bricks")
+    for a, b in bas: p.sol(a, b, a, b, sol if (a+b) % 7 or "dallage" in sol or "planks" in sol else pick(sol, "polished_andesite" if "pave" in sol else "cobblestone"), "stone_bricks")
     for a, b in bas: x, z = p.at(a, b); DEDANS[x-X0, z-Z0] = True
     t = Etage(p, 0, bas, haut=h-1); etages = [t]; y0 = 0
     for (y, cs) in hauts:

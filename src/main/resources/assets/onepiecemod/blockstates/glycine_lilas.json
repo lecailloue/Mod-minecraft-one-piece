@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/glycine_lilas"},"facing=east":{"model":"onepiecemod:block/ville/glycine_lilas","y":90},"facing=south":{"model":"onepiecemod:block/ville/glycine_lilas","y":180},"facing=west":{"model":"onepiecemod:block/ville/glycine_lilas","y":270}}}

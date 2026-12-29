@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/lampadaire_potence"},"facing=east":{"model":"onepiecemod:block/ville/lampadaire_potence","y":90},"facing=south":{"model":"onepiecemod:block/ville/lampadaire_potence","y":180},"facing=west":{"model":"onepiecemod:block/ville/lampadaire_potence","y":270}}}

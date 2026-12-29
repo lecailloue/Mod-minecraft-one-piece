@@ -42,17 +42,17 @@ def manoir_ouvert(depart=(390, 119, 354), buts=()):
     if "--plan" in sys.argv:
         for n in (1, 6):
             for b in range(-1, 30): print(f"{n} {b:3d}", "".join("." if any((a, b, round(n+e, 1)) in at for e in (0, .1)) else "/" if any((a, b, round(n+e/2, 1)) in at for e in range(1, 9)) else "#" for a in range(-27, 28)))
-def tetes():
+def tetes(zone=None):
     """Chaque marche suivie d'une autre marche demande trois blocs de vide au-dessus d'elle : sinon on se cogne en montant."""
-    hts = hauteurs().max(1); d = {}; mauvais = []; total = 0
+    V, ox, oz = (M.V, 0, 0) if zone is None else (M.V[zone], zone[0].start, zone[1].start); hts = hauteurs().max(1); d = {}; mauvais = []; total = 0
     for i, n in enumerate(PAL):
         if n and not re.search("tuile|chaume", n) and re.search("stairs|escalier", n.split("[")[0]) and "half=bottom" in n: d.setdefault(re.search(r"facing=(\w+)", n)[1], []).append(i)
     for f, ids in d.items():
         dx, dz = D4[f]; m = np.isin(V, ids); suite = np.zeros_like(m); u = np.roll(m, (-dx, -dz, -1), (0, 1, 2)); suite = m & u; x, z, y = np.nonzero(suite); total += len(x)
         libre2 = (hts[V[x, z, y+1]] == 0) & (hts[V[x, z, y+2]] == 0)   # sinon c'est un toit ou un decor, personne n'y monte
-        b = libre2 & (hts[V[x, z, np.minimum(y+3, NY-1)]] > 0); mauvais += [(int(i)+X0, int(k)+Y0, int(j)+Z0, PAL[V[i, j, k+3]].split("[")[0]) for i, j, k in zip(x[b], z[b], y[b])]
+        b = libre2 & (hts[V[x, z, np.minimum(y+3, NY-1)]] > 0); mauvais += [(int(i)+ox+X0, int(k)+Y0, int(j)+oz+Z0, PAL[V[i, j, k+3]].split("[")[0]) for i, j, k in zip(x[b], z[b], y[b])]
     for q in mauvais:  # un parapet pose trop bas au-dessus d'une marche : on l'ote
-        if "_wall" in q[3] or "_fence" in q[3]: V[q[0]-X0, q[2]-Z0, q[1]+3-Y0] = 1
+        if "_wall" in q[3] or "_fence" in q[3]: M.V[q[0]-X0, q[2]-Z0, q[1]+3-Y0] = 1
     print("marches sous plafond bas :", len(mauvais), "sur", total); [print("  ", q) for q in mauvais[:40]]
 def verifier():
     tetes(); manoir_ouvert()
