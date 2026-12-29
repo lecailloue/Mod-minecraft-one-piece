@@ -15,12 +15,15 @@ BIO4 = BIO[2::4, 2::4].copy(); bio = lambda *n: np.isin(BIO, [BIOMES.index(q) fo
 # ------------------------------------------------------------------ 2. les sols
 pente = np.maximum.reduce([np.abs(H-np.roll(H, d, a)) for d in (-1, 1) for a in (0, 1)]); chute = np.maximum.reduce([H-np.roll(H, d, a) for d in (-1, 1) for a in (0, 1)]); a_terre = S > -96
 T[a_terre] = pid("grass_block"); U[a_terre] = pid("dirt"); n1, n2 = noise(X/9, Z/9, 1210), noise(X/33, Z/33, 1211)
-def sol(m, *noms): m = m & a_terre; T[m] = np.array([pid(q) for q in noms])[(rnd[m]*len(noms)).astype(int)]
+_sn = noise(X/3.7, Z/3.7, 1214)+.45*noise(X/1.7, Z/1.7, 1215)
+def sol(m, *noms):
+    """Les sols d'un milieu, par petites plaques et non case par case."""
+    m = m & a_terre; T[m] = np.array([pid(q) for q in noms])[np.clip((.5+.62*_sn[m]+.10*(rnd[m]-.5))*len(noms), 0, len(noms)-1).astype(int)]
 n3 = noise(X/5.5, Z/5.5, 1213)
-sol(bio("oliveraie") & (n1+.5*n3 > .12), "o:terre_seche", "o:terre_seche", "coarse_dirt", "o:herbe_rase"); sol(bio("oliveraie") & (n1+.5*n3 <= .12) & (n2+.4*n3 > -.1), "o:herbe_rase", "o:herbe_rase", "grass_block"); sol(bio("oliveraie") & (n1-.6*n3 > .52), "gravel", "o:terre_seche")
+sol(bio("oliveraie") & (n1+.5*n3 > .12), "o:terre_seche", "o:terre_seche", "coarse_dirt", "o:herbe_rase"); sol(bio("oliveraie") & (n1+.5*n3 <= .12) & (n2+.4*n3 > -.1), "o:herbe_rase", "o:herbe_rase", "grass_block"); sol(bio("oliveraie") & (n1-.6*n3 > .62), "o:terre_seche", "gravel", "o:terre_seche")
 sol(bio("bambouseraie") & (n1+n2 > -.1), "moss_block", "moss_block", "o:litiere_bambou"); sol(bio("bambouseraie") & (n1+.6*n3 > .38), "podzol", "rooted_dirt", "o:litiere_bambou")
 sol(bio("cerisiers") & (n1+.4*n3 > .30), "moss_block", "moss_block", "grass_block"); sol(bio("cerisiers") & (n1-.5*n3 < -.42), "rooted_dirt", "podzol", "o:herbe_petales"); sol(bio("cerisiers") & (n2+.5*n3 > .42), "o:herbe_petales", "o:herbe_petales", "grass_block")
-sol(bio("montagne") & (n1+.4*n3 > .22), "podzol", "coarse_dirt", "grass_block", "gravel"); sol(bio("montagne") & (n1-.4*n3 < -.40), "o:herbe_rase", "coarse_dirt", G_); sol(bio("prairie") & (n1+.4*n3 > .40), "coarse_dirt", "o:herbe_rase", "rooted_dirt"); sol(bio("prairie") & (n2-.4*n3 < -.25), "o:herbe_rase", "grass_block"); sol(bio("littoral") & (n1+.4*n3 > .05), "o:herbe_rase", "sand", "coarse_dirt", "gravel")
+sol(bio("montagne") & (n1+.4*n3 > .22), "podzol", "coarse_dirt", "grass_block", "gravel"); sol(bio("montagne") & (n1-.4*n3 < -.40), "o:herbe_rase", "coarse_dirt", G_); sol(bio("prairie") & (n1+.5*n3 > .62), "o:herbe_rase", "coarse_dirt", "o:herbe_rase"); sol(bio("prairie") & (n2-.4*n3 < -.25), "o:herbe_rase", "grass_block"); sol(bio("littoral") & (n1+.4*n3 > .05), "o:herbe_rase", "sand", "coarse_dirt", "gravel")
 roc = (chute >= 4) | (pente >= 7) | (chute >= 2) & (rnd < .55) | bio("montagne") & (n2 > .42) & (H > 118) | (H > 158); near = nd.maximum_filter(WL > 0, 9); mou = np.array([pid(q) for q in (M_, M_, G_, M_, C_)]); cl = np.array([pid(q) for q in (C_, C_, C_, G_, C_, C_, G_, M_)])
 fac = np.where(near | bio("bambouseraie"), mou[(rnd*5).astype(int)], cl[np.clip((rnd*.35+.33+.5*noise(X/11, Z/11, 1212))*8, 0, 7).astype(int)]); T[roc & a_terre] = fac[roc & a_terre]; q = a_terre & ((chute >= 2) | roc); U[q] = fac[q]
 neige = H+9*n2+5*n1 > 176; T[neige & (chute < 5)] = pid("snow_block")
@@ -92,5 +95,5 @@ def derriere_la_chute():
     p = P(28, 130, -279); p.box(-9, 1, -13, 9, 6, 0, "air"); p.box(-9, 0, -13, 9, 0, 0, M_); p.box(-1, 1, 0, 1, 3, 7, "air"); p.box(-1, 0, 0, 1, 0, 8, M_); p.box(-1, 1, 8, 1, 3, 8, "air"); [p.box(a, 1, b, a, 3, b, "water[level=8]") for a in range(-3, 4) for b in range(8, 13) if p.get(a, 5, b) == tomb]; p.box(-10, 0, -14, 10, 7, -14, G_); [p.box(a, 0, -14, a, 7, -2, G_) for a in (-10, 10)]; p.box(-10, 7, -14, 10, 8, -1, G_); [p.box(a, 1, b, a, 6, b, M_) for a, b in ((-6, -9), (6, -9), (-7, -4), (7, -4))]
     p.box(-3, 1, -12, 3, 1, -10, "o:marbre_dalle[type=bottom]"); p.set(0, 1, -12, "@chest"); [p.set(a, 1, -12, "o:lanterne_pierre[facing=south]") for a in (-3, 3)]; [p.set(a, 2, -12, "o:lanterne_pierre_haut[facing=south]") for a in (-3, 3)]; [p.set(a, 1, b, "o:brasero[facing=south]") for a, b in ((-5, -5), (5, -5))]; [p.libre(int(a), 6, int(b), "o:glycine_lilas[facing=north]") for a, b in zip(R.integers(-8, 9, 14), R.integers(-12, -1, 14))]
 if X0 < 0 < X0+N and Z0 < -320 and Z0+N > -240: derriere_la_chute()
-# ------------------------------------------------------------------ 5. la vegetation : nature.py
-from nature import *
+# ------------------------------------------------------------------ 5. la vegetation : vegetation.py
+if __name__ != "vegetation": from vegetation import *

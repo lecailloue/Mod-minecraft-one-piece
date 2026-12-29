@@ -407,8 +407,6 @@ def fontaine_place(p):
             k = max(abs(a), abs(b), (abs(a)+abs(b))*.72)
             if k <= 5: p.set(a, 0, b, "o:mosaique_turquoise"); r = k > 4; p.set(a, 1, b, MO if r else "water"); x, z = p.at(a, b); USED[x-X0, z-Z0] = True
     p.set(0, 1, 0, PC); p.set(0, 2, 0, N_("fontaine_etages")); [p.set(a, 2, b, LD) for a, b in ((5, 0), (-5, 0), (0, 5), (0, -5))]; [p.set(a, 1, b, PC) for a, b in ((5, 0), (-5, 0), (0, 5), (0, -5))]
-def arbre_ici(nom, x, z, y=None):
-    i, k = I(x, z); y = int(H[i, k])+1 if y is None else y; t = MOD[nom][int(R.integers(len(MOD[nom])))]; ii, kk, yy = i+t.p[:, 0], k+t.p[:, 2], y+t.p[:, 1]-Y0; m_ = (V[ii, kk, yy] <= 1) & (yy+Y0 > H[ii, kk]); V[ii[m_], kk[m_], yy[m_]] = t.v[m_]
 def parterre(x0, z0, x1, z1):
     """Un parterre borde de pierre, plein de fleurs."""
     for x in range(x0, x1+1):
@@ -421,13 +419,13 @@ def place():
     fontaine_place(P(612, 66, 24)); p = P(612, 66, 24)
     for t in (.4, 2.0, 3.8, 5.3): x, z = 12.6*np.cos(t), 12.6*np.sin(t); x, z = int(round(x)), int(round(z)); f = ("west" if x > 0 else "east") if abs(x) > abs(z) else ("north" if z > 0 else "south"); [p.libre(x+(i if f in ("north", "south") else 0), 1, z+(0 if f in ("north", "south") else i), N_("banc_dos", f)) for i in (0, 1)]
     for t, e in ((.05, "trio_amphores"), (1.2, "caisse_fleurie"), (2.7, "grand_brasero"), (4.6, "amphore")): p.libre(int(14.6*np.cos(t)), 1, int(14.6*np.sin(t)), N_(e))
-    for t in (.9, 2.35, 4.2, 5.7): x, z = int(round(14.5*np.cos(t))), int(round(14.5*np.sin(t))); [p.set(x+i, 1, z+j, MO if abs(i)+abs(j) == 2 else PC) for i in (-1, 0, 1) for j in (-1, 0, 1)]; p.set(x, 1, z, "grass_block"); arbre_ici("cer_p", 612+x, 24+z, 68)
+    for t in (.9, 2.35, 4.2, 5.7): x, z = int(round(14.5*np.cos(t))), int(round(14.5*np.sin(t))); [p.set(x+i, 1, z+j, MO if abs(i)+abs(j) == 2 else PC) for i in (-1, 0, 1) for j in (-1, 0, 1)]; p.set(x, 1, z, "grass_block"); arbre_ici(("oli_adulte", "oli_rond", "oli_jeune2", "oli_double")[int(t*.8) % 4], 612+x, 24+z, 68)
     for t in np.linspace(.2, 6.1, 7): x, z = int(round(16.6*np.cos(t))), int(round(16.6*np.sin(t))); p.get(x, 1, z) <= 1 and (p.set(x, 1, z, PIL), p.set(x, 2, z, LD))
 def rue():
     """La rue de la terrasse : trottoir, caniveau d'eau vive, jardinets, un passage couvert."""
     terrasse(564, -22, 581, 32, 74, PAV, "e", 7, "e"); p = P(564, 74, 0)
     for z in range(-20, 31): T[565-X0, z-Z0] = pid(PC); T[567-X0, z-Z0] = pid(PC); V[566-X0, z-Z0, 74-Y0] = 2; V[566-X0, z-Z0, 73-Y0] = pid(PC); z % 9 in (0, 1) and V.__setitem__((566-X0, z-Z0, 74-Y0), pid(PD))
-    parterre(575, -14, 579, -4); arbre_ici("cer_m", 577, -9); parterre(575, 12, 579, 22); arbre_ici("cer_m", 577, 17); [p.libre(a, 1, z, N_("banc_dos", "west")) for a, z in ((10, -10), (10, -9), (10, 16), (10, 17))]
+    parterre(575, -14, 579, -4); arbre_ici("cer_vase", 577, -9); parterre(575, 12, 579, 22); arbre_ici("era_jeune", 577, 17); [p.libre(a, 1, z, N_("banc_dos", "west")) for a, z in ((10, -10), (10, -9), (10, 16), (10, 17))]
     [p.libre(a, 1, z, N_(e, "east")) for a, z, e in ((15, -18, "trio_amphores"), (16, 3, "table_basse_the"), (15, 3, "coussin"), (16, 4, "coussin_rose"), (15, 8, "grand_brasero"), (14, 27, "caisse_fleurie"), (15, 28, "statue_assise"))]
     # la porte sud : un passage couvert, au pied de l'escalier du jardin
     q = P(566, 74, 28); q.box(1, 1, 0, 11, 10, 3, "air"); [q.box(a, 1, 0, a+1, 7, 3, PC) for a in (1, 10)]; q.box(1, 6, 0, 11, 8, 3, PC); [arcade(F(q, f, 1, 0, 11, 3), 11, 5, 7, 2, clef=False) if 0 else None for f in ()]
@@ -438,7 +436,7 @@ def rue():
     for z in (-1, 9, 26): potence(None, 573, z, "west")
 def jardin_haut(p0=None):
     terrasse(559, 46, 584, 94, 83, ("grass_block", "grass_block", "moss_block"), "ne", 7, "ne"); m = ((np.abs(Z-72) < 4) & (X >= 559) & (X <= 580) | (np.abs(X-573) < 3) & (Z >= 46) & (Z <= 72) | (np.hypot(X-574, Z-72) < 7)); m &= (H == 83); pave(m, "o:pave_clair", "o:pave_gris", PD); [T.__setitem__((slice(559-X0, 585-X0), z-Z0), pid(PC)) for z in (46,)]
-    arbre_ici("cer_g", 579, 84); arbre_ici("cer_m", 564, 54); arbre_ici("cer_p", 563, 88); parterre(562, 60, 567, 64); parterre(562, 80, 567, 84); parterre(578, 52, 582, 60); q = P(574, 83, 72); q.set(0, 1, 0, N_("fontaine_jet")); [q.set(a, 1, b, MO) for a in range(-2, 3) for b in range(-2, 3) if max(abs(a), abs(b)) == 2]; [q.set(a, 1, b, "water") for a in (-1, 0, 1) for b in (-1, 0, 1) if (a, b) != (0, 0)]
+    arbre_ici("cer_grand", 579, 84); arbre_ici("pin_compact", 564, 54); arbre_ici("oli_jeune", 563, 88); parterre(562, 60, 567, 64); parterre(562, 80, 567, 84); parterre(578, 52, 582, 60); q = P(574, 83, 72); q.set(0, 1, 0, N_("fontaine_jet")); [q.set(a, 1, b, MO) for a in range(-2, 3) for b in range(-2, 3) if max(abs(a), abs(b)) == 2]; [q.set(a, 1, b, "water") for a in (-1, 0, 1) for b in (-1, 0, 1) if (a, b) != (0, 0)]
     [q.libre(a, 1, b, N_("banc_dos", f)) for a, b, f in ((5, -1, "west"), (5, 0, "west"), (0, 6, "north"), (1, 6, "north"))]; q.libre(-7, 1, 14, N_("lanterne_pierre")); q.libre(-7, 2, 14, N_("lanterne_pierre_haut"))
 # ------------------------------------------------------------------ le quai de l'auberge
 def ponton(p, a0, a1, L, larg=5):

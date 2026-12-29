@@ -137,6 +137,6 @@ def terre_t(c, grains, k=1.):
         return np.clip(o, 0, 255)
     return f
 add("terre_seche", "cube", None, "Terre sèche", "Dry Earth", "grass", .5, tool="shovel"); teintes("terre_seche", *[terre_t((178, 146, 104), (((214, 190, 146), .08), ((132, 104, 72), .07), ((196, 178, 106), p)), k) for k, p in ((1., .05), (.94, .10), (1.05, .02))])
-add("herbe_rase", "cube", None, "Herbe rase", "Short Dry Turf", "grass", .5, tool="shovel"); teintes("herbe_rase", *[terre_t((158, 164, 76), (((196, 188, 104), .20), ((116, 134, 56), .20), ((172, 146, 98), p)), k) for k, p in ((1., .06), (.95, .14), (1.05, .03))])
+add("herbe_rase", "cube", None, "Herbe rase", "Short Dry Turf", "grass", .5, tool="shovel"); teintes("herbe_rase", *[terre_t((128, 162, 68), (((168, 178, 88), .20), ((98, 136, 52), .22), ((172, 146, 98), p)), k) for k, p in ((1., .06), (.95, .14), (1.05, .03))])
 add("herbe_petales", "cube", None, "Herbe aux pétales", "Petal Turf", "grass", .5, tool="shovel"); teintes("herbe_petales", *[terre_t((112, 152, 58), (((92, 130, 46), .22), ((255, 206, 226), p), ((246, 158, 196), p*.5)), k) for k, p in ((1., .16), (.97, .26), (1.02, .09))])
 add("litiere_bambou", "cube", None, "Litière de bambou", "Bamboo Litter", "grass", .5, tool="shovel"); teintes("litiere_bambou", *[terre_t((112, 106, 52), (((168, 154, 84), .20), ((82, 92, 38), .22), ((186, 172, 104), .07)), k) for k in (1., .93, 1.06)])

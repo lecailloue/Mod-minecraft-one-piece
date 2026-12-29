@@ -14,6 +14,11 @@ if "quartier" not in sans and ("--vues" not in sys.argv or "--pied" in sys.argv)
     controle.quartier({"salle de l'auberge": (628, 66, -31, 3), "galerie de l'auberge": (628, 73, -35, 3), "chambre de l'aile": (630, 73, -18, 3), "cuisine": (633, 66, -20, 3), "salle a manger": (631, 66, -40, 3), "clocher": (633, 88, -48, 3), "ponton": (660, 66, -33, 3), "quai": (646, 66, -50, 3),
         "rue": (570, 75, 0, 2), "galerie des bains": (562, 87, -62, 3), "pavillon des bains": (575, 87, -83, 3), "salle haute des bains": (562, 99, -67, 4), "bibliotheque": (544, 91, 72, 3), "galerie de la bibliotheque": (544, 98, 77, 4), "aile des rayons": (542, 91, 54, 4), "aile du copiste": (540, 91, 89, 4), "jardin haut": (572, 84, 60, 3),
         "boutique": (557, 75, -10, 4), "maison a la tour": (556, 75, 21, 4), "etage de la tour": (556, 80, 21, 4), "maison haute": (608, 67, 49, 3), "maison haute 1": (608, 72, 49, 3), "maison haute 2": (608, 77, 49, 3), "plage": (648, int(H[I(648, 36)])+1, 36, 5)})
+if os.environ.get("ILE_H"): np.save(os.environ["ILE_H"], H)   # les hauteurs, pour placer les photos
+if "--sol" in sys.argv:   # --sol "nom x z" : deux vues a hauteur d'yeux et une d'en haut
+    n, x, z = sys.argv[sys.argv.index("--sol")+1].split(); x, z = int(x), int(z)
+    def oeil(a, b, u, v, d=22): y = int(H[I(a, b)])+2.7; c = I(a, b); i, k = c; best = min(((abs(int(H[i+e, k+f])-int(np.median(H[i-9:i+10, k-9:k+10])))+(V[i+e, k+f, H[i+e, k+f]+2-Y0] > 1)*9+.05*(e*e+f*f), e, f) for e in range(-9, 10) for f in range(-9, 10))); a, b = a+best[1], b+best[2]; y = int(H[I(a, b)])+2.7; return [a+.5, y, b+.5], [a+.5+u*d, y+2.2, b+.5+v*d]
+    vue(f"/tmp/ile/{n}1.png", *oeil(x, z, .6, -.8), 1300, 800, 80); vue(f"/tmp/ile/{n}2.png", *oeil(x-15, z+20, -.8, .6), 1300, 800, 80); vue(f"/tmp/ile/{n}3.png", [x-N*.30, H[I(x, z)]+42, z+N*.36], [x, H[I(x, z)]-2, z-8], 1300, 800, 66); sys.exit()
 if "--vues" in sys.argv:
     for n, (c, t, *k) in json.loads(sys.argv[sys.argv.index("--vues")+1]).items(): vue(f"/tmp/ile/{n}.png", c, t, *k)
 else: DENS[:] = np.where(H+1. > DENS+.99, H+.9, np.where(H+1. < DENS-.01, H+.9, DENS)); ecrire("src/main/resources/onepiece_ile11.bin.gz", DENS, BIO4)

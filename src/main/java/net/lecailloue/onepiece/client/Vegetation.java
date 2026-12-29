@@ -3,6 +3,7 @@ package net.lecailloue.onepiece.client;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.lecailloue.onepiece.OnePieceMod;
+import net.lecailloue.onepiece.world.Arbres;
 import net.lecailloue.onepiece.world.Nature;
 import net.lecailloue.onepiece.world.Nature.Branche;
 import net.minecraft.client.renderer.RenderType;
@@ -15,6 +16,7 @@ import net.minecraft.client.resources.model.ModelBaker;
 import net.minecraft.client.resources.model.ModelState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -48,7 +50,8 @@ import java.util.Map;
 import java.util.function.Function;
 
 /**
- * Le dessin des plantes d'Elyshimasi. Trois sortes de modeles :
+ * Le dessin des plantes d'Elyshimasi. Quatre sortes de modeles :
+ * « arbre », les morceaux des arbres sculptes (tools/vege/sculpte.py) ;
  * « maille », des facettes sculptees d'avance par tools/vege (fleurs, bouquets, fougeres, rochers) ;
  * « branche » et « cubes », calcules sur place comme dans tools/vege/vege.cpp : le bois et les feuillages sont tailles dans une grille de petits cubes,
  * et les faces d'un meme plan sont reunies en rectangles.
@@ -64,6 +67,11 @@ public final class Vegetation {
             IGeometryLoader<Feuilles> cubes = (json, context) -> new Feuilles();
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "branche"), bois);
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "cubes"), cubes);
+            IGeometryLoader<Sculpture> arbre = (json, context) -> {
+                JsonArray n = json.getAsJsonArray("nuance");
+                return new Sculpture(new float[] {n.get(0).getAsFloat(), n.get(1).getAsFloat(), n.get(2).getAsFloat()}, json.get("tons").getAsInt());
+            };
+            e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "arbre"), arbre);
         });
         modBus.addListener((RegisterColorHandlersEvent.Block e) -> Nature.TOUT.values().forEach(f -> {
             JsonObject o = f.json();
@@ -72,8 +80,8 @@ public final class Vegetation {
             float[][] c = new float[t.size()][3];
             for (int i = 0; i < c.length; i++) for (int k = 0; k < 3; k++) c[i][k] = t.get(i).getAsJsonArray().get(k).getAsFloat();
             float grain = o.get("grain").getAsFloat();
-            boolean feuillage = o.get("genre").getAsString().equals("feuillage");
-            e.register((state, level, pos, i) -> teinte(c, grain, feuillage, level, pos), f.block().get());
+            boolean feuillage = o.get("genre").getAsString().equals("feuillage"), arbre = o.get("genre").getAsString().equals("arbre");
+            e.register((state, level, pos, i) -> teinte(c, grain, feuillage, arbre, level, pos), f.block().get());
         }));
     }
 
@@ -92,11 +100,12 @@ public final class Vegetation {
         return (hasard(i, k, g) * (1 - a) + hasard(i + 1, k, g) * a) * (1 - b) + (hasard(i, k + 1, g) * (1 - a) + hasard(i + 1, k + 1, g) * a) * b;
     }
 
-    private static int teinte(float[][] c, float grain, boolean feuillage, BlockAndTintGetter level, BlockPos pos) {
+    private static int teinte(float[][] c, float grain, boolean feuillage, boolean arbre, BlockAndTintGetter level, BlockPos pos) {
         float n = .3F, ombre = 1;
         if (level != null && pos != null) {
             float x = pos.getX(), y = pos.getY(), z = pos.getZ();
-            n = bruit(x / grain + y / (grain * 2), z / grain - y / (grain * 2), 1) * .62F + bruit(x / 2.3F + y * .7F, z / 2.3F - y * .4F, 2) * .38F;
+            n = bruit(x / grain + y / (grain * 2), z / grain - y / (grain * 2), 1);
+            if (!arbre) n = n * .62F + bruit(x / 2.3F + y * .7F, z / 2.3F - y * .4F, 2) * .38F;
             n = Math.clamp((n - .5F) * 1.5F + .5F, 0, .999F);
             if (feuillage) for (int i = 1; i < 4; i++) if (level.getBlockState(pos.above(i)).getBlock() instanceof Nature.Feuillage) ombre -= .085F;
         }
@@ -157,6 +166,87 @@ public final class Vegetation {
         }
     }
 
+    // ------------------------------------------------------------------ les arbres sculptes : chaque morceau a ses faces toutes faites (world/Arbres)
+    private record Sculpture(float[] nuance, int tons) implements IUnbakedGeometry<Sculpture> {
+        @Override
+        public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, ItemOverrides overrides) {
+            TextureAtlasSprite[] tex = new TextureAtlasSprite[4];
+            for (int i = 0; i < 4; i++) tex[i] = sprites.apply(context.getMaterial("m" + i));
+            int[][] bois = new int[6][tons + 1], feuille = new int[6][tons + 1];   // rgb d'avance : l'ombre d'un feuillage se charge de couleur au lieu de griser
+            for (int d = 0; d < 6; d++) for (int t = 0; t <= tons; t++) {
+                int g = Math.clamp(Math.round(255F * t / tons * OMBRE[d]), 0, 255);
+                bois[d][t] = g << 16 | g << 8 | g;
+                for (float k : nuance) feuille[d][t] = feuille[d][t] << 8 | Math.clamp(Math.round(255 * (float) Math.pow((float) t / tons * OMBRE_FEUILLE[d], k)), 0, 255);
+            }
+            return new ArbreModel(tex, bois, feuille);
+        }
+    }
+
+    private static final float[] OMBRE_FEUILLE = {.70F, .70F, .56F, 1, .85F, .85F};
+    /** Un quart de tour envoie -x sur -z, +x sur +z, -z sur +x, +z sur -x. */
+    private static final int[] TOURNE = {4, 5, 2, 3, 1, 0};
+
+    private record ArbreModel(TextureAtlasSprite[] tex, int[][] bois, int[][] feuille) implements IDynamicBakedModel {
+        @Override
+        public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand, ModelData data, RenderType type) {
+            if (side != null || state == null || !(state.getBlock() instanceof Arbres.Bloc bloc)) return List.of();
+            Arbres.Morceau m = bloc.morceau(state);
+            if (m == null) return List.of();
+            byte[] f = m.faces();
+            int tour = bloc.tour(state), graine = state.hashCode();
+            List<BakedQuad> out = new ArrayList<>(f.length / 3);
+            QuadBakingVertexConsumer q = new QuadBakingVertexConsumer();
+            for (int i = 0; i < f.length; i += 3) {
+                if (type != null && (type == RenderType.cutoutMipped()) != ((f[i + 2] >> 4 & 1) == 1)) continue;   // feuilles (1) et fleurs (3) : des images trouees
+                int d = f[i] & 7, ax = d >> 1, c = f[i + 2] >> 4 & 3, face = d;
+                float plan = (f[i] >> 3 & 7) / 4F, u0 = (f[i + 1] & 3) / 4F, u1 = u0 + ((f[i + 1] >> 2 & 3) + 1) / 4F, v0 = (f[i + 1] >> 4 & 3) / 4F, v1 = v0 + ((f[i + 1] >> 6 & 3) + 1) / 4F;
+                for (int t = 0; t < tour; t++) face = TOURNE[face];
+                int rgb = (c == 1 ? feuille : bois)[face][f[i + 2] & 15];
+                boolean inverse = d == 1 || d == 3 || d == 4, retourne = (i / 3 + graine & 1) == 0;
+                TextureAtlasSprite s = tex[c];
+                Vec3i n = SENS[face].getNormal();
+                q.setSprite(s);
+                q.setShade(false);
+                q.setHasAmbientOcclusion(false);
+                q.setTintIndex(c == 1 ? 0 : -1);
+                q.setDirection(SENS[face]);
+                for (int k = 0; k < 4; k++) {
+                    int e = inverse ? 3 - k : k;
+                    float u = e == 1 || e == 2 ? u1 : u0, v = e > 1 ? v1 : v0, x = ax == 0 ? plan : u, y = ax == 1 ? plan : v, z = ax == 0 ? u : ax == 1 ? v : plan;
+                    for (int t = 0; t < tour; t++) {
+                        float a = 1 - z;
+                        z = x;
+                        x = a;
+                    }
+                    q.addVertex(x, y, z).setColor(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, 255).setUv(s.getU(retourne ? 1 - u : u), s.getV(1 - v)).setNormal(n.getX(), n.getY(), n.getZ());
+                }
+                out.add(q.bakeQuad());
+            }
+            return out;
+        }
+
+        @Override
+        public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) { return ChunkRenderTypeSet.of(RenderType.solid(), RenderType.cutoutMipped()); }
+
+        @Override
+        public boolean useAmbientOcclusion() { return false; }
+
+        @Override
+        public boolean isGui3d() { return true; }
+
+        @Override
+        public boolean usesBlockLight() { return true; }
+
+        @Override
+        public boolean isCustomRenderer() { return false; }
+
+        @Override
+        public TextureAtlasSprite getParticleIcon() { return tex[0]; }
+
+        @Override
+        public ItemOverrides getOverrides() { return ItemOverrides.EMPTY; }
+    }
+
     // ------------------------------------------------------------------ le bois et les feuillages, en petits cubes
     private record Bois(int essence) implements IUnbakedGeometry<Bois> {
         @Override
@@ -188,7 +278,7 @@ public final class Vegetation {
         }
 
         @Override
-        public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) { return ChunkRenderTypeSet.of(RenderType.solid()); }
+        public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) { return ChunkRenderTypeSet.of(essence == 0 ? RenderType.cutoutMipped() : RenderType.solid()); }
 
         @Override
         public boolean useAmbientOcclusion() { return false; }

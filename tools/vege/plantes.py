@@ -21,11 +21,11 @@ feuilles("fe_figuier", "cube_figuier", .86, .11, "Feuillage de figuier", "Fig Fo
 feuilles("fe_laurier", "cube_laurier", .90, .09, "Feuillage de laurier", "Laurel Foliage", [(255, 255, 235), (228, 240, 206), (202, 222, 186)], 8)
 feuilles("fe_bosquet", "cube_bosquet", .88, .10, "Feuillage de bosquet", "Grove Foliage", [(255, 255, 215), (226, 238, 190), (194, 216, 170), (170, 200, 150)], 10)
 def feuilles_bambou(s):
-    """Des etoiles de longues feuilles qui retombent."""
+    """Deux etoiles de longues feuilles et deux gerbes qui retombent."""
     R = s.R
-    for e in range(3):
-        o = C_+R.uniform(-.34, .34, 3)*(1, .8, 1); a0 = R.random()*6.28; k = R.uniform(.8, 1.1)
-        for i in range(6): a = a0+i*1.047+R.uniform(-.25, .25); L = R.uniform(.68, 1.05)*k; d = np.array((np.cos(a), 0, np.sin(a))); up = R.uniform(.02, .22); s.ruban([o, o+d*L*.5+(0, up, 0), o+d*L-(0, R.uniform(.05, .28), 0)], [.02, .10, .012], "feuille_longue", cote=np.cross(d, (0, 1, 0)), n=unit(d*.4+(0, 1, 0)), c0=(.86,)*3, c1=(1.05, 1.05, .95), uv=(.15, .05, .85, .95), fl=DOUBLE | TINT)
+    for e in range(2): a = R.random()*6.28; o = C_+(R.uniform(-.2, .2), .28-.45*e+R.uniform(-.08, .08), R.uniform(-.2, .2)); k = R.uniform(.72, .92); u = np.array((np.cos(a), R.uniform(-.22, .22), np.sin(a))); v = np.array((-np.sin(a), R.uniform(-.22, .22), np.cos(a))); s.carte(o, u*k, v*k, "etoile_bambou", c=(R.uniform(.92, 1.08),)*3, n=(0, 1, 0), fl=DOUBLE | TINT)
+    a = R.random()*3.14
+    for e in range(2): b = a+e*1.57+R.uniform(-.3, .3); k = R.uniform(.62, .80); s.carte(C_+(R.uniform(-.1, .1), -.12, R.uniform(-.1, .1)), np.array((np.cos(b), 0, np.sin(b)))*k, (0, k, 0), "chute_bambou", c=(R.uniform(.86, 1.02),)*3, n=(0, 1, 0), fl=DOUBLE | TINT)
     return s
 plante("fe_bambou", "feuillage", feuilles_bambou, "Feuilles de bambou", "Bamboo Leaves", 4, teintes=[(228, 250, 150), (196, 232, 120), (170, 212, 108)], grain=7)
 # ------------------------------------------------------------------ les arbustes

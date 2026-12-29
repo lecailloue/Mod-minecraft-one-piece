@@ -29,6 +29,19 @@ for n, p in P.items():
     if n in ("petales_ely", "feuilles_mortes", "tapis_mousse", "cailloux_ely", "rameau_mort") or p["genre"] == "eau": o["boite"] = [0, 0, 0, 16, 1.5, 16]; o["genre"] = "tapis"
     if "teintes" in p: o["teintes"] = [list(c) for c in p["teintes"]]; o["grain"] = p["grain"]
     out.append(o)
+# ------------------------------------------------------------------ les arbres sculptes
+import gzip, io, struct
+from arbres_poses import MODELES, TEINTES, NOMS
+from sculpte import NUANCE, NIV
+b = io.BytesIO(); b.write(struct.pack(">i", len(MODELES))); total = 0
+for n, m in MODELES.items():
+    b.write(struct.pack(">H", len(n))+n.encode()+struct.pack(">i", len(m.cases))); f, e = next((f, e) for k, (f, e) in NOMS.items() if n.startswith(k))
+    for i in range(len(m.cases)): b.write(bytes(m.boite[i])+bytes([m.dur[i]])+struct.pack(">H", len(m.octets[i])//3)+m.octets[i])
+    for k in range(m.blocs):
+        c = "arbre_"+n+(f"_{k}" if k else ""); nb = min(256, len(m.cases)-256*k); ids = states = 16*(max(1, (nb-1)//16)+1)*m.tours; total += states
+        dump(A+f"models/block/nature/{c}.json", {"loader": ID+"arbre", "nuance": NUANCE[m.tf], "tons": NIV, "textures": {"m0": TX+m.tb, "m1": TX+m.tf, "m2": TX+"mousse", "m3": TX+"cube_glycine", "particle": TX+m.tb}}); dump(A+f"blockstates/{c}.json", {"variants": {"": {"model": ID+"block/nature/"+c}}}); fr["block.onepiecemod."+c], en["block.onepiecemod."+c] = f, e
+        out.append(dict(name=c, genre="arbre", arbre=n, debut=256*k, nombre=nb, tours=m.tours, bruit=n[:3] == "cer", teintes=[list(q) for q in TEINTES[m.tf][0]], grain=TEINTES[m.tf][1]))
+open(RES+"onepiece_arbres.bin.gz", "wb").write(gzip.compress(b.getvalue(), 9, mtime=0)); print(len(MODELES), "arbres,", total, "etats,", os.path.getsize(RES+"onepiece_arbres.bin.gz")//1000, "Ko")
 dump(RES+"onepiece_nature.json", out)
 for l, d in (("fr_fr", fr), ("en_us", en)):
     p = A+f"lang/{l}.json"; s = open(p, encoding="utf-8").read().rstrip(); old = json.loads(s); new = {k: v for k, v in d.items() if k not in old}

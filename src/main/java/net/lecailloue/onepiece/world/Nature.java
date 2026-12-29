@@ -29,7 +29,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/** La nature d'Elyshimasi (onepiece_nature.json, ecrit par tools/vege/ecrire.py) : branches rondes, bouquets, plantes et rochers sculptes. Le dessin est dans client/Vegetation. */
+/** La nature d'Elyshimasi (onepiece_nature.json, ecrit par tools/vege/ecrire.py) : arbres sculptes (Arbres), branches, feuillages, plantes et rochers. Le dessin est dans client/Vegetation. */
 public final class Nature {
     /** Un bloc et sa fiche : genre, teintes... */
     public record Fiche(DeferredBlock<Block> block, JsonObject json) {}
@@ -48,6 +48,7 @@ public final class Nature {
                         .isValidSpawn((s, l, p, t) -> false).isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false);
                 Supplier<Block> make = switch (genre) {
                     case "branche" -> () -> new Branche(mou.get().sound(SoundType.WOOD).strength(1.2F));
+                    case "arbre" -> () -> Arbres.Bloc.cree(mou.get().sound(o.get("bruit").getAsBoolean() ? SoundType.CHERRY_WOOD : SoundType.WOOD).strength(1.2F).noLootTable(), o);
                     case "corps" -> () -> new Corps(mou.get().sound(SoundType.WOOD).strength(1.2F).noLootTable());
                     case "feuillage" -> () -> new Feuillage(mou.get().sound(SoundType.CHERRY_LEAVES).strength(.2F));
                     case "mur" -> () -> new TownBlocks.Facing(mou.get().instabreak().noCollission(), o.getAsJsonArray("boite"));
@@ -57,7 +58,7 @@ public final class Nature {
                 };
                 DeferredBlock<Block> block = OnePieceMod.BLOCKS.register(name, make);
                 TOUT.put(name, new Fiche(block, o));
-                if (!genre.equals("corps")) tab.accept(OnePieceMod.ITEMS.registerSimpleBlockItem(block));
+                if (!genre.equals("corps") && !genre.equals("arbre")) tab.accept(OnePieceMod.ITEMS.registerSimpleBlockItem(block));
             }
         } catch (IOException e) {
             throw new IllegalStateException("onepiece_nature.json illisible", e);
