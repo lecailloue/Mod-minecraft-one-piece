@@ -68,7 +68,7 @@ def cours(pts, w=4.5, prof=3, serre=.5):
     lit(s, best+1.6*noise(XX/13, ZZ/13, 1160), lv, w, prof, serre)
 def lit(s, best, lv, w, prof, serre):
     serre = serre*(.35+1.5*smooth((noise(X[s]/40, Z[s]/40, 1161)+.1)/.5))
-    f = F[s]; ee = np.maximum(0, best-w); f2 = np.minimum(f, lv+1.2+np.maximum(0, ee-1.5)*serre+.05*ee**1.6); f2 = np.where(ee < 5, np.maximum(f2, lv+.9+.2*ee), f2); eau = best <= w; f2 = np.where(eau, np.maximum(lv-prof*np.clip((w-best)/2.2+.3, .3, 1)+.4, 20), f2); touche = (ee < 60) & (S[s] > -30); f[touche] = f2[touche]; q = eau & (S[s] > -6); WL[s][q] = np.maximum(0, lv[q]); LIT[s] |= touche & (ee < 7)
+    f = F[s]; ee = np.maximum(0, best-w); f2 = np.minimum(f, lv+1.2+np.maximum(0, ee-1.5)*serre+.05*ee**1.6); f2 = np.where(ee < 5, np.maximum(f2, lv+.9+.2*ee), f2); eau = best <= w; f2 = np.where(eau, np.maximum(lv-prof*np.clip((w-best)/2.2+.3, .3, 1)+.4, 20), f2); touche = (ee < 60) & (S[s] > -30) & ~(~eau & (WL[s] > 0)); f[touche] = f2[touche]; q = eau & (S[s] > -6); WL[s][q] = np.maximum(0, lv[q]); LIT[s] |= touche & (ee < 7)
 def lac(x, z, r, l, prof=5, rz=None): s = (slice(int(x-r-70)-X0, int(x+r+70)-X0), slice(int(z-r-70)-Z0, int(z+r+70)-Z0)); d = np.hypot(X[s]-x, (Z[s]-z)*(r/(rz or r)))*(1+.16*noise(X[s]/19, Z[s]/19, int(x+z))); lit(s, d, np.full(d.shape, float(l)), r, prof, .55)
 def marche_roc(x, z, r, haut, bas, dx, dz):
     """Une paroi nette sous une grande chute : le haut derriere, le bas devant (vers dx, dz)."""
@@ -76,6 +76,8 @@ def marche_roc(x, z, r, haut, bas, dx, dz):
     u = (X-x)*dx+(Z-z)*dz; v = np.abs((X-x)*dz-(Z-z)*dx); k = smooth((r-v)/(r*.45))*smooth((r*1.2-np.abs(u))/(r*.5)); F = mix(F, np.where(u < 0, np.maximum(F, haut+2+np.maximum(0, v-7)*.3), np.minimum(F, bas+3+np.maximum(0, v-14)*.5+np.maximum(0, u-16)*.1)), k)
 marche_roc(28, -278, 52, 178, 130, 0, 1); marche_roc(-24, 92, 30, 97, 88, 0, 1); marche_roc(-520, -318, 44, 101, 66, -.8, -.6)
 lac(28, -304, 17, 178, 4); cours([(28, -304, 178), (28, -277, 178), (28, -268, 130)], 5.5); lac(28, -252, 25, 130, 6)
+epaule = np.hypot((X-28)/1.5, Z+345)+9*noise(X/26, Z/26, 1165)+5*noise(X/11, Z/11, 1166); paroi_ = -279-.0045*(X-28)**2+7*noise(X/17, Z/17, 1167)*smooth((np.abs(X-28)-7)/12)   # la montagne porte la grande chute, en arc de cercle
+F = np.where((WL == 0) & (Z < paroi_), np.maximum(F, 180.5+4*noise(X/15, Z/15, 1168)*smooth((np.abs(X-28)-14)/10)-.9*np.maximum(0, epaule-66)), F)
 cours([(28, -252, 130), (64, -188, 130), (66, -181, 118), (30, -120, 117), (4, -72, 116), (2, -66, 106), (-18, -20, 105), (-28, 6, 104)], 5); lac(-30, 38, 40, 104, 7, 32)
 cours([(-30, 60, 104), (-25, 91, 104), (-24, 97, 90), (-8, 150, 89), (26, 196, 88), (30, 203, 78), (62, 268, 77), (44, 330, 76), (40, 337, 70), (24, 400, 69), (42, 470, 68), (56, 520, 66), (66, 560, 64), (72, 590, 62), (76, 640, 62)], 6); lac(-10, 118, 20, 90, 5)
 cours([(262, -118, 132), (236, -70, 131), (231, -64, 122), (205, -10, 121), (199, -4, 113), (176, 40, 112), (120, 66, 111), (70, 52, 110), (46, 48, 107), (6, 44, 104)], 3.2, 2); lac(262, -128, 11, 132, 4); lac(178, 46, 13, 112, 4)
