@@ -6,6 +6,7 @@ import json, sys
 from flore import *
 sans = next((a[7:].split(",") for a in sys.argv if a.startswith("--sans=")), [])
 if "quartier" not in sans and os.path.exists(os.path.join(os.path.dirname(__file__), "quartier.py")): from cite import batir_cite; batir_cite()
+c_ = np.maximum.reduce([H-np.roll(H, d, a) for d in (-1, 1) for a in (0, 1)]); q_ = (c_ >= 2) & (U == pid("dirt")); U[q_] = fac[q_]; q_ &= (c_ >= 4) & (T == pid("grass_block")) & (rnd < .5); T[q_] = fac[q_]   # plus de terre nue dans les parois
 if "flore" not in sans: planter()
 finir()
 if "quartier" not in sans and ("--vues" not in sys.argv or "--pied" in sys.argv):

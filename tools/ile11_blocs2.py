@@ -15,13 +15,13 @@ def teintes(n, *fs):
 CRM_, JCR = (238, 217, 188), (186, 156, 128)
 teintes("pierre_creme", pierre_v(CRM_, JCR, 1.), pierre_v(CRM_, JCR, .965), pierre_v((242, 224, 198), JCR, 1.02), pierre_v((232, 206, 176), JCR, .97, 1), pierre_v(CRM_, JCR, .985, 2), pierre_v((236, 212, 182), JCR, 1., 3))
 RO1, RO2, RO3 = (172, 166, 174), (146, 140, 150), (128, 128, 128)
-teintes("falaise_claire", *[pierre_v(c, (118, 112, 124), k, p, .2, .9) for c, k, p in ((RO1, 1., 0), (RO1, .9, 0), ((156, 150, 158), 1., 1), (RO1, .95, 3), ((138, 132, 146), .92, 0))])
-teintes("falaise_grise", *[pierre_v(c, (98, 92, 106), k, p, .2, .9) for c, k, p in ((RO2, 1., 0), (RO2, .9, 0), ((126, 120, 134), 1., 1), (RO2, .94, 3))])
+teintes("falaise_claire", *[pierre_v(c, (130, 124, 136), k, p, .2, .9) for c, k, p in ((RO1, 1., 0), (RO1, .9, 0), ((156, 150, 158), 1., 1), (RO1, .95, 3), ((138, 132, 146), .92, 0))])
+teintes("falaise_grise", *[pierre_v(c, (110, 104, 118), k, p, .2, .9) for c, k, p in ((RO2, 1., 0), (RO2, .9, 0), ((126, 120, 134), 1., 1), (RO2, .94, 3))])
 add("falaise_ocre", "plein", pierre_v((186, 170, 152), (112, 100, 92), 1., 0, .2, .9), "Calcaire ocré", "Ochre Limestone"); teintes("falaise_ocre", *[pierre_v((186, 170, 152), (112, 100, 92), k, p, .2, .9) for k, p in ((1., 0), (.92, 1), (1.04, 3))])
 def moussu(f, dens):
     def g(r): o = f(r); m = (soft(r, 4)+.5*soft(r, 2)+.05*(8-Y)) > 1.05-dens; o[m, :3] = (np.array((98, 136, 48))*(.7+.55*r.random((16, 16)))[..., None])[m]; return o
     return g
-teintes("falaise_moussue", *[moussu(pierre_v(RO2, (98, 92, 106), k, p, .2), d) for k, p, d in ((1., 0, .35), (.95, 0, .2), (1., 1, .5))])
+teintes("falaise_moussue", *[moussu(pierre_v(RO2, (110, 104, 118), k, p, .2), d) for k, p, d in ((1., 0, .35), (.95, 0, .2), (1., 1, .5))])
 def tuile_t(k, dec=0):
     """Quatre rangs de tuiles : le bord bas dans l'ombre, l'arete claire, les joints decales."""
     def f(r):
@@ -42,7 +42,7 @@ def eau_t(r): o = img((92, 164, 232), .84+.28*np.kron(r.random((1, 8)), np.ones(
 add("eau_vive", "texture", eau_t, "", ""); add("feuillage_a", "texture", feuilles((104, 156, 46), None, .16), "", ""); add("feuillage_b", "texture", feuilles((74, 122, 38), None, .10), "", "")
 def fleur_t(c, k=1.): 
     def f(r):
-        o = np.zeros((16, 16, 4)); q = r.random((8, 8)); o[..., :3] = np.array(c)*np.kron(.72+.42*q, np.ones((2, 2)))[..., None]*k; o[..., 3] = 255; m = np.kron(r.random((8, 8)) < .10, np.ones((2, 2), bool)); o[m, :3] = (255, 226, 242); return np.clip(o, 0, 255)
+        o = np.zeros((16, 16, 4)); q = r.random((8, 8)); o[..., :3] = np.array(c)*np.kron(.78+.34*q, np.ones((2, 2)))[..., None]*k; o[..., 3] = 255; m = np.kron(r.random((8, 8)) < .10, np.ones((2, 2), bool)); o[m, :3] = (255, 226, 242); return np.clip(o, 0, 255)
     return f
 add("grappe_vive", "texture", fleur_t((214, 142, 226)), "", ""); add("grappe_pale", "texture", fleur_t((240, 178, 226)), "", ""); add("rose_vive", "texture", fleur_t((246, 168, 214)), "", ""); add("laiton", "texture", lambda r: img((214, 158, 62), .8+.2*soft(r, 4)+.16*(X % 8 < 2)), "", ""); add("acier_noir", "texture", lambda r: img((58, 44, 36), .85+.25*r.random((16, 16))), "", "")
 add("toile_rayee", "texture", lambda r: np.where(((X//4) % 2 == 0)[..., None], img((196, 66, 60), .9+.1*r.random((16, 16))), img((244, 234, 216), .92+.08*r.random((16, 16)))), "", "")
@@ -83,7 +83,7 @@ def buisson(r, fl):
     for i in range(9 if fl else 0): x, y, z = r.uniform(-1, 13), r.uniform(6, 12), r.uniform(-1, 13); q.append(f"{fl} {x:.1f} {y:.1f} {z:.1f} {x+3:.1f} {y+2.6:.1f} {z+3:.1f}")
     return ";".join(q)
 for n, fl, fr, en in (("buisson_ely", None, "Buisson touffu", "Bushy Shrub"), ("buisson_rose", "rv", "Buisson aux fleurs roses", "Pink Flower Shrub"), ("buisson_blanc", "w", "Buisson aux fleurs blanches", "White Flower Shrub")): meuble(n, buisson(rr, fl), fr, en, "grass", True, tool="hoe", hard=.1)
-def cerise(k): return lambda r: (lambda o: (o.__setitem__((np.kron(r.random((8, 8)) < .07, np.ones((2, 2), bool)), 3), 0), o)[1])(fleur_t((240, 156, 212), k)(r))
+def cerise(k): return lambda r: (lambda o: (o.__setitem__((np.kron(r.random((8, 8)) < .04, np.ones((2, 2), bool)), 3), 0), o)[1])(fleur_t((252, 178, 224), k)(r))
 teintes("feuilles_cerisier_rose", cerise(1.), cerise(.86), cerise(1.08), cerise(.95))
 add("feuilles_cerisier_bouquet", "feuilles", cerise(1.04), "Bouquet de cerisier", "Blossom Puff", "grass", .2, tool="hoe"); C["feuilles_cerisier_bouquet"]["bosses"] = [(2, 16, 1, 9, 19, 8), (8, 16, 8, 15, 18, 15), (-3, 3, 4, 0, 11, 12), (16, 6, 2, 19, 14, 9), (3, 2, -3, 11, 10, 0), (5, 7, 16, 14, 15, 19), (4, -3, 5, 12, 0, 13)]
 # --- l'eau : les fontaines
@@ -112,4 +112,4 @@ meuble("barque_auvent", "b 0 -4 -14 16 -1 30;b -4 -3 -12 0 6 28;b 16 -3 -12 20 6
 meuble("balustre_or", "la 6 0 6 10 1.6 10;la 7 1.6 7 9 5 9;la 5 5 5 11 11 11;la 6 11 6 10 13 10;la 7.2 13 7.2 8.8 18 8.8", "Épi de faîtage doré", "Golden Finial", "stone", bx=[[5, 0, 5, 11, 16, 11]])
 meuble("banc_dos", "s 0 6 3 16 8 12;s 0 9 12 16 11 13.4;s 0 12.4 12.4 16 15 13.8;ac 1 0 3.4 3 6 5;ac 13 0 3.4 15 6 5;ac 1 0 10.4 3 16 13;ac 13 0 10.4 15 16 13;ac .6 9 3 2.6 10.4 13;ac 13.4 9 3 15.4 10.4 13", "Banc à dossier", "Garden Bench", bx=[[0, 0, 3, 16, 8, 13], [0, 8, 11, 16, 15, 14]])
 meuble("grand_lustre", "ac 7.4 6 7.4 8.6 16 8.6;la 6 2 6 10 6 10;la -6 2.4 7 22 4 9;la 7 2.4 -6 9 4 22;"+";".join(f"lu {a} 4 {b} {a+3} 8 {b+3};la {a-.6} 3.4 {b-.6} {a+3.6} 4.4 {b+3.6}" for a, b in ((-6, 6.5), (19, 6.5), (6.5, -6), (6.5, 19))), "Lustre doré", "Golden Chandelier", "stone", True, lum=15)
-meuble("store_raye", "ra 0 2 0 16 5 5.4;ra 0 5 5.4 16 8 10.8;ra 0 8 10.8 16 11 16;w 0 -1 -.6 4 3 .4;ra 4 -.6 -.5 8 3 .3;w 8 -1 -.6 12 3 .4;ra 12 -.6 -.5 16 3 .3", "Store rayé", "Striped Awning", "wool", True, tool="hoe", hard=.3)
+meuble("store_raye", ";".join(f"{k} {x} 2 0 {x+4} 5 5.4;{k} {x} 5 5.4 {x+4} 8 10.8;{k} {x} 8 10.8 {x+4} 11 16;{k} {x} {y} -.6 {x+4} 3 .4" for x, k, y in ((0, "r", -1), (4, "w", -.4), (8, "r", -1), (12, "w", -.4))), "Store rayé", "Striped Awning", "wool", True, tool="hoe", hard=.3)

@@ -252,7 +252,7 @@ def bains(p):
     p.sol(0, 10, 30, 22, None, RG); p.box(0, 1, 10, 30, 12, 22, PC); p.box(1, 1, 12, 29, 10, 21, "air"); p.box(0, 0, 10, 30, 0, 22, PD); n = F(p, "north", 0, 10, 30, 22); arcade(n, 29, 9, 5, 2); p.box(1, 11, 12, 29, 11, 21, DO)
     # le pavillon d'angle : a 28..42, b 0..22
     p.sol(28, 0, 42, 22, None, RG); p.box(28, 1, 0, 42, 12, 22, PC); p.box(30, 1, 2, 40, 10, 21, "air"); p.box(28, 0, 0, 42, 0, 22, PD); p.box(29, 11, 1, 41, 11, 21, DO)
-    for f, L in (("north", 15), ("east", 23), ("west", 10)): q = F(p, f, 28, 0, 42, 22) if f != "west" else F(p, "west", 28, 0, 42, 9); arcade(q, L, 9, 5 if f != "west" else 4, 2)
+    for f, L in (("north", 15), ("east", 23), ("west", 10)): q = F(p, f, 28, 0, 42, 22) if f != "west" else F(p, "west", 28, 0, 42, 9); arcade(q, L, 9, {"north": 9, "east": 5, "west": 5}[f], 2)
     p.box(26, 1, 12, 32, 9, 20, "air"); [p.box(a, 1, b, a+1, 10, b+1, PC) for a in (28,) for b in (10, 20)]; croupe(p, 28, 0, 42, 22, 13); [corniche(q, -1, L, 12) for q, L in murs4(p, 28, 0, 42, 22)]
     # la terrasse et la salle haute
     p.box(0, 12, 10, 27, 12, 22, PD); q = F(p, "north", 0, 10, 27, 22); rail(p, 0, 10, 27, 10, 13, 5, True, 2); rail(p, 0, 11, 0, 21, 13, 5, False)
@@ -442,7 +442,7 @@ def ponton(p, a0, a1, L, larg=5):
             pieu(a, b) if (b+L) % 6 == 0 else p.set(a, 1, b, N_("rambarde", "east"))
 QX = 648   # le bord du quai
 def quai_auberge():
-    s = (slice(QX+1-X0, 716-X0), slice(-66-Z0, 1-Z0)); prof = 58-(X[s]-QX)*.10+1.6*noise(X[s]/9, Z[s]/9, 5); H[s] = np.minimum(H[s], prof).astype(np.int16); q = H[s] < 62; V[s][q] = 0; WL[s][q] = 0; T[s][q] = pid("sand")
+    s = (slice(QX+1-X0, 746-X0), slice(-92-Z0, 26-Z0)); e_ = np.minimum(np.minimum(Z[s]+92, 26-Z[s]), 746-X[s])+5*noise(X[s]/15, Z[s]/15, 6); prof = 58-(X[s]-QX)*.08+1.6*noise(X[s]/9, Z[s]/9, 5)+12*(1-smooth(e_/30)); H[s] = np.minimum(H[s], prof).astype(np.int16); q = H[s] < 62; V[s][q] = 0; WL[s][q] = 0; T[s][q] = pid("sand")
     plat(618, -62, QX, -2, 65, (PD, PD, "o:pave_clair", "o:pave_gris"), RG, 0)
     for z in range(-62, -1):
         for y in range(54, 66): V[QX-X0, z-Z0, y-Y0] = pid(PC if (z+62) % 9 == 0 or y == 65 else (RG, "o:falaise_claire", RG, RM)[int(R.integers(4))])
