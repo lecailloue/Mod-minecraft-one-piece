@@ -17,15 +17,18 @@ for i, (n, f, e) in enumerate(ESSENCES, 1):
     t = "canne" if n == "bambou" else "ecorce_"+n; b = "branche_"+n; dump(A+f"models/block/nature/{b}.json", {"loader": ID+"branche", "essence": i, "textures": {"bois": TX+t, "particle": TX+t}}); dump(A+f"blockstates/{b}.json", {"variants": {"": {"model": ID+"block/nature/"+b}}}); objet(b, t, "Branche de "+f if n[0] not in "eo" else "Branche d'"+f, e+" Branch"); out.append(dict(name=b, genre="branche"))
 dump(A+"blockstates/tronc_corps.json", {"variants": {"": {"model": "minecraft:block/air"}}}); out.append(dict(name="tronc_corps", genre="corps")); fr["block.onepiecemod.tronc_corps"], en["block.onepiecemod.tronc_corps"] = "Cœur de tronc", "Trunk Core"
 FLEUR = {"azalee_ely": "fl_petale_rose", "azalee_pale": "fl_petale_pale", "camelia": "fl_petale_rouge", "laurier_rose": "fl_petale_pale", "marguerites_ely": "fl_petale_blanc", "boutons_or": "fl_petale_jaune", "coquelicots": "fl_coquelicot", "lys_ely": "fl_lys", "genet_ely": "fl_petale_jaune", "thym": "fl_petale_mauve", "campanules": "fl_glycine", "oeillets": "fl_oeillet", "lavande_ely": "epi_lavande", "lavande_jeune": "epi_lavande", "graminee": "epi_dore", "plumet_dune": "plumet", "petales_ely": "fl_petale_pale", "lotus_ely": "petale_lotus", "lotus_bouton": "petale_lotus", "glycine_mur": "fl_glycine", "glycine_libre": "fl_glycine", "joubarbe": "sedum"}
+BAS = lambda p: p["genre"] in ("herbe", "plat", "pierre")   # ces plantes savent aussi se poser sur une dalle, un demi-bloc plus bas
 for n, p in P.items():
     ms = []
     for i, f in enumerate(p["formes"]):
         m = f"{n}_{i}"; open(A+f"maillages/{m}.bin", "wb").write(f.octets()); t = f.textures(); cut = any((TEX[q][..., 3] < 255).any() for q in t)
         dump(A+f"models/block/nature/{m}.json", {"loader": ID+"maille", "maille": m, "render_type": "minecraft:cutout_mipped" if cut else "minecraft:solid", "textures": {**{f"t{k}": TX+q for k, q in enumerate(t)}, "particle": TX+t[0]}}); ms.append(ID+"block/nature/"+m)
-    dump(A+f"blockstates/{n}.json", {"variants": {f"facing={f}": [{"model": m, **({"y": y} if y else {})} for m in ms] for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270))} if p["genre"] == "mur" else {"": [{"model": m, **({"y": y} if y else {})} for m in ms for y in (0, 90, 180, 270)]}})
+        if BAS(p): j = json.load(open(A+f"models/block/nature/{m}.json")); dump(A+f"models/block/nature/{m}_bas.json", {**j, "bas": True})
+    dump(A+f"blockstates/{n}.json", {"variants": {f"facing={f}": [{"model": m, **({"y": y} if y else {})} for m in ms] for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270))} if p["genre"] == "mur" else {f"bas={str(b).lower()}": [{"model": m+"_bas"*b, **({"y": y} if y else {})} for m in ms for y in (0, 90, 180, 270)] for b in (False, True)} if BAS(p) else {"": [{"model": m, **({"y": y} if y else {})} for m in ms for y in (0, 90, 180, 270)]}})
     objet(n, FLEUR.get(n, p["formes"][0].textures()[0]), p["fr"], p["en"]); o = dict(name=n, genre=p["genre"], boite=p.get("boite", [2, 0, 2, 14, 12, 14]))
     if p["genre"] == "mur": o["boite"] = [[1, 0, 11, 15, 16, 16]]
-    if n in ("petales_ely", "feuilles_mortes", "tapis_mousse", "cailloux_ely", "rameau_mort") or p["genre"] == "eau": o["boite"] = [0, 0, 0, 16, 1.5, 16]; o["genre"] = "tapis"
+    if n in ("petales_ely", "feuilles_mortes", "tapis_mousse", "cailloux_ely", "rameau_mort") or p["genre"] in ("eau", "plat"): o["boite"] = [0, 0, 0, 16, 1 if p["genre"] == "plat" else 1.5, 16]; o["genre"] = "tapis"
+    o["bas"] = BAS(p)
     if "teintes" in p: o["teintes"] = [list(c) for c in p["teintes"]]; o["grain"] = p["grain"]
     out.append(o)
 # ------------------------------------------------------------------ les arbres sculptes

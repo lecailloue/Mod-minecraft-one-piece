@@ -3,18 +3,19 @@ L'ordre : la pepiniere, les grands arbres, les moyens, les petits, les pins du b
 import sys, os
 import flore as F_
 from flore import *
+from sentiers import sentiers, SENTIER, ABORDS
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "vege"))
 from arbres_poses import MODELES, poser
 R = np.random.default_rng(1103); pick = lambda *a: a[int(R.integers(len(a)))]; U_ = R.uniform; J_ = lambda v: np.clip(v, 0, N-1)
 ZONES = ["cerisiers", "oliveraie", "bambouseraie", "montagne", "prairie", "littoral"]
-OMBRE = np.zeros((N, N), np.uint8)      # 1 : sous un arbre ; 2 : sous un cerisier ; 3 : sous un erable rouge ; 4 : sous un pin
+OMBRE = np.zeros((N, N), np.uint8)      # 1 : sous un arbre ; 2 : cerisier ; 3 : erable rouge ; 4 : pin ; 5 : olivier
 PIED = np.zeros((N, N), bool); PLANTES = []; GEANTS = []
 eau_ = nd.maximum_filter(lit_, 3)
 def zone(i, k):
     """Le milieu d'une case, tire au sort selon la part de chacun : aux lisieres les especes se melangent."""
     if BIO[i, k] == 6: return "littoral"
     q = PZ[:, min(i//4, PZ.shape[1]-1), min(k//4, PZ.shape[2]-1)]; return ZONES[int(np.searchsorted(np.cumsum(q), R.random()*q.sum()*.999))]
-def famille(n): return {"cer": 2, "era": 3, "pin": 4, "par": 4}.get(n[:3], 1)
+def famille(n): return {"cer": 2, "era": 3, "pin": 4, "par": 4, "oli": 5}.get(n[:3], 1)
 def plante(n, x, z, y=None, t=None, gene=.02, pente_=3):
     """Pose un arbre au sol, le pied au plus bas du tronc. Refuse l'eau, les chemins, les pentes trop raides et les voisins."""
     i, k = I(x, z) if not isinstance(x, (int, np.integer)) else (x-X0, z-Z0); m = MODELES[n]; e = max(1, int(np.ceil(m.rp)))
@@ -22,6 +23,7 @@ def plante(n, x, z, y=None, t=None, gene=.02, pente_=3):
     s = (slice(i-e, i+e+1), slice(k-e, k+e+1)); h = H[s]
     if PIED[i-1:i+2, k-1:k+2].any(): return False
     if y is None:
+        if ABORDS[s].any(): return False
         if USED[i-e-1:i+e+2, k-e-1:k+e+2].any() or eau_[s].any() or h.max()-h.min() > pente_: return False
         r = int(m.rc*.62)
         if r > 1 and USED[i-r:i+r+1, k-r:k+r+1].any(): return False
@@ -40,7 +42,7 @@ PETITS = {"cerisiers": (("cer_jeune", .8), ("cer_vase", .8), ("cer_penche", .6),
 def semis(table, fond=1., pente_=3, gene=.02):
     """Des graines au hasard sur toute l'ile ; chaque espece a ses taches : ici un bosquet, la une clairiere."""
     dmax = max(sum(d for _, d in l) for l in table.values())*2.2; n = int(dmax*N*N/1000*fond); ii, kk, u = R.integers(24, N-24, n), R.integers(24, N-24, n), R.random(n)*dmax
-    ok = (S[ii, kk] > 4) & (pente[ii, kk] <= 4) & ~USED[ii, kk] & ~eau_[ii, kk] & (H[ii, kk] < 172) & (T[ii, kk] != pid("snow_block")) & ((T[ii, kk] != pid("sand")) | (rnd[ii, kk] < .15) & (S[ii, kk] > 12)); ii, kk, u = ii[ok], kk[ok], u[ok]; x, z = ii+X0*1., kk+Z0*1.; clair = noise(x/46, z/46, 1230)+.45*noise(x/19, z/19, 1231); tache = {}; pose = 0
+    ok = (S[ii, kk] > 4) & (pente[ii, kk] <= 4) & ~USED[ii, kk] & ~eau_[ii, kk] & (H[ii, kk] < 172) & (T[ii, kk] != pid("snow_block")) & (~np.isin(T[ii, kk], [pid("o:sable_ely"), pid("o:sable_humide")]) | (rnd[ii, kk] < .15) & (S[ii, kk] > 12)); ii, kk, u = ii[ok], kk[ok], u[ok]; x, z = ii+X0*1., kk+Z0*1.; clair = noise(x/46, z/46, 1230)+.45*noise(x/19, z/19, 1231); tache = {}; pose = 0
     for q in range(len(ii)):
         i, k = int(ii[q]), int(kk[q]); b = zone(i, k); w = u[q]
         dens = np.clip(1.05+1.5*clair[q], .04, 1.7) if b != "prairie" else np.clip(.25+2.6*max(0, clair[q]-.12), .05, 2.2)
@@ -56,7 +58,7 @@ def bambouseraie():
     from arbres import bibliotheque; from poser import planter; B = bibliotheque(("bam", "bam_p")); n = int(N*N*.021); ii, kk = R.integers(24, N-24, n), R.integers(24, N-24, n); part = PZ[2, np.minimum(ii//4, PZ.shape[1]-1), np.minimum(kk//4, PZ.shape[2]-1)]; sentier = np.abs(noise((ii+X0)/38, (kk+Z0)/38, 1240)) < .07
     ok = (BIO[ii, kk] != 6) & (R.random(n) < part**1.3*1.1) & (S[ii, kk] > 5) & (pente[ii, kk] <= 3) & ~eau_[ii, kk] & ~sentier; vu = np.zeros((N, N), bool); p = 0
     for i, k, q in zip(ii[ok], kk[ok], part[ok]):
-        if vu[i-2:i+3, k-2:k+3].any()  or USED[i-3:i+4, k-3:k+4].any() or PIED[i-1:i+2, k-1:k+2].any() or OMBRE[i, k]: continue
+        if vu[i-2:i+3, k-2:k+3].any()  or ABORDS[i-1:i+2, k-1:k+2].any() or USED[i-2:i+3, k-2:k+3].any() or PIED[i-1:i+2, k-1:k+2].any() or OMBRE[i, k]: continue
         l = B["bam" if R.random() < .35+.75*q else "bam_p"]; planter(l[int(R.integers(len(l)))], i+X0, int(H[i, k])+1, k+Z0, int(R.integers(4)), False, None, False); vu[i-1:i+2, k-1:k+2] = True; OMBRE[J_(i-2):i+3, k-2:k+3] = 1; p += 1
     print("  touffes de bambou", p)
 def bord_de_falaise():
@@ -92,8 +94,8 @@ def bassins(n):
         for a in range(-5, 6):
             for b in range(-5, 6):
                 d = np.hypot(a, b*1.2)*(1+.3*np.sin(np.arctan2(b, a)*3+i)); q = V[i+a, k+b]
-                if d < r: H[i+a, k+b] = y-2; q[y-1-Y0:y+1-Y0] = 2; q[y+1-Y0:y+5-Y0] = 0; T[i+a, k+b] = pid(pick("gravel", m_, "sand"))
-                elif d < r+1.3: H[i+a, k+b] = y; T[i+a, k+b] = pid(pick(g_, m_, c_)); U[i+a, k+b] = pid(g_); q[:] = 0; R.random() < .4 and q.__setitem__(y+1-Y0, pid(pick(g_, m_+"_dalle[type=bottom]", g_+"_dalle[type=bottom]")))
+                if d < r: H[i+a, k+b] = y-2; q[y-1-Y0:y+1-Y0] = 2; q[y+1-Y0:y+5-Y0] = 0; DEMI[i+a, k+b] = False; T[i+a, k+b] = pid(pick("o:gravier_ely", m_, "o:sable_humide"))
+                elif d < r+1.3: DEMI[i+a, k+b] = False; H[i+a, k+b] = y; T[i+a, k+b] = pid(pick(g_, m_, c_)); U[i+a, k+b] = pid(g_); q[:] = 0; R.random() < .4 and q.__setitem__(y+1-Y0, pid(pick(g_, m_+"_dalle[type=bottom]", g_+"_dalle[type=bottom]")))
 def tronc_couche(i, k, L, ess="figuier"):
     """Un vieux tronc tombe : des cases de branche mises bout a bout, qui suivent le sol."""
     dx, dz = pick((1, 0), (0, 1), (1, 1), (1, -1)); av = None
@@ -111,37 +113,74 @@ def bois(n):
 SOLEIL = {"cerisiers": (("herbe_ely", 1.1, 17), ("", 1.25, 21), ("azalee_ely", .62, 13), ("azalee_pale", .55, 11), ("fougere_ely", .80, 14), ("petite_fougere", .75, 9), ("campanules", .60, 8), ("camelia", .35, 10), ("herbe_haute_ely", .70, 12), ("marguerites_ely", .45, 9)), "oliveraie": (("", 1.45, 24), ("herbe_doree", 1.0, 19), ("graminee", .92, 15), ("lavande_ely", .86, 13), ("lavande_jeune", .60, 9), ("romarin", .72, 10), ("thym", .76, 8), ("genet_ely", .50, 11), ("coquelicots", .52, 10), ("arbuste_sec", .55, 12), ("cailloux_ely", .62, 9), ("joubarbe", .30, 7)),
     "bambouseraie": (("", 1.15, 18), ("fougere_ely", 1.1, 14), ("petite_fougere", 1.0, 10), ("tapis_mousse", .92, 9), ("fougere_sombre", .85, 13), ("feuilles_mortes", .70, 8)), "montagne": (("", 1.4, 22), ("herbe_ely", .95, 16), ("fougere_sombre", .78, 13), ("arbuste", .72, 11), ("cailloux_ely", .80, 8), ("thym", .60, 8), ("genet_ely", .52, 12), ("campanules", .50, 9), ("joubarbe", .42, 7), ("tapis_mousse", .60, 9), ("azalee_pale", .35, 10)),
     "prairie": (("herbe_ely", 1.2, 23), ("", 1.25, 27), ("herbe_haute_ely", 1.0, 17), ("herbe_doree", .72, 19), ("marguerites_ely", .82, 14), ("boutons_or", .74, 12), ("coquelicots", .74, 15), ("lavande_ely", .55, 15), ("lys_ely", .45, 9), ("campanules", .60, 11), ("genet_ely", .50, 12), ("arbuste", .60, 13), ("graminee", .62, 13), ("oeillets", .45, 9)), "littoral": (("", 1.6, 18), ("herbe_dune_ely", .95, 13), ("thym", .62, 8), ("arbuste_sec", .72, 11), ("cailloux_ely", .80, 7), ("oeillets", .60, 8), ("joubarbe", .52, 7), ("herbe_doree", .60, 12), ("romarin", .55, 9))}
-SOUSBOIS = {1: (("", 1.3, 13), ("petite_fougere", 1.0, 9), ("fougere_ely", .95, 11), ("tapis_mousse", .82, 7), ("herbe_ely", .85, 11), ("feuilles_mortes", .72, 7), ("arbuste", .45, 9), ("camelia", .42, 9), ("cailloux_ely", .42, 6)), 2: (("petales_ely", 1.35, 9), ("", .95, 13), ("petite_fougere", .88, 9), ("fougere_ely", .80, 11), ("azalee_ely", .62, 10), ("azalee_pale", .50, 9), ("tapis_mousse", .70, 7), ("herbe_ely", .62, 10), ("campanules", .52, 7), ("camelia", .40, 9)), 3: (("feuilles_mortes", 1.4, 9), ("", .95, 12), ("petite_fougere", .82, 9), ("tapis_mousse", .82, 7), ("fougere_ely", .70, 10)), 4: (("", 1.45, 11), ("tapis_mousse", .85, 7), ("fougere_sombre", .82, 11), ("cailloux_ely", .72, 7), ("herbe_ely", .62, 10), ("feuilles_mortes", .42, 6), ("arbuste", .50, 9), ("rameau_mort", .30, 5))}
+SOUSBOIS = {1: (("", 1.15, 13), ("petite_fougere", 1.0, 9), ("fougere_ely", .95, 11), ("tapis_mousse", .80, 7), ("herbe_ely", .85, 11), ("arbuste", .45, 9), ("camelia", .42, 9), ("cailloux_ely", .42, 6)), 2: (("", 1.25, 13), ("petales_ely", .60, 8), ("petite_fougere", .92, 9), ("fougere_ely", .82, 11), ("azalee_ely", .62, 10), ("azalee_pale", .52, 9), ("tapis_mousse", .70, 7), ("herbe_ely", .66, 10), ("campanules", .55, 7), ("camelia", .42, 9)), 3: (("", 1.2, 12), ("feuilles_mortes", .75, 8), ("petite_fougere", .86, 9), ("tapis_mousse", .84, 7), ("fougere_ely", .74, 10)),
+    4: (("", 1.3, 11), ("tapis_mousse", .85, 7), ("fougere_sombre", .84, 11), ("cailloux_ely", .72, 7), ("herbe_ely", .62, 10), ("arbuste", .52, 9), ("rameau_mort", .34, 5)), 5: (("", 1.35, 11), ("herbe_doree", .82, 11), ("thym", .72, 7), ("lavande_jeune", .55, 8), ("graminee", .60, 9), ("cailloux_ely", .62, 7), ("arbuste_sec", .45, 9), ("coquelicots", .40, 8))}
+# ce qui garnit la terre entre les plantes, selon le sol : presque toujours une simple image a plat
+FOND = {"o:gazon_frais": (("gazon_touffe", 1.0, 7), ("sol_brins", 1.05, 6), ("sol_trefles", .98, 8), ("sol_fleurs_blanc", .62, 7), ("sol_fleurs_jaune", .52, 6), ("sol_fleurs_mauve", .46, 6), ("sol_fleurs_rose", .36, 6), ("", .62, 9)), "o:gazon_sec": (("gazon_touffe_sec", 1.05, 7), ("sol_seche", 1.0, 6), ("sol_brins", .66, 7), ("sol_cailloux", .60, 5), ("sol_fleurs_jaune", .48, 6), ("", .62, 8)), "o:herbe_rase": (("gazon_touffe", .82, 7), ("gazon_touffe_sec", .72, 7), ("sol_brins", .95, 6), ("sol_seche", .74, 7), ("sol_trefles", .66, 7), ("sol_cailloux", .46, 5), ("sol_fleurs_jaune", .50, 6), ("sol_fleurs_blanc", .42, 6), ("", .60, 8)),
+    "o:gazon_alpin": (("gazon_touffe", .98, 7), ("sol_brins", .92, 6), ("sol_cailloux", .76, 5), ("sol_fleurs_mauve", .58, 6), ("sol_fleurs_blanc", .52, 6), ("sol_mousse", .62, 6), ("", .62, 8)), "o:gazon_ombre": (("sol_mousse", .92, 6), ("sol_feuilles", .78, 7), ("sol_brindilles", .72, 5), ("sol_brins", .92, 6), ("gazon_touffe", .84, 7), ("sol_trefles", .72, 6), ("", .60, 8)), "o:mousse_sol": (("sol_mousse", 1.0, 5), ("sol_trefles", .78, 6), ("sol_brindilles", .66, 5), ("sol_brins", .62, 6), ("sol_fleurs_blanc", .46, 5), ("", .62, 7)), "o:terre_brune": (("sol_brindilles", .90, 5), ("sol_cailloux", .92, 5), ("sol_feuilles", .80, 6), ("sol_brins", .80, 6), ("gazon_touffe", .62, 6), ("", .72, 7)),
+    "o:terre_seche": (("sol_cailloux", .95, 5), ("sol_seche", .92, 6), ("gazon_touffe_sec", .84, 6), ("sol_brindilles", .52, 5), ("", .84, 7)), "o:herbe_petales": (("sol_petales", 1.4, 6), ("sol_brins", .82, 6), ("sol_trefles", .72, 6), ("gazon_touffe", .60, 7), ("sol_fleurs_rose", .52, 5)), "o:litiere_bambou": (("sol_feuilles_bambou", 1.35, 5), ("sol_brindilles", .74, 5), ("sol_mousse", .72, 6), ("", .52, 6)), "o:sol_aiguilles": (("sol_aiguilles_pin", 1.35, 5), ("sol_brindilles", .74, 5), ("sol_cailloux", .62, 5), ("sol_mousse", .52, 6)), "o:gravier_ely": (("sol_cailloux", 1.0, 5), ("", .92, 6), ("sol_seche", .52, 5), ("sol_brins", .42, 5)),
+    "roche": (("sol_mousse", .92, 6), ("sol_cailloux", .96, 5), ("", 1.02, 6), ("sol_seche", .62, 5), ("gazon_touffe", .56, 5), ("sol_brins", .52, 5)), "o:sable_ely": (("", 1.35, 7), ("sol_coquilles", .46, 4), ("sol_cailloux", .56, 5), ("sol_seche", .46, 6), ("sol_brindilles", .40, 4)), "o:sable_humide": (("", 1.1, 5), ("sol_coquilles", .72, 4), ("sol_laisse", .74, 4), ("sol_cailloux", .72, 4)), "o:galets_ely": (("", 1.0, 5), ("sol_laisse", .62, 4), ("sol_coquilles", .56, 4), ("sol_cailloux", .62, 5))}
+FOND_OMBRE = {1: (("sol_feuilles", 1.0, 5), ("sol_mousse", .84, 5), ("sol_brindilles", .84, 4), ("sol_brins", .74, 6), ("", .52, 6)), 2: (("sol_petales", 1.45, 6), ("sol_mousse", .72, 5), ("sol_brindilles", .62, 4), ("sol_trefles", .62, 5)), 3: (("sol_feuilles_rouges", 1.45, 6), ("sol_mousse", .72, 5), ("sol_brindilles", .62, 4)), 4: (("sol_aiguilles_pin", 1.35, 6), ("sol_brindilles", .74, 4), ("sol_cailloux", .62, 5), ("sol_mousse", .72, 5)), 5: (("sol_feuilles_olivier", 1.25, 6), ("sol_seche", .84, 5), ("sol_cailloux", .72, 5), ("gazon_touffe_sec", .66, 6), ("", .42, 6))}
 # la part des cases garnies dans une tache
-SERRE = {"herbe_ely": .52, "herbe_haute_ely": .42, "herbe_doree": .50, "graminee": .46, "lavande_ely": .66, "lavande_jeune": .5, "marguerites_ely": .46, "boutons_or": .42, "coquelicots": .40, "petales_ely": .62, "feuilles_mortes": .55, "fougere_ely": .36, "petite_fougere": .42, "fougere_sombre": .34, "tapis_mousse": .42, "azalee_ely": .30, "azalee_pale": .28, "camelia": .22, "arbuste": .20, "arbuste_sec": .24, "genet_ely": .24, "romarin": .34, "thym": .42, "campanules": .38, "oeillets": .36, "lys_ely": .26, "cailloux_ely": .16, "joubarbe": .20, "herbe_dune_ely": .42, "rameau_mort": .10}
+SERRE = {"herbe_ely": .52, "herbe_haute_ely": .42, "herbe_doree": .50, "graminee": .46, "lavande_ely": .66, "lavande_jeune": .5, "marguerites_ely": .46, "boutons_or": .42, "coquelicots": .40, "petales_ely": .62, "feuilles_mortes": .55, "fougere_ely": .36, "petite_fougere": .42, "fougere_sombre": .34, "tapis_mousse": .42, "azalee_ely": .30, "azalee_pale": .28, "camelia": .22, "arbuste": .20, "arbuste_sec": .24, "genet_ely": .24, "romarin": .34, "thym": .42, "campanules": .38, "oeillets": .36, "lys_ely": .26, "cailloux_ely": .16, "joubarbe": .20, "herbe_dune_ely": .42, "rameau_mort": .10, "gazon_touffe": .72, "gazon_touffe_sec": .70}
 def taches(l, m, base):
     """Pour les cases m : la plante la plus forte de la liste."""
     x, z = X[m], Z[m]; best = np.full(len(x), -9.); q = np.zeros(len(x), np.int64)
     for j, (n, w, e) in enumerate(l): v = w+.85*noise(x/e, z/e, base+j)+.30*noise(x/(e*.31), z/(e*.31), base+50+j); u = v > best; best[u] = v[u]; q[u] = j
-    s = np.array([SERRE.get(n, 0) for n, *_ in l])[q]; g = np.array([pid("o:"+n) if n else 0 for n, *_ in l], np.uint16)[q]; bord = np.clip(1.15+.5*noise(x/3.1, z/3.1, base+99), .3, 1.6); g[R.random(len(x)) > s*bord] = 0; return g
+    s = np.array([SERRE.get(n, .86 if n[:4] == "sol_" else 0) for n, *_ in l])[q]; g = np.array([pid("o:"+n) if n else 0 for n, *_ in l], np.uint16)[q]; bord = np.clip(1.15+.5*noise(x/3.1, z/3.1, base+99), .3, 1.6); g[R.random(len(x)) > s*bord] = 0; return g
+SABLES = ("o:sable_ely", "o:sable_humide", "sand"); ROCHES = (F_.C_, F_.G_, F_.M_, "o:falaise_ocre")
+def sols_d_ombre():
+    """Le sol change sous les arbres : petales, aiguilles, mousse, terre nue autour des troncs."""
+    n = noise(X/4, Z/4, 1261)+.4*noise(X/1.9, Z/1.9, 1262); herbe = np.isin(T, [pid(q) for q in FOND if q[:2] == "o:" and q not in SABLES and "galets" not in q]) & ~USED
+    for f, a, b in ((1, "o:gazon_ombre", "o:mousse_sol"), (2, "o:herbe_petales", "o:gazon_ombre"), (3, "o:gazon_ombre", "o:terre_brune"), (4, "o:sol_aiguilles", "o:gazon_ombre"), (5, "o:terre_seche", "o:herbe_rase")): m = herbe & (OMBRE == f) & (n > -.12); T[m] = pid(a); m = herbe & (OMBRE == f) & (n < -.42); T[m] = pid(b)
+    m = herbe & nd.binary_dilation(PIED, iterations=1) & (n > -.1); T[m] = np.where(OMBRE[m] == 5, pid("o:terre_seche"), pid("o:terre_brune"))
+def dalles():
+    """Les demi-marches : une dalle du meme sol partout ou la hauteur tombe entre deux blocs."""
+    j = np.clip(H+1-Y0, 0, NY-1)[..., None].astype(np.int64); libre = np.take_along_axis(V, j, 2)[..., 0] == 0; DEMI[~libre | (WL > 0) | PIED] = False; t = np.zeros(65536, np.uint16)
+    for v in np.unique(T[DEMI]): n = PAL[int(v)]; t[v] = pid("snow[layers=4]") if n == "snow_block" else pid(n+"_dalle[type=bottom]") if n[:2] == "o:" and os.path.exists(f"src/main/resources/assets/onepiecemod/blockstates/{n[2:]}_dalle.json") else 0
+    DEMI[t[T] == 0] = False; i, k = np.nonzero(DEMI); V[i, k, H[i, k]+1-Y0] = t[T[i, k]]; print("  demi-marches", len(i))
 def tapis():
-    sol_ = np.take_along_axis(V, np.clip(H+1-Y0, 0, NY-1)[..., None].astype(np.int64), 2)[..., 0]; libre = (sol_ == 0) & ~USED & ~lit_ & (H >= MER); r2, r3 = R.random((N, N)), R.random((N, N)); q = np.zeros((N, N), np.uint16)
-    vert = [pid(n) for n in ("grass_block", "moss_block", "podzol", "coarse_dirt", "rooted_dirt", "o:herbe_rase", "o:herbe_petales", "o:litiere_bambou", "o:terre_seche")]; herbe = np.isin(T, vert); caillou = np.isin(T, [pid("gravel"), pid("o:terre_seche")])
-    # le milieu de chaque case, avec la meme fusion que les arbres
-    c = np.cumsum(PZ, 0); u = r3*c[-1].repeat(4, 0).repeat(4, 1)[:N, :N]; mil = np.zeros((N, N), np.uint8); [np.add(mil, u > c[j].repeat(4, 0).repeat(4, 1)[:N, :N], out=mil, casting="unsafe") for j in range(4)]; mil[BIO == 6] = 5; mil = np.where(nd.uniform_filter((r3*0+noise(X/6, Z/6, 1259) > 0).astype(np.float32), 3) > .5, mil, np.where(BIO > 0, BIO-1, 5)).astype(np.uint8)
-    for j, b in enumerate(ZONES): m = libre & herbe & (mil == j) & (OMBRE == 0); q[m] = taches(SOLEIL[b], m, 1400+j*110)
+    from plantes import P as PL
+    y1 = H+1+DEMI; sol_ = np.take_along_axis(V, np.clip(y1-Y0, 0, NY-1)[..., None].astype(np.int64), 2)[..., 0]; vide = (sol_ == 0) & ~lit_ & (H >= MER-1); libre = vide & ~USED; r2, r3 = R.random((N, N)), R.random((N, N)); q = np.zeros((N, N), np.uint16)
+    herbe = np.isin(T, [pid(n) for n in FOND if n[:2] == "o:" and n not in SABLES and "galets" not in n]); roche = np.isin(T, [pid(n) for n in ROCHES])
+    for j, b in enumerate(ZONES): m = libre & herbe & (MIL == j) & (OMBRE == 0); q[m] = taches(SOLEIL[b], m, 1400+j*110)
     for j, l in SOUSBOIS.items(): m = libre & herbe & (OMBRE == j); q[m] = taches(l, m, 2100+j*110)
-    sec = np.isin(T, [pid("o:terre_seche"), pid("coarse_dirt"), pid("rooted_dirt")]); hm = np.isin(q, [pid("o:"+n) for n in ("fougere_ely", "petite_fougere", "herbe_ely", "herbe_haute_ely")]); q[sec & hm & (r2 < .7)] = 0; q[(T == pid("o:terre_seche")) & (q == 0) & libre & (r2 < .03)] = pid("o:cailloux_ely")
+    sec = np.isin(T, [pid("o:terre_seche"), pid("o:terre_brune"), pid("o:gravier_ely")]); hm = np.isin(q, [pid("o:"+n) for n in ("fougere_ely", "petite_fougere", "herbe_ely", "herbe_haute_ely", "marguerites_ely", "boutons_or")]); q[sec & hm & (r2 < .7)] = 0; q[SENTIER | ABORDS & (r2 < .35)] = 0
     # pres de l'eau douce : fougeres, mousses, roseaux ; au pied des parois : pierres eboulees, fougeres
-    d_eau = nd.distance_transform_edt(~lit_); humide = libre & (d_eau < 5) & (S > 6); m = humide & herbe & (r2 < .5-.07*d_eau); q[m] = np.array([pid("o:"+n) for n in ("fougere_ely", "fougere_ely", "petite_fougere", "tapis_mousse", "herbe_haute_ely", "azalee_pale")])[(r3[m]*6).astype(int)]
+    d_eau = nd.distance_transform_edt(~lit_); m = libre & (d_eau < 5) & (S > 6) & herbe & (r2 < .5-.07*d_eau); q[m] = np.array([pid("o:"+n) for n in ("fougere_ely", "fougere_ely", "petite_fougere", "tapis_mousse", "herbe_haute_ely", "azalee_pale")])[(r3[m]*6).astype(int)]
     jonc = libre & (d_eau < 2.1) & (noise(X/9, Z/9, 1246) > .12) & (r2 < .42); q[jonc] = pid("o:roseau_ely"); haut4 = np.maximum.reduce([np.roll(H, d, a) for d in (-2, 2, -1, 1) for a in (0, 1)]); pied_ = libre & (haut4-H >= 4) & (r2 < .20); q[pied_] = np.array([pid("o:"+n) for n in ("cailloux_ely", "rocher_ely", "rocher_moussu", "fougere_sombre", "fougere_ely", "arbuste")])[(r3[pied_]*6).astype(int)]
     # la plage et la dune : du sable nu, puis des touffes de plus en plus serrees, des plumets par groupes
-    sable = libre & np.isin(T, [pid("sand")]); g = noise(X/13, Z/13, 1247); dune = sable & (S > 6) & (r2 < np.clip(.02+.028*(S-6), 0, .30)*np.clip(1+1.6*g, .1, 2)); q[dune] = np.where(g[dune]+.4*r3[dune] > .42, pid("o:plumet_dune"), pid("o:herbe_dune_ely")); coq = libre & np.isin(T, [pid("sand"), pid("o:galets_blancs")]) & (S > 1) & (S < 12) & (r3 < .006); q[coq] = pid("o:coquillages[facing=north]")
-    pierre = libre & (np.isin(T, [pid(F_.C_), pid(F_.G_), pid(F_.M_), pid("gravel")])) & (chute < 3) & (S > 4); q[pierre & (r2 < .10)] = pid("o:cailloux_ely"); m = pierre & (r2 > .955); q[m] = np.array([pid("o:"+n) for n in ("rocher_ely", "joubarbe", "thym", "oeillets", "rocher_moussu")])[(r3[m]*5).astype(int)]
-    neige_ = libre & (T == pid("snow_block")) & (chute < 3); q[neige_] = 0; q[neige_ & (r2 < .8)] = pid("snow[layers=1]"); q[neige_ & (r2 < .3)] = pid("snow[layers=2]")
-    mer_ = a_terre & (H < 60) & (H > Y0+1) & (V[np.arange(N)[:, None], np.arange(N)[None, :], np.clip(H+1-Y0, 0, NY-1)] == 0) & np.isin(T, [pid("sand")]) & (r2 < np.clip(.5*noise(X/21, Z/21, 1243), 0, .4)); q[mer_] = pid("seagrass"); i, k = np.nonzero(q); V[i, k, H[i, k]+1-Y0] = q[i, k]
+    sable = libre & np.isin(T, [pid(n) for n in SABLES]); g = noise(X/13, Z/13, 1247); dune = sable & (S > 6) & (r2 < np.clip(.02+.028*(S-6), 0, .30)*np.clip(1+1.6*g, .1, 2)); q[dune] = np.where(g[dune]+.4*r3[dune] > .42, pid("o:plumet_dune"), pid("o:herbe_dune_ely")); m = libre & (S > 1) & (S < 12) & (H < 67) & (r3 < .005) & ~DEMI; q[m & (sable | (T == pid("o:galets_ely")))] = pid("o:coquillages[facing=north]")
+    # la roche nue : des plantes dans les fissures, des pierres sur les replats
+    pierre = libre & roche & (S > 2); fissure = noise(X/6, Z/6, 1263)+.5*noise(X/2.2, Z/2.2, 1264); m = pierre & (q == 0) & (fissure > .30) & (r2 < .34); l = [pid("o:"+n) for n in ("thym", "joubarbe", "petite_fougere", "herbe_ely", "oeillets", "cailloux_ely", "campanules", "fougere_sombre", "tapis_mousse")]; q[m] = np.array(l)[(r3[m]*len(l)).astype(int)]; m = pierre & (q == 0) & (chute < 3) & (r2 > .93); q[m] = np.array([pid("o:"+n) for n in ("rocher_ely", "cailloux_ely", "rocher_ely", "cailloux_ely", "rocher_moussu")])[(r3[m]*5).astype(int)]
+    greve = libre & (S > 1) & (S < 16) & np.isin(T, [pid(n) for n in ("o:galets_ely", "o:gravier_ely", "o:sable_humide")]) & (noise(X/7, Z/7, 1265) > .10); m = greve & (r2 < .10); q[m] = np.array([pid("o:"+n) for n in ("rocher_ely", "cailloux_ely", "cailloux_ely", "gros_rocher")])[(r3[m]*4).astype(int)]
     # les gros rochers sculptes, par deux ou trois, avec leurs petites pierres
-    c = np.argwhere(libre & herbe & ~PIED & (pente <= 2) & (noise(X/29, Z/29, 1248) > .18)); 
+    c = np.argwhere(libre & herbe & ~PIED & ~ABORDS & (pente <= 2) & (noise(X/29, Z/29, 1248) > .18))
     for i, k in c[R.permutation(len(c))[:len(c)//260]]:
         for j in range(int(R.integers(1, 4))):
             a, b = int(i+R.integers(-2, 3)), int(k+R.integers(-2, 3))
-            if a < N and b < N and libre[a, b] and not PIED[a, b]: ho = BIO[a, b] in (1, 3) or OMBRE[a, b] > 0; V[a, b, H[a, b]+1-Y0] = pid("o:"+(pick("gros_rocher_moussu", "rocher_moussu") if ho else pick("gros_rocher", "rocher_ely", "rocher_ely")))
-    calme = lit_ & (WL == nd.minimum_filter(np.where(lit_, WL, 999), 9)) & (nd.maximum_filter(WL, 9) == WL) & (WL-H >= 2); i, k = np.nonzero(calme & (r2 < np.clip(.06+.34*noise(X/9, Z/9, 1244), 0, .30))); l = [pid("o:"+n) for n in ("nenuphars_ely", "nenuphars_ely", "nenuphars_ely", "lotus_ely", "lotus_bouton")]; V[i, k, WL[i, k]+1-Y0] = np.array(l)[(r3[i, k]*5).astype(int)]
+            if a < N and b < N and libre[a, b] and not PIED[a, b]: ho = BIO[a, b] in (1, 3) or OMBRE[a, b] > 0; q[a, b] = pid("o:"+(pick("gros_rocher_moussu", "rocher_moussu") if ho else pick("gros_rocher", "rocher_ely", "rocher_ely")))
+    # et partout ailleurs, la terre se couvre de brins, de trefles, de feuilles, de gravillons ; les pelouses de la cite aussi
+    reste = vide & (q == 0) & ~SENTIER & (T != pid("snow_block"))
+    for j, (n, l) in enumerate(FOND.items()): m = reste & (roche if n == "roche" else T == pid(n)) & ((OMBRE == 0) | USED); q[m] = taches(l, m, 2800+j*90)
+    for j, l in FOND_OMBRE.items(): m = reste & herbe & (OMBRE == j) & ~USED; q[m] = taches(l, m, 4300+j*90)
+    m = vide & SENTIER & (r2 < .30); q[m] = np.array([pid("o:sol_cailloux"), pid("o:sol_cailloux"), pid("o:sol_brindilles"), pid("o:sol_brins")])[(r3[m]*4).astype(int)]
+    laisse = vide & np.isin(T, [pid(n) for n in SABLES+("o:galets_ely", "o:gravier_ely")]) & (np.abs(S-3.4-1.3*noise(X/9, Z/9, 1266)) < .75) & (r2 < .62); q[laisse] = np.where(r3[laisse] < .7, pid("o:sol_laisse"), pid("o:sol_coquilles"))
+    neige_ = libre & (T == pid("snow_block")) & (chute < 3) & ~DEMI; q[(T == pid("snow_block"))] = 0; q[neige_ & (r2 < .8)] = pid("snow[layers=1]"); q[neige_ & (r2 < .3)] = pid("snow[layers=2]")
+    # sur une demi-marche la plante descend d'un demi-bloc
+    bas = np.arange(65536, dtype=np.uint16); [bas.__setitem__(v, pid(PAL[v]+"[bas=true]") if PAL[v][:2] == "o:" and PAL[v][2:] in PL and PL[PAL[v][2:]]["genre"] in ("herbe", "plat", "pierre") else 0) for v in map(int, np.unique(q[DEMI])) if v]; q[DEMI] = bas[q[DEMI]]
+    i, k = np.nonzero(q); V[i, k, y1[i, k]-Y0] = q[i, k]
+    calme = lit_ & (WL == nd.minimum_filter(np.where(lit_, WL, 999), 9)) & (nd.maximum_filter(WL, 9) == WL) & (WL-H >= 2); i, k = np.nonzero(calme & ~USED & (r2 < np.clip(.06+.34*noise(X/9, Z/9, 1244), 0, .30))); l = [pid("o:"+n) for n in ("nenuphars_ely", "nenuphars_ely", "nenuphars_ely", "lotus_ely", "lotus_bouton")]; V[i, k, WL[i, k]+1-Y0] = np.array(l)[(r3[i, k]*5).astype(int)]
+    fond_marin(r2, r3)
+def fond_marin(r2, r3):
+    """Sous la mer : des prairies d'herbes, des bancs de rochers, du corail et des algues hautes par taches."""
+    d = np.clip(H+1-Y0, 0, NY-1); vide = np.take_along_axis(V, d[..., None].astype(np.int64), 2)[..., 0] == 0; m0 = a_terre & (H < 61) & (H > Y0+2) & vide & ~lit_ & ~USED; pre = noise(X/21, Z/21, 1243)+.35*noise(X/6, Z/6, 1249); ban = noise(X/15, Z/15, 1267)+.45*noise(X/4.5, Z/4.5, 1268); q = np.zeros((N, N), np.uint16)
+    q[m0 & (pre > .12) & (r2 < .55)] = pid("seagrass"); roc_ = m0 & (ban > .52); i, k = np.nonzero(roc_)
+    for a, b in zip(i, k):   # des bancs de roche bosseles
+        h = 1+int((ban[a, b]-.52)*6); y = int(H[a, b])+1-Y0; h = min(h, 60-int(H[a, b])); h > 0 and V[a, b, y:y+h].__setitem__(slice(None), pid((F_.G_, F_.M_, F_.M_, F_.C_)[int(r3[a, b]*4)]))
+        if h > 0 and r2[a, b] < .34 and y+h+Y0 < 61: V[a, b, y+h] = pid(("seagrass", "tube_coral[waterlogged=true]", "brain_coral_fan[waterlogged=true]", "fire_coral_fan[waterlogged=true]", "horn_coral[waterlogged=true]", "seagrass")[int(r3[a, b]*997) % 6])
+    q[roc_] = 0; fin_ = m0 & ~roc_ & (q == 0) & (r3 < .012); q[fin_] = pid("sea_pickle[pickles=2,waterlogged=true]"); i, k = np.nonzero(q); V[i, k, H[i, k]+1-Y0] = q[i, k]; i, k = np.nonzero(m0 & ~roc_ & (H < 54) & (pre < -.30) & (r2 < .16))
+    for a, b in zip(i, k): L = int(3+r3[a, b]*(57-H[a, b])); y = int(H[a, b])+1-Y0; V[a, b, y:y+L] = pid("kelp_plant"); V[a, b, y+L] = pid("kelp[age=20]")
 # ------------------------------------------------------------------ ce qui pend des parois
 OPP_ = {"north": "south", "south": "north", "east": "west", "west": "east"}
 def lianes():
@@ -170,24 +209,25 @@ def rajeunit():
     for i, k in zip(*np.nonzero(m[V].any(2))): c = V[i, k]; [c.__setitem__(j, t[int(c[j])][int(R.integers(len(t[int(c[j])])))]) for j in np.flatnonzero(m[c])]
 def arbre_ici(nom, x, z, y=None, t=None): return plante(nom, int(x), int(z), y if y is not None else int(H[I(x, z)])+1, t, 1.)
 # ------------------------------------------------------------------ la pepiniere : chaque variante, avec son nom
-PEP = (-190, 300, 172, 196)     # x, z, largeur, profondeur ; change par choix_pepiniere
+PEP = (108, 433, 172, 196)     # x, z, largeur, profondeur (trouve par choix_pepiniere)
 def pepiniere():
     """Un jardin botanique : des rangees d'arbres le long d'allees de terre, un panneau devant chacun."""
     x0, z0, w, d = PEP; i0, k0 = I(x0, z0)
     if not (0 <= i0 and 0 <= k0 and i0+w < N and k0+d < N): return
-    s = (slice(i0, i0+w), slice(k0, k0+d)); h = nd.gaussian_filter(H[s].astype(float), 9); e = np.minimum(np.minimum(np.arange(w), np.arange(w)[::-1])[:, None], np.minimum(np.arange(d), np.arange(d)[::-1])[None, :]); q = np.clip(e/10, 0, 1); H[s] = np.rint(H[s]*(1-q)+h*q).astype(np.int16); V[s] = 0; T[s] = pid("grass_block"); WL[s] = 0; lit_[s] = False; eau_[s] = False; USED[s] = True
+    s = (slice(i0, i0+w), slice(k0, k0+d)); h = nd.gaussian_filter(H[s].astype(float), 9); e = np.minimum(np.minimum(np.arange(w), np.arange(w)[::-1])[:, None], np.minimum(np.arange(d), np.arange(d)[::-1])[None, :]); q = np.clip(e/10, 0, 1); f = (H[s]+.5*DEMI[s])*(1-q)+h*q; l = np.rint(f*2)/2; H[s] = np.floor(l).astype(np.int16); DEMI[s] = l % 1 > 0; V[s] = 0; T[s] = np.array([pid(n) for n in ("o:gazon_frais", "o:herbe_rase", "o:gazon_ombre")], np.uint16)[plaques((("a", 1.2, 15), ("b", .8, 11), ("c", .62, 9)), np.ones((N, N), bool), 1900).reshape(N, N)[s]]; WL[s] = 0; lit_[s] = False; eau_[s] = False; USED[s] = True
     x, z, prof = 4., 5., 0
     for n, m in MODELES.items():
         l = 2*m.r+3
         if x+l > w-3: x = 4.; z += prof+5; prof = 0
         if z+l > d-3: print("  pepiniere pleine a", n); break
         a, b = int(x0+x+m.r+1), int(z0+z+m.r+2); i, k = I(a, b); arbre_ici(n, a, b, int(H[i, k])+1, 0); prof = max(prof, l); p = P(a, int(H[I(a, z0+z)]), int(z0+z)); p.signe(0, 1, 0, 8, "sign.onepiecemod.arbre_"+n); x += l
-        for u in range(int(x0+x-l), int(x0+x)): T[I(u, z0+z-1)] = pid("dirt_path"); T[I(u, z0+z-2)] = pid("dirt_path")
+        for u in range(int(x0+x-l), int(x0+x)): [T.__setitem__(I(u, z0+z-v), pid("o:terre_brune" if (u*7+v*3) % 5 else "o:gravier_ely")) for v in (1, 2, 3)]; [SENTIER.__setitem__(I(u, z0+z-v), True) for v in (1, 2, 3)]
     print("  pepiniere", x0, z0, "->", x0+w, z0+int(z+prof))
 def choix_pepiniere():
     """Le carre de prairie le plus plat, loin de la cite."""
     w, d = PEP[2:]; f = lambda a: nd.uniform_filter(a.astype(np.float32), (w, d), mode="constant", cval=9); h = H.astype(np.float32); m = nd.uniform_filter(h, (w, d)); v = nd.uniform_filter(h*h, (w, d))-m*m+400*f((S < 12) | (WL > 0) | USED)+60*f(BIO != 5); v[:w//2+20] = v[-w//2-20:] = 9e9; v[:, :d//2+20] = v[:, -d//2-20:] = 9e9; i, k = np.unravel_index(np.argmin(v), v.shape); return int(i+X0-w//2), int(k+Z0-d//2), w, d
 def planter():
     import time; t = time.time(); dit = lambda s: print(f"  {s} ({time.time()-t:.0f} s)")
-    if os.environ.get("ILE_PEP", "1") == "1" and N > 1000: global PEP; PEP = choix_pepiniere(); pepiniere()
-    bassins(26); semis(GRANDS, 1.4, gene=.015); dit("grands"); semis(MOYENS, 1.7); dit("moyens"); bord_de_falaise(); semis(PETITS, pente_=4); dit("petits"); bambouseraie(); rochers(1100); bois(26); lianes(); tapis(); rajeunit(); dit("fini"); print("arbres", len(PLANTES), "cases d'arbre", int(np.isin(V, [i for i, s in enumerate(PAL) if s[:8] == "o:arbre_"]).sum()) if N < 1000 else "")
+    sentiers(); dit("sentiers")
+    if os.environ.get("ILE_PEP", "1") == "1" and N > 1000: pepiniere()
+    bassins(26); semis(GRANDS, 1.4, gene=.015); dit("grands"); semis(MOYENS, 1.7); dit("moyens"); bord_de_falaise(); semis(PETITS, pente_=4); dit("petits"); bambouseraie(); rochers(1100); bois(26); lianes(); sols_d_ombre(); dalles(); tapis(); rajeunit(); dit("fini"); print("arbres", len(PLANTES), "cases d'arbre", int(np.isin(V, [i for i, s in enumerate(PAL) if s[:8] == "o:arbre_"]).sum()) if N < 1000 else "")

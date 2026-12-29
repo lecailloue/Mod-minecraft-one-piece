@@ -136,7 +136,61 @@ def terre_t(c, grains, k=1.):
         for g, p in grains: m = r.random((16, 16)) < p; o[m, :3] = (np.array(g)*(.85+.3*r.random((16, 16)))[..., None])[m]
         return np.clip(o, 0, 255)
     return f
-add("terre_seche", "cube", None, "Terre sèche", "Dry Earth", "grass", .5, tool="shovel"); teintes("terre_seche", *[terre_t((178, 146, 104), (((214, 190, 146), .08), ((132, 104, 72), .07), ((196, 178, 106), p)), k) for k, p in ((1., .05), (.94, .10), (1.05, .02))])
-add("herbe_rase", "cube", None, "Herbe rase", "Short Dry Turf", "grass", .5, tool="shovel"); teintes("herbe_rase", *[terre_t((128, 162, 68), (((168, 178, 88), .20), ((98, 136, 52), .22), ((172, 146, 98), p)), k) for k, p in ((1., .06), (.95, .14), (1.05, .03))])
-add("herbe_petales", "cube", None, "Herbe aux pétales", "Petal Turf", "grass", .5, tool="shovel"); teintes("herbe_petales", *[terre_t((112, 152, 58), (((92, 130, 46), .22), ((255, 206, 226), p), ((246, 158, 196), p*.5)), k) for k, p in ((1., .16), (.97, .26), (1.02, .09))])
-add("litiere_bambou", "cube", None, "Litière de bambou", "Bamboo Litter", "grass", .5, tool="shovel"); teintes("litiere_bambou", *[terre_t((112, 106, 52), (((168, 154, 84), .20), ((82, 92, 38), .22), ((186, 172, 104), .07)), k) for k in (1., .93, 1.06)])
+def gazon_t(c, k=1., brins=.5, fleurs=(), grains=(), plaques=()):
+    """L'herbe vue d'en haut : des brins de deux ou trois pixels, clairs sur sombres, des plaques plus ou moins vertes ; fleurs : des points de couleur ; grains : la terre qui perce."""
+    def f(r):
+        o = img(c, k*(.84+.24*soft(r, 4)+.05*r.random((16, 16))))
+        for g, p in plaques: m = soft(r, 4)+.35*soft(r, 2) > 1.10-p; o[m, :3] = o[m, :3]*.35+np.array(g)*k*.65*(.86+.24*r.random((16, 16)))[m][:, None]
+        for q, n in ((1.20, 26), (.76, 26), (1.36, 7)):
+            for _ in range(int(n*brins*2)):
+                x, y, l, d = r.integers(16), r.integers(16), r.integers(2, 4), r.integers(-1, 2); t = q*r.uniform(.95, 1.05)
+                for j in range(l): o[(y+j) % 16, (x+(d if j == l-1 else 0)) % 16, :3] *= t if j else 1+(t-1)*.6
+        for g, p in grains: m = r.random((16, 16)) < p; o[m, :3] = (np.array(g)*(.82+.3*r.random((16, 16)))[..., None])[m]
+        for g, n in fleurs:
+            for _ in range(n): x, y = r.integers(1, 15, 2); o[y, x, :3] = np.array(g)*r.uniform(.92, 1.04); r.random() < .5 and o.__setitem__((y, (x+1) % 16, slice(0, 3)), np.array(g)*.9)
+        return np.clip(o, 0, 255)
+    return f
+def cailloutis(c, tons, n=20, r0=(1.3, 2.7), k=1., jointe=.52):
+    """Des galets ronds, poses les uns contre les autres : le haut clair, le bas dans l'ombre."""
+    def f(r):
+        o = img(np.array(c)*jointe, .9+.2*r.random((16, 16)))
+        for _ in range(n*3):
+            x, y, a, b = r.uniform(0, 16), r.uniform(0, 16), r.uniform(*r0), r.uniform(.72, 1.); t = np.array(tons[int(r.integers(len(tons)))])*k*r.uniform(.92, 1.06); dx, dy = (X-x+8) % 16-8, (Y-y+8) % 16-8; d = np.sqrt((dx/a)**2+(dy/(a*b))**2); m = d < 1; o[m, :3] = (t*(1.06-.16*(dy/a)-.12*d**2)[..., None])[m]
+        return np.clip(o, 0, 255)
+    return f
+def sol_(n, fr, en, son, *fs): add(n, "plein", None, fr, en, son, .5, tool="shovel"); teintes(n, *fs)
+TERRE_, CAIL_ = (134, 102, 68), (172, 162, 152)
+sol_("gazon_frais", "Gazon frais", "Fresh Turf", "grass", *[gazon_t((106, 152, 54), k, b, fl, ((TERRE_, .012),), (((88, 134, 48), p),)) for k, b, fl, p in ((1., .55, (), .30), (1.04, .6, (((246, 244, 232), 2),), .2), (.96, .6, (), .45), (1.02, .5, (((250, 214, 82), 1),), .25), (1., .7, (), .15), (.98, .55, (((206, 170, 238), 1),), .35))])
+sol_("gazon_sec", "Gazon sec", "Dry Turf", "grass", *[gazon_t((148, 158, 72), k, .6, (), ((TERRE_, g), ((206, 190, 120), .06)), (((178, 168, 92), p),)) for k, g, p in ((1., .03, .35), (1.05, .02, .5), (.95, .05, .2), (1.02, .07, .4))])
+sol_("gazon_alpin", "Gazon de montagne", "Mountain Turf", "grass", *[gazon_t((100, 138, 66), k, .6, fl, ((CAIL_, g), (TERRE_, .02)), (((126, 146, 78), p),)) for k, fl, g, p in ((1., (), .02, .3), (1.05, (((236, 240, 250), 1),), .03, .4), (.95, (), .05, .2), (1., (((150, 130, 226), 1),), .02, .3))])
+sol_("gazon_ombre", "Gazon d'ombre", "Shaded Turf", "grass", *[gazon_t((80, 124, 46), k, .5, (), ((TERRE_, g), ((96, 82, 48), .04)), (((104, 134, 44), p),)) for k, g, p in ((1., .03, .4), (1.06, .02, .55), (.94, .06, .3), (1.02, .04, .2))])
+sol_("mousse_sol", "Sol moussu", "Mossy Ground", "moss", *[gazon_t((110, 138, 42), k, .35, (), (((152, 170, 62), .10), ((78, 104, 34), .10)), (((132, 156, 50), p),)) for k, p in ((1., .5), (1.05, .35), (.94, .4))])
+sol_("terre_brune", "Terre brune", "Brown Earth", "rooted_dirt", *[terre_t(TERRE_, (((166, 134, 94), .10), ((100, 74, 48), .12), ((172, 160, 146), g), ((112, 128, 58), h)), k) for k, g, h in ((1., .04, .02), (.94, .08, .05), (1.06, .02, .01), (1., .03, .10))])
+sol_("sol_aiguilles", "Sol d'aiguilles", "Needle Litter", "grass", *[gazon_t((132, 98, 58), k, .8, (), (((96, 118, 50), g), ((92, 66, 42), .08)), (((152, 114, 66), p),)) for k, g, p in ((1., .03, .4), (1.06, .06, .3), (.94, .10, .5))])
+def sable_t(k=1., rides=0., humide=0.):
+    def f(r):
+        o = img((226, 208, 162), k*(.93+.09*soft(r, 4)+.05*r.random((16, 16))))
+        if rides: o[..., :3] *= (1+rides*np.sin((Y+1.6*np.sin(X/16*6.283)+r.uniform(0, 6))*6.283/5.333))[..., None]
+        for g, p in (((246, 236, 208), .05), ((186, 164, 122), .05)): m = r.random((16, 16)) < p; o[m, :3] = np.array(g)*k
+        o[..., :3] *= 1-humide*np.array((.22, .24, .24)); return np.clip(o, 0, 255)
+    return f
+sol_("sable_ely", "Sable blond", "Golden Sand", "sand", sable_t(), sable_t(1.02, .035), sable_t(.98), sable_t(1., .045), sable_t(1.01)); sol_("sable_humide", "Sable humide", "Damp Sand", "sand", sable_t(1., 0, 1), sable_t(1., .04, 1), sable_t(.97, 0, 1.1))
+sol_("galets_ely", "Galets ronds", "Rounded Pebbles", "gravel", *[cailloutis((190, 184, 176), ((226, 220, 210), (198, 192, 186), (180, 175, 174), (212, 200, 184), (166, 162, 164)), n, q, k) for n, q, k in ((20, (1.4, 2.8), 1.), (14, (1.8, 3.6), .97), (30, (1.1, 2.), 1.03), (20, (1.3, 2.9), .94))])
+sol_("gravier_ely", "Gravier fin", "Fine Gravel", "gravel", *[cailloutis((160, 146, 124), ((186, 170, 146), (162, 148, 128), (138, 126, 112), (196, 182, 160)), n, (.7, 1.5), k, .62) for n, k in ((60, 1.), (52, .95), (66, 1.04))])
+def ratisse_t(r): o = img((226, 220, 208), .95+.04*r.random((16, 16))); o[..., :3] *= np.where(Y % 4 == 0, .84, np.where(Y % 4 == 1, 1.05, 1.))[..., None]; return np.clip(o, 0, 255)
+sol_("gravier_ratisse", "Gravier ratissé", "Raked Gravel", "sand", ratisse_t)
+add("haie_ely", "feuilles", feuilles((86, 126, 46), None, .18), "Haie taillée", "Clipped Hedge", "grass", .2, tool="hoe")
+add("terre_profonde", "cube", None, "Terre à racines", "Root-Bound Earth", "rooted_dirt", .5, tool="shovel")
+def racines_t(k):
+    def f(r):
+        o = terre_t((122, 92, 62), (((152, 122, 86), .10), ((90, 66, 44), .12), ((168, 158, 146), .05)), k)(r)
+        for _ in range(3):
+            x, y = r.uniform(0, 16), 0.
+            for _ in range(int(r.integers(9, 22))): o[int(y) % 16, int(x) % 16, :3] = np.array((172, 142, 102))*r.uniform(.85, 1.1); y += .8; x += r.uniform(-.9, .9)
+        return np.clip(o, 0, 255)
+    return f
+teintes("terre_profonde", *[racines_t(k) for k in (1., .94, 1.05, .98)])
+add("terre_seche", "plein", None, "Terre sèche", "Dry Earth", "grass", .5, tool="shovel"); teintes("terre_seche", *[terre_t((178, 146, 104), (((214, 190, 146), .08), ((132, 104, 72), .07), ((196, 178, 106), p)), k) for k, p in ((1., .05), (.94, .10), (1.05, .02))])
+add("herbe_rase", "plein", None, "Herbe rase", "Short Dry Turf", "grass", .5, tool="shovel"); teintes("herbe_rase", *[gazon_t((128, 160, 66), k, .5, (), ((TERRE_, p), ((172, 180, 92), .08)), (((150, 166, 78), q),)) for k, p, q in ((1., .03, .4), (.95, .06, .3), (1.05, .02, .5), (1., .10, .3))])
+add("herbe_petales", "plein", None, "Herbe aux pétales", "Petal Turf", "grass", .5, tool="shovel"); teintes("herbe_petales", *[gazon_t((100, 146, 54), k, .5, (((255, 208, 228), n), ((248, 166, 200), n//2)), ((TERRE_, .02),), (((84, 128, 46), .35),)) for k, n in ((1., 14), (.97, 24), (1.02, 8), (1., 18))])
+add("litiere_bambou", "plein", None, "Litière de bambou", "Bamboo Litter", "grass", .5, tool="shovel"); teintes("litiere_bambou", *[terre_t((112, 106, 52), (((168, 154, 84), .20), ((82, 92, 38), .22), ((186, 172, 104), .07)), k) for k in (1., .93, 1.06)])

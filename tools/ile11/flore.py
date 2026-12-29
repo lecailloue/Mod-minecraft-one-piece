@@ -14,22 +14,28 @@ q = np.exp(np.clip(poids[:, 2::4, 2::4]*9, -20, 20)); PZ = (q/q.sum(0)).astype(n
 BIO4 = BIO[2::4, 2::4].copy(); bio = lambda *n: np.isin(BIO, [BIOMES.index(q) for q in n])
 # ------------------------------------------------------------------ 2. les sols
 pente = np.maximum.reduce([np.abs(H-np.roll(H, d, a)) for d in (-1, 1) for a in (0, 1)]); chute = np.maximum.reduce([H-np.roll(H, d, a) for d in (-1, 1) for a in (0, 1)]); a_terre = S > -96
-T[a_terre] = pid("grass_block"); U[a_terre] = pid("dirt"); n1, n2 = noise(X/9, Z/9, 1210), noise(X/33, Z/33, 1211)
-_sn = noise(X/3.7, Z/3.7, 1214)+.45*noise(X/1.7, Z/1.7, 1215)
-def sol(m, *noms):
-    """Les sols d'un milieu, par petites plaques et non case par case."""
-    m = m & a_terre; T[m] = np.array([pid(q) for q in noms])[np.clip((.5+.62*_sn[m]+.10*(rnd[m]-.5))*len(noms), 0, len(noms)-1).astype(int)]
-n3 = noise(X/5.5, Z/5.5, 1213)
-sol(bio("oliveraie") & (n1+.5*n3 > .12), "o:terre_seche", "o:terre_seche", "coarse_dirt", "o:herbe_rase"); sol(bio("oliveraie") & (n1+.5*n3 <= .12) & (n2+.4*n3 > -.1), "o:herbe_rase", "o:herbe_rase", "grass_block"); sol(bio("oliveraie") & (n1-.6*n3 > .62), "o:terre_seche", "gravel", "o:terre_seche")
-sol(bio("bambouseraie") & (n1+n2 > -.1), "moss_block", "moss_block", "o:litiere_bambou"); sol(bio("bambouseraie") & (n1+.6*n3 > .38), "podzol", "rooted_dirt", "o:litiere_bambou")
-sol(bio("cerisiers") & (n1+.4*n3 > .30), "moss_block", "moss_block", "grass_block"); sol(bio("cerisiers") & (n1-.5*n3 < -.42), "rooted_dirt", "podzol", "o:herbe_petales"); sol(bio("cerisiers") & (n2+.5*n3 > .42), "o:herbe_petales", "o:herbe_petales", "grass_block")
-sol(bio("montagne") & (n1+.4*n3 > .22), "podzol", "coarse_dirt", "grass_block", "gravel"); sol(bio("montagne") & (n1-.4*n3 < -.40), "o:herbe_rase", "coarse_dirt", G_); sol(bio("prairie") & (n1+.5*n3 > .62), "o:herbe_rase", "coarse_dirt", "o:herbe_rase"); sol(bio("prairie") & (n2-.4*n3 < -.25), "o:herbe_rase", "grass_block"); sol(bio("littoral") & (n1+.4*n3 > .05), "o:herbe_rase", "sand", "coarse_dirt", "gravel")
+U[a_terre] = pid("o:terre_profonde"); n1, n2 = noise(X/9, Z/9, 1210), noise(X/33, Z/33, 1211)
+# les sols de chaque milieu : (bloc, poids, taille des plaques). A chaque case le plus fort l'emporte : des plaques aux bords meles, jamais un damier
+SOLS = [(("o:gazon_frais", 1.25, 19), ("o:gazon_ombre", .95, 14), ("o:mousse_sol", .72, 9), ("o:herbe_petales", .62, 11), ("o:terre_brune", .42, 8), ("o:herbe_rase", .55, 13)), (("o:gazon_sec", 1.15, 17), ("o:herbe_rase", 1.0, 13), ("o:terre_seche", .98, 14), ("o:terre_brune", .45, 9), ("o:gravier_ely", .30, 7)), (("o:litiere_bambou", 1.05, 13), ("o:mousse_sol", 1.0, 11), ("o:gazon_ombre", .92, 12), ("o:terre_brune", .62, 8)),
+    (("o:gazon_alpin", 1.3, 19), ("o:herbe_rase", .75, 12), ("o:terre_brune", .60, 9), ("o:sol_aiguilles", .55, 12), ("o:gravier_ely", .52, 8), ("o:mousse_sol", .50, 9)), (("o:gazon_frais", 1.25, 23), ("o:herbe_rase", .98, 17), ("o:gazon_sec", .70, 19), ("o:gazon_ombre", .55, 12), ("o:terre_brune", .28, 8)), (("o:gazon_sec", 1.1, 14), ("o:herbe_rase", .92, 12), ("o:sable_ely", .85, 9), ("o:terre_seche", .62, 9), ("o:gravier_ely", .55, 7))]
+def plaques(l, m, base):
+    """La sorte la plus forte de la liste, pour chaque case de m."""
+    x, z = X[m], Z[m]; best = np.full(len(x), -9., np.float32); q = np.zeros(len(x), np.int8); fin_ = .22*(rnd[m]-.5)
+    for j, (_, w, e) in enumerate(l): v = w+.80*noise(x/e, z/e, base+j)+.34*noise(x/(e*.30), z/(e*.30), base+40+j)+fin_*((-1)**j); u = v > best; best[u] = v[u]; q[u] = j
+    return q
+def milieux():
+    """Le milieu de chaque case, au bloc pres : les parts de PZ, brouillees au bord."""
+    best = np.full((N, N), -9., np.float32); q = np.zeros((N, N), np.uint8)
+    for j in range(5): v = nd.zoom(PZ[j], N/PZ.shape[1], order=1)[:N, :N]+.30*noise(X/8, Z/8, 1500+j)+.16*noise(X/2.7, Z/2.7, 1510+j); u = v > best; best[u] = v[u]; q[u] = j
+    q[BIO == 6] = 5; return q
+MIL = milieux()
+for j, l in enumerate(SOLS): m = a_terre & (MIL == j); T[m] = np.array([pid(n) for n, *_ in l])[plaques(l, m, 1600+100*j)]
 roc = (chute >= 4) | (pente >= 7) | (chute >= 2) & (rnd < .55) | bio("montagne") & (n2 > .42) & (H > 118) | (H > 158); near = nd.maximum_filter(WL > 0, 9); mou = np.array([pid(q) for q in (M_, M_, G_, M_, C_)]); cl = np.array([pid(q) for q in (C_, C_, C_, G_, C_, C_, G_, M_)])
 fac = np.where(near | bio("bambouseraie"), mou[(rnd*5).astype(int)], cl[np.clip((rnd*.35+.33+.5*noise(X/11, Z/11, 1212))*8, 0, 7).astype(int)]); T[roc & a_terre] = fac[roc & a_terre]; q = a_terre & ((chute >= 2) | roc); U[q] = fac[q]
 neige = H+9*n2+5*n1 > 176; T[neige & (chute < 5)] = pid("snow_block")
-sable = a_terre & ((S <= 0) | (plage > .45) & (S < 25+4*n1) & (H < 70) & (chute < 3) | (H <= 63) & (S < 14)); g = sable & galets & (S > -30); T[sable] = pid("sand"); U[sable] = pid("sandstone"); T[g] = np.where(rnd[g] < .8, pid("o:galets_blancs"), pid("gravel")); q = sable & (S < 0) & (n2 > .3) & ~g; T[q] = pid("gravel")
-ilot = (S < -8) & (H >= 60); T[ilot] = fac[ilot]; U[ilot] = fac[ilot]; q = ilot & (H > 70) & (chute < 3); T[q] = pid("grass_block"); q = (S > -14) & (S <= 0) & (plage < .4); T[q] = fac[q]; U[q] = fac[q]
-lit_ = WL > 0; T[lit_] = np.array([pid(q) for q in ("gravel", "sand", "gravel", M_, "clay", "gravel")])[(rnd[lit_]*6).astype(int)]; U[lit_] = pid("gravel")
+sable = a_terre & ((S <= 0) | (plage > .45) & (S < 25+4*n1) & (H < 70) & (chute < 3) | (H <= 63) & (S < 14)); g = sable & galets & (S > -30); T[sable] = pid("o:sable_ely"); U[sable] = pid("sandstone"); q = sable & (S < 3.2+1.6*n1) & (H < 65); T[q] = pid("o:sable_humide"); n5 = noise(X/5, Z/5, 1216)+.4*noise(X/2.1, Z/2.1, 1217); T[g] = np.array([pid(q_) for q_ in ("o:sable_humide", "o:gravier_ely", "o:galets_ely", "o:galets_ely", "o:gravier_ely")])[np.clip((n5[g]*.55+.5)*5, 0, 4).astype(int)]; q = sable & (S < 0) & (n2+.4*n5 > .3) & ~g; T[q] = np.where(n5[q] > .1, pid("o:galets_ely"), pid("o:gravier_ely"))
+ilot = (S < -8) & (H >= 60); T[ilot] = fac[ilot]; U[ilot] = fac[ilot]; q = ilot & (H > 70) & (chute < 3); T[q] = pid("o:gazon_alpin"); q = (S > -14) & (S <= 0) & (plage < .4); T[q] = fac[q]; U[q] = fac[q]
+lit_ = WL > 0; T[lit_] = np.array([pid(q) for q in ("o:sable_ely", "o:gravier_ely", "o:galets_ely", M_, "o:galets_ely", "o:gravier_ely", "o:sable_humide")])[np.clip((.5+.62*noise(X/4.5, Z/4.5, 1218)[lit_]+.24*(rnd[lit_]-.5))*7, 0, 6).astype(int)]; U[lit_] = pid("gravel")
 # ------------------------------------------------------------------ 3. l'eau : les biefs, puis les chutes contre leurs voisins plus hauts
 ii, kk = np.nonzero(lit_)
 for i, k in zip(ii, kk): V[i, k, H[i, k]+1-Y0:WL[i, k]+1-Y0] = 2

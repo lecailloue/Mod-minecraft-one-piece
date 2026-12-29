@@ -20,6 +20,6 @@ def marche(x0, z0, x1, z1, y0, ny, depart):
                 if w-s <= .6 and s-w < 2 and (x+a, z+b, w) not in vu: vu.add((x+a, z+b, w)); f.append((x+a, z+b, w))
     return {(x+x0, z+z0, s+y0) for x, z, s in vu}
 def quartier(lieux):
-    verif.tetes((slice(520-X0, 700-X0), slice(-104-Z0, 106-Z0))); at = marche(520, -104, 700, 106, 58, 56, (624, 67, 24)); print("cases atteintes", len(at))
+    verif.tetes((slice(520-X0, 700-X0), slice(-104-Z0, 106-Z0))); at = marche(500, -104, 700, 116, 58, 56, (624, 67, 24)); print("cases atteintes", len(at)); np.save("/tmp/ile/at.npy", np.array(sorted(at)))
     for n, (x, y, z, r) in lieux.items():
         if not any(abs(a-x) <= r and abs(b-z) <= r and abs(s-y) < 1.2 for a, b, s in at): print("  PAS ATTEINT :", n, (x, y, z))

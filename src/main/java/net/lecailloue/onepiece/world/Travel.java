@@ -199,7 +199,7 @@ public final class Travel {
         return 0;
     }
 
-    private static final int PEPINIERE_X = 184, PEPINIERE_Z = 415;
+    private static final int PEPINIERE_X = 194, PEPINIERE_Z = 435;
 
     private static int command(ServerPlayer player, String id) throws CommandSyntaxException {
         ServerLevel level = player.server.getLevel(GRAND_LINE);

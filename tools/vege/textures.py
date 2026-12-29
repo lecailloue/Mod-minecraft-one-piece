@@ -180,6 +180,51 @@ def eventail(bas, n):
         return o
     return f
 texture("etoile_bambou", eventail(False, 7)); texture("chute_bambou", eventail(True, 6))
+# ---------------------------------------------------------------- ce qui couvre le sol, vu d'en haut, en vrais pixels
+def semis_px(motifs, n, couleurs, bord=.0, ecart=0):
+    """n petits motifs (listes de pixels (x, y, indice de couleur)) jetes sur une image vide, avec leurs quarts de tour ; bord : la part de vide au bord, pour des taches."""
+    def f(r):
+        o = np.zeros((16, 16, 4), np.uint8); c0 = r.uniform(5, 11, 2); pris = []
+        for _ in range(n*3):
+            x, y = r.integers(0, 16, 2)
+            if len(pris) >= n: break
+            if bord and np.hypot(x-c0[0], y-c0[1]) > 9.5-bord*r.uniform(0, 7): continue
+            if ecart and any(abs(x-a)+abs(y-b) < ecart for a, b in pris): continue
+            pris.append((x, y)); m = motifs[int(r.integers(len(motifs)))]; t = int(r.integers(4)); k = r.uniform(.84, 1.12)
+            for a, b, c in m:
+                for _ in range(t): a, b = -b, a
+                if 0 <= x+a < 16 and 0 <= y+b < 16: q = couleurs[c][int(r.integers(len(couleurs[c])))]; o[y+b, x+a] = (*np.clip(np.array(q)*k*r.uniform(.94, 1.06), 0, 255), 255)
+        v = o[..., 3] > 0; o[~v, :3] = o[v, :3].mean(0) if v.any() else 0; return o
+    return f
+VERT, VERTS = [(96, 144, 46), (118, 166, 58), (82, 126, 40)], [(132, 178, 66), (150, 192, 78)]
+BRIN = [[(0, 0, 0), (0, -1, 0), (0, -2, 1)], [(0, 0, 0), (1, -1, 0), (1, -2, 1)], [(0, 0, 0), (1, 0, 0), (2, -1, 1)], [(0, 0, 0), (0, -1, 1)]]
+TREFLE = [[(0, 0, 0), (1, 0, 1), (0, 1, 1), (-1, 0, 1), (0, -1, 0)], [(0, 0, 1), (1, 0, 0), (0, -1, 1), (1, -1, 0)], [(0, 0, 1), (1, 0, 1), (0, 1, 0)]]
+for i in (1, 2, 3): texture(f"sol_brins_{i}", semis_px(BRIN, 26+6*i, [VERT, VERTS])); texture(f"sol_trefles_{i}", semis_px(TREFLE+[[(0, 0, 2), (1, 0, 2), (0, 1, 2)]], 19, [VERT, VERTS, [(244, 240, 232), (236, 214, 230)]], .8)); texture(f"sol_seche_{i}", semis_px(BRIN, 22, [[(186, 166, 92), (160, 142, 78)], [(222, 200, 122), (206, 186, 108)]]))
+FL5 = [(0, 0, 1), (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0)]
+for n, c in (("blanc", [(250, 248, 240), (240, 236, 226)]), ("jaune", [(252, 214, 70), (244, 194, 50)]), ("mauve", [(190, 140, 236), (164, 116, 218)]), ("rose", [(250, 170, 202), (240, 140, 182)])): texture("sol_fleurs_"+n, semis_px([FL5, [(0, 0, 0), (1, 0, 0), (0, 1, 1)], [(0, 0, 2), (0, -1, 2)], [(0, 0, 2), (1, 0, 2)]], 15, [c, [(250, 206, 80)] if n != "jaune" else [(222, 150, 40)], VERT], .4, 3))
+for i in (1, 2, 3): texture(f"sol_mousse_{i}", semis_px([[(a, b, int((a+b) % 2 == 0)) for a in range(-1, 2) for b in range(-1, 2) if abs(a)+abs(b) < 2+(i % 2)]], 24, [[(104, 132, 40), (88, 114, 36)], [(134, 160, 54), (150, 174, 64)]], 1.))
+for i in (1, 2, 3): texture(f"sol_petales_{i}", semis_px([[(0, 0, 0)], [(0, 0, 0), (1, 0, 1)], [(0, 0, 0), (1, 0, 1), (0, 1, 1)]], 16+8*i, [[(255, 224, 236), (255, 206, 226)], [(250, 178, 208), (240, 150, 190)]]))
+FEUILLE_ = [[(0, 0, 0), (1, 0, 1), (1, -1, 0)], [(0, 0, 0), (1, 0, 0), (2, 0, 1), (1, 1, 1)], [(0, 0, 1), (0, 1, 0)]]
+texture("sol_feuilles_1", semis_px(FEUILLE_, 17, [[(178, 96, 44), (150, 74, 38), (196, 124, 56)], [(208, 146, 70), (134, 62, 36)]], .3, 2)); texture("sol_feuilles_2", semis_px(FEUILLE_, 19, [[(212, 72, 40), (182, 46, 40), (232, 116, 52)], [(236, 142, 64), (150, 36, 38)]], .3, 2)); texture("sol_feuilles_3", semis_px([[(0, 0, 0), (1, 0, 1)], [(0, 0, 0), (1, 0, 0), (2, 0, 1)], [(0, 0, 2)]], 20, [[(126, 140, 96), (150, 162, 118)], [(176, 186, 146)], [(74, 62, 60), (96, 104, 48)]], .3, 2)); texture("sol_feuilles_4", semis_px([[(0, 0, 0), (1, 0, 0), (2, 0, 1), (3, 0, 1)], [(0, 0, 0), (1, 1, 0), (2, 2, 1)]], 15, [[(182, 168, 92), (156, 146, 74)], [(208, 196, 122), (132, 150, 60)]], .2, 2))
+BRINDILLE = [[(k, 0, k % 2) for k in range(6)]+[(2, 1, 0), (3, 2, 1)], [(k, k//2, k % 2) for k in range(7)], [(0, 0, 0), (1, 0, 1), (2, 1, 0), (3, 1, 0), (2, 0, 1), (3, -1, 1)]]
+for i in (1, 2): texture(f"sol_brindilles_{i}", semis_px(BRINDILLE, 4+i, [[(112, 82, 56), (92, 66, 46)], [(142, 108, 76)]], 0, 4))
+texture("sol_aiguilles_1", semis_px([[(0, 0, 0), (1, 0, 0), (2, 0, 1)], [(0, 0, 0), (1, 1, 1)], [(0, 0, 0), (0, 1, 0), (1, 2, 1)]], 34, [[(168, 118, 62), (140, 96, 52)], [(190, 142, 78), (114, 92, 48)]]))
+def caillou_px(tons, n, r0, r1, bord=0.):
+    def f(r):
+        o = np.zeros((16, 16, 4)); Y, X = np.mgrid[0:16, 0:16]
+        for _ in range(n):
+            x, y, a = r.uniform(1.5, 14.5), r.uniform(1.5, 14.5), r.uniform(r0, r1); d = np.hypot((X-x)/a, (Y-y)/(a*r.uniform(.7, 1))); m = d < 1; t = np.array(tons[int(r.integers(len(tons)))])*r.uniform(.94, 1.06); s = (d < 1.35) & ~m & (Y > y) & (o[..., 3] == 0); o[s] = (*(t*.42), 255); o[m, :3] = (t*(1.05-.17*(Y-y)/a)[..., None])[m]; o[m, 3] = 255
+        v = o[..., 3] > 0; o[~v, :3] = o[v, :3].mean(0); return np.clip(o, 0, 255).astype(np.uint8)
+    return f
+for i in (1, 2, 3): texture(f"sol_cailloux_{i}", caillou_px([(196, 188, 180), (168, 160, 160), (210, 196, 176), (148, 142, 146)], 5+3*i, 1., 2.5-.3*i))
+def laisse(r):
+    """La laisse de mer : algues brunes, coquillages, petits bouts de bois."""
+    a = semis_px([[(0, 0, 0), (1, 0, 0), (1, 1, 1), (2, 1, 0), (3, 2, 1)], [(0, 0, 0), (0, 1, 1), (1, 2, 0), (1, 3, 0)], [(0, 0, 2), (1, 0, 2)], [(0, 0, 3)]], 17, [[(92, 84, 38), (70, 66, 34)], [(116, 104, 46), (104, 72, 44)], [(250, 238, 224), (244, 200, 186)], [(222, 214, 200)]])(r); return a
+for i in (1, 2): texture(f"sol_laisse_{i}", laisse)
+for i in (1, 2): texture(f"sol_coquilles_{i}", semis_px([[(0, 0, 0), (1, 0, 0), (0, 1, 1), (1, 1, 1)], [(0, 0, 0), (1, 0, 1), (2, 0, 0), (1, 1, 1)], [(0, 0, 1)], FL5[:1]+[(1, 0, 2), (-1, 0, 2), (0, 1, 2), (0, -1, 2), (2, 1, 2)]], 6, [[(252, 240, 226), (246, 210, 194)], [(220, 176, 160), (232, 222, 206)], [(232, 124, 70), (240, 148, 92)]], 0, 4))
+def touffe_basse(c0, c1, n=9, h=(3, 7)): return touffe_t(c0, c1, n, h, 1.6, None, .2)
+for i in (1, 2): texture(f"touffe_lavande_{i}", touffe_t((104, 122, 92), (140, 156, 122), 10, (10, 15), 1.2, (150, 106, 224), .1))
+for i in (1, 2): texture(f"touffe_rase_{i}", touffe_basse((78, 118, 40), (146, 184, 70))); texture(f"touffe_rase_seche_{i}", touffe_basse((150, 134, 68), (214, 196, 112)))
 def epi_lavande(r):
     im, d = toile(); pol(d, 16, 32, -np.pi/2, [(0, -.8), (30, -.4), (30, .4), (0, .8)], (112, 124, 92))
     for i in range(9):

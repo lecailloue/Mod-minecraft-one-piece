@@ -52,6 +52,10 @@ public final class TownBlocks {
             case "wood" -> SoundType.WOOD;
             case "wool" -> SoundType.WOOL;
             case "grass" -> SoundType.GRASS;
+            case "moss" -> SoundType.MOSS;
+            case "sand" -> SoundType.SAND;
+            case "gravel" -> SoundType.GRAVEL;
+            case "rooted_dirt" -> SoundType.ROOTED_DIRT;
             case "vine" -> SoundType.VINE;
             case "glass" -> SoundType.GLASS;
             default -> SoundType.STONE;
