@@ -1930,5 +1930,8 @@
   "block.onepiecemod.falaise_ocre_escalier": "Ochre Limestone Stairs",
   "block.onepiecemod.falaise_ocre_dalle": "Ochre Limestone Slab",
   "block.onepiecemod.store_raye": "Striped Awning",
-  "block.onepiecemod.ely_door": "Elyshimasi Door"
+  "block.onepiecemod.ely_door": "Elyshimasi Door",
+  "block.onepiecemod.lambris": "Carved Panelling",
+  "block.onepiecemod.lambris_haut": "Wooden Wall Rail",
+  "block.onepiecemod.niche": "Amphora Niche"
 }
