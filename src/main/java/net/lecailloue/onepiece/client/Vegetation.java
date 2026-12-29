@@ -21,7 +21,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockAndTintGetter;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.ChunkRenderTypeSet;
@@ -44,17 +43,14 @@ import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
-import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Function;
 
 /**
- * Le dessin des plantes d'Elyshimasi. Quatre sortes de modeles :
+ * Le dessin des plantes d'Elyshimasi. Trois sortes de modeles :
  * « arbre », les morceaux des arbres sculptes (tools/vege/sculpte.py) ;
  * « maille », des facettes sculptees d'avance par tools/vege (fleurs, bouquets, fougeres, rochers) ;
- * « branche » et « cubes », calcules sur place comme dans tools/vege/vege.cpp : le bois et les feuillages sont tailles dans une grille de petits cubes,
- * et les faces d'un meme plan sont reunies en rectangles.
+ * « branche », calcule sur place comme dans tools/vege/vege.cpp : le bois est taille dans une grille de petits cubes, et les faces d'un meme plan sont reunies en rectangles.
  */
 public final class Vegetation {
     private static final int TEINTE = 1, LUEUR = 2, DOUBLE = 4;
@@ -64,9 +60,7 @@ public final class Vegetation {
             IGeometryLoader<Maille> maille = (json, context) -> new Maille(json.get("maille").getAsString());
             IGeometryLoader<Bois> bois = (json, context) -> new Bois(json.get("essence").getAsInt());
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "maille"), maille);
-            IGeometryLoader<Feuilles> cubes = (json, context) -> new Feuilles();
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "branche"), bois);
-            e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "cubes"), cubes);
             IGeometryLoader<Sculpture> arbre = (json, context) -> {
                 JsonArray n = json.getAsJsonArray("nuance");
                 return new Sculpture(new float[] {n.get(0).getAsFloat(), n.get(1).getAsFloat(), n.get(2).getAsFloat()}, json.get("tons").getAsInt());
@@ -75,7 +69,7 @@ public final class Vegetation {
         });
         modBus.addListener((RegisterColorHandlersEvent.Block e) -> Nature.TOUT.values().forEach(f -> {
             JsonObject o = f.json();
-            if (!o.has("teintes") || o.has("cubes")) return;
+            if (!o.has("teintes")) return;
             JsonArray t = o.getAsJsonArray("teintes");
             float[][] c = new float[t.size()][3];
             for (int i = 0; i < c.length; i++) for (int k = 0; k < 3; k++) c[i][k] = t.get(i).getAsJsonArray().get(k).getAsFloat();
@@ -247,7 +241,7 @@ public final class Vegetation {
         public ItemOverrides getOverrides() { return ItemOverrides.EMPTY; }
     }
 
-    // ------------------------------------------------------------------ le bois et les feuillages, en petits cubes
+    // ------------------------------------------------------------------ le bois pose case par case (racines, troncs tombes, bambous), en petits cubes
     private record Bois(int essence) implements IUnbakedGeometry<Bois> {
         @Override
         public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, ItemOverrides overrides) {
@@ -255,16 +249,9 @@ public final class Vegetation {
         }
     }
 
-    private record Feuilles() implements IUnbakedGeometry<Feuilles> {
-        @Override
-        public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, ItemOverrides overrides) {
-            return new Calcule(0, sprites.apply(context.getMaterial("feuilles")));
-        }
-    }
-
     private static final ModelProperty<List<BakedQuad>> FACETTES = new ModelProperty<>();
 
-    /** essence : 0 un feuillage, 1 cerisier, 2 olivier, 3 pin, 4 cypres, 5 erable, 6 figuier, 7 bambou. */
+    /** essence : 1 cerisier, 2 olivier, 3 pin, 4 cypres, 5 erable, 6 figuier, 7 bambou. */
     private record Calcule(int essence, TextureAtlasSprite sprite) implements IDynamicBakedModel {
         @Override
         public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand, ModelData data, RenderType type) {
@@ -278,7 +265,7 @@ public final class Vegetation {
         }
 
         @Override
-        public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) { return ChunkRenderTypeSet.of(essence == 0 ? RenderType.cutoutMipped() : RenderType.solid()); }
+        public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) { return ChunkRenderTypeSet.of(RenderType.solid()); }
 
         @Override
         public boolean useAmbientOcclusion() { return false; }
@@ -297,28 +284,6 @@ public final class Vegetation {
 
         @Override
         public ItemOverrides getOverrides() { return ItemOverrides.EMPTY; }
-    }
-
-    /** Un feuillage : la part des cubes presents, celle des cubes qui depassent, l'etendue d'une nuance, les teintes. */
-    private record Pelage(float plein, float depasse, float grain, float[][] teintes) {
-        private static Map<Block, Pelage> tous;
-
-        static Pelage de(BlockState s) {
-            if (!(s.getBlock() instanceof Nature.Feuillage)) return null;
-            if (tous == null) {
-                Map<Block, Pelage> m = new IdentityHashMap<>();
-                Nature.TOUT.values().forEach(f -> {
-                    JsonObject o = f.json();
-                    if (!o.has("cubes")) return;
-                    JsonArray c = o.getAsJsonArray("cubes"), t = o.getAsJsonArray("teintes");
-                    float[][] k = new float[t.size()][3];
-                    for (int i = 0; i < k.length; i++) for (int q = 0; q < 3; q++) k[i][q] = t.get(i).getAsJsonArray().get(q).getAsFloat() / 255;
-                    m.put(f.block().get(), new Pelage(c.get(0).getAsFloat(), c.get(1).getAsFloat(), o.get("grain").getAsFloat(), k));
-                });
-                tous = m;
-            }
-            return tous.get(s.getBlock());
-        }
     }
 
     private static int dx(int k) { return k % 3 - 1; }
@@ -432,11 +397,11 @@ public final class Vegetation {
         private boolean plein(int x, int y, int z) { return at(x, y, z).canOcclude(); }
 
         /** Un rectangle face au cote d, dans le plan donne ; u : z pour l'axe x, x sinon ; v : z pour l'axe y, y sinon. L'image colle au bloc. */
-        private void rect(int d, float plan, float u0, float u1, float v0, float v1, float r, float g, float b, boolean retourne) {
-            pan(d, plan, u0, u1, v0, v1, u0 - Mth.floor(u0 + 1e-4F), u1 - Mth.floor(u0 + 1e-4F), v0 - Mth.floor(v0 + 1e-4F), v1 - Mth.floor(v0 + 1e-4F), r, g, b, retourne);
+        private void rect(int d, float plan, float u0, float u1, float v0, float v1, float r, float g, float b) {
+            pan(d, plan, u0, u1, v0, v1, u0 - Mth.floor(u0 + 1e-4F), u1 - Mth.floor(u0 + 1e-4F), v0 - Mth.floor(v0 + 1e-4F), v1 - Mth.floor(v0 + 1e-4F), r, g, b);
         }
 
-        private void pan(int d, float plan, float u0, float u1, float v0, float v1, float s0, float s1, float t0, float t1, float r, float g, float b, boolean retourne) {
+        private void pan(int d, float plan, float u0, float u1, float v0, float v1, float s0, float s1, float t0, float t1, float r, float g, float b) {
             int ax = d >> 1;
             float k = OMBRE[d] * 255;
             // u ^ v regarde vers -x, -y, +z : on inverse le tour pour les autres cotes
@@ -453,7 +418,7 @@ public final class Vegetation {
                 if (ax == 0) cuisson.addVertex(plan, v, u);
                 else if (ax == 1) cuisson.addVertex(u, plan, v);
                 else cuisson.addVertex(u, v, plan);
-                cuisson.setColor(ton(r * k), ton(g * k), ton(b * k), 255).setUv(sprite.getU(retourne ? 1 - s : s), sprite.getV(1 - t)).setNormal(COTE[d][0], COTE[d][1], COTE[d][2]);
+                cuisson.setColor(ton(r * k), ton(g * k), ton(b * k), 255).setUv(sprite.getU(s), sprite.getV(1 - t)).setNormal(COTE[d][0], COTE[d][1], COTE[d][2]);
             }
             out.add(cuisson.bakeQuad());
         }
@@ -461,8 +426,7 @@ public final class Vegetation {
         private static int ton(float v) { return Math.clamp(Math.round(v), 0, 255); }
 
         List<BakedQuad> dessine() {
-            if (essence == 0) feuillage();
-            else if (essence == 7) canne();
+            if (essence == 7) canne();
             else bois();
             return out;
         }
@@ -586,7 +550,7 @@ public final class Vegetation {
                     float t = .84F + .24F * alea(m, a + a0, b + b0, c + c0, 11);
                     boolean mousse = d == 3 && m == 2 && essence <= 3 && alea(m, a + a0, b + b0, c + c0, 13) < .45F;
                     int plan = (ax == 0 ? a + a0 : ax == 1 ? b + b0 : c + c0) + (d & 1);
-                    rect(d, plan * q, u * q, (u + l) * q, v * q, (v + h) * q, mousse ? t * .74F : t, mousse ? t * 1.08F : t, mousse ? t * .56F : t, false);
+                    rect(d, plan * q, u * q, (u + l) * q, v * q, (v + h) * q, mousse ? t * .74F : t, mousse ? t * 1.08F : t, mousse ? t * .56F : t);
                 }
             }
         }
@@ -604,72 +568,9 @@ public final class Vegetation {
             for (int d = 0; d < 6; d++) {
                 int ax = d >> 1;
                 if (ax == 1) {
-                    if (bouts) pan(d, d == 3 ? y1 : y0, x - w, x + w, z - w, z + w, s0, s1, .94F, 1, t, t, t, false);
-                } else pan(d, (ax == 0 ? x : z) + ((d & 1) == 0 ? -w : w), (ax == 0 ? z : x) - w, (ax == 0 ? z : x) + w, y0, y1, s0, s1, t0, t1, t, t, t, false);
+                    if (bouts) pan(d, d == 3 ? y1 : y0, x - w, x + w, z - w, z + w, s0, s1, .94F, 1, t, t, t);
+                } else pan(d, (ax == 0 ? x : z) + ((d & 1) == 0 ? -w : w), (ax == 0 ? z : x) - w, (ax == 0 ? z : x) + w, y0, y1, s0, s1, t0, t1, t, t, t);
             }
-        }
-
-        // ---------------------------------------------------------- les feuillages : des cubes d'un demi-bloc
-        private boolean cube(int a, int b, int c) {
-            Pelage p = Pelage.de(at(a >> 1, b >> 1, c >> 1));
-            return p != null && alea(2, a, b, c, 21) < p.plein;
-        }
-
-        private boolean libre(int a, int b, int c, int d) {
-            int x = a + COTE[d][0], y = b + COTE[d][1], z = c + COTE[d][2];
-            return !cube(x, y, z) && !plein(x >> 1, y >> 1, z >> 1);
-        }
-
-        private Pelage pelage;
-        private float nuance, couvert = 1;
-
-        private void feuillage() {
-            pelage = Pelage.de(at(0, 0, 0));
-            if (pelage == null) return;
-            float x = o.getX(), y = o.getY(), z = o.getZ(), g = pelage.grain;
-            nuance = Math.clamp((bruit(x / g + y / (g * 2), z / g - y / (g * 2), 1) - .5F) * 1.6F + .5F, 0, .999F);
-            for (int k = 1; k < 4; k++) if (at(0, k, 0).getBlock() instanceof Nature.Feuillage) couvert -= .07F;
-            boolean[] la = new boolean[8];
-            for (int i = 0; i < 8; i++) la[i] = cube(i & 1, i >> 1 & 1, i >> 2);
-            boolean[][] m = new boolean[2][2];
-            for (int d = 0; d < 6; d++) {
-                int ax = d >> 1;
-                for (int e = 0; e < 2; e++) {
-                    for (int i = 0; i < 2; i++) for (int k = 0; k < 2; k++) {
-                        int a = ax == 0 ? e : i, b = ax == 1 ? e : k, c = ax == 0 ? i : ax == 1 ? k : e;
-                        m[i][k] = la[a | b << 1 | c << 2] && libre(a, b, c, d);
-                    }
-                    for (int k = 0; k < 2; k++) for (int i = 0; i < 2; i++) {
-                        if (!m[i][k]) continue;
-                        int l = i == 0 && m[1][k] ? 2 : 1, h = k == 0 && m[i][1] && (l == 1 || m[1][1]) ? 2 : 1;
-                        for (int f = 0; f < l; f++) for (int j = 0; j < h; j++) m[i + f][k + j] = false;
-                        touffe(ax == 0 ? e : i, ax == 1 ? e : k, ax == 0 ? i : ax == 1 ? k : e, d, l, h);
-                    }
-                }
-            }
-            for (int i = 0; i < 8; i++) {   // les cubes qui depassent du bord
-                if (!la[i]) continue;
-                for (int d = 0; d < 6; d++) {
-                    int a = (i & 1) + COTE[d][0], b = (i >> 1 & 1) + COTE[d][1], c = (i >> 2) + COTE[d][2];
-                    if (a >> 1 == 0 && b >> 1 == 0 && c >> 1 == 0 || !at(a >> 1, b >> 1, c >> 1).isAir() || alea(2, a, b, c, 25) >= pelage.depasse) continue;
-                    for (int e = 0; e < 6; e++) if (e != (d ^ 1) && libre(a, b, c, e)) touffe(a, b, c, e, 1, 1);
-                }
-            }
-        }
-
-        /** Un rectangle de l x h cubes, de la couleur moyenne de ses cubes. */
-        private void touffe(int a, int b, int c, int d, int l, int h) {
-            int ax = d >> 1, n = pelage.teintes.length;
-            float[] rvb = new float[3];
-            for (int i = 0; i < l; i++) for (int k = 0; k < h; k++) {
-                int x = a + (ax == 0 ? 0 : i), y = b + (ax == 1 ? 0 : k), z = c + (ax == 0 ? i : ax == 1 ? k : 0);
-                float f = Math.clamp(nuance + .34F * (alea(2, x, y, z, 22) - .5F), 0, .999F) * (n - 1), t = (.90F + .14F * alea(2, x, y, z, 23)) * couvert / (l * h);
-                int j = (int) f;
-                f -= j;
-                for (int q = 0; q < 3; q++) rvb[q] += (pelage.teintes[j][q] * (1 - f) + pelage.teintes[Math.min(n - 1, j + 1)][q] * f) * t;
-            }
-            int u = ax == 0 ? c : a, v = ax == 1 ? c : b, plan = (ax == 0 ? a : ax == 1 ? b : c) + (d & 1);
-            rect(d, plan * .5F, u * .5F, (u + l) * .5F, v * .5F, (v + h) * .5F, rvb[0], rvb[1], rvb[2], alea(2, a * 3 + d, b, c, 24) < .5F);
         }
     }
 

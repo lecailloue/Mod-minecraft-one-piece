@@ -37,7 +37,7 @@ class Arbre:
         o = []; L = L or b.L*rap; c = cote or (1 if s.R.random() < .5 else -1)
         for i in range(n):
             t = de+(fin-de)*(i+.5+s.R.uniform(-.28, .28))/n; d = b.dir(t); h = unit(np.cross(d, (0, 1, .011))); v = np.cross(h, d); w = s.R.normal(0, plan)*.8; c = -c; e = unit(h*c*np.cos(w)+v*np.sin(w)); a = ang*s.R.uniform(.8, 1.2); d0 = unit(d*np.cos(a)+e*np.sin(a)); d1 = unit(d0*.75+d*.35+np.array((0, monte, 0))); l = L*(1.12-.55*(t-de)/(1-de+1e-6))*s.R.uniform(.78, 1.2)
-            i_ = b.i(t); o.append(s.pousse(b.p[i_], d0, d1, l, max(.09, min(b.r[i_]*.8, b.r[i_]*r+.02))))
+            i_ = b.i(t); o.append(s.pousse(b.p[i_], d0, d1, l, max(.09, min(b.r[i_]*.8, b.r[i_]*r*.82+.01, .30))))
         return o
     def brins(s, axe, r, L, vrille=.8, coeur=.55, rac=2.4, serre=.46, gros=.62):
         """Un tronc noueux : chaque brin sort de terre en racine, monte en s'enroulant autour de l'axe, puis devient une grosse branche.

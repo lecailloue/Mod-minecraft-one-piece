@@ -67,31 +67,12 @@ static void dessine(vector<Quad>&o,int x,int y,int z){int e0,p0,r0;branche(x,y,z
       for(int i=0;i<L;i++)for(int k=0;k<H;k++)vu(a+ua*i,b+vb*k,c+uc*i+vc*k)=0;
       F t=.84f+.24f*alea4(a+a0,b+b0,c+c0,11);F tone[3]={t,t,t};if(d==3&&q>.3f&&g.e<=3&&alea4(a+a0,b+b0,c+c0,13)<.45f){tone[0]*=.74f;tone[1]*=1.08f;tone[2]*=.56f;}
       int pl=(ax==0?a+a0:ax==1?b+b0:c+c0)+(d&1);rect(o,d,pl*q,u*q,(u+L)*q,v*q,(v+H)*q,g.e,tone,false);}}}
-// ------------------------------------------------------------------ les feuillages : des cubes d'un demi-bloc, serres ou aeres selon l'essence ; ceux du bord depassent
-static const u8*FE;static const F*FP;static int GX,GZ;  // FE : la sorte de chaque bloc ; FP : par sorte, 16 nombres : plein, depasse, grain, nb de teintes, 4 x rvb
-static int sorte(int x,int y,int z){int i=idd(x,y,z);return i>1?FE[i]:0;}
-static F reseau(int i,int k,int g){unsigned v=(unsigned)i*374761393u+(unsigned)k*668265263u+(unsigned)g*1274126177u;v=(v^(v>>13))*1103515245u;return((v^(v>>16))&1023)/1023.f;}
-static F bruit2(F x,F z,int g){int i=(int)floorf(x),k=(int)floorf(z);F a=x-i,b=z-k;a=a*a*(3-2*a);b=b*b*(3-2*b);return(reseau(i,k,g)*(1-a)+reseau(i+1,k,g)*a)*(1-b)+(reseau(i,k+1,g)*(1-a)+reseau(i+1,k+1,g)*a)*b;}
-static bool cube(int a,int b,int c){int x=a>>1,y=b>>1,z=c>>1;int t=sorte(x,y,z);return t&&alea4(a,b,c,21)<FP[t*16];}
-static void feuillage(vector<Quad>&o,int x,int y,int z){int t=sorte(x,y,z);const F*P=FP+t*16;F X=x+GX,Y=y,Z=z+GZ,g=P[2];F n=bruit2(X/g+Y/(g*2),Z/g-Y/(g*2),1);n=min(.999f,max(0.f,(n-.5f)*1.6f+.5f));int nt=(int)P[3];int couv=0;for(int k=1;k<4;k++)couv+=sorte(x,y+k,z)>0;
-  auto ton=[&](int a,int b,int c,F*tone){F f=min(.999f,max(0.f,n+.34f*(alea4(a,b,c,22)-.5f)))*(nt-1);int i=(int)f;f-=i;F k=(.90f+.14f*alea4(a,b,c,23))*(1-.07f*couv);for(int q=0;q<3;q++)tone[q]=(P[4+i*3+q]*(1-f)+P[4+min(nt-1,i+1)*3+q]*f)*k;};
-  auto une=[&](int a,int b,int c,int d){int A=a+ND[d][0],B=b+ND[d][1],C=c+ND[d][2];return !cube(A,B,C)&&!plein(A>>1,B>>1,C>>1);};
-  bool la[8];for(int i=0;i<8;i++)la[i]=cube(x*2+(i&1),y*2+(i>>1&1),z*2+(i>>2));
-  // un rectangle de 1, 2 ou 4 cubes ; l'image se lit en place, retournee une fois sur deux
-  auto pan=[&](int a,int b,int c,int d,int L,int H){int ax=d>>1;F q[3],tone[3]={0,0,0};for(int i=0;i<L;i++)for(int k=0;k<H;k++){ton(a+(ax==0?0:i),b+(ax==1?0:k),c+(ax==0?i:ax==1?k:0),q);for(int e=0;e<3;e++)tone[e]+=q[e]/(L*H);}
-    int u=ax==0?c:a,v=ax==1?c:b,p=(ax==0?a:ax==1?b:c)+(d&1);rect(o,d,p*.5f,u*.5f,(u+L)*.5f,v*.5f,(v+H)*.5f,7+t,tone,alea4(a*3+d,b,c,24)<.5f);};
-  for(int d=0;d<6;d++){int ax=d>>1;
-    for(int e=0;e<2;e++){bool m[2][2];auto pos=[&](int i,int k,int&a,int&b,int&c){a=x*2+(ax==0?e:i);b=y*2+(ax==1?e:k);c=z*2+(ax==0?i:ax==1?k:e);};
-      for(int i=0;i<2;i++)for(int k=0;k<2;k++){int a,b,c;pos(i,k,a,b,c);m[i][k]=la[(a&1)|(b&1)<<1|(c&1)<<2]&&une(a,b,c,d);}
-      for(int k=0;k<2;k++)for(int i=0;i<2;i++){if(!m[i][k])continue;int L=i==0&&m[1][k]?2:1,H=1;if(k==0&&m[i][1]&&(L==1||m[1][1]))H=2;for(int f=0;f<L;f++)for(int h=0;h<H;h++)m[i+f][k+h]=false;int a,b,c;pos(i,k,a,b,c);pan(a,b,c,d,L,H);}}}
-  for(int i=0;i<8;i++){if(!la[i])continue;int a=x*2+(i&1),b=y*2+(i>>1&1),c=z*2+(i>>2);   // les cubes qui depassent du bord
-    for(int d=0;d<6;d++){int A=a+ND[d][0],B=b+ND[d][1],C=c+ND[d][2];if((A>>1)==x&&(B>>1)==y&&(C>>1)==z)continue;if(idd(A>>1,B>>1,C>>1)>1||plein(A>>1,B>>1,C>>1))continue;if(alea4(A,B,C,25)<P[1])for(int e=0;e<6;e++)if(e!=(d^1)&&une(A,B,C,e))pan(A,B,C,e,1,1);}}}
 static vector<Quad> SORTIE;
-extern "C" long bois(const uint16_t*V,const int16_t*H,int N,int NY,int Y0,const u8*ess,const u8*par,const u8*ray,const u8*fe,const F*fp,int gx,int gz,const int*cases,long n){M={V,H,N,NY,Y0,ess,par,ray};FE=fe;FP=fp;GX=gx;GZ=gz;SORTIE.clear();
+extern "C" long bois(const uint16_t*V,const int16_t*H,int N,int NY,int Y0,const u8*ess,const u8*par,const u8*ray,const int*cases,long n){M={V,H,N,NY,Y0,ess,par,ray};SORTIE.clear();
   #pragma omp parallel
   {vector<Quad> o;
    #pragma omp for schedule(dynamic,256)
-   for(long i=0;i<n;i++){int x=cases[i*3],y=cases[i*3+1],z=cases[i*3+2];if(sorte(x,y,z))feuillage(o,x,y,z);else dessine(o,x,y,z);}
+   for(long i=0;i<n;i++){int x=cases[i*3],y=cases[i*3+1],z=cases[i*3+2];dessine(o,x,y,z);}
    #pragma omp critical
    SORTIE.insert(SORTIE.end(),o.begin(),o.end());}
   return SORTIE.size();}

@@ -4,22 +4,9 @@ import numpy as np
 from formes import *
 P = {}
 def plante(nom, genre, f, fr, en, n=3, **k): P[nom] = dict(genre=genre, formes=[f(Forme(sum(map(ord, nom))*7+i)) for i in range(n)], fr=fr, en=en, **k)
-def feuilles(nom, tex, plein, depasse, fr, en, teintes, grain):
-    """Un feuillage de cubes d'un demi-bloc, calcule sur place (client/Vegetation) : plein = la part des cubes presents, depasse = ceux qui sortent du bord."""
-    P[nom] = dict(genre="feuillage", formes=[], cubes=(plein, depasse, tex), fr=fr, en=en, teintes=teintes, grain=grain)
 def dirs(n, R, haut=0.): """n directions bien reparties sur une boule."""; i = np.arange(n)+.5; f = np.arccos(1-2*i/n); t = np.pi*(1+5**.5)*i+R.random()*6.28; d = np.stack([np.sin(f)*np.cos(t), np.cos(f)+haut, np.sin(f)*np.sin(t)], 1); return unit(d+R.normal(0, .18, d.shape))
 C_ = np.array((.5, .5, .5))
-# ------------------------------------------------------------------ les feuillages des arbres : des cubes
-feuilles("fe_cerisier", "cube_cerisier", .86, .11, "Fleurs de cerisier", "Cherry Blossom", [(255, 240, 246), (255, 214, 232), (255, 186, 216), (244, 150, 194)], 11)
-feuilles("fe_olivier", "cube_olivier", .76, .13, "Feuillage d'olivier", "Olive Foliage", [(255, 255, 250), (232, 236, 220), (204, 212, 190)], 9)
-feuilles("fe_pin", "cube_pin", .98, .06, "Aiguilles de pin", "Pine Needles", [(255, 255, 210), (228, 240, 196), (196, 216, 180)], 10)
-feuilles("fe_parasol", "cube_pin", .98, .06, "Aiguilles de pin parasol", "Stone Pine Needles", [(255, 255, 170), (244, 250, 170), (214, 232, 160)], 10)
-feuilles("fe_cypres", "cube_cypres", .98, .06, "Feuillage de cyprès", "Cypress Foliage", [(255, 255, 220), (232, 242, 210), (208, 224, 196)], 8)
-feuilles("fe_erable", "cube_erable", .86, .11, "Feuillage d'érable rouge", "Red Maple Foliage", [(250, 142, 70), (232, 84, 52), (196, 46, 44), (156, 32, 42)], 9)
-feuilles("fe_erable_vert", "cube_erable", .86, .11, "Feuillage d'érable vert", "Green Maple Foliage", [(206, 224, 104), (166, 200, 84), (132, 176, 74)], 9)
-feuilles("fe_figuier", "cube_figuier", .86, .11, "Feuillage de figuier", "Fig Foliage", [(255, 255, 230), (230, 242, 208), (206, 226, 186)], 9)
-feuilles("fe_laurier", "cube_laurier", .90, .09, "Feuillage de laurier", "Laurel Foliage", [(255, 255, 235), (228, 240, 206), (202, 222, 186)], 8)
-feuilles("fe_bosquet", "cube_bosquet", .88, .10, "Feuillage de bosquet", "Grove Foliage", [(255, 255, 215), (226, 238, 190), (194, 216, 170), (170, 200, 150)], 10)
+# ------------------------------------------------------------------ le bambou
 def feuilles_bambou(s):
     """Deux etoiles de longues feuilles et deux gerbes qui retombent."""
     R = s.R
