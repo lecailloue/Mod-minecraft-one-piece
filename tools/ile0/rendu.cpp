@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <vector>
 using namespace std; typedef uint8_t u8;
+static const u8*OMB=nullptr; static float*PROF=nullptr;   // les plantes en relief : quels blocs font de l'ombre ; ou ecrire la distance de chaque pixel
+extern "C" void reglages(const u8*o,float*p){OMB=o;PROF=p;}
 struct W { const uint16_t*V; const int16_t*H; const uint16_t*T; const uint16_t*U; int N,NY,Y0; const u8*box; const u8*nb; const u8*tex; const uint16_t*tb; vector<short> top; };
 // box : [id][5][6] en seiziemes, tex : [id][16][16][4]
 static bool hitcell(const W&w,int id,double*o,double*d,int*c,double&t,int&f,float*col){
@@ -22,7 +24,7 @@ static bool march(const W&w,double*o,double*d,double far,double&t,int&f,float*co
   double p[3];for(int a=0;a<3;a++){p[a]=o[a]+d[a]*(t0+1e-7);c[a]=(int)floor(p[a]);st[a]=d[a]>0?1:-1;td[a]=fabs(d[a])<1e-12?1e30:fabs(1/d[a]);tm[a]=fabs(d[a])<1e-12?1e30:t0+((d[a]>0?c[a]+1-p[a]:p[a]-c[a])*td[a]);}
   bool wat=false;double tw=0;
   while(true){double now=min(tm[0],min(tm[1],tm[2]));
-    if(c[0]>=0&&c[2]>=0&&c[0]<w.N&&c[2]<w.N){int m=w.top[(c[0]>>4)*((w.N>>4)+1)+(c[2]>>4)];if(c[1]<=m){int wa;int id=cell(w,c[0],c[1],c[2],wa);if(id==2){if(!shadow&&!wat){wat=true;tw=now;}}else if(id&&hitcell(w,id,o,d,c,t,f,col)){if(wat){float k=exp(-(t-tw)*.13);float s[3]={38,104,158};for(int a=0;a<3;a++)col[a]=col[a]*k*.75+s[a]*(1-k*.75);}return true;}}else if(d[1]>=0&&shadow&&c[1]>w.Y0+w.NY)return false;}
+    if(c[0]>=0&&c[2]>=0&&c[0]<w.N&&c[2]<w.N){int m=w.top[(c[0]>>4)*((w.N>>4)+1)+(c[2]>>4)];if(c[1]<=m){int wa;int id=cell(w,c[0],c[1],c[2],wa);if(id==2){if(!shadow&&!wat){wat=true;tw=now;}}else if(shadow&&OMB&&OMB[id]){double q=now+.3;int a=(int)floor((o[0]+d[0]*q)*3),b=(int)floor((o[1]+d[1]*q)*3),e=(int)floor((o[2]+d[2]*q)*3);unsigned g=(unsigned)(a*73856093^b*19349663^e*83492791);g^=g>>13;g*=1274126177u;g^=g>>16;if((g&255)<OMB[id]){t=now;f=0;return true;}}else if(id&&hitcell(w,id,o,d,c,t,f,col)){if(wat){float k=exp(-(t-tw)*.13);float s[3]={38,104,158};for(int a=0;a<3;a++)col[a]=col[a]*k*.75+s[a]*(1-k*.75);}return true;}}else if(d[1]>=0&&shadow&&c[1]>w.Y0+w.NY)return false;}
     else if((c[0]<0&&d[0]<0)||(c[2]<0&&d[2]<0)||(c[0]>=w.N&&d[0]>0)||(c[2]>=w.N&&d[2]>0))return false;
     if(c[1]<w.Y0-30)return false;if(d[1]>0&&c[1]>w.Y0+w.NY)return false;
     int a=tm[0]<tm[1]?(tm[0]<tm[2]?0:2):(tm[1]<tm[2]?1:2);if(tm[a]>far)return false;c[a]+=st[a];tm[a]+=td[a];}}
@@ -36,7 +38,8 @@ extern "C" void rendu(const uint16_t*V,const int16_t*H,const uint16_t*T,const ui
   #pragma omp parallel for schedule(dynamic,4)
   for(int j=0;j<h_;j++)for(int i=0;i<w_;i++){double a=(2*(i+.5)/w_-1)*k,b=(1-2*(j+.5)/h_)*k*h_/w_;double d[3];for(int q=0;q<3;q++)d[q]=f[q]+r[q]*a+u[q]*b;double n=sqrt(d[0]*d[0]+d[1]*d[1]+d[2]*d[2]);for(double&v:d)v/=n;double o[3]={cam[0],cam[1],cam[2]};
     double t;int fc;float c[3];float sky[3]={(float)(150-60*max(0.,d[1])),(float)(196-40*max(0.,d[1])),240};
-    if(march(w,o,d,far,t,fc,c,false)){float sh[6]={.80,.72,1.,.5,.70,.86};float s=sh[fc];double p[3]={o[0]+d[0]*t,o[1]+d[1]*t,o[2]+d[2]*t};double nn[3]={0,0,0};nn[fc/2]=(fc&1)?1:-1;s=nn[1]>0?1.:nn[1]<0?.5:(fc/2==0?.72:.84);double dot=nn[0]*S[0]+nn[1]*S[1]+nn[2]*S[2];bool lit=dot>0;if(lit){double q[3]={p[0]+nn[0]*.01,p[1]+nn[1]*.01,p[2]+nn[2]*.01};double tt;int ff;float cc[3];lit=!march(w,q,S,140,tt,ff,cc,true);}s*=lit?1.12:.62;float fog=1-exp(-pow(t/far*1.1,3));for(int q=0;q<3;q++)c[q]=min(255.f,c[q]*s)*(1-fog)+sky[q]*fog;}
+    if(PROF)PROF[j*w_+i]=1e9;
+    if(march(w,o,d,far,t,fc,c,false)){if(PROF)PROF[j*w_+i]=t*(d[0]*f[0]+d[1]*f[1]+d[2]*f[2]);float sh[6]={.80,.72,1.,.5,.70,.86};float s=sh[fc];double p[3]={o[0]+d[0]*t,o[1]+d[1]*t,o[2]+d[2]*t};double nn[3]={0,0,0};nn[fc/2]=(fc&1)?1:-1;s=nn[1]>0?1.:nn[1]<0?.5:(fc/2==0?.72:.84);double dot=nn[0]*S[0]+nn[1]*S[1]+nn[2]*S[2];bool lit=dot>0;if(lit){double q[3]={p[0]+nn[0]*.01,p[1]+nn[1]*.01,p[2]+nn[2]*.01};double tt;int ff;float cc[3];lit=!march(w,q,S,140,tt,ff,cc,true);}s*=lit?1.12:.62;float fog=1-exp(-pow(t/far*1.1,3));for(int q=0;q<3;q++)c[q]=min(255.f,c[q]*s)*(1-fog)+sky[q]*fog;}
     else if(d[1]<-.002){c[0]=38;c[1]=104;c[2]=158;float fog=min(1.,.4+.0*t);for(int q=0;q<3;q++)c[q]=c[q]*(1-fog)+sky[q]*fog;}
     else memcpy(c,sky,12);
     for(int q=0;q<3;q++)out[(j*w_+i)*3+q]=(u8)min(255.f,max(0.f,c[q]));}

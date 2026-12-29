@@ -170,6 +170,7 @@ public final class Town extends Feature<NoneFeatureConfiguration> {
 
     private static BlockState state(Data d, int i) {
         BlockState state = d.states[i];
+        if (state == null && d.names[i].isEmpty()) state = d.states[i] = Blocks.AIR.defaultBlockState();
         if (state == null) {
             try {
                 state = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), d.names[i], false).blockState();

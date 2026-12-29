@@ -105,7 +105,7 @@ public final class Travel {
     private static void onCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("ile").requires(source -> source.hasPermission(2))
                 .then(Commands.argument("numero", StringArgumentType.word())
-                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(Islands.ALL.stream().map(Island::id), builder))
+                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(java.util.stream.Stream.concat(Islands.ALL.stream().map(Island::id), java.util.stream.Stream.of("pepiniere")), builder))
                         .executes(context -> command(context.getSource().getPlayerOrException(),
                                 StringArgumentType.getString(context, "numero")))));
         event.getDispatcher().register(Commands.literal("mer").requires(source -> source.hasPermission(2))
@@ -199,7 +199,17 @@ public final class Travel {
         return 0;
     }
 
+    private static final int PEPINIERE_X = 184, PEPINIERE_Z = 415;
+
     private static int command(ServerPlayer player, String id) throws CommandSyntaxException {
+        ServerLevel level = player.server.getLevel(GRAND_LINE);
+        if (id.equals("pepiniere") && level != null) {   // le jardin ou chaque arbre d'Elyshimasi est montre a part (tools/ile11/vegetation.py)
+            Island ely = Islands.byId("1.1");
+            BlockPos pos = surface(level, ely.x() + PEPINIERE_X, ely.z() + PEPINIERE_Z);
+            player.stopRiding();
+            player.teleportTo(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 0, 0);
+            return 1;
+        }
         Island island = Islands.byId(id);
         if (island == null) {
             player.sendSystemMessage(Component.translatable("onepiecemod.island.unknown"));

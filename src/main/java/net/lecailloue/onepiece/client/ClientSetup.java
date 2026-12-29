@@ -135,6 +135,7 @@ public final class ClientSetup {
             }
         });
         modBus.addListener(SteamPuff::register);
+        Vegetation.register(modBus);
         ShipClient.init(modBus);
         NeoForge.EVENT_BUS.addListener(BladeHand::tick);
         NeoForge.EVENT_BUS.addListener(IceBlade::tick);

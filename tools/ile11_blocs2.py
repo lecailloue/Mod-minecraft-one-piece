@@ -116,3 +116,27 @@ meuble("store_raye", ";".join(f"{k} {x} 2 0 {x+4} 5 5.4;{k} {x} 5 5.4 {x+4} 8 10
 meuble("lambris", "s 0 0 14.6 16 16 16;b 0 0 13.8 16 2.4 16;b 0 14 13.8 16 16 16;b 0 2.4 14 1.6 14 16;b 14.4 2.4 14 16 14 16;b 4 5 14.1 12 11.6 15", "Lambris sculpté", "Carved Panelling", "wood", True, tool="axe")
 meuble("lambris_haut", "f 0 11 12.4 16 13 16;f 0 13 11.6 16 14.4 16;b 1 7 13 3.4 11 16;b 12.6 7 13 15 11 16", "Cimaise de bois", "Wooden Wall Rail", "wood", True, tool="axe")
 meuble("niche", "a 0 0 13 3 16 16;a 13 0 13 16 16 16;a 3 13 13 13 16 16;a 0 0 10 16 2 16;a 3 11 13 4.6 13 16;a 11.4 11 13 13 13 16;j 6 2 11.4 10 7 14.8;G 6.6 7 12 9.4 9 14.2", "Niche à l'amphore", "Amphora Niche", "stone", True, tool="pickaxe")
+
+# --- la nature : des roches tachetees comme sur les images, et des sols varies
+def roche_t(c, taches, k=1., mou=0.):
+    """Une pierre naturelle : des taches creme, grises et mauves, sans joints ; mou : la part couverte de mousse."""
+    def f(r):
+        q = np.kron(r.random((8, 8)), np.ones((2, 2))); o = np.zeros((16, 16, 3))+np.array(c, float); n = soft(r, 4)
+        for i, t in enumerate(taches): w = np.clip((np.roll(np.roll(n, 5*i, 0), 3*i, 1)*.7+.45*np.roll(q, 3*i, i % 2)-.62)*3.4, 0, 1)[..., None]*.75; o = o*(1-w)+np.array(t)*w
+        o *= (k*(.88+.17*q+.07*r.random((16, 16))))[..., None]
+        if mou: m = (soft(r, 4)+.45*soft(r, 2)+.05*(9-Y)) > 1.22-mou; o[m] = (np.array((112, 136, 44))*(.70+.5*r.random((16, 16)))[..., None])[m]
+        return np.dstack([np.clip(o, 0, 255), np.full((16, 16), 255.)])
+    return f
+TA1, TA2 = ((222, 208, 190), (158, 150, 158), (184, 164, 158)), ((186, 176, 172), (118, 112, 124), (146, 130, 130))
+teintes("falaise_claire", *[roche_t((192, 184, 179), TA1, k) for k in (1., .94, 1.04, .98, .9)]); teintes("falaise_grise", *[roche_t((152, 145, 148), TA2, k) for k in (1., .93, 1.05, .97)])
+teintes("falaise_ocre", *[roche_t((206, 188, 164), ((230, 214, 190), (176, 158, 144), (196, 172, 150)), k) for k in (1., .94, 1.04)]); teintes("falaise_moussue", *[roche_t((150, 143, 145), TA2, k, m) for k, m in ((1., .42), (.95, .28), (1., .6))])
+def terre_t(c, grains, k=1.):
+    def f(r):
+        o = img(c, k*(.84+.20*soft(r, 4)+.12*np.kron(r.random((8, 8)), np.ones((2, 2)))+.06*r.random((16, 16))))
+        for g, p in grains: m = r.random((16, 16)) < p; o[m, :3] = (np.array(g)*(.85+.3*r.random((16, 16)))[..., None])[m]
+        return np.clip(o, 0, 255)
+    return f
+add("terre_seche", "cube", None, "Terre sèche", "Dry Earth", "grass", .5, tool="shovel"); teintes("terre_seche", *[terre_t((178, 146, 104), (((214, 190, 146), .08), ((132, 104, 72), .07), ((196, 178, 106), p)), k) for k, p in ((1., .05), (.94, .10), (1.05, .02))])
+add("herbe_rase", "cube", None, "Herbe rase", "Short Dry Turf", "grass", .5, tool="shovel"); teintes("herbe_rase", *[terre_t((128, 162, 68), (((168, 178, 88), .20), ((98, 136, 52), .22), ((172, 146, 98), p)), k) for k, p in ((1., .06), (.95, .14), (1.05, .03))])
+add("herbe_petales", "cube", None, "Herbe aux pétales", "Petal Turf", "grass", .5, tool="shovel"); teintes("herbe_petales", *[terre_t((112, 152, 58), (((92, 130, 46), .22), ((255, 206, 226), p), ((246, 158, 196), p*.5)), k) for k, p in ((1., .16), (.97, .26), (1.02, .09))])
+add("litiere_bambou", "cube", None, "Litière de bambou", "Bamboo Litter", "grass", .5, tool="shovel"); teintes("litiere_bambou", *[terre_t((112, 106, 52), (((168, 154, 84), .20), ((82, 92, 38), .22), ((186, 172, 104), .07)), k) for k in (1., .93, 1.06)])

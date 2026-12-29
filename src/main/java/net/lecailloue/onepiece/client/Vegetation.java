@@ -1,0 +1,578 @@
+package net.lecailloue.onepiece.client;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import net.lecailloue.onepiece.OnePieceMod;
+import net.lecailloue.onepiece.world.Arbres;
+import net.lecailloue.onepiece.world.Nature;
+import net.lecailloue.onepiece.world.Nature.Branche;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.ItemOverrides;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.Material;
+import net.minecraft.client.resources.model.ModelBaker;
+import net.minecraft.client.resources.model.ModelState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.ChunkRenderTypeSet;
+import net.neoforged.neoforge.client.RenderTypeGroup;
+import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.model.IDynamicBakedModel;
+import net.neoforged.neoforge.client.model.IModelBuilder;
+import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.client.model.data.ModelProperty;
+import net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext;
+import net.neoforged.neoforge.client.model.geometry.IGeometryLoader;
+import net.neoforged.neoforge.client.model.geometry.IUnbakedGeometry;
+import net.neoforged.neoforge.client.model.pipeline.QuadBakingVertexConsumer;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import java.io.BufferedInputStream;
+import java.io.DataInputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
+
+/**
+ * Le dessin des plantes d'Elyshimasi. Trois sortes de modeles :
+ * « arbre », les morceaux des arbres sculptes (tools/vege/sculpte.py) ;
+ * « maille », des facettes sculptees d'avance par tools/vege (fleurs, bouquets, fougeres, rochers) ;
+ * « branche », calcule sur place comme dans tools/vege/vege.cpp : le bois est taille dans une grille de petits cubes, et les faces d'un meme plan sont reunies en rectangles.
+ */
+public final class Vegetation {
+    private static final int TEINTE = 1, LUEUR = 2, DOUBLE = 4;
+
+    static void register(IEventBus modBus) {
+        modBus.addListener((ModelEvent.RegisterGeometryLoaders e) -> {
+            IGeometryLoader<Maille> maille = (json, context) -> new Maille(json.get("maille").getAsString());
+            IGeometryLoader<Bois> bois = (json, context) -> new Bois(json.get("essence").getAsInt());
+            e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "maille"), maille);
+            e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "branche"), bois);
+            IGeometryLoader<Sculpture> arbre = (json, context) -> {
+                JsonArray n = json.getAsJsonArray("nuance");
+                return new Sculpture(new float[] {n.get(0).getAsFloat(), n.get(1).getAsFloat(), n.get(2).getAsFloat()}, json.get("tons").getAsInt());
+            };
+            e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "arbre"), arbre);
+        });
+        modBus.addListener((RegisterColorHandlersEvent.Block e) -> Nature.TOUT.values().forEach(f -> {
+            JsonObject o = f.json();
+            if (!o.has("teintes")) return;
+            JsonArray t = o.getAsJsonArray("teintes");
+            float[][] c = new float[t.size()][3];
+            for (int i = 0; i < c.length; i++) for (int k = 0; k < 3; k++) c[i][k] = t.get(i).getAsJsonArray().get(k).getAsFloat();
+            float grain = o.get("grain").getAsFloat();
+            boolean feuillage = o.get("genre").getAsString().equals("feuillage"), arbre = o.get("genre").getAsString().equals("arbre");
+            e.register((state, level, pos, i) -> teinte(c, grain, feuillage, arbre, level, pos), f.block().get());
+        }));
+    }
+
+    // ------------------------------------------------------------------ les couleurs : elles glissent d'un arbre a l'autre, et s'assombrissent sous la couronne
+    private static float hasard(int i, int k, int g) {
+        int v = i * 374761393 + k * 668265263 + g * 1274126177;
+        v = (v ^ v >>> 13) * 1103515245;
+        return ((v ^ v >>> 16) & 1023) / 1023F;
+    }
+
+    private static float bruit(float x, float z, int g) {
+        int i = (int) Math.floor(x), k = (int) Math.floor(z);
+        float a = x - i, b = z - k;
+        a = a * a * (3 - 2 * a);
+        b = b * b * (3 - 2 * b);
+        return (hasard(i, k, g) * (1 - a) + hasard(i + 1, k, g) * a) * (1 - b) + (hasard(i, k + 1, g) * (1 - a) + hasard(i + 1, k + 1, g) * a) * b;
+    }
+
+    private static int teinte(float[][] c, float grain, boolean feuillage, boolean arbre, BlockAndTintGetter level, BlockPos pos) {
+        float n = .3F, ombre = 1;
+        if (level != null && pos != null) {
+            float x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            n = bruit(x / grain + y / (grain * 2), z / grain - y / (grain * 2), 1);
+            if (!arbre) n = n * .62F + bruit(x / 2.3F + y * .7F, z / 2.3F - y * .4F, 2) * .38F;
+            n = Math.clamp((n - .5F) * 1.5F + .5F, 0, .999F);
+            if (feuillage) for (int i = 1; i < 4; i++) if (level.getBlockState(pos.above(i)).getBlock() instanceof Nature.Feuillage) ombre -= .085F;
+        }
+        n *= c.length - 1;
+        int i = (int) n, rgb = 255;
+        for (int k = 0; k < 3; k++) rgb = rgb << 8 | Math.clamp(Math.round((c[i][k] * (1 - n + i) + c[Math.min(i + 1, c.length - 1)][k] * (n - i)) * ombre), 0, 255);
+        return rgb;
+    }
+
+    // ------------------------------------------------------------------ les facettes sculptees
+    private record Maille(String nom) implements IUnbakedGeometry<Maille> {
+        @Override
+        public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, ItemOverrides overrides) {
+            var hint = context.getRenderTypeHint();
+            IModelBuilder<?> builder = IModelBuilder.of(false, context.useBlockLight(), context.isGui3d(), context.getTransforms(), overrides,
+                    sprites.apply(context.getMaterial("particle")), hint == null ? RenderTypeGroup.EMPTY : context.getRenderType(hint));
+            Matrix4f tour = new Matrix4f(state.getRotation().getMatrix());
+            QuadBakingVertexConsumer out = new QuadBakingVertexConsumer();
+            try (var file = Vegetation.class.getResourceAsStream("/assets/onepiecemod/maillages/" + nom + ".bin"); var in = new DataInputStream(new BufferedInputStream(file))) {
+                in.readInt();
+                TextureAtlasSprite[] tex = new TextureAtlasSprite[in.readInt()];
+                for (int i = 0; i < tex.length; i++) tex[i] = sprites.apply(context.getMaterial("t" + i));
+                float[][] p = new float[4][11];
+                Vector3f v = new Vector3f();
+                for (int q = in.readInt(); q > 0; q--) {
+                    TextureAtlasSprite s = tex[in.readUnsignedByte()];
+                    int flags = in.readUnsignedByte();
+                    float nx = 0, ny = 0, nz = 0;
+                    for (float[] a : p) {
+                        v.set(in.readShort() / 1024F - .5F, in.readShort() / 1024F - .5F, in.readShort() / 1024F - .5F);
+                        tour.transformPosition(v);
+                        a[0] = v.x + .5F; a[1] = v.y + .5F; a[2] = v.z + .5F;
+                        a[3] = in.readUnsignedShort() / 4096F; a[4] = in.readUnsignedShort() / 4096F;
+                        a[5] = in.readUnsignedByte(); a[6] = in.readUnsignedByte(); a[7] = in.readUnsignedByte();
+                        v.set(in.readByte() / 127F, in.readByte() / 127F, in.readByte() / 127F);
+                        tour.transformDirection(v);
+                        nx += a[8] = v.x; ny += a[9] = v.y; nz += a[10] = v.z;
+                    }
+                    Direction face = Direction.getNearest(nx, ny, nz);
+                    for (int cote = 0; cote < ((flags & DOUBLE) != 0 ? 2 : 1); cote++) {
+                        out.setSprite(s);
+                        out.setDirection(face);
+                        out.setShade(false);
+                        out.setHasAmbientOcclusion(false);
+                        out.setTintIndex((flags & TEINTE) != 0 ? 0 : -1);
+                        for (int i = 0; i < 4; i++) {
+                            float[] a = p[cote == 0 ? i : 3 - i];
+                            out.addVertex(a[0], a[1], a[2]).setColor((int) a[5], (int) a[6], (int) a[7], 255).setUv(s.getU(a[3]), s.getV(a[4])).setNormal(a[8], a[9], a[10]);
+                            if ((flags & LUEUR) != 0) out.setUv2(240, 240);
+                        }
+                        builder.addUnculledFace(out.bakeQuad());
+                    }
+                }
+            } catch (IOException e) {
+                throw new UncheckedIOException(nom, e);
+            }
+            return builder.build();
+        }
+    }
+
+    // ------------------------------------------------------------------ les arbres sculptes : chaque morceau a ses faces toutes faites (world/Arbres)
+    private record Sculpture(float[] nuance, int tons) implements IUnbakedGeometry<Sculpture> {
+        @Override
+        public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, ItemOverrides overrides) {
+            TextureAtlasSprite[] tex = new TextureAtlasSprite[4];
+            for (int i = 0; i < 4; i++) tex[i] = sprites.apply(context.getMaterial("m" + i));
+            int[][] bois = new int[6][tons + 1], feuille = new int[6][tons + 1];   // rgb d'avance : l'ombre d'un feuillage se charge de couleur au lieu de griser
+            for (int d = 0; d < 6; d++) for (int t = 0; t <= tons; t++) {
+                int g = Math.clamp(Math.round(255F * t / tons * OMBRE[d]), 0, 255);
+                bois[d][t] = g << 16 | g << 8 | g;
+                for (float k : nuance) feuille[d][t] = feuille[d][t] << 8 | Math.clamp(Math.round(255 * (float) Math.pow((float) t / tons * OMBRE_FEUILLE[d], k)), 0, 255);
+            }
+            return new ArbreModel(tex, bois, feuille);
+        }
+    }
+
+    private static final float[] OMBRE_FEUILLE = {.70F, .70F, .56F, 1, .85F, .85F};
+    /** Un quart de tour envoie -x sur -z, +x sur +z, -z sur +x, +z sur -x. */
+    private static final int[] TOURNE = {4, 5, 2, 3, 1, 0};
+
+    private record ArbreModel(TextureAtlasSprite[] tex, int[][] bois, int[][] feuille) implements IDynamicBakedModel {
+        @Override
+        public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand, ModelData data, RenderType type) {
+            if (side != null || state == null || !(state.getBlock() instanceof Arbres.Bloc bloc)) return List.of();
+            Arbres.Morceau m = bloc.morceau(state);
+            if (m == null) return List.of();
+            byte[] f = m.faces();
+            int tour = bloc.tour(state), graine = state.hashCode();
+            List<BakedQuad> out = new ArrayList<>(f.length / 3);
+            QuadBakingVertexConsumer q = new QuadBakingVertexConsumer();
+            for (int i = 0; i < f.length; i += 3) {
+                if (type != null && (type == RenderType.cutoutMipped()) != ((f[i + 2] >> 4 & 1) == 1)) continue;   // feuilles (1) et fleurs (3) : des images trouees
+                int d = f[i] & 7, ax = d >> 1, c = f[i + 2] >> 4 & 3, face = d;
+                float plan = (f[i] >> 3 & 7) / 4F, u0 = (f[i + 1] & 3) / 4F, u1 = u0 + ((f[i + 1] >> 2 & 3) + 1) / 4F, v0 = (f[i + 1] >> 4 & 3) / 4F, v1 = v0 + ((f[i + 1] >> 6 & 3) + 1) / 4F;
+                for (int t = 0; t < tour; t++) face = TOURNE[face];
+                int rgb = (c == 1 ? feuille : bois)[face][f[i + 2] & 15];
+                boolean inverse = d == 1 || d == 3 || d == 4, retourne = (i / 3 + graine & 1) == 0;
+                TextureAtlasSprite s = tex[c];
+                Vec3i n = SENS[face].getNormal();
+                q.setSprite(s);
+                q.setShade(false);
+                q.setHasAmbientOcclusion(false);
+                q.setTintIndex(c == 1 ? 0 : -1);
+                q.setDirection(SENS[face]);
+                for (int k = 0; k < 4; k++) {
+                    int e = inverse ? 3 - k : k;
+                    float u = e == 1 || e == 2 ? u1 : u0, v = e > 1 ? v1 : v0, x = ax == 0 ? plan : u, y = ax == 1 ? plan : v, z = ax == 0 ? u : ax == 1 ? v : plan;
+                    for (int t = 0; t < tour; t++) {
+                        float a = 1 - z;
+                        z = x;
+                        x = a;
+                    }
+                    q.addVertex(x, y, z).setColor(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, 255).setUv(s.getU(retourne ? 1 - u : u), s.getV(1 - v)).setNormal(n.getX(), n.getY(), n.getZ());
+                }
+                out.add(q.bakeQuad());
+            }
+            return out;
+        }
+
+        @Override
+        public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) { return ChunkRenderTypeSet.of(RenderType.solid(), RenderType.cutoutMipped()); }
+
+        @Override
+        public boolean useAmbientOcclusion() { return false; }
+
+        @Override
+        public boolean isGui3d() { return true; }
+
+        @Override
+        public boolean usesBlockLight() { return true; }
+
+        @Override
+        public boolean isCustomRenderer() { return false; }
+
+        @Override
+        public TextureAtlasSprite getParticleIcon() { return tex[0]; }
+
+        @Override
+        public ItemOverrides getOverrides() { return ItemOverrides.EMPTY; }
+    }
+
+    // ------------------------------------------------------------------ le bois pose case par case (racines, troncs tombes, bambous), en petits cubes
+    private record Bois(int essence) implements IUnbakedGeometry<Bois> {
+        @Override
+        public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, ItemOverrides overrides) {
+            return new Calcule(essence, sprites.apply(context.getMaterial("bois")));
+        }
+    }
+
+    private static final ModelProperty<List<BakedQuad>> FACETTES = new ModelProperty<>();
+
+    /** essence : 1 cerisier, 2 olivier, 3 pin, 4 cypres, 5 erable, 6 figuier, 7 bambou. */
+    private record Calcule(int essence, TextureAtlasSprite sprite) implements IDynamicBakedModel {
+        @Override
+        public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand, ModelData data, RenderType type) {
+            List<BakedQuad> l = side == null ? data.get(FACETTES) : null;
+            return l == null ? List.of() : l;
+        }
+
+        @Override
+        public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
+            return ModelData.of(FACETTES, new Trait(level, pos, essence, sprite).dessine());
+        }
+
+        @Override
+        public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) { return ChunkRenderTypeSet.of(RenderType.solid()); }
+
+        @Override
+        public boolean useAmbientOcclusion() { return false; }
+
+        @Override
+        public boolean isGui3d() { return true; }
+
+        @Override
+        public boolean usesBlockLight() { return true; }
+
+        @Override
+        public boolean isCustomRenderer() { return false; }
+
+        @Override
+        public TextureAtlasSprite getParticleIcon() { return sprite; }
+
+        @Override
+        public ItemOverrides getOverrides() { return ItemOverrides.EMPTY; }
+    }
+
+    private static int dx(int k) { return k % 3 - 1; }
+    private static int dy(int k) { return k / 9 - 1; }
+    private static int dz(int k) { return k / 3 % 3 - 1; }
+
+    private static final int[][] COTE = {{-1, 0, 0}, {1, 0, 0}, {0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}};
+    private static final Direction[] SENS = {Direction.WEST, Direction.EAST, Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH};
+    private static final float[] OMBRE = {.6F, .6F, .5F, 1, .8F, .8F};
+
+    /** Un point du bois : sa place, son axe (du pied vers le bout), son rayon, la case ou il continue. */
+    private static final class Noeud {
+        Vector3f p, axe;
+        float r;
+        int parent, rayon;
+        int[] fils;
+    }
+
+    /** Le calcul d'une case de branche. Toutes les places sont relatives a cette case. */
+    private static final class Trait {
+        private final BlockAndTintGetter level;
+        private final BlockPos o;
+        private final int essence;
+        private final TextureAtlasSprite sprite;
+        private final BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        private final List<BakedQuad> out = new ArrayList<>();
+        private final QuadBakingVertexConsumer cuisson = new QuadBakingVertexConsumer();
+
+        Trait(BlockAndTintGetter level, BlockPos o, int essence, TextureAtlasSprite sprite) {
+            this.level = level;
+            this.o = o;
+            this.essence = essence;
+            this.sprite = sprite;
+        }
+
+        private BlockState at(int x, int y, int z) { return level.getBlockState(m.set(o.getX() + x, o.getY() + y, o.getZ() + z)); }
+
+        private static boolean branche(BlockState s) { return s.getBlock() instanceof Branche; }
+
+        private float alea(int x, int y, int z, int k) {
+            int a = o.getX() + x + k * 31, b = o.getY() + y - k * 17, c = o.getZ() + z + k * 7;
+            int h = a * 374761393 + b * 668265263 + c * 1274126177;
+            h = (h ^ h >>> 16) * 0x85EBCA6B;
+            h = (h ^ h >>> 13) * 0xC2B2AE35;
+            return ((h ^ h >>> 16) >>> 8 & 1023) / 1023F;
+        }
+
+        private Vector3f brut(int x, int y, int z, int rayon) {
+            float j = essence == 7 ? .05F : rayon < 4 ? .17F : .11F;
+            return new Vector3f(x + .5F + (alea(x, y, z, 1) - .5F) * 2 * j, y + .5F + (alea(x, y, z, 2) - .5F) * 2 * j, z + .5F + (alea(x, y, z, 3) - .5F) * 2 * j);
+        }
+
+        /** La plus grosse des branches qui partent d'ici. */
+        private int[] fils(int x, int y, int z) {
+            int best = -1;
+            int[] f = null;
+            for (int k = 0; k < 27; k++) {
+                if (k == 13) continue;
+                BlockState s = at(x + dx(k), y + dy(k), z + dz(k));
+                if (branche(s) && s.getValue(Branche.PARENT) == 26 - k && s.getValue(Branche.RAYON) > best) {
+                    best = s.getValue(Branche.RAYON);
+                    f = new int[] {x + dx(k), y + dy(k), z + dz(k), best};
+                }
+            }
+            return f;
+        }
+
+        /** La place d'une case, tiree vers le milieu de ses voisines : les marches deviennent une courbe. */
+        private Vector3f lisse(int x, int y, int z) {
+            BlockState s = at(x, y, z);
+            int p = s.getValue(Branche.PARENT), r = s.getValue(Branche.RAYON);
+            Vector3f v = brut(x, y, z, r);
+            if (p != 13) {
+                BlockState a = at(x + dx(p), y + dy(p), z + dz(p));
+                int[] f = branche(a) ? fils(x, y, z) : null;
+                if (f != null) v.mul(.46F).add(brut(x + dx(p), y + dy(p), z + dz(p), a.getValue(Branche.RAYON)).add(brut(f[0], f[1], f[2], f[3])).mul(.27F));
+                if (r < 9 && at(x, y - 1, z).canOcclude()) v.y = y + Math.min(.5F, Nature.RAYONS[r] * .55F);
+            }
+            return v;
+        }
+
+        private Noeud noeud(int x, int y, int z) {
+            Noeud n = new Noeud();
+            BlockState s = at(x, y, z);
+            n.parent = s.getValue(Branche.PARENT);
+            n.rayon = s.getValue(Branche.RAYON);
+            n.p = lisse(x, y, z);
+            n.fils = fils(x, y, z);
+            int k = n.parent;
+            boolean tient = k != 13 && branche(at(x + dx(k), y + dy(k), z + dz(k)));
+            Vector3f av = tient ? lisse(x + dx(k), y + dy(k), z + dz(k)) : new Vector3f(n.p).sub(0, 1, 0);
+            Vector3f ap = n.fils != null ? lisse(n.fils[0], n.fils[1], n.fils[2]) : new Vector3f(n.p).sub(av).mul(.6F).add(n.p);
+            n.axe = unit(ap.sub(av));
+            n.r = Nature.RAYONS[n.rayon] * (essence == 7 ? 1 : .9F + .2F * alea(x, y, z, 4));
+            return n;
+        }
+
+        private static Vector3f unit(Vector3f v) {
+            float l = v.length();
+            return l < 1e-6F ? v.set(0, 1, 0) : v.mul(1 / l);
+        }
+
+        /** Un hasard par petit cube : m cubes par bloc, (a, b, c) compte depuis cette case. */
+        private float alea(int m, int a, int b, int c, int k) {
+            int h = (o.getX() * m + a + k * 31) * 374761393 + (o.getY() * m + b - k * 17) * 668265263 + (o.getZ() * m + c + k * 7) * 1274126177;
+            h = (h ^ h >>> 16) * 0x85EBCA6B;
+            h = (h ^ h >>> 13) * 0xC2B2AE35;
+            return ((h ^ h >>> 16) >>> 8 & 1023) / 1023F;
+        }
+
+        private boolean plein(int x, int y, int z) { return at(x, y, z).canOcclude(); }
+
+        /** Un rectangle face au cote d, dans le plan donne ; u : z pour l'axe x, x sinon ; v : z pour l'axe y, y sinon. L'image colle au bloc. */
+        private void rect(int d, float plan, float u0, float u1, float v0, float v1, float r, float g, float b) {
+            pan(d, plan, u0, u1, v0, v1, u0 - Mth.floor(u0 + 1e-4F), u1 - Mth.floor(u0 + 1e-4F), v0 - Mth.floor(v0 + 1e-4F), v1 - Mth.floor(v0 + 1e-4F), r, g, b);
+        }
+
+        private void pan(int d, float plan, float u0, float u1, float v0, float v1, float s0, float s1, float t0, float t1, float r, float g, float b) {
+            int ax = d >> 1;
+            float k = OMBRE[d] * 255;
+            // u ^ v regarde vers -x, -y, +z : on inverse le tour pour les autres cotes
+            boolean inverse = d == 1 || d == 3 || d == 4;
+            cuisson.setSprite(sprite);
+            cuisson.setShade(false);
+            cuisson.setHasAmbientOcclusion(false);
+            cuisson.setTintIndex(-1);
+            cuisson.setDirection(SENS[d]);
+            for (int i = 0; i < 4; i++) {
+                int q = inverse ? 3 - i : i;
+                boolean h = q == 1 || q == 2, w = q > 1;
+                float u = h ? u1 : u0, v = w ? v1 : v0, s = h ? s1 : s0, t = w ? t1 : t0;
+                if (ax == 0) cuisson.addVertex(plan, v, u);
+                else if (ax == 1) cuisson.addVertex(u, plan, v);
+                else cuisson.addVertex(u, v, plan);
+                cuisson.setColor(ton(r * k), ton(g * k), ton(b * k), 255).setUv(sprite.getU(s), sprite.getV(1 - t)).setNormal(COTE[d][0], COTE[d][1], COTE[d][2]);
+            }
+            out.add(cuisson.bakeQuad());
+        }
+
+        private static int ton(float v) { return Math.clamp(Math.round(v), 0, 255); }
+
+        List<BakedQuad> dessine() {
+            if (essence == 7) canne();
+            else bois();
+            return out;
+        }
+
+        // ---------------------------------------------------------- le bois
+        /** Le trajet d'une case a sa voisine : quatre points au plus, avec leur grosseur, et la boite qui les contient. */
+        private final class Seg {
+            final Vector3f[] p = new Vector3f[4];
+            final float[] r = new float[4];
+            final float pas;
+            int n;
+            final Vector3f b0, b1;
+
+            Seg(int x, int y, int z) {
+                Noeud s = noeud(x, y, z);
+                pas = s.rayon >= 5 ? .5F : .25F;
+                int k = s.parent;
+                Vector3f c0, a0;
+                float r0;
+                if (k != 13 && branche(at(x + dx(k), y + dy(k), z + dz(k)))) {
+                    Noeud q = noeud(x + dx(k), y + dy(k), z + dz(k));
+                    c0 = q.p;
+                    if (q.fils != null && q.fils[0] == x && q.fils[1] == y && q.fils[2] == z) {
+                        a0 = q.axe;
+                        r0 = q.r;
+                    } else {
+                        a0 = unit(new Vector3f(s.p).sub(q.p));
+                        r0 = Math.min(q.r, s.r * 1.3F);
+                    }
+                } else {
+                    c0 = new Vector3f(s.p).sub(0, 1, 0);
+                    a0 = new Vector3f(0, 1, 0);
+                    r0 = s.r * 1.15F;
+                }
+                float l = s.p.distance(c0);
+                for (int i = 0; i < 3; i++) {
+                    float t = i * .5F, t2 = t * t, t3 = t2 * t;
+                    p[n] = new Vector3f(c0).mul(2 * t3 - 3 * t2 + 1).add(new Vector3f(a0).mul(l * (t3 - 2 * t2 + t))).add(new Vector3f(s.p).mul(3 * t2 - 2 * t3)).add(new Vector3f(s.axe).mul(l * (t3 - t2)));
+                    r[n++] = r0 + (s.r - r0) * t;
+                }
+                if (s.fils == null) {
+                    Vector3f d = unit(new Vector3f(s.p).sub(c0));
+                    p[n] = plein(x, y - 1, z) ? new Vector3f(s.p).add(d.x * .6F, -.5F, d.z * .6F) : new Vector3f(d).mul(.5F).add(s.p);
+                    r[n++] = s.r * .6F;
+                }
+                float m = 0;
+                b0 = new Vector3f(p[0]);
+                b1 = new Vector3f(p[0]);
+                for (int i = 0; i < n; i++) {
+                    m = Math.max(m, r[i]);
+                    b0.min(p[i]);
+                    b1.max(p[i]);
+                }
+                m = Math.max(m * 1.12F, pas * .72F);
+                b0.sub(m, m, m);
+                b1.add(m, m, m);
+            }
+
+            /** Le petit cube de cette branche qui contient ce point est-il du bois ? */
+            boolean dedans(float x, float y, float z) {
+                int a = Mth.floor(x / pas + 1e-3F), b = Mth.floor(y / pas + 1e-3F), c = Mth.floor(z / pas + 1e-3F);
+                float ox = (a + .5F) * pas, oy = (b + .5F) * pas, oz = (c + .5F) * pas;
+                if (ox < b0.x || oy < b0.y || oz < b0.z || ox > b1.x || oy > b1.y || oz > b1.z) return false;
+                float bruit = 1 + .20F * (alea(pas > .3F ? 2 : 4, a, b, c, 9) - .5F);
+                for (int i = 0; i + 1 < n; i++) {
+                    float dx = p[i + 1].x - p[i].x, dy = p[i + 1].y - p[i].y, dz = p[i + 1].z - p[i].z, wx = ox - p[i].x, wy = oy - p[i].y, wz = oz - p[i].z;
+                    float l = dx * dx + dy * dy + dz * dz, t = l < 1e-9F ? 0 : Math.clamp((wx * dx + wy * dy + wz * dz) / l, 0, 1);
+                    float ex = wx - dx * t, ey = wy - dy * t, ez = wz - dz * t, k = Math.max((r[i] + (r[i + 1] - r[i]) * t) * bruit, pas * .62F);
+                    if (ex * ex + ey * ey + ez * ez <= k * k) return true;
+                }
+                return false;
+            }
+        }
+
+        private void bois() {
+            BlockState ici = at(0, 0, 0);
+            int k = ici.getValue(Branche.PARENT);
+            Seg g = new Seg(0, 0, 0), pere = k != 13 && branche(at(dx(k), dy(k), dz(k))) ? new Seg(dx(k), dy(k), dz(k)) : null;
+            List<Seg> fils = new ArrayList<>();
+            for (int i = 0; i < 27; i++) {
+                if (i == 13) continue;
+                BlockState s = at(dx(i), dy(i), dz(i));
+                if (branche(s) && s.getValue(Branche.PARENT) == 26 - i && (s.getValue(Branche.RAYON) >= 5 ? .5F : .25F) >= g.pas) fils.add(new Seg(dx(i), dy(i), dz(i)));
+            }
+            float q = g.pas;
+            int m = q > .3F ? 2 : 4, a0 = Mth.floor(g.b0.x / q), b0 = Mth.floor(g.b0.y / q), c0 = Mth.floor(g.b0.z / q);
+            int na = Mth.floor(g.b1.x / q) - a0 + 1, nb = Mth.floor(g.b1.y / q) - b0 + 1, nc = Mth.floor(g.b1.z / q) - c0 + 1;
+            byte[] s = new byte[(na + 2) * (nb + 2) * (nc + 2)];   // 0 vide, 1 a dessiner, 2 cache
+            for (int a = -1; a <= na; a++) for (int b = -1; b <= nb; b++) for (int c = -1; c <= nc; c++) {
+                float x = (a + a0 + .5F) * q, y = (b + b0 + .5F) * q, z = (c + c0 + .5F) * q;
+                byte e = 0;
+                if (pere != null && pere.dedans(x, y, z)) e = 2;
+                else if (g.dedans(x, y, z)) e = (byte) (plein(Mth.floor(x), Mth.floor(y), Mth.floor(z)) ? 2 : 1);
+                else for (Seg f : fils) if (f.dedans(x, y, z)) {
+                    e = 2;
+                    break;
+                }
+                s[((a + 1) * (nb + 2) + b + 1) * (nc + 2) + c + 1] = e;
+            }
+            boolean[] vu = new boolean[na * nb * nc];
+            for (int d = 0; d < 6; d++) {
+                int ax = d >> 1, saut = (COTE[d][0] * (nb + 2) + COTE[d][1]) * (nc + 2) + COTE[d][2];
+                for (int a = 0; a < na; a++) for (int b = 0; b < nb; b++) for (int c = 0; c < nc; c++) {
+                    int i = ((a + 1) * (nb + 2) + b + 1) * (nc + 2) + c + 1;
+                    vu[(a * nb + b) * nc + c] = s[i] == 1 && s[i + saut] == 0;
+                }
+                int pu = ax == 0 ? 1 : nb * nc, pv = ax == 1 ? 1 : nc;
+                for (int a = 0; a < na; a++) for (int b = 0; b < nb; b++) for (int c = 0; c < nc; c++) {
+                    int i = (a * nb + b) * nc + c;
+                    if (!vu[i]) continue;
+                    int u = ax == 0 ? c + c0 : a + a0, v = ax == 1 ? c + c0 : b + b0, fu = ax == 0 ? nc + c0 : na + a0, fv = ax == 1 ? nc + c0 : nb + b0, l = 1, h = 1;
+                    fu = Math.min(fu, (Math.floorDiv(u, m) + 1) * m);
+                    fv = Math.min(fv, (Math.floorDiv(v, m) + 1) * m);
+                    while (u + l < fu && vu[i + pu * l]) l++;
+                    haut:
+                    while (v + h < fv) {
+                        for (int w = 0; w < l; w++) if (!vu[i + pu * w + pv * h]) break haut;
+                        h++;
+                    }
+                    for (int w = 0; w < l; w++) for (int e = 0; e < h; e++) vu[i + pu * w + pv * e] = false;
+                    float t = .84F + .24F * alea(m, a + a0, b + b0, c + c0, 11);
+                    boolean mousse = d == 3 && m == 2 && essence <= 3 && alea(m, a + a0, b + b0, c + c0, 13) < .45F;
+                    int plan = (ax == 0 ? a + a0 : ax == 1 ? b + b0 : c + c0) + (d & 1);
+                    rect(d, plan * q, u * q, (u + l) * q, v * q, (v + h) * q, mousse ? t * .74F : t, mousse ? t * 1.08F : t, mousse ? t * .56F : t);
+                }
+            }
+        }
+
+        /** Un chaume de bambou : un fut carre et droit, un anneau en haut de chaque case. */
+        private void canne() {
+            Noeud s = noeud(0, 0, 0);
+            float w = (s.r > .2F ? .375F : s.r > .12F ? .25F : .1875F) / 2, t = .92F + .14F * alea(0, 0, 0, 6);
+            float x = Mth.floor((.5F + .44F * (alea(1, 0, -o.getY(), 0, 5) - .5F)) * 16) / 16F, z = Mth.floor((.5F + .44F * (alea(1, 0, -o.getY(), 0, 6) - .5F)) * 16) / 16F;
+            boite(x, z, w, 0, 1, t, .5F - w, .5F + w, 0, 1, s.fils == null);
+            boite(x, z, w + .03125F, .893F, .987F, 1, .3F, .7F, .9375F, 1, true);
+        }
+
+        private void boite(float x, float z, float w, float y0, float y1, float t, float s0, float s1, float t0, float t1, boolean bouts) {
+            for (int d = 0; d < 6; d++) {
+                int ax = d >> 1;
+                if (ax == 1) {
+                    if (bouts) pan(d, d == 3 ? y1 : y0, x - w, x + w, z - w, z + w, s0, s1, .94F, 1, t, t, t);
+                } else pan(d, (ax == 0 ? x : z) + ((d & 1) == 0 ? -w : w), (ax == 0 ? z : x) - w, (ax == 0 ? z : x) + w, y0, y1, s0, s1, t0, t1, t, t, t);
+            }
+        }
+    }
+
+    private Vegetation() {}
+}

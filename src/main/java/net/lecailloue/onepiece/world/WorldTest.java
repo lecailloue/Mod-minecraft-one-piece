@@ -140,7 +140,7 @@ public final class WorldTest {
                             // les arbres du decor ont leurs propres troncs et feuillages
                             else if (net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(OnePieceMod.MODID)) {
                                 if (block instanceof net.minecraft.world.level.block.RotatedPillarBlock) logs++;
-                                else if (block instanceof net.minecraft.world.level.block.LeavesBlock) leaves++;
+                                else if (block instanceof net.minecraft.world.level.block.LeavesBlock || block instanceof Arbres.Bloc) leaves++;
                             }
                         }
                     }
