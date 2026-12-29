@@ -10,11 +10,14 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -52,9 +55,9 @@ public final class Nature {
                     case "corps" -> () -> new Corps(mou.get().sound(SoundType.WOOD).strength(1.2F).noLootTable());
                     case "feuillage" -> () -> new Feuillage(mou.get().sound(SoundType.CHERRY_LEAVES).strength(.2F));
                     case "mur" -> () -> new TownBlocks.Facing(mou.get().instabreak().noCollission(), o.getAsJsonArray("boite"));
-                    case "pierre" -> () -> new Plante(BlockBehaviour.Properties.of().sound(SoundType.STONE).strength(1.5F, 6).noOcclusion(), o.getAsJsonArray("boite"));
-                    case "herbe" -> () -> new Plante(mou.get().instabreak().noCollission().offsetType(BlockBehaviour.OffsetType.XZ), o.getAsJsonArray("boite"));
-                    default -> () -> new Plante(mou.get().instabreak().noCollission(), o.getAsJsonArray("boite"));
+                    case "pierre" -> () -> Plante.cree(BlockBehaviour.Properties.of().sound(SoundType.STONE).strength(1.5F, 6).noOcclusion(), o);
+                    case "herbe" -> () -> Plante.cree(mou.get().instabreak().noCollission().offsetType(BlockBehaviour.OffsetType.XZ), o);
+                    default -> () -> Plante.cree(mou.get().instabreak().noCollission(), o);
                 };
                 DeferredBlock<Block> block = OnePieceMod.BLOCKS.register(name, make);
                 TOUT.put(name, new Fiche(block, o));
@@ -131,13 +134,17 @@ public final class Nature {
         protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) { return 1; }
     }
 
-    /** Une plante, un rocher, un nenuphar : une boite simple autour du modele. */
-    static final class Plante extends Block {
-        private final VoxelShape shape;
+    /** Une plante, un rocher, un nenuphar : une boite simple autour du modele. « bas » : posee sur une dalle, le dessin descend d'un demi-bloc. */
+    static class Plante extends Block {
+        protected final VoxelShape shape;
 
         Plante(Properties properties, JsonArray b) {
             super(properties);
             shape = Block.box(b.get(0).getAsDouble(), b.get(1).getAsDouble(), b.get(2).getAsDouble(), b.get(3).getAsDouble(), b.get(4).getAsDouble(), b.get(5).getAsDouble());
+        }
+
+        static Plante cree(Properties properties, JsonObject o) {
+            return o.has("bas") && o.get("bas").getAsBoolean() ? new Basse(properties, o.getAsJsonArray("boite")) : new Plante(properties, o.getAsJsonArray("boite"));
         }
 
         @Override
@@ -148,6 +155,29 @@ public final class Nature {
 
         @Override
         protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return true; }
+    }
+
+    static final class Basse extends Plante {
+        public static final BooleanProperty BAS = BooleanProperty.create("bas");
+        private final VoxelShape dessous;
+
+        Basse(Properties properties, JsonArray b) {
+            super(properties, b);
+            dessous = shape.move(0, -.5, 0);
+            registerDefaultState(defaultBlockState().setValue(BAS, false));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(BAS); }
+
+        @Override
+        public BlockState getStateForPlacement(BlockPlaceContext context) {
+            BlockState sol = context.getLevel().getBlockState(context.getClickedPos().below());
+            return defaultBlockState().setValue(BAS, sol.getBlock() instanceof SlabBlock && sol.getValue(SlabBlock.TYPE) == SlabType.BOTTOM);
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return state.getValue(BAS) ? dessous : shape; }
     }
 
     private Nature() {}

@@ -57,7 +57,7 @@ public final class Vegetation {
 
     static void register(IEventBus modBus) {
         modBus.addListener((ModelEvent.RegisterGeometryLoaders e) -> {
-            IGeometryLoader<Maille> maille = (json, context) -> new Maille(json.get("maille").getAsString());
+            IGeometryLoader<Maille> maille = (json, context) -> new Maille(json.get("maille").getAsString(), json.has("bas"));
             IGeometryLoader<Bois> bois = (json, context) -> new Bois(json.get("essence").getAsInt());
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "maille"), maille);
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "branche"), bois);
@@ -110,7 +110,7 @@ public final class Vegetation {
     }
 
     // ------------------------------------------------------------------ les facettes sculptees
-    private record Maille(String nom) implements IUnbakedGeometry<Maille> {
+    private record Maille(String nom, boolean bas) implements IUnbakedGeometry<Maille> {
         @Override
         public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, ItemOverrides overrides) {
             var hint = context.getRenderTypeHint();
@@ -131,7 +131,7 @@ public final class Vegetation {
                     for (float[] a : p) {
                         v.set(in.readShort() / 1024F - .5F, in.readShort() / 1024F - .5F, in.readShort() / 1024F - .5F);
                         tour.transformPosition(v);
-                        a[0] = v.x + .5F; a[1] = v.y + .5F; a[2] = v.z + .5F;
+                        a[0] = v.x + .5F; a[1] = v.y + (bas ? 0 : .5F); a[2] = v.z + .5F;
                         a[3] = in.readUnsignedShort() / 4096F; a[4] = in.readUnsignedShort() / 4096F;
                         a[5] = in.readUnsignedByte(); a[6] = in.readUnsignedByte(); a[7] = in.readUnsignedByte();
                         v.set(in.readByte() / 127F, in.readByte() / 127F, in.readByte() / 127F);

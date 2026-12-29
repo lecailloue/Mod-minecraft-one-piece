@@ -24,7 +24,7 @@ def tables():
         b = s[2:].split("[")[0]
         if b.startswith("arbre_"): omb[i] = 200; continue
         if b.startswith("branche_"): m = re.search(r"parent=(\d+),rayon=(\d+)", s); T[0, i] = ESS.index(b[8:]); T[1, i] = int(m[1]); T[2, i] = int(m[2]); omb[i] = min(230, 20*int(m[2]))
-        elif b in P: L[i] = (P[b], ["north", "east", "south", "west"].index(s.split("facing=")[1][:-1]) if "facing=" in s else -1); omb[i] = 175 if P[b]["genre"] == "feuillage" else 0
+        elif b in P: L[i] = (P[b], ["north", "east", "south", "west"].index(s.split("facing=")[1][:-1]) if "facing=" in s else -1, "bas=true" in s); omb[i] = 175 if P[b]["genre"] == "feuillage" else 0
         elif b != "tronc_corps": T[2, i] = 255
     return T, omb, L
 EXTRA = []   # (facettes, origine) : des arbres montres sans etre dans le volume
@@ -74,10 +74,10 @@ def relief(cam, to, w, h, fov, far, prof, out):
         for w_ in np.array_split(e, max(1, len(e)//3000)): w_ = np.ascontiguousarray(w_).copy(); d_ = np.floor(w_["p"].mean((0, 1))); w_["p"] -= d_.astype(np.float32); un[0, :3] = np.array(o)+d_; SO.trace2(q(w_), ctypes.c_long(len(w_)), q(un), q(cc), w, h, ctypes.c_double(fov), ctypes.c_double(far), tex, q(prof), q(out))
     nb += morceaux(c, f, w, h, fov, far, tex, prof, out, VV, dec, X0, Z0)
     tot = 0; r0 = (xyz[:, 0]*73856093 ^ xyz[:, 1]*19349663 ^ xyz[:, 2]*83492791) & 0x7fffffff; r0 = (r0 ^ (r0 >> 7))*1103515245 >> 5 & 0xffff
-    for i, (p, face) in L.items():
+    for i, (p, face, bas) in L.items():
         m = np.flatnonzero(ids == i)
         if not len(m): continue
-        a = xyz[m].astype(np.float32); couv = np.zeros(len(m))
+        a = xyz[m].astype(np.float32); a[:, 1] -= .5*bas; couv = np.zeros(len(m))
         if p["genre"] == "feuillage":
             for dy in (1, 2, 3): y = np.minimum(xyz[m][:, 1]-Y0+dy, M.NY-1); couv += feu[M.V[xyz[m][:, 0], xyz[m][:, 2], y]]
         col = teinte(p, a[:, 0]+X0, a[:, 1], a[:, 2]+Z0, couv) if "teintes" in p else np.ones((len(m), 3)); rot = (r0[m] >> 4) % 4 if face < 0 else np.full(len(m), face)

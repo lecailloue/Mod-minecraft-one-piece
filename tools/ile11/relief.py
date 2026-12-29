@@ -125,6 +125,9 @@ ici = RAIDE > .3
 # l'eau reste dans son lit : aucune berge plus basse qu'elle
 v8 = nd.maximum_filter(WL, 3); berge = (WL == 0) & (v8 > 0); F = np.where(berge, np.maximum(F, v8+.6), F)
 DENS = F.copy(); H[:] = (np.ceil(F)-1).astype(np.int16); H[berge] = np.maximum(H[berge], v8[berge])
+# le sol monte par demi-blocs : la ou la hauteur tombe entre deux, une dalle (DEMI) adoucit la marche ; elle est posee a la fin, par vegetation.py
+_f = F-np.floor(F); DEMI = (_f > .02) & (_f <= .5) & (WL == 0) & ~berge & (S > 3) & (H >= 64) & ~plats_; H[DEMI] -= 1
+_l = H+1+.5*DEMI; _m = nd.median_filter(_l, 3); _q = (np.abs(_l-_m) >= .5) & (RAIDE < .12) & (WL == 0) & ~berge & (S > 3) & (H >= 64) & ~plats_; _l[_q] = _m[_q]; H[_q] = np.ceil(_l[_q]-.5).astype(np.int16)-1; DEMI[_q] = _l[_q] % 1 > 0   # pas de cube tout seul au milieu d'un pre
 if __name__ == "__main__":
     print("terre", round(float((S > 0).mean()*N*N/1e6), 2), "M blocs, sommet", H.max(), "chutes", len(CHUTES), "ilots", len(ILOTS)); from PIL import Image
     im = np.zeros((N, N, 3)); h = H.astype(float); im[...] = (30, 80, 150); w = h < 63; im[w] = np.stack([20+(h[w]-20)*1.6, 80+(h[w]-20)*2.6, 150+(h[w]-20)*1.2], 1); g = ~w; im[g] = np.stack([70+(h[g]-63)*1.0, 130+(h[g]-63)*.6, 60+(h[g]-63)*1.0], 1); im[g & (S < 24) & (plage > .5)] = (236, 214, 160); im[ici & g] = (190, 184, 178); im[WL > 0] = (60, 150, 230)

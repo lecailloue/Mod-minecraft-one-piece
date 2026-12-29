@@ -3,7 +3,15 @@ genres : feuillage (les bouquets des arbres, teintes par l'endroit), herbe (au s
 import numpy as np
 from formes import *
 P = {}
-def plante(nom, genre, f, fr, en, n=3, **k): P[nom] = dict(genre=genre, formes=[f(Forme(sum(map(ord, nom))*7+i)) for i in range(n)], fr=fr, en=en, **k)
+def allege(s):
+    """Ce qui est presque a plat ne se regarde que d'en haut : une seule face, tournee vers le ciel."""
+    o = []
+    for p, uv, tex, c, n, fl in s.q:
+        g = np.cross(p[1]-p[0], p[2]-p[0]); g = g/max(1e-9, np.linalg.norm(g))
+        if fl & DOUBLE and abs(g[1]) > .42: fl &= ~DOUBLE; p, uv, c, n = (p, uv, c, n) if g[1] > 0 else (p[::-1].copy(), uv[::-1].copy(), c[::-1].copy(), n[::-1].copy())
+        o.append((p, uv, tex, c, n, fl))
+    s.q = o; return s
+def plante(nom, genre, f, fr, en, n=3, **k): P[nom] = dict(genre=genre, formes=[(allege if genre in ("herbe", "plat") else lambda s: s)(f(Forme(sum(map(ord, nom))*7+i))) for i in range(n)], fr=fr, en=en, **k)
 def dirs(n, R, haut=0.): """n directions bien reparties sur une boule."""; i = np.arange(n)+.5; f = np.arccos(1-2*i/n); t = np.pi*(1+5**.5)*i+R.random()*6.28; d = np.stack([np.sin(f)*np.cos(t), np.cos(f)+haut, np.sin(f)*np.sin(t)], 1); return unit(d+R.normal(0, .18, d.shape))
 C_ = np.array((.5, .5, .5))
 # ------------------------------------------------------------------ le bambou
@@ -55,6 +63,14 @@ def touffe(texs, n=4, h=.6, l=.42, penche=.30, haut=None, c=(1, 1, 1)):
             a = a0+i*3.1416/n*(2 if n > 3 else 1)+R.uniform(-.2, .2); d = np.array((np.cos(a), 0, np.sin(a))); u = np.array((-d[2], 0, d[0])); H = h*R.uniform(.82, 1.12); o = np.array((.5, -.02, .5))+d*R.uniform(.02, .12)+u*R.uniform(-.08, .08); t = o+d*penche*H*R.uniform(.5, 1.2)+(0, H, 0); g = R.uniform(.92, 1.06); s.quad([o-u*l, o+u*l, t+u*l*1.12, t-u*l*1.12], [(0, 1), (1, 1), (1, 0), (0, 0)], texs[i % len(texs)], [np.array(c)*g*.86]*2+[np.array(c)*g*1.06]*2, (0, 1, 0))
         haut and haut(s, h); return s
     return f
+# ------------------------------------------------------------------ ce qui couvre le sol : une image a plat, a peine au-dessus de la terre
+def aplat(texs, plus=None):
+    def f(s): t = texs[int(s.R.integers(len(texs)))] if len(texs) > 4 else texs[f.k % len(texs)]; f.k += 1; h = .012+.010*(f.k % 5); a = int(s.R.integers(4)); u, v = [((1, 0, 0), (0, 0, 1)), ((0, 0, 1), (-1, 0, 0)), ((-1, 0, 0), (0, 0, -1)), ((0, 0, -1), (1, 0, 0))][a]; s.carte((.5, h, .5), np.array(u)*.5, -np.array(v)*.5, t, n=(0, 1, 0), c=(s.R.uniform(.94, 1.06),)*3, fl=0); plus and plus(s); return s
+    f.k = 0; return f
+def rase(texs, n, h, l=.5): g = touffe(texs, n, h, l, .12); return lambda s: g(s)
+for n_, t_, v_, fr_, en_ in (("sol_brins", ["sol_brins_1", "sol_brins_2", "sol_brins_3"], 4, "Brins d'herbe", "Grass Blades"), ("sol_trefles", ["sol_trefles_1", "sol_trefles_2", "sol_trefles_3"], 4, "Trèfles", "Clover"), ("sol_seche", ["sol_seche_1", "sol_seche_2", "sol_seche_3"], 4, "Herbe sèche au sol", "Dry Grass Litter"), ("sol_fleurs_blanc", ["sol_fleurs_blanc"], 3, "Pâquerettes", "Lawn Daisies"), ("sol_fleurs_jaune", ["sol_fleurs_jaune"], 3, "Fleurettes jaunes", "Tiny Yellow Flowers"), ("sol_fleurs_mauve", ["sol_fleurs_mauve"], 3, "Violettes", "Violets"), ("sol_fleurs_rose", ["sol_fleurs_rose"], 3, "Fleurettes roses", "Tiny Pink Flowers"), ("sol_mousse", ["sol_mousse_1", "sol_mousse_2", "sol_mousse_3"], 4, "Mousse rase", "Creeping Moss"), ("sol_petales", ["sol_petales_1", "sol_petales_2", "sol_petales_3"], 4, "Pétales au sol", "Fallen Petals"),
+    ("sol_feuilles", ["sol_feuilles_1"], 3, "Feuilles tombées", "Fallen Leaves"), ("sol_feuilles_rouges", ["sol_feuilles_2"], 3, "Feuilles d'érable au sol", "Fallen Maple Leaves"), ("sol_feuilles_olivier", ["sol_feuilles_3"], 3, "Feuilles et olives au sol", "Fallen Olives"), ("sol_feuilles_bambou", ["sol_feuilles_4"], 3, "Feuilles de bambou au sol", "Fallen Bamboo Leaves"), ("sol_brindilles", ["sol_brindilles_1", "sol_brindilles_2"], 4, "Brindilles", "Twigs"), ("sol_aiguilles_pin", ["sol_aiguilles_1"], 3, "Aiguilles de pin au sol", "Fallen Pine Needles"), ("sol_cailloux", ["sol_cailloux_1", "sol_cailloux_2", "sol_cailloux_3"], 6, "Gravillons", "Loose Stones"), ("sol_laisse", ["sol_laisse_1", "sol_laisse_2"], 4, "Laisse de mer", "Tide Wrack"), ("sol_coquilles", ["sol_coquilles_1", "sol_coquilles_2"], 4, "Coquillages au sol", "Scattered Shells")): plante(n_, "plat", aplat(t_), fr_, en_, v_)
+plante("gazon_touffe", "herbe", rase(["touffe_rase_1", "touffe_rase_2"], 3, .9), "Herbe courte", "Short Turf Tuft", 4); plante("gazon_touffe_sec", "herbe", rase(["touffe_rase_seche_1", "touffe_rase_seche_2"], 3, .9), "Herbe courte sèche", "Short Dry Tuft", 4)
 def tetes(tex, n, r, r1=.30):
     """Les fleurs au-dessus d'une touffe."""
     def f(s, h):
@@ -89,8 +105,8 @@ plante("roseau_ely", "herbe", touffe(["touffe_verte_1", "tiges_fines"], 4, 1.5, 
 def lavandes(s, B):
     for o, d, e, H in B:
         v = unit(d+(0, .4, 0)); u = unit(np.cross(v, (0, 1, .02))); w = np.cross(u, v); L = .20+.07*s.R.random(); [s.quad([o-q*.10-v*.06, o+q*.10-v*.06, o+q*.10+v*L*1.5, o-q*.10+v*L*1.5], [(0, 1), (1, 1), (1, 0), (0, 0)], "epi_lavande", (.84+.3*s.R.random(),)*3, (0, 1, .1)) for q in (u, w)]
-plante("lavande_ely", "herbe", lambda s: touffe(["tiges_grises"], 5, .62, .44, .42)(lames(15, .56, "brin_gris", 0, .40, .10, 2, .22, plus=lavandes)(s)), "Lavande en touffe", "Lavender Bush", 4)
-plante("lavande_jeune", "herbe", lambda s: touffe(["tiges_grises"], 3, .42, .34, .36)(lames(8, .38, "brin_gris", 0, .36, .10, 2, .15, plus=lavandes)(s)), "Jeune lavande", "Young Lavender", 3)
+plante("lavande_ely", "herbe", lambda s: touffe(["touffe_lavande_1", "touffe_lavande_2"], 4, .82, .5, .26)(lames(6, .56, "brin_gris", 0, .40, .10, 2, .22, plus=lavandes)(s)), "Lavande en touffe", "Lavender Bush", 4)
+plante("lavande_jeune", "herbe", lambda s: touffe(["touffe_lavande_1", "touffe_lavande_2"], 3, .56, .38, .24)(lames(4, .38, "brin_gris", 0, .36, .10, 2, .15, plus=lavandes)(s)), "Jeune lavande", "Young Lavender", 3)
 def brindilles(n, h, tf, pas=.05, l=.07, fleur=None, etal=.5, c=(1, 1, 1)):
     """Des tiges droites bordees de petites feuilles : romarin, thym."""
     def f(s):
@@ -209,7 +225,7 @@ plante("lierre_ely", "mur", lierre(.95, 9), "Lierre épais", "Thick Ivy", 4); pl
 plante("mousse_mur", "mur", lambda s: [s.quad([(x+w, .98-h, z), (x, .98-h, z), (x, 1.02, z-.03), (x+w, 1.02, z-.03)], [(1, .75), (0, .75), (0, 0), (1, 0)], "mousse_bord", (.86+.2*s.R.random(),)*3, (0, .5, -1)) for x, w, h, z in ((-.03, .62, s.R.uniform(.5, .95), .965), (.40, .64, s.R.uniform(.4, .85), .94), (.15, .6, s.R.uniform(.25, .5), .90))] and s, "Mousse de paroi", "Wall Moss", 4)
 def racines_mur(s):
     R = s.R
-    for i in range(3): x = .18+.32*i+R.uniform(-.08, .08); L = R.uniform(.6, 1.3); chaine(s, [(x, 1.02, .98), (x+R.uniform(-.1, .1), .90, .82), (x+R.uniform(-.2, .2), 1-L*.6, .86), (x+R.uniform(-.25, .25), 1-L, .92)], .125, "ecorce_figuier")
+    for i in range(3): x = .18+.32*i+R.uniform(-.08, .08); L = R.uniform(.6, 1.3); chaine(s, [(x, 1.02, .98), (x+R.uniform(-.1, .1), .90, .82), (x+R.uniform(-.2, .2), 1-L*.6, .86), (x+R.uniform(-.25, .25), 1-L, .92)], .1875, "ecorce_figuier")
     return s
 plante("racines_mur", "mur", racines_mur, "Racines de falaise", "Cliff Roots", 4)
 if __name__ == "__main__": print(len(P), "plantes", {n: [len(f.q) for f in p["formes"]] for n, p in P.items()})

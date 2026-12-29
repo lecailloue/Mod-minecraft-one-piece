@@ -434,9 +434,46 @@ def rue():
     # la vie de la rue : etals, panneaux, carillons, lampadaires
     s_etal(P(573, 74, 4, 1)); [p.libre(a, 1, z, N_(e, f)) for a, z, e, f in ((9, 0, "caisse_croix", "north"), (9, 1, "panier_osier", "north"), (8, 25, "pot_fleuri", "north"), (3, -20, "tonneau_ferre", "east"), (3, 9, "amphore", "east"), (3, 25, "caisse_fleurie", "east"), (16, -20, "encensoir", "west"))]
     for z in (-1, 9, 26): potence(None, 573, z, "west")
+def jardin_sec(x0, z0, x1, z1):
+    """Un jardin de pierre : le gravier ratisse, trois ilots de mousse, des rochers, un petit pin."""
+    for x in range(x0-1, x1+2):
+        for z in range(z0-1, z1+2): i, k = I(x, z); bord = x in (x0-1, x1+1) or z in (z0-1, z1+1); T[i, k] = pid("o:roche_dallee" if bord else "o:gravier_ratisse")
+    for a, b, r in ((2, 3, 1.9), (6, 7, 1.5), (7, 2, 1.1)):
+        for x in range(x0, x1+1):
+            for z in range(z0, z1+1): np.hypot(x-x0-a, z-z0-b) < r and T.__setitem__(I(x, z), pid("o:mousse_sol"))
+    y = int(H[I(x0+4, z0+4)])+1; arbre_ici("pin_compact", x0+2, z0+3, y, 0)
+    for a, b, n in ((6, 7, "gros_rocher_moussu"), (7, 6, "rocher_ely"), (5, 8, "rocher_moussu"), (7, 2, "gros_rocher"), (8, 2, "cailloux_ely"), (6, 2, "rocher_ely")): i, k = I(x0+a, z0+b); V[i, k, y-Y0] <= 1 and V.__setitem__((i, k, y-Y0), pid("o:"+n))
+    P(x0+8, y-1, z1, 0).set(0, 1, 0, N_("lanterne_pierre")); P(x0+8, y-1, z1, 0).set(0, 2, 0, N_("lanterne_pierre_haut"))
+def etang(x, z, a, b):
+    """Un etang de jardin : l'eau au ras du gazon, des lotus, des pierres et des joncs autour."""
+    y = int(H[I(x, z)])
+    for u in range(-7, 8):
+        for v in range(-7, 8):
+            i, k = I(x+u, z+v); d = np.hypot(u/a, v/b)*(1+.10*np.sin(np.arctan2(v, u)*3+1)); w = rnd[i, k]
+            if d < 1: V[i, k, y-1-Y0:y+1-Y0] = 2; V[i, k, y-2-Y0] = pid("o:galets_ely"); T[i, k] = pid("water"); d < .82 and w < .30 and V.__setitem__((i, k, y+1-Y0), pid("o:"+("lotus_ely", "nenuphars_ely", "nenuphars_ely", "lotus_bouton")[int(w*13) % 4]))
+            elif d < 1.32: T[i, k] = pid("o:mousse_sol" if w < .5 else "o:galets_ely"); V[i, k, y+1-Y0] <= 1 and w > .36 and V.__setitem__((i, k, y+1-Y0), pid("o:"+("rocher_moussu", "roseau_ely", "fougere_ely", "rocher_ely", "lys_ely", "azalee_pale")[int(w*97) % 6]))
+def treille_(x0, x1, z0, z1):
+    """Une allee couverte de glycine : piliers creme, poutres, un toit de feuilles troue et des grappes dessous."""
+    y = int(H[I(x0, z0)])
+    for z in range(z0, z1+1, 5):
+        for x in (x0-1, x1+1): p = P(x, y, z); p.box(0, 1, 0, 0, 4, 0, PC); p.set(0, 1, 0, MO); p.set(0, 4, 0, MO)
+        P(0, y, z).box(x0-2, 5, 0, x1+2, 5, 0, f"{POU}[axis=x]")
+    for x in (x0-1, x1+1): P(x, y, 0).box(0, 5, z0-1, 0, 5, z1+1, f"{POU}[axis=z]")
+    for x in range(x0-1, x1+2):
+        for z in range(z0-1, z1+2):
+            i, k = I(x, z); w = rnd[i, k]; c = V[i, k]
+            if c[y+5-Y0] <= 1 and (x-x0) % 2 == 0: c[y+5-Y0] = pid("spruce_slab[type=top]")
+            if w < .62: c[y+6-Y0] = pid("o:haie_ely")
+            if c[y+4-Y0] <= 1 and .25 < w < .80 and x0 <= x <= x1: c[y+4-Y0] = pid("o:glycine_libre")
+def haies_():
+    """Des haies basses le long du parapet, coupees d'ouvertures."""
+    y = 84-Y0
+    for z in list(range(63, 70))+list(range(75, 80)): i, k = I(583, z); V[i, k, y] <= 1 and V.__setitem__((i, k, y), pid("o:haie_ely"))
+    for x in range(570, 583): i, k = I(x, 93); x % 6 and V[i, k, y] <= 1 and V.__setitem__((i, k, y), pid("o:haie_ely"))
+    arbre_ici("era_jeune", 570, 90)
 def jardin_haut(p0=None):
     terrasse(559, 46, 584, 94, 83, ("grass_block", "grass_block", "moss_block"), "ne", 7, "ne"); m = ((np.abs(Z-72) < 4) & (X >= 559) & (X <= 580) | (np.abs(X-573) < 3) & (Z >= 46) & (Z <= 72) | (np.hypot(X-574, Z-72) < 7)); m &= (H == 83); pave(m, "o:pave_clair", "o:pave_gris", PD); [T.__setitem__((slice(559-X0, 585-X0), z-Z0), pid(PC)) for z in (46,)]
-    arbre_ici("cer_grand", 579, 84); arbre_ici("pin_compact", 564, 54); arbre_ici("oli_jeune", 563, 88); parterre(562, 60, 567, 64); parterre(562, 80, 567, 84); parterre(578, 52, 582, 60); q = P(574, 83, 72); q.set(0, 1, 0, N_("fontaine_jet")); [q.set(a, 1, b, MO) for a in range(-2, 3) for b in range(-2, 3) if max(abs(a), abs(b)) == 2]; [q.set(a, 1, b, "water") for a in (-1, 0, 1) for b in (-1, 0, 1) if (a, b) != (0, 0)]
+    arbre_ici("cer_grand", 579, 84); parterre(562, 61, 567, 64); jardin_sec(561, 48, 569, 58); etang(564, 87, 4.6, 3.6); treille_(571, 575, 47, 62); haies_(); parterre(578, 52, 582, 60); q = P(574, 83, 72); q.set(0, 1, 0, N_("fontaine_jet")); [q.set(a, 1, b, MO) for a in range(-2, 3) for b in range(-2, 3) if max(abs(a), abs(b)) == 2]; [q.set(a, 1, b, "water") for a in (-1, 0, 1) for b in (-1, 0, 1) if (a, b) != (0, 0)]
     [q.libre(a, 1, b, N_("banc_dos", f)) for a, b, f in ((5, -1, "west"), (5, 0, "west"), (0, 6, "north"), (1, 6, "north"))]; q.libre(-7, 1, 14, N_("lanterne_pierre")); q.libre(-7, 2, 14, N_("lanterne_pierre_haut"))
 # ------------------------------------------------------------------ le quai de l'auberge
 def ponton(p, a0, a1, L, larg=5):
@@ -471,4 +508,7 @@ def batir_cite():
     b = P(565, 86, -56); rail(b, 0, 0, 0, 16, 1, 8); rail(b, 7, 0, 7, 16, 1, 8)
     echoppe_longue(E_(562, 74, -3)); maison_tour(E_(561, 74, 24)); maison_haute(P(604, 66, 44, 0))
     chemin_([(622, -2), (621, 6), (619, 12)], 3.4, PAV, False); chemin_([(628, 30), (640, 34), (652, 36), (662, 40)], 2.4); chemin_([(630, -62), (632, -72), (640, -78)], 2.0); pont_ely(P(638, 64, -96), 19) if 0 else None
+    # les sols du jeu deviennent les notres ; plus de demi-marches sous la cite
+    for v, n in {"grass_block": "o:gazon_frais", "moss_block": "o:mousse_sol", "gravel": "o:gravier_ely", "sand": "o:sable_ely"}.items(): T[T == pid(v)] = pid(n)
+    DEMI[USED] = False
     print("cite :", dict(INT.STATS), "passages", len(PASSAGES)); from moteur import PAL as L_; print("blocs inconnus", [n for n in L_ if n[:2] == "o:" and not os.path.exists(f"src/main/resources/assets/onepiecemod/blockstates/{n[2:].split('[')[0]}.json")])
