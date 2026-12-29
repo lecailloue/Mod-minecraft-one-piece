@@ -1,6 +1,6 @@
 import sys
 """Un parcours a pied de toute l'ile : escaliers, rues, pontons, remparts. Lance par ile.py apres finir()."""
-import ctypes, re
+import ctypes, json, re
 from scipy import ndimage as nd
 import moteur as M
 from moteur import *
@@ -8,10 +8,12 @@ ESCALIERS, PONTONS, PASSAGES = [], [], []   # remplis pendant la construction : 
 LIBRE = re.compile(r"(?:^|_)air$|short_grass|tall_grass|fern|poppy|dandelion|tulip|daisy|bluet|cornflower|allium|orchid|lilac|peony|rose_bush|sunflower|lavande|tomates|vigne|ble_murs|wheat|carrots|potatoes\[|beetroots|stem|petals|lierre|etendard|filet|linge|fanions|ampoules|affiche|enseigne|_sign|torch|lever|_door|rideau|voilage|applique|tableau|tenture|carte_monde|grande_rosace|casseroles|lustre|herbes|suspension|o:carte_[gd]|fence_gate|ladder|carpet|jardiniere_x|lily")
 def hauteurs():
     t = np.zeros((len(PAL), 2), np.uint8)
+    mous = {"o:"+q["name"] for q in json.load(open("src/main/resources/onepiece_ville.json")) if q["kind"] in ("meuble_mur", "plante", "enseigne", "tenture") or q["kind"] == "panneau" and not q["solid"]}   # sans collision dans le jeu
     for i, n in enumerate(PAL):
         if i < 2: continue
         b = n.split("[")[0]
         if n == "water" or b == "water" : t[i] = 0; continue
+        if b in mous: continue
         if LIBRE.search(b) and "trapdoor" not in b and "leaves" not in b and b != "flowering_azalea_leaves": continue
         if ("stairs" in b or "escalier" in b): t[i] = (8, 16) if "half=bottom" in n else (16, 16); continue
         if re.search(r"_fence$|_wall$", b): t[i] = 24; continue

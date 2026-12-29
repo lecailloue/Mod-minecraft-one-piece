@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/lambris"},"facing=east":{"model":"onepiecemod:block/ville/lambris","y":90},"facing=south":{"model":"onepiecemod:block/ville/lambris","y":180},"facing=west":{"model":"onepiecemod:block/ville/lambris","y":270}}}
