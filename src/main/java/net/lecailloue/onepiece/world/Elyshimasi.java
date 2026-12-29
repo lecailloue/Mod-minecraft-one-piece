@@ -19,8 +19,8 @@ final class Elyshimasi {
             new Lieu("lac", -256, 99, -127, 55, 180), new Lieu("prairie", -75, 80, 359, 58, 180), new Lieu("crique", -628, 74, 92, 52, 180),
             new Lieu("plage_sud", 325, 73, 526, 52, 180), new Lieu("plage_ouest", -248, 68, 495, 52, 180), new Lieu("lande", 469, 109, -291, 52, 180),
             new Lieu("cap", -266, 101, -463, 48, 180),
-            new Lieu("plage", 646, 63, 24, 0, -90), new Lieu("lagon", -588, 64, -329, 60, -90), new Lieu("crique_blanche", 668, 64, 328, 55, 0),
-            new Lieu("chantier", -327, 64, 494, 34, 180), new Lieu("embouchure", 58, 64, 659, 55, 0));
+            new Lieu("plage", 646, 63, 24, 0, -90), new Lieu("lagon", -588, 63, -311, 60, -90), new Lieu("crique_blanche", 667, 63, 327, 55, 0),
+            new Lieu("chantier", -327, 64, 494, 34, 180), new Lieu("embouchure", 56, 63, 649, 55, 0));
 
     private Elyshimasi() {}
 
