@@ -30,11 +30,12 @@ for n, p in P.items():
     out.append(o)
 # ------------------------------------------------------------------ les arbres sculptes
 import gzip, io, struct
-from arbres_poses import MODELES, TEINTES, NOMS
+from arbres_poses import AGES, MODELES, TEINTES, NOMS
 from sculpte import NUANCE, NIV
 b = io.BytesIO(); b.write(struct.pack(">i", len(MODELES))); total = 0
 for n, m in MODELES.items():
     b.write(struct.pack(">H", len(n))+n.encode()+struct.pack(">i", len(m.cases))); f, e = next((f, e) for k, (f, e) in NOMS.items() if n.startswith(k))
+    g = AGES[n.partition("_")[2]]; q = "sign.onepiecemod.arbre_"+n; fr[q+".1"], en[q+".1"], fr[q+".2"], en[q+".2"] = f, e, *g   # les panneaux de la pepiniere
     for i in range(len(m.cases)): b.write(bytes(m.boite[i])+bytes([m.dur[i]])+struct.pack(">H", len(m.octets[i])//3)+m.octets[i])
     for k in range(m.blocs):
         c = "arbre_"+n+(f"_{k}" if k else ""); nb = min(256, len(m.cases)-256*k); ids = states = 16*(max(1, (nb-1)//16)+1)*m.tours; total += states

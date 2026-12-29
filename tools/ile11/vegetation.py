@@ -173,16 +173,15 @@ def arbre_ici(nom, x, z, y=None, t=None): return plante(nom, int(x), int(z), y i
 PEP = (-190, 300, 172, 196)     # x, z, largeur, profondeur ; change par choix_pepiniere
 def pepiniere():
     """Un jardin botanique : des rangees d'arbres le long d'allees de terre, un panneau devant chacun."""
-    from arbres_poses import NOMS; x0, z0, w, d = PEP; i0, k0 = I(x0, z0)
+    x0, z0, w, d = PEP; i0, k0 = I(x0, z0)
     if not (0 <= i0 and 0 <= k0 and i0+w < N and k0+d < N): return
     s = (slice(i0, i0+w), slice(k0, k0+d)); h = nd.gaussian_filter(H[s].astype(float), 9); e = np.minimum(np.minimum(np.arange(w), np.arange(w)[::-1])[:, None], np.minimum(np.arange(d), np.arange(d)[::-1])[None, :]); q = np.clip(e/10, 0, 1); H[s] = np.rint(H[s]*(1-q)+h*q).astype(np.int16); V[s] = 0; T[s] = pid("grass_block"); WL[s] = 0; lit_[s] = False; eau_[s] = False; USED[s] = True
-    AGES = {"jeune": "jeune", "jeune2": "jeune", "vase": "jeune, en vase", "penche": "penché", "boule": "jeune, rond", "adulte": "adulte", "large": "large", "vent": "sous le vent", "haut": "élancé", "grand": "grand", "couche": "couché", "double": "à deux troncs", "pleureur": "pleureur", "ancien": "ancien", "tordu": "ancien, tordu", "geant": "géant", "rond": "rond", "creux": "ancien, creux", "noueux": "ancien, noueux", "compact": "compact", "sinueux": "sinueux", "droit": "droit", "ouvert": "ouvert", "plat": "étalé", "falaise": "de falaise", "drapeau": "en drapeau", "mince": "mince", "ventru": "large", "vieux": "vieux"}
     x, z, prof = 4., 5., 0
     for n, m in MODELES.items():
         l = 2*m.r+3
         if x+l > w-3: x = 4.; z += prof+5; prof = 0
         if z+l > d-3: print("  pepiniere pleine a", n); break
-        a, b = int(x0+x+m.r+1), int(z0+z+m.r+2); i, k = I(a, b); arbre_ici(n, a, b, int(H[i, k])+1, 0); prof = max(prof, l); p = P(a, int(H[I(a, z0+z)]), int(z0+z)); f, _, g = n.partition("_"); nom = next(v[0] for u, v in NOMS.items() if n.startswith(u)); p.signe(0, 1, 0, 8, "", nom, AGES.get(g, g), ""); x += l
+        a, b = int(x0+x+m.r+1), int(z0+z+m.r+2); i, k = I(a, b); arbre_ici(n, a, b, int(H[i, k])+1, 0); prof = max(prof, l); p = P(a, int(H[I(a, z0+z)]), int(z0+z)); p.signe(0, 1, 0, 8, "sign.onepiecemod.arbre_"+n); x += l
         for u in range(int(x0+x-l), int(x0+x)): T[I(u, z0+z-1)] = pid("dirt_path"); T[I(u, z0+z-2)] = pid("dirt_path")
     print("  pepiniere", x0, z0, "->", x0+w, z0+int(z+prof))
 def choix_pepiniere():
