@@ -236,6 +236,34 @@ def brasero(b):
     b.pose(); b.boite((-8.4, 26, -8.4), (8.4, 27.9, 8.4), None, mats={"y+": "sc_ebene"}); r = rg("braises")
     for i in range(34): x, z = r.uniform(-7.6, 5.8, 2); k = r.uniform(1.3, 2.4); b.face([(x, 28.1+k*.2, z+k), (x+k, 28.1+k*.2, z+k), (x+k, 28.1+k*.2, z), (x, 28.1+k*.2, z)], "sc_braise", fl=LUEUR); b.boite((x, 27.9, z), (x+k, 28.1+k*.2, z+k), "sc_ebene", mats={"y+": None, "y-": None})
     b.pose(rot(ay=-45)); anse(b, -12.2, 20.4, 0, -1); anse(b, 12.2, 20.4, 0, 1); b.pose(); flamme(b, 28.0)
+# ------------------------------------------------------------------ les petits feux de bronze, freres du brasero : sur un pilier, pendu, contre un mur
+def flammeche(b, y, e=(1.02, 1.0), o=(0, 0)):
+    """La meme flamme de cubes, en huit tranches seulement."""
+    X, Y = FL; ex, ey = e; x0, z0 = o[0]-X/2*ex, o[1]-X/2*ex; case = lambda i, w, h: (lambda u, v: (u, v, u+w/32, v+h/32))((i % 4)*8/32, (i//4)*16/32)
+    for k in (1, 3, 4, 6):
+        u0, v0, u1, v1 = case(k, 8, Y); uv = [(u0, v1), (u1, v1), (u1, v0), (u0, v0)]
+        for sg in (0, 1): z = z0+(k+sg)*ex; q = [(x0, y, z), (x0+X*ex, y, z), (x0+X*ex, y+Y*ey, z), (x0, y+Y*ey, z)]; b.face(q if sg else q[::-1], "sc_feu_z", uv=uv if sg else uv[::-1], fl=LUEUR)
+        for sg in (0, 1): x = x0+(k+sg)*ex; q = [(x, y, z0+X*ex), (x, y, z0), (x, y+Y*ey, z0), (x, y+Y*ey, z0+X*ex)]; w = [(u1, v1), (u0, v1), (u0, v0), (u1, v0)]; b.face(q if sg else q[::-1], "sc_feu_x", uv=w if sg else w[::-1], fl=LUEUR)
+def vasque(b, y, o=(0, 0)):
+    """La vasque carree : cuve a la grecque, rebord dore, braises."""
+    x, z = o; c4 = lambda h, r: A_((x-r, h, z+r), (x+r, h, z+r), (x+r, h, z-r), (x-r, h, z-r)); b.nappe([c4(y, 2.6), c4(y+1.5, 4.3)], "sc_bronze", bas="sc_bronze"); b.boite((x-4.6, y+1.4, z-4.6), (x+4.6, y+5.4, z+4.6), "sc_patine", mats={"y+": None}); b.boite((x-4.9, y+1.3, z-4.9), (x+4.9, y+2.0, z+4.9), "sc_dore", bis=.2)
+    for i in range(4): R = rot(ay=90*i); T = b.T; b.T = (T[0]@R, T[0]@A_(x, 0, z)+T[1]); b.boite((-5.7, y+5.1, 4.2), (5.7, y+6.8, 5.8), "sc_dore", bis=.35, arete="sc_or"); b.motif(["#####.#####", "#...#.#...#", "#.#.#.#.#.#", "#.###.###.#"], (-3.85, y+4.75, 4.62), (1, 0, 0), (0, 1, 0), (.7, .66), .28, "sc_dore", cote="sc_or"); b.T = T
+    b.face([(x-4.4, y+6.0, z+4.4), (x+4.4, y+6.0, z+4.4), (x+4.4, y+6.0, z-4.4), (x-4.4, y+6.0, z-4.4)], "sc_braise", fl=LUEUR); flammeche(b, y+6.0, o=o)
+@sculpture("feu_pilier", "Feu de bronze", "Bronze Fire Bowl", lum=15, col=True, une=True)
+def feu_pilier(b):
+    b.boite((-3.6, 0, -3.6), (3.6, 1.4, 3.6), "sc_dore", bis=.35, arete="sc_or")
+    for i in range(4): b.pose(rot(ay=45+90*i)); b.latte((0, 1.0, 3.2), (0, 4.4, 2.0), 1.7, 1.7, (0, .3, 1), "sc_patine"); b.pose()
+    vasque(b, 3.6)
+    for sg in (-1, 1):
+        n = 5; t = np.arange(n+1)*2*np.pi/n; P = [A_(sg*(6.5+1.5*np.cos(a)), 7.2+1.7*np.sin(a), 0) for a in t]
+        for u, v in zip(P[:-1], P[1:]): d = unit(v-u); b.latte(u-d*.3, v+d*.3, 1.2, 1.0, unit(np.cross(d, (0, 0, 1))), "sc_dore")
+@sculpture("feu_pendu", "Feu de bronze suspendu", "Hanging Fire Bowl", lum=15, col=True)
+def feu_pendu(b):
+    vasque(b, -2.6); b.boite((-1.3, 14.4, -1.3), (1.3, 16, 1.3), "sc_dore", bis=.3)
+    for sx, sz in ((-1, -1), (1, -1), (-1, 1), (1, 1)): b.tube([(sx*5.2, 4.0, sz*5.2), (sx*.7, 15, sz*.7)], .42, "sc_or", 4)
+@sculpture("feu_mural", "Feu de bronze mural", "Wall Fire Bowl", lum=15, col=True)
+def feu_mural(b):
+    b.boite((-2.4, 1.0, -8), (2.4, 9.4, -6.9), "sc_dore", bis=.3, arete="sc_or"); b.latte((0, 2.2, -7.2), (0, 1.6, -.4), 1.8, 1.8, (0, 1, 0), "sc_patine", .3, "sc_bronze"); b.latte((0, 7.6, -7.2), (0, 3.0, -2.6), 1.2, 1.2, (0, 1, 0), "sc_bronze", .2); vasque(b, 1.2, (0, -.6))
 # ------------------------------------------------------------------ la plage : voile d'ombrage, transat, porte-banniere, bois flotte
 def coussin(b, a, d, mat, R=None, pivot=None, bis=1.): b.boite(a, d, mat, R, pivot, bis, mat, clair=1.06)
 @sculpture("voile_plage", "Voile d'ombrage", "Beach Shade Sail")

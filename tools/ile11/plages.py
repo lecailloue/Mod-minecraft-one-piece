@@ -16,7 +16,7 @@ def salon(x, z, f):
     if y is None: return False
     if not sculpture("voile_plage", x, y+1, z, f, True): return False
     for e in (-1, 1): a, b = ((e, 0) if f in ("north", "south") else (0, e)); dx, dz = D4[f]; sculpture("transat", x+a-dx*0, y+1, z+b-dz*0, f, True)
-    dx, dz = D4[f]; a, b = x-dx*(pro+0)+(lat if dz else 0), z-dz*(pro+0)+(lat if dx else 0); V[(*I(a, b), slice(y+1-Y0, y+4-Y0))] = (pid(f"{POU}[axis=y]"), pid(f"{POU}[axis=y]"), pid(LD)) if V[(*I(a, b), y+1-Y0)] <= 1 else V[(*I(a, b), slice(y+1-Y0, y+4-Y0))]   # une lanterne sur son pieu, pour le soir
+    dx, dz = D4[f]; a, b = x-dx*(pro+0)+(lat if dz else 0), z-dz*(pro+0)+(lat if dx else 0); H[I(a, b)] = y; DEMI[I(a, b)] = False; V[(*I(a, b), slice(y+1-Y0, y+4-Y0))] = (pid(N_("lanterne_pierre")), pid(N_("lanterne_pierre_haut")), 0) if V[(*I(a, b), y+1-Y0)] <= 1 else V[(*I(a, b), slice(y+1-Y0, y+4-Y0))]   # un brasero, pour le soir
     USED[x-lat-X0:x+lat+1-X0, z-pro-Z0:z+pro+1-Z0] = True; return True
 def chaos(x, z, r, h, mats=(C_, C_, G_), alongee=1.):
     """Des blocs de pierre entasses en gradins, par colonnes de deux ou trois, comme au bord des criques."""
@@ -114,7 +114,7 @@ def chantiers():
     if X0+30 < -350 and X0+N-30 > -280 and Z0+30 < 470 and Z0+N-30 > 540:
         sable_plat(-345, 473, -292, 506); hangar(-326, 473); c_ = (slice(-313-X0, -303-X0), slice(491-Z0, 505-Z0)); q = ZONE[c_] & (SP[c_] > .2); H[c_] = np.where(q, 62, H[c_]); DEMI[c_] &= ~q; T[c_] = np.where(q, SABLE[1], T[c_]); USED[-313-X0:-303-X0, 491-Z0:524-Z0] = True   # la cale : un couloir de sable humide jusqu'a l'eau
         for e in (("coque_carcasse", -334, 488), ("coque_bordee", -321, 489), ("barque_neuve", -308, 498), ("bigue", -327, 484, "south"), ("pile_planches", -340, 481, "south"), ("pile_planches", -314, 478, "east"), ("etabli_naval", -327, 491, "west"), ("barque_retournee", -313, 486, "south"), ("marmite_goudron", -309, 489), ("sechoir_filets", -341, 497, "south"), ("sechoir_filets", -299, 490, "south"), ("panier_poissons", -304, 496), ("panier_poissons", -303, 498), ("panier_poissons", -338, 499), ("feu_de_plage", -297, 496, "east"), ("branche_flottee", -330, 497, "east")): n += bool(pose_sol(*e))
-        for x, z in ((-329, 495), (-315, 495), (-302, 485), (-337, 484)): i, k = I(x, z); y = int(H[i, k])+1-Y0; V[i, k, y] <= 1 and V.__setitem__((i, k, slice(y, y+3)), (pid(f"{POU}[axis=y]"), pid(f"{POU}[axis=y]"), pid(LD)))
+        for x, z in ((-329, 495), (-315, 495), (-302, 485), (-337, 484)): i, k = I(x, z); y = int(H[i, k])+1-Y0; V[i, k, y] <= 1 and V.__setitem__((i, k, slice(y, y+3)), (pid(N_("lanterne_pierre")), pid(N_("lanterne_pierre_haut")), 0))
         USED[-345-X0:-292-X0, 473-Z0:501-Z0] |= ZONE[-345-X0:-292-X0, 473-Z0:501-Z0]; [barque(x, z, r) for x, z, r in ((-322, 511, 0), (-333, 513, 1), (-296, 516, 0))]
     def coin(i, k):
         x, z = i+X0, k+Z0; y = aplanit(x-5, z-4, x+5, z+4)
@@ -186,3 +186,28 @@ def cascades():
                 d = np.hypot(a, e); w = V[i+a, k+e]; j = bas
                 if d < 4.3 and R.random() < 1.05-.24*d and mou[w[j]] and (H[i+a, k+e] < j+Y0-1) and (w[j-1] in (0, 2)): w[j] = pid("o:bouillon_eau"); b += 1
     print("cascades", n, "voiles,", b, "bouillons")
+def feux():
+    """Plus de lanternes : des feux de bronze a leur place. Sur les piliers une vasque, sous les poutres une vasque pendue, aux murs une vasque en console,
+    et le grand brasero a trois pieds au lieu des lampadaires et des lanternes de pierre."""
+    def tour(n): return next((f for f in FACES if f"facing={f}" in n), "north")
+    lut = np.arange(65536, dtype=np.uint16); base = lambda n: n[2:].split("[")[0] if n[:2] == "o:" else n.split("[")[0]; poteau, haut, pied, tete = set(), set(), set(), set()
+    for i, n in enumerate(list(PAL)):
+        b = base(n); f = tour(n)
+        if b == "lanterne_doree" or b in ("lantern", "soul_lantern") and "hanging=true" not in n: lut[i] = pid(f"o:sc_feu_pilier[facing={f}]")
+        elif b in ("lanterne_pendue", "lampe_suspendue") or b == "lantern": lut[i] = pid(f"o:sc_feu_pendu[facing={f}]")
+        elif b == "lanterne_murale": lut[i] = pid(f"o:sc_feu_mural[facing={f}]")
+        elif b == "lampadaire_potence": poteau.add(i)
+        elif b == "lampadaire_bras": haut.add(i)
+        elif b == "lanterne_pierre": pied.add(i)
+        elif b == "lanterne_pierre_haut": tete.add(i)
+    bra = [pid(f"o:{b}[facing=north]") for *_, b in SCULPTURES["sc_brasero_ely"]]; vas = pid("o:sc_feu_pilier[facing=north]"); n = {"brasero": 0, "vasque": 0}; mt = np.zeros(65536, bool); mt[list(poteau | haut | pied | tete)] = True; change = lut != np.arange(65536)
+    for a in range(0, N, 64):
+        W = V[a:a+64]; c = np.argwhere(mt[W].any(2)); ch = change[W]; n["vasque"] += int(ch.sum()); W[ch] = lut[W[ch]]
+        for i, k in c:
+            col = W[i, k]; js = np.flatnonzero(mt[col]); g = np.split(js, np.flatnonzero(np.diff(js) > 1)+1)
+            for q in g:
+                col[q] = 0; j = int(q[0]); libre_ = 0
+                while libre_ < 4 and j+libre_ < NY and col[j+libre_] <= 1: libre_ += 1
+                if libre_ >= 3: col[j:j+min(4, libre_)] = bra[:min(4, libre_)]; n["brasero"] += 1
+                elif libre_: col[j] = vas; n["vasque"] += 1
+    print("feux", n)

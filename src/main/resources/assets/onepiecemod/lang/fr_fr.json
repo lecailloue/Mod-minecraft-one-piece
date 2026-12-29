@@ -2322,6 +2322,8 @@
   "title.onepiecemod.ely_crique_blanche.sub": "Des galets blancs au pied des falaises",
   "title.onepiecemod.ely_embouchure": "Plage de l'Embouchure",
   "title.onepiecemod.ely_embouchure.sub": "Bambous, bois flotté et coquillages",
+  "title.onepiecemod.ely_chantier": "Chantier des Barques",
+  "title.onepiecemod.ely_chantier.sub": "Ça sent le bois neuf et le goudron",
   "title.onepiecemod.ely_crique": "Hameau de la Crique",
   "title.onepiecemod.ely_crique.sub": "Les filets sèchent au vent",
   "title.onepiecemod.ely_plage_sud": "Hameau de la Plage Sud",
@@ -2826,5 +2828,8 @@
   "block.onepiecemod.sc_bigue_8": "Bigue et son palan",
   "block.onepiecemod.sc_bigue_9": "Bigue et son palan",
   "block.onepiecemod.sc_bigue_10": "Bigue et son palan",
-  "block.onepiecemod.sc_bigue_11": "Bigue et son palan"
+  "block.onepiecemod.sc_bigue_11": "Bigue et son palan",
+  "block.onepiecemod.sc_feu_pilier": "Feu de bronze",
+  "block.onepiecemod.sc_feu_pendu": "Feu de bronze suspendu",
+  "block.onepiecemod.sc_feu_mural": "Feu de bronze mural"
 }

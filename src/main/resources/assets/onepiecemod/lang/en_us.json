@@ -2322,6 +2322,8 @@
   "title.onepiecemod.ely_crique_blanche.sub": "White pebbles beneath the cliffs",
   "title.onepiecemod.ely_embouchure": "River Mouth Beach",
   "title.onepiecemod.ely_embouchure.sub": "Bamboo, driftwood and seashells",
+  "title.onepiecemod.ely_chantier": "The Boatyard",
+  "title.onepiecemod.ely_chantier.sub": "Fresh timber and warm tar",
   "title.onepiecemod.ely_crique": "Cove Hamlet",
   "title.onepiecemod.ely_crique.sub": "Nets drying in the wind",
   "title.onepiecemod.ely_plage_sud": "South Beach Hamlet",
@@ -2826,5 +2828,8 @@
   "block.onepiecemod.sc_bigue_8": "Shear Legs Hoist",
   "block.onepiecemod.sc_bigue_9": "Shear Legs Hoist",
   "block.onepiecemod.sc_bigue_10": "Shear Legs Hoist",
-  "block.onepiecemod.sc_bigue_11": "Shear Legs Hoist"
+  "block.onepiecemod.sc_bigue_11": "Shear Legs Hoist",
+  "block.onepiecemod.sc_feu_pilier": "Bronze Fire Bowl",
+  "block.onepiecemod.sc_feu_pendu": "Hanging Fire Bowl",
+  "block.onepiecemod.sc_feu_mural": "Wall Fire Bowl"
 }
