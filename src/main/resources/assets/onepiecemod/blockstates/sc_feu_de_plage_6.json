@@ -1,0 +1,1 @@
+{"variants":{"facing=north":[{"model":"onepiecemod:block/nature/sc_feu_de_plage_6_0"}],"facing=east":[{"model":"onepiecemod:block/nature/sc_feu_de_plage_6_0","y":90}],"facing=south":[{"model":"onepiecemod:block/nature/sc_feu_de_plage_6_0","y":180}],"facing=west":[{"model":"onepiecemod:block/nature/sc_feu_de_plage_6_0","y":270}]}}

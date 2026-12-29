@@ -47,7 +47,7 @@ ii, kk = np.nonzero(lit_)
 for i, k in zip(ii, kk): V[i, k, H[i, k]+1-Y0:WL[i, k]+1-Y0] = 2
 haut = np.maximum.reduce([np.where(np.roll(lit_, d, a), np.roll(WL, d, a), 0) for d in (-1, 1) for a in (0, 1)]); q = lit_ & (haut > WL); tomb = pid("water[level=8]")
 for i, k in zip(*np.nonzero(q)): V[i, k, WL[i, k]+1-Y0:haut[i, k]+1-Y0] = tomb
-mer_ = ~lit_ & (H < 62) & (haut > 65) & (S < 12); CHU = np.zeros((N, N), bool); CHU[:] = q | mer_   # une chute qui tombe droit dans la mer
+mer_ = ~lit_ & (H < 62) & (haut > 65) & (S < 12); CHU = np.zeros((N, N), bool); print('  chutes dans la mer', [(int(a)+X0, int(b)+Z0, int(haut[a, b])) for a, b in np.argwhere(mer_)][:12]); CHU[:] = q | mer_   # une chute qui tombe droit dans la mer
 for i, k in zip(*np.nonzero(mer_)): V[i, k, 63-Y0:haut[i, k]+1-Y0] = tomb
 def rochers_eau():
     """Des rochers dans le courant et en travers des chutes, des pierres noyees."""

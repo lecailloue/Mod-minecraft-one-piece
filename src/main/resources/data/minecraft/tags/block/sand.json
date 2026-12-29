@@ -1,6 +1,9 @@
 {
   "values": [
     "onepiecemod:desert_soil",
-    "onepiecemod:corail_soil"
+    "onepiecemod:corail_soil",
+    "onepiecemod:sable_ely",
+    "onepiecemod:sable_humide",
+    "onepiecemod:galets_blancs"
   ]
 }

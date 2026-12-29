@@ -3,7 +3,7 @@ import numpy as np
 from atelier import ANIM; from formes import Forme
 from sculptures import S, lire
 D = lire()
-MOU = ("sc_feu", "sc_chute", "sc_feuille", "sc_tige", "sc_mousse", "sc_etoffe", "sc_onde", "sc_toile", "sc_macrame", "sc_frange")
+MOU = ("sc_feu", "sc_chute", "sc_feuille", "sc_tige", "sc_mousse", "sc_etoffe", "sc_onde", "sc_toile", "sc_macrame", "sc_frange", "sc_filet", "sc_corde")
 from textures import TEX
 TEX.update({"ic_"+n: a for n, a in D.pop("_icones").items()})
 def Morceau(q): f = Forme(); f.q = q; return f
@@ -12,13 +12,13 @@ def partage(nom, k=1., pas=1, dec=(0, 0)):
     """k : l'echelle ; pas : la taille des cases porteuses (les autres cases d'un colosse ne sont que pleines)."""
     F = D[nom.split("+")[0]]; col = S[nom.split("+")[0]].get("col"); C = {}; B = {}
     for p, uv, t, c, n, f in F:
-        p = (p-(.5, 0, .5))*k+(.5+dec[0], 0, .5+dec[1]); m = p.mean(0)-np.asarray(n)*.02; a = (0, int(max(0, m[1])), 0) if col else tuple(int(v) for v in np.floor(m/pas)*pas); a = (a[0], max(0, a[1]), a[2]); C.setdefault(a, []).append((p-a, np.asarray(uv), t, c, np.broadcast_to(n, (4, 3)), f))
+        p = (p-(.5, 0, .5))*k+(.5+dec[0], 0, .5+dec[1]); m = p.mean(0)-np.asarray(n)*.02; a = (0, 0, 0) if S[nom.split("+")[0]].get("une") else (0, int(max(0, m[1])), 0) if col else tuple(int(v) for v in np.floor(m/pas)*pas); a = (a[0], max(0, a[1]), a[2]); C.setdefault(a, []).append((p-a, np.asarray(uv), t, c, np.broadcast_to(n, (4, 3)), f))
         if not t.startswith(MOU):
             lo, hi = np.floor(p.min(0)+.02).astype(int), np.floor(p.max(0)-.02).astype(int)
             for i in np.ndindex(*np.maximum(hi-lo+1, 1)):
                 b = tuple(int(v) for v in lo+i); q = np.clip(np.stack([p.min(0), p.max(0)])-b, 0, 1)
                 if (q[1]-q[0]).max() > .06: B.setdefault(b, []).append(q)
-    if col: B = {b: l for b, l in B.items() if b[0] == b[2] == 0}
+    if col: B = {b: l for b, l in B.items() if b[0] == b[2] == 0 and (b[1] == 0 or not S[nom.split("+")[0]].get("une"))}
     boites = {b: [[float(round(v*16, 1)) for v in np.r_[np.min([q[0] for q in l], 0), np.max([q[1] for q in l], 0)]]] for b, l in B.items()}; return C, boites
 def enregistre(P, nom, bloc, k=1., pas=1, fr=None, en=None):
     """Range la sculpture dans la liste des plantes (P) : un bloc par case ; le premier, au pied, est celui qu'on tient en main."""

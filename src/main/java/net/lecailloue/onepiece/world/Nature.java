@@ -78,6 +78,15 @@ public final class Nature {
         }
     }
 
+    /** Une plante a fleurs : les papillons s'y posent. */
+    public static boolean fleurie(BlockState state) {
+        if (state.is(net.minecraft.tags.BlockTags.FLOWERS)) return true;
+        return state.getBlock() instanceof Plante && FLEURS.contains(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath());
+    }
+
+    private static final java.util.Set<String> FLEURS = java.util.Set.of("lavande_ely", "lavande_jeune", "marguerites_ely", "boutons_or", "coquelicots", "lys_ely", "campanules", "oeillets", "genet_ely", "thym",
+            "azalee_ely", "azalee_pale", "camelia", "laurier_rose", "romarin");
+
     /** Une case de branche : elle tient a sa voisine « parent » (une des 26, 13 = le pied) et mesure RAYONS[rayon]. Le dessin relie les cases par un bois rond et courbe. */
     public static final class Branche extends Block {
         public static final IntegerProperty PARENT = IntegerProperty.create("parent", 0, 26), RAYON = IntegerProperty.create("rayon", 0, 13);

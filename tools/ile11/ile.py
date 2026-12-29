@@ -10,7 +10,7 @@ c_ = np.maximum.reduce([H-np.roll(H, d, a) for d in (-1, 1) for a in (0, 1)]); q
 if "quartier" not in sans: import plages; plages.structures()
 if "flore" not in sans: planter()
 if "quartier" not in sans: plages.finitions()
-if "quartier" not in sans: from vitres import vitres; vitres()
+if "quartier" not in sans: from vitres import vitres; vitres(); plages.feux()
 finir()
 if "quartier" not in sans and ("--vues" not in sys.argv or "--pied" in sys.argv):
     import controle, verif

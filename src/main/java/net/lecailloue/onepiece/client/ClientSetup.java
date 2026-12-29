@@ -103,6 +103,8 @@ public final class ClientSetup {
                 e.registerEntityRenderer(OnePieceMod.SEA.get(kind).get(), SeaMonsterRenderer::new);
             for (var kind : net.lecailloue.onepiece.SeaFish.Kind.values())
                 e.registerEntityRenderer(OnePieceMod.FISH.get(kind).get(), SeaFishRenderer::new);
+            for (var kind : net.lecailloue.onepiece.Oiseau.Kind.values())
+                e.registerEntityRenderer(OnePieceMod.OISEAUX.get(kind).get(), OiseauRenderer::new);
         });
         // l'armure croustillante a son modele 3D ; le bouclier se leve comme celui du jeu
         modBus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent e) -> e.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
