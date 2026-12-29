@@ -16,8 +16,10 @@ import net.minecraft.client.resources.model.ModelState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.ChunkRenderTypeSet;
@@ -40,13 +42,16 @@ import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 
 /**
- * Le dessin des plantes d'Elyshimasi. Deux sortes de modeles :
+ * Le dessin des plantes d'Elyshimasi. Trois sortes de modeles :
  * « maille », des facettes sculptees d'avance par tools/vege (fleurs, bouquets, fougeres, rochers) ;
- * « branche », un bois rond calcule sur place, qui relie en courbe chaque case a sa voisine (la meme geometrie que tools/vege/vege.cpp).
+ * « branche » et « cubes », calcules sur place comme dans tools/vege/vege.cpp : le bois et les feuillages sont tailles dans une grille de petits cubes,
+ * et les faces d'un meme plan sont reunies en rectangles.
  */
 public final class Vegetation {
     private static final int TEINTE = 1, LUEUR = 2, DOUBLE = 4;
@@ -56,11 +61,13 @@ public final class Vegetation {
             IGeometryLoader<Maille> maille = (json, context) -> new Maille(json.get("maille").getAsString());
             IGeometryLoader<Bois> bois = (json, context) -> new Bois(json.get("essence").getAsInt());
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "maille"), maille);
+            IGeometryLoader<Feuilles> cubes = (json, context) -> new Feuilles();
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "branche"), bois);
+            e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "cubes"), cubes);
         });
         modBus.addListener((RegisterColorHandlersEvent.Block e) -> Nature.TOUT.values().forEach(f -> {
             JsonObject o = f.json();
-            if (!o.has("teintes")) return;
+            if (!o.has("teintes") || o.has("cubes")) return;
             JsonArray t = o.getAsJsonArray("teintes");
             float[][] c = new float[t.size()][3];
             for (int i = 0; i < c.length; i++) for (int k = 0; k < 3; k++) c[i][k] = t.get(i).getAsJsonArray().get(k).getAsFloat();
@@ -150,20 +157,25 @@ public final class Vegetation {
         }
     }
 
-    // ------------------------------------------------------------------ le bois rond
+    // ------------------------------------------------------------------ le bois et les feuillages, en petits cubes
     private record Bois(int essence) implements IUnbakedGeometry<Bois> {
         @Override
         public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, ItemOverrides overrides) {
-            return new BoisModel(essence, sprites.apply(context.getMaterial("bois")));
+            return new Calcule(essence, sprites.apply(context.getMaterial("bois")));
+        }
+    }
+
+    private record Feuilles() implements IUnbakedGeometry<Feuilles> {
+        @Override
+        public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, ItemOverrides overrides) {
+            return new Calcule(0, sprites.apply(context.getMaterial("feuilles")));
         }
     }
 
     private static final ModelProperty<List<BakedQuad>> FACETTES = new ModelProperty<>();
-    /** Les facettes autour d'une branche, selon sa grosseur ; les cannelures d'un gros tronc, selon l'essence (1 cerisier, 2 olivier, 3 pin, 4 cypres, 5 erable, 6 figuier, 7 bambou). */
-    private static final int[] RONDEUR = {4, 4, 5, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16};
-    private static final float[] COTES = {0, .10F, .24F, .10F, .10F, .05F, .06F, 0};
 
-    private record BoisModel(int essence, TextureAtlasSprite sprite) implements IDynamicBakedModel {
+    /** essence : 0 un feuillage, 1 cerisier, 2 olivier, 3 pin, 4 cypres, 5 erable, 6 figuier, 7 bambou. */
+    private record Calcule(int essence, TextureAtlasSprite sprite) implements IDynamicBakedModel {
         @Override
         public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand, ModelData data, RenderType type) {
             List<BakedQuad> l = side == null ? data.get(FACETTES) : null;
@@ -197,9 +209,35 @@ public final class Vegetation {
         public ItemOverrides getOverrides() { return ItemOverrides.EMPTY; }
     }
 
+    /** Un feuillage : la part des cubes presents, celle des cubes qui depassent, l'etendue d'une nuance, les teintes. */
+    private record Pelage(float plein, float depasse, float grain, float[][] teintes) {
+        private static Map<Block, Pelage> tous;
+
+        static Pelage de(BlockState s) {
+            if (!(s.getBlock() instanceof Nature.Feuillage)) return null;
+            if (tous == null) {
+                Map<Block, Pelage> m = new IdentityHashMap<>();
+                Nature.TOUT.values().forEach(f -> {
+                    JsonObject o = f.json();
+                    if (!o.has("cubes")) return;
+                    JsonArray c = o.getAsJsonArray("cubes"), t = o.getAsJsonArray("teintes");
+                    float[][] k = new float[t.size()][3];
+                    for (int i = 0; i < k.length; i++) for (int q = 0; q < 3; q++) k[i][q] = t.get(i).getAsJsonArray().get(q).getAsFloat() / 255;
+                    m.put(f.block().get(), new Pelage(c.get(0).getAsFloat(), c.get(1).getAsFloat(), o.get("grain").getAsFloat(), k));
+                });
+                tous = m;
+            }
+            return tous.get(s.getBlock());
+        }
+    }
+
     private static int dx(int k) { return k % 3 - 1; }
     private static int dy(int k) { return k / 9 - 1; }
     private static int dz(int k) { return k / 3 % 3 - 1; }
+
+    private static final int[][] COTE = {{-1, 0, 0}, {1, 0, 0}, {0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}};
+    private static final Direction[] SENS = {Direction.WEST, Direction.EAST, Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH};
+    private static final float[] OMBRE = {.6F, .6F, .5F, 1, .8F, .8F};
 
     /** Un point du bois : sa place, son axe (du pied vers le bout), son rayon, la case ou il continue. */
     private static final class Noeud {
@@ -233,7 +271,8 @@ public final class Vegetation {
         private float alea(int x, int y, int z, int k) {
             int a = o.getX() + x + k * 31, b = o.getY() + y - k * 17, c = o.getZ() + z + k * 7;
             int h = a * 374761393 + b * 668265263 + c * 1274126177;
-            h = (h ^ h >>> 13) * 1103515245;
+            h = (h ^ h >>> 16) * 0x85EBCA6B;
+            h = (h ^ h >>> 13) * 0xC2B2AE35;
             return ((h ^ h >>> 16) >>> 8 & 1023) / 1023F;
         }
 
@@ -292,104 +331,255 @@ public final class Vegetation {
             return l < 1e-6F ? v.set(0, 1, 0) : v.mul(1 / l);
         }
 
-        private Vector3f[][] anneau(Vector3f c, Vector3f axe, float r, int n, float tour) {
-            Vector3f ref = Math.abs(axe.x) < .8F ? new Vector3f(1, 0, 0) : new Vector3f(0, 0, 1);
-            Vector3f u = unit(ref.sub(new Vector3f(axe).mul(axe.dot(ref)))), w = new Vector3f(axe).cross(u);
-            Vector3f[][] a = new Vector3f[2][n];
-            for (int i = 0; i < n; i++) {
-                float t = i * 6.2831853F / n, k = 1;
-                if (r > .2F && COTES[essence] > 0) {
-                    float q = r > .55F ? 5 : 4;
-                    k += COTES[essence] * ((float) Math.sin(q * t + tour) + .5F * (float) Math.sin((q + 3) * t - tour * 1.7F));
-                }
-                Vector3f d = new Vector3f(u).mul((float) Math.cos(t)).add(new Vector3f(w).mul((float) Math.sin(t)));
-                a[1][i] = d;
-                a[0][i] = new Vector3f(d).mul(r * k).add(c);
-            }
-            return a;
+        /** Un hasard par petit cube : m cubes par bloc, (a, b, c) compte depuis cette case. */
+        private float alea(int m, int a, int b, int c, int k) {
+            int h = (o.getX() * m + a + k * 31) * 374761393 + (o.getY() * m + b - k * 17) * 668265263 + (o.getZ() * m + c + k * 7) * 1274126177;
+            h = (h ^ h >>> 16) * 0x85EBCA6B;
+            h = (h ^ h >>> 13) * 0xC2B2AE35;
+            return ((h ^ h >>> 16) >>> 8 & 1023) / 1023F;
         }
 
-        private void sommet(Vector3f p, Vector3f n, float u, float v, float teint, boolean mousse) {
-            float y = n.y * n.y, s = (y * (n.y > 0 ? 1 : .52F) + n.x * n.x * .64F + n.z * n.z * .8F) * teint * 255;
-            boolean g = mousse && n.y > .55F;
-            cuisson.addVertex(p.x, p.y, p.z).setColor(ton(s * (g ? .78F : 1)), ton(s * (g ? 1.06F : 1)), ton(s * (g ? .66F : 1)), 255).setUv(sprite.getU(u), sprite.getV(v)).setNormal(n.x, n.y, n.z);
+        private boolean plein(int x, int y, int z) { return at(x, y, z).canOcclude(); }
+
+        /** Un rectangle face au cote d, dans le plan donne ; u : z pour l'axe x, x sinon ; v : z pour l'axe y, y sinon. L'image colle au bloc. */
+        private void rect(int d, float plan, float u0, float u1, float v0, float v1, float r, float g, float b, boolean retourne) {
+            pan(d, plan, u0, u1, v0, v1, u0 - Mth.floor(u0 + 1e-4F), u1 - Mth.floor(u0 + 1e-4F), v0 - Mth.floor(v0 + 1e-4F), v1 - Mth.floor(v0 + 1e-4F), r, g, b, retourne);
+        }
+
+        private void pan(int d, float plan, float u0, float u1, float v0, float v1, float s0, float s1, float t0, float t1, float r, float g, float b, boolean retourne) {
+            int ax = d >> 1;
+            float k = OMBRE[d] * 255;
+            // u ^ v regarde vers -x, -y, +z : on inverse le tour pour les autres cotes
+            boolean inverse = d == 1 || d == 3 || d == 4;
+            cuisson.setSprite(sprite);
+            cuisson.setShade(false);
+            cuisson.setHasAmbientOcclusion(false);
+            cuisson.setTintIndex(-1);
+            cuisson.setDirection(SENS[d]);
+            for (int i = 0; i < 4; i++) {
+                int q = inverse ? 3 - i : i;
+                boolean h = q == 1 || q == 2, w = q > 1;
+                float u = h ? u1 : u0, v = w ? v1 : v0, s = h ? s1 : s0, t = w ? t1 : t0;
+                if (ax == 0) cuisson.addVertex(plan, v, u);
+                else if (ax == 1) cuisson.addVertex(u, plan, v);
+                else cuisson.addVertex(u, v, plan);
+                cuisson.setColor(ton(r * k), ton(g * k), ton(b * k), 255).setUv(sprite.getU(retourne ? 1 - s : s), sprite.getV(1 - t)).setNormal(COTE[d][0], COTE[d][1], COTE[d][2]);
+            }
+            out.add(cuisson.bakeQuad());
         }
 
         private static int ton(float v) { return Math.clamp(Math.round(v), 0, 255); }
 
-        private void bande(Vector3f[][] a, Vector3f[][] b, float l, float h, float teint) {
-            int n = a[0].length, s = 0;
-            float best = 1e9F, tour = 0;
-            for (int k = 0; k < n; k++) {
-                float q = a[1][0].distanceSquared(b[1][k]);
-                if (q < best) {
-                    best = q;
-                    s = k;
+        List<BakedQuad> dessine() {
+            if (essence == 0) feuillage();
+            else if (essence == 7) canne();
+            else bois();
+            return out;
+        }
+
+        // ---------------------------------------------------------- le bois
+        /** Le trajet d'une case a sa voisine : quatre points au plus, avec leur grosseur, et la boite qui les contient. */
+        private final class Seg {
+            final Vector3f[] p = new Vector3f[4];
+            final float[] r = new float[4];
+            final float pas;
+            int n;
+            final Vector3f b0, b1;
+
+            Seg(int x, int y, int z) {
+                Noeud s = noeud(x, y, z);
+                pas = s.rayon >= 5 ? .5F : .25F;
+                int k = s.parent;
+                Vector3f c0, a0;
+                float r0;
+                if (k != 13 && branche(at(x + dx(k), y + dy(k), z + dz(k)))) {
+                    Noeud q = noeud(x + dx(k), y + dy(k), z + dz(k));
+                    c0 = q.p;
+                    if (q.fils != null && q.fils[0] == x && q.fils[1] == y && q.fils[2] == z) {
+                        a0 = q.axe;
+                        r0 = q.r;
+                    } else {
+                        a0 = unit(new Vector3f(s.p).sub(q.p));
+                        r0 = Math.min(q.r, s.r * 1.3F);
+                    }
+                } else {
+                    c0 = new Vector3f(s.p).sub(0, 1, 0);
+                    a0 = new Vector3f(0, 1, 0);
+                    r0 = s.r * 1.15F;
                 }
-                tour += a[0][k].distance(a[0][(k + 1) % n]);
+                float l = s.p.distance(c0);
+                for (int i = 0; i < 3; i++) {
+                    float t = i * .5F, t2 = t * t, t3 = t2 * t;
+                    p[n] = new Vector3f(c0).mul(2 * t3 - 3 * t2 + 1).add(new Vector3f(a0).mul(l * (t3 - 2 * t2 + t))).add(new Vector3f(s.p).mul(3 * t2 - 2 * t3)).add(new Vector3f(s.axe).mul(l * (t3 - t2)));
+                    r[n++] = r0 + (s.r - r0) * t;
+                }
+                if (s.fils == null) {
+                    Vector3f d = unit(new Vector3f(s.p).sub(c0));
+                    p[n] = plein(x, y - 1, z) ? new Vector3f(s.p).add(d.x * .6F, -.5F, d.z * .6F) : new Vector3f(d).mul(.5F).add(s.p);
+                    r[n++] = s.r * .6F;
+                }
+                float m = 0;
+                b0 = new Vector3f(p[0]);
+                b1 = new Vector3f(p[0]);
+                for (int i = 0; i < n; i++) {
+                    m = Math.max(m, r[i]);
+                    b0.min(p[i]);
+                    b1.max(p[i]);
+                }
+                m = Math.max(m * 1.12F, pas * .72F);
+                b0.sub(m, m, m);
+                b1.add(m, m, m);
             }
-            boolean canne = essence == 7, mousse = essence >= 1 && essence <= 3 && h > .45F;
-            int rep = Math.max(1, (int) (tour / .9F + .5F));
-            float w = (float) rep / n;
-            l = Math.min(1, l);
-            float v0 = canne ? 0 : (1 - l) * h, v1 = canne ? 1 : v0 + l;
-            for (int i = 0; i < n; i++) {
-                int j = (i + 1) % n, c = (i + s) % n, d = (j + s) % n;
-                float u = i * w;
-                u -= (float) Math.floor(u + 1e-4F);
-                if (u + w > 1) u = 1 - w;
-                cuisson.setSprite(sprite);
-                cuisson.setShade(false);
-                cuisson.setHasAmbientOcclusion(false);
-                cuisson.setTintIndex(-1);
-                cuisson.setDirection(Direction.getNearest(a[1][i].x + a[1][j].x, a[1][i].y + a[1][j].y, a[1][i].z + a[1][j].z));
-                sommet(a[0][i], a[1][i], u, 1 - v0, teint, mousse);
-                sommet(a[0][j], a[1][j], u + w, 1 - v0, teint, mousse);
-                sommet(b[0][d], b[1][d], u + w, 1 - v1, teint, mousse);
-                sommet(b[0][c], b[1][c], u, 1 - v1, teint, mousse);
-                out.add(cuisson.bakeQuad());
+
+            /** Le petit cube de cette branche qui contient ce point est-il du bois ? */
+            boolean dedans(float x, float y, float z) {
+                int a = Mth.floor(x / pas + 1e-3F), b = Mth.floor(y / pas + 1e-3F), c = Mth.floor(z / pas + 1e-3F);
+                float ox = (a + .5F) * pas, oy = (b + .5F) * pas, oz = (c + .5F) * pas;
+                if (ox < b0.x || oy < b0.y || oz < b0.z || ox > b1.x || oy > b1.y || oz > b1.z) return false;
+                float bruit = 1 + .20F * (alea(pas > .3F ? 2 : 4, a, b, c, 9) - .5F);
+                for (int i = 0; i + 1 < n; i++) {
+                    float dx = p[i + 1].x - p[i].x, dy = p[i + 1].y - p[i].y, dz = p[i + 1].z - p[i].z, wx = ox - p[i].x, wy = oy - p[i].y, wz = oz - p[i].z;
+                    float l = dx * dx + dy * dy + dz * dz, t = l < 1e-9F ? 0 : Math.clamp((wx * dx + wy * dy + wz * dz) / l, 0, 1);
+                    float ex = wx - dx * t, ey = wy - dy * t, ez = wz - dz * t, k = Math.max((r[i] + (r[i + 1] - r[i]) * t) * bruit, pas * .62F);
+                    if (ex * ex + ey * ey + ez * ez <= k * k) return true;
+                }
+                return false;
             }
         }
 
-        List<BakedQuad> dessine() {
-            Noeud s = noeud(0, 0, 0);
-            int n = RONDEUR[s.rayon], k = s.parent, py = 0;
-            float h = alea(0, 0, 0, 5), teint = .93F + .14F * alea(0, 0, 0, 6), torsion = essence == 2 ? .9F : .35F, r0;
-            boolean canne = essence == 7;
-            Vector3f c0, a0;
-            if (k != 13 && branche(at(dx(k), dy(k), dz(k)))) {
-                Noeud p = noeud(dx(k), dy(k), dz(k));
-                py = dy(k);
-                c0 = p.p;
-                if (p.fils != null && p.fils[0] == 0 && p.fils[1] == 0 && p.fils[2] == 0) {
-                    a0 = p.axe;
-                    r0 = p.r;
-                } else {
-                    a0 = unit(new Vector3f(s.p).sub(p.p));
-                    r0 = Math.min(p.r, s.r * 1.3F);
+        private void bois() {
+            BlockState ici = at(0, 0, 0);
+            int k = ici.getValue(Branche.PARENT);
+            Seg g = new Seg(0, 0, 0), pere = k != 13 && branche(at(dx(k), dy(k), dz(k))) ? new Seg(dx(k), dy(k), dz(k)) : null;
+            List<Seg> fils = new ArrayList<>();
+            for (int i = 0; i < 27; i++) {
+                if (i == 13) continue;
+                BlockState s = at(dx(i), dy(i), dz(i));
+                if (branche(s) && s.getValue(Branche.PARENT) == 26 - i && (s.getValue(Branche.RAYON) >= 5 ? .5F : .25F) >= g.pas) fils.add(new Seg(dx(i), dy(i), dz(i)));
+            }
+            float q = g.pas;
+            int m = q > .3F ? 2 : 4, a0 = Mth.floor(g.b0.x / q), b0 = Mth.floor(g.b0.y / q), c0 = Mth.floor(g.b0.z / q);
+            int na = Mth.floor(g.b1.x / q) - a0 + 1, nb = Mth.floor(g.b1.y / q) - b0 + 1, nc = Mth.floor(g.b1.z / q) - c0 + 1;
+            byte[] s = new byte[(na + 2) * (nb + 2) * (nc + 2)];   // 0 vide, 1 a dessiner, 2 cache
+            for (int a = -1; a <= na; a++) for (int b = -1; b <= nb; b++) for (int c = -1; c <= nc; c++) {
+                float x = (a + a0 + .5F) * q, y = (b + b0 + .5F) * q, z = (c + c0 + .5F) * q;
+                byte e = 0;
+                if (pere != null && pere.dedans(x, y, z)) e = 2;
+                else if (g.dedans(x, y, z)) e = (byte) (plein(Mth.floor(x), Mth.floor(y), Mth.floor(z)) ? 2 : 1);
+                else for (Seg f : fils) if (f.dedans(x, y, z)) {
+                    e = 2;
+                    break;
                 }
-            } else {
-                c0 = new Vector3f(s.p).sub(0, 1.1F, 0);
-                a0 = new Vector3f(0, 1, 0);
-                r0 = s.r * (canne ? 1 : 1.25F);
+                s[((a + 1) * (nb + 2) + b + 1) * (nc + 2) + c + 1] = e;
             }
-            float l = s.p.distance(c0), oy = o.getY();
-            int pas = canne ? 1 : s.r > .14F ? 2 : 1;
-            Vector3f[][] a = anneau(c0, a0, r0, n, (oy + py) * torsion);
-            for (int i = 1; i <= pas; i++) {
-                float t = (float) i / pas, t2 = t * t, t3 = t2 * t;
-                Vector3f c = new Vector3f(c0).mul(2 * t3 - 3 * t2 + 1).add(new Vector3f(a0).mul(l * (t3 - 2 * t2 + t))).add(new Vector3f(s.p).mul(3 * t2 - 2 * t3)).add(new Vector3f(s.axe).mul(l * (t3 - t2)));
-                Vector3f axe = i == pas ? s.axe : unit(new Vector3f(a0).mul(1 - t).add(new Vector3f(s.axe).mul(t)));
-                Vector3f[][] b = anneau(c, axe, r0 + (s.r - r0) * t, n, (oy + py * (1 - t)) * torsion);
-                bande(a, b, l / pas, h, teint);
-                a = b;
+            boolean[] vu = new boolean[na * nb * nc];
+            for (int d = 0; d < 6; d++) {
+                int ax = d >> 1, saut = (COTE[d][0] * (nb + 2) + COTE[d][1]) * (nc + 2) + COTE[d][2];
+                for (int a = 0; a < na; a++) for (int b = 0; b < nb; b++) for (int c = 0; c < nc; c++) {
+                    int i = ((a + 1) * (nb + 2) + b + 1) * (nc + 2) + c + 1;
+                    vu[(a * nb + b) * nc + c] = s[i] == 1 && s[i + saut] == 0;
+                }
+                int pu = ax == 0 ? 1 : nb * nc, pv = ax == 1 ? 1 : nc;
+                for (int a = 0; a < na; a++) for (int b = 0; b < nb; b++) for (int c = 0; c < nc; c++) {
+                    int i = (a * nb + b) * nc + c;
+                    if (!vu[i]) continue;
+                    int u = ax == 0 ? c + c0 : a + a0, v = ax == 1 ? c + c0 : b + b0, fu = ax == 0 ? nc + c0 : na + a0, fv = ax == 1 ? nc + c0 : nb + b0, l = 1, h = 1;
+                    fu = Math.min(fu, (Math.floorDiv(u, m) + 1) * m);
+                    fv = Math.min(fv, (Math.floorDiv(v, m) + 1) * m);
+                    while (u + l < fu && vu[i + pu * l]) l++;
+                    haut:
+                    while (v + h < fv) {
+                        for (int w = 0; w < l; w++) if (!vu[i + pu * w + pv * h]) break haut;
+                        h++;
+                    }
+                    for (int w = 0; w < l; w++) for (int e = 0; e < h; e++) vu[i + pu * w + pv * e] = false;
+                    float t = .84F + .24F * alea(m, a + a0, b + b0, c + c0, 11);
+                    boolean mousse = d == 3 && m == 2 && essence <= 3 && alea(m, a + a0, b + b0, c + c0, 13) < .45F;
+                    int plan = (ax == 0 ? a + a0 : ax == 1 ? b + b0 : c + c0) + (d & 1);
+                    rect(d, plan * q, u * q, (u + l) * q, v * q, (v + h) * q, mousse ? t * .74F : t, mousse ? t * 1.08F : t, mousse ? t * .56F : t, false);
+                }
             }
-            if (s.fils == null && !canne) {
-                Vector3f d = unit(new Vector3f(s.p).sub(c0));
-                Vector3f c = at(0, -1, 0).canOcclude() ? new Vector3f(s.p).add(d.x * .7F, -.55F, d.z * .7F) : new Vector3f(d).mul(.55F).add(s.p);
-                bande(a, anneau(c, unit(new Vector3f(c).sub(s.p)), s.r * .35F, n, 0), .6F, h, teint);
+        }
+
+        /** Un chaume de bambou : un fut carre et droit, un anneau en haut de chaque case. */
+        private void canne() {
+            Noeud s = noeud(0, 0, 0);
+            float w = (s.r > .2F ? .375F : s.r > .12F ? .25F : .1875F) / 2, t = .92F + .14F * alea(0, 0, 0, 6);
+            float x = Mth.floor((.5F + .44F * (alea(1, 0, -o.getY(), 0, 5) - .5F)) * 16) / 16F, z = Mth.floor((.5F + .44F * (alea(1, 0, -o.getY(), 0, 6) - .5F)) * 16) / 16F;
+            boite(x, z, w, 0, 1, t, .5F - w, .5F + w, 0, 1, s.fils == null);
+            boite(x, z, w + .03125F, .893F, .987F, 1, .3F, .7F, .9375F, 1, true);
+        }
+
+        private void boite(float x, float z, float w, float y0, float y1, float t, float s0, float s1, float t0, float t1, boolean bouts) {
+            for (int d = 0; d < 6; d++) {
+                int ax = d >> 1;
+                if (ax == 1) {
+                    if (bouts) pan(d, d == 3 ? y1 : y0, x - w, x + w, z - w, z + w, s0, s1, .94F, 1, t, t, t, false);
+                } else pan(d, (ax == 0 ? x : z) + ((d & 1) == 0 ? -w : w), (ax == 0 ? z : x) - w, (ax == 0 ? z : x) + w, y0, y1, s0, s1, t0, t1, t, t, t, false);
             }
-            return out;
+        }
+
+        // ---------------------------------------------------------- les feuillages : des cubes d'un demi-bloc
+        private boolean cube(int a, int b, int c) {
+            Pelage p = Pelage.de(at(a >> 1, b >> 1, c >> 1));
+            return p != null && alea(2, a, b, c, 21) < p.plein;
+        }
+
+        private boolean libre(int a, int b, int c, int d) {
+            int x = a + COTE[d][0], y = b + COTE[d][1], z = c + COTE[d][2];
+            return !cube(x, y, z) && !plein(x >> 1, y >> 1, z >> 1);
+        }
+
+        private Pelage pelage;
+        private float nuance, couvert = 1;
+
+        private void feuillage() {
+            pelage = Pelage.de(at(0, 0, 0));
+            if (pelage == null) return;
+            float x = o.getX(), y = o.getY(), z = o.getZ(), g = pelage.grain;
+            nuance = Math.clamp((bruit(x / g + y / (g * 2), z / g - y / (g * 2), 1) - .5F) * 1.6F + .5F, 0, .999F);
+            for (int k = 1; k < 4; k++) if (at(0, k, 0).getBlock() instanceof Nature.Feuillage) couvert -= .07F;
+            boolean[] la = new boolean[8];
+            for (int i = 0; i < 8; i++) la[i] = cube(i & 1, i >> 1 & 1, i >> 2);
+            boolean[][] m = new boolean[2][2];
+            for (int d = 0; d < 6; d++) {
+                int ax = d >> 1;
+                for (int e = 0; e < 2; e++) {
+                    for (int i = 0; i < 2; i++) for (int k = 0; k < 2; k++) {
+                        int a = ax == 0 ? e : i, b = ax == 1 ? e : k, c = ax == 0 ? i : ax == 1 ? k : e;
+                        m[i][k] = la[a | b << 1 | c << 2] && libre(a, b, c, d);
+                    }
+                    for (int k = 0; k < 2; k++) for (int i = 0; i < 2; i++) {
+                        if (!m[i][k]) continue;
+                        int l = i == 0 && m[1][k] ? 2 : 1, h = k == 0 && m[i][1] && (l == 1 || m[1][1]) ? 2 : 1;
+                        for (int f = 0; f < l; f++) for (int j = 0; j < h; j++) m[i + f][k + j] = false;
+                        touffe(ax == 0 ? e : i, ax == 1 ? e : k, ax == 0 ? i : ax == 1 ? k : e, d, l, h);
+                    }
+                }
+            }
+            for (int i = 0; i < 8; i++) {   // les cubes qui depassent du bord
+                if (!la[i]) continue;
+                for (int d = 0; d < 6; d++) {
+                    int a = (i & 1) + COTE[d][0], b = (i >> 1 & 1) + COTE[d][1], c = (i >> 2) + COTE[d][2];
+                    if (a >> 1 == 0 && b >> 1 == 0 && c >> 1 == 0 || !at(a >> 1, b >> 1, c >> 1).isAir() || alea(2, a, b, c, 25) >= pelage.depasse) continue;
+                    for (int e = 0; e < 6; e++) if (e != (d ^ 1) && libre(a, b, c, e)) touffe(a, b, c, e, 1, 1);
+                }
+            }
+        }
+
+        /** Un rectangle de l x h cubes, de la couleur moyenne de ses cubes. */
+        private void touffe(int a, int b, int c, int d, int l, int h) {
+            int ax = d >> 1, n = pelage.teintes.length;
+            float[] rvb = new float[3];
+            for (int i = 0; i < l; i++) for (int k = 0; k < h; k++) {
+                int x = a + (ax == 0 ? 0 : i), y = b + (ax == 1 ? 0 : k), z = c + (ax == 0 ? i : ax == 1 ? k : 0);
+                float f = Math.clamp(nuance + .34F * (alea(2, x, y, z, 22) - .5F), 0, .999F) * (n - 1), t = (.90F + .14F * alea(2, x, y, z, 23)) * couvert / (l * h);
+                int j = (int) f;
+                f -= j;
+                for (int q = 0; q < 3; q++) rvb[q] += (pelage.teintes[j][q] * (1 - f) + pelage.teintes[Math.min(n - 1, j + 1)][q] * f) * t;
+            }
+            int u = ax == 0 ? c : a, v = ax == 1 ? c : b, plan = (ax == 0 ? a : ax == 1 ? b : c) + (d & 1);
+            rect(d, plan * .5F, u * .5F, (u + l) * .5F, v * .5F, (v + h) * .5F, rvb[0], rvb[1], rvb[2], alea(2, a * 3 + d, b, c, 24) < .5F);
         }
     }
 

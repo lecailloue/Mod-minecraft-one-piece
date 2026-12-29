@@ -140,12 +140,23 @@ OLIVIERS = dict(
 # ================================================================ les pins japonais : le tronc sinue, chaque branche porte des coussins d'aiguilles
 def pin(g, tr, r0, r1, cous, rac, esp=.98, ess="pin", feu="fe_pin", dens=15, plat=.30, souple=.2):
     """cous : (fraction du tronc, bout de la branche par rapport au tronc, rayon du coussin, petits coussins autour)."""
-    t = Arbre(ess, feu, g, .06); T_ = t.tige(tr, r0, r1, puis=.75); R = t.R
+    t = Arbre(ess, feu, g, .06); tr = [(x, y*(1.32 if feu == "fe_pin" and tr[-1][1] > 6 else 1.12), z) for x, y, z in tr]; T_ = t.tige(tr, r0, r1, puis=.75); R = t.R; pads = []
     for f, v, rc, nb in cous:
         k = T_[min(len(T_)-1, int(f*len(T_)))]; v = np.asarray(v, float); o = t.p[k]; L = np.linalg.norm(v); a = R.normal(0, L*.10, 3)*(1, .7, 1); m = [o, o+v*.35+a+(0, -.08*L, 0), o+v*.72-a*.6, o+v]; r = .11+.030*L+.022*rc
         l = t.tige(m, r*1.25, r*.62, k) if L > .8 else [k]; c0 = o+v; C = [(c0, rc)]+[(c0+np.array((np.cos(q), R.uniform(-.25, .35), np.sin(q)))*rc*R.uniform(.7, .95), rc*R.uniform(.45, .68)) for q in R.uniform(0, 6.28)+np.arange(nb)*6.28/max(1, nb)+R.uniform(-.5, .5, nb)]
-        for c, q in C: n = int(dens*q**1.7)+5; w = R.random(n)*6.28; e = np.sqrt(R.random(n))*q*(1+.22*np.sin(w*3+g)); t.pousse(np.stack([c[0]+np.cos(w)*e, c[1]+.35+plat*q*(1-(e/q/1.2)**2)+R.normal(0, .10, n), c[2]+np.sin(w)*e], 1), l[-3:], di=q*2+3, dk=.95, pas=.8, haut=.05, mou=souple)
-    t.racines(*rac); return t.fini(esp, garde=.97, haut=.2, rf=.10, touffu=.85)
+        yp = int(np.floor(c0[1]+.9)); pads += [(c0, rc*1.12, yp)]+[(c, q*1.08, yp+(i == 2)) for i, (c, q) in enumerate(C[1:])]
+        for c, q in C: n = int(dens*.40*q**1.5)+3; w = R.random(n)*6.28; e = np.sqrt(R.random(n))*q*(1+.22*np.sin(w*3+g)); t.pousse(np.stack([c[0]+np.cos(w)*e, np.full(n, yp-.62)+R.normal(0, .15, n), c[2]+np.sin(w)*e], 1), l[-3:], di=q*2+3, dk=.95, pas=.8, haut=.05, mou=souple)
+    t.racines(*rac)
+    def plateaux(s, F, cell):
+        """Chaque etage est une galette plate, nette dessous, un peu bombee dessus : les nuages des pins japonais."""
+        for c, q, y in pads:
+            f = R.random(3)*6.28; e = int(q)+2
+            for h, k in ((0, 1.), (1, .60 if q > 1.5 else .42 if feu != "fe_pin" else 0)):
+                for x in range(-e, e+1):
+                    for z in range(-e, e+1):
+                        m = (int(np.floor(c[0]+.5))+x, y+h, int(np.floor(c[2]+.5))+z); d = np.hypot(m[0]-c[0], m[2]-c[2]); w = np.arctan2(m[2]-c[2], m[0]-c[0])
+                        if d < q*k*(1+.16*np.sin(2*w+f[0])+.12*np.sin(3*w+f[1]))+.12 and m not in s.corps and (m not in cell or RAD[cell[m][1]] < .13 and m not in {tuple(v[0]) for v in cell.values() if v[0]}): cell.pop(m, None); F[m] = feu
+    return t.fini(esp, garde=0, haut=.2, rf=.10, touffu=0, extra=plateaux)
 PINS = dict(
     pin_p=[lambda: pin(71, [(0, 0, 0), (.7, 1., .2), (.3, 2.1, .6), (1., 3.2, .5)], .36, .16, [(1, (0, .5, 0), 1.5, 2), (.5, (-1.7, .4, -.5), 1.2, 1), (.7, (1.6, .1, -1.1), 1.1, 1)], (5, 2., .18)), lambda: pin(72, [(0, 0, 0), (-.8, .8, .1), (-1.9, 1.7, -.3), (-2.4, 2.9, .2)], .38, .16, [(1, (-.3, .4, 0), 1.6, 2), (.55, (1.6, .8, .3), 1.2, 1), (.8, (-1.5, -.3, -1.4), 1.1, 1)], (5, 2.2, .2)),
         lambda: pin(73, [(0, 0, 0), (.2, 1.3, -.3), (-.4, 2.6, .1), (.3, 3.9, .4), (0, 5., .2)], .38, .15, [(1, (0, .5, 0), 1.3, 1), (.42, (1.8, .3, .4), 1.2, 1), (.6, (-1.7, .3, -.7), 1.2, 1), (.8, (.3, .2, 1.6), 1., 1)], (5, 2., .18))],
@@ -158,21 +169,21 @@ PINS = dict(
         lambda: pin(80, [(0, 0, 0), (.9, .3, .1), (2.2, -.3, .2), (3.7, -.2, 0), (4.7, .9, .2)], .56, .22, [(1, (.8, .7, 0), 1.7, 2), (.6, (.9, 1.3, 1.1), 1.4, 1), (.8, (1.5, .1, -1.3), 1.4, 1)], (7, 3.4, .32, 2.6))],
     parasol=[lambda: pin(81, [(0, 0, 0), (.3, 2.6, .1), (-.3, 5.4, .2), (.4, 8.2, 0), (.3, 9.8, .1)], .74, .46, [(1, (0, 2.4, 0), 2.7, 5), (.95, (3.3, 1.9, .4), 2.3, 3), (.95, (-3.1, 2., -.9), 2.3, 3), (.93, (.5, 1.9, 3.3), 2.2, 3), (.93, (-.3, 1.8, -3.4), 2.2, 3)], (6, 3.2, .34), ess="pin", feu="fe_parasol", plat=.42), lambda: pin(82, [(0, 0, 0), (-.8, 2.1, .1), (-1.2, 4.6, .4), (-2.1, 7., .3)], .66, .42, [(1, (-.2, 2.2, 0), 2.5, 5), (.95, (2.9, 1.8, .3), 2.1, 3), (.95, (-2.9, 1.7, -.6), 2.1, 3), (.93, (.2, 1.7, 2.9), 2., 3)], (6, 3., .32), ess="pin", feu="fe_parasol", plat=.42), lambda: pin(83, [(0, 0, 0), (.2, 1.8, 0), (.6, 3.6, .3)], .44, .30, [(1, (0, 1.6, 0), 1.9, 4), (.95, (1.9, 1.2, .5), 1.5, 2), (.95, (-1.8, 1.3, -.4), 1.5, 2)], (5, 2.2, .22), ess="pin", feu="fe_parasol", plat=.42)])
 # ================================================================ les autres : cypres, erables, figuiers, lauriers, bosquets, bambous, glycines
-def cypres(g, h, w, penche=0., bosse=.18):
+def cypres(g, h, w, penche=0., bosse=.09):
     """Une flamme : le coeur est plein et sombre, le bord est fait de rameaux dresses, plus ou moins serres."""
     t = Arbre("cypres", "fe_cypres", g); R = t.R; a, f0 = R.random()*6.28, R.random()*6.28; ax = lambda y: np.array((np.cos(a), 0, np.sin(a)))*penche*(y/h)**2+(0, y, 0); t.tige([ax(y) for y in np.linspace(0, h*.86, 6)], .14+h*.016, .10)
     prof = lambda q: np.interp(q, (0, .08, .22, .45, .75, .92, 1), (.35, .72, .95, 1, .70, .34, .08))
     def rameaux(s, F, cell):
         for y in np.arange(1.2, h+1, .92):
-            q = (y-1)/h; r = w*prof(q)*(1+bosse*np.sin(y*1.1+f0)+.10*np.sin(y*2.7)); n = max(1, int(6.283*r/1.12)); c = ax(y)
+            q = (y-1)/h; r = w*prof(q)*(1+bosse*np.sin(y*1.1+f0)+.05*np.sin(y*2.7)); n = max(1, int(6.283*r/1.12)); c = ax(y)
             for i in range(n):
                 b = 6.283*i/n+y*.9; k = r*(1+bosse*np.sin(b*2+y*.5+f0))*R.uniform(.88, 1.1)-.25; p = c+(np.cos(b)*k, R.uniform(-.2, .2), np.sin(b)*k); e = tuple(int(v) for v in np.floor(p+.5)); e not in cell and F.setdefault(e, "fe_cypres")
             e = int(r)
             for x in range(-e, e+1):
                 for z in range(-e, e+1):
                     m = tuple(int(v) for v in np.floor(c+(x, 0, z)+.5))
-                    if np.hypot(x, z) < r-.95 and m not in cell: F[m] = "feuilles_cypres[persistent=true]"
-        e = tuple(int(v) for v in np.floor(ax(h+.6)+.5)); F[e] = "fe_cypres"
+                    if np.hypot(x, z) < r-.95 and m not in cell: F[m] = "fe_cypres"
+        for y in np.arange(h*.80, h+1.2, .5): e = tuple(int(v) for v in np.floor(ax(y)+.5)); e not in cell and F.setdefault(e, "fe_cypres")
     t.racines(4, 1.3+h*.05, .16); return t.fini(extra=rameaux)
 CYPRES = dict(cyp=[lambda: cypres(91, 9, 1.0), lambda: cypres(92, 13, 1.25, .7), lambda: cypres(93, 17, 1.7), lambda: cypres(94, 21, 1.95, 1.2, .14), lambda: cypres(95, 15, 2.2, 0, .26), lambda: cypres(96, 7, 1.25, .5, .28), lambda: cypres(97, 19, 1.35, 1.8, .2)])
 def rameux(g, ess, feu, tr, r0, r1, lobes, n, rac, charp=(), esp=1.03, garde=.95, dk=1.55, haut=.0, mou=.18, troncs=(), h_=.3):
@@ -192,7 +203,7 @@ def bambous(g, n, h0, h1, etal=1.7):
         x, z = (int(v) for v in np.rint(R.normal(0, etal, 2)))
         if len(pieds) < n and all(abs(x-a)+abs(z-b) > 1 for a, b in pieds): pieds.append((x, z))
     for x, z in pieds:
-        h = R.uniform(h0, h1); a, d = R.random()*6.28, R.uniform(.1, h*.085); r = (.115, .16, .16, .23)[int(R.integers(4))] if h > 7 else .08; v = lambda y: np.array((x+np.cos(a)*d*(y/h)**1.6, y, z+np.sin(a)*d*(y/h)**1.6)); t.tige([v(0), v(h*.35), v(h*.7), v(h)], r, r*.72); plus.append((v(h)+(0, .9, 0), "fe_bambou"))
+        h = R.uniform(h0, h1); a, d = R.random()*6.28, R.uniform(.1, h*.085); r = (.115, .16, .16, .23)[int(R.integers(4))] if h > 7 else .08; v = lambda y: np.array((x, y, z), float); t.tige([v(0), v(h*.35), v(h*.7), v(h)], r, r*.72); plus.append((v(h)+(0, .9, 0), "fe_bambou"))
         for y in np.arange(h*.42, h, .85):
             if R.random() < .45+.75*(y/h)**2: b = R.random()*6.28; plus.append((v(y)+(np.cos(b)*1.0, .1, np.sin(b)*1.0), "fe_bambou"))
     return t.fini(esp=1.0, plus=plus, rf=0)

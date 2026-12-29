@@ -46,6 +46,17 @@ class Forme:
     def fleur(s, o, n, r, tex, a0=0., c=(1, 1, 1)):
         """Une fleur ouverte, vue de face : un carton legerement creuse. n : sa direction, r : son rayon."""
         o = np.asarray(o, float); n = unit(n); ref = np.array((0, 1., 0)) if abs(n[1]) < .9 else np.array((1., 0, 0)); u = unit(np.cross(ref, n)); w = np.cross(n, u); u, w = u*np.cos(a0)+w*np.sin(a0), w*np.cos(a0)-u*np.sin(a0); s.carte(o, u*r, w*r, "fl_"+tex, c=c, n=unit(n+(0, .5, 0)))
+    def face(s, p, k, d, tex, c=(1, 1, 1), quart=0):
+        """Une face d'un cube de cote k centre en p. quart : un des quatre motifs 8 x 8 de l'image, ou None pour le dessin en place."""
+        p, d = np.asarray(p, float), np.asarray(d, float); u, v = {(1, 0, 0): ((0, 0, -1), (0, 1, 0)), (-1, 0, 0): ((0, 0, 1), (0, 1, 0)), (0, 0, 1): ((1, 0, 0), (0, 1, 0)), (0, 0, -1): ((-1, 0, 0), (0, 1, 0)), (0, 1, 0): ((1, 0, 0), (0, 0, -1)), (0, -1, 0): ((1, 0, 0), (0, 0, 1))}[tuple(int(q) for q in d)]; h = k/2
+        if quart is None: m = (p[2] if d[0] else p[0]) % 1, (p[2] if d[1] else -p[1]) % 1; x, y = min(max(0, m[0]-h), 1-k), min(max(0, m[1]-h), 1-k); uv = (x, y, x+k, y+k)
+        else: x, y = quart % 2*.5, quart//2*.5; uv = (x, y, x+.5, y+.5)
+        s.carte(p+d*h, np.array(u)*h, np.array(v)*h, tex, uv, c, d, 0)
+    def boite(s, a, b, tex, c=(1, 1, 1)):
+        """Une boite, l'image collee a l'echelle du jeu (16 pixels par bloc)."""
+        a, b = np.asarray(a, float), np.asarray(b, float); m, h = (a+b)/2, (b-a)/2
+        for d, u, v in (((1, 0, 0), (0, 0, -1), (0, 1, 0)), ((-1, 0, 0), (0, 0, 1), (0, 1, 0)), ((0, 0, 1), (1, 0, 0), (0, 1, 0)), ((0, 0, -1), (-1, 0, 0), (0, 1, 0)), ((0, 1, 0), (1, 0, 0), (0, 0, -1))):
+            d, u, v = np.array(d, float), np.array(u, float), np.array(v, float); L, H = 2*abs(u@h), 2*abs(v@h); x0, y0 = ((abs(u)@a) % 1, (abs(v)@a) % 1); x0, y0 = min(x0, max(0, 1-L)), min(y0, max(0, 1-H)); s.carte(m+d*(abs(d)@h), u*L/2, v*H/2, tex, (x0, y0, min(1, x0+L), min(1, y0+H)), c, d, 0)
     # ------------------------------------------------------------ sorties
     def textures(s): return list(dict.fromkeys(q[2] for q in s.q))
     def octets(s):

@@ -1,1 +1,1 @@
-{"loader":"onepiecemod:maille","maille":"arbuste_sec_0","render_type":"minecraft:cutout_mipped","textures":{"t0":"onepiecemod:block/nature/olivier_1","particle":"onepiecemod:block/nature/olivier_1"}}
+{"loader":"onepiecemod:maille","maille":"arbuste_sec_0","render_type":"minecraft:solid","textures":{"t0":"onepiecemod:block/nature/cube_olivier","particle":"onepiecemod:block/nature/cube_olivier"}}

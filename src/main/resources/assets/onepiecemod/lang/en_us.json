@@ -1999,5 +1999,9 @@
   "block.onepiecemod.lierre_long": "Long Ivy",
   "block.onepiecemod.lierre_libre": "Hanging Vines",
   "block.onepiecemod.mousse_mur": "Wall Moss",
-  "block.onepiecemod.racines_mur": "Cliff Roots"
+  "block.onepiecemod.racines_mur": "Cliff Roots",
+  "block.onepiecemod.terre_seche": "Dry Earth",
+  "block.onepiecemod.herbe_rase": "Short Dry Turf",
+  "block.onepiecemod.herbe_petales": "Petal Turf",
+  "block.onepiecemod.litiere_bambou": "Bamboo Litter"
 }

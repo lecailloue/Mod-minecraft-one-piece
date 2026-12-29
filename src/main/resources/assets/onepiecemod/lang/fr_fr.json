@@ -1999,5 +1999,9 @@
   "block.onepiecemod.lierre_long": "Long lierre",
   "block.onepiecemod.lierre_libre": "Lianes",
   "block.onepiecemod.mousse_mur": "Mousse de paroi",
-  "block.onepiecemod.racines_mur": "Racines de falaise"
+  "block.onepiecemod.racines_mur": "Racines de falaise",
+  "block.onepiecemod.terre_seche": "Terre sèche",
+  "block.onepiecemod.herbe_rase": "Herbe rase",
+  "block.onepiecemod.herbe_petales": "Herbe aux pétales",
+  "block.onepiecemod.litiere_bambou": "Litière de bambou"
 }

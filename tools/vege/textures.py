@@ -18,7 +18,12 @@ def fleur5(d, x, y, r, a, c, coeur=(226, 90, 130), jaune=(255, 226, 120), ecr=1.
         t = a+i*2*np.pi/5; k = 1+.05*np.cos(t-2.2)
         pol(d, x, y, t, [(0, -r*.10), (r*.45, -r*.42*ecr), (r*.88, -r*.34*ecr), (r*.98, -r*.10), (r*.86, 0), (r*.98, r*.10), (r*.88, r*.34*ecr), (r*.45, r*.42*ecr), (0, r*.10)], nu(c, k)); pol(d, x, y, t, [(0, -r*.09), (r*.42, 0), (0, r*.09)], coeur)
     e = r*.17; d.ellipse([(x-e)*K, (y-e)*K, (x+e)*K, (y+e)*K], fill=jaune+(255,))
-def texture(nom, f): r = rg(nom); TEX[nom] = f(r)
+def pixel(a, n):
+    """Ramene une image a n x n vrais pixels, comme les images du jeu."""
+    k = len(a)//n; q = a.astype(float).reshape(n, k, n, k, 4).transpose(0, 2, 1, 3, 4).reshape(n, n, k*k, 4); p = q[..., 3:]; s = p.sum(2); o = np.zeros((n, n, 4), np.uint8); o[..., :3] = np.clip((q[..., :3]*p).sum(2)/np.maximum(s, 1), 0, 255); v = s[..., 0]/(k*k) > 105; o[..., 3] = v*255
+    if v.any() and not v.all(): o[~v, :3] = o[v, :3].mean(0)
+    return o
+def texture(nom, f): r = rg(nom); a = f(r); TEX[nom] = a if len(a) == 16 else np.kron(pixel(a, 8), np.ones((2, 2, 1), np.uint8)) if nom[:3] == "fl_" else pixel(a, 16)
 # ---------------------------------------------------------------- les feuillages : des bouquets sur fond vide
 def bouquet_fleurs(r):
     """De grandes fleurs a cinq petales bien lisibles, par-dessus un fond de petales plus soutenus et quelques brindilles."""
@@ -45,6 +50,10 @@ def bouquet_feuilles(c, L, w, n, tige=(96, 80, 60), rayon=13., ecart=2.6, var=.3
     return f
 def olives(d, r, q):
     for x, y in q[:5]: c = [(74, 62, 40), (92, 104, 44), (58, 44, 52)][int(r.integers(3))]; d.ellipse([(x-1.5)*K, (y-1.1)*K, (x+1.5)*K, (y+2.3)*K], fill=c+(255,)); d.ellipse([(x-.9)*K, (y-.6)*K, (x)*K, (y+.3)*K], fill=tuple(min(255, int(v*1.6)) for v in c)+(255,))
+def rameau_gris(r):
+    im, d = toile()
+    for _ in range(70): x, y = r.uniform(5, 27), r.uniform(6, 31); k = r.uniform(.7, 1.15); pol(d, x, y+2, -np.pi/2+(x-16)*.04+r.uniform(-.3, .3), [(0, -1.2), (r.uniform(6, 11), -.6), (r.uniform(7, 12), .4), (0, 1.2)], nu((110, 136, 104), k))
+    return reduit(im, .4, .05, r)
 def etoile(L, w):  # la feuille d'erable : cinq pointes
     o = []
     for i, (t, l) in enumerate(((-1.9, .55), (-.95, .8), (0, 1.), (.95, .8), (1.9, .55))): o += [(L*.42+np.cos(t-.42)*L*.2, np.sin(t-.42)*L*.2), (L*.42+np.cos(t)*L*.58*l, np.sin(t)*L*.58*l)]
@@ -53,23 +62,33 @@ def lobes(L, w):  # la feuille de figuier
     o = [(0, -.4)]
     for t, l in ((-1.7, .55), (-.85, .8), (0, 1.), (.85, .8), (1.7, .55)): o += [(L*.4+np.cos(t-.30)*L*.55*l, np.sin(t-.30)*L*.55*l), (L*.4+np.cos(t+.30)*L*.55*l, np.sin(t+.30)*L*.55*l), (L*.4+np.cos(t+.44)*L*.27, np.sin(t+.44)*L*.27)]
     return o+[(0, .4)]
-for i in (1, 2, 3): texture(f"cerisier_{i}", bouquet_fleurs)
-for i in (1, 2): texture(f"olivier_{i}", bouquet_feuilles((186, 198, 162), 7.2, 1.25, 40, (120, 104, 84), 13.4, 2.5, .42, extra=olives if i == 2 else None))
-def aiguilles(c, n=150, L=(4, 7.5), l=.42):
-    def f(r):
-        im, d = toile()
-        for _ in range(n): t, k = r.random()*6.28, np.sqrt(r.random())*10.5; a = t+r.uniform(-.9, .9); q = r.uniform(.62, 1.18); pol(d, 16+np.cos(t)*k, 16+np.sin(t)*k, a, [(0, -l), (r.uniform(*L), 0), (0, l)], nu(c, q))
-        return reduit(im, .36, .06, r)
+def cubes(f):
+    """Quatre faces de cube de 8 x 8 pixels dans une image : le jeu en tire une par face."""
+    def g(r):
+        o = np.zeros((16, 16, 4), np.uint8); o[..., 3] = 255
+        for q in range(4): o[q//2*8:q//2*8+8, q % 2*8:q % 2*8+8, :3] = np.clip(f(r, q), 0, 255)
+        return o
+    return g
+FLEUR = ["...ww...", "..wwww..", "wwwppwww", "wwpyypww", ".wpyypw.", ".wwppww.", "wwww.www", ".ww...ww"]; FLEUR2 = ["..ww....", ".wwww.ww", ".wwpwwww", "..ppyww.", "wwwyyp..", "wwwwpwww", ".ww.wwww", "....www."]
+def f_cerisier(r, q):
+    k = .84+.16*r.random((8, 8)); o = np.array((255, 214, 230))*k[..., None]; m = np.kron(r.random((4, 4)), np.ones((2, 2))) < .30; o[m] = np.array((255, 238, 246))*k[m][:, None]; m = np.roll(np.kron(r.random((4, 4)), np.ones((2, 2))), 1, 0) < .18; o[m] = np.array((244, 172, 204))*k[m][:, None]
+    if q < 2: 
+        for y, l in enumerate([FLEUR, FLEUR2][q]):
+            for x, c in enumerate(l): c != "." and o.__setitem__((y, x), {"w": np.array((255, 246, 250))*r.uniform(.95, 1), "p": (252, 176, 206), "y": (255, 226, 140)}[c])
+    return o
+def f_brins(c0, c1, c2, sens="diag", dens=.5, extra=None):
+    """Des petites feuilles en traits de deux ou trois pixels, claires sur sombres."""
+    def f(r, q):
+        o = np.zeros((8, 8, 3))+np.array(c0)*(.85+.25*r.random((8, 8)))[..., None]
+        for _ in range(int(16*dens*2)):
+            x, y = r.integers(0, 8, 2); c = np.array(c1 if r.random() < .6 else c2)*r.uniform(.88, 1.1); d = {"diag": [(1, -1), (1, 1), (0, 1)][int(r.integers(3))], "haut": (0, 1), "plat": [(1, 0), (0, 1)][int(r.integers(2))]}[sens]
+            for t in range(int(r.integers(2, 4))): o[(y+d[1]*t) % 8, (x+d[0]*t) % 8] = c*(1.08-.10*t)
+        extra and r.random() < .7 and [o.__setitem__((int(b), int(a)), e) for a, b, e in extra(r)]; return o
     return f
-texture("pin_1", aiguilles((92, 132, 62), 210)); texture("pin_2", aiguilles((92, 132, 62), 170, (5, 8.5)))
-def rameau_cypres(r):
-    im, d = toile()
-    for _ in range(120): x, y = r.uniform(4, 28), r.uniform(4, 31); k = r.uniform(.55, 1.12); a = -np.pi/2+(x-16)*.03+r.uniform(-.28, .28); pol(d, x, y+2, a, [(0, -1.1), (r.uniform(4, 8), -.5), (r.uniform(6, 10), 0), (r.uniform(4, 8), .5), (0, 1.1)], nu((74, 112, 62), k))
-    return reduit(im, .42, .07, r)
-for i in (1, 2): texture(f"cypres_{i}", rameau_cypres)
-for i in (1, 2): texture(f"erable_{i}", bouquet_feuilles((236, 232, 222), 8.6, 1, 26, (110, 76, 60), 12.6, 3.5, .34, etoile))
-texture("figuier_1", bouquet_feuilles((94, 142, 66), 12.5, 1, 12, (120, 104, 84), 10.5, 5.2, .34, lobes)); texture("laurier_1", bouquet_feuilles((70, 112, 54), 8.4, 2., 30, (86, 72, 48), 12.8, 3., .5)); texture("azalee_1", bouquet_feuilles((104, 146, 58), 6.2, 1.9, 38, (92, 74, 50), 13., 2.4, .46))
-texture("bosquet_1", bouquet_feuilles((112, 142, 66), 6.6, 2.1, 36, (92, 74, 50), 13., 2.6, .5)); texture("bosquet_2", bouquet_feuilles((112, 142, 66), 5.4, 1.8, 46, (92, 74, 50), 13.2, 2.2, .5)); texture("lierre_1", bouquet_feuilles((86, 134, 50), 7.6, 1, 30, (86, 72, 48), 14., 3., .5, etoile))
+def olive_px(r): x, y = r.integers(1, 6, 2); c = [(70, 58, 40), (96, 108, 44), (58, 44, 56)][int(r.integers(3))]; return [(x, y, c), (x, y+1, c), (x+1, y+1, np.array(c)*.8), (x+1, y, np.array(c)*1.35)]
+texture("cube_cerisier", cubes(f_cerisier)); texture("cube_olivier", cubes(f_brins((126, 140, 104), (190, 202, 166), (158, 174, 134), "diag", .62, olive_px))); texture("cube_pin", cubes(f_brins((72, 104, 40), (134, 172, 62), (100, 138, 50), "haut", .62))); texture("cube_cypres", cubes(f_brins((60, 94, 42), (116, 158, 64), (84, 124, 52), "haut", .62)))
+texture("cube_erable", cubes(f_brins((176, 172, 164), (255, 250, 236), (214, 208, 198), "plat", .6))); texture("cube_figuier", cubes(f_brins((76, 116, 50), (126, 168, 74), (98, 142, 60), "plat", .55))); texture("cube_laurier", cubes(f_brins((58, 96, 44), (108, 152, 66), (80, 122, 54), "diag", .55))); texture("cube_bosquet", cubes(f_brins((96, 126, 56), (150, 180, 84), (120, 152, 68), "diag", .58))); texture("cube_azalee", cubes(f_brins((82, 118, 44), (140, 174, 70), (110, 146, 56), "plat", .55)))
+texture("lierre_1", bouquet_feuilles((86, 134, 50), 9.6, 1, 22, (86, 72, 48), 14., 4., .5, etoile)); texture("cypres_1", rameau_cypres) if 0 else None; texture("azalee_1", bouquet_feuilles((104, 146, 58), 8.2, 2.5, 26, (92, 74, 50), 13., 3.2, .46)); texture("rameau_romarin", lambda r: rameau_gris(r)); texture("feuille_morte", bouquet_feuilles((236, 232, 222), 13, 1, 1, (110, 76, 60), 1., 3.5, .1, etoile))
 # ---------------------------------------------------------------- les organes seuls : la texture entiere est une feuille, un petale
 def organe(c, bord=1., nerv=1.2, pts=None, raies=0, pointe=1.):
     """Une feuille debout qui remplit la case : la base en bas, la pointe en haut."""
@@ -121,6 +140,29 @@ def fleur_face(k, c, larg=.42, coeur=(255, 214, 84), r0=15., rc=2.6, fonce=.80, 
     return f
 for n, a in dict(petale_rose=(5, (250, 116, 172), .46, (255, 206, 96), 15, 1.6, .78, 1, 5, (206, 50, 112)), petale_pale=(5, (255, 206, 226), .46, (255, 220, 120), 15, 1.8, .84, 1, 5, (240, 130, 170)), petale_rouge=(5, (222, 44, 50), .56, (255, 206, 80), 15, 3.2, .70, 2), petale_blanc=(9, (255, 253, 246), .20, (255, 200, 52), 15, 4.2, .84), petale_jaune=(5, (255, 210, 48), .48, (236, 150, 24), 15, 3.2, .80),
     petale_mauve=(4, (190, 132, 232), .52, (250, 240, 200), 15, 2.2, .76), glycine=(5, (176, 134, 240), .44, (255, 246, 210), 15, 2.4, .76), coquelicot=(4, (228, 50, 38), .70, (46, 32, 38), 15, 3.6, .74), lys=(6, (255, 252, 244), .30, (238, 170, 40), 15.5, 1.2, .84, 1, 6, (226, 232, 190)), oeillet=(9, (244, 104, 160), .34, (214, 60, 120), 15, 1.6, .74, 2)).items(): texture("fl_"+n, fleur_face(*a))
+def touffe_t(c0, c1, n=11, h=(7, 15), courbe=1., epi=None, gros=.35):
+    """Une gerbe de brins d'un pixel de large, le pied au milieu en bas, comme les herbes du jeu."""
+    def f(r):
+        o = np.zeros((16, 16, 4), np.uint8); c0_, c1_ = np.array(c0, float), np.array(c1, float)
+        for i in sorted(range(n), key=lambda i: r.random()):
+            q = (i+.5)/n*2-1; H = int(r.integers(h[0], h[1]+1)); H = max(4, int(H*(1-.32*q*q))); x0 = 7.5+q*3.6+r.uniform(-.4, .4); dx = q*r.uniform(1.6, 4.2)*courbe; k = r.uniform(.80, 1.12); g = r.random() < gros
+            for y in range(H):
+                t = y/max(1, H-1); x = int(round(x0+dx*t**2.1)); c = (c0_*(1-t)+c1_*t)*k
+                for e in ((0, 1) if g and t < .55 else (0,)):
+                    if 0 <= x+e < 16: o[15-y, x+e] = (*np.clip(c*(1 if e == 0 else .84), 0, 255), 255)
+            if epi and H > h[0]:
+                for y in range(4):
+                    for e in ((0,) if y in (0, 3) else (0, 1)):
+                        a, b = 15-(H-1)-1+y, x+e*(1 if q > 0 else -1); 0 <= a < 16 and 0 <= b < 16 and o.__setitem__((a, b), (*np.clip(np.array(epi)*r.uniform(.82, 1.12), 0, 255), 255))
+        return o
+    return f
+for i in (1, 2, 3): texture(f"touffe_verte_{i}", touffe_t((66, 104, 36), (150, 186, 74))); texture(f"touffe_doree_{i}", touffe_t((150, 126, 62), (236, 208, 122), 11, (8, 15), 1.1)); texture(f"touffe_epis_{i}", touffe_t((150, 134, 66), (222, 188, 104), 8, (10, 15), .8, (242, 210, 126), .1))
+texture("touffe_dune", touffe_t((92, 116, 58), (186, 196, 118), 10, (9, 15), 1.3)); texture("tiges_fines", touffe_t((70, 110, 42), (130, 168, 66), 7, (10, 15), .8, None, .1)); texture("tiges_grises", touffe_t((96, 116, 86), (158, 178, 138), 11, (8, 15), 1.1))
+def f_glycine(r, q):
+    o = np.array((176, 120, 226))*(.78+.34*r.random((8, 8)))[..., None]
+    for _ in range(5): y, x = r.integers(0, 7, 2); o[y:y+2, x:x+2] = np.array((224, 184, 252))*r.uniform(.94, 1.05); o[y+1, x+1] = (250, 232, 255)
+    return o
+texture("cube_glycine", cubes(f_glycine))
 def epi_lavande(r):
     im, d = toile(); pol(d, 16, 32, -np.pi/2, [(0, -.8), (30, -.4), (30, .4), (0, .8)], (112, 124, 92))
     for i in range(9):
@@ -132,17 +174,19 @@ texture("epi_lavande", epi_lavande)
 # ---------------------------------------------------------------- les surfaces pleines : ecorces, pierre, mousse
 def lisse(r, nx, ny): g = r.random((ny+1, nx+1)); g[-1] = g[0]; g[:, -1] = g[:, 0]; y, x = np.mgrid[0:G, 0:G]; y = y*ny/G; x = x*nx/G; i, j = y.astype(int), x.astype(int); a, b = y-i, x-j; a = a*a*(3-2*a); b = b*b*(3-2*b); return (g[i, j]*(1-b)+g[i, j+1]*b)*(1-a)+(g[i+1, j]*(1-b)+g[i+1, j+1]*b)*a
 def plein(c, k): o = np.zeros((G, G, 4), np.uint8); o[..., :3] = np.clip(np.array(c)*np.asarray(k)[..., None], 0, 255); o[..., 3] = 255; return o
-def ecorce(c, f=1., raye=0., plaque=0.):
-    """Des fibres en long, des fissures sombres, des plaques ou des anneaux selon l'essence."""
+def ecorce(c, f=1., raye=0.):
+    """Des fibres en long, des fentes sombres, des paves de tons differents : 16 vrais pixels."""
     def g(r):
-        k = .78+.30*lisse(r, 8, 1)+.20*lisse(r, 16, 2)*f+.10*(np.kron(r.random((G//4, G)), np.ones((4, 1)))-.5); fis = lisse(r, 8, 1)*.7+lisse(r, 16, 2)*.3; k[fis < .36] *= .66; k[(fis > .36) & (fis < .42)] *= .84
-        if raye: q = lisse(r, 3, 16); k[q > .74] *= 1+raye
-        if plaque: q = lisse(r, 5, 5); k[(np.abs(q-np.roll(q, 1, 0)) > .10) | (np.abs(q-np.roll(q, 1, 1)) > .10)] *= .7; k[q > .6] *= 1+plaque
-        return plein(c, k)
+        y, x = np.mgrid[0:16, 0:16]; col = r.random(16); k = .80+.16*np.kron(r.random((4, 4)), np.ones((4, 4)))+.16*col[None, :]+.10*r.random((16, 16))
+        for _ in range(int(9*f)): a, b, l = int(r.integers(16)), int(r.integers(16)), int(r.integers(3, 8)); k[np.arange(b, b+l) % 16, a] *= .66
+        for _ in range(int(6*f)): a, b, l = int(r.integers(16)), int(r.integers(16)), int(r.integers(2, 6)); k[np.arange(b, b+l) % 16, a] *= 1.18
+        if raye:
+            for _ in range(5): a, b = int(r.integers(13)), int(r.integers(16)); k[b, a:a+int(r.integers(2, 5))] *= 1+raye
+        o = np.zeros((16, 16, 4), np.uint8); o[..., :3] = np.clip(np.array(c)*k[..., None], 0, 255); o[..., 3] = 255; return o
     return g
-texture("ecorce_cerisier", ecorce((104, 74, 60), 1., .22)); texture("ecorce_olivier", ecorce((148, 122, 94), 1.3)); texture("ecorce_pin", ecorce((124, 86, 60), .9, .10)); texture("ecorce_cypres", ecorce((122, 92, 68), 1.2)); texture("ecorce_erable", ecorce((112, 94, 78), .7, .1)); texture("ecorce_figuier", ecorce((156, 142, 122), .5))
+texture("ecorce_cerisier", ecorce((102, 74, 58), 1., .30)); texture("ecorce_olivier", ecorce((146, 120, 90), 1.3)); texture("ecorce_pin", ecorce((116, 80, 56), 1.1)); texture("ecorce_cypres", ecorce((120, 90, 66), 1.2)); texture("ecorce_erable", ecorce((112, 94, 78), .8, .12)); texture("ecorce_figuier", ecorce((158, 144, 122), .7))
 def bambou(r):
-    k = .86+.18*lisse(r, 8, 1)+.06*lisse(r, 16, 8); o = plein((132, 172, 58), k).astype(float); o[0:2, :, :3] = np.array((206, 196, 140)); o[2:4, :, :3] *= .74; o[4:7, :, :3] = o[4:7, :, :3]*.5+np.array((190, 198, 120))*.5; o[-1:, :, :3] *= .8; return np.clip(o, 0, 255).astype(np.uint8)
+    k = .86+.18*lisse(r, 8, 1)+.06*lisse(r, 16, 8); o = plein((132, 172, 58), k).astype(float); o[0:2, :, :3] = np.array((206, 196, 140)); o[2:4, :, :3] *= .74; o[4:7, :, :3] = o[4:7, :, :3]*.5+np.array((190, 198, 120))*.5; o[-1:, :, :3] *= .8; o = np.repeat(np.repeat(o[::2], 2, 0), 1, 1); return np.clip(o, 0, 255).astype(np.uint8)
 texture("canne", bambou)
 def mousse(c):
     def f(r): k = .66+.34*lisse(r, 8, 8)+.42*np.kron(r.random((G//2, G//2)), np.ones((2, 2)))*lisse(r, 4, 4)+.16*r.random((G, G)); return plein(c, k)
@@ -161,7 +205,7 @@ def pierre(c, tach=((214, 200, 184), (150, 142, 150), (176, 158, 152))):
 texture("pierre", pierre((184, 176, 172)))
 if __name__ == "__main__":
     import os; os.makedirs(DOSSIER, exist_ok=True)
-    for n, a in TEX.items(): Image.fromarray(a).save(DOSSIER+n+".png", optimize=True)
+    
     l = list(TEX); o = Image.new("RGBA", (10*132, ((len(l)+9)//10)*132), (60, 90, 120, 255))
     for i, n in enumerate(l): im = Image.fromarray(TEX[n]).resize((128, 128), 0); o.paste(im, (i % 10*132, i//10*132), im)
     o.convert("RGB").save("/tmp/ile/tex.png"); print(len(l), "textures")

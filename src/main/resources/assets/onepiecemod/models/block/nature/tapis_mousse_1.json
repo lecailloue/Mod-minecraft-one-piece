@@ -1,1 +1,1 @@
-{"loader":"onepiecemod:maille","maille":"tapis_mousse_1","render_type":"minecraft:cutout_mipped","textures":{"t0":"onepiecemod:block/nature/mousse","t1":"onepiecemod:block/nature/mousse_bord","particle":"onepiecemod:block/nature/mousse"}}
+{"loader":"onepiecemod:maille","maille":"tapis_mousse_1","render_type":"minecraft:solid","textures":{"t0":"onepiecemod:block/nature/mousse","particle":"onepiecemod:block/nature/mousse"}}

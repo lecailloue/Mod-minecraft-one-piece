@@ -1,1 +1,1 @@
-{"loader":"onepiecemod:maille","maille":"rocher_moussu_3","render_type":"minecraft:solid","textures":{"t0":"onepiecemod:block/nature/mousse","t1":"onepiecemod:block/nature/pierre","particle":"onepiecemod:block/nature/mousse"}}
+{"loader":"onepiecemod:maille","maille":"rocher_moussu_3","render_type":"minecraft:cutout_mipped","textures":{"t0":"onepiecemod:block/nature/pierre","t1":"onepiecemod:block/nature/mousse","t2":"onepiecemod:block/nature/mousse_bord","particle":"onepiecemod:block/nature/pierre"}}
