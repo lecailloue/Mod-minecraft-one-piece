@@ -6,9 +6,14 @@ import com.google.gson.JsonParser;
 import net.lecailloue.onepiece.OnePieceMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -29,6 +34,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -55,13 +61,15 @@ public final class Nature {
                     case "corps" -> () -> new Corps(mou.get().sound(SoundType.WOOD).strength(1.2F).noLootTable());
                     case "feuillage" -> () -> new Feuillage(mou.get().sound(SoundType.CHERRY_LEAVES).strength(.2F));
                     case "mur" -> () -> new TownBlocks.Facing(mou.get().instabreak().noCollission(), o.getAsJsonArray("boite"));
+                    case "sculpt" -> () -> new Sculpt((o.has("cases") ? BlockBehaviour.Properties.of() : BlockBehaviour.Properties.of().noLootTable()).sound(SoundType.STONE).strength(2, 6).noOcclusion().lightLevel(b -> o.get("lum").getAsInt())
+                            .isValidSpawn((s, l, p, t) -> false).isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false), o);
                     case "pierre" -> () -> Plante.cree(BlockBehaviour.Properties.of().sound(SoundType.STONE).strength(1.5F, 6).noOcclusion(), o);
                     case "herbe" -> () -> Plante.cree(mou.get().instabreak().noCollission().offsetType(BlockBehaviour.OffsetType.XZ), o);
                     default -> () -> Plante.cree(mou.get().instabreak().noCollission(), o);
                 };
                 DeferredBlock<Block> block = OnePieceMod.BLOCKS.register(name, make);
                 TOUT.put(name, new Fiche(block, o));
-                if (!genre.equals("corps") && !genre.equals("arbre")) tab.accept(OnePieceMod.ITEMS.registerSimpleBlockItem(block));
+                if (!genre.equals("corps") && !genre.equals("arbre") && (!genre.equals("sculpt") || o.has("cases"))) tab.accept(OnePieceMod.ITEMS.registerSimpleBlockItem(block));
             }
         } catch (IOException e) {
             throw new IllegalStateException("onepiece_nature.json illisible", e);
@@ -115,6 +123,66 @@ public final class Nature {
 
         @Override
         protected RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
+
+        @Override
+        protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) { return 1; }
+
+        @Override
+        protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return true; }
+    }
+
+    /** Une case d'une statue ou d'une fontaine : la case du pied pose toutes les autres, et casser une case retire l'ensemble. */
+    static final class Sculpt extends TownBlocks.Facing {
+        private final JsonObject json;
+
+        Sculpt(Properties properties, JsonObject json) {
+            super(properties, json.getAsJsonArray("boite"));
+            this.json = json;
+        }
+
+        /** Les autres cases, tournees comme la sculpture. */
+        private void cases(BlockPos pos, BlockState state, BiConsumer<BlockPos, BlockState> f) {
+            JsonArray c = json.getAsJsonArray("case");
+            Direction face = state.getValue(FACING);
+            BlockPos pied = pos.subtract(tourne(c, face));
+            for (var e : TOUT.get(json.get("sculpture").getAsString()).json.getAsJsonArray("cases")) {
+                JsonArray a = e.getAsJsonArray();
+                Block b = TOUT.get(a.get(3).getAsString()).block.get();
+                BlockPos p = pied.offset(tourne(a, face));
+                if (!p.equals(pos)) f.accept(p, b.defaultBlockState().hasProperty(FACING) ? b.defaultBlockState().setValue(FACING, face) : b.defaultBlockState());
+            }
+        }
+
+        private static BlockPos tourne(JsonArray a, Direction face) {
+            int x = a.get(0).getAsInt(), z = a.get(2).getAsInt();
+            for (int i = (face.get2DDataValue() + 2) % 4; i > 0; i--) {
+                int t = x;
+                x = -z;
+                z = t;
+            }
+            return new BlockPos(x, a.get(1).getAsInt(), z);
+        }
+
+        @Override
+        public BlockState getStateForPlacement(BlockPlaceContext context) {
+            BlockState state = super.getStateForPlacement(context);
+            boolean[] libre = {true};
+            cases(context.getClickedPos(), state, (p, s) -> libre[0] &= context.getLevel().getBlockState(p).canBeReplaced());
+            return libre[0] ? state : null;
+        }
+
+        @Override
+        public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
+            if (!level.isClientSide) cases(pos, state, level::setBlockAndUpdate);
+        }
+
+        @Override
+        public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+            if (!level.isClientSide) cases(pos, state, (p, s) -> {
+                if (level.getBlockState(p).equals(s)) level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+            });
+            return super.playerWillDestroy(level, pos, state, player);
+        }
 
         @Override
         protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) { return 1; }

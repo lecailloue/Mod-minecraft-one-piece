@@ -160,7 +160,7 @@ _JS = {}
 def peinture(ref):
     """La texture d'une reference de modele, vraie si c'est la notre, inventee sinon."""
     if ref.endswith("|m"): return peinture(ref[:-2])[:, ::-1].copy()   # la piece est retournee : son dessin aussi
-    if ref.startswith("onepiecemod:"): from PIL import Image; q = np.array(Image.open("src/main/resources/assets/onepiecemod/textures/"+ref[12:]+".png").convert("RGBA")); return q[:16, :16]
+    if ref.startswith("onepiecemod:"): from PIL import Image; q = np.array(Image.open("src/main/resources/assets/onepiecemod/textures/"+ref[12:]+".png").convert("RGBA")); q = q[:32, :32] if ref.endswith("_grand") else q; e = q.shape[1]//16 or 1; return (q[:16*e, :16*e].reshape(16, e, 16, e, 4).mean((1, 3)).astype(np.uint8) if e > 1 and len(q) >= 16*e else q[:16, :16])
     return texture(ref.split("/")[-1], False)
 def modele3d(n, tout=False):
     """Les paves (bornes a leur case, sauf tout=True) et les textures d'un de nos modeles a elements, ou None ; lit l'etat du bloc comme le jeu."""
@@ -201,7 +201,7 @@ def modele(n):
     """boites et texture d'un etat"""
     base = n.split("[")[0]; pr = dict(p.split("=") for p in n.split("[")[1][:-1].split(",")) if "[" in n else {}; r = np.random.default_rng(abs(hash_(base)) % 2**32); own = n[:2] == "o:"
     fam = re.sub(r"_(escalier|dalle)$", "", base[2:]) if own else base; f = f"src/main/resources/assets/onepiecemod/textures/block/ville/{fam}.png"
-    if own and os.path.exists(f): from PIL import Image; tx = np.array(Image.open(f).convert("RGBA"))[:16, :16]
+    if own and os.path.exists(f): from PIL import Image; tx = np.array(Image.open(f).convert("RGBA")); e = tx.shape[1]//16 or 1; tx = tx[:16*e, :16*e].reshape(16, e, 16, e, 4).mean((1, 3)).astype(np.uint8) if e > 1 and len(tx) >= 16*e else tx[:16, :16]
     else: tx = texture(base, own)
     if 0:
         c = next((c for k, c in COL if re.search(k, base[2:] if own else base)), (255, 0, 255)); k = .92+.16*r.random((16, 16)); Y, X = np.mgrid[0:16, 0:16]
@@ -280,7 +280,7 @@ def vue(path, cam, to, w=1100, h=620, fov=62, far=1500):
     RELIEF = any(p[:10] == "o:branche_" or p[:8] == "o:arbre_" or p[:2] == "o:" and p[2:].split("[")[0] in creux() for p in PAL)
     if RELIEF: sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../vege")); import apercu; omb = apercu.tables()[1]; prof = np.full((h, w), 1e9, np.float32); _so.reglages(q(omb), q(prof))
     _so.rendu(q(V), q(H), q(top), q(U), N, NY, Y0, q(box), q(nb), q(tex), q(tb), q(c), w, h, ctypes.c_double(fov), ctypes.c_double(far), q(out)); from PIL import Image
-    if RELIEF: _so.reglages(None, None); apercu.relief(cam, to, w, h, fov, far, prof, out)
+    if RELIEF: _so.reglages(None, None); avant = prof.copy(); apercu.relief(cam, to, w, h, fov, far, prof, out); _so.reglages(q(omb), None); _so.ombrer(q(V), q(H), q(top), q(U), N, NY, Y0, q(box), q(nb), q(tex), q(tb), q(c), w, h, ctypes.c_double(fov), q(avant), q(prof), q(out)); _so.reglages(None, None)
     Image.fromarray(out).save(path); [VV.__setitem__((e[:, 0], e[:, 1], e[:, 2]), 0) for e in remis]
 def pid_ro(s): return IDS[s] if s in IDS else 3
 pid("o:aube_soil"); pid("sand"); pid("dirt")

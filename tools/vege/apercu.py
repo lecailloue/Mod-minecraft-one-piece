@@ -7,7 +7,7 @@ QUAD = np.dtype([("p", "f4", (4, 3)), ("uv", "f4", (4, 2)), ("c", "f4", (4, 3)),
 ESS = ["", "cerisier", "olivier", "pin", "cypres", "erable", "figuier", "bambou"]; NT = list(TEX)
 ECO = {i: NT.index("canne" if n == "bambou" else "ecorce_"+n) for i, n in enumerate(ESS) if n}
 def quads(f): a = np.zeros(len(f.q), QUAD); [a.__setitem__(i, (p, uv, c, NT.index(t), fl)) for i, (p, uv, t, c, n, fl) in enumerate(f.q)]; return a
-CACHE = {}; TX = np.ascontiguousarray(np.stack([np.kron(TEX[n], np.ones((2, 2, 1), np.uint8)) for n in NT]))
+CACHE = {}; TX = np.ascontiguousarray(np.stack([np.kron(TEX[n], np.ones((32//len(TEX[n]),)*2+(1,), np.uint8)) for n in NT]))
 def bruit(x, z, g):
     """Le meme bruit que Vegetation.java : un reseau de hasards, lisse."""
     xi, zi = np.floor(x).astype(np.int64), np.floor(z).astype(np.int64); a, b = x-xi, z-zi; a = a*a*(3-2*a); b = b*b*(3-2*b)

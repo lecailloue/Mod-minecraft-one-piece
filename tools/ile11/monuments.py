@@ -201,23 +201,90 @@ def observatoire(x=436, z=-60, y=140, xt=456, zt=-52, rt=12):
     pose_maison(P(x-24, y, z+16, 0), "basse", LIB) if 0 else None
     return p
 # ------------------------------------------------------------------ 4. le theatre
-def skene(p, w=28):
-    """Le decor de la scene : la baie peinte au fond, les grands rideaux drapes du fronton au sol, les masques, les muses, les instruments, les feux de rampe."""
-    p.box(5, 2, 1, w-5, 9, 10, "air"); [p.box(a, 9, 1, a, 9, 10, f"{POU}[axis=z]") for a in range(7, w-5, 4)]; [p.set(a, 2+7-l, 10, N_(f"toile_scene_{a-6}_{l}")) for a in range(6, 23) for l in range(8)]; [p.box(a, 2, 10, a, 9, 10, PC) for a in (5, w-5)]
-    pose = 0
-    for u in range(31):
-        for y in range(23):
-            for b in range(3):
-                n = f"rideau_scene_{u}_{y}_{b}"
-                if os.path.exists(f"src/main/resources/assets/onepiecemod/blockstates/{n}.json") and p.get(u-1, y, b-4) <= 1: p.set(u-1, y, b-4, N_(n)); pose += 1
-    p.set(9, 14, -2, N_("masque_rire")); p.set(19, 14, -2, N_("masque_pleurs")); [p.set(a, 1, -4, MO) or p.set(a, 2, -4, N_(e)) for a, e in ((8, "muse_lyre"), (20, "muse_masque"))]; [p.set(a, 2, 0, N_("feu_de_rampe")) for a in (6, 7, 9, 19, 21, 22)]
-    for a in range(13, 16): [p.set(a, 2, b, N_("tapis_rose" if a != 14 else "tapis_creme")) for b in range(1, 7)]
-    p.box(12, 2, 7, 16, 2, 9, dal(PC)); p.box(13, 2, 8, 15, 2, 9, PC); p.set(14, 3, 9, N_("vase_cerisier")); [p.set(a, 3, 9, N_("grand_brasero")) for a in (13, 15)]
-    [p.set(a, y, b, N_(e, f)) for a, y, b, e, f in ((8, 2, 6, "harpe", "north"), (8, 2, 8, "tabouret_turquoise", "north"), (20, 2, 6, "taiko", "north"), (21, 2, 8, "taiko", "west"), (7, 2, 9, "amphore", "north"), (22, 2, 5, "vase_cerisier", "north"), (10, 2, 9, "statue_assise", "north"), (18, 2, 9, "statue_assise", "north"), (6, 2, 4, "vase_cerisier", "north"))]
-    [p.set(a, 8, b, LPD) for a in (7, 11, 17, 21) for b in (3, 7)]
-    for a in (14, 3, w-3):   # les epis dores du fronton
-        for y in range(34, 11, -1):
-            if p.get(a, y, -2) > 1: p.libre(a, y+1, -2, N_("balustre_or")); break
+def toit_marches(p, a0, a1, b0, b1, haut, sous=None, plein=False):
+    """Un toit fait de marches : haut(a, b) donne la hauteur du dessus ; les bords descendent en escaliers de tuiles, sous() ferme le dessous."""
+    h = {(a, b): haut(a, b) for a in range(a0-1, a1+2) for b in range(b0-1, b1+2)}
+    for a in range(a0, a1+1):
+        for b in range(b0, b1+1):
+            y = h[a, b]
+            if y is None: continue
+            v = lambda i, j: h.get((a+i, b+j)) if h.get((a+i, b+j)) is not None else -99
+            e = [f for f, (i, j) in (("south", (0, 1)), ("north", (0, -1)), ("east", (1, 0)), ("west", (-1, 0))) if v(i, j) > y]; bas = [f for f, (i, j) in (("south", (0, -1)), ("north", (0, 1)), ("east", (-1, 0)), ("west", (1, 0))) if v(i, j) < y]
+            f = next((q for q in e if q in bas), None) or (bas[0] if bas else None); av = plein and f == "south"; p.set(a, y, b, TT if not f or av and y % 2 else esc(TT, f)); av and y % 2 and p.libre(a, y, b-1, dal(TT, True))   # un rang sur deux deborde sur celui du dessous
+            for yy in range(y-1, (sous(a, b) if sous else y-1)-1, -1): p.set(a, yy, b, TT)
+def skene(p):
+    """La skene, d'apres l'image du theatre : une estrade a degres, deux paires de grosses colonnes carrees sous une dalle, un auvent ondule au-dessus de l'arc,
+    un grand toit bas en marches, une lanterne de pierre au sommet, deux tours a corbeaux ; partout des moulures, des pierres en relief, des bannieres. a : -4..32, le milieu est 14."""
+    pm = P(*(lambda t: (t[0], p.y, t[1]))(p.at(28, 0)), p.r, True); C2 = (p, pm); r = np.random.default_rng(404); ux = lambda a: abs(a-14)
+    p.box(-5, 1, -8, 33, 42, 15, "air"); p.sol(-4, -3, 32, 12, None, RG); p.box(-4, 0, -6, 32, 0, 12, PD)
+    for a in range(-4, 33):
+        for b in range(-6, 13): x, z = p.at(a, b); USED[x-X0, z-Z0] = True
+    # --- l'estrade : dalles roses et creme, degres devant, bacs plantes, lanternes sur piliers
+    for a in range(-1, 30):
+        for b in range(-5, 0): u = r.random(); p.set(a, 1, b, MO if b == -5 or a in (-1, 29) else "o:mosaique_rose" if u < .12 else "o:pierre_creme" if u < .30 else PD if u < .52 else "o:pave_clair")
+    p.box(6, 1, -6, 22, 1, -6, esc(PD, "south"))
+    for q in C2:
+        q.box(0, 1, -6, 4, 1, -6, "o:gazon_frais"); [q.set(a, 2, -6, N_(e)) for a, e in ((0, "buisson_rose"), (1, "buisson_ely"), (2, "buisson_blanc"), (3, "buisson_rose"), (4, "buisson_ely"))]; [(q.set(a, 1, -6, PC), q.set(a, 2, -6, PIL), q.set(a, 3, -6, LD)) for a in (-1, 5)]; q.box(-1, 1, -7, 5, 1, -7, esc(MO, "south")); [q.libre(a, 1, -7, N_("verdure_a")) for a in ()]
+    # --- le corps : murs, salle de scene, coulisses
+    p.box(-1, 1, 0, 29, 16, 11, PC); p.box(-1, 1, 0, 29, 1, 11, RG); p.box(6, 3, 1, 22, 11, 10, "air"); p.box(0, 3, 1, 4, 9, 10, "air"); p.box(24, 3, 1, 28, 9, 10, "air"); p.box(0, 2, 1, 28, 2, 10, "o:parquet"); [q.box(5, 3, 4, 5, 5, 6, "air") for q in C2]; p.box(8, 3, 0, 20, 11, 0, "air"); p.box(8, 2, -1, 20, 2, 0, "o:parquet"); p.box(8, 2, -2, 20, 2, -2, esc(PD, "south")); [q.box(7, 2, -2, 7, 2, -1, MO) for q in C2]
+    p.box(6, 11, 1, 22, 11, 10, "dark_oak_planks"); [p.box(a, 10, 1, a, 10, 9, f"{POU}[axis=z]") for a in range(6, 23, 4)]; [p.set(a-0, 3+7-l, 10, N_(f"toile_scene_{a-6}_{l}")) for a in range(6, 23) for l in range(8)]
+    for q in C2:   # l'interieur chaud : panneaux de papier, poteaux, lanternes
+        for b in range(1, 10): q.box(6, 3, b, 6, 9, b, f"{POU}[axis=y]" if b % 3 == 1 else "o:panneau_coulissant[facing=east]" if not 4 <= b <= 6 else "air"); 
+        q.box(6, 6, 4, 6, 9, 6, "o:panneau_coulissant[facing=east]"); [q.box(6, 3, b, 6, 9, b, f"{POU}[axis=y]") for b in (3, 7)]; [q.set(a, 9, b, LPD) for a, b in ((8, 4), (8, 8), (12, 6))]
+    # --- l'arc en gradins, deux rouleaux
+    t = lambda a: 11-(0 if ux(a) <= 2 else 1 if ux(a) == 3 else 2 if ux(a) == 4 else 3 if ux(a) == 5 else 4)
+    for a in range(8, 21):
+        p.box(a, t(a)+1, -1, a, 13, 0, PC); p.box(a, t(a)+1, -2, a, t(a)+2, -2, PC); ux(a) in (3, 4, 5, 6) and [p.set(a, t(a), b, esc(PC, "west" if a < 14 else "east", True)) for b in (0, -1, -2)]; p.set(a, t(a)+3, -2, esc(MO, "south", True))
+    p.libre(14, 12, -3, N_("clef_voute")); [q.box(7, 3, -1, 7, 13, 0, PC) for q in C2]; [q.box(8, 5, -2, 8, 7, -2, "air") for q in C2]; [q.set(8, 6, -2, N_("console_pierre")) for q in C2]
+    for q in C2:
+        # --- les piles sombres et leur banniere rose
+        q.box(5, 2, -1, 7, 11, 0, "dark_oak_planks"); [q.box(a, 2, -1, a, 11, -1, f"{POU}[axis=y]") for a in (5, 7)]; [q.set(5+c+(0 if 1 else 0), 9-l, -2, N_(f"etendard_rose_{c}_{l}")) for c in range(2) for l in range(5)] if 0 else None
+        # --- la grosse colonne carree : socle a deux degres, fut a pilastres canneles, chapiteau en corbeaux, dalle epaisse
+        for e, y in ((2, 2),): [q.set(a, y, b, esc(PC, f)) for a in range(2-0, 7) for b in range(-6, -1) for f in ("south" if b == -6 else "north" if b == -2 and 0 else "east" if a == 2 else "west" if a == 6 else None,) if f and q.get(a, y, b) <= 1]
+        q.box(3, 2, -5, 5, 3, -3, MO); q.box(3, 4, -5, 5, 9, -3, PC); [q.box(a, 4, b, a, 9, b, COL) for a in (3, 5) for b in (-5, -3)]; q.box(4, 5, -5, 4, 8, -5, "o:pierre_spirale")
+        for k, y in ((1, 9), (2, 10)): [q.libre(a, y, b, esc(PC, f, True)) for a in range(3-1, 5+2) for b in range(-6, -1) for f in ("south" if b == -6 else "north" if b == -2 else "east" if a == 2 else "west" if a == 6 else None,) if f and k == 1]
+        q.box(1, 10, -6, 7, 10, -1, PC); q.box(1, 11, -6, 7, 11, -1, PC); [q.set(a, 11, -7, N_("triglyphe" if (a-1) % 2 == 0 else "metope_fleur")) for a in range(1, 8)]; [q.set(a, 10, -7, N_("denticules")) for a in range(1, 8)] if 0 else None; [q.set(0, 11, b, N_("triglyphe" if b % 2 else "metope_fleur", "west")) for b in range(-6, 0)]; q.box(0, 12, -7, 7, 12, -1, MO); [q.libre(a, 12, -8, esc(MO, "south", True)) for a in range(0, 8)]; [q.libre(-1, 12, b, esc(MO, "east", True)) for b in range(-7, 0)]
+        [q.libre(a, 13, b, N_(e)) for a, b, e in ((1, -6, "buisson_rose"), (2, -6, "buisson_ely"), (4, -6, "buisson_blanc"), (5, -6, "buisson_rose"), (1, -4, "buisson_ely"), (1, -5, "caisse_fleurie"), (3, -6, "caisse_fleurie"))]; q.set(4, 10, -7, N_("masque_rire" if q is p else "masque_pleurs")); q.libre(4, 8, -6, LM)
+        # --- la travee de cote : colonnette, renfoncement de bois sombre, banniere turquoise, fenetre haute et sa jardiniere
+        q.box(-1, 2, -1, 2, 9, -1, "air"); q.box(-1, 2, 0, 2, 9, 0, "dark_oak_planks"); [q.box(a, 2, -1, a, 9, -1, COL) for a in (-1, 2)]; [q.set(a, y, -1, MO) for a in (-1, 2) for y in (2, 9)]; q.box(-1, 10, -1, 1, 10, -1, PC); q.box(-1, 11, -1, 0, 11, -1, FT); q.box(0, 13, 0, 1, 15, 0, CRO); q.box(-1, 13, -1, -1, 15, -1, PC); q.box(2, 13, -1, 2, 15, -1, PC); q.box(-1, 16, -1, 2, 16, -1, esc(MO, "south", True)); [q.libre(a, 13, -1, N_("jardiniere_rose")) for a in (0, 1)]; q.set(0, 2, -3, MO); q.set(0, 3, -3, N_("muse_lyre" if q is p else "muse_masque")); q.libre(0, 1, -4, "air")
+        # --- la tour du bout : socle, assises en relief, corbeaux, couronne et lanterne
+        q.box(-4, 1, -3, -2, 19, 0, PC); q.box(-5, 1, -4, -1, 1, 1, MO); [q.libre(a, 2, b, esc(PC, f)) for a in range(-5, 0) for b in range(-4, 2) for f in ("south" if b == -4 else "north" if b == 1 else "east" if a == -5 else "west" if a == -1 else None,) if f]
+        for y, m_ in ((7, MO), (13, MO)): [q.libre(a, y, b, esc(m_, f, True)) for a in range(-5, 0) for b in range(-4, 2) for f in ("south" if b == -4 else "north" if b == 1 else "east" if a == -5 else "west" if a == -1 else None,) if f]
+        q.box(-3, 9, -3, -3, 11, -3, CRO); [q.libre(a, 18, b, esc(PC, f, True)) for a in range(-5, 0) for b in range(-4, 2) for f in ("south" if b == -4 else "north" if b == 1 else "east" if a == -5 else "west" if a == -1 else None,) if f]; q.box(-5, 19, -4, -1, 19, 1, PC); q.box(-5, 20, -4, -1, 20, 1, dal(MO)); q.box(-4, 20, -3, -2, 21, 0, PC); q.box(-4, 22, -3, -2, 22, 0, dal(MO)); q.set(-3, 22, -2, MO); q.set(-3, 23, -2, LD); [q.set(a, 20, b, PIL) for a in (-5, -1) for b in (-4, 1)]
+        [q.libre(a, y, -4, N_("bossage_"+"abcd"[int(r.integers(4))])) for a in range(-4, -1) for y in range(3, 19) if r.random() < .62]; [q.libre(-5, y, b, N_("bossage_"+"abcd"[int(r.integers(4))], "west")) for b in range(-3, 1) for y in range(3, 19) if r.random() < .55]
+    for q, c0 in ((p, 6), (p, 21)): [q.set(c0+1-c if 0 else c0+c, 9-l, -2, N_(f"etendard_rose_{c}_{l}")) for c in range(2) for l in range(5)]
+    for c0 in (0, 27): [p.set(c0+c, 8-l, -1, N_(f"etendard_turquoise_{c}_{l}")) for c in range(2) for l in range(5)]
+    # --- le pignon entre les deux toits, puis le grand toit en marches, sa rive epaisse et ses corbeaux
+    G_ = lambda a: 25-(ux(a)+1)//2
+    for a in range(-1, 30): p.box(a, 13, 0, a, G_(a)-2, 0, PC) if G_(a)-2 >= 13 else None; p.box(a, 13, 11, a, G_(a)-2, 11, PC)
+    for q in C2: q.box(0, 13, 0, 1, 15, 0, CRO)
+    toit_marches(p, -2, 30, -2, 13, lambda a, b: G_(a) if -2 <= a <= 30 and -2 <= b <= 13 else None)
+    for a in range(-2, 31):
+        y = G_(a); [p.set(a, y-1, b, TT) for b in (-2, 13)]; p.box(a, y-1, -1, a, y-1, 12, "dark_oak_planks"); [p.box(a, y-3, b, a, y-2, b, PC) for b in (-1, 12)]; bord = ux(a) % 2 == 0; [p.set(a, y-4, b, esc(MO, f, True)) for b, f in ((-1, "south"), (12, "north")) if p.get(a, y-4, b) <= 1]; p.libre(a, y-3, -2, N_("denticules")) if ux(a) > 3 else None; p.libre(a, y-3, 13, N_("denticules", "south"))
+    # --- l'auvent : son bord monte au-dessus de l'arc, chaque rang recule et se resserre
+    E_a = lambda a: 13 if ux(a) >= 7 else 14 if ux(a) >= 4 else 15
+    def auvent(a, b):
+        if not (4 <= a <= 24 and -5 <= b <= 0): return None
+        return min(E_a(a)+(b+5), 14+(11-ux(a))//2+(2 if ux(a) <= 6 else 1 if ux(a) <= 8 else 0))
+    toit_marches(p, 4, 24, -5, 0, auvent, None, True); [p.libre(a, auvent(a, b)+1, b, N_("faitiere", "east")) for a in (8, 14, 20) for b in range(-5, 0) if auvent(a, b)]
+    for a in range(5, 24): p.box(a, 13, -1, a, E_a(a)-1, -1, PC); p.libre(a, E_a(a)-1, -4, "dark_oak_planks"); p.libre(a, E_a(a)-1, -3, "dark_oak_planks"); p.libre(a, E_a(a)-1, -2, "dark_oak_planks"); p.libre(a, E_a(a)-1, -5, N_("chevrons"))
+    [q.box(4, 13, b, 4, 13, b, TT) for q in C2 for b in range(-5, 0) if q.get(4, 13, b) <= 1]; [p.libre(a, y, -6, N_("volute" if s else "volute")) for a, y, s in ()]
+    [q.libre(a, E_a(a)-2, -4, LPD) for q in C2 for a in (9, 12)]
+    # --- la lanterne de pierre, au sommet
+    p.box(12, 22, -3, 16, 26, 1, PC); p.box(13, 23, -3, 15, 25, -2, "air"); p.box(13, 23, -1, 15, 25, -1, CRO); p.set(14, 23, -2, PC); p.set(14, 24, -2, LD); p.box(12, 22, -4, 16, 22, -4, esc(MO, "south", True)); [p.libre(a, y, -4, N_("bossage_"+"acd"[(a+y) % 3])) for a in (12, 16) for y in range(23, 26)]; p.box(12, 26, -4, 16, 26, -4, N_("denticules")); [p.libre(a, 26, b, esc(PC, f, True)) for a, f in ((11, "east"), (17, "west")) for b in range(-3, 2)]; p.box(11, 27, -4, 17, 27, 2, MO); p.box(12, 28, -3, 16, 28, 1, dal(PC)); p.box(13, 28, -2, 15, 28, 0, PC); p.set(14, 29, -1, MO); p.set(14, 30, -1, LD); [p.set(a, 28, b, PIL) for a in (11, 17) for b in (-4, 2)]
+    # --- les flancs et le dos : pilastres, arcs aveugles, fenetres, corniches, pierres en relief
+    for f, L_ in (("west", 12), ("east", 12), ("south", 31)):
+        q = F(p, f, -1, 0, 29, 11); n = 2 if L_ == 12 else 5; pas = (L_-1)/n; [q.box(int(round(i*pas))-(1 if i == n else 0), 1, -1, int(round(i*pas))+(0 if i in (0, n) else 0)+(1 if i == 0 else 0), 15, -1, PC) for i in range(n+1)]; q.box(-1, 1, -1, L_, 2, -1, MO); q.box(-1, 2, -1, L_, 2, -1, esc(MO, "south")); q.box(0, 10, -1, L_-1, 10, -1, FT); corniche(q, -1, L_, 9); corniche(q, -1, L_, 16); [q.libre(a, 15, -1, N_("denticules")) for a in range(L_)]
+        for i in range(n):
+            c = int(round((i+.5)*pas)); baie(q, c-1, c+1, 4, 7, "o:pierre_spirale" if (i % 2 and L_ > 12) else CRO); fenetre(q, c, 12, 1, 2, volets=True, bac=True); [q.libre(a, y, -1, N_("bossage_"+"abcd"[int(r.integers(4))])) for a in range(c-2, c+3) for y in range(3, 15) if r.random() < .33]
+        verdure(q, 0, L_-1, 9, .5, 5, .5, b=-2)
+    [p.set(c0+c, 15-l, 13, N_(f"etendard_turquoise_{c}_{l}", "south")) for c0 in () for c in range(2) for l in range(5)]; q = F(p, "south", -1, 0, 29, 11); q.box(14, 17, 0, 16, 19, 0, CRO); [q.box(a, 16, -1, a, 20, -1, PC) for a in (13, 17)] if 0 else None
+    # --- ce qui est sur la scene
+    [p.set(a, 3, -1, N_("feu_de_rampe")) for a in (8, 9, 19, 20)]
+    for a in range(13, 16): [p.set(a, 3, b, N_("tapis_rose" if a != 14 else "tapis_creme")) for b in range(0, 7)]
+    p.box(12, 3, 7, 16, 3, 9, dal(PC)); p.box(13, 3, 8, 15, 3, 9, PC); p.set(14, 4, 9, N_("vase_cerisier")); [p.set(a, 4, 9, N_("grand_brasero")) for a in (13, 15)]
+    [p.set(a, y, b, N_(e, f)) for a, y, b, e, f in ((9, 3, 6, "harpe", "north"), (9, 3, 8, "tabouret_turquoise", "north"), (19, 3, 6, "taiko", "north"), (20, 3, 8, "taiko", "west"), (8, 3, 9, "amphore", "north"), (20, 3, 4, "vase_cerisier", "north"), (10, 3, 9, "statue_assise", "north"), (18, 3, 9, "statue_assise", "north"), (8, 3, 4, "vase_cerisier", "north"))]
+    [p.libre(a, 3, b, N_(e, f)) for a, b, e, f in ((0, 9, "penderie", "east"), (0, 7, "coiffeuse", "east"), (1, 10, "commode", "north"), (3, 10, "banc_dos", "north"), (28, 9, "etagere_tissus", "west"), (28, 7, "mannequin", "west"), (27, 10, "commode", "north"), (28, 4, "caisse_croix", "west"), (0, 4, "caisse_croix", "east"), (0, 3, "tonneau_ferre", "east"), (26, 10, "armoire", "north"))]; [p.set(a, 9, 6, LPD) for a in (2, 26)]
 def autel_rond(x, y, z):
     """La thymele, au milieu de l'orchestre : deux marches rondes et un autel fleuri."""
     p = P(x, y, z)
@@ -226,7 +293,7 @@ def autel_rond(x, y, z):
     p.set(0, 2, 0, N_("autel")); USED[p.rect(-3, -3, 3, 3)] = True
 def theatre(x=624, z=172, y=70, rangs=11):
     """Les gradins en demi-cercle dans la colline, a l'ouest ; la scene sous son double toit, a l'est. Un mur d'arcs a bannieres ferme le haut."""
-    d = np.hypot(X-x, Z-z); a = np.degrees(np.arctan2(Z-z, X-x)); ouest = np.abs(a) > 78; r0 = 12.; R1 = r0+2*rangs; m = (d < r0) | (X > x) & (X < x+16) & (np.abs(Z-z) < 15); H[m] = y; V[m] = 0; pave(m, "o:pave_clair", "o:pave_clair", "o:pave_gris", PD); WL[m] = 0
+    d = np.hypot(X-x, Z-z); a = np.degrees(np.arctan2(Z-z, X-x)); ouest = np.abs(a) > 78; r0 = 12.; R1 = r0+2*rangs; m = (d < r0) | (X > x) & (X < x+16) & (np.abs(Z-z) < 15) | (X > x+8) & (X < x+30) & (np.abs(Z-z) < 19.5); H[m] = y; V[m] = 0; pave(m, "o:pave_clair", "o:pave_clair", "o:pave_gris", PD); WL[m] = 0
     for e, q in (("o:mosaique_turquoise", (d < 10) & (np.abs(np.cos(np.radians(a*4))*2.2+6.6-d) < .8)), ("o:mosaique_rose", (d < 10) & (np.abs(np.cos(np.radians(a*4+45*4))*1.6+3.6-d) < .6)), ("o:mosaique_creme", np.abs(d-10.4) < .5), (PC, d < 1.2)): T[q & m] = pid(e)
     g = ouest & (d >= r0) & (d < R1+4) & (S > 2); k = np.clip(((d-r0)/2).astype(int), 0, rangs-1); dedans = (d-r0) % 2; allee = np.abs((np.abs(a)-78) % 34) < 57/np.maximum(d, 1)*1.6; allee &= g; h = y+1+k
     H[g] = np.where(d < R1, h, y+rangs)[g]; V[g] = 0; USED[g] = True; U[g] = pid(RG); T[g] = np.where(allee | (d >= R1), pid("o:pave_clair"), np.where(dedans < 1, pid(PC), pid("o:pave_gris")))[g]
@@ -256,26 +323,7 @@ def theatre(x=624, z=172, y=70, rangs=11):
             f_ = ("west" if X[i, j] < x else "east") if abs(X[i, j]-x) > abs(Z[i, j]-z) else ("north" if Z[i, j] < z else "south"); l_ = int((noise(X[i, j]/3., Z[i, j]/3., 1960)+.55)*11)
             for yy in range(base, max(g_, base-l_), -1): c[yy-Y0] <= 1 and c.__setitem__(yy-Y0, pid(N_("verdure_fleurie" if (i+yy) % 4 == 0 else "glycine_cascade" if yy == base-l_+1 and i % 3 == 0 else "verdure_a", f_)))
     autel_rond(x, y, z)
-    # la scene : 28 de large, 13 de profondeur ; la facade regarde l'ouest
-    p = P(x+15, y, z+14, 3); p.sol(0, 0, 28, 14, None, RG); p.box(-1, 1, -4, 29, 34, 15, "air"); w = 28; p.box(0, 0, 0, w, 0, 14, PD)
-    p.box(0, 1, 0, w, 11, 12, PC); p.box(5, 1, 0, w-5, 9, 10, "air"); p.box(5, 1, 0, w-5, 1, 10, PC); p.box(6, 1, 1, w-6, 1, 9, "spruce_planks"); p.box(1, 2, 2, 3, 10, 10, "air"); p.box(w-3, 2, 2, w-1, 10, 10, "air"); p.murs(0, 1, 0, w, 1, 12, RG); p.box(5, 1, 0, w-5, 1, 0, MO); p.box(5, 1, -1, w-5, 1, -1, "air")
-    for a0 in (4, w-4): p.box(a0, 2, 3, a0, 5, 5, "air"); 
-    for c0, f in ((10, 1), (w-14, 1)): [p.set(c0+i, 1, -1, "air") for i in range(5)]; p.box(c0, 1, -1, c0+4, 1, -1, esc(PD, "south"))
-    n = F(p, "north", 0, 0, w, 12); [n.box(a0, 1, -1, a0+1, 11, -1, PC) for a0 in (0, 3, w-4, w-1)]; [n.box(a0, y_, -1, a0+1, y_, -1, MO) for a0 in (0, 3, w-4, w-1) for y_ in (1, 11)]; [n.box(a0, 2, -2, a0, 8, -2, COL) for a0 in (8, w-8)]; [n.box(a0, 1, -2, a0, 1, -2, MO) for a0 in (8, w-8)]; [n.set(a0, 9, -2, MO) for a0 in (8, w-8)]; n.box(8, 9, -1, 8, 9, 0, PC); n.box(w-8, 9, -1, w-8, 9, 0, PC)
-    n.box(3, 10, -2, w-3, 11, -1, PC); n.box(3, 11, -3, w-3, 11, -3, MO); n.box(3, 10, -1, w-3, 10, -1, FT); [(n.set(a0, 8, -1, N_("grande_banniere_rose")), n.set(a0, 6, -1, N_("grande_banniere_bas_rose"))) for a0 in (6, w-6)]
-    # l'ouverture, ses degres de pierre et ses rideaux
-    for i, e in enumerate((3, 2, 1)): [n.box(q, 9-i, 0, q, 9, 0, PC) for q in (5+i, w-5-i)]; [n.set(q, 9-i-1 if i < 2 else 6, 0, esc(PC, "west" if q < 14 else "east", True)) for q in (5+i, w-5-i)]
-    deux_pans(p, 3, -1, w-3, 12, 12, "z", 2); q = F(p, "north", 3, -1, w-3, 12); L_ = w-5
-    for a0 in range(L_): k_ = min(a0, L_-1-a0); q.box(a0, 12, 0, a0, 13+k_-1, 0, PC); 
-    z_ = F(p, "south", 3, 0, w-3, 13)
-    for a0 in range(L_): k_ = min(a0, L_-1-a0); z_.box(a0, 12, 0, a0, 13+k_, 0, PC); z_.box(a0, 11, 0, a0, 11, 0, MO)
-    z_.box(L_//2-2, 14, 0, L_//2+2, 18, 0, CRO); z_.box(4, 14, 0, 5, 16, 0, CRO); z_.box(L_-6, 14, 0, L_-5, 16, 0, CRO)
-    for a0 in range(-2, L_+2): k_ = min(a0+2, L_+1-a0); q.libre(a0, 11+k_+1, -1, esc(TT, "east" if a0 < L_/2 else "west")) if a0 != L_//2 else q.libre(a0, 11+k_, -1, TT)
-    q.box(L_//2-2, 14, 0, L_//2+2, 18, 0, CRO); q.set(L_//2-2, 18, 0, PC); q.set(L_//2+2, 18, 0, PC); [q.box(a0, 13, -1, a0, 18, -1, PC) for a0 in (L_//2-3, L_//2+3)]; q.box(L_//2-3, 13, -1, L_//2+3, 13, -1, MO); q.libre(L_//2, 20, -1, N_("grande_rosace_00")) if 0 else None
-    for a0, b0 in ((0, 0), (w-3, 0)): croupe(p, a0, 1, a0+3, 12, 12, 1, "lanterne")
-    s = F(p, "south", 0, 0, w, 12); [fenetre(s, a0, y_, 2, 3) for a0 in (2, 8, 14, 20, 25) for y_ in (3,)]; [pilastre(s, a0, 1, 11) for a0 in (0, 6, 12, 18, w)]; [fenetre(F(p, f, 0, 0, w, 12), a0, 4, 2, 3, bac=True) for f in ("east", "west") for a0 in (3, 8)]; porte_s(p, s, 11 if 0 else 23, "arc", 2) if 0 else None
-    p.box(5, 10, 1, w-5, 11, 11, "dark_oak_planks"); [p.box(a0, 9, 1, a0, 9, 10, f"{POU}[axis=z]") for a0 in range(7, w-5, 4)]; [p.set(a0, 8, b0, LPD) for a0 in (7, 11, 17, 21) for b0 in (3, 7)]; skene(p, w)
-    [p.libre(a0, 2, b0, N_(e)) for a0, b0, e in ((1, 9, "penderie"), (1, 7, "coiffeuse"), (2, 10, "commode"), (w-1, 9, "etagere_tissus"), (w-1, 7, "mannequin"), (w-2, 10, "commode"), (w-1, 4, "caisse_croix"), (1, 4, "caisse_croix"))]; [p.set(a0, 9, 6, LPD) for a0 in (2, w-2)]
+    skene(P(x+17, y, z+14, 3))
     [P(x+int(11*np.cos(np.radians(t))), y, z+int(11*np.sin(np.radians(t)))).libre(0, 1, 0, N_(e)) for t, e in ((62, "grand_brasero"), (-62, "grand_brasero"), (70, "caisse_fleurie"), (-70, "caisse_fleurie"))]
 # ------------------------------------------------------------------ 5. le port
 def phare(p, h=24):

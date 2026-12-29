@@ -1,61 +1,7 @@
-"""La scene du theatre d'Elyshimasi : les grands rideaux sculptes en petits cubes, la toile de fond peinte, les masques, les muses, les instruments.
+"""La scene du theatre d'Elyshimasi : la toile de fond peinte, les bannieres, la frise en relief, les bossages, les masques, les muses, les instruments.
 Charge par ile0_blocs.py ; tools/ile11/monuments.py pose les morceaux. Repere de la facade : u = a (0 a 28), y = 0 au sol de l'orchestre, b < 0 vers le public."""
 def uni_(c, g=.06): return lambda r: img(c, 1-g+2*g*r.random((16, 16)))
-for n_, c_ in (("velours_a", (92, 12, 26)), ("velours_b", (136, 20, 36)), ("velours_c", (176, 34, 48)), ("velours_d", (206, 60, 66)), ("frange_or", (226, 174, 66)), ("frange_or2", (178, 126, 40))): add(n_, "texture", uni_(c_), "", "")
-VEL = ["", *(ID+"block/ville/"+n for n in ("velours_a", "velours_b", "velours_c", "velours_d", "frange_or", "frange_or2"))]
-RU, RY, RB = (-1, 30), (0, 23), (-4, -1)      # l'etendue de la sculpture, en blocs : u, y, b ; huit cubes par bloc
-def rideaux_():
-    e = 8; nu, ny, nb = ((q[1]-q[0])*e for q in (RU, RY, RB)); G = np.zeros((nu, ny, nb), np.uint8); U_, Y_ = np.meshgrid((np.arange(nu)+.5)/e+RU[0], (np.arange(ny)+.5)/e+RY[0], indexing="ij")
-    def pose_(m, prof, pli, ep=.26, teinte=None):
-        """m : ou est l'etoffe ; prof : la profondeur (b) du dos ; pli : -1 creux, 1 crete."""
-        for i, j in zip(*np.nonzero(m)):
-            f = prof[i, j]-.30*(pli[i, j]+1)/2-ep; k0 = int(np.floor((f-RB[0])*e)); k1 = int(np.ceil((prof[i, j]-RB[0])*e)) if pli[i, j] < -.2 else k0+max(2, int(ep*e)+1); c = teinte if teinte else 1 if pli[i, j] < -.55 else 2 if pli[i, j] < .1 else 3 if pli[i, j] < .75 else 4
-            G[i, j, max(0, k0):min(nb, k1)] = c
-    X_ = np.abs(U_-14.5); un = np.ones(U_.shape)     # tout est symetrique : x = la distance a l'axe
-    # 1. les pans du haut, sous les rampants du toit : ils partent du sommet et s'evasent
-    dehors = 14.5-(Y_-10.35); larg = np.interp(Y_, (12, 14, 17, 20, 22), (4.4, 3.6, 2.7, 1.9, 1.2)); dedans = dehors-larg; m = (Y_ >= 12.05) & (Y_ < 21.9) & (X_ <= dehors) & (X_ >= dedans); s = (dehors-X_)/larg; pose_(m, -1.02*un, np.cos(s*2*np.pi*3.5+.4))
-    g = m & ((X_-dedans) < .30); pose_(g, -1.02*un, .9*un, teinte=5)
-    # 2. la chute : par-dessus la corniche, serree par une embrasse, evasee jusqu'au sol
-    c = np.interp(Y_, (0, 2, 4.6, 5.4, 6.4, 9, 12.4), (12.0, 12.0, 12.3, 12.4, 12.1, 10.9, 10.2)); l = np.interp(Y_, (0, 1.2, 3, 4.7, 5.2, 5.7, 7.2, 9.5, 12.4), (4.0, 3.8, 3.2, 2.1, 1.8, 2.0, 3.6, 5.2, 5.6)); s = (X_-(c-l/2))/l; m = (Y_ >= 1.0) & (Y_ < 12.4) & (s >= 0) & (s <= 1); pose_(m, -3.03*un, np.cos(s*2*np.pi*5+.3*np.sin(Y_*.8)))
-    pose_(m & (Y_ < 1.5), -3.03*un, np.cos(s*2*np.pi*5), teinte=5); pose_(m & (s < .07), -3.03*un, .9*un, teinte=5); q = (np.abs(Y_-5.2) < .32) & (s > -.12) & (s < 1.12); pose_(q, -3.1*un, 1.3*un, .34, teinte=5); pose_(q & (np.abs(Y_-5.2) < .10), -3.1*un, 1.6*un, .36, teinte=6)
-    for i, j in zip(*np.nonzero((Y_ >= 12.05) & (Y_ < 12.4) & (s >= 0) & (s <= 1))): G[i, j, int((-3.3-RB[0])*e):int((-1.1-RB[0])*e)] = 3 if (i//3) % 2 else 2      # l'etoffe couchee sur la corniche
-    # les glands des embrasses
-    for du in (0,): r = np.hypot(X_-10.95, (Y_-4.4)*.6); pose_((r < .28) | (np.abs(X_-10.95) < .10) & (Y_ > 4.4) & (Y_ < 5.2), -3.1*un, 1.2*un, .3, teinte=5)
-    # 3. la cantonniere : deux grands festons, une frange d'or, des chutes au milieu et aux bouts
-    for k in (-1, 0, 1):
-        cx = 14.5+k*6.0; h = 3.0; x = (U_-cx)/h; bas = 10.7-2.1*np.sqrt(np.clip(1-x*x, 0, 1)); m = (np.abs(x) <= 1) & (Y_ <= 11.7) & (Y_ >= bas); s = (11.7-Y_)/np.maximum(.2, 11.7-bas); pose_(m, -3.12*un, np.cos(s*2*np.pi*3)); pose_(m & (Y_-bas < .32), -3.12*un, 1.1*un, .3, teinte=5); pose_(m & (Y_-bas < .14) & ((U_*8).astype(int) % 2 == 0), -3.12*un, 1.1*un, .3, teinte=6)
-    for cx in (14.5-3, 14.5+3, 14.5-9, 14.5+9):
-        x = np.abs(U_-cx); w = np.interp(Y_, (8.2, 9.2, 11.7), (.25, .75, .95)); m = (x <= w) & (Y_ >= 8.2) & (Y_ <= 11.7); pose_(m, -3.2*un, np.cos((U_-cx)/w*2*np.pi*1.5), .34); pose_(m & (Y_ < 8.75), -3.2*un, 1.1*un, .36, teinte=5); r = np.hypot(U_-cx, Y_-11.2); pose_(r < .62, -3.4*un, 1.0*un, .3, teinte=5); pose_(r < .34, -3.5*un, 1.0*un, .3, teinte=6)
-    pose_((np.abs(Y_-11.72) < .16) & (X_ < 12.6), -3.1*un, 1.2*un, .3, teinte=5)      # la tringle
-    for cx, cy in ((3.0, 21.5),): r = np.hypot(X_-cx, Y_-cy); pose_(r < .85, -1.2*un, 1.2*un, .4, teinte=5); pose_(r < .45, -1.4*un, 1.2*un, .4, teinte=6)
-    return G
-def morceau_(g):
-    """Les paves d'un bloc de 8 x 8 x 8 cubes, sans les faces cachees."""
-    m = g.copy(); E = []; P_ = np.pad(g, 1)
-    for z in range(8):
-        for x in range(8):
-            for y in range(8):
-                c = m[x, y, z]
-                if not c: continue
-                h = 1
-                while y+h < 8 and m[x, y+h, z] == c: h += 1
-                w = 1
-                while x+w < 8 and (m[x+w, y:y+h, z] == c).all(): w += 1
-                d = 1
-                while z+d < 8 and (m[x:x+w, y:y+h, z+d] == c).all(): d += 1
-                m[x:x+w, y:y+h, z:z+d] = 0; a, b, k = slice(x+1, x+w+1), slice(y+1, y+h+1), slice(z+1, z+d+1); vus = {"west": P_[x, b, k], "east": P_[x+w+1, b, k], "down": P_[a, y, k], "up": P_[a, y+h+1, k], "north": P_[a, b, z], "south": P_[a, b, z+d+1]}
-                q = pave_v(x*2, y*2, z*2, (x+w)*2, (y+h)*2, (z+d)*2, f"#t{c}"); q["faces"] = {f: v for f, v in q["faces"].items() if not (vus[f] > 0).all()}; q["faces"] and E.append(q)
-    return E
 def drape_(nom, els, tex, sound="wool", lum=0, bx=None, kind="draperie"): C[nom] = dict(name=nom, kind=kind, tex=None, png={}, fr="Décor de scène", en="Stage Set", sound=sound, hard=.4, light=lum, tool="axe", bx=[bx or [0, 0, 0, 16, 16, 16]], els=els, tx={**tex, "particle": next(iter(tex.values()))}, cache=True, solid=True)
-def _scene():
-    G = rideaux_(); n = 0
-    for u in range(G.shape[0]//8):
-        for y in range(G.shape[1]//8):
-            for b in range(G.shape[2]//8):
-                g = G[u*8:u*8+8, y*8:y*8+8, b*8:b*8+8]
-                if g.any(): cs = sorted(set(g[g > 0].tolist())); drape_(f"rideau_scene_{u}_{y}_{b}", morceau_(g), {f"t{c}": VEL[c] for c in cs}); n += 1
-    return n
-_scene()
 # ------------------------------------------------------------------ la toile de fond : la baie au soleil couchant
 def toile_peinte(w=17, h=8):
     W_, H_ = w*16, h*16; X_, Y_ = np.meshgrid(np.arange(W_, dtype=float), np.arange(H_, dtype=float)); im = np.zeros((H_, W_, 3)); r = np.random.default_rng(31); hz = 82.
@@ -97,3 +43,23 @@ meuble("muse_masque", CORPS+";U 4.6 12.6 1.4 11.4 21 3.6;la 4 20 1.2 12 22 4;ac 
 meuble("feu_de_rampe", "la 3 0 4 13 1.6 12;la 3 1.6 3 13 7.4 4.6;la 1.6 1.6 4 3.4 6 7;la 12.6 1.6 4 14.4 6 7;lu 5.4 1.6 6 10.6 5.4 9.6;la 4.4 7.2 3.4 11.6 8.8 5", "Feu de rampe", "Footlight", "stone", lum=13, bx=[[2, 0, 3, 14, 8, 12]], hard=.5)
 meuble("taiko", "f 0 0 2 3 3 14;f 13 0 2 16 3 14;f 1 3 6 3 12 10;f 13 3 6 15 12 10;r 1.6 6 2.6 14.4 18 13.4;r 3.6 4 2.6 12.4 20 13.4;w 2.4 7 1.8 13.6 17 2.6;w 4.4 5 1.8 11.6 19 2.6;w 2.4 7 13.4 13.6 17 14.2;w 4.4 5 13.4 11.6 19 14.2;ac 6.4 10.4 1.6 9.6 13.6 1.9;la 1.2 11 6.4 1.7 13 9.6;la 14.3 11 6.4 14.8 13 9.6;b 3 20 5 13 20.8 5.8;b 3 20 9 13 20.8 9.8", "Grand tambour taiko", "Taiko Drum", "wood", bx=[[1, 0, 2, 15, 16, 14]])
 meuble("harpe", "la 1 0 4 15 2 12;b 2 2 6 5 20 10;b 3 18 6.4 6 23 9.6;la 5 21.6 7 11 24 9;la 10 23 7 14.4 26 9;la 12.6 2 7 14.6 24 9;la 12.2 25.6 6.6 15 28 9.4;"+";".join(f"m {x} {y0} 7.8 {x+.3} {22+(x-5)*.3:.1f} 8.1" for x, y0 in ((5.6, 14), (6.8, 11), (8, 8), (9.2, 5.6), (10.4, 3.6), (11.6, 2))), "Harpe", "Harp", "wood", bx=[[1, 0, 4, 15, 16, 12]])
+
+# ------------------------------------------------------------------ la pierre en relief : ce qui casse les murs droits
+meuble("triglyphe", "a 0 0 13 16 16 16;mo 1 1 10.6 4.6 13 13;mo 6.2 1 10.6 9.8 13 13;mo 11.4 1 10.6 15 13 13;mo 0 13 9.6 16 16 16;a 1.4 -1.6 11 4.2 1 14;a 6.6 -1.6 11 9.4 1 14;a 11.8 -1.6 11 14.6 1 14", "Triglyphe", "Triglyph", "stone", True, tool="pickaxe", hard=1.5)
+meuble("metope_fleur", "T 0 0 14 16 16 16;mo 0 13 9.6 16 16 16;mo 0 0 12 16 1.6 16;a 6 5.4 10.6 10 9 14;a 6.4 9 11 9.6 12.6 14;a 6.4 1.9 11 9.6 5.4 14;a 2.4 5.6 11 6 8.8 14;a 10 5.6 11 13.6 8.8 14;G 7 6.2 9.8 9 8.2 11", "Métope à la fleur", "Blossom Metope", "stone", True, tool="pickaxe", hard=1.5)
+meuble("denticules", "mo 0 12 6 16 16 16;a 0 10 9 16 12 16;a 1 5 9 5 10 16;a 7 5 9 11 10 16;a 13 5 9 16 10 16", "Denticules", "Dentils", "stone", True, tool="pickaxe", hard=1.5)
+for n_, e_ in (("a", "a .6 .6 12 15.4 15.4 16;a 2 2 10.6 14 14 12"), ("b", "a .6 .6 12.4 9.4 7.4 16;a 10.2 .6 11 15.4 7.4 16;a .6 8.4 10.8 6 15.4 16;a 6.8 8.4 12.6 15.4 15.4 16"), ("c", "mo .4 .4 13 15.6 15.6 16;a 3 3 11 13 13 13;mo 5.6 5.6 10 10.4 10.4 11"), ("d", "a .6 .6 11.4 15.4 7.4 16;a .6 8.4 13 7.6 15.4 16;a 8.4 8.4 11.8 15.4 15.4 16")): meuble("bossage_"+n_, e_, "Pierre en relief", "Raised Stone", "stone", True, tool="pickaxe", hard=1.5); C["bossage_"+n_]["uvpos"] = 1
+meuble("volute", "a 0 0 12 16 3 16;a 13 3 11 16 16 16;a 3 13 11 13 16 16;a 3 6 11 5.6 13 16;a 5.6 6 11 10.4 8.4 16;a 8 8.4 11 10.4 10.6 16;G 6.4 9.4 11.6 7.6 10.6 13", "Volute", "Stone Scroll", "stone", True, tool="pickaxe", hard=1.5)
+def etendard_(nom, fond, sombre, clair):
+    """Une grande banniere de deux blocs sur cinq : tringle, galon, fleur blanche, bas en queue d'aronde ; le tissu ondule un peu."""
+    W_, H_ = 32, 80; X_, Y_ = np.meshgrid(np.arange(W_), np.arange(H_)); r = np.random.default_rng(len(nom)); im = np.zeros((H_, W_, 4)); im[..., 3] = 255; pli = .94+.09*np.cos((X_+1.4*np.sin(Y_/11))*2*np.pi/10.6); im[..., :3] = np.array(fond)*pli[..., None]*(.98+.04*r.random((H_, W_)))[..., None]
+    g = (X_ < 4) | (X_ > 27) | (Y_ < 8); m = (X_ >= 2) & (X_ <= 29) & (Y_ >= 2) & (Y_ <= 77-9*np.clip(1-np.abs(X_-15.5)/9, 0, 1)); im[g, :3] = np.array(sombre)*pli[g][..., None]; q = ((X_ == 4) | (X_ == 27)) & (Y_ >= 8) | (Y_ == 8) & (X_ > 3) & (X_ < 28); im[q, :3] = (232, 190, 96)
+    cx, cy = 15.5, 34.5; d = np.hypot(X_-cx, Y_-cy); a = np.arctan2(Y_-cy, X_-cx)+np.pi/2; pet = d < 5.4+4.6*np.abs(np.cos(a*2.5))**.6; ech = np.abs(np.cos(a*2.5)) > .985; im[pet, :3] = (250, 244, 236); im[pet & ech & (d > 8), :3] = fond; im[pet & (np.abs(np.cos(a*2.5)) < .22), :3] = clair; im[d < 2.6, :3] = (240, 196, 92)
+    for k, yy in enumerate((54, 60)): q = (np.abs(Y_-yy-2*np.sin(X_*.78)) < 1) & (X_ > 5) & (X_ < 26); im[q, :3] = (250, 244, 236) if k else clair
+    im[(Y_ < 2) | (Y_ < 4) & (X_ % 8 < 3), :3] = (226, 176, 74)
+    for c in range(2):
+        for l in range(5):
+            s_ = (slice(l*16, l*16+16), slice(c*16, c*16+16)); n = f"{nom}_{c}_{l}"; t = ID+"block/ville/"+n; E = []
+            for x0, x1, z in ((0, 4, 13), (4, 8, 12.4), (8, 12, 13), (12, 16, 12.4)): k = np.zeros((16, 16), bool); k[:, x0:x1] = m[s_][:, x0:x1]; E += [pave_v(x, 16-y-h, z, x+w, 16-y, z+1.2, "#p") for x, y, w, h in rects(k)]
+            l == 0 and E.append(pave_v(0 if c else -1, 13.4, 11.4, 17 if c else 16, 15.6, 13.8, "#o")); drape_(n, E, {"p": t, "o": "minecraft:block/gold_block"}, bx=[0, 0, 11, 16, 16, 16]); C[n]["png"] = {n: im[s_]}
+etendard_("etendard_rose", (226, 96, 136), (176, 52, 96), (250, 196, 212)); etendard_("etendard_turquoise", (26, 134, 124), (14, 88, 86), (150, 220, 206))

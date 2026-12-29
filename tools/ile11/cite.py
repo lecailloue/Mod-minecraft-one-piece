@@ -90,9 +90,10 @@ def rail(p, a0, b0, a1, b1, y=1, pas=6, bouts=True, lum=2):
         a, b = a0+da*i, b0+db*i
         if i in pil and (bouts or 0 < i < L): p.set(a, y, b, PIL); p.set(a, y+1, b, LD) if lum == 1 or sorted(pil).index(i) % lum == 0 else None
         elif i not in pil: p.set(a, y, b, N_("rambarde", f))
-def volee(p, w, n, h, cote=(1, 1), lum=True, m=PD):
+VOLEES = []   # chaque escalier (crayon, largeur, longueur) : rien ne doit se poser devant ni en haut (jardins.py)
+def volee(p, w, n, h, cote=(1, 1), lum=True, m="o:marbre"):
     """Une volee de n blocs vers le fond qui monte de h ; limons creme en gradins, piliers a lanternes aux deux bouts."""
-    PASSAGES.append((p.at(w//2, -2), p.y, p.at(w//2, n+1), p.y+h))
+    PASSAGES.append((p.at(w//2, -2), p.y, p.at(w//2, n+1), p.y+h)); VOLEES.append((p, w, n))
     for b in range(n):
         y, y0 = int((b+1)*h/n+1e-6), int(b*h/n+1e-6); i, k = p.rect(-1, b, w, b); USED[i, k] = True; H[i, k] = p.y+y; T[i, k] = pid(PC); U[i, k] = pid(RG); p.box(-1, y-3, b, w, y, b, PC); p.box(-1, y+1, b, w, y+7, b, "air")
         for a in range(w): p.set(a, y, b, esc(m, "south") if y > y0 else m)

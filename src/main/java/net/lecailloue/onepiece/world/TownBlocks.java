@@ -131,7 +131,7 @@ public final class TownBlocks {
     }
 
     /** Un bloc tourne vers le joueur : volet, fenetre, etendard, lierre, jardiniere, etagere. */
-    static final class Facing extends HorizontalDirectionalBlock {
+    static class Facing extends HorizontalDirectionalBlock {
         private final List<VoxelShape> shapes = new ArrayList<>();
         private final JsonArray boxes;
 

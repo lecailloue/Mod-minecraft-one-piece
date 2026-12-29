@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/denticules"},"facing=east":{"model":"onepiecemod:block/ville/denticules","y":90},"facing=south":{"model":"onepiecemod:block/ville/denticules","y":180},"facing=west":{"model":"onepiecemod:block/ville/denticules","y":270}}}

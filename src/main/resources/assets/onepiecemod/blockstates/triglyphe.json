@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/triglyphe"},"facing=east":{"model":"onepiecemod:block/ville/triglyphe","y":90},"facing=south":{"model":"onepiecemod:block/ville/triglyphe","y":180},"facing=west":{"model":"onepiecemod:block/ville/triglyphe","y":270}}}
