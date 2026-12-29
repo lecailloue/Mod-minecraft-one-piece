@@ -3,15 +3,16 @@ genres : feuillage (les bouquets des arbres, teintes par l'endroit), herbe (au s
 import numpy as np
 from formes import *
 P = {}
-def allege(s):
+def allege(s, mur=False):
     """Ce qui est presque a plat ne se regarde que d'en haut : une seule face, tournee vers le ciel."""
     o = []
     for p, uv, tex, c, n, fl in s.q:
         g = np.cross(p[1]-p[0], p[2]-p[0]); g = g/max(1e-9, np.linalg.norm(g))
         if fl & DOUBLE and abs(g[1]) > .42: fl &= ~DOUBLE; p, uv, c, n = (p, uv, c, n) if g[1] > 0 else (p[::-1].copy(), uv[::-1].copy(), c[::-1].copy(), n[::-1].copy())
+        elif mur and fl & DOUBLE and abs(g[2]) > .30: fl &= ~DOUBLE; p, uv, c, n = (p, uv, c, n) if g[2] < 0 else (p[::-1].copy(), uv[::-1].copy(), c[::-1].copy(), n[::-1].copy())   # contre un mur : la face du dehors suffit
         o.append((p, uv, tex, c, n, fl))
     s.q = o; return s
-def plante(nom, genre, f, fr, en, n=3, **k): P[nom] = dict(genre=genre, formes=[(allege if genre in ("herbe", "plat") else lambda s: s)(f(Forme(sum(map(ord, nom))*7+i))) for i in range(n)], fr=fr, en=en, **k)
+def plante(nom, genre, f, fr, en, n=3, **k): P[nom] = dict(genre=genre, formes=[(allege if genre in ("herbe", "plat") else (lambda s: allege(s, True)) if genre == "mur" else lambda s: s)(f(Forme(sum(map(ord, nom))*7+i))) for i in range(n)], fr=fr, en=en, **k)
 def dirs(n, R, haut=0.): """n directions bien reparties sur une boule."""; i = np.arange(n)+.5; f = np.arccos(1-2*i/n); t = np.pi*(1+5**.5)*i+R.random()*6.28; d = np.stack([np.sin(f)*np.cos(t), np.cos(f)+haut, np.sin(f)*np.sin(t)], 1); return unit(d+R.normal(0, .18, d.shape))
 C_ = np.array((.5, .5, .5))
 # ------------------------------------------------------------------ le bambou

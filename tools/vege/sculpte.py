@@ -83,9 +83,9 @@ class Arbre:
         s.ombre(ton_bois); return s
     def ombre(s, ton_bois):
         """Chaque air voisin recoit un ton : sombre dans les creux et sous la couronne, clair au bord et au-dessus."""
-        M = s.M; o = (M > 0).astype(np.float32); pres = nd.uniform_filter(o, 5, mode="constant"); loin = nd.uniform_filter(o, (15, 11, 15), mode="constant"); sur = nd.uniform_filter(np.roll(o, -7, 1), (7, 13, 7), mode="constant"); t = 1.34-.66*pres-.42*loin-.46*sur; s.t = (np.clip(t, .30, 1)*255).astype(np.uint8)
+        M = s.M; o = (M > 0).astype(np.float32); pres = nd.uniform_filter(o, 5, mode="constant"); loin = nd.uniform_filter(o, (15, 11, 15), mode="constant"); sur = nd.uniform_filter(np.roll(o, -7, 1), (7, 13, 7), mode="constant"); t = 1.34-.66*pres-.42*loin-.46*sur; n2 = tuple(q//2 for q in M.shape); air = (1-o).reshape(n2[0], 2, n2[1], 2, n2[2], 2); t = np.kron((t.reshape(n2[0], 2, n2[1], 2, n2[2], 2)*air).sum((1, 3, 5))/np.maximum(1, air.sum((1, 3, 5))), np.ones((2, 2, 2), np.float32)); s.t = (np.clip(t, .30, 1)*255).astype(np.uint8)
         n = M.shape; h = np.random.default_rng(s.g+7); pal = h.random(4096).astype(np.float32); b = np.ones(n, np.float32); f = M == FEUILLE; b[f] = .80+.23*pal[s.cube[f] % 4096]; f = M == FLEUR; b[f] = .84+.18*pal[s.cube[f] % 4096]
-        w = M == BOIS; x, y, z = np.nonzero(w); b[w] = 1-ton_bois*pal[(x//2*7+y//4*131+z//2*1009) % 4096]; y0 = -s.lo[1]*Q4
+        w = M == BOIS; x, y, z = np.nonzero(w); b[w] = 1-ton_bois*pal[(x//4*7+y//4*131+z//4*1009) % 4096]; y0 = -s.lo[1]*Q4
         if s.mousse:   # la mousse sur le dessus des vieux bois, pres du sol
             v = np.roll(M, -1, 1); haut = w & (v == 0); bruit = nd.gaussian_filter(h.random(n), 2.2); bruit = (bruit-bruit.mean())/bruit.std(); y_ = (np.arange(n[1])-y0)/Q4; M[haut & (bruit > 1.75-s.mousse*2.2+.16*np.maximum(0, y_)[None, :, None])] = MOUSSE
         s.b = (np.clip(b, 0, 1)*255).astype(np.uint8)
@@ -97,8 +97,8 @@ class Arbre:
 def grille(s, c, r):
     n = s.M.shape; i = [int(np.floor((c[a]-s.lo[a]+(.5 if a != 1 else 0))*Q4)) for a in range(3)]; e = int(r*Q4)+3; return [slice(max(0, i[a]-e), min(n[a], i[a]+e+1)) for a in range(3)]
 def cubes(s, c, r, plat, pas=2, bosse=.20, dessous=1.35, sorte=FEUILLE, garde=1.):
-    """Une petite masse de cubes de « pas » voxels : une boule aplatie, bosselee en grand, plus plate dessous. Sa grille est decalee au hasard : deux bouquets voisins ne s'alignent pas."""
-    R = s.R; sl = grille(s, c, r*1.4); g = [s.gr[a][sl[a]] for a in range(3)]; off = R.integers(0, pas, 3); k = [((np.arange(sl[a].start, sl[a].stop)+off[a])//pas) for a in range(3)]; ce = [(k[a]*pas-off[a]+pas/2)/Q4+s.lo[a]-(.5 if a != 1 else 0) for a in range(3)]
+    """Une petite masse de cubes de « pas » voxels : une boule aplatie, bosselee en grand, plus plate dessous."""
+    R = s.R; sl = grille(s, c, r*1.4); g = [s.gr[a][sl[a]] for a in range(3)]; pas = pas if isinstance(pas, tuple) else (pas,)*3; k = [np.arange(sl[a].start, sl[a].stop)//pas[a] for a in range(3)]; ce = [(k[a]*pas[a]+pas[a]/2)/Q4+s.lo[a]-(.5 if a != 1 else 0) for a in range(3)]
     x, y, z = ((ce[a]-c[a])/r for a in range(3)); y = np.where(y < 0, y*dessous, y)/plat; f = R.random(6)*6.28; X, Y, Z = x[:, None, None], y[None, :, None], z[None, None, :]; w = 1+bosse*(np.sin(X*3.1+f[0]+Z*1.3)*np.sin(Z*2.9+f[1])+.7*np.sin(Y*3.4+f[2]+X*2.2)*np.sin(Z*2.4+f[3]-X)); D = np.sqrt(X*X+Y*Y+Z*Z); m = D < w
     if garde < 1: h = R.random((k[0][-1]-k[0][0]+1, k[1][-1]-k[1][0]+1, k[2][-1]-k[2][0]+1)); m &= (h[np.ix_(k[0]-k[0][0], k[1]-k[1][0], k[2]-k[2][0])] < garde+1.6*(1-D)) 
     ids = s.nc+((k[0]-k[0][0])[:, None, None]*37+(k[1]-k[1][0])[None, :, None])*41+(k[2]-k[2][0])[None, None, :]; M = s.M[tuple(sl)]; m &= M == 0; M[m] = sorte; s.cube[tuple(sl)][m] = ids[m] if ids.shape == m.shape else np.broadcast_to(ids, m.shape)[m]; s.nc += int(R.integers(50, 900))
@@ -109,11 +109,11 @@ def frange(s, p, pas=1, bas=.6):
     s.M[ajout] = FEUILLE; s.cube[ajout] = s.R.integers(0, 1 << 20, int(ajout.sum()))
 def fleuri(s):
     for c, r, plat in s.bouq: cubes(s, c, r*.90, plat, 2, .28, 1.3, garde=.78)
-    frange(s, .012 if len(s.bouq) > 60 else .035)
+    frange(s, .006 if len(s.bouq) > 60 else .024)
 def argente(s):
     """Olivier : un petit coeur, et des brins fins qui en sortent dans tous les sens, surtout vers le haut."""
     for c, r, plat in s.bouq:
-        cubes(s, c, r*.72, plat, 2, .28, 1.2, garde=.66); n = int(9*r*r/.5); a0 = s.R.random()*6.28
+        cubes(s, c, r*.90, plat, 2, .30, 1.2, garde=.74); n = int(4.5*r*r); a0 = s.R.random()*6.28
         for i in range(n):
             y = 1-1.5*(i+.5)/n; a = a0+i*2.4; q = np.sqrt(max(0, 1-y*y)); d = np.array((np.cos(a)*q, y*plat, np.sin(a)*q)); o = c+d*r*.55; e = unit(d+(0, .35, 0)); s.nc += 1
             for t in np.arange(0, r*.55+.15, .125):
@@ -121,8 +121,8 @@ def argente(s):
                 if all(0 <= j[b] < s.M.shape[b] for b in range(3)) and s.M[j] == 0: s.M[j] = FEUILLE; s.cube[j] = s.nc
 def nuage(s):
     """Pin : des nuages plats et ronds, bombes dessus, nets dessous, faits de plusieurs coussins."""
-    for c, r, plat in s.bouq: cubes(s, c, r, plat, 1, .16, 2.6)
-    f = s.M == FEUILLE; x, y, z = np.nonzero(f); s.cube[f] = (x//2)*7919+(z//2)*104729+y//2*31; frange(s, .02)
+    for c, r, plat in s.bouq: cubes(s, c, r, plat, (2, 1, 2), .18, 2.6)
+    f = s.M == FEUILLE; x, y, z = np.nonzero(f); s.cube[f] = (x//2)*7919+(z//2)*104729+y//2*31; frange(s, .006)
 def tour_de(n, f0, L, e0=.55, e1=.25, az=0., biais=0., vers=0., pas=2.4, haut=.25, var=.14):
     """n grosses branches en spirale. f0 : la plus basse fourche ; e0, e1 : pente au depart et au bout (celles du haut montent plus) ; biais : la couronne s'etire vers un cote."""
     q = np.random.default_rng(int(abs(az)*1000+n*77+L*10)); o = []
