@@ -30,7 +30,7 @@ def plante(n, x, z, y=None, t=None, gene=.02, pente_=3):
         y = int(np.sort(h.ravel())[len(h.ravel())//3])+1
     if y+m.h+1 >= Y0+NY: return False
     t = int(R.integers(4)) if t is None else t
-    if not poser(n, i+X0, y, k+Z0, t, gene): return False
+    if not poser(n, i+X0, y, k+Z0, t, gene, chemin=SENTIER if gene < 1 else None): return False
     r = m.rc; q = int(r)+1; d = np.hypot(*np.meshgrid(np.arange(-q, q+1), np.arange(-q, q+1), indexing="ij")); OMBRE[i-q:i+q+1, k-q:k+q+1][d < r] = famille(n); PIED[s] |= d[q-e:q+e+1, q-e:q+e+1] <= m.rp+.6 if q >= e else True; PLANTES.append((i, k, n)); return True
 # ------------------------------------------------------------------ les especes de chaque milieu : (arbre, combien pour mille cases)
 GRANDS = {"cerisiers": (("cer_ancien", .10), ("cer_tordu", .10), ("cer_grand", .55), ("cer_couche", .45), ("cer_double", .5), ("cer_pleureur", .45), ("era_ancien", .14), ("chene_large", .10)), "oliveraie": (("oli_ancien", .42), ("oli_creux", .36), ("oli_noueux", .36), ("figuier_vieux", .12), ("chene_large", .10)), "bambouseraie": (("erv_ancien", .16), ("glycine", .10), ("chene_large", .06)),
@@ -42,7 +42,7 @@ PETITS = {"cerisiers": (("cer_jeune", .8), ("cer_vase", .8), ("cer_penche", .6),
 def semis(table, fond=1., pente_=4, gene=.04):
     """Des graines au hasard sur toute l'ile ; chaque espece a ses taches : ici un bosquet, la une clairiere."""
     dmax = max(sum(d for _, d in l) for l in table.values())*2.2; n = int(dmax*N*N/1000*fond); ii, kk, u = R.integers(24, N-24, n), R.integers(24, N-24, n), R.random(n)*dmax
-    ok = (S[ii, kk] > 4) & (pente[ii, kk] <= 8) & ~USED[ii, kk] & ~eau_[ii, kk] & (H[ii, kk] < 172) & (T[ii, kk] != pid("snow_block")) & (~np.isin(T[ii, kk], [pid("o:sable_ely"), pid("o:sable_humide")]) | (rnd[ii, kk] < .15) & (S[ii, kk] > 12)); ii, kk, u = ii[ok], kk[ok], u[ok]; x, z = ii+X0*1., kk+Z0*1.; clair = noise(x/46, z/46, 1230)+.45*noise(x/19, z/19, 1231); tache = {}; pose = 0
+    ok = (S[ii, kk] > 4) & (pente[ii, kk] <= 8) & ~USED[ii, kk] & ~eau_[ii, kk] & (H[ii, kk] < 172) & (T[ii, kk] != pid("snow_block")) & (~np.isin(T[ii, kk], [pid("o:sable_ely"), pid("o:sable_humide")]) | (rnd[ii, kk] < .6) & (S[ii, kk] > 9)); ii, kk, u = ii[ok], kk[ok], u[ok]; x, z = ii+X0*1., kk+Z0*1.; clair = noise(x/46, z/46, 1230)+.45*noise(x/19, z/19, 1231); tache = {}; pose = 0
     for q in range(len(ii)):
         i, k = int(ii[q]), int(kk[q]); b = zone(i, k); w = u[q]
         dens = np.clip(1.2+1.1*clair[q], .22, 1.9) if b != "prairie" else np.clip(.75+2.0*clair[q], .16, 2.2)
@@ -154,6 +154,7 @@ def tapis():
     # la roche nue : des plantes dans les fissures, des pierres sur les replats
     pierre = libre & roche & (S > 2); fissure = noise(X/6, Z/6, 1263)+.5*noise(X/2.2, Z/2.2, 1264); m = pierre & (q == 0) & (fissure > -.05) & (r2 < .52); l = [pid("o:"+n) for n in ("herbe_ely", "petite_fougere", "arbuste", "herbe_ely", "tapis_mousse", "fougere_ely", "herbe_haute_ely", "thym", "campanules", "gazon_touffe", "arbuste", "fougere_sombre", "genet_ely", "herbe_ely")]; q[m] = np.array(l)[(r3[m]*len(l)).astype(int)]; m = pierre & (q == 0) & (chute < 3) & (r2 > .93); q[m] = np.array([pid("o:"+n) for n in ("rocher_ely", "cailloux_ely", "rocher_ely", "cailloux_ely", "rocher_moussu")])[(r3[m]*5).astype(int)]
     greve = libre & (S > 1) & (S < 16) & np.isin(T, [pid(n) for n in ("o:galets_ely", "o:gravier_ely", "o:sable_humide")]) & (noise(X/7, Z/7, 1265) > .10); m = greve & (r2 < .10); q[m] = np.array([pid("o:"+n) for n in ("rocher_ely", "cailloux_ely", "cailloux_ely", "gros_rocher")])[(r3[m]*4).astype(int)]
+    m = libre & (S > 7) & (q == 0) & np.isin(T, [pid(n) for n in ("o:galets_ely", "o:gravier_ely")]) & (noise(X/6, Z/6, 1269) > -.15) & (r2 < .42); l = [pid("o:"+n) for n in ("herbe_dune_ely", "thym", "arbuste_sec", "herbe_ely", "romarin", "oeillets", "arbuste", "herbe_haute_ely", "lavande_jeune")]; q[m] = np.array(l)[(r3[m]*9).astype(int)]
     # les gros rochers sculptes, par deux ou trois, avec leurs petites pierres
     c = np.argwhere(libre & herbe & ~PIED & ~ABORDS & (pente <= 2) & (noise(X/29, Z/29, 1248) > .18))
     for i, k in c[R.permutation(len(c))[:len(c)//260]]:

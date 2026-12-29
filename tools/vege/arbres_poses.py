@@ -31,12 +31,13 @@ class Modele:
 CACHE = "/tmp/ile/modeles.pkl"; cle = str([os.path.getmtime(os.path.join(os.path.dirname(os.path.abspath(__file__)), f)) for f in ("sculpte.py", "arbres_poses.py")])
 try: k_, MODELES = pickle.load(open(CACHE, "rb")); assert k_ == cle
 except Exception: MODELES = {n: Modele(n, f()) for n, f in S.TOUT.items()}; __name__ != "__main__" and pickle.dump((cle, MODELES), open(CACHE, "wb"))
-def poser(nom, x, y, z, t=0, gene=.03, libre=None, force=False):
+def poser(nom, x, y, z, t=0, gene=.03, libre=None, force=False, chemin=None):
     """Pose l'arbre, le pied en (x, y, z). Refuse s'il mord trop sur ce qui est deja la (gene : la part des morceaux perdus). libre(i, k) : les colonnes permises."""
     import moteur as M
     m = MODELES[nom]; c, v = m.tourne(t); i, k, j = c[:, 0]+x-M.X0, c[:, 2]+z-M.Z0, c[:, 1]+y-M.Y0
     if i.min() < 0 or k.min() < 0 or i.max() >= M.N or k.max() >= M.N or j.max() >= M.NY: return False
     air = (M.V[i, k, j] <= 1) & ((j+M.Y0 > M.H[i, k]) | (M.V[i, k, j] == 1)); haut = c[:, 1] >= 0
     if not force and (~air & haut & (j+M.Y0 > M.H[i, k]+(0 if gene else 0)) & (M.V[i, k, j] > 1)).sum() > gene*haut.sum(): return False
+    if chemin is not None and (chemin[i, k] & (j+M.Y0 <= M.H[i, k]+4)).any(): return False   # rien ne barre un sentier
     if libre is not None: air &= libre[i, k]
     M.V[i[air], k[air], j[air]] = v[air]; return True
