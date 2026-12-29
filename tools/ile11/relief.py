@@ -49,8 +49,12 @@ def falaises(F):
     # des bancs de roche dure, larges ou etroits, qui se rejoignent et se perdent : chaque pente devient corniches et a-pics
     p = smooth((np.hypot(*np.gradient(nd.gaussian_filter(F, 5)))-.32)/.4); n = 7*noise(X/58, Z/58, 1180)+3.2*noise(X/21, Z/21, 1181)+1.6*noise(X/8, Z/8, 1182); return mix(F, bancs(F+n, 13, 3.6)-n*.55, .92*p*smooth((S-4)/10))
 F = falaises(F)
-ESPL = [(618, -62, 648, -2, 65), (564, -22, 581, 32, 74), (550, -20, 563, 32, 74), (552, -98, 583, -37, 86), (524, 40, 558, 102, 90), (559, 46, 584, 94, 83)]
-RONDS = [(612, 24, 17, 66)]
+ESPL = [(618, -62, 648, -2, 65), (564, -22, 581, 32, 74), (550, -20, 563, 32, 74), (552, -98, 583, -37, 86), (524, 40, 558, 102, 90), (559, 46, 584, 94, 83),
+    # le village en gradins au-dessus de la rue, la place haute, le palais et son parterre, l'observatoire, la culee nord du pont
+    (537, -16, 549, 36, 83), (524, -16, 536, 36, 92), (511, -16, 523, 36, 101), (498, -16, 510, 36, 110), (474, -4, 497, 34, 118), (482, 40, 507, 100, 124), (430, 38, 481, 102, 132), (422, -74, 448, -46, 140), (477, -49, 491, -37, 118),
+    # le port, le temple du nord, la scene du theatre
+    (614, 64, 650, 140, 65), (556, -152, 586, -114, 86), (636, 154, 652, 190, 70)]
+RONDS = [(612, 24, 17, 66), (634, -128, 17, 67), (624, 172, 13, 70)]
 # ------------------------------------------------------------------ 3. la cote
 hf = 15+16*smooth((noise(X/130, Z/130, 1150)+.4)/1.1)+3*noise(X/14, Z/14, 1151)          # hauteur des falaises
 mont = np.where(plage > .5, 63.2+S*.13+np.maximum(0, S-26)*.42, 0)
@@ -103,6 +107,8 @@ cours([(-300, 60, 101), (-352, 110, 100), (-358, 117, 91), (-420, 190, 90), (-42
 # la cascade de la cite : trois bassins au-dessus des bains, trois en dessous
 cours([(446, -92, 136), (468, -90, 136), (472, -89, 124), (486, -84, 124), (490, -82, 110), (504, -76, 110), (508, -73, 99), (526, -54, 99), (530, -51, 92), (552, -46, 92), (556, -46, 85), (570, -47, 85), (576, -58, 85)], 3.0, 3, 2.4); lac(446, -94, 11, 136, 4); lac(480, -86, 7.5, 124, 3); lac(498, -79, 7, 110, 3); lac(516, -64, 6, 99, 3); lac(541, -48, 4.6, 92, 3)
 cours([(588, -68, 78), (601, -76, 78), (605, -81, 71), (619, -83, 71), (623, -84, 65), (636, -86, 65), (640, -86, 62), (720, -92, 62)], 3.4, 3, 1.8); lac(594, -70, 6.5, 78, 3); lac(613, -82, 7, 71, 3); lac(631, -85, 6, 65, 3)
+# le ruisseau du village : il nait dans le col, tombe sous le pont aux deux tours et longe les gradins jusqu'a la rue
+cours([(446, -10, 116), (467, -15, 116), (470, -17, 100), (497, -23, 100), (501, -24, 91), (516, -26, 91), (520, -26, 82), (536, -27, 82), (540, -27, 73), (555, -28, 73)], 2.8, 3, 2.6); lac(446, -10, 7, 116, 3); lac(484, -20, 6, 100, 3, 5); lac(553, -28, 5, 73, 3, 4)
 WL[(WL <= MER) & (S < 8)] = 0; epaule()
 def impose(d, y, s=2.1):
     """Une esplanade : le sol a y, les alentours la rejoignent en gradins raides."""
