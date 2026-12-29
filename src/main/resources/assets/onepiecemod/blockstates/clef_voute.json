@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/clef_voute"},"facing=east":{"model":"onepiecemod:block/ville/clef_voute","y":90},"facing=south":{"model":"onepiecemod:block/ville/clef_voute","y":180},"facing=west":{"model":"onepiecemod:block/ville/clef_voute","y":270}}}

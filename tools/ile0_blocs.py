@@ -375,6 +375,7 @@ for d, senses in (("marche", "gd"), ("port", "gd"), ("moulins", "gd"), ("colline
 
 exec(open("tools/ile0_manoir.py", encoding="utf-8").read())  # les blocs du manoir
 exec(open("tools/ile11_blocs.py", encoding="utf-8").read())  # les blocs d'Elyshimasi
+exec(open("tools/ile11_blocs2.py", encoding="utf-8").read())  # Elyshimasi : les modeles en relief
 
 YROT = {"north": 0, "east": 90, "south": 180, "west": 270}
 def dump(path, o): os.makedirs(os.path.dirname(path), exist_ok=True); json.dump(o, open(path, "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)
@@ -401,18 +402,73 @@ def boxes(name):
 def formes(name):  # la forme de chaque bloc, en seiziemes, tourne vers le nord
     return {"panneau": [[0, 0, 14.5, 16, 16, 15.5]], "vitre": [[0, 0, 7, 16, 16, 9]], "jardiniere": [[0, 0, 7, 16, 7, 16]], "table": [[0, 13, 0, 16, 16, 16], [6, 0, 6, 10, 13, 10]], "tenture": [[1, 0, 15, 15, 16, 16]], "enseigne": [[7, 1, 2, 9, 13, 14]], "tonneau": [[1, 0, 1, 15, 10, 15]], "plante": [[2, 0, 2, 14, 14, 14]], "sac": [[2, 0, 3, 14, 11, 13], [5, 11, 6, 11, 14, 10]], "tabouret": [[2, 8, 2, 14, 10, 14], [3, 0, 3, 5, 8, 5], [11, 0, 3, 13, 8, 5], [3, 0, 11, 5, 8, 13], [11, 0, 11, 13, 8, 13]]}.get(C[name]["kind"], [[0, 0, 0, 16, 16, 16]])
 def names(b): return [b["name"]]+([b["name"]+"_escalier", b["name"]+"_dalle"] if b["kind"] == "plein" else [])
+def au_hasard(v, noms):
+    """Chaque etat devient une liste de modeles : le jeu en tire un par bloc."""
+    return {k: [{**e, "model": e["model"].replace(noms[0], q, 1)} for q in noms] for k, e in v.items()}
+def coupe(profil, forme):
+    """Les paves d'un escalier sur mesure, qui monte vers l'est ; profil : (bas, haut, recul)."""
+    o = []
+    for y0, y1, x in profil:
+        if forme == "straight": o.append([x, y0, 0, 16, y1, 16])
+        elif forme == "outer": o.append([x, y0, x, 16, y1, 16])
+        else: o += [[x, y0, 0, 16, y1, 16], [0, y0, x, max(x, 0), y1, 16]] if x > 0 else [[min(x, 0), y0, min(x, 0), 16, y1, 16]]
+    return o
+def sur_mesure(n, b, M):
+    bas, haut, dessus = b["profil"]; noms = [n]+[f"{n}_v{i}" for i in range(2, b.get("variantes", 1)+1)]; v = {}; Y_ = {"east": 0, "south": 90, "west": 180, "north": 270}
+    for nm in noms:
+        for half, pr in (("bas", bas), ("haut", haut)):
+            for forme in ("straight", "outer", "inner"):
+                E = []
+                for q in coupe(pr, forme):
+                    fs = {}
+                    for f in ALLF:
+                        if f in ("east", "south") and (forme != "straight" or f == "east") and q[3 if f == "east" else 5] >= 16: fs[f] = {"texture": "#t", "cullface": f}
+                        else: fs[f] = {"texture": "#d" if f == "up" and dessus else "#t"}
+                        if q[0] < 0 or q[2] < 0:  # les faces qui debordent prennent un morceau de texture sans sortir de l'image
+                            w = [max(0, q[2]), 16-q[4], min(16, q[5]), 16-q[1]] if f in ("east", "west") else [max(0, q[0]), 16-q[4], min(16, q[3]), 16-q[1]] if f in ("north", "south") else [max(0, q[0]), max(0, q[2]), min(16, q[3]), min(16, q[5])]; fs[f]["uv"] = w
+                    E.append({"from": q[:3], "to": q[3:], "faces": fs})
+                dump(M+f"{nm}_escalier_{half}_{forme}.json", {"parent": "minecraft:block/stairs", "textures": {"t": ID+"block/ville/"+nm, "d": ID+"block/ville/"+(dessus or nm), "particle": ID+"block/ville/"+nm}, "elements": E})
+    for f, y0 in Y_.items():
+        for half, h in (("bottom", "bas"), ("top", "haut")):
+            for shape in ("straight", "outer_right", "outer_left", "inner_right", "inner_left"):
+                y = (y0-(90 if shape.endswith("left") else 0)) % 360; v[f"facing={f},half={half},shape={shape}"] = [{"model": ID+f"block/ville/{nm}_escalier_{h}_{shape.split('_')[0]}", **({"y": y} if y else {})} for nm in noms]
+    dump(A+f"blockstates/{n}_escalier.json", {"variants": v}); dump(A+f"models/item/{n}_escalier.json", {"parent": ID+f"block/ville/{n}_escalier_bas_straight"})
+def porte3d(n, M):
+    """Une porte haute de trois blocs (le haut deborde au-dessus), panneaux, ferrures et anneau en relief ; la charniere est en z = 0 (g) ou z = 16 (d)."""
+    tx = {"b": ID+"block/ville/"+n, "f": "minecraft:block/dark_oak_planks", "m": ID+"block/ville/acier_noir", "g": ID+"block/ville/laiton", "l": ID+"block/ville/lueur", "particle": ID+"block/ville/"+n}
+    for sens in "gd":
+        z = (lambda a, b: (a, b)) if sens == "g" else (lambda a, b: (16-b, 16-a))
+        for part, H_ in (("bas", 16), ("haut", 32)):
+            q = [("b", .8, 0, 0, 2.6, H_, 16)]
+            for a, b in ((0, 2), (14, 16), (7.3, 8.7)): q.append(("f", 0, 0, *z(a, b)[:1], 3.4, H_, z(a, b)[1]))
+            for y0, y1 in (((0, 2.4), (13, 16)) if part == "bas" else ((12, 14.4), (29.6, 32))): q.append(("f", .1, y0, 0, 3.3, y1, 16))
+            for y in ((5, 6.6),) if part == "bas" else ((4, 5.6), (22, 23.6)): a, b = z(0, 12); q.append(("m", -.3, y[0], a, 3.7, y[1], b))
+            if part == "haut": a, b = z(12, 15); q += [("g", -.8, 0, a, 4.2, 3, b)]; [q.append(("l", .4, 24.6, *z(u, w)[:1], 3., 28.8, z(u, w)[1])) for u, w in ((2.6, 6.8), (9.2, 13.4))]
+            E = [{"from": [x0, y0, a], "to": [x1, y1, b], "faces": {f: {"texture": "#"+m, "uv": [round(v, 2) for v in ((min(a, b) % 16, 16-min(16, (y1-1) % 16+1), min(16, a % 16+min(16-a % 16, b-a)), 16) if f in ("east", "west") else (0, 0, min(16, max(1, x1-x0)), min(16, max(1, y1-y0))) if f in ("north", "south") else (0, 0, 3, min(16, max(1, b-a))))]} for f in ALLF}} for m, x0, y0, a, x1, y1, b in q]; dump(M+f"{n}_{part}_{sens}.json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, "render_type": "minecraft:cutout"})
+    v = {}
+    for f, y0 in {"east": 0, "south": 90, "west": 180, "north": 270}.items():
+        for half, part in (("lower", "bas"), ("upper", "haut")):
+            for hinge in ("left", "right"):
+                for o in (False, True): y = (y0+((90 if hinge == "left" else 270) if o else 0)) % 360; s = "g" if (hinge == "left") != o else "d"; v[f"facing={f},half={half},hinge={hinge},open={str(o).lower()}"] = {"model": ID+f"block/ville/{n}_{part}_{s}", **({"y": y} if y else {})}
+    dump(A+f"blockstates/{n}.json", {"variants": v})
 def main():
     fr, en, out, tools = {}, {}, [], {}
     for b in C.values():
         n, k = b["name"], b["kind"]; t = ID+"block/ville/"+n; M = A+"models/block/ville/"; b["tex"] and png(n, b["tex"](rng(n)))
         if k == "texture": continue
         fr["block.onepiecemod."+n], en["block.onepiecemod."+n] = b["fr"], b["en"]; item = {"parent": t}; cut = {"render_type": "minecraft:cutout"}
-        if k == "plein":
+        if k == "porte": porte3d(n, M); item = {"parent": "minecraft:item/generated", "textures": {"layer0": t}}
+        elif k == "plein":
             dump(M+n+".json", {"parent": "minecraft:block/cube_all", "textures": {"all": t}}); s = {"textures": {"bottom": t, "top": t, "side": t}}
             for suf, p in (("_escalier", "stairs"), ("_escalier_inner", "inner_stairs"), ("_escalier_outer", "outer_stairs"), ("_dalle", "slab"), ("_dalle_top", "slab_top")): dump(M+n+suf+".json", {"parent": "minecraft:block/"+p, **s})
             dump(A+f"blockstates/{n}.json", {"variants": {"": {"model": t}}}); dump(A+f"blockstates/{n}_escalier.json", {"variants": stairs(n+"_escalier")}); dump(A+f"blockstates/{n}_dalle.json", {"variants": {"type=bottom": {"model": t+"_dalle"}, "type=top": {"model": t+"_dalle_top"}, "type=double": {"model": t}}})
             for suf, f, e in (("_escalier", "Escalier : ", " Stairs"), ("_dalle", "Dalle : ", " Slab")): dump(A+f"models/item/{n+suf}.json", {"parent": t+suf}); fr["block.onepiecemod."+n+suf], en["block.onepiecemod."+n+suf] = f+b["fr"].lower(), b["en"]+e
-        elif k in ("cube", "feuilles"): dump(M+n+".json", {"parent": "minecraft:block/cube_all" if k == "cube" else "minecraft:block/leaves", "textures": {"all": t}, **({"render_type": "minecraft:cutout_mipped"} if k == "feuilles" else {})}); dump(A+f"blockstates/{n}.json", {"variants": {"": {"model": t}}})
+            if b.get("variantes"):
+                noms = [n]+[f"{n}_v{i}" for i in range(2, b["variantes"]+1)]; dump(A+f"blockstates/{n}.json", {"variants": {"": [{"model": ID+"block/ville/"+q} for q in noms]}})
+                for q in noms[1:]:
+                    tq = ID+"block/ville/"+q; dump(M+q+".json", {"parent": "minecraft:block/cube_all", "textures": {"all": tq}})
+            if b.get("profil"): sur_mesure(n, b, M)
+        elif k in ("cube", "feuilles"): dump(M+n+".json", {"parent": "minecraft:block/cube_all" if k == "cube" else "minecraft:block/leaves", "textures": {"all": t}, **({"render_type": "minecraft:cutout_mipped"} if k == "feuilles" else {})}); dump(A+f"blockstates/{n}.json", {"variants": {"": [{"model": ID+"block/ville/"+q} for q in [n]+[f"{n}_v{i}" for i in range(2, b.get("variantes", 1)+1)]]}}); [dump(M+f"{n}_v{i}.json", {"parent": "minecraft:block/leaves", "textures": {"all": f"{t}_v{i}"}, "render_type": "minecraft:cutout_mipped"}) for i in range(2, b.get("variantes", 1)+1)]; b.get("bosses") and dump(M+n+".json", {"parent": "minecraft:block/block", "textures": {"all": t, "particle": t}, "elements": [box([0, 0, 0], [16, 16, 16], "#all")]+[el(list(q[:3]), list(q[3:]), [(f, "#all", [0, 0, 8, 6]) for f in ALLF]) for q in b["bosses"]], "render_type": "minecraft:cutout_mipped"})
         elif k == "caisse": c = ID+"block/ville/caisse"; dump(M+n+".json", {"parent": "minecraft:block/cube_bottom_top", "textures": {"top": t, "bottom": c, "side": c}}); dump(A+f"blockstates/{n}.json", {"variants": {"": {"model": t}}})
         elif k == "tronc": png(n+"_bout", cerne(rng(n))); s = {"textures": {"end": t+"_bout", "side": t}}; dump(M+n+".json", {"parent": "minecraft:block/cube_column", **s}); dump(A+f"blockstates/{n}.json", {"variants": {"axis=y": {"model": t}, "axis=x": {"model": t, "x": 90, "y": 90}, "axis=z": {"model": t, "x": 90}}})
         elif k == "face": c = "minecraft:block/spruce_planks"; dump(M+n+".json", {"parent": "minecraft:block/orientable", "textures": {"top": c, "front": t, "side": c}}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
@@ -428,9 +484,11 @@ def main():
                     if f == "down" and q[1] <= 0 or f == "south" and q[5] >= 16: continue
                     u0 = (q[i]*7.3+q[1]*3) % 4; v0 = (q[j]*5.1+q[0]) % 4; a, c = min(12, max(.5, q[i+3]-q[i])), min(12, max(.5, q[j+3]-q[j])); fs[f] = {"texture": "#"+m, "uv": [round(v, 2) for v in (u0, v0, u0+a, v0+c)]}
                 e = {"from": q[:3], "to": q[3:], "faces": fs}
+                if m in globals().get("BRILLE", ()): e["neoforge_data"] = {"block_light": 15, "sky_light": 15}
+                if b.get("uvpos"): fs["north"]["uv"] = [16-q[3], 16-q[4], 16-q[0], 16-q[1]]
                 if rot and float(rot[1]): e["rotation"] = {"origin": [8, 10, 8], "axis": rot[0], "angle": float(rot[1])}
                 E.append(e)
-            tx["particle"] = next(iter(tx.values())); dump(M+n+".json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, **cut}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
+            tx["particle"] = next(iter(tx.values())); dump(M+n+".json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, "render_type": b.get("rendu", "minecraft:cutout")}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
         elif k == "plante": dump(M+n+".json", {"parent": "minecraft:block/cross", "textures": {"cross": t}, **cut}); dump(A+f"blockstates/{n}.json", {"variants": {"": {"model": t}}}); item = {"parent": "minecraft:item/generated", "textures": {"layer0": t}}
         else:
             tx = {"t": t, "particle": t}; bs = boxes(n)
@@ -443,7 +501,7 @@ def main():
             dump(M+n+".json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, "ambientocclusion": False, **cut}); dump(A+f"blockstates/{n}.json", {"variants": turned(t) if k in ("panneau", "vitre", "jardiniere", "enseigne") else {"": {"model": t}}})
             if k == "panneau": item = {"parent": "minecraft:item/generated", "textures": {"layer0": t}}
         dump(A+f"models/item/{n}.json", item); out.append({q: b[q] for q in ("name", "kind", "sound", "hard", "light")} | {"solid": bool(b.get("solid")), "boxes": boxes(n)})
-        for m in names(b): tools.setdefault(b["tool"], []).append(ID+m); dump(RES+f"data/onepiecemod/loot_table/blocks/{m}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": ID+m}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+        for m in names(b): tools.setdefault(b["tool"], []).append(ID+m); dump(RES+f"data/onepiecemod/loot_table/blocks/{m}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": ID+m}], "conditions": [{"condition": "minecraft:survives_explosion"}]+([{"condition": "minecraft:block_state_property", "block": ID+m, "properties": {"half": "lower"}}] if b["kind"] == "porte" else [])}]})
     dump(RES+"onepiece_ville.json", out)
     for t, ns in tools.items():
         p = RES+f"data/minecraft/tags/block/mineable/{t}.json"; d = json.load(open(p)) if os.path.exists(p) else {"values": []}; d["values"] += [n for n in ns if n not in d["values"]]; json.dump(d, open(p, "w"), indent=2)

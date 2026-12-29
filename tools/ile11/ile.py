@@ -5,14 +5,15 @@ Usage : python3 tools/ile11/ile.py [--vues '{nom: [[camera], [cible], l, h, angl
 import json, sys
 from flore import *
 sans = next((a[7:].split(",") for a in sys.argv if a.startswith("--sans=")), [])
-if "quartier" not in sans and os.path.exists(os.path.join(os.path.dirname(__file__), "quartier.py")): from quartier import batir; batir()
+if "quartier" not in sans and os.path.exists(os.path.join(os.path.dirname(__file__), "quartier.py")): from cite import batir_cite; batir_cite()
+c_ = np.maximum.reduce([H-np.roll(H, d, a) for d in (-1, 1) for a in (0, 1)]); q_ = (c_ >= 2) & (U == pid("dirt")); U[q_] = fac[q_]; q_ &= (c_ >= 4) & (T == pid("grass_block")) & (rnd < .5); T[q_] = fac[q_]   # plus de terre nue dans les parois
 if "flore" not in sans: planter()
 finir()
-if "quartier" not in sans:
+if "quartier" not in sans and ("--vues" not in sys.argv or "--pied" in sys.argv):
     import controle
-    A, B, C = 66, 71, 76
-    controle.quartier({"auberge": (633, A, -21, 3), "mezzanine de l'auberge": (630, A+5, -20, 3), "cellier": (634, A, -13, 3), "clocher": (635, A, -31, 2), "boutique": (615, A, -23, 4), "etage boutique": (615, A+5, -23, 4), "maison de the": (622, A, 57, 5), "pecheur": (620, A, 78, 4), "etage pecheur": (620, A+5, 78, 4), "cabane": (647, A, 89, 3), "ponton": (670, A, 30, 2), "pavillon du ponton": (689, A, 46, 2),
-        "logis 1": (591, B, -13, 4), "etage logis 1": (591, B+5, -13, 4), "logis 2": (591, B, 8, 4), "logis 3": (591, B, 53, 4), "etage logis 3": (591, B+5, 53, 4), "gloriette": (580, B+1, 91, 2), "tour": (579, B+1, -29, 2), "abri": (575, B+1, 2, 2), "sanctuaire": (577, B+1, -14, 2), "pont": (588, B+3, 79, 2), "treille": (598, B, 92, 3), "temple": (553, C, 30, 3), "statue": (549, C, 33, 3), "marches dans l'eau": (652, 63, 77, 2), "etal rose": (638, A+1, 76, 2), "puits": (612, A+1, -8, 3), "portique": (623, A, 10, 1)})
+    controle.quartier({"salle de l'auberge": (628, 66, -31, 3), "galerie de l'auberge": (628, 73, -35, 3), "chambre de l'aile": (630, 73, -18, 3), "cuisine": (633, 66, -20, 3), "salle a manger": (631, 66, -40, 3), "clocher": (633, 88, -48, 3), "ponton": (660, 66, -33, 3), "quai": (646, 66, -50, 3),
+        "rue": (570, 75, 0, 2), "galerie des bains": (562, 87, -62, 3), "pavillon des bains": (575, 87, -83, 3), "salle haute des bains": (562, 99, -67, 4), "bibliotheque": (544, 91, 72, 3), "galerie de la bibliotheque": (544, 98, 77, 4), "aile des rayons": (542, 91, 54, 4), "aile du copiste": (540, 91, 89, 4), "jardin haut": (572, 84, 60, 3),
+        "boutique": (557, 75, -10, 4), "maison a la tour": (556, 75, 21, 4), "etage de la tour": (556, 80, 21, 4), "maison haute": (608, 67, 49, 3), "maison haute 1": (608, 72, 49, 3), "maison haute 2": (608, 77, 49, 3), "plage": (648, int(H[I(648, 36)])+1, 36, 5)})
 if "--vues" in sys.argv:
     for n, (c, t, *k) in json.loads(sys.argv[sys.argv.index("--vues")+1]).items(): vue(f"/tmp/ile/{n}.png", c, t, *k)
 else: DENS[:] = np.where(H+1. > DENS+.99, H+.9, np.where(H+1. < DENS-.01, H+.9, DENS)); ecrire("src/main/resources/onepiece_ile11.bin.gz", DENS, BIO4)

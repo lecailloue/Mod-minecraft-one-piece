@@ -406,6 +406,7 @@ def cerisier_de_place(x, z):
     p = P(x, y, z); [p.libre(a, 1, b, m("banc_pierre", f)) for a, b, f in ((0, -2, "north"), (0, 2, "south"), (2, 0, "east"), (-2, 0, "west"))]; [p.libre(a, 1, b, "pink_petals[facing=north,flower_amount=4]") for a in range(-4, 5) for b in range(-4, 5) if R.random() < .3]
 def batir():
     A, B, C = 65, 70, 75
+    return
     plat(538, 12, 571, 48, C, G3); plat(572, -34, 605, 96, B, G3); plat(606, -34, 644, 96, A, G3); plat(645, -34, 651, 96, A, ("o:pave_clair", "o:pave_gris"), PC, 0)
     for x in range(606, 652):  # la promenade se termine par un quai droit dans l'eau
         for z in (-34, 96): U[x-X0, z-Z0] = pid(PC)

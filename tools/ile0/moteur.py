@@ -3,7 +3,10 @@
 import ctypes, gzip, json, os, re, struct
 import numpy as np
 from functools import lru_cache
-X0 = Z0 = -960; N = 1920; Y0 = 40; NY = int(os.environ.get("ILE_NY", 160))   # NY : la hauteur du volume (l'ile 1.1 monte plus haut)
+X0 = Z0 = -960; N = 1920; Y0 = 40
+FEN = os.environ.get("ILE_FEN")    # « x z cote » : ne calcule qu'un carre de l'ile, pour regarder vite un endroit
+if FEN: X0, Z0, N = (int(q) for q in FEN.split())
+NY = int(os.environ.get("ILE_NY", 160))   # NY : la hauteur du volume (l'ile 1.1 monte plus haut)
 V = np.zeros((N, N, NY), np.uint16); H = np.zeros((N, N), np.int16); T = np.zeros((N, N), np.uint16); U = np.zeros((N, N), np.uint16)
 USED = np.zeros((N, N), bool)      # la place prise : maisons, rues
 PAL = ["", "air", "water", "stone"]; IDS = {n: i for i, n in enumerate(PAL)}
@@ -158,23 +161,41 @@ def peinture(ref):
     """La texture d'une reference de modele, vraie si c'est la notre, inventee sinon."""
     if ref.startswith("onepiecemod:"): from PIL import Image; q = np.array(Image.open("src/main/resources/assets/onepiecemod/textures/"+ref[12:]+".png").convert("RGBA")); return q[:16, :16]
     return texture(ref.split("/")[-1], False)
-def modele3d(n):
-    """Les paves et les textures d'un de nos modeles a elements, ou None."""
+def modele3d(n, tout=False):
+    """Les paves (bornes a leur case, sauf tout=True) et les textures d'un de nos modeles a elements, ou None ; lit l'etat du bloc comme le jeu."""
     base = n.split("[")[0]
     if base[:2] != "o:": return None
-    f = f"src/main/resources/assets/onepiecemod/models/block/ville/{base[2:]}.json"
-    if base not in _JS: _JS[base] = json.load(open(f)) if os.path.exists(f) else None
-    j = _JS[base]
-    if not j or "elements" not in j or len(j["elements"]) > 40: return None
-    m = re.search(r"facing=(\w+)", n); r = NSEW.index(m[1]) if m else 0; bs, ts = [], []
-    for e in j["elements"]:
-        v = e["from"]+e["to"]
-        for _ in range(r): v = [16-v[5], v[1], v[0], 16-v[2], v[4], v[3]]
-        v = [int(round(max(0, min(16, q)))) for q in v]
+    D = "src/main/resources/assets/onepiecemod/"
+    if base not in _JS: f = D+f"blockstates/{base[2:]}.json"; _JS[base] = json.load(open(f))["variants"] if os.path.exists(f) else {}
+    pr = dict(p.split("=") for p in n.split("[")[1][:-1].split(",")) if "[" in n else {}
+    for k, e in _JS[base].items():
+        if all(pr.get(q.split("=")[0], {"open": "false", "hinge": "left", "half": "bottom"}.get(q.split("=")[0])) == q.split("=")[1] for q in k.split(",") if q): break
+    else: return None
+    e = e[0] if isinstance(e, list) else e; m = e["model"].split("/")[-1]
+    if m not in _JS: f = D+f"models/block/ville/{m}.json"; _JS[m] = json.load(open(f)) if os.path.exists(f) else {}
+    j = _JS[m]
+    if "elements" not in j or len(j["elements"]) > 64 or "bosses" in n: return None
+    bs, ts = [], []
+    for g in j["elements"]:
+        v = g["from"]+g["to"]
+        for _ in range(e.get("y", 0)//90): v = [16-v[5], v[1], v[0], 16-v[2], v[4], v[3]]
+        v = [int(round(q)) for q in v]
         for i in range(3):
-            if v[i] == v[i+3]: v[i+3] = min(16, v[i]+1); v[i] = v[i+3]-1
-        fc = e["faces"]; k = (fc.get("north") or fc.get("up") or next(iter(fc.values())))["texture"][1:]; bs.append(v); ts.append(j["textures"][k])
+            if v[i] == v[i+3]: v[i+3] += 1
+        if not tout: v = [max(0, min(16, q)) for q in v]
+        if any(v[i] >= v[i+3] for i in range(3)): continue
+        fc = g["faces"]; k = (fc.get("north") or fc.get("up") or next(iter(fc.values())))["texture"][1:]; bs.append(v); ts.append(j["textures"][k])
     return bs, ts
+def deborde(n):
+    """Les morceaux d'un modele qui sortent de sa case : {(dx, dy, dz): (paves, textures)}."""
+    m = modele3d(n, True); o = {}
+    if not m or min(min(b[:3]) for b in m[0]) >= -2 and max(max(b[3:]) for b in m[0]) <= 18: return o
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                d = (dx, dy, dz)*2; q = [([max(0, min(16, v-16*w)) for v, w in zip(b, d)], t) for b, t in zip(*m)]; q = [(b, t) for b, t in q if all(b[i] < b[i+3] for i in range(3))]
+                if q and d[:3] != (0, 0, 0): o[d[:3]] = ([b for b, _ in q], [t for _, t in q])
+    return o
 def modele(n):
     """boites et texture d'un etat"""
     base = n.split("[")[0]; pr = dict(p.split("=") for p in n.split("[")[1][:-1].split(",")) if "[" in n else {}; r = np.random.default_rng(abs(hash_(base)) % 2**32); own = n[:2] == "o:"
@@ -230,7 +251,7 @@ def hash_(s):
 _so = None
 def vue(path, cam, to, w=1100, h=620, fov=62, far=1500):
     global _so
-    _so = _so or ctypes.CDLL("/tmp/ile/rendu.so"); n = len(PAL); box = np.zeros((n, 40, 6), np.uint8); nb = np.zeros(n, np.uint8); tb = np.zeros((n, 40), np.uint16); tl = []; ti = {}
+    _so = _so or ctypes.CDLL("/tmp/ile/rendu.so"); n = len(PAL); box = np.zeros((n+4000, 64, 6), np.uint8); nb = np.zeros(n+4000, np.uint8); tb = np.zeros((n+4000, 64), np.uint16); tl = []; ti = {}
     def tid(k, t):
         if k not in ti: ti[k] = len(tl); tl.append(t() if callable(t) else t)
         return ti[k]
@@ -239,8 +260,16 @@ def vue(path, cam, to, w=1100, h=620, fov=62, far=1500):
         if m: b = m[0]; tb[i, :len(b)] = [tid(q, lambda: peinture(q)) for q in m[1]]
         else: b, t = modele(PAL[i]); tb[i] = tid(i, t)
         nb[i] = len(b); box[i, :len(b)] = b
+    ci, ck = int(cam[0])-X0, int(cam[2])-Z0; R_ = 130; s0 = (slice(max(0, ci-R_), ci+R_), slice(max(0, ck-R_), ck+R_)); VV = V[s0]; ici = np.unique(VV); remis = []; nn_ = n   # les modeles plus grands que leur case
+    for i in ici[ici > 1]:
+        o = deborde(PAL[i])
+        if not o: continue
+        c = np.argwhere(VV == i)
+        for d, (b, ts) in o.items():
+            if nn_ >= n+3999: break
+            tb[nn_, :len(b)] = [tid(q, lambda: peinture(q)) for q in ts]; nb[nn_] = len(b); box[nn_, :len(b)] = b; e = c+(d[0], d[2], d[1]); e = e[(e >= 0).all(1) & (e < VV.shape).all(1)]; e = e[VV[e[:, 0], e[:, 1], e[:, 2]] == 0]; e = e[e[:, 2]+Y0 > H[s0][e[:, 0], e[:, 1]]]; VV[e[:, 0], e[:, 1], e[:, 2]] = nn_; remis.append(e); nn_ += 1
     tex = np.ascontiguousarray(np.array(tl, np.uint8))
     top = T.copy(); g = pid_ro("o:aube_soil"); s = pid_ro("sand"); top[(top == 0) & (H >= 65)] = g; top[top == 0] = s; out = np.zeros((h, w, 3), np.uint8); c = np.array([cam[0]-X0, cam[1], cam[2]-Z0, to[0]-X0, to[1], to[2]-Z0], float); q = lambda a: a.ctypes.data_as(ctypes.c_void_p)
-    _so.rendu(q(V), q(H), q(top), q(U), N, NY, Y0, q(box), q(nb), q(tex), q(tb), q(c), w, h, ctypes.c_double(fov), ctypes.c_double(far), q(out)); from PIL import Image; Image.fromarray(out).save(path)
+    _so.rendu(q(V), q(H), q(top), q(U), N, NY, Y0, q(box), q(nb), q(tex), q(tb), q(c), w, h, ctypes.c_double(fov), ctypes.c_double(far), q(out)); from PIL import Image; Image.fromarray(out).save(path); [VV.__setitem__((e[:, 0], e[:, 1], e[:, 2]), 0) for e in remis]
 def pid_ro(s): return IDS[s] if s in IDS else 3
 pid("o:aube_soil"); pid("sand"); pid("dirt")

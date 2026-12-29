@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/lanterne_pendue"},"facing=east":{"model":"onepiecemod:block/ville/lanterne_pendue","y":90},"facing=south":{"model":"onepiecemod:block/ville/lanterne_pendue","y":180},"facing=west":{"model":"onepiecemod:block/ville/lanterne_pendue","y":270}}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/grande_banniere_bas_turquoise"},"facing=east":{"model":"onepiecemod:block/ville/grande_banniere_bas_turquoise","y":90},"facing=south":{"model":"onepiecemod:block/ville/grande_banniere_bas_turquoise","y":180},"facing=west":{"model":"onepiecemod:block/ville/grande_banniere_bas_turquoise","y":270}}}

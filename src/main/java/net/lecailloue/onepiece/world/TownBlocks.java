@@ -7,9 +7,11 @@ import net.lecailloue.onepiece.OnePieceMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -20,6 +22,8 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockSetType;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -75,6 +79,7 @@ public final class TownBlocks {
                     case "face" -> () -> new Facing(base.get(), boxes);
                     case "plante" -> () -> new Shaped(BlockBehaviour.Properties.of().instabreak().sound(sound).noOcclusion().noCollission().offsetType(BlockBehaviour.OffsetType.XZ), boxes);
                     case "table", "tabouret", "tonneau", "sac" -> () -> new Shaped(base.get().noOcclusion(), boxes);
+                    case "porte" -> () -> new DoorBlock(BlockSetType.DARK_OAK, base.get().noOcclusion().pushReaction(PushReaction.DESTROY));
                     case "tronc" -> () -> new RotatedPillarBlock(base.get());
                     case "moulin" -> () -> new MillBlock(base.get());
                     case "feuilles" -> () -> new LeavesBlock(base.get().noOcclusion().randomTicks().isValidSpawn((s, l, p, t) -> false).isSuffocating((s, l, p) -> false)
@@ -83,7 +88,7 @@ public final class TownBlocks {
                 };
                 DeferredBlock<Block> block = OnePieceMod.BLOCKS.register(name, make);
                 if (kind.equals("moulin")) millBlock = block;
-                tab.accept(OnePieceMod.ITEMS.registerSimpleBlockItem(block));
+                tab.accept(kind.equals("porte") ? OnePieceMod.ITEMS.registerItem(name, p -> new DoubleHighBlockItem(block.get(), p)) : OnePieceMod.ITEMS.registerSimpleBlockItem(block));
                 if (kind.equals("plein")) {
                     tab.accept(OnePieceMod.ITEMS.registerSimpleBlockItem(OnePieceMod.BLOCKS.register(name + "_escalier", () -> new StairBlock(block.get().defaultBlockState(), base.get()))));
                     tab.accept(OnePieceMod.ITEMS.registerSimpleBlockItem(OnePieceMod.BLOCKS.register(name + "_dalle", () -> new SlabBlock(base.get()))));

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/faitiere"},"facing=east":{"model":"onepiecemod:block/ville/faitiere","y":90},"facing=south":{"model":"onepiecemod:block/ville/faitiere","y":180},"facing=west":{"model":"onepiecemod:block/ville/faitiere","y":270}}}
