@@ -211,6 +211,7 @@ def sable_t(k=1., rides=0., humide=0.):
         o[..., :3] *= 1-humide*np.array((.22, .24, .24)); return np.clip(o, 0, 255)
     return f
 sol_("sable_ely", "Sable blond", "Golden Sand", "sand", sable_t(), sable_t(1.02, .035), sable_t(.98), sable_t(1., .045), sable_t(1.01)); sol_("sable_humide", "Sable humide", "Damp Sand", "sand", sable_t(1., 0, 1), sable_t(1., .04, 1), sable_t(.97, 0, 1.1))
+sol_("galets_blancs", "Galets blancs", "White Pebbles", "gravel", *[cailloutis((206, 200, 192), ((246, 242, 234), (236, 230, 220), (224, 218, 210), (240, 232, 218), (214, 208, 202)), n, q, k) for n, q, k in ((18, (1.6, 3.0), 1.), (12, (2.0, 3.9), .985), (28, (1.2, 2.2), 1.01), (16, (1.5, 3.3), .97), (22, (1.4, 2.6), 1.))])
 sol_("galets_ely", "Galets ronds", "Rounded Pebbles", "gravel", *[cailloutis((190, 184, 176), ((226, 220, 210), (198, 192, 186), (180, 175, 174), (212, 200, 184), (166, 162, 164)), n, q, k) for n, q, k in ((20, (1.4, 2.8), 1.), (14, (1.8, 3.6), .97), (30, (1.1, 2.), 1.03), (20, (1.3, 2.9), .94))])
 sol_("gravier_ely", "Gravier fin", "Fine Gravel", "gravel", *[cailloutis((160, 146, 124), ((186, 170, 146), (162, 148, 128), (138, 126, 112), (196, 182, 160)), n, (.7, 1.5), k, .62) for n, k in ((60, 1.), (52, .95), (66, 1.04))])
 def ratisse_t(r): o = img((226, 220, 208), .95+.04*r.random((16, 16))); o[..., :3] *= np.where(Y % 4 == 0, .84, np.where(Y % 4 == 1, 1.05, 1.))[..., None]; return np.clip(o, 0, 255)

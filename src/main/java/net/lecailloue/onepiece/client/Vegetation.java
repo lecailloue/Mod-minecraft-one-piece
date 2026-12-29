@@ -61,6 +61,8 @@ public final class Vegetation {
             IGeometryLoader<Maille> maille = (json, context) -> new Maille(json.get("maille").getAsString(), json.has("bas"));
             IGeometryLoader<Continu> continu = (json, context) -> new Continu(json.get("cases").getAsInt());
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "continu"), continu);
+            IGeometryLoader<Vague> vague = (json, context) -> new Vague();
+            e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "ecume"), vague);
             IGeometryLoader<Bois> bois = (json, context) -> new Bois(json.get("essence").getAsInt());
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "maille"), maille);
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "branche"), bois);
@@ -232,6 +234,61 @@ public final class Vegetation {
 
         @Override
         public ItemTransforms getTransforms() { return poses; }
+
+        @Override
+        public ItemOverrides getOverrides() { return ItemOverrides.EMPTY; }
+    }
+
+    // ------------------------------------------------------------------ l'ecume : une seule facette a fleur d'eau, dont l'image suit la distance au rivage
+    private record Vague() implements IUnbakedGeometry<Vague> {
+        @Override
+        public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, ItemOverrides overrides) {
+            return new VagueModel(sprites.apply(context.getMaterial("all")));
+        }
+    }
+
+    private record VagueModel(TextureAtlasSprite s) implements IDynamicBakedModel {
+        @Override
+        public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) { return ModelData.builder().with(PLACE, pos.immutable()).build(); }
+
+        @Override
+        public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand, ModelData data, RenderType type) {
+            if (side != null || state == null || !state.hasProperty(Nature.Ecume.A)) return List.of();
+            int[] v = {state.getValue(Nature.Ecume.A), state.getValue(Nature.Ecume.B), state.getValue(Nature.Ecume.C), state.getValue(Nature.Ecume.D)};   // (0,0) (0,1) (1,1) (1,0)
+            BlockPos p = data.get(PLACE);
+            boolean enZ = Math.abs(v[2] + v[3] - v[0] - v[1]) > Math.abs(v[1] + v[2] - v[0] - v[3]);   // la greve court du nord au sud
+            int case_ = p == null ? 0 : Math.floorMod(enZ ? p.getZ() : p.getX(), 4);
+            float y = state.getValue(Nature.Ecume.SABLE) ? .015F : -.06F;
+            QuadBakingVertexConsumer q = new QuadBakingVertexConsumer();
+            q.setSprite(s);
+            q.setDirection(Direction.UP);
+            q.setShade(false);
+            q.setHasAmbientOcclusion(false);
+            q.setTintIndex(-1);
+            for (int i = 0; i < 4; i++) {
+                int x = i > 1 ? 1 : 0, z = i == 1 || i == 2 ? 1 : 0;
+                q.addVertex(x, y, z).setColor(255, 255, 255, 255).setUv(s.getU((case_ + (enZ ? z : x)) / 4F), s.getV(v[i] / 8F)).setNormal(0, 1, 0);
+            }
+            return List.of(q.bakeQuad());
+        }
+
+        @Override
+        public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) { return ChunkRenderTypeSet.of(RenderType.cutout()); }
+
+        @Override
+        public boolean useAmbientOcclusion() { return false; }
+
+        @Override
+        public boolean isGui3d() { return false; }
+
+        @Override
+        public boolean usesBlockLight() { return false; }
+
+        @Override
+        public boolean isCustomRenderer() { return false; }
+
+        @Override
+        public TextureAtlasSprite getParticleIcon() { return s; }
 
         @Override
         public ItemOverrides getOverrides() { return ItemOverrides.EMPTY; }

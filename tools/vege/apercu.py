@@ -23,6 +23,7 @@ def tables():
             continue
         b = s[2:].split("[")[0]
         if b.startswith("arbre_"): omb[i] = 200; continue
+        if b == "ecume": continue
         if b.startswith("branche_"): m = re.search(r"parent=(\d+),rayon=(\d+)", s); T[0, i] = ESS.index(b[8:]); T[1, i] = int(m[1]); T[2, i] = int(m[2]); omb[i] = min(230, 20*int(m[2]))
         elif b in P: L[i] = (P[b], ["north", "east", "south", "west"].index(s.split("facing=")[1][:-1]) if "facing=" in s else -1, "bas=true" in s); omb[i] = 175 if P[b]["genre"] == "feuillage" else 0
         elif b != "tronc_corps": T[2, i] = 255
@@ -59,6 +60,19 @@ def morceaux(c, f, w, h, fov, far, tex, prof, out, VV, dec, X0, Z0):
         R["c"] = np.where(feu[j][:, None, None], R["c"]*col[:, None, :], R["c"]); tot += len(R); un = np.array([[0, 0, 0, 0, 1, 1, 1]], np.float32); cc = np.array([*c], float); s_ = np.argsort((o[:, 0]//12)*4096+(o[:, 2]//12), kind="stable"); R, o = R[s_], o[s_]
         for w_, oo in zip(np.array_split(R, max(1, len(R)//3000)), np.array_split(o, max(1, len(R)//3000))): w_ = np.ascontiguousarray(w_).copy(); d_ = np.floor(oo.mean(0)); w_["p"] += (oo-d_).astype(np.float32)[:, None, :]; un[0, :3] = d_; SO.trace2(q(w_), ctypes.c_long(len(w_)), q(un), q(cc), w, h, ctypes.c_double(fov), ctypes.c_double(far), tex, q(prof), q(out))
     return tot
+def f_cam(c): v = c[3:]-c[:3]; return v/np.linalg.norm(v)
+def vagues(cc, f, w, h, fov, far, tex, prof, out, VV, dec):
+    """L'ecume : une facette par case, comme dans client/Vegetation.java."""
+    lut = np.full((65536, 5), -1, np.int16)
+    for i, s in enumerate(M.PAL):
+        if s[:8] == "o:ecume[": e = dict(x.split("=") for x in s[8:-1].split(",")); lut[i] = [int(e[k]) for k in "abcd"]+[e["sable"] == "true"]
+    A = np.argwhere(lut[VV, 0] >= 0)
+    if not len(A): return 0
+    v = lut[VV[A[:, 0], A[:, 1], A[:, 2]]].astype(int); xyz = (A+dec)[:, [0, 2, 1]].astype(float); g = (xyz-cc[:3])@f > 1; v, xyz = v[g], xyz[g]; Q = np.zeros(len(v), QUAD); enz = np.abs(v[:, 2]+v[:, 3]-v[:, 0]-v[:, 1]) > np.abs(v[:, 1]+v[:, 2]-v[:, 0]-v[:, 3]); y = np.where(v[:, 4], .015, -.06)
+    for i in range(4): x, z = int(i > 1), int(i in (1, 2)); Q["p"][:, i] = xyz+np.stack([np.full(len(v), x), y, np.full(len(v), z)], 1); Q["uv"][:, i, 0] = (np.where(enz, xyz[:, 2]+M.Z0, xyz[:, 0]+M.X0) % 4+np.where(enz, z, x))/4; Q["uv"][:, i, 1] = v[:, i]/8
+    Q["c"] = 1; Q["tex"] = NT.index("ecume"); q = lambda a: a.ctypes.data_as(ctypes.c_void_p); o = np.argsort((xyz[:, 0]//32)*4096+(xyz[:, 2]//32), kind="stable"); Q, xyz = Q[o], xyz[o]; un = np.array([[0, 0, 0, 0, 1, 1, 1]], np.float32)
+    for w_, oo in zip(np.array_split(Q, max(1, len(Q)//600)), np.array_split(xyz, max(1, len(Q)//600))): w_ = np.ascontiguousarray(w_).copy(); d_ = np.floor(oo.mean(0)); w_["p"] -= d_.astype(np.float32); un[0, :3] = d_; SO.trace2(q(w_), ctypes.c_long(len(w_)), q(un), q(cc), w, h, ctypes.c_double(fov), ctypes.c_double(far), tex, q(prof), q(out))
+    return len(Q)
 def relief(cam, to, w, h, fov, far, prof, out):
     global SO
     SO = SO or ctypes.CDLL("/tmp/ile/vege.so"); q = lambda a: a.ctypes.data_as(ctypes.c_void_p); T, _, L = tables(); X0, Z0, Y0, N = M.X0, M.Z0, M.Y0, M.N; c = np.array([cam[0]-X0, cam[1], cam[2]-Z0, to[0]-X0, to[1], to[2]-Z0], float); R = 230; i0, k0 = int(c[0]), int(c[2]); s0 = (slice(max(0, i0-R), max(0, i0+R)), slice(max(0, k0-R), max(0, k0+R))); VV = M.V[s0]
@@ -86,4 +100,5 @@ def relief(cam, to, w, h, fov, far, prof, out):
             if not e.any(): continue
             if (id(f)) not in CACHE: CACHE[id(f)] = quads(f)
             Q = CACHE[id(f)]; I_ = np.ascontiguousarray(np.concatenate([a[e], rot[e][:, None], col[e]], 1).astype(np.float32)); tot += len(Q)*len(I_); SO.trace(q(Q), ctypes.c_long(len(Q)), q(I_), ctypes.c_long(len(I_)), q(cc), w, h, ctypes.c_double(fov), ctypes.c_double(far), tex, q(prof), q(out))
+    nb += vagues(cc, f_cam(c), w, h, fov, far, tex, prof, out, VV, dec)
     print("relief :", nb, "facettes de bois,", tot, "de plantes")

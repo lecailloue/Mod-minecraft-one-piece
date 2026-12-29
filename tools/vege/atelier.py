@@ -39,6 +39,12 @@ matiere("sc_etoffe", (28, 84, 82), .05, .03, .10); matiere("sc_or", (206, 152, 6
 matiere("sc_feuille", (58, 88, 36), .07, .05); matiere("sc_tige", (88, 78, 36), .06, .05, .10); matiere("sc_canne", (108, 140, 40), .05, .025, .13, ((132, 156, 54), .16)); matiere("sc_noeud", (166, 172, 78), .05, .03, .05); matiere("sc_coeur", (228, 184, 114), .03, .02, .08); matiere("sc_corde", (208, 164, 100), .05, .05, .12); matiere("sc_bois", (82, 53, 37), .06, .03, .18); matiere("sc_bout", (208, 150, 82), .04, .02, .10)
 matiere("sc_pierre", (200, 190, 174), .035, .03, 0, ((184, 174, 158), .3)); matiere("sc_pierre_b", (178, 169, 156), .04, .03, 0, ((160, 152, 140), .3)); mosaique("sc_mousse", [(112, 136, 40), (100, 124, 36), (124, 148, 48), (90, 112, 34)], ((3, 5), (3, 5)), .88, .06, 1.04); matiere("sc_bleu", (40, 70, 110), .05, .03, 0, ((32, 58, 96), .3))
 mosaique("sc_braise", [(255, 120, 24), (255, 164, 40), (220, 70, 16), (120, 40, 18)], ((2, 5), (2, 5)), .7); matiere("sc_ebene", (48, 40, 38), .08, .06); matiere("sc_nacre", (248, 218, 192), .03, .02); matiere("sc_coeur_fl", (214, 132, 78), .04, .03)
+matiere("sc_toile", (236, 224, 200), .025, .025, .05); matiere("sc_coussin", (62, 138, 158), .04, .03, .04); matiere("sc_osier", (178, 128, 74), .04, .05, .10); matiere("sc_bois_mort", (104, 72, 50), .07, .05, .20); matiere("sc_aubier", (176, 132, 88), .05, .04, .10)
+matiere("sc_nacre_rose", (246, 196, 186), .03, .02, .06); matiere("sc_nacre_blanc", (250, 240, 226), .02, .02, .05); matiere("sc_etoile", (214, 66, 36), .05, .05); matiere("sc_ocre", (214, 158, 104), .05, .04, .06)
+def macrame():
+    """Le bord ajoure des voiles : un filet de losanges, puis des franges."""
+    a = TEX["sc_toile"].copy(); y, x = np.mgrid[0:G, 0:G]; filet = (np.abs((x % 8)-4+(y % 8)-4) % 8 < 2) | (np.abs((x % 8)-(y % 8)) < 1.5) | (y % 16 < 2); a[..., 3] = np.where(filet, 255, 0); TEX["sc_macrame"] = a; b = TEX["sc_toile"].copy(); l = rg("frange").integers(12, 30, 8); b[..., 3] = np.where((x % 4 < 2) & (y < l[x//4]), 255, 0); TEX["sc_frange"] = b
+macrame()
 # ------------------------------------------------------------------ l'eau et le feu : des images qui se suivent
 def eau_qui_tombe():
     r = rg("chute"); H = 32; base = np.zeros((H, G, 4)); s = np.array([(118, 168, 222), (88, 138, 204), (160, 202, 240), (214, 234, 252), (70, 116, 186)], float)
@@ -75,6 +81,16 @@ def feu(n=16):
     ANIM["sc_feu_y"] = (img(lambda on, q: [(on[:, k, :].T, q[:, k, :].T) for k in range(0, 8)]), 2); ANIM["sc_feu_h"] = (img(lambda on, q: [(on[:, k, :].T, q[:, k, :].T) for k in range(8, 14)]), 2)
     for k in ("z", "x", "y", "h"): TEX["sc_feu_"+k] = ANIM["sc_feu_"+k][0][0]
 eau_qui_tombe(); feu()
+def ecume(n=32, L=64):
+    """L'ecume du rivage. En travers : quatre blocs le long de la greve ; de haut en bas : de 1,2 bloc sur le sable a 3,6 blocs au large. La vague monte, se dechire et se retire."""
+    r = rg("ecume"); u = np.arange(L)/L*2*np.pi; per = lambda k: sum(r.normal()*np.sin(u*j+r.random()*6.28)/j**.7 for j in range(1, k)); b0, b1, b2, b3 = (per(k)/2.2 for k in (5, 6, 9, 9)); d = (np.arange(L)+.5)/L*4.8-1.2; F = []; k = np.fft.fftfreq(L)*L; K = np.hypot(*np.meshgrid(k, k)); bul = lambda c, w: (lambda q: q/q.std())(np.fft.ifft2(np.fft.fft2(r.normal(size=(L, L)))*np.exp(-((K-c)/w)**2)).real); B1, B2 = bul(9, 3), bul(6, 2.5)
+    for t in range(n):
+        a = 2*np.pi*t/n; o = np.zeros((L, L, 4), np.uint8); o[..., :3] = (240, 250, 252); D = d[:, None]; f = .10-.52*np.sin(a)+.20*b0+.07*b2; monte = .5+.5*np.sin(a+.5); q = D-f[None]
+        plein = (q > 0) & (q < .30+.22*monte+.10*b1[None]); dentelle = (q >= 0) & (q < 1.05+.5*monte+.2*b1[None]) & (np.roll(B1, t*2, 1)*.35+np.roll(B1, int(round(5*np.sin(a))), 0) > .25+1.15*q)
+        f2 = 1.95-.45*np.sin(a+2.1)+.28*b1+.10*b3; q2 = D-f2[None]; ligne = (np.abs(q2) < .10+.05*np.sin(u*3+a)[None]) | (q2 > 0) & (q2 < .55) & (np.roll(B2, t*2, 0) > 1.0+q2*1.2); f3 = 2.95-.30*np.sin(a+3.6)+.25*b0+.12*b2; ligne3 = (np.abs(D-f3[None]) < .06) & (np.roll(B2, 9, 1) > -.1); m = plein | dentelle | ligne | ligne3; bord = ((D > 3.5) | (D < -1.12)); m &= ~bord
+        o[..., 3] = np.where(m, 255, 0); o[plein, :3] = (253, 254, 255); o[ligne & ~plein, :3] = (222, 243, 247); o[ligne3 & ~plein & ~ligne, :3] = (196, 231, 239); F.append(o)
+    ANIM["ecume"] = (F, 3); TEX["ecume"] = F[4][::2, ::2].copy()
+ecume()
 # ------------------------------------------------------------------ les solides
 def rot(ax=0., ay=0., az=0.):
     """Degres : autour de z, puis x, puis y."""

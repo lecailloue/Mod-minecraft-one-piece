@@ -12,7 +12,7 @@ def allege(s, mur=False):
         elif mur and fl & DOUBLE and abs(g[2]) > .30: fl &= ~DOUBLE; p, uv, c, n = (p, uv, c, n) if g[2] < 0 else (p[::-1].copy(), uv[::-1].copy(), c[::-1].copy(), n[::-1].copy())   # contre un mur : la face du dehors suffit
         o.append((p, uv, tex, c, n, fl))
     s.q = o; return s
-def plante(nom, genre, f, fr, en, n=3, **k): P[nom] = dict(genre=genre, formes=[(allege if genre in ("herbe", "plat") else (lambda s: allege(s, True)) if genre == "mur" and not k.get("brut") else lambda s: s)(f(Forme(sum(map(ord, nom))*7+i))) for i in range(n)], fr=fr, en=en, **k)
+def plante(nom, genre, f, fr, en, n=3, **k): P[nom] = dict(genre=genre, formes=[(allege if genre in ("herbe", "plat") and not k.get("brut") else (lambda s: allege(s, True)) if genre == "mur" and not k.get("brut") else lambda s: s)(f(Forme(sum(map(ord, nom))*7+i))) for i in range(n)], fr=fr, en=en, **k)
 def dirs(n, R, haut=0.): """n directions bien reparties sur une boule."""; i = np.arange(n)+.5; f = np.arccos(1-2*i/n); t = np.pi*(1+5**.5)*i+R.random()*6.28; d = np.stack([np.sin(f)*np.cos(t), np.cos(f)+haut, np.sin(f)*np.sin(t)], 1); return unit(d+R.normal(0, .18, d.shape))
 C_ = np.array((.5, .5, .5))
 # ------------------------------------------------------------------ le bambou
@@ -242,6 +242,8 @@ def racines_mur(s):
 plante("racines_mur", "mur", racines_mur, "Racines de falaise", "Cliff Roots", 4)
 # ------------------------------------------------------------------ les sculptures (atelier.py, sculptures.py), partagees en cases
 from cases import enregistre, SCULPTURES
-for n_ in ("deesse", "porteuse", "buste_ely", "fontaine_ely", "brasero_ely"): enregistre(P, n_, "sc_"+n_)
+from sculptures import coquillages
+k_ = iter(range(99)); plante("coquillage_ely", "plat", lambda s: coquillages(s, next(k_)), "Coquillages", "Seashells", 12, brut=True)
+for n_ in ("deesse", "porteuse", "buste_ely", "fontaine_ely", "brasero_ely", "voile_plage", "transat", "porte_banniere", "bois_flotte", "branche_flottee"): enregistre(P, n_, "sc_"+n_)
 enregistre(P, "deesse", "sc_colosse", 2.5, 2, "Colosse d'Elyshimasi", "Colossus of Elyshimasi")
 if __name__ == "__main__": print(len(P), "plantes", {n: [len(f.q) for f in p["formes"]] for n, p in P.items()})
