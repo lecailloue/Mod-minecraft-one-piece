@@ -58,7 +58,10 @@ def tourelle(p, a0, b0, a1, b1, y, m=TT):
     for a in (a0-1, a1+1): p.box(a, y-1, b0-1, a, y-1, b1+1, dal(m, True))
     for a in (a0-1, a1+1):
         for b in (b0-1, b1+1): p.set(a, y, b, dal(m))
-    f = p.pyramide(a0, b0, a1, b1, y, m); a, b = (a0+a1)//2, (b0+b1)//2; p.set(a, f, b, bis("y")); p.set(a, f+1, b, FO); return f
+    f = p.pyramide(a0, b0, a1, b1, y, m); a, b = (a0+a1)//2, (b0+b1)//2
+    while p.get(a, f-1, b) <= 1 and f > y: f -= 1   # la fleche repose sur le faite
+    if "_dalle" in PAL[p.get(a, f-1, b)]: p.set(a, f-1, b, m)
+    p.set(a, f, b, bis("y")); p.set(a, f+1, b, FO); return f
 # ------------------------------------------------------------------ les facades
 def baie(p, a, y, b, f="north", w=2, h=3, fleur=True, volets=True):
     """Une fenetre au cintre de pierre, volets et bac de fleurs."""

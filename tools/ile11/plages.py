@@ -94,7 +94,10 @@ def structures():
         mats = (C_, C_, G_, "o:falaise_ocre") if n != "crique de la cascade" else (G_, M_, C_)
         le_long(n, -16, 4, 17, rocs, lambda i, k: chaos(i+X0, k+Z0, R.uniform(2.2, 5.2), R.uniform(1.6, 4.6), mats, R.uniform(1, 1.7)) is None); le_long(n, 6, 24, 22, rocs//2, lambda i, k: chaos(i+X0, k+Z0, R.uniform(1.4, 2.6), R.uniform(1.2, 2.2), mats) is None)
     print("plages", cpt, "rochers", int(ROC_.sum()))
-def finitions(): arriere_plage(); coquilles(); ecume()
+def propre():
+    for n, (x, z, r, *_) in PLAGES.items():
+        if n != "cite" and X0+8 < x-r and x+r < X0+N-8 and Z0+8 < z-r and z+r < Z0+N-8: nettoie(int(x-r), int(x+r), int(z-r), int(z+r))
+def finitions(): propre(); arriere_plage(); coquilles(); ecume(); cascades()
 def dessus(m):
     """Les cases du masque m dont le sol porte de l'air ou un simple brin a plat : (i, k, hauteur dans V)."""
     i, k = np.nonzero(m); j = H[i, k]+1+DEMI[i, k]-Y0; ras = np.array([v <= 1 or n[:6] == "o:sol_" or n[:9] == "o:gazon_t" for v, n in enumerate(PAL)]); o = ras[V[i, k, j]] & (V[i, k, np.minimum(j+1, NY-1)] <= 1); return i[o], k[o], j[o]
@@ -122,3 +125,18 @@ def ecume():
         if len(u): V[i, j, 63-Y0] = ids[inv]
         n += len(i)
     print("ecume", n, "cases, palette", len(PAL))
+def cascades():
+    """Les grandes chutes blanchissent : des filets d'ecume devant l'eau qui tombe, des bouillons a leur pied."""
+    t = pid("water[level=8]"); mou = np.zeros(65536, bool); mou[0:2] = True; mou[[i for i, n in enumerate(PAL) if n[:8] in ("o:lierre", "o:mousse", "o:ecume[") or n[:9] == "o:glycine" or "racines_mur" in n]] = True; c = np.argwhere(CHU & (V == t).any(2)); n = 0; b = 0
+    for i, k in c:
+        if not (4 < i < N-4 and 4 < k < N-4): continue
+        js = np.flatnonzero(V[i, k] == t)
+        if len(js) < 4: continue
+        for f, (dx, dz) in D4.items():
+            w = V[i+dx, k+dz]; o = js[mou[w[js]]]; w[o] = pid(f"o:voile_eau[facing={f}]"); n += len(o)
+        bas = int(js[0])
+        for a in range(-4, 5):
+            for e in range(-4, 5):
+                d = np.hypot(a, e); w = V[i+a, k+e]; j = bas
+                if d < 4.3 and R.random() < 1.05-.24*d and mou[w[j]] and (H[i+a, k+e] < j+Y0-1) and (w[j-1] in (0, 2)): w[j] = pid("o:bouillon_eau"); b += 1
+    print("cascades", n, "voiles,", b, "bouillons")

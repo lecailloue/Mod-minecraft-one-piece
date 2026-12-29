@@ -243,6 +243,15 @@ plante("racines_mur", "mur", racines_mur, "Racines de falaise", "Cliff Roots", 4
 # ------------------------------------------------------------------ les sculptures (atelier.py, sculptures.py), partagees en cases
 from cases import enregistre, SCULPTURES
 from sculptures import coquillages
+def voile_eau(s):
+    """Deux rideaux de filets blancs contre une chute ; le mur d'eau est derriere (z = 1)."""
+    for z, k, d in ((.965, .94, 0), (.83, 1., .5)): u = [(1, 1), (0, 1), (0, 0), (1, 0)]; s.quad([(0, 0, z), (1, 0, z), (1, 1, z), (0, 1, z)][::-1], [((a+d) if d else a, b) for a, b in ((0, 1), (1, 1), (1, 0), (0, 0))][::-1] if not d else [(0, 0), (1, 0), (1, 1), (0, 1)], "chute_blanche", (k,)*3, n=(0, .8, -.6), fl=DOUBLE)
+    return s
+plante("voile_eau", "mur", voile_eau, "Voile de cascade", "Waterfall Veil", 1, brut=True)
+def bouillon(s):
+    for i in range(12): a = s.R.random()*6.28; r = .5*s.R.random()**.5; k = s.R.uniform(.14, .36); h = s.R.uniform(.12, .62)*(1.3-r*1.7); x, z = .5+r*np.cos(a), .5+r*np.sin(a); s.boite((x-k/2, -.06, z-k/2), (x+k/2, h, z+k/2), "bouillon", (s.R.uniform(.94, 1.),)*3)
+    return s
+plante("bouillon_eau", "eau", bouillon, "Bouillons de cascade", "Waterfall Froth", 5, brut=True)
 k_ = iter(range(99)); plante("coquillage_ely", "plat", lambda s: coquillages(s, next(k_)), "Coquillages", "Seashells", 12, brut=True)
 for n_ in ("deesse", "porteuse", "buste_ely", "fontaine_ely", "brasero_ely", "voile_plage", "transat", "porte_banniere", "bois_flotte", "branche_flottee"): enregistre(P, n_, "sc_"+n_)
 enregistre(P, "deesse", "sc_colosse", 2.5, 2, "Colosse d'Elyshimasi", "Colossus of Elyshimasi")

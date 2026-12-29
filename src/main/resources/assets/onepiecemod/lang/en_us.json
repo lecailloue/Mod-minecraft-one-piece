@@ -2611,5 +2611,7 @@
   "block.onepiecemod.sc_branche_flottee": "Driftwood Branch",
   "block.onepiecemod.sc_branche_flottee_1": "Driftwood Branch",
   "block.onepiecemod.sc_branche_flottee_2": "Driftwood Branch",
-  "block.onepiecemod.sc_branche_flottee_3": "Driftwood Branch"
+  "block.onepiecemod.sc_branche_flottee_3": "Driftwood Branch",
+  "block.onepiecemod.voile_eau": "Waterfall Veil",
+  "block.onepiecemod.bouillon_eau": "Waterfall Froth"
 }

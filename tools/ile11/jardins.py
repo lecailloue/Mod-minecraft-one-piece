@@ -3,6 +3,7 @@ les bambous et les petits arbres des rues et des places."""
 from embellir import *
 from plantes import SCULPTURES, P as PL
 import vegetation as VG
+from relief import ZONE
 from vegetation import arbre_ici
 from arbres_poses import MODELES
 FACES = ("north", "east", "south", "west"); POSES = []
@@ -102,7 +103,7 @@ def bosquets_bambou():
     for i, k in c:
         if n >= 46: break
         i, k = int(i)+s[0].start, int(k)+s[1].start; y = int(H[i, k])+1-Y0
-        if DEGAGE[i-1:i+2, k-1:k+2].any() or any(abs(i-a)+abs(k-b) < 7 for a, b in mis) or PIED[i-2:i+3, k-2:k+3].any() or pres_porte(i, k, 3): continue
+        if DEGAGE[i-1:i+2, k-1:k+2].any() or ZONE[i-2:i+3, k-2:k+3].any() or any(abs(i-a)+abs(k-b) < 7 for a, b in mis) or PIED[i-2:i+3, k-2:k+3].any() or pres_porte(i, k, 3): continue
         w = V[i-1:i+2, k-1:k+2, y:y+8]
         if any(PAL[v][2:].split("[")[0] not in PL for v in np.unique(w[w > 1])) or (H[i-1:i+2, k-1:k+2] != H[i, k]).any(): continue
         mur = (V[i-3:i+4, k-3:k+4, y+1] > 1); 

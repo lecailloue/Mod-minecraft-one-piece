@@ -2611,5 +2611,7 @@
   "block.onepiecemod.sc_branche_flottee": "Branche échouée",
   "block.onepiecemod.sc_branche_flottee_1": "Branche échouée",
   "block.onepiecemod.sc_branche_flottee_2": "Branche échouée",
-  "block.onepiecemod.sc_branche_flottee_3": "Branche échouée"
+  "block.onepiecemod.sc_branche_flottee_3": "Branche échouée",
+  "block.onepiecemod.voile_eau": "Voile de cascade",
+  "block.onepiecemod.bouillon_eau": "Bouillons de cascade"
 }

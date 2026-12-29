@@ -81,6 +81,20 @@ def feu(n=16):
     ANIM["sc_feu_y"] = (img(lambda on, q: [(on[:, k, :].T, q[:, k, :].T) for k in range(0, 8)]), 2); ANIM["sc_feu_h"] = (img(lambda on, q: [(on[:, k, :].T, q[:, k, :].T) for k in range(8, 14)]), 2)
     for k in ("z", "x", "y", "h"): TEX["sc_feu_"+k] = ANIM["sc_feu_"+k][0][0]
 eau_qui_tombe(); feu()
+def chute_blanche(n=16):
+    """Les filets blancs d'une cascade, qui filent vers le bas ; l'eau se voit entre eux."""
+    r = rg("chute_blanche"); a = np.zeros((G, G, 4), np.uint8); a[..., :3] = (236, 249, 252)
+    for x in range(G):
+        y = int(r.integers(G)); f = .30+.42*(np.sin(x*.9)+np.sin(x*.37+1) > .2); t = 0
+        while t < G:
+            h = int(r.integers(4, 14)); on = r.random() < f; q = (np.arange(t, min(G, t+h))+y) % G
+            if on: a[q, x, 3] = 255; a[q, x, :3] = ((253, 254, 255), (226, 245, 250), (200, 234, 242))[int(r.integers(3))]
+            t += h
+    ANIM["chute_blanche"] = ([np.roll(a, 2*i, 0) for i in range(n)], 1); TEX["chute_blanche"] = a
+    F = []; ph = r.random((8, 8)); s = r.random((8, 8))   # les bouillons du pied : des carres blancs qui clignotent
+    for f in range(8): v = np.sin(2*np.pi*(f/8+ph)); o = np.zeros((8, 8, 4), np.uint8); o[..., :3] = np.where(s[..., None] < .5, (253, 254, 255), (222, 243, 248)); o[..., 3] = np.where(v > -.35, 255, 0); F.append(np.kron(o, np.ones((4, 4, 1), np.uint8)))
+    ANIM["bouillon"] = (F, 2); TEX["bouillon"] = F[0]
+chute_blanche()
 def ecume(n=32, L=64):
     """L'ecume du rivage. En travers : quatre blocs le long de la greve ; de haut en bas : de 1,2 bloc sur le sable a 3,6 blocs au large. La vague monte, se dechire et se retire."""
     r = rg("ecume"); u = np.arange(L)/L*2*np.pi; per = lambda k: sum(r.normal()*np.sin(u*j+r.random()*6.28)/j**.7 for j in range(1, k)); b0, b1, b2, b3 = (per(k)/2.2 for k in (5, 6, 9, 9)); d = (np.arange(L)+.5)/L*4.8-1.2; F = []; k = np.fft.fftfreq(L)*L; K = np.hypot(*np.meshgrid(k, k)); bul = lambda c, w: (lambda q: q/q.std())(np.fft.ifft2(np.fft.fft2(r.normal(size=(L, L)))*np.exp(-((K-c)/w)**2)).real); B1, B2 = bul(9, 3), bul(6, 2.5)
