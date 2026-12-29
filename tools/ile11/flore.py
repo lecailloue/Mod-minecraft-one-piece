@@ -176,7 +176,7 @@ def lianes():
     print("lianes", n)
 OPP_ = {"north": "south", "south": "north", "east": "west", "west": "east"}
 def bois_flotte(n):
-    c = np.argwhere((plage > .5) & (S > 3) & (S < 11)); 
+    c = np.argwhere((plage > .5) & (S > 3) & (S < 11) & ~nd.binary_dilation(USED, iterations=7)); 
     for i, k in c[R.permutation(len(c))[:n]]:
         ax = pick("x", "z"); L = int(R.integers(2, 6)); [V.__setitem__((i+(j if ax == "x" else 0), k+(0 if ax == "x" else j), H[i+(j if ax == "x" else 0), k+(0 if ax == "x" else j)]+1-Y0), pid(f"stripped_oak_log[axis={ax}]")) for j in range(L)]
 def planter(): rochers(1500); forets(); bois_flotte(26); lianes(); tapis(); print("arbres et buissons", len(ARBRES))

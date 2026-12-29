@@ -104,7 +104,11 @@ def batisse(p, w, d, fl, theme, ax="x", porte_a=None, balcon=False, veranda=Fals
     for a in (1, w-3): liane(p, a, a+2, h-1 if fl == 1 else e, -1)
     if enseigne: q = da+3 if da+3 < w-1 else da-3; p.set(q, 4, -1, f"o:enseigne_{enseigne}[facing=north]")
     if veranda: verandah(p, w, da)
-    bas = {(a, b) for a in range(1, w-1) for b in range(1, d-1)}; INT.meubler(p, bas, [(e*k, set(bas)) for k in range(1, fl)], ELY, sol="o:dallage_clair", h=e, theme=theme); return f
+    bas = {(a, b) for a in range(1, w-1) for b in range(1, d-1)}; q = p.rect(0, 0, w-1, d-1); V0 = V[q].copy(); st = dict(INT.STATS)
+    for essai in range(12):  # chaque maison a sa propre graine ; on recommence si l'escalier ne trouve pas sa place
+        R.bit_generator.state = np.random.default_rng(abs(p.x*31+p.z)*100+essai).bit_generator.state; V[q] = V0; INT.STATS.clear(); INT.STATS.update(st); INT.meubler(p, bas, [(e*k, set(bas)) for k in range(1, fl)], ELY, sol="o:dallage_clair", h=e, theme=theme)
+        if INT.STATS.get("sans escalier", 0) == st.get("sans escalier", 0): break
+    return f
 def verandah(p, w, da):
     """Une galerie de bois sur la facade, colonnes et auvent."""
     for a in range(0, w, 4): 
