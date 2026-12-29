@@ -41,6 +41,11 @@ matiere("sc_pierre", (200, 190, 174), .035, .03, 0, ((184, 174, 158), .3)); mati
 mosaique("sc_braise", [(255, 120, 24), (255, 164, 40), (220, 70, 16), (120, 40, 18)], ((2, 5), (2, 5)), .7); matiere("sc_ebene", (48, 40, 38), .08, .06); matiere("sc_nacre", (248, 218, 192), .03, .02); matiere("sc_coeur_fl", (214, 132, 78), .04, .03)
 matiere("sc_toile", (236, 224, 200), .025, .025, .05); matiere("sc_coussin", (62, 138, 158), .04, .03, .04); matiere("sc_osier", (178, 128, 74), .04, .05, .10); matiere("sc_bois_mort", (104, 72, 50), .07, .05, .20); matiere("sc_aubier", (176, 132, 88), .05, .04, .10)
 matiere("sc_nacre_rose", (246, 196, 186), .03, .02, .06); matiere("sc_nacre_blanc", (250, 240, 226), .02, .02, .05); matiere("sc_etoile", (214, 66, 36), .05, .05); matiere("sc_ocre", (214, 158, 104), .05, .04, .06)
+matiere("sc_bordage", (186, 136, 88), .05, .03, .13); matiere("sc_bordage_f", (150, 104, 66), .05, .03, .14); matiere("sc_pin", (214, 170, 116), .04, .03, .10); matiere("sc_peint", (46, 122, 124), .05, .04, .08); matiere("sc_creme", (238, 226, 200), .03, .03, .06); matiere("sc_goudron", (44, 34, 30), .10, .06, .06); matiere("sc_fer", (92, 96, 104), .06, .06); matiere("sc_sable", (226, 200, 148), .04, .06); matiere("sc_ecaille", (150, 178, 196), .06, .06, .05); matiere("sc_pierre_feu", (128, 122, 122), .08, .06); matiere("sc_rouge", (190, 62, 48), .05, .04)
+def filet():
+    """Le filet de peche : des mailles nouees, sombres."""
+    y, x = np.mgrid[0:G, 0:G]; m = ((x+y) % 8 < 1) | ((x-y) % 8 < 1); a = np.zeros((G, G, 4), np.uint8); a[..., :3] = (96, 116, 110); a[..., 3] = np.where(m, 255, 0); TEX["sc_filet"] = a
+filet()
 def macrame():
     """Le bord ajoure des voiles : un filet de losanges, puis des franges."""
     a = TEX["sc_toile"].copy(); y, x = np.mgrid[0:G, 0:G]; filet = (np.abs((x % 8)-4+(y % 8)-4) % 8 < 2) | (np.abs((x % 8)-(y % 8)) < 1.5) | (y % 16 < 2); a[..., 3] = np.where(filet, 255, 0); TEX["sc_macrame"] = a; b = TEX["sc_toile"].copy(); l = rg("frange").integers(12, 30, 8); b[..., 3] = np.where((x % 4 < 2) & (y < l[x//4]), 255, 0); TEX["sc_frange"] = b

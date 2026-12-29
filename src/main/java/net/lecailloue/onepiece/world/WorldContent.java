@@ -239,6 +239,7 @@ public final class WorldContent {
         SeaMonsters.init();
         StormLair.init();
         SeaLife.init();
+        Volieres.init();
         SeaBorder.init();
     }
 

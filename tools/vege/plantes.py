@@ -253,6 +253,7 @@ def bouillon(s):
     return s
 plante("bouillon_eau", "eau", bouillon, "Bouillons de cascade", "Waterfall Froth", 5, brut=True)
 k_ = iter(range(99)); plante("coquillage_ely", "plat", lambda s: coquillages(s, next(k_)), "Coquillages", "Seashells", 12, brut=True)
-for n_ in ("deesse", "porteuse", "buste_ely", "fontaine_ely", "brasero_ely", "voile_plage", "transat", "porte_banniere", "bois_flotte", "branche_flottee"): enregistre(P, n_, "sc_"+n_)
+for n_ in ("deesse", "porteuse", "buste_ely", "fontaine_ely", "brasero_ely", "voile_plage", "transat", "porte_banniere", "bois_flotte", "branche_flottee", "barque_retournee", "marmite_goudron", "pile_planches", "etabli_naval", "sechoir_filets", "feu_de_plage", "chateau_de_sable", "panier_poissons"): enregistre(P, n_, "sc_"+n_)
+for n_ in ("coque_carcasse", "coque_bordee", "barque_neuve", "bigue"): enregistre(P, n_, "sc_"+n_, 1., 2)
 enregistre(P, "deesse", "sc_colosse", 2.5, 2, "Colosse d'Elyshimasi", "Colossus of Elyshimasi")
 if __name__ == "__main__": print(len(P), "plantes", {n: [len(f.q) for f in p["formes"]] for n, p in P.items()})

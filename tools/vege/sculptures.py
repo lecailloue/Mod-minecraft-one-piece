@@ -280,6 +280,142 @@ def bois_flotte(b):
 @sculpture("branche_flottee", "Branche échouée", "Driftwood Branch")
 def branche_flottee(b):
     P = A_((-13, 2, -2), (-5, 2.4, 0), (3, 2.2, 1), (12, 1.6, -1)); branche_morte(b, P, (2.3, 2.1, 1.8, 1.2)); branche_morte(b, [P[2], P[2]+(4, 2.4, 4.5), P[2]+(8, 3, 7)], (1.2, .9, .5)); branche_morte(b, [P[1], P[1]+(1, 3.4, -4)], (1.1, .5))
+# ------------------------------------------------------------------ le petit chantier naval : une barque a trois ages, et ce qui traine autour
+class Coque:
+    """Une coque a clins de 150 de long, l'avant vers +z. t : de -1 (poupe) a 1 (proue) ; s : de 0 (quille) a 1 (plat-bord)."""
+    def __init__(s, L=75, B=23, H_=27, bas=7, col=13): s.L, s.B, s.H, s.bas, s.col = L, B, H_, bas, col
+    def pt(s, t, q, sg, dehors=0.):
+        a = abs(t); b = max(.9, s.B*(1-a**2.5)**.72); y1 = s.H+s.bas-6+(12 if t > 0 else 8)*a**2.4; y0 = s.bas+9*a**6; x = b*(1-(1-q)**2.1)**.62; y = y0+(y1-y0)*(.10*q+.90*q**1.45); d = .012; x2 = b*(1-(1-min(q+d, 1))**2.1)**.62; y2 = y0+(y1-y0)*(.10*(q+d)+.90*(q+d)**1.45); n = A_(y2-y, -(x2-x)); n = n/max(1e-6, np.linalg.norm(n)); return A_(sg*(x+n[0]*dehors), y+n[1]*dehors, t*s.L*(1-.045*(1-q)*a))
+    def bordages(s, b, n, rang, cotes=(1, -1), mats=None, m=22, r=None):
+        """n rangs de planches ; rang(k, cote) dit si la planche est posee."""
+        T = np.linspace(-.985, .985, m+1); r = r or rg("clins")
+        for sg in cotes:
+            for k in range(n):
+                if not rang(k, sg): continue
+                q0, q1 = k/n, (k+1)/n; mt = (mats or {}).get(k, "sc_bordage" if (k+(sg > 0)) % 3 else "sc_bordage_f"); c = r.uniform(.9, 1.09)
+                for i in range(m):
+                    a, d, e, f = s.pt(T[i], q0, sg, 1.1), s.pt(T[i+1], q0, sg, 1.1), s.pt(T[i+1], min(1, q1+.02), sg, .25), s.pt(T[i], min(1, q1+.02), sg, .25); g, h = s.pt(T[i], q0, sg, -.35), s.pt(T[i+1], q0, sg, -.35); u, v = s.pt(T[i], min(1, q1+.02), sg, -.6), s.pt(T[i+1], min(1, q1+.02), sg, -.6)
+                    for q, cc in (([a, d, e, f], c), ([g, h, d, a], c*.7), ([u, v, h, g], c*.9)): q = q if sg < 0 else q[::-1]; b.face(q, mt, cc, axe=(0, .2, 1))
+    def membrures(s, b, pas=11, haut=1.05, mat="sc_pin"):
+        for z in np.arange(-s.L+13, s.L-10, pas):
+            t = z/s.L
+            for sg in (1, -1):
+                Q = [s.pt(t, q, sg, -1.7) for q in np.linspace(.0, 1, 7)]+[s.pt(t, 1, sg, -1.7)+(0, (haut-1)*60, 0)]
+                for u, v in zip(Q[:-1], Q[1:]): d = unit(v-u); b.latte(u-d*.3, v+d*.3, 2.6, 2.2, (sg*1., .15, 0) if abs(d[1]) > .3 else (0, 1, 0), mat, .25)
+    def quille(s, b, mat="sc_bois", pointe=True):
+        T = np.linspace(-1, 1, 25)
+        for u, v in zip(T[:-1], T[1:]): p, q = s.pt(u, 0, 1), s.pt(v, 0, 1); p[0] = q[0] = 0; b.latte(p-(0, 1.6, 0), q-(0, 1.6, 0), 3.0, 3.4, (0, 1, 0), mat)
+        for sg, h in ((1, s.H+s.bas+s.col), (-1, s.H+s.bas+s.col*.55)):   # l'etrave et l'etambot, qui se recourbent en haut
+            z = s.L*sg; C = courbe([(0, s.bas+3, z*.93), (0, s.bas+(h-s.bas)*.28, z*1.0), (0, s.bas+(h-s.bas)*.58, z*1.035), (0, s.bas+(h-s.bas)*.86, z*1.03), (0, h, z*.985), (0, h+1.5, z*.93), (0, h-1.5, z*.905)], np.linspace(0, 1, 15))
+            for u, v in zip(C[:-1], C[1:]): d = unit(v-u); b.latte(u-d*.4, v+d*.4, 3.2, 3.6, (0, 0, sg) if abs(d[1]) > .5 else (0, 1, 0), mat, .3)
+    def lisse(s, b, q, mat="sc_bois", ep=1.6, e=.6, m=22):
+        T = np.linspace(-.985, .985, m+1)
+        for sg in (1, -1):
+            for u, v in zip(T[:-1], T[1:]): b.latte(s.pt(u, q, sg, e), s.pt(v, q, sg, e), 2.2, ep, (sg, .2, 0), mat)
+def berceau(b, c, etais=True):
+    """Ce qui tient la coque debout sur le sable : traverses, bras et etais."""
+    for z in (-46, -15, 16, 47):
+        b.boite((-19, 0, z-2.2), (19, 3.2, z+2.2), "sc_bois", bis=.4, clair=1.2); t = z/c.L
+        for sg in (1, -1): p = c.pt(t, .30, sg, 1.6); b.latte((sg*17, 2.4, z), p, 3.2, 2.6, (0, 0, 1), "sc_bois", .3)
+    if etais:
+        for z in (-34, 1, 33):
+            for sg in (1, -1): p = c.pt(z/c.L, .80, sg, 1.4); b.latte((p[0]+sg*15, 0, z+3), p, 2.6, 2.6, (0, 0, 1), "sc_pin", .3); b.boite((p[0]+sg*12, 0, z), (p[0]+sg*18, 1.2, z+6), "sc_bois")
+@sculpture("coque_carcasse", "Barque en chantier : la carcasse", "Boat Under Construction: Frame")
+def coque_carcasse(b):
+    c = Coque(); c.quille(b); c.membrures(b); c.bordages(b, 9, lambda k, sg: k < 2); c.lisse(b, .52, "sc_pin", 1.2, .9); c.lisse(b, .98, "sc_pin", 1.2, .9); berceau(b, c)
+@sculpture("coque_bordee", "Barque en chantier : la coque", "Boat Under Construction: Hull")
+def coque_bordee(b):
+    c = Coque(); c.quille(b); c.membrures(b); c.bordages(b, 9, lambda k, sg: k < (7 if sg < 0 else 5)); c.lisse(b, .98, "sc_pin", 1.2, .9); berceau(b, c)
+    T = np.linspace(-.55, .62, 11)   # la planche qu'on est en train de poser, tenue par des serre-joints
+    for u, v in zip(T[:-1], T[1:]): b.latte(c.pt(u, .62, 1, 1.4), c.pt(v, .62, 1, 1.4+max(0, v-.2)*16), 5.4, 1.3, (1, .1, 0), "sc_pin", .15)
+    for t in (-.45, -.1, .2): p = c.pt(t, .62, 1, 1.); b.boite(p-(3.4, 3.6, .9), p+(3, 3.6, .9), "sc_fer", bis=.2)
+    for z in (-9, 0): b.latte((31, 0, 40+z*.0+z), (17.5, 33, 34+z), 1.8, 1.8, (0, 0, 1), "sc_pin", .2)   # une echelle appuyee au flanc
+    for i in range(1, 7): f = i/7; b.latte((31-13.5*f, 33*f, 40-6*f), (31-13.5*f, 33*f, 31-6*f), 1.5, 1.2, (0, 1, 0), "sc_pin")
+@sculpture("barque_neuve", "Barque neuve", "New Fishing Boat")
+def barque_neuve(b):
+    """Finie, peinte, sur ses rondins : l'oeil de proue, le mat et la voile ferlee."""
+    c = Coque(bas=9); c.quille(b); c.bordages(b, 9, lambda k, sg: True, mats={8: "sc_peint", 7: "sc_peint", 6: "sc_creme", 0: "sc_goudron", 1: "sc_goudron", 2: "sc_goudron"}); c.lisse(b, 1., "sc_bois", 2.0, .5); c.membrures(b, 22, 1.0)
+    for z in (-60, -36, -12, 14, 40, 62): b.tube([(-21, 3.1, z), (21, 3.1, z)], 3.1, "sc_bois_mort", 8, haut="sc_aubier", bas="sc_aubier")
+    for x in (-9, 9): b.boite((x-1.6, 5.6, -70), (x+1.6, 7.2, 72), "sc_bois", bis=.2)
+    for z in (-46, -24, 22, 44): p = c.pt(z/c.L, .70, 1, -1)[0]; y = c.pt(z/c.L, .70, 1)[1]; b.boite((-p, y, z-3), (p, y+1.6, z+3), "sc_pin", bis=.25)
+    y = c.pt(0, .30, 1)[1]; b.boite((-15, y, -56), (15, y+1.2, 56), "sc_bordage_f"); b.tube([(0, 8, 4), (0, 60, 4), (0, 100, 3)], (2.2, 1.9, 1.3), "sc_pin", 8, haut="sc_or"); b.tube([(-33, 86, 6.6), (0, 88, 6.4), (33, 86, 6.6)], (1.0, 1.5, 1.0), "sc_bois", 6, haut="sc_bois", bas="sc_bois"); n = 12   # la vergue et la voile roulee dessous
+    for i in range(n): x0, x1 = -30+60*i/n, -30+60*(i+1)/n; r = 2.6+.9*np.sin(i*2.1); yy = 83.6-1.0*np.sin(np.pi*(i+.5)/n); b.boite((x0, yy-r, 6.6-r), (x1, yy+r*.7, 6.6+r), "sc_toile" if i % 4 else "sc_peint", bis=1.)
+    for i in range(1, n, 2): x = -30+60*i/n; b.boite((x-.5, 79.4, 3.4), (x+.5, 89.4, 9.8), "sc_corde", bis=.2)
+    for sg in (1, -1): b.tube([(0, 97, 3.4), (sg*c.pt(-.3, 1, 1)[0], c.pt(-.3, 1, 1)[1], -22)], .45, "sc_corde", 4); b.tube([(0, 97, 3.4), (0, 45, sg*c.L*.96)], .45, "sc_corde", 4)
+    for sg in (1, -1):   # l'oeil peint a la proue, qui guide la barque
+        p = c.pt(.80, .80, sg, 1.5); d = unit(c.pt(.86, .80, sg, 1.5)-c.pt(.74, .80, sg, 1.5)); nn = np.cross(d, (0, 1, 0))*sg; nn = nn if nn[0]*sg > 0 else -nn; up = np.cross(nn, d); up = up if up[1] > 0 else -up
+        for r1, r2, e, mt in ((5.4, 3.1, .5, "sc_creme"), (2.5, 2.5, .9, "sc_bleu"), (1.2, 1.2, 1.3, "sc_ebene")): t = np.arange(10)*2*np.pi/10; Q = [p+d*np.cos(a)*r1+up*np.sin(a)*r2+nn*e for a in t]; [b.face([p+nn*(e+.05), Q[i], Q[(i+1) % 10], Q[(i+1) % 10]], mt, fl=DOUBLE) for i in range(10)]
+    for sg, z in ((1, -8), (-1, 8)): b.tube([(sg*4, y+2.4, z-34), (sg*6, y+3.0, z+34)], .9, "sc_pin", 6); b.boite((sg*6-2.2, y+2.4, z+28), (sg*6+2.2, y+3.6, z+42), "sc_pin", bis=.3)
+@sculpture("barque_retournee", "Barque à calfater", "Upturned Dinghy")
+def barque_retournee(b):
+    """Une petite barque a l'envers sur ses treteaux, la moitie du fond deja goudronnee."""
+    c = Coque(44, 15, 17, 2, 3); b.pose(rot(az=180), (0, 33, 0)); c.quille(b, "sc_bois"); r = rg("retournee"); c.bordages(b, 7, lambda k, sg: True, mats={0: "sc_goudron", 1: "sc_goudron", **{2: "sc_goudron"}}, m=16, r=r); c.lisse(b, 1., "sc_bois", 1.8, .5, 16); b.pose()
+    for z in (-22, 22):
+        b.boite((-17, 9.6, z-1.8), (17, 12.6, z+1.8), "sc_pin", bis=.3)
+        for sx in (-1, 1): b.latte((sx*17, 0, z-5), (sx*13, 11, z), 2.4, 2.2, (1, 0, 0), "sc_pin", .2); b.latte((sx*17, 0, z+5), (sx*13, 11, z), 2.4, 2.2, (1, 0, 0), "sc_pin", .2)
+def flamme_basse(b, y, r=.55, c=(0, 0)): T = b.T; b.T = (T[0], T[0]@A_(c[0], 0, c[1])+T[1]); flamme(b, y, e=(r*1.45, r*1.5)); b.T = T
+@sculpture("marmite_goudron", "Marmite de goudron", "Tar Cauldron", lum=12)
+def marmite(b):
+    for i in range(9): t = i*2*np.pi/9; b.boite((7.6*np.cos(t)-2, 0, 7.6*np.sin(t)-2), (7.6*np.cos(t)+2, 2.6+(i % 3)*.5, 7.6*np.sin(t)+2), "sc_pierre_feu", rot(ay=i*37), None, .5)
+    for i in range(4): t = i*np.pi/4; b.tube([(-6*np.cos(t), 1.2, -6*np.sin(t)), (6*np.cos(t), 1.6+.4*i, 6*np.sin(t))], 1.2, "sc_goudron", 6)
+    flamme_basse(b, 1.2, .42); k = lambda y, r: anneau(y, 0, 0, r, r, 12, 2)
+    b.nappe([k(9.6, 3.2), k(10.6, 5.6), k(13, 7.2), k(16.4, 7.4), k(18.6, 6.6)], "sc_fer", bas="sc_fer"); b.nappe([k(18.4, 6.6), k(18.4, 7.8), k(20, 7.8), k(20, 6.2), k(18.8, 6.1)], "sc_fer", haut="sc_goudron")
+    for i in range(3): t = i*2*np.pi/3+.4; b.latte((10.5*np.cos(t), 0, 10.5*np.sin(t)), (0, 36, 0), 1.8, 1.8, (np.cos(t), 0, np.sin(t)), "sc_bois", .3)
+    b.tube([(0, 34, 0), (0, 25, 0)], .5, "sc_fer", 4); [b.tube([(0, 25, 0), (s_*7, 19.6, 0)], .4, "sc_fer", 4) for s_ in (-1, 1)]; b.tube([(3, 18.6, 2), (8, 31, 6)], .7, "sc_pin", 5)
+@sculpture("bigue", "Bigue et son palan", "Shear Legs Hoist")
+def bigue(b):
+    """Trois perches liees en haut, un palan, et une poutre qui pend au bout de la corde."""
+    for t, r in ((.5, 30), (2.64, 30), (4.71, 36)): b.tube([(r*np.cos(t), 0, r*np.sin(t)), (-2*np.cos(t), 88, -2*np.sin(t))], (2.4, 1.7), "sc_bois_mort", 7, haut="sc_aubier")
+    for y in (80, 82.4, 84.8): b.boite((-4, y-1.1, -4), (4, y+1.1, 4), "sc_corde", bis=.7)
+    b.boite((-2, 70, -1.4), (2, 77, 1.4), "sc_bois", bis=.5); b.tube([(0, 80, 0), (0, 77, 0)], .5, "sc_corde", 4)
+    for x in (-1.2, 1.2): b.tube([(x, 70, 0), (x*.6, 47, 0)], .4, "sc_corde", 4)
+    b.boite((-1.8, 41, -1.3), (1.8, 47, 1.3), "sc_bois", bis=.5); [b.tube([(0, 41, 0), (s_*12, 33, 0)], .5, "sc_corde", 4) for s_ in (-1, 1)]; b.boite((-25, 27.6, -2.6), (25, 32.8, 2.6), "sc_pin", rot(ay=14, az=3), None, .4); [b.boite((s_*12-1, 26.6, -3.6), (s_*12+1, 33.8, 3.6), "sc_corde", rot(ay=14, az=3), (0, 30, 0), .3) for s_ in (-1, 1)]; b.tube([(1, 74, 0), (-16, 40, -14), (-19, 3, -17)], .4, "sc_corde", 4)
+@sculpture("pile_planches", "Pile de planches", "Stack of Planks")
+def pile_planches(b):
+    r = rg("planches")
+    for j in range(4):
+        for i in range(5): w = r.uniform(4.4, 5.4); x = -12.6+5.3*i; b.boite((x, 3+4.6*j, -22+r.uniform(-2.5, 1)), (x+w, 5.4+4.6*j, 22+r.uniform(-1, 3)), "sc_pin" if r.random() < .7 else "sc_bordage", bis=.3, c=r.uniform(.9, 1.08)) if not (j == 3 and i in (0, 4)) else None
+        for z in (-14, 14): b.boite((-13, .8+4.6*j, z-1.2), (13, 3+4.6*j, z+1.2), "sc_bois", bis=.2)
+    for z in (-14, 14): b.boite((-14, 0, z-2), (14, 1, z+2), "sc_bois")
+@sculpture("etabli_naval", "Établi de charpentier", "Shipwright's Bench")
+def etabli_naval(b):
+    b.boite((-21, 11.4, -7), (21, 14, 7), "sc_pin", bis=.3)
+    for sx in (-1, 1):
+        for sz in (-1, 1): b.latte((sx*18, 0, sz*7), (sx*15, 12, sz*4), 2.6, 2.6, (1, 0, 0), "sc_bois", .3)
+        b.boite((sx*17-1, 4, -6), (sx*17+1, 6, 6), "sc_bois")
+    b.boite((-18, 14, -2), (17, 15.6, 3.6), "sc_bordage", rot(ay=3), None, .2); b.boite((-9, 15.6, -1), (-1, 18.4, 2.6), "sc_bois", rot(ay=8), None, .4); b.boite((-3, 18, 0), (-1.4, 21, 1.6), "sc_bois", bis=.3)   # un rabot, un maillet, une scie
+    b.boite((6, 14, -6), (12, 17.6, -2.6), "sc_bois", rot(ay=30), None, .5); b.tube([(9, 15.8, -4.4), (17, 14.8, -8.5)], .8, "sc_pin", 6); b.boite((-17, 14.1, 4.4), (-5, 14.5, 7.4), "sc_fer", rot(ay=-7)); b.boite((-20.5, 14.1, 4), (-16.5, 15.6, 7.6), "sc_bois", rot(ay=-7), None, .4)
+    r = rg("copeaux"); [b.boite((x, 0, z), (x+r.uniform(1, 2.6), r.uniform(.3, 1.1), z+r.uniform(.7, 1.6)), "sc_pin", rot(ay=r.uniform(0, 180))) for x, z in zip(r.uniform(-20, 18, 16), r.uniform(-11, 9, 16))]
+@sculpture("sechoir_filets", "Filets qui sèchent", "Drying Fishing Nets")
+def sechoir_filets(b):
+    P = (-38, -13, 13, 38)
+    for i, x in enumerate(P): b.tube([(x, 0, 0), (x+(i % 2)*1.2, 40+i % 3, 0)], (1.9, 1.4), "sc_bois_mort", 6, haut="sc_aubier")
+    r = rg("filets"); n = 8
+    for x0, x1 in zip(P[:-1], P[1:]):
+        U = np.linspace(0, 1, n+1); X = x0+(x1-x0)*U; Y = 36.5-7.5*4*U*(1-U); bas = Y-22-3*np.sin(U*7+x0); Z = 1.2*np.sin(U*9+x0)
+        for i in range(n):
+            for h0, h1 in ((0, .5), (.5, 1)): a = lambda i, h: (X[i], Y[i]+(bas[i]-Y[i])*h, Z[i]*(1+2*h)); b.face([a(i, h1), a(i+1, h1), a(i+1, h0), a(i, h0)], "sc_filet", fl=DOUBLE)
+            b.tube([(X[i], Y[i], Z[i]), (X[i+1], Y[i+1], Z[i+1])], .5, "sc_corde", 4); i % 2 == 0 and b.boite((X[i]-1.6, Y[i]-1.4, Z[i]-1.6), (X[i]+1.6, Y[i]+1.4, Z[i]+1.6), "sc_rouge" if i % 4 else "sc_creme", bis=.7)
+@sculpture("feu_de_plage", "Feu de plage", "Beach Campfire", lum=14)
+def feu_de_plage(b):
+    """Un feu entre des pierres, des brochettes de poisson plantees autour, deux rondins pour s'asseoir."""
+    for i in range(10): t = i*2*np.pi/10; b.boite((8*np.cos(t)-2.1, 0, 8*np.sin(t)-2.1), (8*np.cos(t)+2.1, 2.4+(i % 3)*.6, 8*np.sin(t)+2.1), "sc_pierre_feu", rot(ay=i*41), None, .6)
+    for i in range(5): t = i*2*np.pi/5; b.latte((6*np.cos(t), .6, 6*np.sin(t)), (0, 8, 0), 2, 2, (np.cos(t), 0, np.sin(t)), "sc_goudron", .3)
+    b.boite((-4, 0, -4), (4, 1, 4), "sc_braise"); flamme_basse(b, 1, .62)
+    for t in (.8, 2.3, 4.0): o = A_(10.5*np.cos(t), 0, 10.5*np.sin(t)); k = o*.62+(0, 15, 0); b.tube([o, k], .45, "sc_pin", 5); f = o*.72+(0, 11, 0); d = unit(k-o); b.latte(f-d*3.4, f+d*3.4, 3.2, 1.6, (np.cos(t), 0, np.sin(t)), "sc_ecaille", .6); b.latte(f+d*3.2, f+d*5.2, 2.4, .8, (np.cos(t), 0, np.sin(t)), "sc_ecaille")
+    for z, a in ((-21, 6), (21, -9)): b.tube([(-15, 4.2, z+a*.3), (15, 4.2, z-a*.3)], 4.4, "sc_bois_mort", 8, haut="sc_aubier", bas="sc_aubier")
+@sculpture("chateau_de_sable", "Château de sable", "Sandcastle")
+def chateau_de_sable(b):
+    m = "sc_sable"; b.nappe([anneau(0, 0, 0, 15, 14, 14, 2), anneau(1.6, 0, 0, 12.6, 11.8, 14, 2)], m, haut=m); b.boite((-6, 1.4, -6), (6, 7, 6), m, bis=.4)
+    for x, z in ((-7, -7), (7, -7), (-7, 7), (7, 7)):
+        b.nappe([anneau(y, x, z, r_, r_, 10, 2) for y, r_ in ((1.2, 3.4), (9, 2.8), (9.2, 3.4), (10.4, 3.4))], m, haut=m); [b.boite((x+2.6*np.cos(t)-.8, 10.3, z+2.6*np.sin(t)-.8), (x+2.6*np.cos(t)+.8, 11.8, z+2.6*np.sin(t)+.8), m) for t in np.arange(5)*1.2566]
+    b.nappe([anneau(y, 0, 0, r_, r_, 10, 2) for y, r_ in ((6.6, 4.2), (13, 3.4), (13.2, 4.0), (14.4, 4.0))], m, haut=m); b.nappe([anneau(14.4, 0, 0, 3.4, 3.4, 10, 2), anneau(19, 0, 0, .3, .3, 10, 2)], m, haut=m); b.tube([(0, 18, 0), (0, 25, 0)], .35, "sc_pin", 4); b.face([(0, 21.6, 0), (5.4, 22.4, 0), (5.4, 24, 0), (0, 25, 0)], "sc_peint", fl=DOUBLE); b.boite((-1.6, 1.4, 5.8), (1.6, 4.6, 6.6), "sc_ebene")
+    for i, (x, z) in enumerate(((-11, 3), (9, 10), (12, -4))): b.boite((x-1, 1, z-1), (x+1, 2, z+1), ("sc_nacre_rose", "sc_nacre_blanc", "sc_etoile")[i], bis=.4)
+    b.nappe([anneau(0, -13, -9, 2.6, 2.6, 9, 2), anneau(5, -13, -9, 3.4, 3.4, 9, 2)], "sc_rouge", haut=m); b.latte((13.4, 0, 8), (15, 9, 10), .9, .9, (1, 0, 0), "sc_pin"); b.boite((12.2, 0, 6.8), (14.6, 3.2, 8.2), "sc_peint", rot(ay=20))
+@sculpture("panier_poissons", "Panier de poissons", "Fish Basket")
+def panier_poissons(b):
+    k = lambda y, r_: anneau(y, 0, 0, r_, r_, 12, 2); b.nappe([k(0, 5.2), k(3, 6.0), k(7, 6.7)], "sc_osier", bas="sc_osier"); b.nappe([k(6.4, 6.6), k(6.4, 7.4), k(8, 7.4), k(8, 6.2), k(6.8, 6.1)], "sc_bout", haut="sc_osier"); r = rg("poissons")
+    for i in range(7): t = r.uniform(0, 6.28); e = r.uniform(1.0, 3.4); o = A_(e*np.cos(t), 7.6+.7*(i % 3), e*np.sin(t)); g = r.uniform(0, 6.28); d = A_(np.cos(g), r.uniform(-.1, .5), np.sin(g)); d = unit(d); b.latte(o-d*3.2, o+d*3, 2.6, 1.9, (0, 1, 0), "sc_ecaille" if i % 3 else "sc_etoile", .7, c=r.uniform(.85, 1.15)); b.latte(o+d*2.8, o+d*4.8, 2.6, .6, (0, 1, 0), "sc_ecaille" if i % 3 else "sc_etoile")
 # les petits coquillages : posses au hasard sur le sable humide (plantes.py)
 COQUES = {}
 def coquille(n):

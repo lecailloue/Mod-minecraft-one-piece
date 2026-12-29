@@ -70,7 +70,7 @@ def talus():
     T[m] = np.where(n[m] > .1, pid("o:gazon_sec"), np.where(n[m] > -.3, pid("o:gazon_frais"), pid("o:herbe_rase"))); U[m] = pid("o:terre_profonde"); T[r] = np.where(rnd[r] < .6, pid(C_), pid(G_)); U[r] = pid(C_); print("talus", int(m.sum()))
 def chute_(): return np.maximum.reduce([H-np.roll(H, d, a) for d in (-1, 1) for a in (0, 1)])
 def structures():
-    talus(); cpt = {}
+    talus(); chantiers(); cpt = {}
     if ZONE[ILOT_].any() or ILOT_.any():   # la plage de la cite et son ilot
         q = ILOT_ & (H > 63) & np.isin(T, SABLE); T[q] = np.where(rnd[q] < .6, pid(C_), pid(G_)); U[ILOT_ & (H > 62)] = pid(C_)
         for xx in range(628, 652):
@@ -97,7 +97,53 @@ def structures():
 def propre():
     for n, (x, z, r, *_) in PLAGES.items():
         if n != "cite" and X0+8 < x-r and x+r < X0+N-8 and Z0+8 < z-r and z+r < Z0+N-8: nettoie(int(x-r), int(x+r), int(z-r), int(z+r))
-def finitions(): propre(); arriere_plage(); coquilles(); ecume(); cascades()
+def sable_plat(x0, z0, x1, z1):
+    """Aplanit la greve pour un chantier : tout a la hauteur du premier sable sec, l'eau reste l'eau."""
+    s = (slice(x0-X0, x1+1-X0), slice(z0-Z0, z1+1-Z0)); m = ZONE[s] & (SP[s] > .2) & ~USED[s] & (WL[s] == 0); h = np.where(SP[s] > 6, 63, 62); H[s] = np.where(m, h, H[s]); DEMI[s] = np.where(m, (SP[s] > 4.4) & (SP[s] <= 6), DEMI[s]); T[s] = np.where(m, np.where(SP[s] > 3, SABLE[0], SABLE[1]), T[s]); V[s][m] = 0
+def pose_sol(nom, x, z, f="south"): y = int(H[I(x, z)])+1; ok = sculpture(nom, x, y, z, f, True); return ok
+def hangar(x, z, w=9, d=6):
+    """Un hangar de bois ouvert vers la mer : quatre rangs de poteaux, un toit turquoise, des planches et des cordages au sec. (x, z) : le coin nord-ouest."""
+    y = int(H[I(x+w//2, z+d-1)]); p = P(x, y, z); po = f"{POU}[axis=y]"; [H.__setitem__(I(x+a, z+b), y) for a in range(-1, w+1) for b in range(-1, d+1)]; DEMI[x-1-X0:x+w+1-X0, z-1-Z0:z+d+1-Z0] = False; p.box(-1, 1, -1, w, 9, d, "air"); p.box(0, 0, 0, w-1, 0, d-1, "spruce_planks"); USED[p.rect(-1, -1, w, d)] = True
+    for a in (0, w//2, w-1): [p.box(a, 1, b, a, 4, b, po) for b in (0, d-1)]
+    p.box(0, 1, 0, w-1, 1, 0, "dark_oak_planks"); p.box(1, 2, 0, w-2, 3, 0, "spruce_planks"); [p.box(a, 1, 1, a, 2, d-3, "spruce_planks") for a in (0, w-1)]; [p.box(0, 5, b, w-1, 5, b, bis("x")) for b in (0, d-1)]; p.pignon(0, 0, w-1, d-1, 6, TT, "x", 1, "spruce_planks")
+    for a in (2, w-3): p.set(a, 4, d-2, N_("lanterne_pendue")) if a != w//2 else None
+    [p.libre(a, 1, b, N_(e, f)) for a, b, e, f in ((1, 1, "tonneau_ferre", "south"), (2, 1, "tonneau_ferre", "south"), (1, 2, "rouleau_corde", "south"), (w-2, 1, "caisse_croix", "south"), (w-2, 2, "caisse_croix", "south"), (w-3, 1, "caisse_croix", "south"), (4, 1, "rouleau_corde", "south"))]; p.libre(w-2, 2, 1, N_("panier_osier")); p.libre(1, 2, 1, N_("seau")) if 0 else None
+def chantiers():
+    """La plage des petits chantiers navals (baie de l'ouest) : trois barques a trois ages, l'atelier, le bois et le goudron ; et un coin de calfatage sur d'autres plages."""
+    n = 0
+    if X0+30 < -350 and X0+N-30 > -280 and Z0+30 < 470 and Z0+N-30 > 540:
+        sable_plat(-345, 473, -292, 506); hangar(-326, 473); c_ = (slice(-313-X0, -303-X0), slice(491-Z0, 505-Z0)); q = ZONE[c_] & (SP[c_] > .2); H[c_] = np.where(q, 62, H[c_]); DEMI[c_] &= ~q; T[c_] = np.where(q, SABLE[1], T[c_]); USED[-313-X0:-303-X0, 491-Z0:524-Z0] = True   # la cale : un couloir de sable humide jusqu'a l'eau
+        for e in (("coque_carcasse", -334, 488), ("coque_bordee", -321, 489), ("barque_neuve", -308, 498), ("bigue", -327, 484, "south"), ("pile_planches", -340, 481, "south"), ("pile_planches", -314, 478, "east"), ("etabli_naval", -327, 491, "west"), ("barque_retournee", -313, 486, "south"), ("marmite_goudron", -309, 489), ("sechoir_filets", -341, 497, "south"), ("sechoir_filets", -299, 490, "south"), ("panier_poissons", -304, 496), ("panier_poissons", -303, 498), ("panier_poissons", -338, 499), ("feu_de_plage", -297, 496, "east"), ("branche_flottee", -330, 497, "east")): n += bool(pose_sol(*e))
+        for x, z in ((-329, 495), (-315, 495), (-302, 485), (-337, 484)): i, k = I(x, z); y = int(H[i, k])+1-Y0; V[i, k, y] <= 1 and V.__setitem__((i, k, slice(y, y+3)), (pid(f"{POU}[axis=y]"), pid(f"{POU}[axis=y]"), pid(LD)))
+        USED[-345-X0:-292-X0, 473-Z0:501-Z0] |= ZONE[-345-X0:-292-X0, 473-Z0:501-Z0]; [barque(x, z, r) for x, z, r in ((-322, 511, 0), (-333, 513, 1), (-296, 516, 0))]
+    def coin(i, k):
+        x, z = i+X0, k+Z0; y = aplanit(x-5, z-4, x+5, z+4)
+        if y is None: return False
+        f = vers_mer(i, k); [sculpture(a, x+u, y+1, z+w, g, True) for a, u, w, g in (("barque_retournee", -2, 0, "south"), ("marmite_goudron", 2, 1, f), ("etabli_naval", 3, -3, "north"), ("pile_planches", 4, 3, "east"))]; USED[i-5:i+6, k-4:k+5] = True; return True
+    for nom in ("crique des pecheurs", "baie du sud"): n += le_long(nom, 9, 18, 60, 1, coin)
+    def seul(quoi, r, dy=0):
+        def f(i, k): y = aplanit(i+X0-r, k+Z0-r, i+X0+r, k+Z0+r); return y is not None and bool(sculpture(quoi, i+X0, y+1, k+Z0, FACES[int(R.integers(4))], True))
+        return f
+    c = {}
+    for quoi, r, a, b, ou in (("feu_de_plage", 2, 10, 18, {"cite": 1, "baie du sud": 1, "crique des pecheurs": 1, "embouchure": 1, "plage du nord": 1, "crique de la cascade": 1}), ("chateau_de_sable", 1, 3.5, 7, {"cite": 2, "baie du sud": 2, "baie de l'ouest": 2, "sud du port": 1, "crique des pecheurs": 1, "embouchure": 1}), ("sechoir_filets", 2, 11, 19, {"crique des pecheurs": 2, "baie du sud": 1, "baie de l'ouest": 1}), ("panier_poissons", 1, 5, 12, {"crique des pecheurs": 2, "baie du sud": 2, "estuaire": 1})):
+        for nom, m in ou.items(): c[quoi] = c.get(quoi, 0)+le_long(nom, a, b, 14, m, seul(quoi, r))
+    print("chantiers", n, c)
+def animaux():
+    """Des tortues sur les plages, des chats au port et au marche, quelques poules dans les hameaux ; les oiseaux, les papillons et les crabes viennent tout seuls (world/Volieres, SeaLife)."""
+    from hameaux import LIEUX_; n = {}
+    def bete(x, z, kind):
+        i, k = I(x, z)
+        if not (6 < i < N-6 and 6 < k < N-6): return
+        for a, b in sorted(((a, b) for a in range(-4, 5) for b in range(-4, 5)), key=lambda q: q[0]**2+q[1]**2):
+            y = int(H[i+a, k+b])+1; w = V[i+a, k+b, y-Y0:y+2-Y0]
+            if (w <= 1).all() and WL[i+a, k+b] == 0 and H[i+a, k+b] >= 62: MOBS.append([x+a, y, z+b, kind]); n[kind] = n.get(kind, 0)+1; return
+    for nom, (x, z, r, *_) in PLAGES.items():
+        c = np.argwhere(ZONE & (QP == NOMP.index(nom)+1) & (SP > 2) & (SP < 9) & ~USED)
+        for i, k in c[R.permutation(len(c))[:2]]: bete(int(i)+X0, int(k)+Z0, "turtle")
+    for x, z in ((644, 82), (645, 104), (643, 122), (640, -122), (630, -134), (618, 30), (572, 10)): bete(x, z, "cat")
+    for h, q in LIEUX_.items(): bete(q[0]+6, q[2]+4, "cat"); h not in ("cap nord",) and [bete(q[0]+a, q[2]+b, "chicken") for a, b in ((-7, 6), (-9, 8), (-6, 9))]
+    print("animaux", n)
+def finitions(): propre(); arriere_plage(); coquilles(); ecume(); cascades(); animaux()
 def dessus(m):
     """Les cases du masque m dont le sol porte de l'air ou un simple brin a plat : (i, k, hauteur dans V)."""
     i, k = np.nonzero(m); j = H[i, k]+1+DEMI[i, k]-Y0; ras = np.array([v <= 1 or n[:6] == "o:sol_" or n[:9] == "o:gazon_t" for v, n in enumerate(PAL)]); o = ras[V[i, k, j]] & (V[i, k, np.minimum(j+1, NY-1)] <= 1); return i[o], k[o], j[o]

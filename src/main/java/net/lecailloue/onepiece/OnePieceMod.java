@@ -247,6 +247,19 @@ public class OnePieceMod {
         }
     }
 
+    /** Les oiseaux et les papillons des iles dessinees, et leurs oeufs. */
+    public static final java.util.Map<Oiseau.Kind, DeferredHolder<EntityType<?>, EntityType<Oiseau>>> OISEAUX = new java.util.EnumMap<>(Oiseau.Kind.class);
+    public static final java.util.Map<Oiseau.Kind, DeferredItem<Item>> OISEAUX_EGGS = new java.util.EnumMap<>(Oiseau.Kind.class);
+
+    static {
+        int[][] c = {{0xF4F3EE, 0x969EAA}, {0xF4F3EE, 0xCE2C24}, {0x1E2A58, 0xB04628}, {0xE88022, 0x24262E}};
+        for (Oiseau.Kind kind : Oiseau.Kind.values()) {
+            OISEAUX.put(kind, ENTITIES.register(kind.id, () -> EntityType.Builder.<Oiseau>of((type, level) -> new Oiseau(type, level, kind), MobCategory.AMBIENT)
+                    .sized(kind.width, kind.height).clientTrackingRange(6).updateInterval(2).build(kind.id)));
+            OISEAUX_EGGS.put(kind, ITEMS.register(kind.id + "_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(OISEAUX.get(kind), c[kind.ordinal()][0], c[kind.ordinal()][1], new Item.Properties())));
+        }
+    }
+
     private static final int[][] EGG_COLOURS = {{0xE8E2CF, 0x2A2F3A}, {0x7FA6C8, 0xE0E8F0}, {0xD9B3C4, 0xB02A4A}, {0x88C6B8, 0xF1E6A8}, {0x5E7F3A, 0xD6B84A}, {0x5B6F8A, 0x2B3340}, {0xBFE6F5, 0x4A90C2}, {0x9A3A5A, 0xE8B8C0}};
     /** Un oeuf d'apparition par monstre marin. */
     public static final java.util.Map<SeaMonster.Kind, DeferredItem<Item>> SEA_EGGS = new java.util.EnumMap<>(SeaMonster.Kind.class);
@@ -512,6 +525,7 @@ public class OnePieceMod {
                 out.accept(BISCUIT_GOLEM_EGG.get());
                 for (SeaMonster.Kind kind : SeaMonster.Kind.values()) out.accept(SEA_EGGS.get(kind).get());
                 for (SeaFish.Kind kind : SeaFish.Kind.values()) out.accept(FISH_EGGS.get(kind).get());
+                for (Oiseau.Kind kind : Oiseau.Kind.values()) out.accept(OISEAUX_EGGS.get(kind).get());
             })
             .build());
 
@@ -539,6 +553,7 @@ public class OnePieceMod {
             e.put(STORM_DRAGON.get(), StormDragon.createAttributes().build());
             for (SeaMonster.Kind kind : SeaMonster.Kind.values()) e.put(SEA.get(kind).get(), SeaMonster.createAttributes(kind).build());
             for (SeaFish.Kind kind : SeaFish.Kind.values()) e.put(FISH.get(kind).get(), SeaFish.createAttributes(kind).build());
+            for (Oiseau.Kind kind : Oiseau.Kind.values()) e.put(OISEAUX.get(kind).get(), Oiseau.createAttributes(kind).build());
         });
         Powers.init();
         net.lecailloue.onepiece.ship.ShipEvents.init();
