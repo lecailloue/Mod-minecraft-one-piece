@@ -139,6 +139,9 @@ def forets():
         for kind, pr in PLAN[b]:
             if u < pr: pose(MOD[kind][int(R.integers(len(MOD[kind])))], x, z, serre=.38 if kind == "bam" else .55); break
             u -= pr
+    for _ in range(int(5200*DENSITE)):  # la bambouseraie est bien plus serree que les autres bois
+        x, z = R.uniform(-840, 840, 2); i, k = I(x, z)
+        if BIO[i, k] == 3 and S[i, k] > 5 and pente[i, k] <= 3: pose(MOD["bam"][int(R.integers(len(MOD["bam"])))], x, z, serre=.2)
 # ------------------------------------------------------------------ 6. au ras du sol
 def rochers(n):
     for _ in range(n):
