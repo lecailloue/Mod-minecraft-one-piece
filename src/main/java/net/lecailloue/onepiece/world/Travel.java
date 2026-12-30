@@ -212,9 +212,8 @@ public final class Travel {
         }
         Elyshimasi.Lieu lieu = Elyshimasi.lieu(id);
         if (lieu != null && level != null) {   // un quartier de la cite ou un hameau
-            Island ely = Islands.byId("1.1");
             player.stopRiding();
-            player.teleportTo(level, ely.x() + lieu.x() + 0.5, lieu.y(), ely.z() + lieu.z() + 0.5, lieu.cap(), 0);
+            player.teleportTo(level, Town.EX + lieu.x() + 0.5, lieu.y(), Town.EZ + lieu.z() + 0.5, lieu.cap(), 0);
             return 1;
         }
         Island island = Islands.byId(id);

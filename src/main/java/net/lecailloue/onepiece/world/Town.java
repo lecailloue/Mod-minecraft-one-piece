@@ -58,7 +58,7 @@ public final class Town extends Feature<NoneFeatureConfiguration> {
     private static final class Elyshimasi { static final Data DATA = read("/onepiece_ile11.bin.gz", EX, EZ); }
 
     /** Le milieu du plan d'Elyshimasi. */
-    static final int EX = -6496, EZ = -6496;
+    public static final int EX = -6496, EZ = -6496;
 
     public Town() { super(NoneFeatureConfiguration.CODEC); }
 

@@ -3,7 +3,7 @@ package net.lecailloue.onepiece.client;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.lecailloue.onepiece.OnePieceMod;
-import net.lecailloue.onepiece.world.Islands;
+import net.lecailloue.onepiece.world.Town;
 import net.lecailloue.onepiece.world.Travel;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -82,9 +82,8 @@ final class Ambiance {
         ClientLevel level = mc.level;
         if (level == null || mc.isPaused()) return;
         avant = brume;
-        Islands.Island ile = Islands.byId("1.1");
         double px = mc.gameRenderer.getMainCamera().getPosition().x, py = mc.gameRenderer.getMainCamera().getPosition().y, pz = mc.gameRenderer.getMainCamera().getPosition().z;
-        double x = px - ile.x(), z = pz - ile.z();
+        double x = px - Town.EX, z = pz - Town.EZ;
         if (level.dimension() != Travel.GRAND_LINE || Math.max(Math.abs(x), Math.abs(z)) > 1050) {
             brume = Math.max(0, brume - 0.02F);
             for (Boucle b : new Boucle[] {vent, bambous, eau, vagues, grillons}) if (b != null) b.but = 0;
@@ -120,7 +119,7 @@ final class Ambiance {
         if (dehors < 0.6F) cristaux(mc, level, r, ici, (int) (26 * dose));
         for (Chute c : chutes()) {   // l'eau qui eclabousse au pied des grandes chutes
             if (c.haut < 7 || Math.abs(c.x - x) > 60 || Math.abs(c.z - z) > 60 || r.nextFloat() > 0.24F * dose) continue;
-            Grain g = new Grain(level, c.x + ile.x() + 0.5 + r.nextGaussian() * 2.6, c.y + 0.5 + r.nextFloat() * 2, c.z + ile.z() + 0.5 + r.nextGaussian() * 2.6, NAPPE);
+            Grain g = new Grain(level, c.x + Town.EX + 0.5 + r.nextGaussian() * 2.6, c.y + 0.5 + r.nextFloat() * 2, c.z + Town.EZ + 0.5 + r.nextGaussian() * 2.6, NAPPE);
             g.taille(1 + r.nextFloat() * 1.5F, 0.32F, 60 + r.nextInt(40));
             g.monte = 0.02F;
             mc.particleEngine.add(g);
@@ -197,8 +196,7 @@ final class Ambiance {
         }
         eau = place(mc, OnePieceMod.SON_CHUTE, eau, (float) force);
         if (eau != null && pres != null) {
-            Islands.Island ile = Islands.byId("1.1");
-            eau.va(pres.x + ile.x() + 0.5, Mth.clamp(y, pres.y, pres.y + pres.haut), pres.z + ile.z() + 0.5);
+            eau.va(pres.x + Town.EX + 0.5, Mth.clamp(y, pres.y, pres.y + pres.haut), pres.z + Town.EZ + 0.5);
         }
     }
 
@@ -365,6 +363,7 @@ final class Ambiance {
         @Override
         public void render(VertexConsumer out, Camera camera, float partial) {
             if (genre != NAPPE) {
+                if (genre < LUCIOLE && camera.getPosition().distanceToSqr(x, y, z) < 2) return;   // un petale devant l'oeil cacherait la moitie de l'ecran
                 super.render(out, camera, partial);
                 return;
             }
