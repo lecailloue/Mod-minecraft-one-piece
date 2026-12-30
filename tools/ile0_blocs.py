@@ -376,6 +376,7 @@ for d, senses in (("marche", "gd"), ("port", "gd"), ("moulins", "gd"), ("colline
 exec(open("tools/ile0_manoir.py", encoding="utf-8").read())  # les blocs du manoir
 exec(open("tools/ile11_blocs.py", encoding="utf-8").read())  # les blocs d'Elyshimasi
 exec(open("tools/ile11_blocs2.py", encoding="utf-8").read())  # Elyshimasi : les modeles en relief
+exec(open("tools/ile11_blocs3.py", encoding="utf-8").read())  # Elyshimasi : les grottes
 exec(open("tools/ile11_vitres.py", encoding="utf-8").read())  # Elyshimasi : les fenetres et les vitraux
 exec(open("tools/ile11_scene.py", encoding="utf-8").read())  # Elyshimasi : la scene du theatre
 
@@ -473,6 +474,9 @@ def main():
                     if not b.get("profil"): [dump(M+q+suf+".json", {"parent": "minecraft:block/"+p, "textures": {"bottom": tq, "top": tq, "side": tq}}) for suf, p in (("_dalle", "slab"), ("_dalle_top", "slab_top"))]
                 if not b.get("profil"): dump(A+f"blockstates/{n}_dalle.json", {"variants": {f"type={u}": [{"model": ID+"block/ville/"+q+suf} for q in noms] for u, suf in (("bottom", "_dalle"), ("top", "_dalle_top"), ("double", ""))}})
             if b.get("profil"): sur_mesure(n, b, M)
+            if b.get("clair"):   # un bloc qu'on voit au travers (les cristaux)
+                for q in os.listdir(M):
+                    if q.startswith(n): j = json.load(open(M+q)); j["render_type"] = "minecraft:translucent"; dump(M+q, j)
         elif k in ("cube", "feuilles"): dump(M+n+".json", {"parent": "minecraft:block/cube_all" if k == "cube" else "minecraft:block/leaves", "textures": {"all": t}, **({"render_type": "minecraft:cutout_mipped"} if k == "feuilles" else {})}); dump(A+f"blockstates/{n}.json", {"variants": {"": [{"model": ID+"block/ville/"+q} for q in [n]+[f"{n}_v{i}" for i in range(2, b.get("variantes", 1)+1)]]}}); [dump(M+f"{n}_v{i}.json", {"parent": "minecraft:block/leaves", "textures": {"all": f"{t}_v{i}"}, "render_type": "minecraft:cutout_mipped"}) for i in range(2, b.get("variantes", 1)+1)]; b.get("bosses") and dump(M+n+".json", {"parent": "minecraft:block/block", "textures": {"all": t, "particle": t}, "elements": [box([0, 0, 0], [16, 16, 16], "#all")]+[el(list(q[:3]), list(q[3:]), [(f, "#all", [0, 0, 8, 6]) for f in ALLF]) for q in b["bosses"]], "render_type": "minecraft:cutout_mipped"})
         elif k == "caisse": c = ID+"block/ville/caisse"; dump(M+n+".json", {"parent": "minecraft:block/cube_bottom_top", "textures": {"top": t, "bottom": c, "side": c}}); dump(A+f"blockstates/{n}.json", {"variants": {"": {"model": t}}})
         elif k == "tronc": png(n+"_bout", cerne(rng(n))); s = {"textures": {"end": t+"_bout", "side": t}}; dump(M+n+".json", {"parent": "minecraft:block/cube_column", **s}); dump(A+f"blockstates/{n}.json", {"variants": {"axis=y": {"model": t}, "axis=x": {"model": t, "x": 90, "y": 90}, "axis=z": {"model": t, "x": 90}}})
@@ -507,11 +511,12 @@ def main():
             dump(M+n+".json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, "ambientocclusion": False, **cut}); dump(A+f"blockstates/{n}.json", {"variants": turned(t) if k in ("panneau", "vitre", "jardiniere", "enseigne") else {"": {"model": t}}})
             if k == "panneau": item = {"parent": "minecraft:item/generated", "textures": {"layer0": t}}
         if b.get("cache"): fr.pop("block.onepiecemod."+n); en.pop("block.onepiecemod."+n); out.append({q: b[q] for q in ("name", "kind", "sound", "hard", "light")} | {"solid": True, "cache": True, "boxes": boxes(n)}); continue   # un morceau de baie : pas d'objet dans l'inventaire
-        dump(A+f"models/item/{n}.json", item); out.append({q: b[q] for q in ("name", "kind", "sound", "hard", "light")} | {"solid": bool(b.get("solid")), "boxes": boxes(n)})
+        dump(A+f"models/item/{n}.json", item); out.append({q: b[q] for q in ("name", "kind", "sound", "hard", "light")} | {"solid": bool(b.get("solid")), "boxes": boxes(n)} | ({"clair": True} if b.get("clair") else {}))
         for m in names(b): tools.setdefault(b["tool"], []).append(ID+m); dump(RES+f"data/onepiecemod/loot_table/blocks/{m}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": ID+m}], "conditions": [{"condition": "minecraft:survives_explosion"}]+([{"condition": "minecraft:block_state_property", "block": ID+m, "properties": {"half": "lower"}}] if b["kind"] == "porte" else [])}]})
     dump(RES+"onepiece_ville.json", out)
     for t, ns in tools.items():
-        p = RES+f"data/minecraft/tags/block/mineable/{t}.json"; d = json.load(open(p)) if os.path.exists(p) else {"values": []}; d["values"] += [n for n in ns if n not in d["values"]]; json.dump(d, open(p, "w"), indent=2)
+        p = RES+f"data/minecraft/tags/block/mineable/{t}.json"; d = json.load(open(p)) if os.path.exists(p) else {"values": []}; d["values"] += [n for n in ns if n not in d["values"]]; d["values"] = [n for n in d["values"] if not n.startswith(ID) or os.path.exists(A+f"blockstates/{n[len(ID):]}.json")];   # un nom de trop, et le jeu jette toute la liste
+        json.dump(d, open(p, "w"), indent=2)
     for tag, ns in (("leaves", ["feuilles_palmier", "feuilles_pommier"]),): p = RES+f"data/minecraft/tags/block/{tag}.json"; d = json.load(open(p)); d["values"] += [ID+n for n in ns if ID+n not in d["values"]]; json.dump(d, open(p, "w"), indent=2)
     for l, d in (("fr_fr", fr), ("en_us", en)):
         p = A+f"lang/{l}.json"; s = open(p, encoding="utf-8").read().rstrip(); old = json.loads(s); new = {k: v for k, v in d.items() if k not in old}

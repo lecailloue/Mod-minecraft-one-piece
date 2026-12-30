@@ -2636,6 +2636,9 @@ public final class SelfTest {
         skills();
         net.lecailloue.onepiece.ship.ShipTest.steps(SelfTest::step, level, player);
         net.lecailloue.onepiece.world.WorldTest.steps((name, check) -> step(name, 1, () -> {}, check));
+        step("Monde : la pioche existe encore pour le jeu (un nom de trop dans une liste de blocs la casse entiere)", 2, () -> {}, () -> java.util.stream.Stream.of(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE,
+                net.minecraft.tags.BlockTags.MINEABLE_WITH_AXE, net.minecraft.tags.BlockTags.MINEABLE_WITH_SHOVEL, net.minecraft.tags.BlockTags.MINEABLE_WITH_HOE, net.minecraft.tags.BlockTags.LEAVES)
+                .allMatch(t -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.getTag(t).map(l -> l.size() > 20).orElse(false)));
         step("Monde : une cheminee des volcans sous-marins souffle ses bulles jusqu'a la surface", 70, () -> net.lecailloue.onepiece.world.WorldTest.vent(true), net.lecailloue.onepiece.world.WorldTest::bubbles);
         seaMonsters();
         seaFish();

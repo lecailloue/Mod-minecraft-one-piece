@@ -50,7 +50,7 @@ final class Volieres {
                     nombre = 1 + level.random.nextInt(2);
                 }
                 case HIRONDELLE -> {
-                    String lieu = Elyshimasi.ici(x, z, 30);
+                    String lieu = Elyshimasi.ici(x, y, z, 30);
                     if (lieu == null) continue;
                     haut = 6 + level.random.nextInt(6);
                     nombre = 2 + level.random.nextInt(3);

@@ -171,6 +171,7 @@ def ecume():
         if len(u): V[i, j, 63-Y0] = ids[inv]
         n += len(i)
     print("ecume", n, "cases, palette", len(PAL))
+CHUTES_SON = []
 def cascades():
     """Les grandes chutes blanchissent : des filets d'ecume devant l'eau qui tombe, des bouillons a leur pied."""
     t = pid("water[level=8]"); mou = np.zeros(65536, bool); mou[0:2] = True; mou[[i for i, n in enumerate(PAL) if n[:8] in ("o:lierre", "o:mousse", "o:ecume[") or n[:9] == "o:glycine" or "racines_mur" in n]] = True; c = np.argwhere(CHU & (V == t).any(2)); n = 0; b = 0
@@ -185,7 +186,12 @@ def cascades():
             for e in range(-4, 5):
                 d = np.hypot(a, e); w = V[i+a, k+e]; j = bas
                 if d < 4.3 and R.random() < 1.05-.24*d and mou[w[j]] and (H[i+a, k+e] < j+Y0-1) and (w[j-1] in (0, 2)): w[j] = pid("o:bouillon_eau"); b += 1
-    print("cascades", n, "voiles,", b, "bouillons")
+    # la liste des chutes, pour le bruit de l'eau (client/Ambiance.java) : [x, y du pied, z, hauteur]
+    h = np.zeros((N, N), int); y0 = np.zeros((N, N), int)
+    for i, k in c: js = np.flatnonzero(V[i, k] == t); h[i, k] = len(js) if len(js) >= 4 else 0; y0[i, k] = js[0]+Y0
+    l, q = nd.label(nd.binary_dilation(h > 0, iterations=2))
+    for a in range(1, q+1): m = (l == a) & (h > 0); m.sum() >= 2 and CHUTES_SON.append([int(round(np.average(X[m], weights=h[m]))), int(y0[m].min()), int(round(np.average(Z[m], weights=h[m]))), int((y0[m]+h[m]).max()-y0[m].min())])
+    print("cascades", n, "voiles,", b, "bouillons, chutes", len(CHUTES_SON))
 def feux():
     """Plus de lanternes : des feux de bronze a leur place. Sur les piliers une vasque, sous les poutres une vasque pendue, aux murs une vasque en console,
     et le grand brasero a trois pieds au lieu des lampadaires et des lanternes de pierre."""

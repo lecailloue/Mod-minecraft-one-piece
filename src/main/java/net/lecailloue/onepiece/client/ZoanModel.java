@@ -1,6 +1,5 @@
 package net.lecailloue.onepiece.client;
 
-import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -10,8 +9,6 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -144,8 +141,8 @@ final class ZoanModel {
 
     private ZoanModel(String file) {
         JsonObject json;
-        try (InputStream in = ZoanModel.class.getResourceAsStream("/assets/onepiecemod/zoan/" + file + ".json")) {
-            json = new Gson().fromJson(new InputStreamReader(in, StandardCharsets.UTF_8), JsonObject.class);
+        try (InputStream in = ZoanModel.class.getResourceAsStream("/assets/onepiecemod/zoan/" + file + ".bin")) {
+            json = Serre.lire(in);
         } catch (Exception e) {
             throw new IllegalStateException("modele " + file + " illisible", e);
         }
