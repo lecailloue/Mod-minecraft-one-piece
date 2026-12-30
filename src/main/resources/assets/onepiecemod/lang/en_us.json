@@ -4206,5 +4206,21 @@
   "onepiecemod.sibylle.vaincue": "The Sibyl Falls Silent",
   "onepiecemod.sibylle.vaincue.sub": "The sea has taken her, her orb is yours",
   "onepiecemod.sibylle.commande": "Done.",
-  "block.onepiecemod.autel_sibylle": "Sibyl's Altar"
+  "block.onepiecemod.autel_sibylle": "Sibyl's Altar",
+  "entity.onepiecemod.colosse_dieu": "Colossus of the Sleeping God",
+  "item.onepiecemod.colosse_dieu_spawn_egg": "Colossus of the Sleeping God Spawn Egg",
+  "item.onepiecemod.gantelet_colosse": "Fist of the Colossus",
+  "onepiecemod.gantelet_colosse.tooltip": "Right-click: strike the ground, a rift races ahead and hurls everything up",
+  "onepiecemod.offrande.attend": "His palm is empty. Gold thrown in the water beneath his face would remind him of prayers…",
+  "onepiecemod.offrande.refus": "The god does not want this. He awaits gold, or Berries.",
+  "onepiecemod.offrande.dort": "The god sleeps. Come back tomorrow.",
+  "onepiecemod.offrande.deja": "His colossus already stands!",
+  "onepiecemod.offrande.paisible": "Nothing answers: the world is set to Peaceful.",
+  "onepiecemod.offrande.accepte": "The Offering Is Taken",
+  "onepiecemod.offrande.accepte.sub": "The god half-opens his eyes…",
+  "onepiecemod.offrande.vient": "The Colossus Rises",
+  "onepiecemod.offrande.vient.sub": "Prove your prayer is worthy",
+  "onepiecemod.offrande.vaincu": "The Colossus Falls",
+  "onepiecemod.offrande.vaincu.sub": "The god closes his eyes, your prayer is answered",
+  "onepiecemod.offrande.commande": "Done."
 }

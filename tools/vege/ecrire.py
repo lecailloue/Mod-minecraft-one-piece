@@ -4,7 +4,7 @@ import glob, json, os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image
-from textures import TEX, DOSSIER; import gardien, sibylle   # leurs matieres et leurs flammes s'ecrivent avec les autres
+from textures import TEX, DOSSIER; import gardien, sibylle, titan   # leurs matieres et leurs flammes s'ecrivent avec les autres
 from plantes import P, SCULPTURES
 from atelier import ANIM
 RES = "src/main/resources/"; A = RES+"assets/onepiecemod/"; ID = "onepiecemod:"; TX = ID+"block/nature/"
@@ -12,7 +12,7 @@ def dump(p, o): os.makedirs(os.path.dirname(p), exist_ok=True); json.dump(o, ope
 ESSENCES = [("cerisier", "cerisier", "Cherry"), ("olivier", "olivier", "Olive"), ("pin", "pin", "Pine"), ("cypres", "cyprès", "Cypress"), ("erable", "érable", "Maple"), ("figuier", "figuier", "Fig"), ("bambou", "bambou", "Bamboo")]
 for d in (DOSSIER, A+"maillages/", A+"models/block/nature/"): os.makedirs(d, exist_ok=True); [os.remove(f) for f in glob.glob(d+"*")]
 for n, a in TEX.items():
-    im = Image.fromarray(a); im = im if (a[..., 3] < 255).any() else im.convert("RGB"); im.quantize(255, method=Image.Quantize.FASTOCTREE).save(DOSSIER+n+".png", optimize=True) if 0 else im.save(DOSSIER+n+".png", optimize=True)
+    im = Image.fromarray(a := titan.HD.get(n, a)); im = im if (a[..., 3] < 255).any() else im.convert("RGB"); im.quantize(255, method=Image.Quantize.FASTOCTREE).save(DOSSIER+n+".png", optimize=True) if 0 else im.save(DOSSIER+n+".png", optimize=True)
 for n, (F, d) in ANIM.items(): im = Image.fromarray(np.concatenate(F)); im.save(DOSSIER+n+".png", optimize=True); dump(DOSSIER+n+".png.mcmeta", {"animation": {"frametime": d}})
 fr, en, out = {}, {}, []
 def objet(n, tex, f, e): dump(A+f"models/item/{n}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": TX+tex}}); fr["block.onepiecemod."+n], en["block.onepiecemod."+n] = f, e; dump(RES+f"data/onepiecemod/loot_table/blocks/{n}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": ID+n}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
@@ -60,3 +60,4 @@ for l, d in (("fr_fr", fr), ("en_us", en)):
     if new: s = s[:-1].rstrip()+",\n"+",\n".join(f"  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in new.items())+"\n}\n"; json.loads(s); open(p, "w", encoding="utf-8").write(s)
 print(len(out), "blocs de nature ;", round(sum(os.path.getsize(f) for f in glob.glob(A+"maillages/*"))/1e6, 2), "Mo de maillages")
 print("gardien :", gardien.ecrire(A+"maillages"), "facettes"); print("sibylle :", sibylle.ecrire(A+"maillages"), "facettes")
+print("colosse :", titan.ecrire(A+"maillages"), "facettes")

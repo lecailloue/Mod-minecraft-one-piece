@@ -41,6 +41,13 @@ O3 = {"rotation": [0, 20, 0], "translation": [0, 3.2, 1.2], "scale": [.52, .52, 
 dump(A+"models/item/orbe_sibylle_main.json", {"loader": ID+"maille", "maille": "orbe_sibylle", "render_type": "minecraft:cutout", "textures": {**{f"t{k}": ID+"block/nature/"+t for k, t in enumerate(oi)}, "particle": ID+"block/nature/"+oi[0]}, "display": {
     "thirdperson_righthand": O3, "thirdperson_lefthand": O3, "firstperson_righthand": O1, "firstperson_lefthand": O1, "gui": {"scale": [.8, .8, .8]}, "ground": {"translation": [0, 3, 0], "scale": [.5, .5, .5]}, "fixed": {"scale": [.8, .8, .8]}}})
 dump(A+"models/item/sibylle_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})
+# ------------------------------------------------------------------ le poing du colosse : son avant-bras et sa main, enfiles sur le bras
+gi = json.load(open(A+"maillages/titan.json"))["gantelet"]
+dump(A+"models/item/gantelet_colosse.json", {"loader": "neoforge:separate_transforms", "parent": "neoforge:item/default", "gui_light": "front", "base": {"parent": ID+"item/gantelet_colosse_main"}, "perspectives": {"gui": {"parent": "minecraft:item/generated", "textures": {"layer0": ID+"item/gantelet_colosse"}}}})
+G3 = {"rotation": [90, 0, 0], "translation": [0, .4, 4.6], "scale": [.86, .92, .86]}; G1 = {"rotation": [66, 8, 6], "translation": [1.4, 2.2, .6], "scale": [.62, .70, .62]}
+dump(A+"models/item/gantelet_colosse_main.json", {"loader": ID+"maille", "maille": "gantelet_colosse", "render_type": "minecraft:cutout", "textures": {**{f"t{k}": ID+"block/nature/"+t for k, t in enumerate(gi)}, "particle": ID+"block/nature/"+gi[0]}, "display": {
+    "thirdperson_righthand": G3, "thirdperson_lefthand": G3, "firstperson_righthand": G1, "firstperson_lefthand": G1, "gui": {"rotation": [14, 28, 0], "scale": [.8, .8, .8]}, "ground": {"rotation": [90, 0, 0], "translation": [0, 4, 0], "scale": [.6, .6, .6]}, "fixed": {"rotation": [0, 180, 0], "scale": [.8, .8, .8]}}})
+dump(A+"models/item/colosse_dieu_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})
 # ------------------------------------------------------------------ le butin
 def e(nom, poids, a=1, b=None): return {"type": "minecraft:item", "name": nom if ":" in nom else ID+nom, "weight": poids, **({"functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": a, "max": b or a}}]} if (b or a) > 1 else {})}
 def tire(a, b, *l): return {"rolls": {"type": "minecraft:uniform", "min": a, "max": b} if b != a else a, "entries": list(l)}
@@ -55,6 +62,7 @@ butin = {
 for n, p in butin.items(): dump(L+f"chests/ely_{n}.json", {"type": M+"chest", "pools": p})
 dump(L+"entities/gardien_roi.json", {"type": M+"entity", "pools": [tire(1, 1, e("trident_gardien", 1)), tire(1, 1, e("berry_10000", 1, 2, 4)), tire(1, 1, e(M+"amethyst_shard", 1, 6, 14))]})
 dump(L+"entities/sibylle.json", {"type": M+"entity", "pools": [tire(1, 1, e("orbe_sibylle", 1)), tire(1, 1, e("berry_10000", 1, 3, 6)), tire(1, 1, e(M+"prismarine_crystals", 1, 8, 16)), tire(1, 1, e(M+"heart_of_the_sea", 1)), rare(.5, *fruits)]})
+dump(L+"entities/colosse_dieu.json", {"type": M+"entity", "pools": [tire(1, 1, e("gantelet_colosse", 1)), tire(1, 1, e("berry_10000", 1, 4, 8)), tire(1, 1, e(M+"gold_block", 1, 3, 7)), tire(1, 1, e(M+"emerald", 1, 4, 10)), rare(.5, *fruits)]})
 for n in ("coffre_antique",): dump(L+f"blocks/{n}.json", {"type": M+"block", "pools": [{"rolls": 1, "entries": [{"type": M+"item", "name": ID+n}], "conditions": [{"condition": M+"survives_explosion"}]}]})
 # ------------------------------------------------------------------ les textes
 T = {
@@ -80,7 +88,15 @@ T = {
     "onepiecemod.sibylle.nom": ("Sibylle engloutie", "Drowned Sibyl"), "onepiecemod.sibylle.eveil": ("« J'avais vu ta venue. »", "“I foresaw your coming.”"),
     "onepiecemod.sibylle.manque": ("Le trépied est froid. Perles offertes : %s sur %s", "The tripod is cold. Pearls offered: %s of %s"), "onepiecemod.sibylle.repos": ("La Sibylle dort. Les perles se rallumeront dans un jour.", "The Sibyl sleeps. The pearls will rekindle within a day."),
     "onepiecemod.sibylle.paisible": ("Rien ne répond : le monde est en paisible.", "Nothing answers: the world is set to Peaceful."),
-    "onepiecemod.sibylle.vaincue": ("La Sibylle se tait", "The Sibyl Falls Silent"), "onepiecemod.sibylle.vaincue.sub": ("L'eau l'a reprise, son orbe est à toi", "The sea has taken her, her orb is yours"), "onepiecemod.sibylle.commande": ("C'est fait.", "Done.")}
+    "onepiecemod.sibylle.vaincue": ("La Sibylle se tait", "The Sibyl Falls Silent"), "onepiecemod.sibylle.vaincue.sub": ("L'eau l'a reprise, son orbe est à toi", "The sea has taken her, her orb is yours"), "onepiecemod.sibylle.commande": ("C'est fait.", "Done."),
+    "entity.onepiecemod.colosse_dieu": ("Colosse du dieu endormi", "Colossus of the Sleeping God"), "item.onepiecemod.colosse_dieu_spawn_egg": ("Œuf : colosse du dieu endormi", "Colossus of the Sleeping God Spawn Egg"),
+    "item.onepiecemod.gantelet_colosse": ("Poing du colosse", "Fist of the Colossus"), "onepiecemod.gantelet_colosse.tooltip": ("Clic droit : frappe le sol, une faille court droit devant et fait tout sauter", "Right-click: strike the ground, a rift races ahead and hurls everything up"),
+    "onepiecemod.offrande.attend": ("Sa paume est vide. De l'or jeté dans l'eau, sous son visage, lui rappellerait les prières…", "His palm is empty. Gold thrown in the water beneath his face would remind him of prayers…"),
+    "onepiecemod.offrande.refus": ("Le dieu n'en veut pas. Il attend de l'or, ou des Berrys.", "The god does not want this. He awaits gold, or Berries."), "onepiecemod.offrande.dort": ("Le dieu dort. Il faudra revenir demain.", "The god sleeps. Come back tomorrow."),
+    "onepiecemod.offrande.deja": ("Son colosse est déjà debout !", "His colossus already stands!"), "onepiecemod.offrande.paisible": ("Rien ne répond : le monde est en paisible.", "Nothing answers: the world is set to Peaceful."),
+    "onepiecemod.offrande.accepte": ("L'offrande est prise", "The Offering Is Taken"), "onepiecemod.offrande.accepte.sub": ("Le dieu entrouvre les yeux…", "The god half-opens his eyes…"),
+    "onepiecemod.offrande.vient": ("Le colosse se lève", "The Colossus Rises"), "onepiecemod.offrande.vient.sub": ("Montre que tu mérites d'être exaucé", "Prove your prayer is worthy"),
+    "onepiecemod.offrande.vaincu": ("Le colosse est tombé", "The Colossus Falls"), "onepiecemod.offrande.vaincu.sub": ("Le dieu referme les yeux, il t'a exaucé", "The god closes his eyes, your prayer is answered"), "onepiecemod.offrande.commande": ("C'est fait.", "Done.")}
 from pathlib import Path
 VILLE = {b["name"] for b in json.load(open(RES+"onepiece_ville.json"))}
 for i, l in enumerate(("fr_fr", "en_us")):

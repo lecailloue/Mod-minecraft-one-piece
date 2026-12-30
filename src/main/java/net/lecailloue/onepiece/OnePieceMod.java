@@ -295,6 +295,11 @@ public class OnePieceMod {
             () -> EntityType.Builder.<Sibylle>of(Sibylle::new, MobCategory.MONSTER).sized(2, 5.4F).eyeHeight(5).clientTrackingRange(10).updateInterval(1).build("sibylle"));
     public static final DeferredItem<Item> SIBYLLE_EGG = ITEMS.register("sibylle_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(SIBYLLE, 0x3B3D73, 0x4AE3D4, new Item.Properties()));
     public static final DeferredItem<Item> ORBE_SIBYLLE = ITEMS.register("orbe_sibylle", () -> new OrbeSibylle(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()));
+    /** Le colosse du dieu endormi (world/Offrande) et son poing. */
+    public static final DeferredHolder<EntityType<?>, EntityType<ColosseDieu>> COLOSSE = ENTITIES.register("colosse_dieu",
+            () -> EntityType.Builder.<ColosseDieu>of(ColosseDieu::new, MobCategory.MONSTER).sized(3.2F, 7.2F).eyeHeight(6.8F).clientTrackingRange(12).updateInterval(1).build("colosse_dieu"));
+    public static final DeferredItem<Item> COLOSSE_EGG = ITEMS.register("colosse_dieu_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(COLOSSE, 0xD8C4B0, 0xB04C3E, new Item.Properties()));
+    public static final DeferredItem<Item> GANTELET = ITEMS.register("gantelet_colosse", () -> new GanteletColosse(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()));
     public static final java.util.List<DeferredItem<Item>> BERRYS = java.util.List.of(ITEMS.registerSimpleItem("berry_100"), ITEMS.registerSimpleItem("berry_1000"),
             ITEMS.registerSimpleItem("berry_10000", new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final DeferredItem<Item> AZURE_SCALE = ITEMS.registerSimpleItem("azure_scale", new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON).fireResistant());
@@ -540,6 +545,7 @@ public class OnePieceMod {
                 out.accept(KAIROSEKI_ITEM.get());
                 out.accept(TRIDENT_GARDIEN.get());
                 out.accept(ORBE_SIBYLLE.get());
+                out.accept(GANTELET.get());
                 BERRYS.forEach(berry -> out.accept(berry.get()));
                 out.accept(AZURE_SCALE.get());
                 out.accept(STORM_HEART.get());
@@ -548,6 +554,7 @@ public class OnePieceMod {
                 out.accept(BISCUIT_GOLEM_EGG.get());
                 out.accept(GARDIEN_EGG.get());
                 out.accept(SIBYLLE_EGG.get());
+                out.accept(COLOSSE_EGG.get());
                 for (SeaMonster.Kind kind : SeaMonster.Kind.values()) out.accept(SEA_EGGS.get(kind).get());
                 for (SeaFish.Kind kind : SeaFish.Kind.values()) out.accept(FISH_EGGS.get(kind).get());
                 for (Oiseau.Kind kind : Oiseau.Kind.values()) out.accept(OISEAUX_EGGS.get(kind).get());
@@ -577,6 +584,7 @@ public class OnePieceMod {
             e.put(BISCUIT_GOLEM.get(), BiscuitGolem.createAttributes().build());
             e.put(GARDIEN.get(), GardienRoi.createAttributes().build());
             e.put(SIBYLLE.get(), Sibylle.createAttributes().build());
+            e.put(COLOSSE.get(), ColosseDieu.createAttributes().build());
             e.put(SNOWMAN.get(), SnowSoldier.createAttributes().build());
             e.put(STORM_DRAGON.get(), StormDragon.createAttributes().build());
             for (SeaMonster.Kind kind : SeaMonster.Kind.values()) e.put(SEA.get(kind).get(), SeaMonster.createAttributes(kind).build());

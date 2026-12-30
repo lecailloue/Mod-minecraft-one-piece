@@ -216,6 +216,7 @@ def temple_englouti(x=546, z=486):
     rampe([(594, 462, int(H[I(594, 462)])), (584, 472, (int(H[I(594, 462)])+66)/2), (574, 485, 64)], 1.8); rampe([(545, 451, int(H[I(545, 451)])), (545, 465, 66)], 1.8)   # deux descentes : vers la rive ou l'on voit tout, et vers la terrasse
     fleurir(548, 468, 26, -.05, 5., .7); fleurir(570, 486, 14, .05, 9., .5); y = int(H[I(574, 486)])+1; LIEUX_R["arrivee de la crique"] = (574, y, 485, 3); print("ruine : englouti (574, 486)", y)
 # ------------------------------------------------------------------ 4. le dieu endormi, dans l'oliveraie (la statue : tools/vege/colosse.py)
+COL = {}   # le bassin et les yeux du dieu, lus par world/Offrande.java
 def dieu_endormi(x=-446, z=160):
     """La statue regarde le sud, en pleine lumiere ; le sentier arrive du nord, par-derriere : on la decouvre en contournant la colline. X vers l'est, Z vers le sud."""
     from arbres_poses import MODELES; q, r = approche(x, z); g = int(np.median(H[x-15-X0:x+16-X0, z-5-Z0:z+26-Z0])); m = 52; s = (slice(x-m-X0, x+m+1-X0), slice(z-m-Z0, z+m+1-Z0)); riv = WL[s] > 0; dr, (ir, kr) = nd.distance_transform_edt(~riv, return_indices=True); av_ = [q_[s].copy() for q_ in (H, T, U, DEMI, V)]; terre_plein(x, z+6, 37, 30, g, 10); a, b = X[s]-x, Z[s]-z; h = H[s]; n1 = noise(X[s]/7, Z[s]/7, 2210)
@@ -236,6 +237,8 @@ def dieu_endormi(x=-446, z=160):
         for n in np.flatnonzero(mouille & (mo.dur > 0)): V[i[n], k[n], max(0, H[i[n], k[n]]+1-Y0):WL[i[n], k[n]]+1-Y0] = pid(MM if rnd[i[n], k[n]] < .4 else MA)
         print("  statue", nom, len(c), "morceaux, poses", int(sec.sum()))
     pose("dieu", x, g+1, z); pose("dieu_socle", x-25, g+9, z-23)
+    v_ = np.array((.80, .60, -.06)); v_ /= np.linalg.norm(v_); w_ = np.array((.14, .10, .98)); w_ = w_-v_*(w_@v_); w_ /= np.linalg.norm(w_); A3 = np.stack([np.cross(v_, w_), v_, w_])   # les axes de sa tete : tools/vege/colosse.py
+    COL.update(yeux=[[round(float(q), 3) for q in np.array((x, g+1, z))+np.array((12.4, 8.4, -1.))+1.34*(np.array((u, .75, 8.05))@A3)] for u in (3.4, -3.4)], cote=[round(float(q), 4) for q in A3[0]], face=[round(float(q), 4) for q in w_], bassin=[x+11, g, z+18], rx=16.6, rz=9.6, arene=[x+3, g+1, z+28], rayon=30)
     A_ = lambda n, u, v: arbre_ici(n, x+u, z+v, int(H[I(x+u, z+v)])+1); DEMI[s] &= ~(np.hypot(a, b) < 40); NUL[s] |= (np.abs(a-2) < 32) & (b > 20) & (b < 54)   # rien ne bouche la vue
     for n, u, v in (("pin_ancien", 4, -15), ("cer_adulte", -3, -19), ("pin_ouvert", 17, -17), ("cer_large", 29, -7), ("cer_jeune", 33, 9), ("pin_adulte", -9, -27), ("oli_ancien", -37, 19), ("oli_rond", -31, 28), ("oli_adulte", -40, 4), ("oli_jeune", -20, 32), ("oli_jeune2", -9, 35), ("cyp_haut", 27, -21), ("cyp_adulte", -42, -14), ("cyp_haut", -36, -33), ("oli_noueux", 38, 22)): A_(n, u, v) or print("  pas de place pour", n, u, v)
     for n, u, v, t in (("tombee_a", -15, 38, 2), ("tambour", -14, 30, 0), ("tas_a", 33, 17, 0), ("souche", -3, 32, 0), ("tas_d", 26, 9, 1)): i, k = I(x+u, z+v); WL[i-2:i+3, k-2:k+3].any() or au_sol(n, x+u, z+v, t)

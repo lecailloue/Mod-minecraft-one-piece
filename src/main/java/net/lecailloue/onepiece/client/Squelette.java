@@ -68,9 +68,10 @@ final class Squelette {
                 }
             }
             for (var e : json.getAsJsonObject("poses").entrySet()) {
-                float[] p = new float[s.os.size() * 3 + 1];
+                float[] p = new float[s.os.size() * 3 + 2];
                 for (var b : e.getValue().getAsJsonObject().entrySet()) {
                     if (b.getKey().equals("_y")) p[p.length - 1] = b.getValue().getAsFloat() / 16;
+                    else if (b.getKey().equals("_z")) p[p.length - 2] = b.getValue().getAsFloat() / 16;
                     else for (int i = 0; i < 3; i++) p[s.rang.get(b.getKey()) * 3 + i] = b.getValue().getAsJsonArray().get(i).getAsFloat();
                 }
                 s.poses.put(e.getKey(), p);
@@ -88,6 +89,9 @@ final class Squelette {
     }
 
     float[] pose(String nom) { return poses.get(nom); }
+
+    /** De combien la pose avance le corps. */
+    float avance(float[] p) { return p[p.length - 2]; }
 
     static float[] entre(float[] a, float[] b, float f) {
         float[] p = new float[a.length];
