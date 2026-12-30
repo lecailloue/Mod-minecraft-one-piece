@@ -181,6 +181,10 @@ def epave(x0=-456, z0=650, cap=28., gite=17.):
     [lueur(x0+a, y0+c, z0+b, 11) for a, b, c in ((-6, 4, 4), (6, -4, 4), (0, 0, 5), (0, 9, 5), (-12, -4, 5), (12, 3, 5), (0, 0, 10))]
     for i in range(30): a, b = int(RA.integers(-19, 20)), int(RA.integers(-17, 18)); k = I(x0+a, z0+b); USED[k] or corail(x0+a, int(H[k]), z0+b, RA.uniform(1.0, 2.3))
     grappe_mer(x0-15, z0+9, "azur", 8, 1.3, (.2, 1, -.1)); grappe_mer(x0+15, z0-9, "lilas", 6, 1.1, (-.2, 1, .1)); LIEUX_A["epave"] = (x0+4, y0+9, z0+15); print("  epave", nb, "blocs, le pied a", y0)
+GARDE = []
+def rends():
+    """Le menage des plages efface ce qui tient par un coin (les bras du lustre, le trident) : on le remet."""
+    for q, a in GARDE: m = (a != 0) & (V[q] == 0); V[q][m] = a[m]; print("abysses : rendu", int(m.sum()), "cases")
 def abysses():
     if not dedans_(CXA, CZA, 50): return
-    epave(); site(); temple(); decor(); print("abysses : sanctuaire", LIEUX_A.get("sanctuaire"), "epave", LIEUX_A.get("epave"))
+    epave(); site(); temple(); decor(); q = (slice(CXA-14-X0, CXA+15-X0), slice(CZA+1-Z0, CZA+37-Z0), slice(3-Y0, 36-Y0)); GARDE.append((q, V[q].copy())); print("abysses : sanctuaire", LIEUX_A.get("sanctuaire"), "epave", LIEUX_A.get("epave"))

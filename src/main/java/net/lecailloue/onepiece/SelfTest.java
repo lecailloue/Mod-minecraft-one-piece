@@ -946,7 +946,7 @@ public final class SelfTest {
             a = mob(EntityType.IRON_GOLEM, 0.5, 8.5);
             gardien(a).lance(GardienRoi.FRACAS);
         }, () -> a.getHealth() <= a.getMaxHealth() - 6);
-        step("Gardien : la charge au bouclier", 40, () -> {
+        step("Gardien : la charge, lame en avant", 40, () -> {
             a = mob(EntityType.IRON_GOLEM, 0.5, 10.5);
             gardien(a).lance(GardienRoi.CHARGE);
         }, () -> a.getHealth() <= a.getMaxHealth() - 10);
