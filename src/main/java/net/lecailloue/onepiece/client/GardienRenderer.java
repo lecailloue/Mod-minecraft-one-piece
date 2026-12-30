@@ -15,10 +15,12 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -44,6 +46,15 @@ public class GardienRenderer extends EntityRenderer<GardienRoi> {
 
     /** Un os : ses facettes a la suite (4 sommets de 11 nombres : place, image, teinte, normale), l'image et les marques de chacune. */
     private record Os(String nom, int parent, float[] o, float[] sommets, int[] images, int[] marques, ResourceLocation[] noms) {}
+
+    /** Ce que donne chaque matiere quand la pierre la recouvre : plus sombre pour le bronze et l'etoffe ; 0 : la mousse reste de la mousse. */
+    private static final Map<String, Float> PIERRES = new HashMap<>();
+    private static final ResourceLocation PIERRE = OnePieceMod.id("block/nature/sc_pierre_b");
+
+    static {
+        Object[] tons = {"sc_marbre_l", 1F, "sc_marbre_b", 0.95F, "sc_bronze", 0.72F, "sc_patine", 0.62F, "sc_dore", 0.88F, "sc_or", 0.96F, "sc_etoffe", 0.58F, "sc_bois", 0.6F, "sc_ebene", 0.36F, "sc_cristal_mort", 0.5F, "sc_mousse", 0F};
+        for (int i = 0; i < tons.length; i += 2) PIERRES.put("block/nature/" + tons[i], (Float) tons[i + 1]);
+    }
 
     private record Cle(float t, float[] pose) {}
 
@@ -202,47 +213,47 @@ public class GardienRenderer extends EntityRenderer<GardienRoi> {
         pose.mulPose(Axis.YP.rotationDegrees(-yaw));
         // tombe, il s'enfonce dans la poussiere
         if (g.deathTime > 26) pose.translate(0, -2.8 * doux((g.deathTime + partialTick - 26) / 20F), 0);
-        VertexConsumer out = buffers.getBuffer(RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS));
-        int rouge = LivingEntityRenderer.getOverlayCoords(g, 0), n = os.size();
-        if (g.deathTime > 0) rouge = net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
-        // la vieille pierre : un voile gris, qui s'en va a mesure qu'il s'eveille
-        float gris = 1 - vie, pouls = 0.82F + 0.18F * Mth.sin(t * (g.colere() ? 0.55F : 0.16F));
+        int rouge = g.deathTime > 0 ? OverlayTexture.NO_OVERLAY : LivingEntityRenderer.getOverlayCoords(g, 0), n = os.size();
+        float pouls = 0.82F + 0.18F * Mth.sin(t * (g.colere() ? 0.55F : 0.16F));
         var atlas = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS);
+        TextureAtlasSprite pierre = atlas.apply(PIERRE);
         Matrix4f base = new Matrix4f(pose.last().pose());
-        Matrix4f[] m = new Matrix4f[n];
-        Matrix4f[] tours = new Matrix4f[n];
-        // les normales suivent les rotations seules (la vue du monde n'y entre que par la pose de depart)
-        org.joml.Matrix3f normale = pose.last().normal();
-        Vector3f v = new Vector3f();
+        Matrix4f[] m = new Matrix4f[n], tours = new Matrix4f[n];
         for (int i = 0; i < n; i++) {
             Os o = os.get(i);
             // meme ordre que tools/vege/atelier.rot : autour de z, puis x, puis y
             Quaternionf q = new Quaternionf().rotationY(p[i * 3 + 1] * Mth.DEG_TO_RAD).rotateX(p[i * 3] * Mth.DEG_TO_RAD).rotateZ(p[i * 3 + 2] * Mth.DEG_TO_RAD);
             m[i] = new Matrix4f(o.parent < 0 ? base : m[o.parent]).translate(o.o[0], o.o[1] + (o.parent < 0 ? p[p.length - 1] : 0), o.o[2]).rotate(q);
             tours[i] = (o.parent < 0 ? new Matrix4f() : new Matrix4f(tours[o.parent])).rotate(q);
-            boolean feu = o.nom.equals("coeur") || o.nom.equals("yeux");
-            if (feu && vie < 0.05F) continue;
-            TextureAtlasSprite[] im = new TextureAtlasSprite[o.noms.length];
-            for (int k = 0; k < im.length; k++) im[k] = atlas.apply(o.noms[k]);
-            for (int f = 0, k = 0; f < o.images.length; f++) {
-                TextureAtlasSprite s = im[o.images[f]];
-                boolean lueur = (o.marques[f] & LUEUR) != 0;
-                float eclat = lueur ? feu ? vie * pouls : Mth.lerp(vie, 0.35F, pouls) : 1;
-                int lu = lueur && vie > 0.4F ? LightTexture.FULL_BRIGHT : light;
-                for (int c = 0; c < 4; c++, k += 11) {
-                    float[] a = o.sommets;
-                    float r = a[k + 5] * eclat, ve = a[k + 6] * eclat, b = a[k + 7] * eclat;
-                    if (gris > 0 && !lueur) {
-                        float l = (r + ve + b) / 3 * 0.80F;
-                        r = Mth.lerp(gris * 0.75F, r, l);
-                        ve = Mth.lerp(gris * 0.75F, ve, l * 1.01F);
-                        b = Mth.lerp(gris * 0.75F, b, l * 1.03F);
+        }
+        Matrix3f normale = pose.last().normal();
+        Vector3f v = new Vector3f();
+        // d'abord la matiere, puis la lueur du cristal et des yeux, par-dessus
+        for (int passe = 0; passe < (vie > 0.05F ? 2 : 1); passe++) {
+            VertexConsumer out = buffers.getBuffer(passe == 0 ? RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS) : RenderType.eyes(TextureAtlas.LOCATION_BLOCKS));
+            for (int i = 0; i < n; i++) {
+                Os o = os.get(i);
+                boolean feu = o.nom.equals("coeur") || o.nom.equals("yeux");
+                if (feu && vie < 0.05F) continue;
+                TextureAtlasSprite[] im = new TextureAtlasSprite[o.noms.length];
+                for (int k = 0; k < im.length; k++) im[k] = atlas.apply(o.noms[k]);
+                for (int f = 0; f < o.images.length; f++) {
+                    boolean lueur = (o.marques[f] & LUEUR) != 0;
+                    if (passe == 1 && !lueur) continue;
+                    // la pierre qui le recouvre s'en va facette par facette
+                    float seuil = 0.08F + 0.9F * ((f * 7919 + i * 104729 & 1023) / 1023F), ton = PIERRES.getOrDefault(o.noms[o.images[f]].getPath(), 0.8F);
+                    boolean roche = !lueur && ton > 0 && vie < seuil;
+                    TextureAtlasSprite s = roche ? pierre : im[o.images[f]];
+                    float eclat = passe == 1 ? vie * pouls * 0.75F : lueur ? Mth.lerp(vie, 0.35F, 1) : roche ? ton : 1;
+                    int lu = lueur && vie > 0.4F ? LightTexture.FULL_BRIGHT : light;
+                    for (int c = 0, k = f * 44; c < 4; c++, k += 11) {
+                        float[] a = o.sommets;
+                        m[i].transformPosition(v.set(a[k], a[k + 1], a[k + 2]));
+                        float x = v.x, y = v.y, z = v.z;
+                        tours[i].transformDirection(v.set(a[k + 8], a[k + 9], a[k + 10]));
+                        normale.transform(v);
+                        out.addVertex(x, y, z).setColor(Math.min(1, a[k + 5] * eclat), Math.min(1, a[k + 6] * eclat), Math.min(1, a[k + 7] * eclat), 1).setUv(s.getU(a[k + 3]), s.getV(a[k + 4])).setOverlay(rouge).setLight(lu).setNormal(v.x, v.y, v.z);
                     }
-                    m[i].transformPosition(v.set(a[k], a[k + 1], a[k + 2]));
-                    float x = v.x, y = v.y, z = v.z;
-                    tours[i].transformDirection(v.set(a[k + 8], a[k + 9], a[k + 10]));
-                    normale.transform(v);
-                    out.addVertex(x, y, z).setColor(Math.min(1, r), Math.min(1, ve), Math.min(1, b), 1).setUv(s.getU(a[k + 3]), s.getV(a[k + 4])).setOverlay(rouge).setLight(lu).setNormal(v.x, v.y, v.z);
                 }
             }
         }
