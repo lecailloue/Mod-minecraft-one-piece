@@ -6,7 +6,7 @@ def cristal_t(c, k=1.):
     def f(r):
         g = np.array([(x*5.4+r.uniform(0, 4), y*5.4+r.uniform(0, 4)) for x in range(3) for y in range(3)]); t = r.permutation(np.linspace(.76, 1.16, 9)); u = lambda a, b: np.argmin(np.stack([np.minimum(abs(a-p), 16-abs(a-p))*1.25+np.minimum(abs(b-q), 16-abs(b-q))*.75+.35*np.minimum(abs(a-p+(b-q)*.5), 16) for p, q in g]), 0); q = u(X, Y); o = np.ones((16, 16, 4))*255
         o[..., :3] = np.array(c)*k*(t[q]*(.975+.05*r.random((16, 16))))[..., None]; e = (np.roll(q, 1, 0) != q) | (np.roll(q, 1, 1) != q); o[e, :3] = o[e, :3]*.62+255*.38*np.array(c)/max(c)*.6+255*.38*.4; n = (np.roll(q, -1, 0) != q) & ~e; o[n, :3] *= .90
-        o[..., 3] = 188+22*(t[q]-.96)/.2; o[e, 3] = 236   # legerement transparent : les pans laissent voir au travers, les aretes moins
+        o[..., 3] = 166+20*(t[q]-.96)/.2; o[e, 3] = 226   # legerement transparent : les pans laissent voir au travers, les aretes moins
         for _ in range(2): x, y = r.integers(1, 15, 2); o[y, x] = 255
         return np.clip(o, 0, 255)
     return f
