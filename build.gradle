@@ -33,3 +33,6 @@ neoForge {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
+
+// les modeles animes voyagent serres (.bin, voir tools/serre.py) : leurs sources .json restent dans le depot
+processResources { exclude "assets/onepiecemod/zoan/*.json" }

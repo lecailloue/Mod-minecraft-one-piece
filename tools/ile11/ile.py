@@ -7,7 +7,7 @@ from flore import *
 sans = next((a[7:].split(",") for a in sys.argv if a.startswith("--sans=")), [])
 if "quartier" not in sans and os.path.exists(os.path.join(os.path.dirname(__file__), "quartier.py")): from ville import batir_ville; batir_ville()
 c_ = np.maximum.reduce([H-np.roll(H, d, a) for d in (-1, 1) for a in (0, 1)]); q_ = (c_ >= 3) & (U == pid("o:terre_profonde")); U[q_] = fac[q_]; q_ &= (c_ >= 4) & (rnd < .5) & ~USED; T[q_] = fac[q_]   # plus de terre nue dans les parois
-if "quartier" not in sans: import plages; plages.structures(); from ruines import ruines, LIEUX_R; ruines()
+if "quartier" not in sans: import plages; plages.structures(); from ruines import ruines, LIEUX_R; ruines(); from grottes import grottes, LIEUX_G; grottes(); LIEUX_R.update(LIEUX_G)
 if "flore" not in sans: planter()
 if "quartier" not in sans: plages.finitions()
 if "quartier" not in sans: from vitres import vitres; vitres(); plages.feux()
@@ -30,4 +30,4 @@ if "--sol" in sys.argv:   # --sol "nom x z" : deux vues a hauteur d'yeux et une 
     vue(f"/tmp/ile/{n}1.png", *oeil(x, z, .6, -.8), 1300, 800, 80); vue(f"/tmp/ile/{n}2.png", *oeil(x-15, z+20, -.8, .6), 1300, 800, 80); vue(f"/tmp/ile/{n}3.png", [x-N*.30, H[I(x, z)]+42, z+N*.36], [x, H[I(x, z)]-2, z-8], 1300, 800, 66); sys.exit()
 if "--vues" in sys.argv:
     for n, (c, t, *k) in json.loads(sys.argv[sys.argv.index("--vues")+1]).items(): vue(f"/tmp/ile/{n}.png", c, t, *k)
-else: DENS[:] = np.where(H+1. > DENS+.99, H+.9, np.where(H+1. < DENS-.01, H+.9, DENS)); ecrire("src/main/resources/onepiece_ile11.bin.gz", DENS, BIO4)
+else: DENS[:] = np.where(H+1. > DENS+.99, H+.9, np.where(H+1. < DENS-.01, H+.9, DENS)); ecrire("src/main/resources/onepiece_ile11.bin.gz", DENS, BIO4); json.dump(plages.CHUTES_SON, open("src/main/resources/onepiece_chutes.json", "w"))

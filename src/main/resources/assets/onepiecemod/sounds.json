@@ -1,0 +1,47 @@
+{
+ "ambiance.vent": {
+  "category": "ambient",
+  "sounds": [
+   {
+    "name": "onepiecemod:ambiance/vent",
+    "stream": false
+   }
+  ]
+ },
+ "ambiance.bambous": {
+  "category": "ambient",
+  "sounds": [
+   {
+    "name": "onepiecemod:ambiance/bambous",
+    "stream": false
+   }
+  ]
+ },
+ "ambiance.chute": {
+  "category": "ambient",
+  "sounds": [
+   {
+    "name": "onepiecemod:ambiance/chute",
+    "stream": false
+   }
+  ]
+ },
+ "ambiance.vagues": {
+  "category": "ambient",
+  "sounds": [
+   {
+    "name": "onepiecemod:ambiance/vagues",
+    "stream": false
+   }
+  ]
+ },
+ "ambiance.grillons": {
+  "category": "ambient",
+  "sounds": [
+   {
+    "name": "onepiecemod:ambiance/grillons",
+    "stream": false
+   }
+  ]
+ }
+}

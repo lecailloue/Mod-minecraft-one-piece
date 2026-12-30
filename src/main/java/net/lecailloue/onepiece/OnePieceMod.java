@@ -50,6 +50,14 @@ public class OnePieceMod {
     /** La brume du Corbeau. */
     public static final Supplier<net.minecraft.core.particles.SimpleParticleType> MIST = PARTICLES.register("brume", () -> new net.minecraft.core.particles.SimpleParticleType(true));
 
+    /** Ce qui vole sur Elyshimasi : petales, feuilles, lucioles, brume (client/Ambiance). */
+    public static final Supplier<net.minecraft.core.particles.SimpleParticleType> AMBIANCE = PARTICLES.register("ambiance", () -> new net.minecraft.core.particles.SimpleParticleType(false));
+    /** Les bruits d'Elyshimasi, en boucle (tools/sons.py). */
+    public static final DeferredRegister<net.minecraft.sounds.SoundEvent> SONS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
+    public static final Supplier<net.minecraft.sounds.SoundEvent> SON_VENT = son("vent"), SON_BAMBOU = son("bambous"), SON_CHUTE = son("chute"), SON_VAGUES = son("vagues"), SON_GRILLONS = son("grillons");
+
+    private static Supplier<net.minecraft.sounds.SoundEvent> son(String nom) { return SONS.register("ambiance." + nom, () -> net.minecraft.sounds.SoundEvent.createVariableRangeEvent(id("ambiance." + nom))); }
+
     /** La couchette du voilier ou ce joueur renait : "bateau numero". */
     public static final Supplier<AttachmentType<String>> SHIP_BED = ATTACHMENTS.register("ship_bed",
             () -> AttachmentType.builder(() -> "").serialize(Codec.STRING).copyOnDeath().build());
@@ -536,6 +544,7 @@ public class OnePieceMod {
         ITEMS.register(modBus);
         ENTITIES.register(modBus);
         PARTICLES.register(modBus);
+        SONS.register(modBus);
         TABS.register(modBus);
         ATTACHMENTS.register(modBus);
         modBus.addListener(Net::register);

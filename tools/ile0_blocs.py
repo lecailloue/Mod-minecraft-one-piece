@@ -376,6 +376,7 @@ for d, senses in (("marche", "gd"), ("port", "gd"), ("moulins", "gd"), ("colline
 exec(open("tools/ile0_manoir.py", encoding="utf-8").read())  # les blocs du manoir
 exec(open("tools/ile11_blocs.py", encoding="utf-8").read())  # les blocs d'Elyshimasi
 exec(open("tools/ile11_blocs2.py", encoding="utf-8").read())  # Elyshimasi : les modeles en relief
+exec(open("tools/ile11_blocs3.py", encoding="utf-8").read())  # Elyshimasi : les grottes
 exec(open("tools/ile11_vitres.py", encoding="utf-8").read())  # Elyshimasi : les fenetres et les vitraux
 exec(open("tools/ile11_scene.py", encoding="utf-8").read())  # Elyshimasi : la scene du theatre
 
