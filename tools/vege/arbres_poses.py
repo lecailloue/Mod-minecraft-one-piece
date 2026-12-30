@@ -3,7 +3,7 @@ import os, pickle, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sculpte as S
-import colosse; import temples; RUINES = {**colosse.TOUT, **temples.TOUT}   # le dieu endormi : une statue, mais taillee et rangee comme un arbre
+import colosse; import temples; import tombeau; RUINES = {**colosse.TOUT, **temples.TOUT, **tombeau.TOUT}   # le dieu endormi : une statue, mais taillee et rangee comme un arbre
 TRONC2 = lambda n: "ecorce_olivier" if n[:4] == "dieu" else temples.QUATRE(n) if n[:4] == "rui_" else "cube_glycine"   # la quatrieme matiere : une racine sur la statue, des fleurs ailleurs
 TEINTES = {"cube_cerisier": ([(255, 240, 246), (255, 222, 236), (255, 204, 226), (252, 178, 210)], 13), "cube_olivier": ([(255, 255, 240), (240, 250, 224), (226, 238, 206)], 12), "cube_pin": ([(255, 255, 225), (236, 246, 206), (214, 230, 196)], 14), "cube_cypres": ([(255, 255, 225), (238, 246, 212), (218, 232, 202)], 9), "cube_erable": ([(246, 132, 64), (232, 92, 56), (214, 64, 50), (178, 42, 46)], 12),
     "cube_erable_vert": ([(190, 220, 104), (158, 208, 96), (132, 188, 88)], 12), "cube_figuier": ([(255, 255, 230), (232, 244, 210), (212, 230, 192)], 11), "cube_laurier": ([(255, 255, 235), (230, 242, 210), (206, 226, 190)], 10), "cube_bosquet": ([(255, 255, 215), (236, 246, 200), (212, 228, 184)], 13)}
@@ -18,7 +18,7 @@ class Modele:
         for i, c in enumerate(s.cases):
             q = (c-L)*4; m = a.M[q[0]:q[0]+4, q[1]:q[1]+4, q[2]:q[2]+4]; w = (m == S.BOIS) | (m == S.MOUSSE); s.dur[i] = w.sum() >= 14; s.bois[i] = w.any(); e = np.argwhere(w if s.dur[i] else m > 0); a0, b0 = e.min(0), e.max(0)+1; s.boite.append([a0[0], b0[0], a0[1], b0[1], a0[2], b0[2]])
         f = F; o1 = f["d"] | f["plan"] << 3; o2 = f["u0"] | (f["u1"]-f["u0"]-1) << 2 | f["v0"] << 4 | (f["v1"]-f["v0"]-1) << 6; o3 = f["tex"] << 4 | f["ton"]; o = np.stack([o1, o2, o3], 1).astype(np.uint8); s.octets = [o[s.debut[i]:s.debut[i+1]].tobytes() for i in range(n)]
-        s.tours = 1 if n > 1500 else 2 if n > 330 else 4; s.blocs = (n+255)//256; h = s.cases; s.r = float(np.hypot(h[:, 0], h[:, 2]).max()); s.h = int(h[:, 1].max())+1
+        s.tours = 1 if n > 1500 else 2 if n > 330 and nom[:8] != 'rui_roi_' else 4; s.blocs = (n+255)//256; h = s.cases; s.r = float(np.hypot(h[:, 0], h[:, 2]).max()); s.h = int(h[:, 1].max())+1
         haut = h[h[:, 1] >= 0]; s.rc = float(np.percentile(np.hypot(haut[:, 0], haut[:, 2]), 88)); p = h[(h[:, 1] == 0) & s.bois]; s.rp = float(np.hypot(p[:, 0], p[:, 2]).max()) if len(p) else 0.; s._v = {}
     def etat(s, i, t): k = i//256; j = i-256*k; return f"o:arbre_{s.nom}"+(f"_{k}" if k else "")+f"[a={j % 16},b={j//16}"+(f",tour={t}]" if s.tours > 1 else "]")
     def tourne(s, t):
@@ -36,7 +36,7 @@ def ranges(chemin, sources, tout):
     try: k_, m = pickle.load(open(chemin, "rb")); assert k_ == cle
     except Exception: m = {n: Modele(n, f()) for n, f in tout.items()}; __name__ != "__main__" and pickle.dump((cle, m), open(chemin, "wb"))
     return m
-MODELES = ranges("/tmp/ile/modeles.pkl", ("sculpte.py",), S.TOUT) if "temples" not in sys.argv[0] else {}; "temples" in sys.argv[0] or MODELES.update(ranges("/tmp/ile/ruines.pkl", ("sculpte.py", "colosse.py", "temples.py"), RUINES))
+MODELES = ranges("/tmp/ile/modeles.pkl", ("sculpte.py",), S.TOUT) if "temples" not in sys.argv[0] else {}; "temples" in sys.argv[0] or MODELES.update(ranges("/tmp/ile/ruines.pkl", ("sculpte.py", "colosse.py", "temples.py", "tombeau.py"), RUINES))
 def poser(nom, x, y, z, t=0, gene=.03, libre=None, force=False, chemin=None):
     """Pose l'arbre, le pied en (x, y, z). Refuse s'il mord trop sur ce qui est deja la (gene : la part des morceaux perdus). libre(i, k) : les colonnes permises."""
     import moteur as M

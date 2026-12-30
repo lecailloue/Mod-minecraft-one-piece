@@ -293,3 +293,8 @@ def cubes_unis(nom, base, tons=.10, veine=0.):
         for j in range(2): a[16*i:16*i+16, 16*j:16*j+16, :3] = np.array(base, float)*(1+tons*(r.random()-.5))
     a[..., :3] *= (1-.06*np.kron(r.random((G//2, G//2)), np.ones((2, 2)))+veine*np.sin(x*1.1+np.sin(y*.3)))[..., None]; a[(x % 16 == 15) | (y % 16 == 15), :3] *= .80; a[(y % 16 == 0), :3] *= 1.08; return np.clip(a, 0, 255).astype(np.uint8)
 TEX["cube_tuile"] = cubes_unis("cube_tuile", (92, 196, 176)); TEX["cube_poutre"] = cubes_unis("cube_poutre", (168, 88, 58), .10, .05)
+for n_, c_, t_, v_ in (("cube_sarcelle", (52, 122, 122), .16, 0.), ("cube_charbon", (58, 54, 56), .5, 0.), ("cube_noir", (54, 44, 42), .2, 0.), ("cube_poterie", (196, 104, 68), .12, .03), ("cube_racine", (150, 86, 48), .16, .10)): TEX[n_] = cubes_unis(n_, c_, t_, v_)
+def bronze_vieux():
+    """Du bronze verdi : un fond brun dore, de grandes plages vert-de-gris en gros pixels."""
+    r = np.random.default_rng(77); a = cubes_unis("cube_bronze", (156, 122, 74), .16).astype(float); q = np.kron(r.random((G//4, G//4)), np.ones((4, 4))); q = (q+np.roll(q, 2, 0)+np.roll(q, 3, 1))/3; m = q > .44; f = np.kron(r.random((G//2, G//2)), np.ones((2, 2))); a[m, :3] = np.array((96, 160, 138))*(.82+.32*f)[m][:, None]; return np.clip(a, 0, 255).astype(np.uint8)
+TEX["cube_bronze"] = bronze_vieux()

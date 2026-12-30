@@ -157,9 +157,9 @@ def meule():
     """La pierre ronde qui fermait un tombeau, roulee sur le cote."""
     s = Piece((-1, 0, 0), (4, 4, 1), 80); q = np.hypot(s.x-1.5, s.y-1.75); s.met((q < 1.8) & (np.abs(s.z-.5) < .38)); s.g_[(np.abs(q-1.4) < .13)] = .62; s.g_[q < .35] = .55; motif(s, s.x-.625, s.y-.875, (q < 1.25), SOLEIL, .6, False); s.ote((q > 1.5) & (s.h < .16)); return s.finir(.6, (), 0.)
 TOUT = {"rui_"+f.__name__: f for f in (debout_a, debout_b, debout_lierre, debout_lierre2, rompue, rompue_lierre, basse, souche, tombee_a, tombee_b, tambour, poutre_a, poutre_b, poutre_c, poutre_bout, poutre_debut, angle, fronton, frise, sol_frise, sol_coin, arche, tas_a, tas_b, tas_c, tas_d, penchee, portique, sarco_ferme, sarco_ouvert, sarco_brise, gisant, veilleur, veilleur_brise, stele_a, stele_b, stele_c, meule)}
-QUATRE = lambda n: "cube_tuile" if n == "rui_portique" else "cube_cerisier"
+QUATRE = lambda n: __import__("tombeau").QUATRE(n) if n[:8] == "rui_roi_" else "cube_tuile" if n == "rui_portique" else "cube_cerisier"
 if __name__ == "__main__":   # python3 tools/vege/temples.py nom:az:el:zoom ...
-    import sys; sys.path.insert(0, "tools/ile0"); import voir; from arbres_poses import Modele; from PIL import Image
+    import sys; sys.path.insert(0, "tools/ile0"); import voir, tombeau; TOUT.update(tombeau.TOUT); from arbres_poses import Modele; from PIL import Image
     L = [q.split(":") for q in sys.argv[1:]]; W = 480; nb = 4; o = Image.new("RGB", (W*min(nb, len(L)), W*((len(L)+nb-1)//nb))); OM = (.70, .70, .56, 1., .85, .85); tot = 0
     for i, (n, az, el, zo) in enumerate(L):
         a = TOUT["rui_"+n](); mo = Modele("rui_"+n, a); tot += len(mo.cases); TX_ = (a.tb, a.tf, "mousse", QUATRE("rui_"+n)); Q = []; print(n, len(mo.cases), "cases", len(mo.faces), "faces")
