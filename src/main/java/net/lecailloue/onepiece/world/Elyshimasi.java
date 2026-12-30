@@ -21,7 +21,8 @@ final class Elyshimasi {
             new Lieu("cap", -266, 101, -463, 48, 180),
             new Lieu("plage", 646, 63, 24, 0, -90), new Lieu("lagon", -588, 63, -311, 60, -90), new Lieu("crique_blanche", 667, 63, 327, 55, 0),
             new Lieu("chantier", -327, 64, 494, 34, 180), new Lieu("embouchure", 56, 63, 649, 55, 0),
-            new Lieu("ruine_temple", 353, 103, -205, 34, 90), new Lieu("rotonde", -296, 132, -314, 24, 90), new Lieu("dieu", -444, 88, 198, 46, 180));   // tools/ile11/ruines.py
+            new Lieu("ruine_temple", 326, 103, -169, 42, 180), new Lieu("falaise", 22, 132, -238, 46, 135), new Lieu("englouti", 574, 65, 486, 46, 90),
+            new Lieu("dieu", -444, 88, 198, 46, 180));   // tools/ile11/ruines.py
 
     private Elyshimasi() {}
 

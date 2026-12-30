@@ -1,17 +1,70 @@
-"""Les trois ruines cachees d'Elyshimasi, a l'ecart des sentiers : le temple oublie dans les cerisiers, la rotonde perdue sous les pins de la montagne,
-le dieu endormi dans l'oliveraie. Des vestiges sculptes (tools/vege/antiques.py) sur des soubassements de vieux marbre que l'herbe reprend.
-Un vieux dallage mange par l'herbe part du sentier le plus proche : rien d'autre ne les annonce."""
+"""Les ruines cachees d'Elyshimasi, a l'ecart des sentiers : le temple oublie et son cerisier geant, le temple de la falaise au-dessus de la grande chute,
+le temple englouti dans une crique du sud-est, le dieu endormi dans l'oliveraie. Les pieces sont taillees en cubes (tools/vege/temples.py, colosse.py) ;
+un vieux dallage mange par l'herbe part du sentier le plus proche : rien d'autre ne les annonce."""
+import re
 from plages import *
 from hameaux import TRACES
-RR = np.random.default_rng(2212); MA, MM = "o:marbre_ancien", "o:marbre_moussu"; LIEUX_R = {}
-def coin(nom, cx, cz, y, f):
-    """Pose un vestige dont l'axe passe par le coin de quatre blocs (cx, cz)."""
-    u, w = .5, .5
-    for _ in range(FACES.index(f)): u, w = -w, u
-    return sculpture(nom, int(round(cx-.5-u)), y, int(round(cz-.5-w)), f, True)
-def vest(p, nom, a, b, y=1, f="north"):
-    """Le meme, dans le repere du crayon p : (a, b) est une ligne de la grille, entre deux blocs."""
-    (x0, z0), (x1, z1) = p.at(a-1, b-1), p.at(a, b); return coin(nom, (x0+x1+1)/2, (z0+z1+1)/2, p.y+y, FACES[(FACES.index(f)+p.r) % 4])
+RR = np.random.default_rng(2212); MA, MM = "o:pierre_temple", "o:pierre_temple_moussue"; LIEUX_R = {}
+def rui(nom, x, y, z, t=0, force=True):
+    """Pose une piece de temple (tools/vege/temples.py), son pied dans la case (x, y, z), apres t quarts de tour (x+ vers z+, z+ vers x-).
+    Dans la terre, rien ; dans la mer, le morceau se remplit d'eau ; la pierre passe devant le lierre des pieces voisines."""
+    from arbres_poses import MODELES; mo = MODELES["rui_"+nom]; c = mo.cases.copy(); t %= 4
+    for _ in range(t): c = np.stack([-c[:, 2], c[:, 1], c[:, 0]], 1)
+    i, k, h = c[:, 0]+x-X0, c[:, 2]+z-Z0, c[:, 1]+y
+    if i.min() < 2 or k.min() < 2 or i.max() > N-3 or k.max() > N-3: return False
+    for n in np.flatnonzero(h > H[i, k]):
+        a, b, j = i[n], k[n], h[n]-Y0; v = int(V[a, b, j]); lisse_ = v in (0, 1, 2) or bool(re.search("arbre_(?!dieu)|branche_|lierre|mousse|sol_|herbe|fleur|petale", PAL[v])) and "rui_" not in PAL[v]
+        if lisse_ or mo.dur[n] and not DURS.get((a, b, j)): V[a, b, j] = pid(mo.etat(int(n), t)[:-1]+(",waterlogged=true]" if h[n] <= 62 and H[a, b] < 62 and WL[a, b] == 0 else "]")); DURS[a, b, j] = bool(mo.dur[n])
+        if h[n] <= H[a, b]+1 and mo.dur[n]: USED[a, b] = True
+    return True
+DURS = {}
+def rl(p, nom, a, b, y=1, t=0): x, z = p.at(a, b); return rui(nom, x, p.y+y, z, t+p.r)
+def au_sol(nom, x, z, t=0): i, k = I(x, z); return rui(nom, x, int(H[i, k])+1, z, t)
+def creuse(x, z, y):
+    """La case du sol cede la place a une piece qui affleure (les frises au sol)."""
+    i, k = I(x, z); H[i, k] = y-1; T[i, k] = U[i, k] = pid(MA); DEMI[i, k] = False; V[i, k, y-Y0:y+8-Y0] = 0; USED[i, k] = NUL[i, k] = True
+def tapis_grec(x0, z0, n, y):
+    """Un carre de frise au sol, de n x n cases (n pair), le coin nord-ouest en (x0, z0) ; il manque des morceaux."""
+    L = [("sol_coin", a, b, 0) for a in (0, n-2) for b in (0, n-2)]+[("sol_frise", a, b, t) for q in range(2, n-2, 2) for a, b, t in ((q, 0, 0), (q, n-2, 2), (0, q, 3), (n-2, q, 1))]
+    for nom, a, b, t in L:
+        if RR.random() < .10: continue
+        [creuse(x0+a+u, z0+b+w, y) for u in (0, 1) for w in (0, 1)]; dx, dz = ((0, 0), (1, 0), (1, 1), (0, 1))[t]; rui(nom, x0+a+dx, y, z0+b+dz, t)
+def fleurir(x, z, r, seuil=.10, pres=5.5, part=.60, FL=("o:lavande_ely", "o:campanules", "o:fougere_ely", "o:azalee_ely", "o:petite_fougere", "o:lys_ely", "o:marguerites_ely", "o:fougere_ely", "o:azalee_pale")):
+    """Des touffes de fleurs et de fougeres serrees contre la pierre."""
+    s = (slice(max(3, x-r-X0), x+r+1-X0), slice(max(3, z-r-Z0), z+r+1-Z0)); u = USED[s]
+    if not u.any(): return
+    pris = nd.distance_transform_edt(~u); to = noise(X[s]/3.4, Z[s]/3.4, 2212)
+    for i, k in zip(*np.nonzero(~u & (WL[s] == 0) & (H[s] > 62) & ~DEMI[s] & (pris < pres) & (to > seuil) & (np.hypot(X[s]-x, Z[s]-z) < r))):
+        y = int(H[s][i, k])+1-Y0
+        if V[s][i, k, y] <= 1 and V[s][i, k, y+1] <= 1 and rnd[s][i, k] < part: V[s][i, k, y] = pid(FL[int((to[i, k]*9+rnd[s][i, k]*3) % len(FL))])
+def massif(x0, z0, x1, z1, y, trou=.62, haut=8):
+    """Une terrasse pleine : son dessus a la hauteur y ; ses flancs en pierre du temple sur « haut » blocs, puis la roche de la falaise, avec des contreforts et un pied d'eboulis : aucun mur nu ni droit."""
+    ROC = [pid(o) for o in ("o:falaise_claire", "o:falaise_claire", "o:falaise_grise", "o:falaise_moussue")]
+    for x in range(x0, x1+1):
+        for z in range(z0, z1+1):
+            i, k = I(x, z); g = int(H[i, k]); dalle_(x, z, y, trou)
+            if x in (x0, x1) or z in (z0, z1):
+                l = y-haut+int(round(2.4*float(noise(np.array((x+z)/5.), np.array(y/7.), 2230))))
+                for j in range(min(g-3, y), y): V[i, k, j-Y0] = pid(MM if rnd[i, k]*(j % 5+3) % 1 < .14 else MA) if j >= l else ROC[int(rnd[i, k]*97+(j//2)*31+x//2*7) % 4]
+    for x in range(x0-3, x1+4):   # le pied : des blocs de roche en gradins, plus epais en bas ; des contreforts de pierre taillee tous les sept blocs
+        for z in range(z0, z1+4):
+            e = max(x0-x, x-x1, z-z1)
+            if e < 1: continue
+            i, k = I(x, z)
+            if USED[i, k] or WL[i, k] > 0 and e > 1: continue
+            g = int(H[i, k]); u = x if z > z1 else z; pile = e == 1 and (u-(x0 if z > z1 else z0)) % 7 in (3, 4); t = y-haut-1-4.5*(e-1)+4.5*float(noise(np.array(x/2.6), np.array(z/2.6), 2231)); t = int(max(t, y-3) if pile else t)
+            if t <= g+1: continue
+            V[i, k, max(0, g-Y0):t-Y0] = [ROC[int(rnd[i, k]*97+(j//2)*31+x//2*7) % 4] if j < y-haut else pid(MA) for j in range(max(g, Y0), t)]; H[i, k] = t; T[i, k] = pid(MA) if pile else pid("o:mousse_sol") if rnd[i, k] < .5 else ROC[3]; U[i, k] = ROC[0]; DEMI[i, k] = False; WL[i, k] = 0
+def rampe(pts, w=2.2):
+    """Un chemin de vieilles dalles qui monte par demi-marches le long de points (x, z, y)."""
+    Q = np.array(pts, float); l = np.r_[0, np.cumsum(np.hypot(*np.diff(Q[:, :2], axis=0).T))]; t = np.arange(0, l[-1]+.01, .4); C = np.stack([np.interp(t, l, Q[:, i]) for i in range(3)], 1); vu = {}
+    for x, z, y in C:
+        for a in range(int(x-w-1), int(x+w+2)):
+            for b in range(int(z-w-1), int(z+w+2)): d = np.hypot(a-x, b-z); d < w+.35*(rnd[I(a, b)]*2-1) and d < vu.get((a, b), (9, 0))[0] and vu.__setitem__((a, b), (d, y))
+    for (a, b), (d, y) in vu.items():
+        i, k = I(a, b); h = np.floor(y*2)/2; g = int(np.floor(h)); demi = h % 1 > 0
+        if USED[i, k] and "eau" in PAL[T[i, k]]: continue
+        [V.__setitem__((i, k, j-Y0), pid(MA)) for j in range(min(int(H[i, k]), g), g)]; dalle_(a, b, g, .75); demi and USED[i, k] and V.__setitem__((i, k, g+1-Y0), pid(dal(usee(i, k)))); USED[i, k] = True
 def dedans_(x, z, m): return X0+m < x < X0+N-m and Z0+m < z < Z0+N-m
 def approche(x, z):
     """Le point de sentier le plus proche, et le cote du monde d'ou l'on arrive (0 nord, 1 est, 2 sud, 3 ouest)."""
@@ -75,47 +128,94 @@ def dallage(x, z, q, g):
             T[i, k] = pid(usee(i, k, .25)); DEMI[i, k] = False; USED[i, k] = RR.random() < .75
         if int(t) % 17 == 9 and t < L-14:   # une pierre taillee au bord, de loin en loin
             w = c+v*(3 if int(t) % 2 else -3); i, k = I(int(w[0]), int(w[1])); s = (slice(i-1, i+2), slice(k-1, k+2))
-            if not USED[s].any() and not WL[s].any() and np.ptp(H[s]) == 0 and not DEMI[s].any(): coin(("colonne_souche", "tambour_tombe", "chapiteau_tombe")[int(t)//17 % 3], int(w[0]), int(w[1]), int(H[i, k])+1, "north")
+            if not USED[s].any() and not WL[s].any() and np.ptp(H[s]) == 0 and not DEMI[s].any(): au_sol(("souche", "tambour", "tas_c")[int(t)//17 % 3], int(w[0]), int(w[1]), int(t) % 4)
 # ------------------------------------------------------------------ 1. le temple oublie, sous les cerisiers
 def temple_oublie(x=326, z=-205):
-    q, r = approche(x, z); g = int(np.median(H[x-12-X0:x+13-X0, z-12-Z0:z+13-Z0])); rx, rz = (17, 24) if r % 2 == 0 else (24, 17); terre_plein(x, z, rx, rz, g); o = P(0, 0, 0, r).at(12, 18); p = P(x-o[0], g+3, z-o[1], r); crepis(p, 0, 0, 23, 35)
-    for a in (22, 18, 14, 10, 6): vest(p, "colonne_lierre" if a in (22, 10) else "colonne_antique", a, 2, f=("north", "east", "south", "west")[a//4 % 4])
-    vest(p, "colonne_rompue", 2, 2); vest(p, "entablement_angle", 22, 2, 10); vest(p, "entablement", 18, 2, 10); vest(p, "entablement", 14, 2, 10); vest(p, "entablement_rompu", 10, 2, 10); vest(p, "fronton_brise", 22, 2, 12)
-    for b, n in ((6, "colonne_antique"), (10, "colonne_antique"), (14, "colonne_rompue"), (18, "colonne_basse"), (22, "colonne_souche"), (26, "colonne_basse"), (30, "colonne_souche")): vest(p, n, 22, b, f=FACES[b//4 % 4])
-    vest(p, "entablement_rompu", 22, 6, 10, "west")
-    for b, n in ((6, "colonne_basse"), (10, "colonne_souche"), (14, "colonne_rompue"), (18, "colonne_lierre"), (22, "colonne_basse"), (30, "colonne_rompue")): vest(p, n, 2, b, f=FACES[b//4 % 4])
-    for a, n in ((22, "colonne_rompue"), (18, "colonne_souche"), (14, "colonne_antique"), (10, "colonne_lierre"), (6, "colonne_basse"), (2, "colonne_souche")): vest(p, n, a, 34, f=FACES[a//4 % 4])
-    vest(p, "entablement", 14, 34, 10)
-    c = [(a, 9) for a in range(6, 18)]; pan(p, c, 1, 5, 1, {(11, 9), (12, 9)}); pan(p, [(17, b) for b in range(10, 29)], 1, 5.5, 2); pan(p, [(6, b) for b in range(10, 29)], .5, 3.5, 3, {(6, 17), (6, 18)}); pan(p, [(a, 28) for a in range(7, 17)], 1.5, 6, 4)
-    arbre_ici("cer_grand", *p.at(11, 22), p.y+1); vest(p, "chapiteau_tombe", 15, 13); vest(p, "tambour_tombe", 9, 15, f="east"); vest(p, "entablement_tombe", 13, 6, f="north") if 0 else None
-    for a, b, n, f in ((-6, 26, "colonne_effondree", "east"), (30, 24, "colonne_effondree", "south"), (28, 12, "tambour_tombe", "north"), (-7, 8, "chapiteau_tombe", "west"), (4, -8, "entablement_tombe", "north"), (30, 33, "chapiteau_tombe", "south"), (-7, 14, "tambour_tombe", "south"), (9, 42, "tambour_tombe", "east")):   # ce qui a roule au pied des marches
-        X_, Z_ = p.at(a, b); i, k = I(X_, Z_); H[i-2:i+3, k-2:k+3] = h = int(np.median(H[i-2:i+3, k-2:k+3])); DEMI[i-2:i+3, k-2:k+3] = False; V[i-2:i+3, k-2:k+3, h+1-Y0:h+9-Y0] = 0; vest(P(p.x, h, p.z, p.r), n, a, b, 1, f)
-    for a, b, l, n in ((12, -7, 6, 16), (-6, 18, 5, 14), (30, 20, 5, 14), (12, 20, 5, 9), (12, 41, 5, 10)): gravats(*p.at(a, b), l, n)
-    [arbre_ici(n, *p.at(a, b)) for n, a, b in (("cer_adulte", -9, 1), ("cer_grand", 33, 5), ("cer_large", 31, 40), ("cer_penche", -8, 37))]
-    dallage(*p.at(12, -5), q, 1); LIEUX_R["le temple oublie"] = (*p.at(12, 7)[:1], p.y+1, p.at(12, 7)[1], 2); LIEUX_R["arrivee du temple"] = (p.at(12, -9)[0], g+1, p.at(12, -9)[1], 1); print("ruine : temple", p.at(12, -9), g+1, "cote", FACES[r])
-# ------------------------------------------------------------------ 2. la rotonde perdue, sous les pins
-def rotonde_perdue(x=-313, z=-314):
-    q, r = approche(x, z); g = int(np.median(H[x-9-X0:x+10-X0, z-9-Z0:z+10-Z0])); terre_plein(x, z, 14, 14, g); y = g+2; p = P(x, y, z, r); f0 = FACES[r]
-    # le milieu : une ligne de la grille en travers, le milieu d'un bloc en profondeur
-    (xa, za), (xb, zb) = p.at(-1, 0), p.at(0, 0); cx, cz = (xa+xb+1)/2, (za+zb+1)/2; s = (slice(x-16-X0, x+17-X0), slice(z-16-Z0, z+17-Z0)); d = np.hypot(X[s]+.5-cx, Z[s]+.5-cz); an = np.degrees(np.arctan2(X[s]+.5-cx, -(Z[s]+.5-cz)))
-    for i, k in zip(*np.nonzero(d < 12)):
-        i_, k_, e = i+s[0].start, k+s[1].start, d[i, k]; X_, Z_ = i_+X0, k_+Z0
-        if e < 8.8: dalle_(X_, Z_, y, .55); continue
-        n, demi = (y-1, True) if e < 9.9 else (y-1, False) if e < 10.9 else (g, True); V[i_, k_, n+1-Y0:y+9-Y0] = 0; H[i_, k_] = n; DEMI[i_, k_] = False; WL[i_, k_] = 0; T[i_, k_] = pid(usee(i_, k_)); U[i_, k_] = pid(MA); USED[i_, k_] = NUL[i_, k_] = True
-        if demi and RR.random() < .93: V[i_, k_, n+1-Y0] = pid(dal(usee(i_, k_, .1)))
-        elif demi: T[i_, k_] = pid("o:mousse_sol"); USED[i_, k_] = False
-    m = (d > 2.9) & (d < 5.4) & (T[s] == pid(MA)); w = np.abs((an+720) % 45-22.5); T[s][m & (np.abs(d-4.1-.8*np.cos(np.radians(an*8))) < .5) & (rnd[s] < .72)] = pid("o:mosaique_turquoise"); T[s][m & ((d > 4.9) | (d < 3.4)) & (rnd[s] < .60)] = pid("o:mosaique_creme")   # ce qu'il reste de la mosaique
-    bas = d < 2.3; H[s][bas] = y-1; T[s][bas] = pid(MM); V[s][bas] = 0; V[s][..., y-Y0][bas] = pid("water"); USED[s] |= bas; bord = (d >= 2.3) & (d < 3.4); V[s][..., y+1-Y0][bord] = pid(dal(MA)); USED[s] |= bord   # la source, au milieu
-    for i, k in np.argwhere(bas & (rnd[s] < .45)): V[i+s[0].start, k+s[1].start, y+1-Y0] = pid(("o:lotus_ely", "o:lotus_bouton", "o:nenuphars_ely")[int(RR.integers(3))])
-    R_ = 6.5; av = np.array(D4[f0], float); dr = np.array((-av[1], av[0]))   # av : vers l'arrivee ; dr : a droite
-    lieu = lambda t: np.array((cx, cz))+R_*(np.cos(np.radians(t))*av+np.sin(np.radians(t))*dr); c = lieu(180); ff = FACES[(r+2) % 4]; coin("tholos_arc", c[0], c[1], y+1, ff)   # l'arc debout ferme le fond ; on entre en face
-    for t, n in ((36, "colonne_basse"), (-36, "colonne_souche"), (72, "colonne_rompue"), (-72, "colonne_basse"), (108, "colonne_souche"), (-108, "colonne_rompue")): c = np.round(lieu(t)); coin(n, int(c[0]), int(c[1]), y+1, FACES[int(RR.integers(4))])
-    for t, l, n, f in ((-50, 13.5, "colonne_effondree", FACES[(r+1) % 4]), (62, 13.6, "chapiteau_tombe", f0), (150, 13.8, "tambour_tombe", f0), (24, 14, "entablement_tombe", f0), (-140, 13.6, "tambour_tombe", FACES[(r+3) % 4])):
-        c = np.round(np.array((cx, cz))+l*(np.cos(np.radians(t))*av+np.sin(np.radians(t))*dr)).astype(int); i, k = I(*c); h = int(np.median(H[i-2:i+3, k-2:k+3])); H[i-2:i+3, k-2:k+3] = h; DEMI[i-2:i+3, k-2:k+3] = False; V[i-2:i+3, k-2:k+3, h+1-Y0:h+9-Y0] = 0; coin(n, int(c[0]), int(c[1]), h+1, f)
-    for t in (40, -30, 130, -120): c = np.array((cx, cz))+13*(np.cos(np.radians(t))*av+np.sin(np.radians(t))*dr); gravats(c[0], c[1], 4, 7)
-    for n, t, l in (("pin_sinueux", 200, 15), ("pin_adulte", 128, 17), ("pin_plat", -100, 17), ("pin_ouvert", 62, 19)): c = np.array((cx, cz))+l*(np.cos(np.radians(t))*av+np.sin(np.radians(t))*dr); arbre_ici(n, int(c[0]), int(c[1]))
-    e = np.array((cx, cz))+av*13; dallage(e[0], e[1], q, 2); c = np.array((cx, cz))+av*4.6; LIEUX_R["la rotonde perdue"] = (int(c[0]), y+1, int(c[1]), 1); LIEUX_R["arrivee de la rotonde"] = (int(cx+av[0]*16), g+1, int(cz+av[1]*16), 1); print("ruine : rotonde", (np.array((cx, cz))+av*16).astype(int), g+1, "cote", f0)
-# ------------------------------------------------------------------ 3. le dieu endormi, dans l'oliveraie (la statue : tools/vege/colosse.py)
+    """La facade au fronton brise a gauche, la colonnade qui file a droite, un cerisier geant au milieu : ses racines ont souleve le dallage. La facade regarde le sud."""
+    q, r = approche(x, z)[0], 2; g = int(np.median(H[x-12-X0:x+13-X0, z-12-Z0:z+13-Z0])); rx, rz = (20, 28) if r % 2 == 0 else (28, 20); terre_plein(x, z, rx, rz, g); o = P(0, 0, 0, r).at(12, 16); p = P(x-o[0], g+2, z-o[1], r); crepis(p, 0, 0, 24, 36, 2)
+    x_, z_ = p.at(12, 20); s = (slice(x_-9-X0, x_+10-X0), slice(z_-9-Z0, z_+10-Z0)); d = np.hypot(X[s]-x_, Z[s]-z_)+1.6*noise(X[s]/4, Z[s]/4, 2213); m = d < 7.5; T[s][m] = np.where(d[m] < 5, pid("o:herbe_petales"), pid("o:mousse_sol")); USED[s][m] = False   # la terre a repris le coeur du temple
+    m = d < 4.2; H[s][m] = p.y+1; V[s][..., p.y+1-Y0][m] = 0; U[s][m] = pid("o:terre_profonde"); arbre_ici("cer_geant", x_, z_, p.y+2)
+    # la facade : t = 2, la piece file vers la droite de celui qui arrive
+    for a, n in ((22, "debout_lierre2"), (18, "debout_a"), (14, "debout_b"), (10, "debout_lierre"), (6, "basse"), (2, "rompue_lierre")): rl(p, n, a, 2, 1, 2 if n != "debout_lierre2" else 1)
+    rl(p, "angle", 22, 2, 10, 1); rl(p, "poutre_a", 18, 2, 10, 2); rl(p, "poutre_c", 14, 2, 10, 2); rl(p, "poutre_bout", 10, 2, 10, 2); rl(p, "fronton", 22, 2, 13, 2)
+    for b, n in ((6, "debout_a"), (10, "debout_b"), (14, "rompue"), (18, "basse"), (22, "souche"), (26, "rompue_lierre"), (30, "basse"), (34, "souche")): rl(p, n, 22, b, 1, b//4)
+    rl(p, "poutre_b", 22, 6, 10, 1); rl(p, "poutre_bout", 22, 10, 10, 1)
+    for b, n in ((6, "souche"), (10, "debout_b"), (14, "debout_lierre"), (18, "debout_a"), (22, "debout_lierre2"), (26, "debout_a"), (30, "rompue"), (34, "basse")): rl(p, n, 2, b, 1, (b//4+1) % 4 if "lierre" not in n else 0 if n == "debout_lierre" else 3)
+    rl(p, "poutre_debut", 2, 10, 10, 1); rl(p, "poutre_c", 2, 14, 10, 1); rl(p, "poutre_b", 2, 18, 10, 1); rl(p, "poutre_bout", 2, 22, 10, 1); rl(p, "poutre_bout", 2, 26, 10, 1)
+    for a, n in ((18, "debout_b"), (14, "debout_a"), (10, "debout_b"), (6, "souche")): rl(p, n, a, 34, 1, a//4)
+    rl(p, "poutre_a", 18, 34, 10, 2); rl(p, "poutre_bout", 14, 34, 10, 2)
+    # ce qui est tombe, devant et dedans
+    for a, b, n, t in ((31, -6, "tombee_a", 2), (-1, -9, "tombee_a", 1), (31, 6, "tambour", 1), (-7, 12, "tombee_b", 1), (30, 28, "tombee_b", 3), (17, 8, "tombee_b", 2)):
+        X_, Z_ = p.at(a, b); i, k = I(X_, Z_); h = int(np.median(H[i-1:i+2, k-1:k+2])); H[i-1:i+2, k-1:k+2] = np.minimum(H[i-1:i+2, k-1:k+2], h); DEMI[i-1:i+2, k-1:k+2] = False; rui(n, X_, h+1, Z_, t+r)
+    for a, b, n, t in ((20, -5, "tas_c", 1), (4, -5, "tas_a", 0), (27, -10, "tas_b", 0), (6, 4, "tas_d", 2), (18, 5, "tas_c", 0), (8, 28, "tas_a", 1), (29, 16, "tas_a", 3), (-6, 1, "tas_c", 0), (-6, 24, "tas_d", 0), (13, 41, "tas_a", 2), (16, 13, "tas_b", 1), (9, -13, "tas_b", 3)): au_sol(n, *p.at(a, b), t)
+    # l'allee : deux tapis de frise grecque que l'herbe disjoint
+    xs, zs = zip(p.at(8, -14), p.at(15, -7)); tapis_grec(min(xs), min(zs), 8, g)
+    for a in range(7, 17):
+        for b in range(-17, 0): i, k = I(*p.at(a, b)); (USED[i, k] or H[i, k] != g or rnd[i, k] > .64) or dalle_(*p.at(a, b), g, .30)
+    [arbre_ici(n, *p.at(a, b)) for n, a, b in (("oli_ancien", 33, -14), ("cer_large", 34, 36), ("cer_penche", -11, 38), ("chene_large", -14, -10), ("cer_adulte", 35, 12), ("oli_adulte", -13, 5))]
+    for a, b, l, n in ((12, -9, 7, 10), (-5, 18, 5, 8), (29, 20, 5, 8)): gravats(*p.at(a, b), l, n)
+    fleurir(x, z, 34, .02, 6.5, .72); dallage(*p.at(12, -18), q, 1); a = p.at(12, -20); LIEUX_R["le temple oublie"] = (*p.at(12, 5)[:1], p.y+1, p.at(12, 5)[1], 2); LIEUX_R["arrivee du temple"] = (a[0], int(H[I(*a)])+1, a[1], 3); print("ruine : temple", a, g+1, "cote", FACES[r])
+# ------------------------------------------------------------------ 2. le temple de la falaise, a l'ouest de la grande chute
+def temple_falaise(x=-14, z=-262):
+    """Deux terrasses accrochees a la corniche : a gauche le bastion et son portique au toit turquoise, a droite la colonnade au bord de la chute ; un escalier les relie, et la moitie du temple a devale la pente. La vue est au sud."""
+    yb, yh = 140, 147; massif(-46, -272, -24, -258, yb, .50); massif(-13, -277, 9, -266, yh, .55)
+    for i0, i1, z0, y in ((-46, -24, -258, yb), (-13, 9, -266, yh)):   # la frise court en haut des murs
+        for a in range(i0, i1, 2): rnd[I(a, z0)] < .94 and ([V.__setitem__((*I(a+u, z0), slice(y-2-Y0, y-Y0)), 0) for u in (0, 1)], [H.__setitem__(I(a+u, z0), y-3) for u in (0, 1)], rui("frise", a, y-2, z0, 0), [H.__setitem__(I(a+u, z0), y) for u in (0, 1)])
+    volee_r = [(-27+a, -271+b, a) for a in range(14) for b in range(4)]   # l'escalier : une demi-marche par pas
+    for X_, Z_, a in volee_r:
+        h = yb+(a+1)*.5; dem = np.floor(h*2)/2; c = int(np.floor(dem)); i, k = I(X_, Z_); g = int(H[i, k]); [V.__setitem__((i, k, j-Y0), pid(MA)) for j in range(min(g-2, c), c)]; dalle_(X_, Z_, c, 2.); dem % 1 and V.__setitem__((i, k, c+1-Y0), pid(dal(usee(i, k))))
+    for X_ in range(-13, -11): [dalle_(X_, Z_, yh, 2.) for Z_ in range(-272, -266)]
+    # la colonnade du haut : deux rangs, le fronton n'est plus la
+    for a, n, t in ((-10, "debout_b", 0), (-6, "debout_lierre", 0), (-2, "debout_a", 1), (2, "debout_b", 2), (6, "debout_lierre2", 1)): rui(n, a, yh+1, -268, t)
+    rui("poutre_debut", -10, yh+10, -268); rui("poutre_a", -6, yh+10, -268); rui("poutre_c", -2, yh+10, -268); rui("poutre_b", 2, yh+10, -268); rui("poutre_bout", 6, yh+10, -268)
+    for a, n, t in ((-10, "rompue", 0), (-6, "basse", 1), (-2, "debout_b", 0), (2, "debout_a", 0), (6, "debout_b", 3)): rui(n, a, yh+1, -274, t)
+    rui("poutre_a", -2, yh+10, -274); rui("poutre_bout", 2, yh+10, -274); rui("tas_a", -8, yh+1, -271, 1); rui("tas_c", 4, yh+1, -271)
+    # le bastion : le portique, un petit sanctuaire, un cerisier, des colonnes rompues
+    rui("portique", -45, yb+1, -264); s_sanctuaire(P(-34, yb, -271)); USED[I(-34, -271)[0]-1:I(-34, -271)[0]+6, I(-34, -271)[1]-1:I(-34, -271)[1]+6] = True; i, k = I(-29, -262); H[i-1:i+2, k-1:k+2] = yb; T[i-1:i+2, k-1:k+2] = pid("o:herbe_petales"); arbre_ici("cer_adulte", -29, -262, yb+1)
+    for a, b, n, t in ((-44, -260, "souche", 0), (-37, -260, "basse", 0), (-25, -260, "rompue_lierre", 0), (-44, -270, "rompue", 1), (-40, -261, "tas_c", 0), (-34, -265, "tas_b", 1)): rui(n, a, yb+1, b, t)
+    for a, n in ((-22, "debout_a"), (-18, "rompue")): i, k = I(a, -274); s = (slice(i-2, i+3), slice(k-2, k+3)); h = int(np.median(H[s])); H[s] = np.minimum(H[s], h); [V[s].__setitem__((..., slice(h+1-Y0, h+12-Y0)), 0)]; H[s] = h; rui(n, a, h+1, -274, a % 4)
+    # l'eboulement : des colonnes entieres ont glisse jusqu'au bas de la pente
+    for a, b, n, t in ((-22, -257, "penchee", 1), (-13, -259, "penchee", 0), (-17, -250, "penchee", 1), (-8, -252, "tombee_a", 1), (-24, -246, "tombee_b", 0), (-30, -252, "tas_d", 0), (-19, -254, "tas_a", 2), (-11, -246, "tas_d", 1), (-14, -243, "tas_a", 0), (-27, -255, "tas_b", 1), (-9, -262, "tas_a", 1), (10, -262, "tas_c", 0), (-35, -254, "tas_d", 2), (-42, -254, "tas_a", 0)): au_sol(n, a, b, t)
+    # le chemin : du bout du sentier a l'arche, puis a flanc de corniche jusqu'au bastion
+    # un gue de vieilles pierres traverse le bassin (l'eau est a 130), passe sous l'arche et grimpe jusqu'au bastion
+    rampe([(-1, -227, 123), (6, -223.5, 124.4), (12, -221.6, 126), (18, -220, 127.5)], 1.7)   # le sentier de la grande chute avait ici deux marches trop hautes
+    rampe([(41, -232, 131), (30, -236, 131), (16, -240, 131), (4, -244, 131), (0, -251, 131.5), (-5, -258, 133), (-14, -262, 137), (-23, -263, 141), (-26, -264, 141)], 2.2)
+    for X_ in (-5, -4, -3, -2, 3, 4, 5, 6):
+        for Z_ in range(-249, -245): i, k = I(X_, Z_); g = int(H[i, k]); [V.__setitem__((i, k, j-Y0), pid(MA)) for j in range(min(g-1, 131), 132)]; H[i, k] = 131; USED[i, k] = True; DEMI[i, k] = False; T[i, k] = U[i, k] = pid(MA); WL[i, k] = 0
+    rui("arche", -4, 132, -248); [rui(n, u, 125, w, t) for u, w, n, t in ((20, -246, "tombee_b", 0), (30, -243, "rompue", 1), (14, -252, "basse", 2))]
+    for a, b in ((-40, -257), (-33, -257), (-28, -257), (-8, -265), (-3, -265), (3, -265), (7, -265), (9, -265)):   # le lierre et la glycine devant les murs
+        y = yb-3 if b < -260 and 0 or b == -257 else yh-3
+        for u in range(-1, 2):
+            L = int(RR.integers(3, 9)); [V[(*I(a+u, b), j-Y0)] <= 1 and j > H[I(a+u, b)] and V.__setitem__((*I(a+u, b), j-Y0), pid(N_("lierre_ely" if RR.random() < .8 else "glycine_mur", "north"))) for j in range(y, y-L, -1)]
+    [arbre_ici(n, a, b) for n, a, b in (("pin_ancien", -52, -266), ("pin_plat", -30, -280), ("pin_ouvert", 1, -283), ("cer_large", 12, -281), ("pin_adulte", -20, -240), ("cer_jeune", -4, -254), ("pin_compact", -47, -252), ("cer_adulte", 46, -262))]
+    fleurir(-16, -258, 38, .05, 5., .6); LIEUX_R["le bastion de la falaise"] = (-30, yb+1, -266, 2); LIEUX_R["la colonnade de la falaise"] = (0, yh+1, -271, 2); LIEUX_R["arrivee de la falaise"] = (22, 132, -238, 2); print("ruine : falaise (22, -238)", int(H[I(22, -238)])+1)
+# ------------------------------------------------------------------ 3. le temple englouti, dans une crique du sud-est
+def temple_englouti(x=546, z=486):
+    """La mer a pris le temple : le dallage est sous quatre blocs d'eau, une rangee de colonnes tient encore, une arche la relie a la rive nord. La vue est a l'est, sur la rive."""
+    s = (slice(x-44-X0, x+34-X0), slice(z-36-Z0, z+36-Z0)); a, b = X[s], Z[s]; h = H[s]; d = np.maximum(np.maximum(530-a, a-560), np.maximum(476-b, b-502)); mer = (h < 62) & (WL[s] == 0); f = np.where(d <= 0, 58-(noise(a/4, b/4, 2220) > .35), 57-np.maximum(0, d)*.95+1.4*noise(a/5, b/5, 2221)); q = mer & (f > h); h[q] = np.minimum(61, f[q]).astype(np.int16); DEMI[s] &= ~q; V[s][q] = 0
+    pav = q & (d <= 0); T[s][q] = np.where(rnd[s][q] < .5, pid("o:sable_humide"), pid("o:galets_blancs")); T[s][pav] = np.where(noise(a/5, b/5, 2202)[pav]+.4*(rnd[s][pav]-.5) > .12, pid(MM), pid(MA)); U[s][q] = pid(MA); USED[s] |= pav & (rnd[s] < .66)
+    tapis_grec(543, 482, 12, 58); tapis_grec(547, 486, 4, 58) if 0 else None
+    # le podium des colonnes, a fleur d'eau, et les gradins qui descendent de la rive nord
+    for X_ in range(529, 535):
+        for Z_ in range(470, 497):
+            if noise(np.array(X_/3.), np.array(Z_/3.), 2222) > .42 and X_ not in (531, 532): continue
+            i, k = I(X_, Z_)
+            if H[i, k] < 62: V[i, k, H[i, k]-Y0:62-Y0] = pid(MA); dalle_(X_, Z_, 62 if X_ in (530, 531, 532, 533) else 61, 2.)
+    for q_, Z_ in enumerate(range(472, 480)):
+        for X_ in range(537, 562):
+            i, k = I(X_, Z_); n_ = float(noise(np.array(X_/2.6), np.array(Z_/2.), 2223)); y = 65-q_-(n_ > .08)-(n_ > .42)+(n_ < -.55)
+            if H[i, k] < y: V[i, k, H[i, k]-Y0:y-Y0] = pid(MA); dalle_(X_, Z_, y, 2.)
+    massif(536, 464, 562, 471, 66, .45)
+    for a_ in range(536, 562, 2): i, k = I(a_, 471); [H.__setitem__((i+u, k), 63) for u in (0, 1)]; V[i:i+2, k, 64-Y0:66-Y0] = 0; rui("frise", a_, 64, 471); [H.__setitem__((i+u, k), 66) for u in (0, 1)]
+    # t = 3 : la piece file vers le nord, sa face regarde l'est
+    for Z_, n, t in ((492, "debout_lierre", 3), (488, "debout_a", 0), (484, "debout_lierre2", 2)): rui(n, 531, 63, Z_, t)
+    rui("poutre_c", 531, 72, 492, 3); rui("poutre_a", 531, 72, 488, 3); rui("poutre_bout", 531, 72, 484, 3); rui("arche", 531, 63, 480, 3)
+    for X_, Z_, n, t in ((532, 500, "debout_b", 0), (541, 497, "rompue", 1), (549, 500, "basse", 0), (556, 496, "souche", 0), (540, 480, "basse", 2), (560, 486, "rompue", 0), (536, 490, "tas_b", 1), (546, 494, "tambour", 1), (553, 484, "tas_a", 0), (536, 503, "tas_d", 0), (527, 497, "tas_a", 1), (526, 489, "tas_d", 2), (558, 500, "tas_d", 1), (562, 480, "tas_d", 0), (561, 492, "tas_a", 3), (565, 474, "tas_a", 0), (550, 479, "tombee_b", 0), (545, 503, "tombee_a", 0)): au_sol(n, X_, Z_, t)
+    for X_, Z_, n, t in ((539, 466, "rompue_lierre", 0), (546, 467, "tas_a", 0), (558, 467, "basse", 0), (534, 466, "tas_d", 1)): au_sol(n, X_, Z_, t)
+    [arbre_ici(n, u, w) for n, u, w in (("oli_ancien", 552, 462), ("cer_adulte", 536, 456), ("cyp_haut", 562, 458), ("cyp_adulte", 526, 460), ("cer_jeune", 566, 466))]; NUL[I(556, 0)[0]:I(588, 0)[0], I(0, 472)[1]:I(0, 516)[1]] = True
+    rampe([(594, 462, int(H[I(594, 462)])), (584, 472, (int(H[I(594, 462)])+66)/2), (574, 485, 64)], 1.8); rampe([(545, 451, int(H[I(545, 451)])), (545, 465, 66)], 1.8)   # deux descentes : vers la rive ou l'on voit tout, et vers la terrasse
+    fleurir(548, 468, 26, -.05, 5., .7); fleurir(570, 486, 14, .05, 9., .5); y = int(H[I(574, 486)])+1; LIEUX_R["arrivee de la crique"] = (574, y, 485, 3); print("ruine : englouti (574, 486)", y)
+# ------------------------------------------------------------------ 4. le dieu endormi, dans l'oliveraie (la statue : tools/vege/colosse.py)
 def dieu_endormi(x=-446, z=160):
     """La statue regarde le sud, en pleine lumiere ; le sentier arrive du nord, par-derriere : on la decouvre en contournant la colline. X vers l'est, Z vers le sud."""
     from arbres_poses import MODELES; q, r = approche(x, z); g = int(np.median(H[x-15-X0:x+16-X0, z-5-Z0:z+26-Z0])); m = 52; s = (slice(x-m-X0, x+m+1-X0), slice(z-m-Z0, z+m+1-Z0)); riv = WL[s] > 0; dr, (ir, kr) = nd.distance_transform_edt(~riv, return_indices=True); av_ = [q_[s].copy() for q_ in (H, T, U, DEMI, V)]; terre_plein(x, z+6, 37, 30, g, 10); a, b = X[s]-x, Z[s]-z; h = H[s]; n1 = noise(X[s]/7, Z[s]/7, 2210)
@@ -138,8 +238,7 @@ def dieu_endormi(x=-446, z=160):
     pose("dieu", x, g+1, z); pose("dieu_socle", x-25, g+9, z-23)
     A_ = lambda n, u, v: arbre_ici(n, x+u, z+v, int(H[I(x+u, z+v)])+1); DEMI[s] &= ~(np.hypot(a, b) < 40); NUL[s] |= (np.abs(a-2) < 32) & (b > 20) & (b < 54)   # rien ne bouche la vue
     for n, u, v in (("pin_ancien", 4, -15), ("cer_adulte", -3, -19), ("pin_ouvert", 17, -17), ("cer_large", 29, -7), ("cer_jeune", 33, 9), ("pin_adulte", -9, -27), ("oli_ancien", -37, 19), ("oli_rond", -31, 28), ("oli_adulte", -40, 4), ("oli_jeune", -20, 32), ("oli_jeune2", -9, 35), ("cyp_haut", 27, -21), ("cyp_adulte", -42, -14), ("cyp_haut", -36, -33), ("oli_noueux", 38, 22)): A_(n, u, v) or print("  pas de place pour", n, u, v)
-    for n, u, v, f in (("colonne_effondree", -15, 37, "north"), ("tambour_tombe", -14, 30, "north"), ("chapiteau_tombe", 33, 17, "north"), ("colonne_souche", -3, 32, "north")):
-        i, k = I(x+u, z+v); t = (slice(i-1, i+2), slice(k-1, k+2)); WL[t].any() or USED[t].any() or (H.__setitem__(t, int(np.median(H[t]))), DEMI.__setitem__(t, False), coin(n, x+u, z+v, int(H[i, k])+1, f))
+    for n, u, v, t in (("tombee_a", -15, 38, 2), ("tambour", -14, 30, 0), ("tas_a", 33, 17, 0), ("souche", -3, 32, 0), ("tas_d", 26, 9, 1)): i, k = I(x+u, z+v); WL[i-2:i+3, k-2:k+3].any() or au_sol(n, x+u, z+v, t)
     for u, v, l, n in ((-12, 25, 5, 12), (30, 11, 4, 10), (12, 33, 5, 9), (-30, -8, 5, 12), (-16, -12, 4, 8), (-33, 12, 4, 6)): gravats(x+u, z+v, l, n)
     FL = ("o:lavande_ely", "o:lavande_ely", "o:campanules", "o:fougere_ely", "o:lavande_jeune", "o:petite_fougere", "o:lys_ely", "o:marguerites_ely")   # les fleurs mauves au pied du marbre
     pris = nd.distance_transform_edt(~(USED[s] & ~eau)); touffe = noise(X[s]/3.4, Z[s]/3.4, 2212)
@@ -148,4 +247,5 @@ def dieu_endormi(x=-446, z=160):
         if V[s][i, k, y] <= 1 and V[s][i, k, y+1] <= 1 and rnd[s][i, k] < .62: V[s][i, k, y] = pid(FL[int((touffe[i, k]*9+rnd[s][i, k]*3) % 8)])
     w = (x-47, z+2); dallage(*w, q, 3); dallage(x-4, z+37, w, 4); LIEUX_R["le dieu endormi"] = (x+3, g+1, z+30, 4); LIEUX_R["arrivee du dieu"] = (x+2, g+1, z+38, 2); print("ruine : dieu", (x+2, z+38), g+1, "cote sud")
 def ruines():
-    for f in (temple_oublie, rotonde_perdue, dieu_endormi): x, z = f.__defaults__; dedans_(x, z, 60) and f()
+    for f in (temple_oublie, temple_falaise, temple_englouti, dieu_endormi): x, z = f.__defaults__; dedans_(x, z, 62) and f()
+    c_ = np.maximum.reduce([H-np.roll(H, d, a) for d in (-1, 1) for a in (0, 1)]); q_ = (c_ >= 2) & (U == pid("o:terre_profonde")); U[q_] = fac[q_]   # pas de terre nue dans les parois

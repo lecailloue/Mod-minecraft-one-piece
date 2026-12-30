@@ -231,26 +231,19 @@ add("terre_seche", "plein", None, "Terre sèche", "Dry Earth", "grass", .5, tool
 add("herbe_rase", "plein", None, "Herbe rase", "Short Dry Turf", "grass", .5, tool="shovel"); teintes("herbe_rase", *[gazon_t((128, 160, 66), k, .5, (), ((TERRE_, p), ((172, 180, 92), .08)), (((150, 166, 78), q),)) for k, p, q in ((1., .03, .4), (.95, .06, .3), (1.05, .02, .5), (1., .10, .3))])
 add("herbe_petales", "plein", None, "Herbe aux pétales", "Petal Turf", "grass", .5, tool="shovel"); teintes("herbe_petales", *[gazon_t((100, 146, 54), k, .5, (((255, 208, 228), n), ((248, 166, 200), n//2)), ((TERRE_, .02),), (((84, 128, 46), .35),)) for k, n in ((1., 14), (.97, 24), (1.02, 8), (1., 18))])
 add("litiere_bambou", "plein", None, "Litière de bambou", "Bamboo Litter", "grass", .5, tool="shovel"); teintes("litiere_bambou", *[terre_t((112, 106, 52), (((168, 154, 84), .20), ((82, 92, 38), .22), ((186, 172, 104), .07)), k) for k in (1., .93, 1.06)])
-# --- le vieux marbre des ruines : les memes grandes plaques, tachees, fendues, et gagnees par la mousse
-def marbre_ruine(mousse=0., c=(214, 203, 182.), L=128):
+# --- la pierre des temples en ruine : les memes cubes d'un demi-bloc que les statues sculptees (tools/vege/colosse.py)
+def pierre_temple(k=1., mousse=0., fente=0):
     def f(r):
-        o = marbre_grand(r, L, c); k = np.fft.fftfreq(L)*L; K = np.hypot(*np.meshgrid(k, k)); K[0, 0] = 1
-        def bruit(p): q = np.fft.ifft2(np.fft.fft2(r.normal(size=(L, L)))*K**-p*(K > 1)).real; return q/q.std()
-        o[..., :3] *= (1-.13*np.clip(bruit(1.7)-.35, 0, 1.4))[..., None]*np.array((1, .985, .95)); q = np.kron(bruit(1.2)[::2, ::2], np.ones((2, 2))); o[q > 1.7, :3] *= .86
-        for _ in range(3):   # des fissures qui courent sur plusieurs blocs
-            x, y = r.uniform(0, L, 2); a0 = r.uniform(0, 6.28); vu = set()
-            for q_ in range(int(r.integers(60, 110))):
-                a = a0+r.normal(0, .75) if q_ % 5 == 0 else a; x += np.cos(a); y += np.sin(a); i, j = int(y) % L, int(x) % L
-                if (i, j) not in vu: vu.add((i, j)); o[i, j, :3] *= .70; o[(i+1) % L, j, :3] *= 1.05
-        if mousse: m = bruit(1.25)+.35*(r.random((L, L))-.5); m = m > np.quantile(m, 1-mousse); t = np.array([(104, 128, 44), (90, 112, 36), (122, 146, 52), (78, 98, 32)], float)[r.integers(0, 4, (L, L))]; b = np.roll(m, 1, 0) & ~m; o[b, :3] *= .78; o[m, :3] = t[m]
+        L = 32; y, x = np.mgrid[0:L, 0:L]; o = np.ones((L, L, 4))*255; g = np.kron(r.random((16, 16)), np.ones((2, 2)))
+        for i in range(2):
+            for j in range(2): o[16*i:16*i+16, 16*j:16*j+16, :3] = np.array((242, 236, 225))*k*(1-.09*r.random())
+        o[..., :3] *= (1-.05*g)[..., None]; o[(x % 16 == 15) | (x % 16 == 0), :3] *= .95; o[(y % 16 == 0), :3] *= 1.03; o[(y % 16 == 15), :3] *= .86
+        for _ in range(fente):
+            a, b = r.uniform(4, 28), 0.
+            for _ in range(int(r.integers(14, 30))): o[int(b) % L, int(a) % L, :3] = np.array((190, 164, 128))*k*r.uniform(.94, 1.04); b += .9; a += r.uniform(-1.1, 1.1)
+        if mousse:
+            q = np.fft.fftfreq(L)*L; K = np.hypot(*np.meshgrid(q, q)); K[0, 0] = 1; m = np.fft.ifft2(np.fft.fft2(r.normal(size=(L, L)))*K**-1.*(K > 1)).real; m = np.kron(m[::2, ::2], np.ones((2, 2))); m = m > np.quantile(m, 1-mousse); b = np.roll(m, 1, 0) & ~m; o[b, :3] *= .80; o[m, :3] = np.array([(116, 142, 46), (104, 128, 40), (130, 156, 54), (92, 114, 36)], float)[np.kron(r.integers(0, 4, (16, 16)), np.ones((2, 2), int))][m]
         return np.clip(o, 0, 255)
     return f
-def petit_ruine(mousse=0.):
-    """Pour les marches et les dalles : une petite image sans dessin reconnaissable, qui se repete sans se voir."""
-    base = marbre_v((212, 201, 180), 1., 0, 1)
-    def f(r):
-        o = base(r); L = 32; k = np.fft.fftfreq(L)*L; K = np.hypot(*np.meshgrid(k, k)); K[0, 0] = 1; bruit = lambda p, c: (lambda q: q/q.std())(np.fft.ifft2(np.fft.fft2(r.normal(size=(L, L)))*K**-p*(K > c)).real); o[..., :3] *= (1-.05*np.clip(bruit(1., 2), -1, 1.5))[..., None]
-        if mousse: m = bruit(.55, 3); m = m > np.quantile(m, 1-mousse); b = np.roll(m, 1, 0) & ~m; o[b, :3] *= .82; o[m, :3] = np.array([(104, 128, 44), (90, 112, 36), (122, 146, 52), (78, 98, 32)], float)[r.integers(0, 4, (L, L))][m]
-        return np.clip(o, 0, 255)
-    return f
-for n_, m_, f_, e_ in (("marbre_ancien", 0., "Vieux marbre", "Weathered Marble"), ("marbre_moussu", .36, "Vieux marbre moussu", "Mossy Weathered Marble")): add(n_, "plein", petit_ruine(m_*.8), f_, e_); C[n_]["continu"] = 4; add(n_+"_grand", "texture", marbre_ruine(m_), "", "")
+add("pierre_temple", "plein", None, "Pierre de temple", "Temple Stone"); teintes("pierre_temple", pierre_temple(1.), pierre_temple(.97, 0, 1), pierre_temple(1.02), pierre_temple(.94), pierre_temple(.99, 0, 1))
+add("pierre_temple_moussue", "plein", None, "Pierre de temple moussue", "Mossy Temple Stone"); teintes("pierre_temple_moussue", pierre_temple(.98, .34), pierre_temple(.96, .5), pierre_temple(1., .2, 1))

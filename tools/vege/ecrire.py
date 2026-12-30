@@ -44,12 +44,12 @@ from sculpte import NUANCE, NIV
 b = io.BytesIO(); b.write(struct.pack(">i", len(MODELES))); total = 0
 for n, m in MODELES.items():
     b.write(struct.pack(">H", len(n))+n.encode()+struct.pack(">i", len(m.cases))); f, e = next((f, e) for k, (f, e) in NOMS.items() if n.startswith(k))
-    g = AGES[n.partition("_")[2]]; q = "sign.onepiecemod.arbre_"+n; fr[q+".1"], en[q+".1"], fr[q+".2"], en[q+".2"] = f, e, *g   # les panneaux de la pepiniere
+    g = AGES.get(n.partition("_")[2], ("vestige", "Ruin")); q = "sign.onepiecemod.arbre_"+n; fr[q+".1"], en[q+".1"], fr[q+".2"], en[q+".2"] = f, e, *g   # les panneaux de la pepiniere
     for i in range(len(m.cases)): b.write(bytes(m.boite[i])+bytes([m.dur[i]])+struct.pack(">H", len(m.octets[i])//3)+m.octets[i])
     for k in range(m.blocs):
         c = "arbre_"+n+(f"_{k}" if k else ""); nb = min(256, len(m.cases)-256*k); ids = states = 16*(max(1, (nb-1)//16)+1)*m.tours; total += states
         dump(A+f"models/block/nature/{c}.json", {"loader": ID+"arbre", "nuance": NUANCE[m.tf], "tons": NIV, "textures": {"m0": TX+m.tb, "m1": TX+m.tf, "m2": TX+"mousse", "m3": TX+TRONC2(n), "particle": TX+m.tb}}); dump(A+f"blockstates/{c}.json", {"variants": {"": {"model": ID+"block/nature/"+c}}}); fr["block.onepiecemod."+c], en["block.onepiecemod."+c] = f, e
-        out.append(dict(name=c, genre="arbre", arbre=n, debut=256*k, nombre=nb, tours=m.tours, bruit=n[:3] == "cer", pierre=n[:4] == "dieu", teintes=[list(q) for q in TEINTES[m.tf][0]], grain=TEINTES[m.tf][1]))
+        out.append(dict(name=c, genre="arbre", arbre=n, debut=256*k, nombre=nb, tours=m.tours, bruit=n[:3] == "cer", pierre=n[:4] in ("dieu", "rui_"), eau=n[:4] == "rui_", teintes=[list(q) for q in TEINTES[m.tf][0]], grain=TEINTES[m.tf][1]))
 open(RES+"onepiece_arbres.bin.gz", "wb").write(gzip.compress(b.getvalue(), 9, mtime=0)); print(len(MODELES), "arbres,", total, "etats,", os.path.getsize(RES+"onepiece_arbres.bin.gz")//1000, "Ko")
 dump(RES+"onepiece_nature.json", out)
 for l, d in (("fr_fr", fr), ("en_us", en)):

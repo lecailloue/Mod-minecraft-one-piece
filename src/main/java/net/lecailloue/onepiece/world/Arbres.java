@@ -7,7 +7,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -60,6 +63,7 @@ public final class Arbres {
         private static final Map<Integer, IntegerProperty> B = new HashMap<>(), TOUR = new HashMap<>();
         /** Le constructeur de Block demande les proprietes avant que les champs existent. */
         private static IntegerProperty enB, enTour;
+        private static boolean enEau;
 
         public final String arbre;
         public final int debut;
@@ -75,12 +79,14 @@ public final class Arbres {
             this.tour = tour;
             tout = de(arbre);
             formes = new VoxelShape[1024];
+            if (defaultBlockState().hasProperty(BlockStateProperties.WATERLOGGED)) registerDefaultState(defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, false));
         }
 
         static synchronized Bloc cree(Properties properties, JsonObject o) {
             int n = o.get("nombre").getAsInt(), t = o.get("tours").getAsInt();
             enB = B.computeIfAbsent(Math.max(1, (n - 1) / 16), k -> IntegerProperty.create("b", 0, k));
             enTour = t == 1 ? null : TOUR.computeIfAbsent(t, k -> IntegerProperty.create("tour", 0, k - 1));
+            enEau = o.get("eau").getAsBoolean();
             return new Bloc(properties, o, enB, enTour);
         }
 
@@ -88,6 +94,13 @@ public final class Arbres {
         protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
             builder.add(A, enB);
             if (enTour != null) builder.add(enTour);
+            if (enEau) builder.add(BlockStateProperties.WATERLOGGED);
+        }
+
+        /** Les vestiges engloutis (temples en ruine) : l'eau remplit ce que la pierre laisse vide. */
+        @Override
+        protected FluidState getFluidState(BlockState state) {
+            return state.hasProperty(BlockStateProperties.WATERLOGGED) && state.getValue(BlockStateProperties.WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
         }
 
         public int tour(BlockState state) { return tour == null ? 0 : state.getValue(tour); }

@@ -30,13 +30,14 @@ class Taille(S.Arbre):
     def fut(s, c, axe, r, L, n=14, bruit=.0):
         """Un troncon de colonne cannelee, d'axe quelconque ; le bout est dechire."""
         d = unit(axe); u = unit(np.cross(d, (.13, .2, 1.))); w = np.cross(d, u); z = s.zone(c, L/2+r+1); p = s.P[z]-np.asarray(c, float); h = p@d; a, b = p@u, p@w; t = np.arctan2(b, a); q = np.hypot(a, b); k = np.cos(n*t); m = (q < r+.26*np.sign(k)) & (h > -L/2) & (h < L/2+bruit*(np.sin(t*2+1)+.6*np.sin(t*5))); s.H[z] |= m; s.ton[z] = np.where(m & (k < 0) & (q > r-.9), .80, s.ton[z])
-    def acheve(s, mousse=.9, lierre=(), traits=None, racine=None):
+    def acheve(s, mousse=.9, lierre=(), traits=None, racine=None, propre=True, fleurs=0.):
         """Passe au quart de bloc : gravures, mousse, lierre qui pend, racine ; puis l'ombre et le ton de chaque cube."""
-        for _ in range(2): v = ~s.H & (nd.convolve(s.H.astype(np.int16), np.ones((3, 3, 3), np.int16), mode="constant") > 19); s.H |= v   # les poches ou l'oeil n'entre pas
-        s.H &= nd.convolve(s.H.astype(np.int16), np.ones((3, 3, 3), np.int16), mode='constant') > 6; lab, k = nd.label(s.H, np.ones((3, 3, 3)));
+        for _ in range(2*propre): v = ~s.H & (nd.convolve(s.H.astype(np.int16), np.ones((3, 3, 3), np.int16), mode="constant") > 19); s.H |= v   # les poches ou l'oeil n'entre pas
+        if propre: s.H &= nd.convolve(s.H.astype(np.int16), np.ones((3, 3, 3), np.int16), mode='constant') > 6
+        lab, k = nd.label(s.H, np.ones((3, 3, 3))) if propre else (None, 0)
         if k > 1: t = nd.sum(s.H, lab, np.arange(1, k+1)); s.H &= np.isin(lab, np.flatnonzero(t > 60)+1)   # rien ne flotte
-        s.H[:, :int((-1-s.lo[1])*2)] = False   # sous terre, rien ne se voit
-        s.M = M = np.kron(s.H, np.ones((2, 2, 2), np.uint8)).astype(np.uint8)*BOIS; s.cube = np.zeros(M.shape, np.int32); R = s.R; n = M.shape; grav = np.ones(n, np.float32)
+        s.H[:, :max(0, int((-1-s.lo[1])*2))] = False   # sous terre, rien ne se voit
+        s.M = M = np.kron(s.H, np.ones((2, 2, 2), np.uint8)).astype(np.uint8)*BOIS; s.cube = getattr(s, "cube0", np.zeros(M.shape, np.int32)); R = s.R; n = M.shape; grav = np.ones(n, np.float32)
         if traits is not None: traits(s, M, grav)
         if racine is not None:
             for p, r in racine:
@@ -61,7 +62,8 @@ class Taille(S.Arbre):
                     if not dur(b, y-1): y -= 1
                     elif dur(b+ax, y): y += 1
                     else: b = b+ax
-        o = nd.gaussian_filter(s.H.astype(np.float32), 1.5); G_ = np.stack(np.gradient(o), -1); G_ = -G_/np.maximum(np.linalg.norm(G_, axis=-1, keepdims=True), 1e-5); lum = np.clip(.84+.30*(G_@unit((-.45, .75, .50)).astype(np.float32)), .52, 1.); lum = np.kron(lum, np.ones((2, 2, 2), np.float32))   # la lumiere d'une fin d'apres-midi, cuite dans la pierre : le relief se lit de loin
+        if fleurs: f = (M == FEUILLE) & (dehors < .45) & (np.kron(R.random(tuple(k//2 for k in n)), np.ones((2, 2, 2))) < fleurs); M[f] = FLEUR; x, y, z = np.nonzero(f); s.cube[f] = x//2*7+y//2*131+z//2*17
+        o = nd.gaussian_filter((M > 0).reshape(n[0]//2, 2, n[1]//2, 2, n[2]//2, 2).mean((1, 3, 5)).astype(np.float32), 1.5); G_ = np.stack(np.gradient(o), -1); G_ = -G_/np.maximum(np.linalg.norm(G_, axis=-1, keepdims=True), 1e-5); lum = np.clip(.84+.30*(G_@unit((-.45, .75, .50)).astype(np.float32)), .52, 1.); lum = np.kron(lum, np.ones((2, 2, 2), np.float32))   # la lumiere d'une fin d'apres-midi, cuite dans la pierre : le relief se lit de loin
         s.mousse = 0; s.ombre(.10); o = (M > 0).astype(np.float32); t = 1.76-1.58*nd.gaussian_filter(o, 2.3)-.22*nd.gaussian_filter(o, 7.); q = tuple(k//2 for k in n); air = (1-o).reshape(q[0], 2, q[1], 2, q[2], 2); t = np.kron((t.reshape(air.shape)*air).sum((1, 3, 5))/np.maximum(1, air.sum((1, 3, 5))), np.ones((2, 2, 2), np.float32)); s.t = (np.clip(t, .30, 1)*255).astype(np.uint8); w = np.isin(M, (BOIS,)); x, y, z = np.nonzero(w); pal = np.random.default_rng(s.g+3).random(8192).astype(np.float32); b = s.b.astype(np.float32); b[w] = 255*(1-.055*pal[(x//2*73+y//2*1511+z//2*3019) % 8192]-.03*pal[(x//4*19+y//4*131+z//4*977) % 8192])*grav[w]*lum[w]*np.kron(s.ton, np.ones((2, 2, 2), np.float32))[w]; w = M == MOUSSE; x, y, z = np.nonzero(w); b[w] = 255*(1-.22*pal[(x//1*73+y*1511+z//1*3019) % 8192]); s.b = np.clip(b, 0, 255).astype(np.uint8); return s
 CLE = ["#######.", "#.....#.", "#.###.#.", "#.#...#.", "#.#####.", "#.......", "########"]
 def tete(s, ech, hc, A):

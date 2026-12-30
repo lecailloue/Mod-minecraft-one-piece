@@ -476,7 +476,6 @@ def coquillages(s, v):
         b = Bloc(n+str(v)); b.var = .05; e = R.uniform(.62, .95)*(.8 if len(k) > 1 else 1); T = rot(ay=R.uniform(0, 360), ax=R.uniform(-9, 9)); COQUES[n](b); o = A_(*(R.uniform(-2.5, 2.5, 2) if len(k) == 1 else (R.uniform(2, 4)*(-1)**i, R.uniform(2, 4)*(-1)**i)))
         for p, uv, t, c, nn, fl in b.q: p2 = (p*e)@T.T; p2[:, 1] = np.maximum(p2[:, 1], .05); n2 = T@nn; s.q.append((np.stack([p2[:, 0]+8+o[0], p2[:, 1], p2[:, 2]+8+o[1]], 1)/16, np.asarray(uv), t, np.clip(c*(.3+.7*ombre(n2)), 0, 1), np.broadcast_to(n2, (4, 3)), fl))
     return s
-import antiques; antiques.graver(sculpture, courbe, anneau, grecque)   # les vestiges des trois ruines
 # ------------------------------------------------------------------ cuisson : l'ombre douce, puis le partage en cases
 def cuire(nom, rays=40, R=9.):
     b = Bloc(nom); S[nom]["f"](b); P = np.array([q[0] for q in b.q], np.float32); N_ = np.array([q[4] for q in b.q], np.float32); fl = np.array([q[5] for q in b.q]); ex = np.array([q[2].startswith(("sc_feu", "sc_chute")) for q in b.q])
