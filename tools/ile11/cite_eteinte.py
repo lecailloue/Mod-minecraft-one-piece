@@ -323,6 +323,7 @@ def chambre_verdure(s):
             u = RC.random(); o = "o:fougere_ely" if u < .10 else "o:petite_fougere" if u < .20 else "o:sol_mousse" if u < .30 else "moss_carpet" if u < .42 else None
             if u > .72: V[x-X0, z-Z0, j-1] = pid("o:falaise_moussue" if u < .9 else "o:mousse_sol")
             if o: V[x-X0, z-Z0, j] = pid(o)
+    p.box(11, -1, 9, 15, 8, 13, "air")   # la place du gardien : rien ne pousse sous lui
 def cimetiere(s):
     """Le cimetiere du bas, entre la source et la necropole : des steles, des tertres, des sarcophages ouverts."""
     for x, z, o, t in ((-82, -424, "stele_a", 2), (-78, -423, "stele_b", 2), (-74, -424, "stele_a", 2), (-81, -418, "stele_c", 2), (-77, -417, "stele_a", 2), (-52, -416, "stele_b", 2), (-48, -418, "stele_c", 2), (-45, -416, "stele_a", 2), (-76, -421, "sarco_ouvert", 1), (-51, -421, "sarco_brise", 1)):
