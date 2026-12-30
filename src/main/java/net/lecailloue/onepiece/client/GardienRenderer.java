@@ -161,8 +161,6 @@ public class GardienRenderer extends EntityRenderer<GardienRoi> {
         Vector3f v = new Vector3f();
         // d'abord la matiere, puis la lueur des yeux et du sabre, par-dessus
         for (int passe = 0; passe < (vie > 0.05F ? 2 : 1); passe++) {
-            // la matiere doit etre a l'ecran avant que la lumiere s'y ajoute (ce tampon-la, le jeu ne le vide sinon qu'a la fin)
-            if (passe == 1 && buffers instanceof MultiBufferSource.BufferSource tout) tout.endBatch(RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS));
             VertexConsumer out = buffers.getBuffer(passe == 0 ? RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS) : RenderType.eyes(TextureAtlas.LOCATION_BLOCKS));
             for (int i = 0; i < n; i++) {
                 Squelette.Os o = os.get(i);
