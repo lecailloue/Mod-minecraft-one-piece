@@ -139,7 +139,7 @@ def logis(s, x, z, y, r, w, d, h, ruine=.4, genre="maison", signe=None, etage=Fa
     if genre in ("maison", "foyer"): me(1, d-2, "lit_antique_tete"); me(1, d-3, "lit_antique_pied"); me(po, d//2, "foyer_eteint"); me(w-2, 1, "table_antique"); me(w-2, 2, "tabouret_antique"); me(w-2, d-2, "etagere_antique")
     if genre == "atelier": me(1, d-2, "metier_brise"); me(2, d-2, "metier_brise"); me(w-2, d-2, "etagere_antique"); me(w-2, 1, "outils_abandonnes"); me(1, 1, "table_antique"); me(po, d//2, "lampe_huile")
     if genre == "reserve": [me(a, d-2, o) for a, o in zip(range(1, w-1), ("jarre", "jarre_brisee", "urne", "amphore", "jarre", "tessons"))]; pose(p, w-2, 1, 1, "barrel[facing=up]"); pose(p, 1, 1, 1, coffre("tombe", p, "south"))
-    if genre == "autel": me(po, d-2, "offrandes"); me(po-1, d-2, "lampe_huile"); me(po+1, d-2, "lampe_huile"); feu_sacre(s, *p.at(1, 1), p.y, False); [p.get(q, 2, d-1) > 3 and p.set(q, 2, d-1, gr("flamme" if q == po else "porteur")) for q in (po-1, po, po+1)]
+    if genre == "autel": me(po, d-2, "offrandes"); me(po-1, d-2, "lampe_huile"); me(po+1, d-2, "lampe_huile"); me(1, 1, "grand_brasero_eteint"); [p.get(q, 2, d-1) > 3 and p.set(q, 2, d-1, gr("flamme" if q == po else "porteur")) for q in (po-1, po, po+1)]
     for a, b in [c[q] for q in RC.permutation(len(c))[:3]]: me(a, b, ("tessons", "cendres", "jarre_brisee", "tessons")[int(RC.integers(4))])
     for a, b in ((1, 1), (w-2, d-2)): ha(.4) and p.libre(a, max(2, h-1), b, "cobweb")
     if genre != "ruine" and ha(.7): pose(p, po+(2 if ha() else -2), 1, -2, N_(("jarre", "brasero_eteint", "jarre_brisee", "urne")[int(RC.integers(4))]))
@@ -342,7 +342,7 @@ def cite(s):
     logis(s, -46, -450, T1, 2, 7, 5, 4, .35, "maison", "soleil"); logis(s, -66, -450, T1, 2, 8, 5, 4, .25, "foyer", "flamme", True); logis(s, -77, -449, T1, 2, 6, 5, 4, .60, "atelier", "vague"); logis(s, -50, -458, T2, 2, 7, 5, 4, .50, "reserve", "cristal"); logis(s, -64, -458, T2, 2, 7, 5, 4, .20, "autel", "oeil")
     # la terrasse de l'ouest
     logis(s, -88, -446, T1, 1, 7, 6, 4, .30, "maison", "porteur"); logis(s, -89, -429, T1, 1, 7, 6, 4, .50, "maison", "soleil", True)
-    source(s); cimetiere(s); [place_feu(s, *q) for q in ((-32, -420, 14), (-84, -436), (-72, -416), (-38, -452))]; jardin(s, -76, -458, T2, 8, 5); jardin(s, -44, -459, T2, 6, 5); jardin(s, -34, -452, T1, 7, 6)
+    source(s); cimetiere(s); [place_feu(s, *q) for q in ((-32, -420, 14), (-58, -455, 8), (-84, -436), (-72, -416), (-38, -452))]; jardin(s, -76, -458, T2, 8, 5); jardin(s, -44, -459, T2, 6, 5); jardin(s, -34, -452, T1, 7, 6)
     tombe(s, -84, -416, 1, T1, "sarco_ferme", "barque"); tombe(s, -40, -417, 3, Y1, "sarco_ferme", "porteur"); tombe(s, -48, -462, 2, T2, "sarco_ouvert", "soleil"); tombe(s, -80, -412, 0, Y1, "sarco_ferme", "poisson"); None; tombe(s, -40, -412, 0, Y1, "sarco_brise", "vague"); tombe(s, -70, -456, 2, T2, "sarco_ferme", "oeil", True); tombe(s, -88, -454, 1, T1, "sarco_ferme", "cristal")
     # de la poussiere d'histoire un peu partout
     c = np.argwhere(s.M & s.cite & ~s.PAS); O_ = ("tessons", "cendres", "tessons", "jarre_brisee", "ossements", "tessons", "urne", "outils_abandonnes")

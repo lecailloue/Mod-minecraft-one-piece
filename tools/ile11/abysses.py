@@ -77,7 +77,7 @@ def temple():
     B(-3, 8, 15, 3, 8, 17, PA); [p.set(a, 8, 14, esc(PA, "south")) for a in range(-3, 4)]; p.set(0, 9, 16, "@coffre|abysses|north"); [p.set(a, 9, 16, o) for a, o in ((-2, N_("urne")), (2, N_("offrandes")))]; [p.set(a, 9, 17, PA) or p.set(a, 10, 17, "o:cristal_azur") or p.set(a, 11, 17, "o:cristal_azur") for a in (-3, 3)]; [p.set(a, y, 17, gr(("vague", "poisson", "vague")[y-10]) if a == 0 else PA) for a in (-1, 0, 1) for y in range(9, 13)]
     for a, b, o in ((-5, 7, "jarre"), (5, 7, "jarre_brisee"), (-6, 11, "ossements"), (6, 12, "tessons"), (-5, 15, "amphore"), (5, 15, "lampe_huile"), (4, 9, "tessons")): p.set(a, 8, b, N_(o))
     for a, b, c in ((-6, 6, "azur_a"), (6, 6, "lilas_b"), (-6, 16, "lilas_c"), (6, 16, "azur_b"), (-4, 12, "azur_c"), (4, 13, "rose_c")): p.set(a, 8, b, N_("grappe_"+c)) if p.get(a, 8, b) == 1 else None
-    [p.set(a, 14, b, N_("grappe_azur_pend")) for a, b in ((-3, 9), (3, 13), (0, 11))]; "--vues" in sys.argv or [p.set(a, y, b, "light[level=11]") for a, y, b in ((0, 10, 11), (-4, 10, 8), (4, 10, 14))]
+    [p.set(a, 14, b, N_("grappe_azur_pend")) for a, b in ((-3, 9), (3, 13), (0, 11))]; "--vues" in sys.argv or [p.set(a, y, b, "light[level=11]") for a, y, b in ((-6, 11, 9), (6, 11, 13), (6, 11, 9), (-6, 11, 13))]   # contre les pilastres : une case isolee serait effacee par les finitions
     # la facade : les colonnes, l'architrave, le fronton ; des morceaux au sol
     for a, o in ((-12, "debout_lierre"), (-8, "debout_a"), (-4, "debout_b"), (4, "debout_a"), (8, "debout_lierre2"), (12, "rompue")): rl(p, o, a, -2, 3)
     for a, o in ((-12, "poutre_a"), (-8, "poutre_c"), (-4, "poutre_a"), (0, "poutre_b"), (4, "poutre_bout")): rl(p, o, a, -2, 12)
