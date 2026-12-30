@@ -441,7 +441,7 @@ public class GardienRoi extends PathfinderMob implements Enemy {
 
     @Override
     public void checkDespawn() {
-        if (level().getDifficulty() == Difficulty.PEACEFUL || duRoi && tickCount % 40 == 0 && level().getNearestPlayer(this, 130) == null) discard();
+        if (level().getDifficulty() == Difficulty.PEACEFUL || duRoi && tickCount % 40 == 0 && level().players().stream().noneMatch(p -> p.distanceToSqr(this) < 130 * 130)) discard();
         else noActionTime = 0;
     }
 

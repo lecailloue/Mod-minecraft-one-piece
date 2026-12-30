@@ -1,123 +1,16 @@
 {
-  "loader": "onepiecemod:maille",
-  "maille": "trident_gardien",
-  "render_type": "minecraft:cutout",
-  "textures": {
-    "t0": "onepiecemod:block/nature/sc_bois",
-    "t1": "onepiecemod:block/nature/sc_or",
-    "t2": "onepiecemod:block/nature/sc_dore",
-    "t3": "onepiecemod:block/nature/sc_cristal",
-    "particle": "onepiecemod:block/nature/sc_or"
+  "loader": "neoforge:separate_transforms",
+  "parent": "neoforge:item/default",
+  "gui_light": "front",
+  "base": {
+    "parent": "onepiecemod:item/trident_gardien_main"
   },
-  "display": {
-    "thirdperson_righthand": {
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "translation": [
-        0,
-        6,
-        0.5
-      ],
-      "scale": [
-        0.95,
-        0.95,
-        0.95
-      ]
-    },
-    "thirdperson_lefthand": {
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "translation": [
-        0,
-        6,
-        0.5
-      ],
-      "scale": [
-        0.95,
-        0.95,
-        0.95
-      ]
-    },
-    "firstperson_righthand": {
-      "rotation": [
-        -8,
-        0,
-        8
-      ],
-      "translation": [
-        1.5,
-        5,
-        -1
-      ],
-      "scale": [
-        0.62,
-        0.62,
-        0.62
-      ]
-    },
-    "firstperson_lefthand": {
-      "rotation": [
-        -8,
-        0,
-        8
-      ],
-      "translation": [
-        1.5,
-        5,
-        -1
-      ],
-      "scale": [
-        0.62,
-        0.62,
-        0.62
-      ]
-    },
+  "perspectives": {
     "gui": {
-      "rotation": [
-        0,
-        0,
-        -45
-      ],
-      "translation": [
-        -2.1,
-        -2.1,
-        0
-      ],
-      "scale": [
-        0.52,
-        0.52,
-        0.52
-      ]
-    },
-    "ground": {
-      "translation": [
-        0,
-        4,
-        0
-      ],
-      "scale": [
-        0.5,
-        0.5,
-        0.5
-      ]
-    },
-    "fixed": {
-      "rotation": [
-        0,
-        180,
-        -45
-      ],
-      "scale": [
-        0.6,
-        0.6,
-        0.6
-      ]
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "onepiecemod:item/trident_gardien"
+      }
     }
   }
 }

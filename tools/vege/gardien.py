@@ -178,6 +178,9 @@ def ecrire(dossier):
         f = Forme(); f.q = [((p-(.5, 0, .5))*(-1, 1, -1), uv, t, np.clip(c/(.24+.76*ombre(nn)), 0, 1), np.broadcast_to(nn, (4, 3))*(-1, 1, -1), fl) for p, uv, t, c, nn, fl in D["gardien_"+n]]; open(f"{dossier}/gardien_{n}.bin", "wb").write(f.octets()); L.append(dict(nom=n, parent=par or "", o=[v/16 for v in o], images=list(f.textures())))
     # l'objet : le meme trident, la hampe debout, 2,6 blocs de haut
     f = Forme(); T = np.array(((1, 0, 0), (0, 0, 1), (0, -1, 0)), float); f.q = [(((p-(.5, 0, .5))*(-1, 1, -1))@T.T*.38+(.5, .28, .5), uv, t, np.clip(c/(.24+.76*ombre(nn)), 0, 1), np.broadcast_to(T@(nn*(-1, 1, -1)), (4, 3)), fl) for p, uv, t, c, nn, fl in D["gardien_trident"]]; open(f"{dossier}/trident_gardien.bin", "wb").write(f.octets())
+    if os.path.exists('/tmp/ile/vege.so'):   # son icone : la tete du trident, en travers de la case
+        import sys as _s; _s.path[:0] = ['tools/ile0']; from voir import vue; from PIL import Image
+        c_, s_ = np.cos(np.pi/4), np.sin(np.pi/4); R_ = np.array(((c_, s_, 0), (-s_, c_, 0), (0, 0, 1))); Q = [(((p-(.5, .5, .5)))@R_.T+(.5, 0, .5), uv, t, np.clip(c*1.25, 0, 1), n[0]@R_.T, fl) for p, uv, t, c, n, fl in f.q if p[:, 1].mean() > -.1]; a = vue('t', 180, 0, W=32, z=.74, alpha=True, D={'t': Q}); Image.fromarray(a).save('src/main/resources/assets/onepiecemod/textures/item/trident_gardien.png')
     json.dump(dict(os=L, poses=sol, gestes=ANIMS), open(f"{dossier}/gardien.json", "w"), separators=(",", ":")); return sum(len(D["gardien_"+n]) for n in OS)
 def assemble(D, pose, eveille=True):
     """Le gardien entier dans une pose, en facettes pour voir.vue."""

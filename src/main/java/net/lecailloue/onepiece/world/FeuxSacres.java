@@ -222,6 +222,12 @@ public final class FeuxSacres extends SavedData {
         return l.isEmpty() ? null : l.getFirst();
     }
 
+    /** Pour les essais : la statue, dressee s'il le faut. */
+    public static GardienRoi statue(ServerLevel level) {
+        GardienRoi g = gardien(level);
+        return g != null ? g : dresse(level);
+    }
+
     /** La statue reprend son poste, un genou a terre. */
     private static GardienRoi dresse(ServerLevel level) {
         GardienRoi g = OnePieceMod.GARDIEN.get().create(level);
