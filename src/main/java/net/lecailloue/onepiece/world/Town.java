@@ -71,6 +71,15 @@ public final class Town extends Feature<NoneFeatureConfiguration> {
         return out;
     }
 
+    /** Des nombres presque tous petits : un octet chacun, 255 pour ceux qui suivent a part. */
+    private static short[] courts(DataInputStream in, int n) throws IOException {
+        byte[] petits = new byte[n];
+        in.readFully(petits);
+        short[] grands = shorts(in, in.readInt()), out = new short[n];
+        for (int i = 0, k = 0; i < n; i++) out[i] = petits[i] == -1 ? grands[k++] : (short) (petits[i] & 0xFF);
+        return out;
+    }
+
     private static Data read(String file, int ox, int oz) {
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(Town.class.getResourceAsStream(file), 1 << 16), 1 << 16))) {
             byte[] head = new byte[in.readInt()];
@@ -78,15 +87,20 @@ public final class Town extends Feature<NoneFeatureConfiguration> {
             var o = JsonParser.parseString(new String(head, StandardCharsets.UTF_8)).getAsJsonObject();
             int n = o.get("n").getAsInt();
             short[] ground = shorts(in, n * n);
-            for (int x = 0; x < n; x++) for (int z = 1; z < n; z++) ground[x * n + z] += ground[x * n + z - 1];
+            // chaque hauteur : ce que laissent prevoir les trois voisines, plus un ecart replie (tools/ile0/tasse.py)
+            for (int x = 0, i = 0; x < n; x++) for (int z = 0; z < n; z++, i++) {
+                int e = ground[i] & 0xFFFF, a = x > 0 ? ground[i - n] & 0xFFFF : 0, b = z > 0 ? ground[i - 1] & 0xFFFF : 0, c = x > 0 && z > 0 ? ground[i - n - 1] & 0xFFFF : 0;
+                int p = x == 0 ? b : z == 0 ? a : c >= Math.max(a, b) ? Math.min(a, b) : c <= Math.min(a, b) ? Math.max(a, b) : a + b - c;
+                ground[i] = (short) (p + ((e & 1) == 0 ? e >> 1 : -(e >> 1) - 1));
+            }
             Map<Integer, Piece> pieces = new HashMap<>();
             int count = in.readInt();
             short[] at = shorts(in, count * 2), high = shorts(in, count * 256), top = shorts(in, count * 256), under = shorts(in, count * 256), sizes = shorts(in, count);
             int all = in.readInt();
-            short[] places = shorts(in, all), lengths = shorts(in, all), ids = shorts(in, all);
+            short[] places = courts(in, all), lengths = courts(in, all), ids = courts(in, all);
             for (int c = 0, r = 0; c < count; c++) {
                 byte[] h = new byte[256];
-                for (int i = 0; i < 256; i++) h[i] = (byte) high[c * 256 + i];
+                for (int i = 0; i < 256; i++) h[i] = (byte) (high[c * 256 + i] + ((ground[(at[c * 2] * 16 + (i >> 4)) * n + at[c * 2 + 1] * 16 + (i & 15)] & 0xFFFF) >> 4));
                 short[] runs = new short[(sizes[c] & 0xFFFF) * 3];
                 for (int i = 0, place = 0; i < runs.length; i += 3, r++) {
                     place += places[r] & 0xFFFF;
