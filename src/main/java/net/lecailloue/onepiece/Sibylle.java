@@ -150,7 +150,8 @@ public class Sibylle extends PathfinderMob implements Enemy {
         but = null;
     }
 
-    private double eau() { return centre.y; }
+    /** Le niveau ou l'on marche, les pieds dans l'eau ; le client ne connait que l'eau de la crypte, ou la hauteur ou elle flotte. */
+    public double eau() { return centre != null ? centre.y : level().isClientSide && Math.abs(getY() - Sibylles.plan().centre().getY()) < 4 && level().dimension() == net.lecailloue.onepiece.world.Travel.GRAND_LINE ? Sibylles.plan().centre().getY() : getY() - HAUT; }
 
     private float vers(Vec3 at) { return (float) (Mth.atan2(getX() - at.x, at.z - getZ()) * Mth.RAD_TO_DEG); }
 
@@ -371,7 +372,7 @@ public class Sibylle extends PathfinderMob implements Enemy {
             double a = i * Mth.TWO_PI / k, x = getX() + Math.cos(a) * r, z = getZ() + Math.sin(a) * r;
             if (new Vec3(x, centre.y, z).distanceToSqr(centre) > (rayon + 4) * (rayon + 4)) continue;
             server.sendParticles(ParticleTypes.SPLASH, x, eau() + 1.1, z, 4, 0.15, 0.25, 0.15, 0.3);
-            if (i % 2 == 0) server.sendParticles(ParticleTypes.CLOUD, x, eau() + 1.15, z, 1, 0.1, 0.2, 0.1, 0.01);
+            if (i % 6 == 0) server.sendParticles(ParticleTypes.CLOUD, x, eau() + 1.6, z, 1, 0.1, 0.1, 0.1, 0.01);
             if (i % 5 == 0) server.sendParticles(LUMIERE, x, eau() + 1.3, z, 1, 0.1, 0.2, 0.1, 0);
         }
         for (LivingEntity e : ennemis(new AABB(position(), position()).inflate(r + 1, 9, r + 1))) {
@@ -442,7 +443,7 @@ public class Sibylle extends PathfinderMob implements Enemy {
                 server.sendParticles(i % 3 == 0 ? FIN : ParticleTypes.BUBBLE_POP, x + Math.cos(a) * r, y + 0.1, z + Math.sin(a) * r, 1, 0, 0.02, 0, 0);
             }
             else {
-                for (int i = 0; i < 9; i++) server.sendParticles((ParticleOptions) (i % 3 == 2 ? ParticleTypes.CLOUD : ParticleTypes.SPLASH), x, y + i * 0.55, z, 5, 0.32, 0.25, 0.32, 0.12);
+                for (int i = 0; i < 9; i++) server.sendParticles((ParticleOptions) (i % 4 == 3 ? ParticleTypes.CLOUD : ParticleTypes.SPLASH), x, y + i * 0.55, z, i % 4 == 3 ? 2 : 9, 0.32, 0.25, 0.32, 0.12);
                 server.sendParticles(LUMIERE, x, y + 1.6, z, 6, 0.3, 1.2, 0.3, 0);
                 if (t == 22) {
                     level().playSound(null, x, y, z, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, getSoundSource(), 1.6F, 0.8F);
@@ -554,9 +555,9 @@ public class Sibylle extends PathfinderMob implements Enemy {
         boutO = bout == Vec3.ZERO ? b : bout;
         bout = b;
         if (!isAlive()) return;
-        // l'oeil laisse filer une lueur (les gouttes qui tombent d'elle : client/CrypteAmbiance)
-        if (random.nextInt(colere() ? 2 : 6) == 0) {
-            Vec3 o = oeil();
+        // l'orbe laisse filer une lueur (les gouttes qui tombent d'elle : client/CrypteAmbiance)
+        if (random.nextInt(colere() ? 3 : 10) == 0) {
+            Vec3 o = position().add(Vec3.directionFromRotation(0, yBodyRot).scale(1)).add(0, 3.9, 0);
             level().addParticle(ParticleTypes.GLOW, o.x + random.nextGaussian() * 0.15, o.y + random.nextGaussian() * 0.1, o.z + random.nextGaussian() * 0.15, 0, 0.02, 0);
         }
     }

@@ -336,6 +336,7 @@ public final class Sibylles extends SavedData {
         for (BlockPos p : plan().perles) if (!(level.getBlockState(p).getBlock() instanceof Rite r) || !r.perle || !level.getBlockState(p).getValue(Rite.LIT)) mal.append("pas de perle en ").append(p).append(" ").append(level.getBlockState(p)).append(" ; ");
         if (!(level.getBlockState(plan().trepied).getBlock() instanceof Rite r) || r.perle || level.getBlockState(plan().trepied).getValue(Rite.LIT)) mal.append("pas de trepied : ").append(level.getBlockState(plan().trepied)).append(" ; ");
         for (BlockPos p : plan().porte) if (level.getBlockState(p).isAir() && p.getX() < plan().porte.getFirst().getX()) mal.append("un trou dans le passage scelle en ").append(p).append(" ; ");
+        if (plan().porte.stream().filter(p -> level.getBlockState(p).getBlock() instanceof Nature.Sculpt).count() < 8) mal.append("le dauphin de pierre n'est pas sur le mur ; ");
         if (!mal.isEmpty()) return mal.toString();
         Sibylles s = of(level);
         for (int tour = 0; tour < 2; tour++) {

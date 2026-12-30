@@ -86,7 +86,7 @@ public class SibylleRenderer extends EntityRenderer<Sibylle> {
         float pouls = 0.80F + 0.20F * Mth.sin(t * (colere ? 0.5F : 0.14F)), monde = (colere ? 1 : agit ? 0.9F : 0.42F) * pouls;
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-yaw));
-        int rouge = LivingEntityRenderer.getOverlayCoords(g, 0), n = S.os.size(), tete = -1;
+        int rouge = g.deathTime > 0 ? OverlayTexture.NO_OVERLAY : LivingEntityRenderer.getOverlayCoords(g, 0), n = S.os.size(), tete = -1;
         // le jour qui tombe sur elle : ses couleurs ne se perdent jamais dans le noir
         int jour = LightTexture.pack(Math.max(LightTexture.block(light), 12), Math.max(LightTexture.sky(light), 8));
         var atlas = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS);
@@ -141,6 +141,20 @@ public class SibylleRenderer extends EntityRenderer<Sibylle> {
             trait(out, oeil, fin, large, force, 0.92F, 1, 0.97F);
             trait(out, oeil, fin, large * 2.8F, 0.55F * force, 0.25F, 0.95F, 0.86F);
             trait(out, oeil, fin, large * 6.5F, 0.30F * force, 0.12F, 0.70F, 0.72F);
+        }
+        // la vague : un mur d'eau et de lumiere qui court autour d'elle, plein en bas, efface en haut
+        if (g.geste == Sibylle.VAGUE && g.deathTime == 0) for (int w = 0; w < (colere ? 2 : 1); w++) {
+            float f = depuis - 24 - w * 12;
+            if (f < 0 || f > 28) continue;
+            float r = 1.5F + f * 0.56F, a = 0.75F * (1 - f / 32), bas = (float) (g.eau() + 0.88 - Mth.lerp(partialTick, g.yo, g.getY())), h = 1.25F * Mth.sin(Math.min(1, (f + 3) / 8) * Mth.HALF_PI);
+            VertexConsumer out = buffers.getBuffer(RAI);
+            Matrix4f lieu = pose.last().pose();
+            for (int k = 0; k < 48; k++) for (int e = 1; e >= -1; e -= 2) for (int c = 0; c < 4; c++) {
+                boolean loin = (c == 1 || c == 2) == (e > 0), haut = c > 1;
+                float o = (k + (loin ? 1 : 0)) * Mth.TWO_PI / 48, q = r + (haut ? 0.35F : 0), y = bas + (haut ? h * (0.85F + 0.15F * Mth.sin(o * 9 + t * 0.5F)) : 0);
+                Vector3f x = lieu.transformPosition(new Vector3f(Mth.cos(o) * q, y, Mth.sin(o) * q));
+                point(out, x.x, x.y, x.z, 0.5F, haut ? 0.95F : 0.1F, 0.30F * a, 0.80F * a, 0.90F * a);
+            }
         }
         super.render(g, entityYaw, partialTick, pose, buffers, light);
     }

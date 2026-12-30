@@ -190,9 +190,9 @@ def crypte():
     IN = {(a, y, b) for a in range(-17, 18) for b in range(-17, 18) if np.hypot(a, b) <= R_(a, b) for y in range(1, int(haut(a, b))+1)}; PU = {(a, b) for a in range(-7, 8) for b in range(-7, 9) if trou(a, b)}
     # le passage : un couloir voute qui descend le long du roc, tourne, et debouche au bord de la rosace
     CO = {}   # (a, b) -> la hauteur du sol
-    for b in range(26, 41):
+    for b in range(28, 41):   # le mur de la grande salle est en 26, sa doublure en 27 : on n'y touche pas
         for a in range(-11, -8): CO[a, b-CC] = 6 if b <= 29 else max(1, 6-(b-28)//2)
-    for a in range(-8, -5): [CO.setdefault((a, b-CC), 6) for b in range(26, 29)]
+    for a, b0 in ((-7, 26), (-8, 27)): [CO.setdefault((a, b-CC), 6) for b in range(b0, b0+3)]
     for a in range(-11, 2): [CO.setdefault((a, b-CC), 1) for b in range(38, 41)]
     for a in range(-1, 2): [CO.setdefault((a, b-CC), 1) for b in range(41, 49)]
     PASS = {(a, y, b) for (a, b), h in CO.items() for y in range(h+1, h+5) if not (abs(a) != 0 and y == h+4 and a in (-1, 1) and b > -20)}
@@ -204,12 +204,12 @@ def crypte():
             if c not in VIDE: peau[c] = (a, y, b) in PASS
     gard = {(x-CXA, y+FA-Y, z-CZA-CC) for x, y, z in ()}
     for (a, y, b), cou in peau.items():
-        if cou and b+CC <= 29 and a >= -8: continue   # le mur de l'abside reste celui du sanctuaire
+        if cou and (b+CC <= 29 and a >= -8 or b+CC <= 27 and p.get(a, y, b) > 2): continue   # le mur de l'abside reste celui du sanctuaire
         n1 = n2(a/3.7+y/5., b/3.7, 6305); o = pn(.28) if cou or n1 > -.10 or y <= 0 else ("deepslate", "tuff", "o:falaise_grise", "o:falaise_moussue")[int(np.clip(1.6+3.2*n2(a/4.6+3, (b+y)/4.2, 6309), 0, 3))]; p.set(a, y, b, o)
         if cou:   # deux rangs de plus la ou le couloir sort du roc
             for u, v, w in VO:
                 c = (a+u, y+v, b+w); x, z = p.at(c[0], c[2])
-                if c not in VIDE and c not in peau and int(H[I(x, z)]) < Y+c[1] and not (c[2]+CC <= 35 and c[0] >= -8): p.set(*c, pa())
+                if c not in VIDE and c not in peau and int(H[I(x, z)]) < Y+c[1] and not (c[2]+CC <= 35 and c[0] >= -8 or c[2]+CC <= 27 and p.get(*c) > 2): p.set(*c, pa())
     for c in VIDE: p.set(*c, "air")
     # la voute crevee : l'eau au-dessus, tenue par un verre qu'on ne voit pas ; un anneau de blocs casses
     for a, b in PU:
@@ -265,7 +265,7 @@ def crypte():
     if not vues:
         for a, y, b, n in ((0, 15, 1, 15), (3, 14, 3, 14), (-3, 14, -1, 14), (0, 14, 4, 14), (7, 6, -8, 8), (-7, 6, -8, 8), (6, 6, 8, 9), (-6, 6, 8, 9), (13, 5, -1, 7), (-13, 5, -1, 7), (0, 3, 13, 7), (0, 4, -13, 8), (-9, 8, -27, 9), (-10, 6, -22, 8), (-4, 4, -21, 8)): p.get(a, y, b) == 1 and p.set(a, y, b, f"light[level={n}]")
     # le dauphin et le mur derriere lui : le passage scelle
-    por = [(a, y, b) for a in (-6, -7, -8) for y in range(9, 13) for b in range(26, 29)]; mo = lambda pp, a, y, b: (lambda x, z: [int(x), int(pp.y+y), int(z)])(*pp.at(a, b))
+    por = [(a, y, b) for a in (-6, -7, -8) for y in range(9, 13) for b in range(26, 29) if (a, b) != (-8, 26)]; mo = lambda pp, a, y, b: (lambda x, z: [int(x), int(pp.y+y), int(z)])(*pp.at(a, b))
     [q0.set(a, y, b, "o:marbre" if a == -7 else pa()) for a, y, b in por if a < -6]; SIB.update(porte=[mo(q0, *c) for c in por], trepied=mo(p, -5, 2, -4), centre=mo(p, 0, 1, 1), autel=mo(p, 6, 2, -6), seuil=mo(p, 0, 2, -9), rayon=13, perles=PERLES, jour=mo(p, 0, 17, 1))
     LIEUX_A["crypte"] = tuple(mo(p, 0, 2, -12)); q = (slice(CXA-19-X0, CXA+20-X0), slice(CZA+22-Z0, CZA+80-Z0), slice(3-Y0, 36-Y0)); GARDE.append((q, V[q].copy()))
 PERLES, GARDE = [], []
