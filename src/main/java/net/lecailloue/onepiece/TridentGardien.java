@@ -28,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
-/** Le trident du gardien du roi : lourd, long d'un bloc et demi de plus qu'une epee ; clic droit, il frappe le sol et l'onde repousse tout autour. */
+/** Le sabre du gardien du roi (son ancien nom, trident_gardien, reste dans les sauvegardes) : lourd, long d'un bloc et demi de plus qu'une epee ; clic droit, il frappe le sol et l'onde repousse tout autour. */
 public class TridentGardien extends SwordItem {
     private static final int REPOS = 120;
 

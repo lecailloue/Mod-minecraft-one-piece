@@ -109,7 +109,7 @@ def temple():
     for sg in (-1, 1): [p.set(sg*7, y, 25, BR if y in (8, 14) else "o:frise_grecque" if y % 2 else MB) for y in range(8, 15)]
     def sc_(nom, a, y, b, f="north"):
         x, z = p.at(a, b)
-        for i, j, k, o in cases_de(nom, x, p.y+y, z, f): V[i-X0, k-Z0, j-Y0] = pid(f"o:{o}[facing={f}]")
+        for i, j, k, o in cases_de(nom, x, p.y+y, z, f): V[i-X0, k-Z0, j-Y0] = pid("o:"+o+("" if o == "tronc_corps" else f"[facing={f}]"))
     sc_("sirene", 0, 9, 29); OE = lambda sg: "west" if sg > 0 else "east"
     for sg in (-1, 1): [sc_("colonne_mer", sg*a, 8, CB+b) for a, b in ((3, -7), (7, -3), (7, 3))]; sc_("porteuse_mer", sg*9, 8, CB-9, "south"); sc_("porteuse_mer", sg*9, 8, CB+9); sc_("tas_or_grand", sg*4, 8, 21); [sc_("tas_or_petit", sg*a, y, b, f) for a, y, b, f in ((2, 9, 24, "north"), (4, 9, 24, "east"), (6, 9, 24, "south"), (2, 8, 22, "west"), (6, 8, 20, "east"), (6, 9, 27, "west"))]; [sc_("applique_mer", sg*10, 11, CB+b, OE(sg)) for b in (-3, 3)]; sc_("applique_mer", sg*3, 11, CB-10, "south")
     [sc_("panneau_"+n_, sg*6, 10, 27, OE(sg)) for sg, n_ in ((-1, "dauphin"), (1, "poulpe"))]; sc_("lustre_mer", 0, 17, CB); [p.set(0, y, CB, "chain[axis=y]") for y in range(24, 26)]; p.set(0, 9, 24, "@coffre|abysses|north")

@@ -1,4 +1,4 @@
-"""L'aventure du dernier roi : les Berrys, le trident du gardien, le butin des coffres anciens, les textes.
+"""L'aventure du dernier roi : les Berrys, le sabre du gardien, le butin des coffres anciens, les textes.
 Usage : python3 tools/aventure.py   (depuis la racine du mod, apres tools/vege/ecrire.py)"""
 import glob, json, os, sys
 import numpy as np
@@ -27,8 +27,8 @@ def billet(fond, bord, encre, n=1):
     return o
 for n, a in (("berry_100", piece()), ("berry_1000", billet((214, 226, 190), (104, 132, 92), (62, 92, 60))), ("berry_10000", billet((236, 220, 178), (150, 108, 62), (120, 62, 40), 4))):
     Image.fromarray(a).save(A+f"textures/item/{n}.png"); dump(A+f"models/item/{n}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": ID+"item/"+n}})
-# ------------------------------------------------------------------ le trident : le meme maillage que dans les mains du gardien
-img = json.load(open(A+"maillages/gardien.json")); im = next(q["images"] for q in img["os"] if q["nom"] == "trident")
+# ------------------------------------------------------------------ le sabre : le meme maillage que dans les mains du gardien
+img = json.load(open(A+"maillages/gardien.json")); im = next(q["images"] for q in img["os"] if q["nom"] == "sabre")
 P3 = {"rotation": [0, 0, 0], "translation": [0, 6, .5], "scale": [.95, .95, .95]}; P1 = {"rotation": [-8, 0, 8], "translation": [1.5, 5, -1], "scale": [.62, .62, .62]}
 dump(A+"models/item/trident_gardien.json", {"loader": "neoforge:separate_transforms", "parent": "neoforge:item/default", "gui_light": "front", "base": {"parent": ID+"item/trident_gardien_main"}, "perspectives": {"gui": {"parent": "minecraft:item/generated", "textures": {"layer0": ID+"item/trident_gardien"}}}})
 dump(A+"models/item/trident_gardien_main.json", {"loader": ID+"maille", "maille": "trident_gardien", "render_type": "minecraft:cutout", "textures": {**{f"t{k}": ID+"block/nature/"+t for k, t in enumerate(im)}, "particle": ID+"block/nature/sc_or"}, "display": {
@@ -51,7 +51,7 @@ for n in ("coffre_antique",): dump(L+f"blocks/{n}.json", {"type": M+"block", "po
 # ------------------------------------------------------------------ les textes
 T = {
     "item.onepiecemod.berry_100": ("Pièce de 100 Berrys", "100 Berry Coin"), "item.onepiecemod.berry_1000": ("Billet de 1 000 Berrys", "1,000 Berry Note"), "item.onepiecemod.berry_10000": ("Liasse de 10 000 Berrys", "10,000 Berry Bundle"),
-    "item.onepiecemod.trident_gardien": ("Trident du gardien", "Guardian's Trident"), "onepiecemod.trident_gardien.tooltip": ("Clic droit : frappe le sol, l'onde repousse tout autour", "Right-click: strike the ground, the shockwave hurls foes away"),
+    "item.onepiecemod.trident_gardien": ("Sabre du gardien", "Guardian's Sabre"), "onepiecemod.trident_gardien.tooltip": ("Clic droit : frappe le sol, l'onde repousse tout autour", "Right-click: strike the ground, the shockwave hurls foes away"),
     "entity.onepiecemod.gardien_roi": ("Gardien du dernier roi", "Guardian of the Last King"), "item.onepiecemod.gardien_roi_spawn_egg": ("Œuf : gardien du dernier roi", "Guardian of the Last King Spawn Egg"),
     "onepiecemod.gardien.eveil": ("La pierre craque… le gardien du roi se réveille !", "The stone cracks… the king's guardian awakens!"),
     "onepiecemod.feux.attend": ("Un feu sacré, éteint depuis des siècles. Il attend une flamme : briquet, torche ou flèche enflammée.", "A sacred fire, dead for centuries. It awaits a flame: flint and steel, torch or flaming arrow."),

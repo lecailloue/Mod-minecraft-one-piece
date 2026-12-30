@@ -285,7 +285,7 @@ public class OnePieceMod {
                     .sized(StormDragon.WIDTH, StormDragon.HEIGHT).clientTrackingRange(14).updateInterval(1).fireImmune().build("storm_dragon"));
     public static final DeferredItem<Item> STORM_DRAGON_EGG = ITEMS.register("storm_dragon_spawn_egg",
             () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(STORM_DRAGON, 0x2C86DC, 0xE0AC48, new Item.Properties()));
-    /** Le gardien du dernier roi (world/FeuxSacres), son trident, et les Berrys : la monnaie du monde, en trois valeurs. */
+    /** Le gardien du dernier roi (world/FeuxSacres), son sabre, et les Berrys : la monnaie du monde, en trois valeurs. */
     public static final DeferredHolder<EntityType<?>, EntityType<GardienRoi>> GARDIEN = ENTITIES.register("gardien_roi",
             () -> EntityType.Builder.<GardienRoi>of(GardienRoi::new, MobCategory.MONSTER).sized(2.2F, 5.9F).eyeHeight(5.2F).clientTrackingRange(10).updateInterval(2).build("gardien_roi"));
     public static final DeferredItem<Item> GARDIEN_EGG = ITEMS.register("gardien_roi_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(GARDIEN, 0xD9CDB8, 0x2C625C, new Item.Properties()));

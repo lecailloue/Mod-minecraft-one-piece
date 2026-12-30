@@ -938,7 +938,7 @@ public final class SelfTest {
         }, () -> a.getHealth() <= a.getMaxHealth() - 9);
         step("Golem : vaincu, il laisse ses fragments et sa lame", 25, () -> golem(null).hurt(level.damageSources().playerAttack(player), 9000),
                 () -> golem.isRemoved() && drops(BiscuitGear.FRAGMENT.get()) >= 12 && drops(BiscuitGear.GOLEM_BLADE.get()) == 1);
-        step("Gardien : deux coups de trident et un grand fauchage", 60, () -> {
+        step("Gardien : deux coups de sabre et un grand fauchage", 60, () -> {
             a = mob(EntityType.IRON_GOLEM, 0.5, 4.5);
             gardien(a).lance(GardienRoi.ESTOC);
         }, () -> gardien.getMaxHealth() == 360 && a.getHealth() <= a.getMaxHealth() - 24);
@@ -955,9 +955,9 @@ public final class SelfTest {
             gardien(null).poste(new net.minecraft.world.phys.Vec3(0.5, 200, 0.5), 0);
             gardien.hurt(level.damageSources().playerAttack(player), 50);
         }, () -> gardien.getHealth() == 360 && gardien.geste() == GardienRoi.REVEIL);
-        step("Gardien : vaincu, il laisse son trident et des Berrys", 60, () -> gardien(null).hurt(level.damageSources().playerAttack(player), 9000),
+        step("Gardien : vaincu, il laisse son sabre et des Berrys", 60, () -> gardien(null).hurt(level.damageSources().playerAttack(player), 9000),
                 () -> gardien.isRemoved() && drops(OnePieceMod.TRIDENT_GARDIEN.get()) == 1 && drops(OnePieceMod.BERRYS.get(2).get()) >= 2);
-        step("Gardien : son trident frappe le sol et repousse", 8, () -> {
+        step("Gardien : son sabre frappe le sol et repousse", 8, () -> {
             a = mob(EntityType.HUSK, 0.5, 3.5);
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(OnePieceMod.TRIDENT_GARDIEN.get()));
             player.setOnGround(true);
