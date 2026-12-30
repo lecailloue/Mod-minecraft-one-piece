@@ -41,35 +41,6 @@ def tombe():
     motif(s, x+1.625, y-1., f & (a < 1.65), LAURIER, MOUSSE, False); [motif(s, x*sg-8.6+.01, y-1.4, f & (x*sg > 8.5) & (x*sg < 9.8), RAMEAU, INC, False) for sg in (1, -1)]
     f = (a > 10) & (a < 10.25) & (b < 3.) & (y > 1) & (y < 4.25); motif(s, z+4, y-1.75, f, CLE); s.g_[(y > 4.75) & (y < 5.) & (b > 4)] = .86; s.g_[(np.abs((x+.125) % 4-2) < .13) & (y > 4.25) & (y < 5.75)] *= .84
     s.ote((x > 9.6+.8*np.floor(s.h*3)/3) & (z > 3.0) & (y > 4.6)); s.ote((x < -10.4) & (z < -3) & (y > 4) & (s.h < .6)); return fin(s, .72, [(-6.5, 4., 3.5, .8, (0, 1)), (8.8, 4., 4.5, .9, (0, 1)), (-11, 2, 3, .8, (-1, 0)), (4.8, 4., 1.6, .6, (0, 1))])
-def gisant():
-    """Le roi : a demi couche sur le flanc, la tete sur le bras replie, l'autre main posee sur la hanche ; la barbe, la couronne de laurier, le drape qui file jusqu'aux pieds."""
-    s = Piece((-11, 0, -5), (12, 9, 6), 402)
-    def f(T):
-        R = T.R; X, Y, Z = (T.P[..., i] for i in range(3)); tri = lambda q: np.abs((q/np.pi) % 2-1)*2-1
-        # le corps sous le drape : une suite de sections, des pieds aux hanches ; les plis filent en long
-        P_ = np.array([(-20.5, 1.2, .8), (-17, 1.8, .6), (-13, 3.1, .9), (-9, 4.3, .8), (-5, 3.5, .3), (-1, 3.5, 0), (3, 3.6, 0)]); ry = np.array((1.2, 1.9, 2.9, 3.6, 3.2, 3.4, 3.3)); rz = np.array((2.8, 3.8, 4.6, 5.0, 5.0, 4.8, 4.3)); cy = np.interp(X, P_[:, 0], P_[:, 1]*.55); cz = np.interp(X, P_[:, 0], P_[:, 2]); a, b = np.interp(X, P_[:, 0], ry), np.interp(X, P_[:, 0], rz)
-        t = np.arctan2((Y-cy)/a, (Z-cz)/b); d = np.sqrt(((Y-cy)/a)**2+((Z-cz)/b)**2); pli = tri(t*8.5+.35*X*np.cos(t)+.8*np.sin(X*.33)); m = (d < 1+.115*pli+.05) & (X > -21) & (X < 4.5) & (Y > 0); T.H |= m; T.ton = np.where(m & (pli < -.35), .78, np.where(m & (pli > .55), 1.07, T.ton))
-        T.tube([(-13.5, 4.6, 2.2), (-9., 6.6, 1.6), (-4.5, 5.2, 1.)], (1.5, 2.1, 1.9)); T.tube([(-14.5, 3.4, -1.6), (-10.5, 5.4, -2.), (-5, 4.6, -1.8)], (1.4, 1.9, 1.9))   # les genoux, l'un devant l'autre
-        for z0 in (2.6, -.6): T.boule((-20.2, 1.5, z0), (1.5, 1.7, 1.2)); [T.boule((-21.2, .8+.2*k, z0-.8+.55*k), .45) for k in range(4)]   # les pieds
-        # la nappe du drape retombe sur le devant du couvercle
-        m = (Z > 4.2) & (Z < 6.6+.35*tri(X*1.5)) & (X > -13.5+.4*Y) & (X < -3.4) & (Y < 1.6+.5*tri(X*1.5)) & (Y > 0); T.H |= m; T.ton = np.where(m & (tri(X*1.5) < -.2), .80, T.ton)
-        # le torse : le ventre, les cotes, la poitrine tournee vers celui qui regarde
-        T.boule((4.4, 3.9, .3), (3.6, 3.4, 4.1)); T.boule((8.6, 4.9, .2), (4.3, 4.1, 4.4)); T.boule((8.9, 6.6, 2.5), (2.1, 1.9, 2.1)); T.boule((9.9, 4.4, 3.4), (2.1, 1.9, 1.6)); [T.boite((4.6+.95*k, 4.9-.1*k, 3.3), np.eye(3), (-.24, -1.7, 0), (.24, 1.7, 1.4), False) for k in range(-1, 2)]
-        m = np.abs((Y-4.6)-(X-7.)*-.75) < 1.0; q = T.H & m & (X > 1) & (X < 9.) & (Z > 1.2); T.ton = np.where(q & (tri((Y+X*.75)*3.4) < 0), .76, T.ton)   # un pan du drape en travers
-        T.tube([(1.0, 6.6, -1.6), (4.0, 6.2, 3.2), (7.6, 3.2, 4.6), (9.5, 1., 4.8)], (1.3, 1.25, 1.2, 1.0))
-        # le bras droit : l'epaule, le coude vers nous, la main sur la hanche
-        T.boule((8.0, 7.9, 1.2), (2.3, 2.1, 2.3)); T.tube([(8.0, 7.7, 1.8), (5.6, 6.8, 3.6), (4.4, 6.0, 4.2)], (1.95, 1.8, 1.7)); T.tube([(4.4, 6.0, 4.2), (1.2, 5.6, 3.4), (-1.4, 5.5, 2.4)], (1.65, 1.45, 1.2)); T.boule((-2.8, 5.5, 2.0), (1.9, .95, 1.7))
-        for k in range(4): T.tube([(-3.4, 5.9, .6+k*.98), (-4.9, 5.7, .6+k*1.05), (-6.1, 5.1, .7+k*1.1)], (.55, .52, .42)); T.ton = np.where((X < -3.6) & (X > -6.6) & (Y > 4.8) & (np.abs(Z-1.1-k*1.05) < .2), .66, T.ton)
-        T.tube([(-2.0, 5.5, 3.6), (-3.0, 4.9, 4.6), (-4.2, 4.3, 4.9)], (.55, .5, .4)); T.ton = np.where((np.abs(X+1.2) < .3) & (Y > 4.4) & (Z > 1) & (Y < 7.), .78, T.ton)
-        # le bras gauche : l'epaule derriere, le coude au bord du couvercle, la main qui pend devant
-        T.boule((13.6, 4.2, -.6), (3.0, 2.9, 3.0)); T.tube([(14.2, 4.2, -.4), (18.2, 2.8, .8), (19.6, 2.0, 1.8)], (2.2, 2.0, 1.75)); T.tube([(19.6, 2.0, 1.8), (17.2, 1.7, 4.2), (14.8, 1.5, 5.4)], (1.75, 1.5, 1.2)); T.boule((13.4, 1.4, 5.8), (1.7, .95, 1.5))
-        for k in range(4): T.tube([(13.9-.95*k*.9, 1.7, 6.3+.1*k), (13.5-.95*k*.95, 1.3, 7.7), (13.4-.95*k, .2, 8.4), (13.4-.95*k, -.6, 8.5)], (.52, .5, .45, .4))
-        T.tube([(14.8, 1.5, 6.3), (15.4, 1.1, 7.2)], (.5, .4))
-        T.tube([(10.4, 6.4, .2), (12.4, 8.6, .2)], (2.4, 2.3))   # le cou
-    sculpte(s, f); L = relief(s, TETE, 6.35, 7.35, 1.05, lambda j: 11 if j < 13 else 4, .38); 
-    s.A[L] = MOUSSE
-    return fin(s, .16, [(-9.4, -1., 2., .7, (0, -1))])
-TETE = ["...2h22h2h2...", "..3h33h33h33..", ".h33h33h33h33.", "LMLLMLLLLMLLML", "MLLMLLMMLLMLLM", "h3222222222 23h".replace(" ", ""), "4h34444444434h", "h43aaa44aaa34h", "4h3bbb44bbb3h4", "h43333355333h4", "4h333g66g333h4", "h4d45566554d4h", "4d5555cc5555d4", "44d55d44d55d44", ".45d5d56d5d54.", ".4d5d5d5d5d5d.", "..5d5d6d5d5d..", "..d5d5d6d5d5..", "...d5d6d5d5...", "....5d6d5d....", ".....d6d5....."]
 PROF = {"a": (1, .34), "b": (2, 1.12), "c": (2, .30), "d": (4, .56), "L": (5, 1.), "M": (4, .62), "h": (4, .74), "g": (4, .60), "n": (8, .34)}
 def relief(s, G, x0, y1, z0, fond, biais=0.):
     """Pose un visage dessine : chaque signe donne l'avancee (en quarts de bloc) et le ton ; x0 : son milieu, y1 : le haut, z0 : le plan du fond ; fond(rang) : l'epaisseur derriere ; biais : il penche d'autant de quarts par rang."""
@@ -178,5 +149,5 @@ def racines(g, L, lo, hi):
     sculpte(s, f); return s.finir(.35, (), 0.)
 def racine_a(): return racines(421, [([(9.5, 13.5, -2), (7, 12, 0), (4.5, 11.6, .6), (2, 9.4, .4), (.8, 6.4, .8), (-.8, 3.6, 1.2), (-2.5, .6, 1.4)], (1.1, 1.05, .95, .85, .72, .55, .35)), ([(7, 12, 0), (6.6, 8.6, 1.), (5, 5.4, 1.4), (4.6, 2.2, 1.), (3, -.4, 1.6)], (.8, .7, .62, .5, .3)), ([(4.5, 11.6, .6), (0, 12.4, 1.2), (-3.4, 11.2, 1.4), (-5., 8.4, 1.2)], (.6, .5, .38, .2)), ([(5, 5.4, 1.4), (7.4, 3.2, 1.6), (8.2, .2, 1.8)], (.45, .4, .25)), ([(.8, 6.4, .8), (2.4, 3.8, 1.8), (1.4, .8, 2.2)], (.4, .34, .2))], (-6, 0, -3), (11, 15, 4))
 def racine_b(): return racines(422, [([(-1, 12.5, -1), (0, 10, .4), (1.4, 7, .6), (.6, 4, 1.), (1.6, .2, 1.4)], (.9, .8, .68, .5, .3)), ([(0, 10, .4), (-2.4, 7.6, .8), (-2.8, 4.4, 1.2), (-4, 1.6, 1.4)], (.6, .5, .38, .22)), ([(1.4, 7, .6), (4, 6, 1.), (4.6, 2.8, 1.4), (6, .4, 1.6)], (.5, .45, .35, .2))], (-5, 0, -2), (8, 14, 3))
-TOUT = {"rui_roi_"+n: f for n, f in (("tombe", tombe), ("gisant", gisant), ("lion", lion), ("lion_m", miroir(lion)), ("pile", pile), ("pile_m", miroir(pile)), ("frise", frise), ("fronton", fronton), ("socle", socle), ("vasque", vasque), ("pendue", pendue), ("encens", encens), ("amphore", amphore), ("amphore_brisee", amphore_brisee), ("aile", aile), ("aile_m", miroir(aile)), ("racine_a", racine_a), ("racine_b", racine_b))}
+TOUT = {"rui_roi_"+n: f for n, f in (("tombe", tombe), ("lion", lion), ("lion_m", miroir(lion)), ("pile", pile), ("pile_m", miroir(pile)), ("frise", frise), ("fronton", fronton), ("socle", socle), ("vasque", vasque), ("pendue", pendue), ("encens", encens), ("amphore", amphore), ("amphore_brisee", amphore_brisee), ("aile", aile), ("aile_m", miroir(aile)), ("racine_a", racine_a), ("racine_b", racine_b))}
 def QUATRE(n): n = n[8:]; return "cube_charbon" if n in ("vasque", "pendue", "encens") else "cube_noir" if n[:7] == "amphore" else "cube_tuile" if n[:4] == "aile" else "cube_sarcelle"

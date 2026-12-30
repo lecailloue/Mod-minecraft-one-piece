@@ -256,4 +256,5 @@ k_ = iter(range(99)); plante("coquillage_ely", "plat", lambda s: coquillages(s, 
 for n_ in ("deesse", "porteuse", "buste_ely", "fontaine_ely", "brasero_ely", "voile_plage", "transat", "porte_banniere", "bois_flotte", "branche_flottee", "barque_retournee", "marmite_goudron", "pile_planches", "etabli_naval", "sechoir_filets", "feu_de_plage", "chateau_de_sable", "panier_poissons", "feu_pilier", "feu_pendu", "feu_mural"): enregistre(P, n_, "sc_"+n_)
 for n_ in ("coque_carcasse", "coque_bordee", "barque_neuve", "bigue"): enregistre(P, n_, "sc_"+n_, 1., 2)
 enregistre(P, "deesse", "sc_colosse", 2.5, 2, "Colosse d'Elyshimasi", "Colossus of Elyshimasi")
+enregistre(P, "roi", "sc_roi", 2., 1, dec=(.5, .5))
 if __name__ == "__main__": print(len(P), "plantes", {n: [len(f.q) for f in p["formes"]] for n, p in P.items()})

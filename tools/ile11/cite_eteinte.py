@@ -4,6 +4,7 @@ Tous les feux sont morts ; il ne reste que la lueur du cristal, qui a pousse a t
 import sys
 from ruines import *
 from arbres_poses import MODELES
+from plantes import SCULPTURES
 CX, CZ, Y1 = -62, -434, 108; ZN = -399; PA, PM, DA = "o:pierre_antique", "o:pierre_antique_moussue", "o:dallage_antique"; RC = np.random.default_rng(4207); SG = ("soleil", "vague", "poisson", "porteur", "barque", "cristal", "flamme", "oeil")
 gr = lambda n: f"o:pierre_gravee_{SG[n % 8] if isinstance(n, int) else n}"; ha = lambda p=.5: RC.random() < p; pa = lambda: PM if ha(.13) else PA
 def relief(s):
@@ -22,6 +23,10 @@ def piece(s, nom, x, y, z, t=0):
         i, k, j = a+x-X0, b+z-Z0, h+y-Y0; v = int(V[i, k, j])
         if v == 1 or v > 3 and mo.dur[n] and re.search("tessons|cendres|ossements|gravier|grappe|_dalle|stala", PAL[v]): V[i, k, j] = pid(mo.etat(int(n), t))
 def pc(s, p, nom, a, b, y=1, t=0): x, z = p.at(a, b); piece(s, nom, x, p.y+y, z, t+p.r)
+def roi(p, a, y, b):
+    """Le dernier roi (tools/vege/sculptures.py), couche sur son couvercle, tourne vers le nord."""
+    x, z = p.at(a, b)
+    for dx, dy, dz, o in SCULPTURES["sc_roi"]: t = (x+dx-X0, z+dz-Z0, p.y+y+dy-Y0); V[t] <= 1 and V.__setitem__(t, pid("o:"+o+("" if o == "tronc_corps" else "[facing=north]")))
 def pose(p, a, y, b, o):
     if p.get(a, y, b) == 1 and p.get(a, y-1, b) > 3: p.set(a, y, b, o); return True
 ROC = ("o:falaise_grise", "tuff", "stone", "deepslate", "andesite", "tuff", "o:falaise_grise")
@@ -223,7 +228,7 @@ def tombeau(s):
     for i in range(16):
         for j in range(9): p.set(i-8, -2, 10+j, f"o:mosaique_{i:02d}{j}"); p.set(i-8, -1, 10+j, "air")
     # le tombeau, le roi, le portail
-    Q("tombe", 0, 0); Q("gisant", 0, 0, 7); Q("pile", 11, -4, 4); Q("pile_m", -12, -4, 4); Q("frise", 0, -4, 16); Q("fronton", 0, -4, 20); Q("aile", 13, -3, 11); Q("aile_m", -14, -3, 11); Q("pendue", 16, 0, 6); Q("pendue", -17, 0, 6); [p.libre(a, 12, 0, "o:poutre_rouge" if 0 else "stripped_mangrove_log[axis=y]") for a in (16, -17)]
+    roi(p, 0, 7, 0); Q("tombe", 0, 0); Q("pile", 11, -4, 4); Q("pile_m", -12, -4, 4); Q("frise", 0, -4, 16); Q("fronton", 0, -4, 20); Q("aile", 13, -3, 11); Q("aile_m", -14, -3, 11); Q("pendue", 16, 0, 6); Q("pendue", -17, 0, 6); [p.libre(a, 12, 0, "o:poutre_rouge" if 0 else "stripped_mangrove_log[axis=y]") for a in (16, -17)]
     [p.box(a0, y, -5, a1, y, -5, PA) for a0, a1, y in ((13, 14, 11), (-15, -14, 11))]; Q("encens", 13, 1); Q("encens", -14, 1); Q("lion", 18, 4, 0 if 0 else 1); Q("lion_m", -19, 4)
     # les grandes vasques de part et d'autre de l'escalier, les jarres
     for a in (11, -12): Q("socle", a, 21, -1); Q("vasque", a, 21, 2)

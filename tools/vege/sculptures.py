@@ -476,6 +476,100 @@ def coquillages(s, v):
         b = Bloc(n+str(v)); b.var = .05; e = R.uniform(.62, .95)*(.8 if len(k) > 1 else 1); T = rot(ay=R.uniform(0, 360), ax=R.uniform(-9, 9)); COQUES[n](b); o = A_(*(R.uniform(-2.5, 2.5, 2) if len(k) == 1 else (R.uniform(2, 4)*(-1)**i, R.uniform(2, 4)*(-1)**i)))
         for p, uv, t, c, nn, fl in b.q: p2 = (p*e)@T.T; p2[:, 1] = np.maximum(p2[:, 1], .05); n2 = T@nn; s.q.append((np.stack([p2[:, 0]+8+o[0], p2[:, 1], p2[:, 2]+8+o[1]], 1)/16, np.asarray(uv), t, np.clip(c*(.3+.7*ombre(n2)), 0, 1), np.broadcast_to(n2, (4, 3)), fl))
     return s
+# ------------------------------------------------------------------ le dernier roi, couche sur son tombeau (l'unite : un huitieme de bloc)
+def tete_roi(b, R, o):
+    """La tete du roi, tournee de trois quarts vers ses pieds : l'arcade, les yeux clos, le nez droit, la moustache, la barbe en grosses boucles, l'oreille, les cheveux tailles, le laurier vert et or.
+    Repere : x vers la gauche de son visage, y vers le sommet du crane, z vers l'avant."""
+    m, om = "sc_marbre_l", "sc_creux"; T0 = b.T; b.pose(R, o); r = rg("roi")
+    X_ = (.0, 1.3, 2.6, 4.3, 6.1, 7.3)   # le visage : une nappe de facettes, rang par rang, du menton au front (profondeur de chaque colonne, puis le cote)
+    F = lambda y, zs, x=7.9, zl=2.6, d=(0,)*6: np.array([(-x, y, -8), (-x, y, zl)]+[(-X_[i], y+d[i], zs[i]) for i in range(5, 0, -1)]+[(X_[i], y+d[i], zs[i]) for i in range(6)]+[(x, y, zl), (x, y, -8)], float)[::-1]
+    b.nappe([F(-10, (5, 5, 4.6, 3.6, 2.4, 1.0), 5.6, -1), F(-7.6, (7.6, 7.5, 7.0, 5.8, 4.0, 2.4), 7.0, 0), F(-5.2, (8.2, 8.1, 7.8, 6.8, 5.0, 3.2), 7.7, 1.2), F(-3.6, (8.3, 8.3, 8.2, 7.6, 5.9, 4.0), 7.9, 1.8), F(-1.9, (8.0, 8.0, 7.9, 7.8, 6.6, 4.6), 8.0, 2.2, (0, 0, 0, .1, .5, .9)), F(-.9, (7.4, 7.2, 6.6, 6.7, 5.9, 4.4), 8.0, 2.4, (0, 0, 0, 0, .4, .8)),
+        F(2.0, (7.8, 6.7, 5.7, 5.8, 5.0, 4.2), 8.0, 2.6, (0, .2, .4, .5, .1, -.5)), F(2.4, (9.5, 9.3, 9.1, 8.7, 7.2, 5.1), 8.1, 2.9, (0, 0, .3, .6, .2, -.5)), F(3.5, (9.5, 9.4, 9.2, 8.7, 7.2, 5.2), 8.1, 3.0, (0, 0, .2, .5, .2, -.3)), F(6.2, (9.1, 9.1, 8.9, 8.4, 7.0, 5.1), 8.0, 3.0), F(9.0, (8.8, 8.8, 8.6, 8.1, 6.8, 5.0), 7.9, 3.0)], m, bas=m, haut=m)
+    tb = lambda P, q, n=6, ph=.5, k=5: b.tube(courbe(P, np.linspace(0, 1, k)), np.interp(np.linspace(0, 1, k), np.linspace(0, 1, len(q)), q), m, n, haut=m, bas=m, phase=ph)
+    for sg in (1, -1):
+        # l'oeil sans regard : une amande lisse et bombee, l'ourlet des paupieres au-dessus et au-dessous
+        dome(b, (sg*4.15, .5, 6.35), (sg*.30, .04, 1), (1, -.10*sg, -.3*sg), 2.55, 1.35, 1.0, m, 10, 2.3, 1.2, ((1., .1), (.8, .7), (.45, 1.)))
+        H_ = [(sg*x, y, z) for x, y, z in ((1.6, .7, 6.3), (2.6, 1.65, 7.0), (4.0, 1.95, 7.2), (5.7, 1.65, 6.5), (6.9, .6, 5.3))]; B_ = [(sg*x, y, z) for x, y, z in ((1.8, .4, 6.4), (2.7, -.55, 7.0), (4.4, -.8, 7.1), (6.2, -.3, 6.0))]; tb(H_, (.35, .55, .5, .35), k=6); tb(B_, (.2, .38, .3), k=5)
+        b.boite((sg*.5, -3.2, 7.6), (sg*2.15, -1.3, 10.0), m, rot(ay=6*sg), None, .6)   # l'aile du nez
+    b.nappe([[(-1.35, -3.0, 7.4), (1.35, -3.0, 7.4), (1.15, -2.6, 12.0), (-1.15, -2.6, 12.0)], [(-1.4, -1.5, 7.4), (1.4, -1.5, 7.4), (1.1, -1.3, 12.5), (-1.1, -1.3, 12.5)], [(-1.5, 1.2, 6.4), (1.5, 1.2, 6.4), (.85, 1.4, 10.7), (-.85, 1.4, 10.7)], [(-1.8, 2.7, 6.6), (1.8, 2.7, 6.6), (1.15, 2.9, 9.8), (-1.15, 2.9, 9.8)], [(-1.8, 4.6, 6.6), (1.8, 4.6, 6.6), (1.2, 4.6, 9.4), (-1.2, 4.6, 9.4)]], m, bas=m, haut=m)   # le nez droit, d'un trait depuis le front
+    b.boite((-2.6, -5.5, 7.2), (2.6, -4.3, 8.7), om, bis=.2); b.boite((-1.9, -6.6, 7.4), (1.9, -5.4, 9.6), m, bis=.55)   # la bouche, la levre
+    for sg in (1, -1):   # la moustache : deux grosses meches qui tombent et rebiquent
+        tb([(sg*.3, -3.7, 9.6), (sg*2.4, -3.6, 9.9), (sg*4.6, -4.9, 8.7), (sg*5.4, -7.0, 7.5), (sg*6.2, -8.2, 6.9)], (1.0, 1.35, 1.45, 1.2, .5), k=7); tb([(sg*.6, -4.4, 9.3), (sg*2.8, -4.9, 9.2), (sg*3.9, -6.4, 8.7), (sg*3.6, -7.6, 8.9)], (.6, .95, .8, .4))
+    for rang, (n, a1, y0, L, q, e) in enumerate(((11, 88, -4.6, 5.6, 1.5, 0.), (9, 74, -6.5, 5.2, 1.5, 1.0), (6, 42, -7.6, 4.8, 1.45, 1.9))):   # la barbe : trois rangs de grosses boucles serrees, du bord de l'oreille au menton
+        for i in range(n):
+            t = np.radians(-a1+2*a1*i/(n-1)); s_, c_ = np.sin(t), np.cos(t); ray = 6.4+e*.6; h = y0+3.2*abs(s_)**2.4*(1 if rang < 2 else .4); l = L*(1-.18*abs(s_))*r.uniform(.92, 1.08); ou = A_(s_, 0, c_); p = A_(s_*(ray+.6), h, c_*(ray+.4)-.6); w_ = A_(c_, 0, -s_)*(1 if s_ >= 0 else -1); g_ = r.uniform(.6, 1.1)
+            tb([p-ou*.8, p+ou*.9-A_(0, l*.30, 0)+w_*.2, p+ou*1.0-A_(0, l*.62, 0)+w_*g_*.9, p+ou*.3-A_(0, l*.95, 0)+w_*g_*1.9, p-ou*.2-A_(0, l*.88, 0)+w_*g_*2.7], (q*.8, q*1.08, q*1.02, q*.72, q*.3), 6, r.uniform(0, 1), 6)
+    for sg in (1, -1):   # les favoris, l'oreille en creux, les meches taillees derriere
+        b.boite((sg*6.9, -2.2, .7), (sg*8.7, 7, 3.0), m, rot(ax=-5), None, .5)
+        for y, z, k in ((-1.2, 1.9, 1.25), (-3.4, 2.4, 1.35)): b.boite((sg*7.0, y-1.3*k, z-1.1*k), (sg*8.9, y+1.2*k, z+1.2*k), m, rot(ax=r.uniform(-20, 20)), None, .7)
+        b.boite((sg*7.2, -2.6, -3.2), (sg*8.0, 2.4, .6), om, bis=.1)
+        tb([(sg*8.0, .4, .7), (sg*8.6, 2.3, -.2), (sg*8.9, 3.0, -1.9), (sg*8.9, 1.9, -3.5), (sg*8.6, -.6, -3.4), (sg*8.2, -2.8, -2.0), (sg*8.0, -3.3, -.8)], (.6, .85, .95, .95, .85, .85, .7), k=8); b.boite((sg*7.6, -1.0, -1.0), (sg*8.6, .9, .4), m, bis=.4)
+        b.boite((sg*6.2, 2.2, -4.6), (sg*8.5, 8, 1.2), m, rot(ax=-6), None, .6)   # les cheveux sur l'oreille
+        for z, y0, y1, l, a in ((-6.0, -8.4, 7.4, 3.2, 5), (-9.0, -9.8, 7.4, 3.4, 1), (-3.2, -8.4, -3.2, 2.7, 8), (-.8, -7.8, -3.8, 2.3, 10)): b.boite((sg*5.2, y0, z-l/2), (sg*(8.7+.3*(z < -5)), y1, z+l/2), m, rot(ax=a, az=2*sg), None, .75)
+    for i in range(5): x = -5.2+2.6*i; b.boite((x-1.45, -10+.9*(i % 2), -12.2), (x+1.45, 7.5, -8.4), m, rot(az=(i-2)*1.2), None, .8)
+    n = 16; an = lambda y, rx, rz, zc=-1.2, e=3.2, p=.13: anneau(y, 0, zc, rx, rz, n, e, t0=np.pi/n)+np.stack([np.zeros(n)]*3, 1)
+    def pente(L, k=.16): L = np.array(L, float); L[:, 1] += (L[:, 2]+1)*k; return L   # la couronne monte sur le front et descend sur la nuque
+    b.nappe([pente(an(6.0, 8.4, 9.9)), pente(an(8.2, 8.9, 10.5)), pente(an(12.0, 8.7, 10.3), .10), pente(an(14.6, 7.8, 9.3), .04), pente(an(15.4, 6.6, 8.0), .02)], m, bas=m, haut=m)
+    N = 40; t = np.arange(N+1)*2*np.pi/N; C = pente(np.stack([9.0*np.sign(np.cos(t))*np.abs(np.cos(t))**.75, 7.9+.3*np.sin(3*t), -1.1+10.6*np.sign(np.sin(t))*np.abs(np.sin(t))**.75], 1), .2); b.tube(C, .6, "sc_tige", 5)   # la couronne de laurier
+    M3 = ("sc_feuille_b", "sc_feuille", "sc_feuille_o")
+    for i in range(N):
+        o_ = C[i]; d = unit(C[i+1]-C[i-1 if i else N-1]); d = d*(1 if d[2] >= 0 else -1)
+        if abs(o_[0]) < .8 and o_[2] > 0: continue
+        e = unit(A_(o_[0]*1.2, 0, o_[2]+1.1)); up = A_(0, 1, 0); g_ = i % 3; k = r.uniform(.95, 1.25)
+        v_ = d*.95+up*(.62, -.40, .12)[g_]*r.uniform(.8, 1.25)+e*(.30, .30, .62)[g_]; b.feuille(o_+e*.35, v_, e+up*(.35, -.35, 0)[g_], (5.6, 5.4, 5.2)[g_]*k, 1.2*k, M3[(0, 1, 0, 2, 1, 0, 2)[(i*3) % 7]], c=r.uniform(.92, 1.14))
+        i % 2 and b.feuille(o_+e*.4+up*.2, d*r.uniform(.1, .6)+up*1.0+e*.3, e, 5.0*k, 1.05, M3[(1, 0, 2, 1)[i//2 % 4]], c=1.1)
+    b.T = T0
+def surface(X, H, Z, C, e=.78):
+    """Une masse couchee le long de x : f(x, a) donne le point de sa peau, a de -1 (derriere, au sol) a 1 (devant, au sol)."""
+    def f(x, a): t = np.radians(90*a); c, s_ = np.cos(t), np.sin(t); return A_(x, np.interp(x, X, H)*max(c, 0)**e, np.interp(x, X, C)+np.interp(x, X, Z)*np.sign(s_)*abs(s_)**e)
+    def n(x, a): d = f(x+.5, a)-f(x-.5, a); g = f(x, min(1, a+.02))-f(x, max(-1, a-.02)); v = np.cross(g, d); v = v/(np.linalg.norm(v)+1e-9); return v if v@(f(x, a)-A_(x, 0, np.interp(x, X, C))) > 0 else -v
+    return f, n
+def dome(b, o, n, u, ru, rv, h, mat, k=10, e=2.6, creux=2., prof=((1.0, .25), (.84, .72), (.5, 1.))):
+    """Un muscle, une paume : un coussin taille a facettes, pose en o, tourne vers n ; u : sa longueur."""
+    n = unit(np.array(n, float)); u = np.array(u, float); u = unit(u-n*(u@n)); v = np.cross(n, u); t = np.arange(k)*2*np.pi/k+np.pi/k; c, s_ = np.cos(t), np.sin(t); C = np.stack([np.sign(c)*np.abs(c)**(2/e), np.sign(s_)*np.abs(s_)**(2/e)], 1); o = np.array(o, float)
+    b.nappe([[o+u*x*ru*q+v*y*rv*q+n*z for x, y in C] for q, z in ((1.0, -creux), *((q_, h*z_) for q_, z_ in prof))], mat, haut=mat)
+@sculpture("roi", "Le dernier roi", "The Last King")
+def roi(b):
+    """Couche sur son tombeau, a demi redresse : le drape file du genou jusqu'aux pieds, une main sur la hanche, l'autre bras plie sous la tete, la main qui pend au bord."""
+    m, om = "sc_marbre_l", "sc_creux"; r = rg("corps du roi"); E = lambda *v: A_(*v)
+    C_ = lambda P, k=7: courbe(P, np.linspace(0, 1, k)); I_ = lambda q, k=7: np.interp(np.linspace(0, 1, k), np.linspace(0, 1, len(q)), q)
+    tb = lambda P, q, n=6, k=7, ph=.5, **kw: b.tube(C_(P, k), I_(q, k), m, n, haut=m, bas=m, phase=ph, **kw)
+    # --- les jambes sous le drape
+    J, Jn = surface((-73, -66, -58, -50, -43, -38, -30, -24, -16, -8, 0, 10), (4, 5, 6, 9.5, 13.6, 16, 16, 13.8, 12.2, 12, 12.8, 13.8), (6, 9, 12, 16, 19, 20.5, 21, 20.5, 20, 19, 18.5, 17.5), (3, 2.5, 2, 1, 1, 1, 1, 1, 0, 0, 0, 0))
+    T, Tn = surface((0, 10, 16, 22, 30, 38, 46, 54, 62, 68), (12, 14.4, 16, 18.2, 20, 19.6, 18, 17, 16, 13), (17.5, 17.5, 18, 19, 20, 20.5, 20, 19, 17, 11), (0,)*10)
+    an = lambda f, x, k=18: [f(x, -1+2*i/(k-1)) for i in range(k)]
+    b.nappe([an(J, x) for x in (-73, -66, -58, -50, -43, -38, -30, -24, -16, -8, 0, 10)], m, bas=m, haut=m); b.nappe([an(T, x) for x in (2, 10, 16, 22, 30, 38, 46, 54, 62, 68)], m, bas=m, haut=m)
+    def pli(f, fn, L, q, k=8, n=6, up=.25, fin=()):   # un pli : une grosse bande taillee, posee sur la masse
+        P = C_([(x, a, 0) for x, a in L], k); w = I_(q, k); b.tube(np.array([f(x, a)+fn(x, a)*w[i]*up for i, (x, a, _) in enumerate(P)]+[E(*p) for p in fin]), np.r_[w, [w[-1]*.9]*len(fin)], m, n, haut=m, bas=m, phase=r.uniform(.3, .7))
+    for x1, a1, xm, am, w in ((-68, .30, -52, .10, 2.0), (-65, .62, -52, .34, 2.1), (-61, .90, -50, .56, 2.2), (-54, 1., -46, .66, 2.3), (-47.5, 1., -42, .66, 2.2), (-41, 1., -38, .62, 2.3), (-34.5, 1., -34, .60, 2.3), (-28, 1., -30, .60, 2.3), (-21, 1., -26, .58, 2.4), (-13.5, 1., -21, .52, 2.4), (-6, .92, -17, .44, 2.3), (1, .74, -14, .32, 2.2), (4, .48, -12, .18, 2.0), (5, .16, -12, 0, 2.0), (4, -.22, -14, -.12, 2.0), (-4, -.62, -20, -.34, 2.2), (-14, -1, -26, -.55, 2.3), (-26, -1, -31, -.6, 2.3), (-38, -1, -37, -.6, 2.3), (-50, -1, -45, -.6, 2.3), (-62, -.8, -52, -.4, 2.1), (-68, -.2, -54, -.12, 1.9)):
+        pli(J, Jn, [(-34+(-1.5 if x1 < -34 else 1.5)+(x1+34)*.05, .02+a1*.12), (xm, am), ((xm+x1)/2-(1 if x1 < -34 else -1), (am+a1)/2), (x1, a1)], (1.5, w*.9, w, w*1.08))
+    for x0, x1, a in ((-44, -62, .2), (-22, -3, .62), (-26, -10, .30), (-47, -58, .74)): pli(J, Jn, [(x0, a*.7), ((x0+x1)/2, a), (x1, a*1.15)], (.6, 1.4, .9), up=.7)   # des plis fins entre les gros
+    dome(b, J(-34, .06), (0, 1, .15), (1, 0, 0), 7, 6, 1.8, m, creux=3)   # le genou sous l'etoffe
+    for x, y, z, l in ((-73, 0, 8, 12), (-69, 3.6, -3, 12)):   # les pieds
+        b.boite((x, y, z), (x+l, y+5.2, z+6.6), m, rot(az=4), None, 1.4); [b.boite((x-2.1+.35*i, y+.1, z+.1+1.6*i), (x+1.4, y+2.6-.25*i, z+1.55+1.6*i), m, None, None, .55) for i in range(4)]
+    # --- le torse : la poitrine, les cotes, le ventre
+    for x, a, ru, rv, h, tw in ((30.5, .36, 8.4, 6.8, 2.7, -.12), (29.5, -.12, 8.2, 6.8, 2.2, .1), (19.2, .27, 3.7, 4.3, 1.3, -.05), (19.4, .60, 3.7, 4.0, 1.3, -.1), (12.3, .29, 3.2, 4.3, 1.2, -.05), (12.5, .62, 3.2, 3.9, 1.2, -.1), (5.9, .30, 2.9, 4.2, 1.0, 0), (5.9, .62, 2.9, 3.8, 1.0, 0), (19, -.06, 3.7, 4.3, 1.1, 0), (12.2, -.06, 3.2, 4.3, 1.0, 0)): dome(b, T(x, a), Tn(x, a), (1, tw, 0), ru, rv, h, m, 12, 5.5, prof=((1., .35), (.90, .85), (.72, 1.)) if ru < 4 else ((1.0, .2), (.88, .72), (.6, 1.)))
+    tb([(37, 20.4, -6), (45, 19.5, 2), (49, 17, 10)], (1.0, 1.5, 1.0)); tb([(62, 11, -3), (57, 19, 0), (53, 26, 2)], (8.5, 8.0, 7.4), 8, 4)   # la clavicule, le cou
+    def etoffe(bord0, bord1, plis_, creux, ep=1.5, k=11, tors=0.):   # une piece d'etoffe entre deux bords : des plis francs, une tranche epaisse
+        A0, A1 = C_(bord0, k), C_(bord1, k); J_ = 4*plis_; R_ = []
+        for i in range(k):
+            d = unit((A0[min(i+1, k-1)]-A0[max(i-1, 0)])+(A1[min(i+1, k-1)]-A1[max(i-1, 0)])); l = A1[i]-A0[i]; nn = unit(np.cross(l, d)); nn = nn if nn@A_(0, .7, .7) > 0 else -nn; h = [creux*(1 if j % 4 in (1, 2) else -.35)*(0 if j in (0, J_) else 1)*(.75+.25*np.sin(j*1.7+i*.5+tors)) for j in range(J_+1)]
+            t_ = (np.arange(J_+1)+np.array([.32*np.sin(j*2.1+i*.45) if 0 < j < J_ else 0 for j in range(J_+1)]))/J_; haut_ = [A0[i]+l*t_[j]+nn*(h[j]+.6) for j in range(J_+1)]; R_.append(haut_+[A1[i]-nn*ep, A0[i]-nn*ep])
+        b.nappe(R_, m, bas=m, haut=m)
+    P_ = lambda L, up=.9: [T(x, a)+Tn(x, a)*up for x, a in L]
+    etoffe(P_([(-7, .30), (3, .46), (14, .57), (27, .62), (40, .50), (52, .28), (62, .05)]), P_([(-8, .62), (3, .84), (14, .93), (27, .95), (41, .86), (53, .66), (64, .40)]), 4, 1.25, k=13)   # le drape qui remonte de la hanche vers l'epaule
+    etoffe([T(66, .02)+(0, 3, 0), T(56, .30)+(0, 3.2, 1), T(45, .56)+(0, 2.2, 2), T(35, .80)+(0, 1, 3), E(26, 2.4, 25.2), E(19.5, .4, 27.6), E(14.5, -5.0, 28.0)], [T(67, .46)+(0, 2.8, 2), T(60, .66)+(0, 2.4, 2.6), T(51, .86)+(0, 1, 3), E(43.5, 2.8, 25), E(37.5, 1.2, 26.6), E(34, -1.2, 28.0), E(30.5, -6.6, 28.2)], 4, 1.35, k=13, tors=1.)   # le pan de l'epaule, qui deborde du couvercle
+    # --- le bras droit : le coude vers nous, la main a plat sur la hanche
+    dome(b, (30, 17, -10), (0, 1, -.2), (1, 0, 0), 8, 7, 5, m, creux=6)
+    tb([(29, 17, -8), (17, 18, -4), (6, 18.6, 2)], (6.4, 5.8, 5.2), 8, 5); b.tube([(9.5, 18.6, .4), (3, 18.6, 5.2), (-5.5, 17.6, 11.5)], (5.3, 5.2, 4.1), m, 8, haut=m, bas=m, phase=.39); b.tube([(-3.2, 17.9, 9.8), (-5.4, 17.6, 11.4)], (4.6, 4.5), m, 8, haut=m, bas=m, phase=.39)
+    def main(o, L, paume, h=2.4):   # le dos de la main, quatre doigts en trois phalanges, le pouce
+        dome(b, *paume, h, m, 8, 3.2, 2.6); [b.tube(np.array(P, float), (1.75, 1.7, 1.55, 1.2)[:len(P)], m, 6, haut=m, bas=m, phase=.52) for P in L]
+    main(None, [[(-8.2-3.7*i, 15.4-.5*i, 15.2-.4*i), (-9.6-3.8*i, 13.4-.4*i, 19.4-.3*i), (-10.4-3.8*i, 9.8-.2*i, 21.2-.2*i), (-10.6-3.8*i, 6.9+.5*abs(i-1.4), 21.0-.2*i)] for i in range(4)]+[[(-3.6, 15.0, 14.0), (-3.4, 12.6, 17.4), (-5.0, 10.2, 19.4)]], ((-10.6, 15.0, 12.4), (-.18, .80, .58), (1, 0, -.1), 7.2, 5.0))
+    # --- le bras gauche : plie sous la tete, la main au bord du couvercle
+    dome(b, (67, 13, -5), (.35, 1, 0), (1, 0, .2), 9, 10, 8.5, m, creux=9)
+    tb([(66, 14.5, -5), (74, 12.5, 2), (78, 7.5, 9)], (8.0, 7.4, 6.2), 8, 5); b.tube([(80, 6.4, 6.5), (76, 6.2, 13), (68, 6.2, 19), (59, 6.0, 23)], (5.6, 6.0, 5.4, 4.2), m, 8, haut=m, bas=m, phase=.39); b.tube([(62.4, 6.1, 21.6), (59.6, 6.0, 22.8)], (4.9, 4.8), m, 8, haut=m, bas=m, phase=.39)
+    main(None, [[(52.6-3.6*i, 4.8-.2*i, 27.2), (51.4-3.7*i, 2.8-.2*i, 30.4), (50.8-3.7*i, -.9, 31.6), (50.6-3.7*i, -4.4+.6*abs(i-1.4), 31.2)] for i in range(4)]+[[(56.5, 4.2, 27.0), (56.2, 1.8, 29.2), (54.8, -.4, 30.4)]], ((50.6, 4.8, 25.4), (-.1, .84, .54), (1, 0, -.15), 7.2, 4.8))
+    w = unit(A_(-.74, .22, .64)); v = A_(.42, .90, 0); v = unit(v-w*(v@w)); u = np.cross(v, w); tete_roi(b, np.stack([u, v, w], 1), (51.5, 27.8, 4))
 # ------------------------------------------------------------------ cuisson : l'ombre douce, puis le partage en cases
 def cuire(nom, rays=40, R=9.):
     b = Bloc(nom); S[nom]["f"](b); P = np.array([q[0] for q in b.q], np.float32); N_ = np.array([q[4] for q in b.q], np.float32); fl = np.array([q[5] for q in b.q]); ex = np.array([q[2].startswith(("sc_feu", "sc_chute")) for q in b.q])
