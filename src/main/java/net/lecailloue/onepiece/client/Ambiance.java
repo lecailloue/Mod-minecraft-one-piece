@@ -113,7 +113,7 @@ final class Ambiance {
         if (dose == 0) return;
         RandomSource r = level.random;
         if (dehors > 0.05F) {
-            feuilles(mc, level, r, ici, (int) (14 * dose));
+            feuilles(mc, level, r, ici, (int) (32 * dose));
             if (foret || brume > 0.1F) if (r.nextFloat() < 0.22F * dose * (0.4F + aube)) nappe(mc, level, r, ici);
             if (nuit && !pluie && !nature.equals("elyshimasi_montagne")) for (int i = 0; i < 2; i++) if (r.nextFloat() < 0.32F * dose) luciole(mc, level, r, ici);
         }
@@ -276,7 +276,7 @@ final class Ambiance {
             switch (genre) {
                 case LUCIOLE -> {
                     lifetime = 130 + random.nextInt(130);
-                    quadSize = 0.10F + random.nextFloat() * 0.05F;
+                    quadSize = 0.13F + random.nextFloat() * 0.06F;
                     hasPhysics = false;
                     alpha = 0;
                 }
@@ -292,7 +292,7 @@ final class Ambiance {
                 }
                 default -> {
                     lifetime = 260 + random.nextInt(120);
-                    quadSize = (genre == PETALE ? 0.075F : 0.10F) * (0.8F + 0.5F * random.nextFloat());
+                    quadSize = (genre == PETALE ? 0.09F : 0.11F) * (0.8F + 0.5F * random.nextFloat());
                     setSize(0.05F, 0.05F);
                     roll = oRoll = phase;
                     yd = -0.03;

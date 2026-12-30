@@ -512,7 +512,8 @@ def main():
         for m in names(b): tools.setdefault(b["tool"], []).append(ID+m); dump(RES+f"data/onepiecemod/loot_table/blocks/{m}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": ID+m}], "conditions": [{"condition": "minecraft:survives_explosion"}]+([{"condition": "minecraft:block_state_property", "block": ID+m, "properties": {"half": "lower"}}] if b["kind"] == "porte" else [])}]})
     dump(RES+"onepiece_ville.json", out)
     for t, ns in tools.items():
-        p = RES+f"data/minecraft/tags/block/mineable/{t}.json"; d = json.load(open(p)) if os.path.exists(p) else {"values": []}; d["values"] += [n for n in ns if n not in d["values"]]; json.dump(d, open(p, "w"), indent=2)
+        p = RES+f"data/minecraft/tags/block/mineable/{t}.json"; d = json.load(open(p)) if os.path.exists(p) else {"values": []}; d["values"] += [n for n in ns if n not in d["values"]]; d["values"] = [n for n in d["values"] if not n.startswith(ID) or os.path.exists(A+f"blockstates/{n[len(ID):]}.json")];   # un nom de trop, et le jeu jette toute la liste
+        json.dump(d, open(p, "w"), indent=2)
     for tag, ns in (("leaves", ["feuilles_palmier", "feuilles_pommier"]),): p = RES+f"data/minecraft/tags/block/{tag}.json"; d = json.load(open(p)); d["values"] += [ID+n for n in ns if ID+n not in d["values"]]; json.dump(d, open(p, "w"), indent=2)
     for l, d in (("fr_fr", fr), ("en_us", en)):
         p = A+f"lang/{l}.json"; s = open(p, encoding="utf-8").read().rstrip(); old = json.loads(s); new = {k: v for k, v in d.items() if k not in old}
