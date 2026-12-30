@@ -25,6 +25,7 @@ final class Volieres {
     private static void onTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer || player.tickCount % 20 != 11 || player.isSpectator()) return;
         if (!(player.level() instanceof ServerLevel level) || level.dimension() != Travel.GRAND_LINE || !Town.covers(player.getX(), player.getZ())) return;
+        if (player.getY() < level.getHeight(Heightmap.Types.MOTION_BLOCKING, player.getBlockX(), player.getBlockZ()) - 14) return;   // pas d'oiseaux dans les grottes
         int[] n = new int[4];
         for (Oiseau o : level.getEntitiesOfClass(Oiseau.class, player.getBoundingBox().inflate(72, 60, 72))) n[o.kind().ordinal()]++;
         boolean jour = level.getDayTime() % 24000 < 12800;
