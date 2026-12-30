@@ -105,6 +105,12 @@
     "onepiecemod:bossage_b",
     "onepiecemod:bossage_c",
     "onepiecemod:bossage_d",
-    "onepiecemod:volute"
+    "onepiecemod:volute",
+    "onepiecemod:marbre_ancien",
+    "onepiecemod:marbre_ancien_escalier",
+    "onepiecemod:marbre_ancien_dalle",
+    "onepiecemod:marbre_moussu",
+    "onepiecemod:marbre_moussu_escalier",
+    "onepiecemod:marbre_moussu_dalle"
   ]
 }

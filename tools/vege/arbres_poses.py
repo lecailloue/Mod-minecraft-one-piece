@@ -3,11 +3,13 @@ import os, pickle, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sculpte as S
+import colosse; S.TOUT.update(colosse.TOUT)   # le dieu endormi : une statue, mais taillee et rangee comme un arbre
+TRONC2 = lambda n: "ecorce_olivier" if n[:4] == "dieu" else "cube_glycine"   # la quatrieme matiere : une racine sur la statue, des fleurs ailleurs
 TEINTES = {"cube_cerisier": ([(255, 240, 246), (255, 222, 236), (255, 204, 226), (252, 178, 210)], 13), "cube_olivier": ([(255, 255, 240), (240, 250, 224), (226, 238, 206)], 12), "cube_pin": ([(255, 255, 225), (236, 246, 206), (214, 230, 196)], 14), "cube_cypres": ([(255, 255, 225), (238, 246, 212), (218, 232, 202)], 9), "cube_erable": ([(246, 132, 64), (232, 92, 56), (214, 64, 50), (178, 42, 46)], 12),
     "cube_erable_vert": ([(190, 220, 104), (158, 208, 96), (132, 188, 88)], 12), "cube_figuier": ([(255, 255, 230), (232, 244, 210), (212, 230, 192)], 11), "cube_laurier": ([(255, 255, 235), (230, 242, 210), (206, 226, 190)], 10), "cube_bosquet": ([(255, 255, 215), (236, 246, 200), (212, 228, 184)], 13)}
-NOMS = {"cer": ("Cerisier", "Cherry Tree"), "oli": ("Olivier", "Olive Tree"), "pin": ("Pin japonais", "Japanese Pine"), "parasol": ("Pin parasol", "Stone Pine"), "cyp": ("Cyprès", "Cypress"), "era": ("Érable rouge", "Red Maple"), "erv": ("Érable vert", "Green Maple"), "figuier": ("Figuier", "Fig Tree"), "laurier": ("Laurier", "Laurel"), "chene": ("Chêne vert", "Holm Oak"), "glycine": ("Glycine", "Wisteria"), "buis": ("Buis", "Boxwood")}
+NOMS = {"cer": ("Cerisier", "Cherry Tree"), "oli": ("Olivier", "Olive Tree"), "pin": ("Pin japonais", "Japanese Pine"), "parasol": ("Pin parasol", "Stone Pine"), "cyp": ("Cyprès", "Cypress"), "era": ("Érable rouge", "Red Maple"), "erv": ("Érable vert", "Green Maple"), "figuier": ("Figuier", "Fig Tree"), "laurier": ("Laurier", "Laurel"), "chene": ("Chêne vert", "Holm Oak"), "glycine": ("Glycine", "Wisteria"), "buis": ("Buis", "Boxwood"), "dieu": ("Dieu endormi", "Sleeping God")}
 AGES = {"": ("adulte", "Adult"), "jeune": ("jeune", "Young"), "jeune2": ("jeune, penché", "Young, Leaning"), "vase": ("jeune, en vase", "Young, Vase-Shaped"), "penche": ("penché", "Leaning"), "boule": ("jeune, rond", "Young, Round"), "adulte": ("adulte", "Adult"), "large": ("large", "Broad"), "vent": ("sous le vent", "Windswept"), "haut": ("élancé", "Slender"), "grand": ("grand", "Large"), "couche": ("couché", "Reclining"), "double": ("à deux troncs", "Twin-Trunked"), "pleureur": ("pleureur", "Weeping"), "ancien": ("ancien", "Ancient"), "tordu": ("ancien, tordu", "Ancient, Twisted"), "geant": ("géant", "Giant"), "rond": ("rond", "Round"), "creux": ("ancien, creux", "Ancient, Hollow"), "noueux": ("ancien, noueux", "Ancient, Gnarled"),
-    "compact": ("compact", "Compact"), "sinueux": ("sinueux", "Winding"), "droit": ("droit", "Upright"), "ouvert": ("ouvert", "Open"), "plat": ("étalé", "Spreading"), "falaise": ("de falaise", "Cliffside"), "drapeau": ("en drapeau", "Flag-Shaped"), "mince": ("mince", "Narrow"), "ventru": ("ventru", "Full"), "vieux": ("vieux", "Old")}
+    "compact": ("compact", "Compact"), "sinueux": ("sinueux", "Winding"), "droit": ("droit", "Upright"), "ouvert": ("ouvert", "Open"), "plat": ("étalé", "Spreading"), "falaise": ("de falaise", "Cliffside"), "drapeau": ("en drapeau", "Flag-Shaped"), "mince": ("mince", "Narrow"), "ventru": ("ventru", "Full"), "vieux": ("vieux", "Old"), "socle": ("socle", "Pedestal")}
 class Modele:
     """cases : la place de chaque morceau ; faces : le maillage, range par morceau (debut[i]:debut[i+1])."""
     def __init__(s, nom, a):
@@ -28,7 +30,7 @@ class Modele:
             for _ in range(t): c = np.stack([-c[:, 2], c[:, 1], c[:, 0]], 1)
             s._v[t] = c, np.array([M.pid(s.etat(i, t)) for i in range(len(c))], np.uint16)
         return s._v[t]
-CACHE = "/tmp/ile/modeles.pkl"; cle = str([os.path.getmtime(os.path.join(os.path.dirname(os.path.abspath(__file__)), f)) for f in ("sculpte.py", "arbres_poses.py")])
+CACHE = "/tmp/ile/modeles.pkl"; cle = str([os.path.getmtime(os.path.join(os.path.dirname(os.path.abspath(__file__)), f)) for f in ("sculpte.py", "arbres_poses.py", "colosse.py")])
 try: k_, MODELES = pickle.load(open(CACHE, "rb")); assert k_ == cle
 except Exception: MODELES = {n: Modele(n, f()) for n, f in S.TOUT.items()}; __name__ != "__main__" and pickle.dump((cle, MODELES), open(CACHE, "wb"))
 def poser(nom, x, y, z, t=0, gene=.03, libre=None, force=False, chemin=None):
