@@ -19,10 +19,10 @@ def partage(nom, k=1., pas=1, dec=(0, 0)):
                 b = tuple(int(v) for v in lo+i); q = np.clip(np.stack([p.min(0), p.max(0)])-b, 0, 1)
                 if (q[1]-q[0]).max() > .06: B.setdefault(b, []).append(q)
     if col: B = {b: l for b, l in B.items() if b[0] == b[2] == 0 and (b[1] == 0 or not S[nom.split("+")[0]].get("une"))}
-    boites = {b: [[float(round(v*16, 1)) for v in np.r_[np.min([q[0] for q in l], 0), np.max([q[1] for q in l], 0)]]] for b, l in B.items()}; return C, boites
-def enregistre(P, nom, bloc, k=1., pas=1, fr=None, en=None):
+    boites = {b: [[float(round(v*16, 1)) for v in np.r_[np.min([q[0] for q in l], 0), np.max([q[1] for q in l], 0)]]] for b, l in B.items() if b[1] >= 0}; return C, boites
+def enregistre(P, nom, bloc, k=1., pas=1, fr=None, en=None, dec=None):
     """Range la sculpture dans la liste des plantes (P) : un bloc par case ; le premier, au pied, est celui qu'on tient en main."""
-    d = S[nom]; C, B = partage(nom, k, pas, d.get("dec", (0, 0))); fr, en = fr or d["fr"], en or d["en"]; L = []; cles = sorted(set(C) | {b for b, l in B.items() if pas == 1 and np.prod(np.array(l[0][3:])-l[0][:3]) > 1400}, key=lambda a: (a[1], a != (0, 0, 0), a)); assert cles[0] == (0, 0, 0) or (0, 0, 0) not in C, cles[0]
+    d = S[nom]; C, B = partage(nom, k, pas, dec or d.get("dec", (0, 0))); fr, en = fr or d["fr"], en or d["en"]; L = []; cles = sorted(set(C) | {b for b, l in B.items() if pas == 1 and np.prod(np.array(l[0][3:])-l[0][:3]) > 1400}, key=lambda a: (a[1], a != (0, 0, 0), a)); assert cles[0] == (0, 0, 0) or (0, 0, 0) not in C, cles[0]
     if (0, 0, 0) not in C: cles = [(0, 0, 0)]+[c for c in cles if c != (0, 0, 0)]
     n = 0
     for a in cles:
