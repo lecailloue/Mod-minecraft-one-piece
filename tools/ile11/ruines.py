@@ -118,12 +118,14 @@ def rotonde_perdue(x=-313, z=-314):
 # ------------------------------------------------------------------ 3. le dieu endormi, dans l'oliveraie (la statue : tools/vege/colosse.py)
 def dieu_endormi(x=-446, z=160):
     """La statue regarde le sud, en pleine lumiere ; le sentier arrive du nord, par-derriere : on la decouvre en contournant la colline. X vers l'est, Z vers le sud."""
-    from arbres_poses import MODELES; q, r = approche(x, z); g = int(np.median(H[x-15-X0:x+16-X0, z-5-Z0:z+26-Z0])); terre_plein(x, z+6, 37, 30, g, 10); m = 52; s = (slice(x-m-X0, x+m+1-X0), slice(z-m-Z0, z+m+1-Z0)); a, b = X[s]-x, Z[s]-z; h = H[s]; n1 = noise(X[s]/7, Z[s]/7, 2210)
+    from arbres_poses import MODELES; q, r = approche(x, z); g = int(np.median(H[x-15-X0:x+16-X0, z-5-Z0:z+26-Z0])); m = 52; s = (slice(x-m-X0, x+m+1-X0), slice(z-m-Z0, z+m+1-Z0)); riv = WL[s] > 0; dr, (ir, kr) = nd.distance_transform_edt(~riv, return_indices=True); av_ = [q_[s].copy() for q_ in (H, T, U, DEMI, V)]; terre_plein(x, z+6, 37, 30, g, 10); a, b = X[s]-x, Z[s]-z; h = H[s]; n1 = noise(X[s]/7, Z[s]/7, 2210)
     # la colline ou il est pris : une croupe herbue, une corniche pour le socle, des parois de roche claire
     e = np.maximum(0, 1-np.hypot((a+6)/40, (b+27)/21))**.6; but = g+np.rint(9.4*smooth(np.clip(e*2.1+.10*n1, 0, 1))+.9*n1*(e > 0)); soc = np.hypot(a+25, b+23); but = np.where(soc < 12, np.maximum(but, g+8), but); but = np.where(soc < 11, g+8, but); lib = ~USED[s] & (WL[s] == 0); c = lib & (e > 0) & (but > h) | lib & (soc < 11); h[c] = but[c].astype(np.int16); DEMI[s] &= ~c; NUL[s] |= c & (b > -30)
     U[s][c] = np.array([pid(o) for o in ("o:falaise_claire", "o:falaise_claire", "o:falaise_moussue", "o:falaise_grise")])[(rnd[s][c]*4).astype(int)]; T[s][c] = np.where(n1[c] > .25, pid("o:mousse_sol"), pid("o:gazon_frais")); pe = np.maximum.reduce([h-np.roll(h, d, k) for d in (-1, 1) for k in (0, 1)]); q_ = c & (pe >= 2) & (rnd[s] < .55); T[s][q_] = U[s][q_]
+    # la riviere passe tout pres, plus haut : ses berges restent comme elles etaient, puis le terrain rejoint la clairiere
+    k = (dr < 5) & ~riv; h[k] = av_[0][k]; T[s][k] = av_[1][k]; U[s][k] = av_[2][k]; DEMI[s][k] = av_[3][k]; V[s][k] = av_[4][k]; k = (dr >= 5) & (dr < 13) & ~USED[s]; bh = np.rint(av_[0][ir, kr]*0+av_[0]-(dr-5)*.95).astype(np.int16); c = k & (bh > h); h[c] = bh[c]; DEMI[s] &= ~c; T[s][c] = np.where(n1[c] > .1, pid("o:mousse_sol"), pid("o:gazon_frais")); U[s][c] = pid("o:falaise_claire")
     # le bassin turquoise au pied du visage : des galets blancs, quatre blocs d'eau
-    d = np.hypot((a-12.5)/17.5, (b-18.5)/9.6)+.09*noise(X[s]/5, Z[s]/5, 2211)+.10*np.sin(np.arctan2(b-18.5, a-12.5)*3); eau = d < 1; f = g-1-np.rint(3.2*smooth((1-d)/.45)+.3).astype(int); h[eau] = f[eau]; T[s][eau] = np.where(rnd[s][eau] < .62, pid("o:galets_blancs"), pid(MA)); U[s][eau] = pid("o:falaise_claire"); V[s][eau] = 0
+    d = np.hypot((a-11.2)/16.6, (b-18.5)/9.6)+.09*noise(X[s]/5, Z[s]/5, 2211)+.10*np.sin(np.arctan2(b-18.5, a-12.5)*3); d = np.where(dr < 8, np.maximum(d, 1.3), d); eau = d < 1; f = g-1-np.rint(3.2*smooth((1-d)/.45)+.3).astype(int); h[eau] = f[eau]; T[s][eau] = np.where(rnd[s][eau] < .62, pid("o:galets_blancs"), pid(MA)); U[s][eau] = pid("o:falaise_claire"); V[s][eau] = 0
     for i, k in zip(*np.nonzero(eau)): V[s][i, k, f[i, k]+1-Y0:g+1-Y0] = 2
     WL[s][eau] = g; DEMI[s] &= ~(d < 1.12); USED[s] |= eau; rive = (d >= 1) & (d < 1.13) & lib; T[s][rive] = np.where(rnd[s][rive] < .5, pid("o:galets_blancs"), np.where(rnd[s][rive] < .75, pid(MM), pid("o:mousse_sol")))
     if eau.any(): i4, k4 = np.nonzero(eau); BIO4[np.unique(np.stack([(i4+s[0].start)//4, (k4+s[1].start)//4]), axis=1).tolist()[0], np.unique(np.stack([(i4+s[0].start)//4, (k4+s[1].start)//4]), axis=1).tolist()[1]] = 6
@@ -136,7 +138,7 @@ def dieu_endormi(x=-446, z=160):
     pose("dieu", x, g+1, z); pose("dieu_socle", x-25, g+9, z-23)
     A_ = lambda n, u, v: arbre_ici(n, x+u, z+v, int(H[I(x+u, z+v)])+1); DEMI[s] &= ~(np.hypot(a, b) < 40); NUL[s] |= (np.abs(a-2) < 32) & (b > 20) & (b < 54)   # rien ne bouche la vue
     for n, u, v in (("pin_ancien", 4, -15), ("cer_adulte", -3, -19), ("pin_ouvert", 17, -17), ("cer_large", 29, -7), ("cer_jeune", 33, 9), ("pin_adulte", -9, -27), ("oli_ancien", -37, 19), ("oli_rond", -31, 28), ("oli_adulte", -40, 4), ("oli_jeune", -20, 32), ("oli_jeune2", -9, 35), ("cyp_haut", 27, -21), ("cyp_adulte", -42, -14), ("cyp_haut", -36, -33), ("oli_noueux", 38, 22)): A_(n, u, v) or print("  pas de place pour", n, u, v)
-    for n, u, v, f in (("colonne_effondree", 34, 31, "north"), ("tambour_tombe", -14, 30, "north"), ("chapiteau_tombe", 33, 17, "north"), ("colonne_souche", -3, 32, "north")):
+    for n, u, v, f in (("colonne_effondree", -15, 37, "north"), ("tambour_tombe", -14, 30, "north"), ("chapiteau_tombe", 33, 17, "north"), ("colonne_souche", -3, 32, "north")):
         i, k = I(x+u, z+v); t = (slice(i-1, i+2), slice(k-1, k+2)); WL[t].any() or USED[t].any() or (H.__setitem__(t, int(np.median(H[t]))), DEMI.__setitem__(t, False), coin(n, x+u, z+v, int(H[i, k])+1, f))
     for u, v, l, n in ((-12, 25, 5, 12), (30, 11, 4, 10), (12, 33, 5, 9), (-30, -8, 5, 12), (-16, -12, 4, 8), (-33, 12, 4, 6)): gravats(x+u, z+v, l, n)
     FL = ("o:lavande_ely", "o:lavande_ely", "o:campanules", "o:fougere_ely", "o:lavande_jeune", "o:petite_fougere", "o:lys_ely", "o:marguerites_ely")   # les fleurs mauves au pied du marbre
@@ -144,6 +146,6 @@ def dieu_endormi(x=-446, z=160):
     for i, k in zip(*np.nonzero(lib & ~eau & ~USED[s] & (pris < 5.5) & (touffe > .12) & (np.hypot(a, b) < 44))):
         y = int(H[s][i, k])+1-Y0
         if V[s][i, k, y] <= 1 and V[s][i, k, y+1] <= 1 and rnd[s][i, k] < .62: V[s][i, k, y] = pid(FL[int((touffe[i, k]*9+rnd[s][i, k]*3) % 8)])
-    w = (x+44, z+4); dallage(*w, q, 3); dallage(x+8, z+36, w, 4); LIEUX_R["le dieu endormi"] = (x+3, g+1, z+30, 4); LIEUX_R["arrivee du dieu"] = (x+2, g+1, z+38, 2); print("ruine : dieu", (x+2, z+38), g+1, "cote sud")
+    w = (x-47, z+2); dallage(*w, q, 3); dallage(x-4, z+37, w, 4); LIEUX_R["le dieu endormi"] = (x+3, g+1, z+30, 4); LIEUX_R["arrivee du dieu"] = (x+2, g+1, z+38, 2); print("ruine : dieu", (x+2, z+38), g+1, "cote sud")
 def ruines():
     for f in (temple_oublie, rotonde_perdue, dieu_endormi): x, z = f.__defaults__; dedans_(x, z, 60) and f()

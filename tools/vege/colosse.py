@@ -61,7 +61,7 @@ class Taille(S.Arbre):
                     if not dur(b, y-1): y -= 1
                     elif dur(b+ax, y): y += 1
                     else: b = b+ax
-        o = nd.gaussian_filter(s.H.astype(np.float32), 1.5); G_ = np.stack(np.gradient(o), -1); G_ = -G_/np.maximum(np.linalg.norm(G_, axis=-1, keepdims=True), 1e-5); lum = np.clip(.80+.30*(G_@unit((-.45, .75, .50)).astype(np.float32)), .52, 1.); lum = np.kron(lum, np.ones((2, 2, 2), np.float32))   # la lumiere d'une fin d'apres-midi, cuite dans la pierre : le relief se lit de loin
+        o = nd.gaussian_filter(s.H.astype(np.float32), 1.5); G_ = np.stack(np.gradient(o), -1); G_ = -G_/np.maximum(np.linalg.norm(G_, axis=-1, keepdims=True), 1e-5); lum = np.clip(.84+.30*(G_@unit((-.45, .75, .50)).astype(np.float32)), .52, 1.); lum = np.kron(lum, np.ones((2, 2, 2), np.float32))   # la lumiere d'une fin d'apres-midi, cuite dans la pierre : le relief se lit de loin
         s.mousse = 0; s.ombre(.10); o = (M > 0).astype(np.float32); t = 1.76-1.58*nd.gaussian_filter(o, 2.3)-.22*nd.gaussian_filter(o, 7.); q = tuple(k//2 for k in n); air = (1-o).reshape(q[0], 2, q[1], 2, q[2], 2); t = np.kron((t.reshape(air.shape)*air).sum((1, 3, 5))/np.maximum(1, air.sum((1, 3, 5))), np.ones((2, 2, 2), np.float32)); s.t = (np.clip(t, .30, 1)*255).astype(np.uint8); w = np.isin(M, (BOIS,)); x, y, z = np.nonzero(w); pal = np.random.default_rng(s.g+3).random(8192).astype(np.float32); b = s.b.astype(np.float32); b[w] = 255*(1-.055*pal[(x//2*73+y//2*1511+z//2*3019) % 8192]-.03*pal[(x//4*19+y//4*131+z//4*977) % 8192])*grav[w]*lum[w]*np.kron(s.ton, np.ones((2, 2, 2), np.float32))[w]; w = M == MOUSSE; x, y, z = np.nonzero(w); b[w] = 255*(1-.22*pal[(x//1*73+y*1511+z//1*3019) % 8192]); s.b = np.clip(b, 0, 255).astype(np.uint8); return s
 CLE = ["#######.", "#.....#.", "#.###.#.", "#.#...#.", "#.#####.", "#.......", "########"]
 def tete(s, ech, hc, A):
@@ -122,8 +122,8 @@ def dieu():
     for c, r in ((q(-6.2, 1.8, -1.5), 1.5), (q(1.4, 2.7, 1.2), 1.1), (q(.9, 1.6, 8.6), 1.0)): s.boule(c, r, plus=False, bruit=.5)
     # ------------------------------------------------ le socle d'ou il est tombe : trois assises rondes et le bas d'une colonne cannelee, tout en haut a gauche
     
-    s.fut((25.5, 1.4, 20.5), (.42, 1, -.16), 1.9, 6.4, bruit=.5); s.fut((23.0, 1.3, 30.0), (1, .05, -.35), 1.8, 7.5, bruit=.4); s.fut((-7.5, 1.8, 20.5), (.62, .70, .12), 1.8, 5.0, bruit=.5); s.fut((-33, 2.4, -2.5), (.5, .75, .4), 1.9, 5.5, bruit=.5)
-    for x, y, zz, a in ((-3, .6, 28.4, .2), (-2, .7, 24.0, .5), (14.6, .4, 30.2, -.3), (-11, .6, 27.4, .1), (29.4, .9, 8.0, .3), (30, .8, 14.6, .7)):   # des blocs tailles, epars
+    s.fut((20.5, .6, 21.5), (.42, 1, -.16), 1.9, 6.4, bruit=.5); s.fut((15.5, 1.3, 31.0), (1, .05, -.25), 1.8, 7.5, bruit=.4); s.fut((-7.5, 1.8, 20.5), (.62, .70, .12), 1.8, 5.0, bruit=.5); s.fut((-33, 2.4, -2.5), (.5, .75, .4), 1.9, 5.5, bruit=.5)
+    for x, y, zz, a in ((-3, .6, 28.4, .2), (-2, .7, 24.0, .5), (8.6, .4, 30.0, -.3), (-11, .6, 27.4, .1)):   # des blocs tailles, epars
         c_, s_ = np.cos(a), np.sin(a); s.boite((x, y, zz), np.array(((c_, .18, s_), (-.18, .98, 0), (-s_, 0, c_))), (-1.5, -1.2, -1.0), (1.5, .9, 1.0))
     # ------------------------------------------------ les details au quart de bloc
     def traits(s, M, g):
