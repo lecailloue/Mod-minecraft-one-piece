@@ -562,8 +562,6 @@ public class Sibylle extends PathfinderMob implements Enemy {
         }
     }
 
-    @Override public boolean canBreatheUnderwater() { return true; }
-
     @Override public boolean isPushedByFluid() { return false; }
 
     @Override public boolean isPushable() { return false; }
