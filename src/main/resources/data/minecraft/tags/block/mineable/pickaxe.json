@@ -111,6 +111,12 @@
     "onepiecemod:marbre_ancien_dalle",
     "onepiecemod:marbre_moussu",
     "onepiecemod:marbre_moussu_escalier",
-    "onepiecemod:marbre_moussu_dalle"
+    "onepiecemod:marbre_moussu_dalle",
+    "onepiecemod:pierre_temple",
+    "onepiecemod:pierre_temple_escalier",
+    "onepiecemod:pierre_temple_dalle",
+    "onepiecemod:pierre_temple_moussue",
+    "onepiecemod:pierre_temple_moussue_escalier",
+    "onepiecemod:pierre_temple_moussue_dalle"
   ]
 }

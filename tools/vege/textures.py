@@ -286,3 +286,10 @@ def pierre_statue():
     a[..., :3] *= (1-.04*g+.015*np.sin(x*.4+y*.2))[..., None]; b = (x % 16 == 0) | (x % 16 == 15); a[b, :3] *= .955; a[(y % 16 == 0), :3] *= 1.02; a[(y % 16 == 15), :3] *= .90
     return np.clip(a, 0, 255).astype(np.uint8)
 TEX["cube_statue"] = pierre_statue()
+def cubes_unis(nom, base, tons=.10, veine=0.):
+    """Quatre cubes d'un demi-bloc, d'une seule matiere : du bois peint, des tuiles."""
+    r = np.random.default_rng(sum(ord(c) for c in nom)); a = np.ones((G, G, 4))*255; y, x = np.mgrid[0:G, 0:G]
+    for i in range(2):
+        for j in range(2): a[16*i:16*i+16, 16*j:16*j+16, :3] = np.array(base, float)*(1+tons*(r.random()-.5))
+    a[..., :3] *= (1-.06*np.kron(r.random((G//2, G//2)), np.ones((2, 2)))+veine*np.sin(x*1.1+np.sin(y*.3)))[..., None]; a[(x % 16 == 15) | (y % 16 == 15), :3] *= .80; a[(y % 16 == 0), :3] *= 1.08; return np.clip(a, 0, 255).astype(np.uint8)
+TEX["cube_tuile"] = cubes_unis("cube_tuile", (92, 196, 176)); TEX["cube_poutre"] = cubes_unis("cube_poutre", (168, 88, 58), .10, .05)
