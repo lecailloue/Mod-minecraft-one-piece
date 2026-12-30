@@ -277,3 +277,12 @@ if __name__ == "__main__":
     l = list(TEX); o = Image.new("RGBA", (10*132, ((len(l)+9)//10)*132), (60, 90, 120, 255))
     for i, n in enumerate(l): im = Image.fromarray(TEX[n]).resize((128, 128), 0); o.paste(im, (i % 10*132, i//10*132), im)
     o.convert("RGB").save("/tmp/ile/tex.png"); print(len(l), "textures")
+def pierre_statue():
+    """Le marbre du colosse : des cubes d'un demi-bloc, une arete claire en haut, un joint discret, une veine ocre de loin en loin."""
+    r = np.random.default_rng(909); a = np.ones((G, G, 4))*255; y, x = np.mgrid[0:G, 0:G]; g = np.kron(r.random((G//2, G//2)), np.ones((2, 2)))
+    for i in range(2):
+        for j in range(2):
+            q = (slice(16*i, 16*i+16), slice(16*j, 16*j+16)); a[q][..., :3] = np.array((255, 249, 238))*(1-.03*r.random())
+    a[..., :3] *= (1-.04*g+.015*np.sin(x*.4+y*.2))[..., None]; b = (x % 16 == 0) | (x % 16 == 15); a[b, :3] *= .955; a[(y % 16 == 0), :3] *= 1.02; a[(y % 16 == 15), :3] *= .90
+    return np.clip(a, 0, 255).astype(np.uint8)
+TEX["cube_statue"] = pierre_statue()

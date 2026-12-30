@@ -42,6 +42,11 @@ mosaique("sc_braise", [(255, 120, 24), (255, 164, 40), (220, 70, 16), (120, 40, 
 matiere("sc_toile", (236, 224, 200), .025, .025, .05); matiere("sc_coussin", (62, 138, 158), .04, .03, .04); matiere("sc_osier", (178, 128, 74), .04, .05, .10); matiere("sc_bois_mort", (104, 72, 50), .07, .05, .20); matiere("sc_aubier", (176, 132, 88), .05, .04, .10)
 matiere("sc_nacre_rose", (246, 196, 186), .03, .02, .06); matiere("sc_nacre_blanc", (250, 240, 226), .02, .02, .05); matiere("sc_etoile", (214, 66, 36), .05, .05); matiere("sc_ocre", (214, 158, 104), .05, .04, .06)
 matiere("sc_bordage", (186, 136, 88), .05, .03, .13); matiere("sc_bordage_f", (150, 104, 66), .05, .03, .14); matiere("sc_pin", (214, 170, 116), .04, .03, .10); matiere("sc_peint", (46, 122, 124), .05, .04, .08); matiere("sc_creme", (238, 226, 200), .03, .03, .06); matiere("sc_goudron", (44, 34, 30), .10, .06, .06); matiere("sc_fer", (92, 96, 104), .06, .06); matiere("sc_sable", (226, 200, 148), .04, .06); matiere("sc_ecaille", (150, 178, 196), .06, .06, .05); matiere("sc_pierre_feu", (128, 122, 122), .08, .06); matiere("sc_rouge", (190, 62, 48), .05, .04)
+marbre("sc_antique_d", (220, 209, 189), (200, 187, 166), 2, .5, .035); marbre("sc_antique", (216, 205, 184), (168, 152, 130), 4, .9, .06); matiere("sc_antique_c", (200, 186, 162), .07, .07, 0, ((170, 154, 130), .3))   # le marbre des ruines, et le coeur mis a nu par la cassure
+def moussu(nom, sur, part, tons=((104, 128, 44), (90, 112, 36), (122, 146, 52), (78, 98, 32))):
+    """La mousse gagne la pierre : des taches a bord dechiquete, la matiere se voit entre elles."""
+    r = rg(nom); y, x = np.mgrid[0:G, 0:G]/G*2*np.pi; w = sum(np.sin(x*int(r.integers(-5, 6))+y*int(r.integers(-5, 6))+r.random()*6.28) for _ in range(14))/14**.5+1.0*(np.kron(r.random((G//2, G//2)), np.ones((2, 2)))-.5); m = w > np.quantile(w, 1-part); a = TEX[sur].copy(); t = np.array(tons, float)[r.integers(0, len(tons), (G, G))]*(.94+.12*r.random((G, G, 1))); a[m, :3] = np.clip(t, 0, 255)[m]; b = m & ~np.roll(m, -1, 0); a[np.roll(b, 1, 0) & ~m, :3] = (a[np.roll(b, 1, 0) & ~m, :3]*.80).astype(np.uint8); TEX[nom] = a
+moussu("sc_antique_m", "sc_antique", .66); moussu("sc_antique_l", "sc_antique", .24); matiere("sc_antique_n", (118, 100, 82), .05, .05); matiere("sc_or_vieux", (188, 146, 74), .05, .05, 0, ((96, 104, 74), .22))
 def filet():
     """Le filet de peche : des mailles nouees, sombres."""
     y, x = np.mgrid[0:G, 0:G]; m = ((x+y) % 8 < 1) | ((x-y) % 8 < 1); a = np.zeros((G, G, 4), np.uint8); a[..., :3] = (96, 116, 110); a[..., 3] = np.where(m, 255, 0); TEX["sc_filet"] = a
@@ -125,7 +130,7 @@ class Bloc:
             for a, b in ((0, 1), (1, 2)):
                 L = max(np.linalg.norm(p[b]-p[a]), np.linalg.norm(p[(b+2) % 4]-p[(a+2) % 4]))
                 if L > 16.01:
-                    k = int(np.ceil(L/16-.001)); i, j = (0, 1) if a == 0 else (1, 2); o, m = (3, 2) if a == 0 else (0, 3); C = np.broadcast_to(np.asarray(c, float), (4,)) if np.ndim(c) < 2 else c
+                    k = max(2, int(np.ceil(L/16-.001))); i, j = (0, 1) if a == 0 else (1, 2); o, m = (3, 2) if a == 0 else (0, 3); C = np.broadcast_to(np.asarray(c, float), (4,)) if np.ndim(c) < 2 else c
                     for t in range(k): f0, f1 = t/k, (t+1)/k; q = np.empty((4, 3)); q[i] = p[i]+(p[j]-p[i])*f0; q[j] = p[i]+(p[j]-p[i])*f1; q[o] = p[o]+(p[m]-p[o])*f0; q[m] = p[o]+(p[m]-p[o])*f1; s.face(q, mat, c, None, fl, axe)
                     return
             n = n/l; e = np.array((0, 1., 0)) if axe is None else np.asarray(axe, float); e = e-n*(e@n)

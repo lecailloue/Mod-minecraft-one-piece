@@ -218,6 +218,7 @@ def pepiniere():
     s = (slice(i0, i0+w), slice(k0, k0+d)); h = nd.gaussian_filter(H[s].astype(float), 9); e = np.minimum(np.minimum(np.arange(w), np.arange(w)[::-1])[:, None], np.minimum(np.arange(d), np.arange(d)[::-1])[None, :]); q = np.clip(e/10, 0, 1); f = (H[s]+.5*DEMI[s])*(1-q)+h*q; l = np.rint(f*2)/2; H[s] = np.floor(l).astype(np.int16); DEMI[s] = l % 1 > 0; V[s] = 0; T[s] = np.array([pid(n) for n in ("o:gazon_frais", "o:herbe_rase", "o:gazon_ombre")], np.uint16)[plaques((("a", 1.2, 15), ("b", .8, 11), ("c", .62, 9)), np.ones((N, N), bool), 1900).reshape(N, N)[s]]; WL[s] = 0; lit_[s] = False; eau_[s] = False; USED[s] = True
     x, z, prof = 4., 5., 0
     for n, m in MODELES.items():
+        if n[:4] == "dieu": continue
         l = 2*m.r+3
         if x+l > w-3: x = 4.; z += prof+5; prof = 0
         if z+l > d-3: print("  pepiniere pleine a", n); break

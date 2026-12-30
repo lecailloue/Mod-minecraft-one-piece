@@ -7,7 +7,7 @@ from flore import *
 sans = next((a[7:].split(",") for a in sys.argv if a.startswith("--sans=")), [])
 if "quartier" not in sans and os.path.exists(os.path.join(os.path.dirname(__file__), "quartier.py")): from ville import batir_ville; batir_ville()
 c_ = np.maximum.reduce([H-np.roll(H, d, a) for d in (-1, 1) for a in (0, 1)]); q_ = (c_ >= 3) & (U == pid("o:terre_profonde")); U[q_] = fac[q_]; q_ &= (c_ >= 4) & (rnd < .5) & ~USED; T[q_] = fac[q_]   # plus de terre nue dans les parois
-if "quartier" not in sans: import plages; plages.structures()
+if "quartier" not in sans: import plages; plages.structures(); from ruines import ruines, LIEUX_R; ruines()
 if "flore" not in sans: planter()
 if "quartier" not in sans: plages.finitions()
 if "quartier" not in sans: from vitres import vitres; vitres(); plages.feux()
@@ -20,7 +20,7 @@ if "quartier" not in sans and ("--vues" not in sys.argv or "--pied" in sys.argv)
         "boutique": (557, 75, -10, 4), "maison a la tour": (556, 75, 21, 4), "etage de la tour": (556, 80, 21, 4), "maison haute": (608, 67, 49, 3), "maison haute 1": (608, 72, 49, 3), "maison haute 2": (608, 77, 49, 3), "plage": (640, int(H[I(640, 40)])+1, 40, 5), "ponton de la plage": (672, 64, 24, 3), "kiosque de l'ilot": (697, 68, 45, 3),
         "palier du grand escalier": (537, 102, 106, 2), "haut du grand escalier": (505, 125, 105, 3), "petit escalier du jardin": (561, 91, 97, 2), "place haute": (485, 119, 12, 3), "pont": (484, 119, -19, 3), "promenade du pont": (484, 128, -19, 3), "parterre du palais": (495, 125, 62, 3), "salle du trone": (463, 133, 70, 4), "trone": (450, 135, 70, 4), "haute tour du palais": (470, 153, 80, 4), "aile sud du palais": (462, 133, 89, 4), "etage sud du palais": (462, 139, 89, 4), "aile nord du palais": (462, 133, 49, 4), "etage nord du palais": (462, 139, 49, 4), "cour du palais": (438, 133, 80, 6), "observatoire": (436, 141, -60, 5), "coupole": (436, 150, -60, 7), "terrasse ronde": (456, 141, -52, 4),
         "marche": (634, 68, -118, 3), "temple": (572, 87, -133, 4), "quai": (647, 66, 100, 2), "ponton du port": (680, 66, 102, 3), "digue": (690, 66, 138, 2), "haut du phare": (709, 91, 138, 4), "scene": (646, 72, 172, 4), "orchestre": (620, 71, 172, 4), "haut du theatre": (589, 82, 172, 3)}
-    pts = [(n, *q) for n, q in L_.items()]+LOGIS+[("hameau "+n, *q[:1], q[1]+1, q[2], 7) for n, q in LIEUX_.items()]; bits_ = controle.lieux([q for q in pts if X0+20 < q[1] < X0+N-20 and Z0+20 < q[3] < Z0+N-20], (624, 66, 24)); N < 1000 and controle.carte(bits_); del bits_; verif.tetes((slice(400-X0, 720-X0), slice(-215-Z0, 225-Z0)))
+    pts = [(n, *q) for n, q in L_.items()]+LOGIS+[("hameau "+n, *q[:1], q[1]+1, q[2], 7) for n, q in LIEUX_.items()]+[(n, *q) for n, q in LIEUX_R.items()]; bits_ = controle.lieux([q for q in pts if X0+20 < q[1] < X0+N-20 and Z0+20 < q[3] < Z0+N-20], (624, 66, 24)); N < 1000 and controle.carte(bits_); del bits_; verif.tetes((slice(400-X0, 720-X0), slice(-215-Z0, 225-Z0)))
 if os.environ.get("ILE_H"): np.save(os.environ["ILE_H"], H)   # les hauteurs, pour placer les photos
 if "--sol" in sys.argv:   # --sol "nom x z" : deux vues a hauteur d'yeux et une d'en haut
     n, x, z = sys.argv[sys.argv.index("--sol")+1].split(); x, z = int(x), int(z)

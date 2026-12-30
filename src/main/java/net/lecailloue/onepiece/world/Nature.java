@@ -58,7 +58,8 @@ public final class Nature {
                         .isValidSpawn((s, l, p, t) -> false).isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false);
                 Supplier<Block> make = switch (genre) {
                     case "branche" -> () -> new Branche(mou.get().sound(SoundType.WOOD).strength(1.2F));
-                    case "arbre" -> () -> Arbres.Bloc.cree(mou.get().sound(o.get("bruit").getAsBoolean() ? SoundType.CHERRY_WOOD : SoundType.WOOD).strength(1.2F).noLootTable(), o);
+                    case "arbre" -> () -> Arbres.Bloc.cree(o.get("pierre").getAsBoolean() ? BlockBehaviour.Properties.of().sound(SoundType.STONE).strength(3, 8).noOcclusion().noLootTable()
+                            : mou.get().sound(o.get("bruit").getAsBoolean() ? SoundType.CHERRY_WOOD : SoundType.WOOD).strength(1.2F).noLootTable(), o);
                     case "corps" -> () -> new Corps(mou.get().sound(SoundType.WOOD).strength(1.2F).noLootTable());
                     case "feuillage" -> () -> new Feuillage(mou.get().sound(SoundType.CHERRY_LEAVES).strength(.2F));
                     case "mur" -> () -> new TownBlocks.Facing(mou.get().instabreak().noCollission(), o.getAsJsonArray("boite"));

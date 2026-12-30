@@ -42,7 +42,7 @@ def morceaux(c, f, w, h, fov, far, tex, prof, out, VV, dec, X0, Z0):
     for i, s in enumerate(M.PAL):
         if s[:8] == "o:arbre_": lut[i] = len(L); L.append(s)
     if not L: return 0
-    from arbres_poses import MODELES, TEINTES; q = lambda a: a.ctypes.data_as(ctypes.c_void_p)
+    from arbres_poses import MODELES, TEINTES, TRONC2; q = lambda a: a.ctypes.data_as(ctypes.c_void_p)
     par = []
     for s in L: b, e = s[8:-1].split("["); e = dict(x.split("=") for x in e.split(",")); k = 0; n = b; m = re.match(r"(.+)_(\d+)$", b); (n, k) = (m[1], int(m[2])) if m and m[1] in MODELES else (n, 0); par.append((n, int(e.get("tour", 0)), 256*k+int(e["b"])*16+int(e["a"])))
     A = np.argwhere(lut[VV] >= 0); ids = lut[VV[A[:, 0], A[:, 1], A[:, 2]]]; xyz = (A+dec)[:, [0, 2, 1]]; m = (xyz-c[:3])@f > -3; xyz, ids = xyz[m], ids[m]; pn = np.array([p[2] for p in par]); g = {}; tot = 0
@@ -53,7 +53,7 @@ def morceaux(c, f, w, h, fov, far, tex, prof, out, VV, dec, X0, Z0):
         m = MODELES[n]
         if (n, t) not in MQ:
             F = m.faces.copy(); o = np.repeat(m.cases, np.diff(m.debut), 0); F["x"] -= o[:, 0]; F["y"] -= o[:, 1]; F["z"] -= o[:, 2]
-            Q = facettes(F, [m.tb, m.tf, "mousse", "cube_glycine"], (255, 255, 255)); d = F["d"].astype(int); d2 = d.copy()
+            Q = facettes(F, [m.tb, m.tf, "mousse", TRONC2(n)], (255, 255, 255)); d = F["d"].astype(int); d2 = d.copy()
             for _ in range(t): x = Q["p"][..., 0].copy(); Q["p"][..., 0] = 1-Q["p"][..., 2]; Q["p"][..., 2] = x; d2 = np.array([4, 5, 2, 3, 1, 0])[d2]
             Q["c"] *= np.where(F["tex"] == 1, FEU_[d2]/FEU_[d], COTES[d2]/COTES[d])[:, None, None]; MQ[n, t] = Q, F["tex"] == 1
         Q, feu = MQ[n, t]; P_ = pn[ids[e]]; O = xyz[e]; a, b = m.debut[P_], m.debut[P_+1]; k = b-a; j = np.repeat(a-np.r_[0, np.cumsum(k)[:-1]], k)+np.arange(k.sum()); R = Q[j]; o = np.repeat(O, k, 0); T, gr = TEINTES[m.tf]; T = np.array(T, float)/255; x, y, z = (O[:, 0]+X0).astype(float), O[:, 1].astype(float), (O[:, 2]+Z0).astype(float); v = np.clip((bruit(x/gr+y/(gr*2), z/gr-y/(gr*2), 1)-.5)*1.5+.5, 0, .999)*(len(T)-1); ii = v.astype(int); v = (v-ii)[:, None]; col = np.repeat(T[ii]*(1-v)+T[ii+1]*v, k, 0)
