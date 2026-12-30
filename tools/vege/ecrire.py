@@ -4,7 +4,7 @@ import glob, json, os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image
-from textures import TEX, DOSSIER; import gardien   # ses matieres et ses flammes s'ecrivent avec les autres
+from textures import TEX, DOSSIER; import gardien, sibylle   # leurs matieres et leurs flammes s'ecrivent avec les autres
 from plantes import P, SCULPTURES
 from atelier import ANIM
 RES = "src/main/resources/"; A = RES+"assets/onepiecemod/"; ID = "onepiecemod:"; TX = ID+"block/nature/"
@@ -28,8 +28,8 @@ for n, p in P.items():
         m = f"{n}_{i}"; open(A+f"maillages/{m}.bin", "wb").write(f.octets()); t = f.textures(); cut = any((TEX[q][..., 3] < 255).any() for q in t)
         dump(A+f"models/block/nature/{m}.json", {"loader": ID+"maille", "maille": m, "render_type": ("minecraft:cutout" if p["genre"] == "sculpt" else "minecraft:cutout_mipped") if cut else "minecraft:solid", "textures": {**{f"t{k}": TX+q for k, q in enumerate(t)}, "particle": TX+t[0]}}); ms.append(ID+"block/nature/"+m)
         if BAS(p): j = json.load(open(A+f"models/block/nature/{m}.json")); dump(A+f"models/block/nature/{m}_bas.json", {**j, "bas": True})
-    if p["genre"] in ("feu", "coffre"):   # deux etats : mort ou rallume, ferme ou ouvert (tools/aventure.py)
-        k_ = "lit" if p["genre"] == "feu" else "open"; dump(A+f"blockstates/{n}.json", {"variants": {f"facing={f},{k_}={str(bool(i)).lower()}": {"model": ms[i], **({"y": y} if y else {})} for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270)) for i in (0, 1)}})
+    if p["genre"] in ("feu", "coffre", "rite"):   # deux etats : mort ou rallume, ferme ou ouvert (tools/aventure.py)
+        k_ = "open" if p["genre"] == "coffre" else "lit"; dump(A+f"blockstates/{n}.json", {"variants": {f"facing={f},{k_}={str(bool(i)).lower()}": {"model": ms[i], **({"y": y} if y else {})} for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270)) for i in (0, 1)}})
         objet(n, p["icone"], p["fr"], p["en"]); out.append(dict(name=n, genre=p["genre"], boite=p["boite"], lum=p["lum"])); continue
     dump(A+f"blockstates/{n}.json", {"variants": {f"facing={f}": [{"model": m, **({"y": y} if y else {})} for m in ms] for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270))} if p["genre"] in ("mur", "sculpt") else {f"bas={str(b).lower()}": [{"model": m+"_bas"*b, **({"y": y} if y else {})} for m in ms for y in (0, 90, 180, 270)] for b in (False, True)} if BAS(p) else {"": [{"model": m, **({"y": y} if y else {})} for m in ms for y in (0, 90, 180, 270)]}})
     if p["genre"] == "sculpt":
@@ -59,4 +59,4 @@ for l, d in (("fr_fr", fr), ("en_us", en)):
     p = A+f"lang/{l}.json"; s = open(p, encoding="utf-8").read().rstrip(); old = json.loads(s); new = {k: v for k, v in d.items() if k not in old}
     if new: s = s[:-1].rstrip()+",\n"+",\n".join(f"  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in new.items())+"\n}\n"; json.loads(s); open(p, "w", encoding="utf-8").write(s)
 print(len(out), "blocs de nature ;", round(sum(os.path.getsize(f) for f in glob.glob(A+"maillages/*"))/1e6, 2), "Mo de maillages")
-print("gardien :", gardien.ecrire(A+"maillages"), "facettes")
+print("gardien :", gardien.ecrire(A+"maillages"), "facettes"); print("sibylle :", sibylle.ecrire(A+"maillages"), "facettes")

@@ -884,6 +884,18 @@ public final class SelfTest {
         return golem;
     }
 
+    private static Sibylle sibylle;
+
+    /** Une Sibylle sortie d'un oeuf, au ras d'une eau imaginaire, tournee vers +z, avec cette proie. */
+    private static Sibylle sibylle(LivingEntity prey) {
+        sibylle = OnePieceMod.SIBYLLE.get().create(level);
+        sibylle.moveTo(0.5, 200.9, 0.5, 0, 0);
+        sibylle.yBodyRot = sibylle.yHeadRot = 0;
+        level.addFreshEntity(sibylle);
+        sibylle.setTarget(prey);
+        return sibylle;
+    }
+
     private static GardienRoi gardien;
 
     /** Un gardien sorti d'un oeuf, tourne vers +z, avec cette proie. */
@@ -963,6 +975,22 @@ public final class SelfTest {
             player.setOnGround(true);
             player.getMainHandItem().use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND);
         }, () -> hurt(a) && player.getCooldowns().isOnCooldown(OnePieceMod.TRIDENT_GARDIEN.get()));
+        step("Sibylle : les larmes suivent leur proie", 110, () -> sibylle(a = mob(EntityType.IRON_GOLEM, 0.5, 10.5)).lance(Sibylle.LARMES), () -> sibylle.getMaxHealth() == 420 && a.getHealth() <= a.getMaxHealth() - 12);
+        step("Sibylle : la vague renverse ceux qui ont les pieds dans l'eau", 50, () -> sibylle(a = mob(EntityType.IRON_GOLEM, 0.5, 8.5)).lance(Sibylle.VAGUE), () -> a.getHealth() <= a.getMaxHealth() - 7);
+        step("Sibylle : le regard brule, puis la laisse sans force", 92, () -> sibylle(a = mob(EntityType.IRON_GOLEM, 0.5, 9.5)).lance(Sibylle.REGARD), () -> a.getHealth() <= a.getMaxHealth() - 9 && sibylle.geste() == Sibylle.LASSE);
+        step("Sibylle : les geysers jaillissent sous sa proie", 60, () -> sibylle(a = mob(EntityType.IRON_GOLEM, 0.5, 9.5)).lance(Sibylle.GEYSERS), () -> a.getHealth() <= a.getMaxHealth() - 6);
+        step("Sibylle : a moitie de sa vie, l'autre oeil s'ouvre et elle plonge", 110, () -> {
+            sibylle(a = mob(EntityType.IRON_GOLEM, 0.5, 6.5));
+            sibylle.setHealth(150);
+        }, () -> sibylle.colere() && sibylle.isAlive() && a.getHealth() < a.getMaxHealth());
+        step("Sibylle : de l'eau jusqu'au plafond de sa salle, elle reste au-dessus du sol", 200, () -> sibylle(a = mob(EntityType.IRON_GOLEM, 0.5, 6.5)), () -> sibylle.isAlive() && sibylle.getY() > 192 && sibylle.getY() < 203);
+        step("Sibylle : vaincue, elle laisse son orbe et des Berrys", 84, () -> sibylle(null).hurt(level.damageSources().playerAttack(player), 9000),
+                () -> sibylle.isRemoved() && drops(OnePieceMod.ORBE_SIBYLLE.get()) == 1 && drops(OnePieceMod.BERRYS.get(2).get()) >= 3);
+        step("Sibylle : son orbe repousse et donne l'eau pour amie", 8, () -> {
+            a = mob(EntityType.HUSK, 0.5, 3.5);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(OnePieceMod.ORBE_SIBYLLE.get()));
+            player.getMainHandItem().use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        }, () -> hurt(a) && player.hasEffect(net.minecraft.world.effect.MobEffects.WATER_BREATHING) && player.getCooldowns().isOnCooldown(OnePieceMod.ORBE_SIBYLLE.get()));
         step("Recettes de l'armure croustillante", 2, () -> {}, () -> java.util.stream.Stream.of("casque_croustillant", "plastron_croustillant", "jambieres_croustillantes", "bottes_croustillantes", "epee_croustillante", "bouclier_biscuit")
                 .allMatch(n -> level.getRecipeManager().byKey(OnePieceMod.id(n)).isPresent()));
         with(Fruit.BISU, "Roll Pretzel", 5, () -> { a = mob(EntityType.HUSK, 0.5, 4.5); cast(Move.PRETZEL); },

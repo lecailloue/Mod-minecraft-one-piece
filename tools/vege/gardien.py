@@ -90,13 +90,14 @@ def gland_(b, o, L=6., r=1.5, d=(0, -1, 0)):
     for x in (-1, 0, 1):
         for z in (-1, 0, 1): b.boite((x*r*.62-r*.33, -2.2-L*(1-.06*abs(x*z)-.05*((x+2*z) % 3)), z*r*.62-r*.33), (x*r*.62+r*.33, -2.2, z*r*.62+r*.33), CO, c=.92+.08*((x+z) % 3))
     b.T = T
-def laurier_(b, o, d, n, L, l, mat=OV, k=1.):
+def laurier_(b, o, d, n, L, l, mat=OV, k=1., veines=True, bord="sc_or"):
     """Une feuille de laurier : une plaque epaisse, taillee en pointe, sa nervure et ses veines gravees."""
-    o, d = np.array(o, float), unit(np.array(d, float)); n = np.array(n, float); n = unit(n-d*(n@d)); w = np.cross(d, n); C = [(0, 0), (.20, .62), (.52, 1.), (1., 0), (.52, -1.), (.20, -.62)]; e = .42; P = [o+d*L*a+w*l*c for a, c in C]; T, U = [p+n*e for p in P], [p-n*e for p in P]; m0, m1 = o+d*L*.20+n*(e+.38), o+d*L*.55+n*(e+.42)
+    o, d = np.array(o, float), unit(np.array(d, float)); n = np.array(n, float); n = unit(n-d*(n@d)); w = np.cross(d, n); C = [(0, 0), (.20, .62), (.52, 1.), (1., 0), (.52, -1.), (.20, -.62)]; e = .42*min(1., l/1.3); a_ = .40*min(1., l/1.3); P = [o+d*L*a+w*l*c for a, c in C]; T, U = [p+n*e for p in P], [p-n*e for p in P]; m0, m1 = o+d*L*.20+n*(e+a_), o+d*L*.55+n*(e+a_)
     def f(q, m, k_, dehors):
         q = np.array(q, float); v = np.cross(q[1]-q[0], q[2]-q[0]); b.face(q if v@dehors > 0 else q[::-1], m, k_)
     for sg, (i, j) in ((1, (1, 2)), (-1, (5, 4))): c = k*(1.07 if sg > 0 else .95); f([T[0], T[i], m0, m0], mat, c, n); f([T[i], T[j], m1, m0], mat, c, n); f([T[j], T[3], m1, m1], mat, c, n); f([U[0], U[i], U[j], U[3]], mat, k*.85, -n)
-    for i in range(6): j = (i+1) % 6; f([T[i], T[j], U[j], U[i]], "sc_or", k*1.12, (P[i]+P[j])/2-(o+d*L*.5))
+    for i in range(6): j = (i+1) % 6; f([T[i], T[j], U[j], U[i]], bord, k*1.12, (P[i]+P[j])/2-(o+d*L*.5))
+    if not veines: return
     b.latte(o+d*L*.08+n*(e+.30), o+d*L*.86+n*(e+.22), .34, .35, n, "sc_dore", c=.8); [b.latte(o+d*L*a+n*(e+.33), o+d*L*(a+.17)+w*sg*l*.62+n*(e+.12), .24, .3, n, "sc_dore", c=.8) for a in (.26, .46) for sg in (1, -1)]
 # ------------------------------------------------------------------ le bassin, la ceinture, les plaques de la jupe
 def rangs(b, phis, rayon, y0=9.6, H_=(5.4, 5.6, 6.2, 8.6), nb=(2, 2, 3, 3), fleur=True, larg=1.03):

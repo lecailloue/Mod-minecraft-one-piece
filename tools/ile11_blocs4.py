@@ -198,3 +198,42 @@ for nom_, f_, fr_, en_ in MM_.SCENES:
     A_ = MM_.cuite(nom_, f_).astype(float)
     for i in range(5):
         for j in range(4): n = f"scene_{nom_}_{i}{j}"; add(n, "cube", None, fr_, en_, cache=True); teintes(n, (lambda A, i, j: lambda r: np.dstack([A[j*32:j*32+32, i*32:i*32+32], np.full((32, 32), 255.)]))(A_, i, j))
+# ---- la crypte de la Sibylle : la pierre noyee, le bandeau aux croix d'or, le trident sur ses vagues, la rosace du sol
+def pierre_noyee(k):
+    def f(r):
+        """De petites pierres claires, un joint sombre, un voile d'algue qui descend."""
+        o = np.zeros((16, 16, 3)); h = 0
+        for y0, dec in ((0, 0), (4, 3), (8, 6), (12, 1)):
+            x = -dec
+            while x < 16: w = int(r.integers(4, 7)); t = np.array((150, 156, 156))*r.uniform(.84, 1.10); a, b = max(0, x), min(16, x+w); o[y0:y0+4, a:b] = t; o[y0, a:b] *= 1.10; o[y0+3, a:b] = (92, 98, 102); o[y0:y0+4, b-1:b] = (96, 102, 106); x += w
+        o *= 1+.08*(2*r.random((16, 16, 1))-1); m = r.random((16, 16)) < (.05 if k == 0 else 0); o[m] = (112, 126, 82)
+        if k: d = np.repeat(r.integers(3, 14, 6), 3)[:16]; y, x = np.mgrid[0:16, 0:16]; m = (y < d[x]) & (r.random((16, 16)) < .82); o[m] = np.array((92, 112, 54))*r.uniform(.72, 1.18, (int(m.sum()), 1))
+        return np.dstack([np.clip(o, 0, 255), np.full((16, 16), 255)])
+    return f
+for k_, (n_, fr_, en_) in enumerate((("pierre_noyee", "Pierre noyée", "Drowned Stone"), ("pierre_noyee_moussue", "Pierre noyée moussue", "Mossy Drowned Stone"))): add(n_, "plein", None, fr_, en_, "stone", 2.); teintes(n_, pierre_noyee(k_))
+def bandeau_noye(r):
+    o = np.zeros((16, 16, 3)); o[:] = (30, 72, 92); o *= 1+.16*(2*r.random((16, 16, 1))-1); y, x = np.mgrid[0:16, 0:16]; g = (y < 2) | (y > 13); o[g] = np.array((186, 142, 84))*r.uniform(.8, 1.1, (int(g.sum()), 1)); o[(y == 2) | (y == 13)] = (74, 56, 44); c = ((abs(x-7.5) < 1) & (abs(y-7.5) < 4)) | ((abs(y-7.5) < 1) & (abs(x-7.5) < 4)); o[c] = np.array((214, 168, 98))*r.uniform(.85, 1.1, (int(c.sum()), 1)); e = (x == 0) | (x == 15); o[e & ~g] *= .8; return np.dstack([np.clip(o, 0, 255), np.full((16, 16), 255)])
+add("bandeau_noye", "cube", None, "Bandeau aux croix d'or", "Golden Cross Band", "stone", 2.); teintes("bandeau_noye", bandeau_noye)
+def trident_mur():
+    """Trois blocs sur trois : un trident de bronze sur les vagues, dans un cadre d'or."""
+    im = Image.new("RGB", (48, 48), (186, 192, 188)); d = ImageDraw.Draw(im); BL, CL, BZ_ = (38, 74, 108), (92, 138, 160), (134, 92, 60)
+    for y, k, c in ((33, 0, CL), (37, 4, BL), (41, 0, BL)):
+        for x in range(-8, 52, 8): d.rectangle((x+k, y+2, x+k+7, 47), fill=c); d.rectangle((x+k+2, y, x+k+5, y+1), fill=c); d.point((x+k+3, y+3), fill=(200, 214, 214)); d.point((x+k+4, y+3), fill=(200, 214, 214))
+    d.rectangle((23, 9, 24, 36), fill=BZ_); d.rectangle((15, 19, 32, 20), fill=BZ_)
+    for sg in (-1, 1): x = 23.5+sg*8; d.rectangle((min(x-.5, x+.5), 11, max(x-.5, x+.5), 20), fill=BZ_); d.rectangle((x-1.5, 12, x+1.5, 13), fill=BZ_); d.point((x-.5, 10), fill=BZ_)
+    d.rectangle((21, 10, 26, 11), fill=BZ_); d.rectangle((22, 8, 25, 9), fill=BZ_); d.rectangle((23, 6, 24, 8), fill=BZ_); d.rectangle((21, 23, 26, 24), fill=(196, 148, 86))
+    for q, c in ((0, (176, 134, 82)), (1, (120, 86, 56)), (2, (44, 78, 100)), (3, (44, 78, 100)), (4, (176, 134, 82))): d.rectangle((q, q, 47-q, 47-q), outline=c)
+    r = np.random.default_rng(77); a = np.asarray(im).astype(float)*(.86+.26*r.random((48, 48)))[..., None]; m = r.random((48, 48)) < .03; a[m] = (112, 126, 88); return np.clip(a, 0, 255)
+TM_ = trident_mur()
+for i in range(3):
+    for j in range(3): n = f"trident_noye_{i}{j}"; add(n, "cube", None, "Mosaïque au trident", "Trident Mosaic", cache=True); teintes(n, morceau(TM_, i, j))
+def rosace_noyee(n=9):
+    """La rosace du sol, neuf blocs de large, huit tesselles par bloc : des anneaux de petites pierres, une etoile au milieu."""
+    W = n*8; c = (W-1)/2; y, x = np.mgrid[0:W, 0:W]; r = np.hypot(x-c, y-c); a = np.degrees(np.arctan2(y-c, x-c)) % 360; o = np.zeros((W, W, 3)); q = np.random.default_rng(909); CR_, BL, GO, RO, GR = (196, 190, 172), (48, 82, 124), (188, 146, 84), (150, 76, 58), (126, 134, 134); o[:] = GR
+    for r0, r1, k in ((33, 36, BL), (31, 33, CR_), (28.6, 31, GO), (26, 28.6, CR_), (21, 26, BL), (19, 21, CR_), (17, 19, RO), (13.6, 17, CR_), (11.4, 13.6, BL), (0, 11.4, CR_)): o[(r >= r0) & (r < r1)] = k
+    m = (r >= 21.6) & (r < 25.4) & ((a % 15) < 7.5); o[m] = CR_; m = (r >= 14.2) & (r < 16.4) & ((a % 30) < 13); o[m] = BL; e = r < 10.6*(.45+.55*np.abs(np.cos(np.radians(a*4)))**1.4); o[e] = RO; o[r < 5.4*(.5+.5*np.abs(np.cos(np.radians(a*4+90))))] = GO; o[r < 2.2] = CR_
+    j = ((np.floor(r) % 3) == 2) & (r > 3); o[j] *= .84; ray = np.abs(((a*r/57.3) % 4)-2) < .35; o[ray] *= .86; o *= (.84+.28*q.random((W, W)))[..., None]; m = q.random((W, W)) < .035; o[m] = (104, 122, 82); return np.clip(np.kron(o, np.ones((2, 2, 1))), 0, 255)
+RN_ = rosace_noyee()
+for i in range(9):
+    for j in range(9):
+        if np.hypot(i-4, j-4) < 4.75: n = f"rosace_noyee_{i}{j}"; add(n, "cube", None, "Rosace noyée", "Drowned Rosette", cache=True); teintes(n, morceau(RN_, i, j))

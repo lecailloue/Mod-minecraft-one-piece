@@ -40,6 +40,12 @@ public final class WorldTest {
             if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] aventure du roi : {}", mal);
             return mal.isEmpty();
         });
+        step.accept("Monde : 1.1, la crypte garde son air et son eau", WorldTest::crypte);
+        step.accept("Monde : 1.1, le rite de la Sibylle existe d'un bout a l'autre (perles, dauphin, trepied, appel, perles rendues)", () -> {
+            String mal = Sibylles.essai(level());
+            if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] rite de la Sibylle : {}", mal);
+            return mal.isEmpty();
+        });
         step.accept("Monde : 1.1, le butin des coffres anciens", WorldTest::butin);
         step.accept("Monde : 1.1, le sanctuaire des abysses garde son air", WorldTest::sanctuaire);
         step.accept("Monde : des sucreries geantes de toutes sortes sur l'ile Bonbon", WorldTest::sweets);
@@ -137,6 +143,25 @@ public final class WorldTest {
         boolean bulles = level.getBlockState(new BlockPos(p.getX(), 30, p.getZ() - 13)).is(Blocks.BUBBLE_COLUMN), bon = level.getBlockEntity(coffre) instanceof Coffre.Entity c && c.getLootTable() != null;
         OnePieceMod.LOGGER.info("[SELFTEST] sanctuaire : {} cases d'air, {} d'eau, bulles {}, coffre {}", air, eau, bulles, bon);
         return eau == 0 && air > 1500 && bulles && bon && level.getBlockState(p.offset(0, 7, 15)).is(Blocks.WATER);
+    }
+
+    /** La salle de la Sibylle : une nappe d'eau d'un bloc sur le sol, de l'air au-dessus. */
+    private static boolean crypte() {
+        ServerLevel level = level();
+        BlockPos c = Sibylles.plan().centre();
+        for (int cx = -2; cx <= 2; cx++) for (int cz = -2; cz <= 2; cz++) level.getChunk((c.getX() >> 4) + cx, (c.getZ() >> 4) + cz);
+        int nappe = 0, perdue = 0, air = 0;
+        for (int a = -13; a <= 13; a++) for (int b = -13; b <= 13; b++) for (int y = 0; y <= 11; y++) {
+            if (Math.hypot(a, b) > 13) continue;
+            BlockState s = level.getBlockState(c.offset(a, y, b));
+            if (s.isAir()) air++;
+            else if (!s.getFluidState().isEmpty()) {
+                if (y == 0) nappe++;
+                else if (perdue++ < 6) OnePieceMod.LOGGER.info("[SELFTEST] eau perdue dans la crypte : {} {} {} {}", a, y, b, s);
+            }
+        }
+        OnePieceMod.LOGGER.info("[SELFTEST] crypte : {} cases d'eau au sol, {} ailleurs, {} d'air", nappe, perdue, air);
+        return nappe > 180 && perdue == 0 && air > 3000;
     }
 
     private static boolean town(int x, int z) {
