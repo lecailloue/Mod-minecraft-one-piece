@@ -121,18 +121,19 @@ public final class WorldTest {
         ServerLevel level = level();
         BlockPos p = new BlockPos(Town.EX - 404, 3, Town.EZ + 703);
         for (int cx = -3; cx <= 3; cx++) for (int cz = -3; cz <= 3; cz++) level.getChunk((p.getX() >> 4) + cx, (p.getZ() >> 4) + cz);
-        BlockPos coffre = p.offset(0, 9, 16);
+        BlockPos coffre = p.offset(0, 9, 24);
         // on bouscule l'eau du puits : elle ne doit pas envahir la salle
-        for (int a = -2; a <= 2; a++) for (int b = 9; b <= 13; b++) level.updateNeighborsAt(p.offset(a, 7, b), level.getBlockState(p.offset(a, 7, b)).getBlock());
+        for (int a = -2; a <= 2; a++) for (int b = 12; b <= 18; b++) level.updateNeighborsAt(p.offset(a, 7, b), level.getBlockState(p.offset(a, 7, b)).getBlock());
         int air = 0, eau = 0;
-        for (int a = -6; a <= 6; a++) for (int b = 6; b <= 16; b++) for (int y = 9; y <= 12; y++) {
+        for (int a = -10; a <= 10; a++) for (int b = 5; b <= 32; b++) for (int y = 9; y <= 24; y++) {
+            if (b > 25 && Math.abs(a) > 6 || y > 14 && (Math.hypot(a, b - 15) > 8 * Math.sqrt(1 - (y - 15.5) * (y - 15.5) / 100))) continue;
             BlockState s = level.getBlockState(p.offset(a, y, b));
             if (!s.getFluidState().isEmpty()) eau++;
             else if (s.isAir()) air++;
         }
         boolean bulles = level.getBlockState(new BlockPos(p.getX(), 30, p.getZ() - 13)).is(Blocks.BUBBLE_COLUMN), bon = level.getBlockEntity(coffre) instanceof Coffre.Entity c && c.getLootTable() != null;
         OnePieceMod.LOGGER.info("[SELFTEST] sanctuaire : {} cases d'air, {} d'eau, bulles {}, coffre {}", air, eau, bulles, bon);
-        return eau == 0 && air > 300 && bulles && bon && level.getBlockState(p.offset(0, 7, 11)).is(Blocks.WATER);
+        return eau == 0 && air > 1500 && bulles && bon && level.getBlockState(p.offset(0, 7, 15)).is(Blocks.WATER);
     }
 
     private static boolean town(int x, int z) {

@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/stairs","textures":{"bottom":"onepiecemod:block/ville/verre_abysses","top":"onepiecemod:block/ville/verre_abysses","side":"onepiecemod:block/ville/verre_abysses"},"render_type":"minecraft:translucent"}

@@ -156,3 +156,45 @@ eteint("metier_brise", "bm 0 0 6 2 16 8;bm 14 0 6 16 11 8;bm 0 14 6.4 10 16 7.6 
 eteint("outils_abandonnes", "bm 4 0 10 5.4 15 11.4 z 22.5;vz 1 12.6 9.8 11 14.6 11.6 z 22.5;bm 10 0 9 11.2 13 10.2 z -22.5;vz 7.4 0 7 12 2 9;pq 2 0 4 6 3 7;ch 12 0 3 15 1.4 5", "Outils abandonnés", "Abandoned Tools", bx=[[2, 0, 4, 14, 14, 12]])
 eteint("etagere_antique", "pq 0 0 11 2 16 16;pq 14 0 11 16 16 16;pq 2 5 11 14 6.4 16;pq 2 12 11 14 13.4 16;tc 3 6.4 12 6.4 10 15;tc 8 6.4 12.4 10 9 14.6;tc 10.6 13.4 12 13.6 16 15;tc 3 0 12 7 3.6 15.4;tu 8 0 12 13 2.4 15.6;vz 4 13.4 12.6 7 14.4 14.6", "Étagère de pierre", "Stone Shelf", bx=[[0, 0, 11, 16, 16, 16]])
 feu("feu_ancien", "", "Grand feu antique", "Great Ancient Fire", 15, bx=[[2, 0, 2, 14, 4, 14]])   # dans les vasques taillees de la chambre du roi : rien a voir tant qu'il est mort
+# ---- le sanctuaire des abysses : le verre de la coupole, le grand rond de mosaique autour du puits
+def verre_abysses(r):
+    """Un verre epais, a peine teinte : quelques bulles, de longs reflets."""
+    o = np.zeros((16, 16, 4)); o[...] = (168, 226, 228, 26); y, x = np.mgrid[0:16, 0:16]; o[(x+y) % 23 == 5] = (226, 250, 250, 60); o[(x+y) % 23 == 6] = (210, 244, 246, 44)
+    for _ in range(3): a, b = r.integers(1, 14, 2); o[b:b+2, a:a+2] = (232, 252, 252, 78); o[b+1, a+1] = (150, 214, 220, 40)
+    return o
+add("verre_abysses", "plein", None, "Verre des abysses", "Abyssal Glass", "glass", 1., light=0, clair=True); teintes("verre_abysses", verre_abysses)
+def bronze_marin(r):
+    """Le bronze qui a dormi sous la mer : vert-de-gris, des aretes encore dorees, des rivets."""
+    y, x = np.mgrid[0:16, 0:16]; o = np.zeros((16, 16, 3)); o[...] = (52, 122, 112); o += r.normal(0, 7, (16, 16, 1)); m = r.random((16, 16)) < .16; o[m] = (92, 160, 142); m = r.random((16, 16)) < .10; o[m] = (150, 112, 60); b = (x == 0) | (y == 0) | (x == 15) | (y == 15); o[b] = np.array((176, 134, 70))+r.normal(0, 12, (int(b.sum()), 1)); b2 = ~b & ((x == 1) | (y == 1) | (x == 14) | (y == 14)); o[b2] = np.array((34, 84, 80))+r.normal(0, 5, (int(b2.sum()), 1))
+    for a in (3, 12):
+        for c in (3, 12): o[c, a] = (214, 172, 96); o[c+1, a] = (92, 68, 40)
+    return np.dstack([np.clip(o, 0, 255), np.full((16, 16), 255)])
+add("bronze_marin", "plein", None, "Bronze marin", "Sea Bronze", "copper", 3.); teintes("bronze_marin", bronze_marin)
+def rond_marin(n=15):
+    """Quinze blocs de cote, huit tesselles par bloc : la grecque au bord, quatre dauphins qui tournent, des ecailles, une etoile de mer autour de l'eau."""
+    W = n*8; c = (W-1)/2; im = Image.new("RGB", (W, W), FOND); d = ImageDraw.Draw(im); y, x = np.mgrid[0:W, 0:W]; r = np.hypot(x-c, y-c); a = np.degrees(np.arctan2(y-c, x-c)) % 360; o = np.asarray(im).copy(); BL, CL, OR_, RO = (44, 74, 120), (120, 178, 176), (206, 156, 78), (190, 96, 72)
+    an = lambda r0, r1, k: o.__setitem__((r >= r0) & (r < r1), k)
+    an(57, 60, SARC); G_ = ["#######.", "#.....#.", "#.###.#.", "#.#...#.", "#.#####.", "#.......", "########"]; an(47, 57, FOND); m = (r >= 48.5) & (r < 55.5); K = 40; u = (a/360*K*8).astype(int) % 8; v = np.clip((55.5-r).astype(int), 0, 6); g = np.array([[q == "#" for q in l] for l in G_]); o[m & g[v, u]] = SARC; an(45, 47, SARC); an(43.6, 45, OR_)
+    vag = 27.0+1.6*np.sin(np.radians(a*16)); o[(r < 43.6) & (r >= vag)] = (206, 224, 214); o[(r < vag+1.6) & (r >= vag)] = BL; o[(r < vag) & (r >= 14)] = CL
+    e = (r < vag) & (r >= 16); s_ = np.sin(np.radians(a*20))*np.cos((r-16)*1.25); o[e & (np.abs(s_) < .22)] = SARC; an(14, 16, OR_); an(11.5, 14, BL)
+    DA_ = ["............##..............", "...........####.............", ".......##########...........", ".....###############........", "...###################......", "..####o################.....", "##################..#####...", "####ooooooooooo##.....####.#", "...ooooooooo##..........####", ".......###...............###", "......###...............####", "......##................##.."]
+    B = np.array([[ord(k) for k in l] for l in DA_])
+    for q, R_ in enumerate((0, 1, 2, 3)):   # quatre dauphins, un de chaque cote, qui sautent en tournant autour de l'eau
+        Z = np.zeros((W, W), int); y0, x0 = int(c-42), int(c-13.5); Z[y0:y0+12, x0:x0+28] = B; Z = np.rot90(Z, R_); o[(Z == 35)] = BL; o[(Z == 111)] = (214, 206, 176)
+    for q in range(4):
+        th = np.radians(45+90*q); px, py = int(round(c+36*np.cos(th))), int(round(c+36*np.sin(th)))
+        for k in range(5):
+            f = np.radians(-90+72*k)
+            for L in np.arange(0, 5.6, .3): w_ = 1.5*(1-L/6); m = np.hypot(x-(px+L*np.cos(f)), y-(py+L*np.sin(f))) < w_; o[m] = RO
+        o[py-1:py+2, px-1:px+2] = OR_
+    return vieillir(Image.fromarray(o.astype(np.uint8)), 63, [((20, 80), (33, 92)), ((33, 92), (37, 104)), ((92, 22), (100, 40))])
+RM_ = rond_marin()
+for i in range(15):
+    for j in range(15):
+        if np.hypot(i-7, j-7) < 7.9: n = f"rond_marin_{i:02d}{j:02d}"; add(n, "cube", None, "Mosaïque des abysses", "Abyssal Mosaic", cache=True); teintes(n, morceau(RM_, i, j))
+# ---- les mosaiques des murs : neuf scenes de cinq blocs sur quatre (tools/ile11_mosaiques.py)
+import ile11_mosaiques as MM_
+for nom_, f_, fr_, en_ in MM_.SCENES:
+    A_ = MM_.cuite(nom_, f_).astype(float)
+    for i in range(5):
+        for j in range(4): n = f"scene_{nom_}_{i}{j}"; add(n, "cube", None, fr_, en_, cache=True); teintes(n, (lambda A, i, j: lambda r: np.dstack([A[j*32:j*32+32, i*32:i*32+32], np.full((32, 32), 255.)]))(A_, i, j))
