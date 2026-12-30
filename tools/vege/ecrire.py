@@ -4,7 +4,7 @@ import glob, json, os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image
-from textures import TEX, DOSSIER
+from textures import TEX, DOSSIER; import gardien   # ses matieres et ses flammes s'ecrivent avec les autres
 from plantes import P, SCULPTURES
 from atelier import ANIM
 RES = "src/main/resources/"; A = RES+"assets/onepiecemod/"; ID = "onepiecemod:"; TX = ID+"block/nature/"
@@ -59,4 +59,4 @@ for l, d in (("fr_fr", fr), ("en_us", en)):
     p = A+f"lang/{l}.json"; s = open(p, encoding="utf-8").read().rstrip(); old = json.loads(s); new = {k: v for k, v in d.items() if k not in old}
     if new: s = s[:-1].rstrip()+",\n"+",\n".join(f"  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in new.items())+"\n}\n"; json.loads(s); open(p, "w", encoding="utf-8").write(s)
 print(len(out), "blocs de nature ;", round(sum(os.path.getsize(f) for f in glob.glob(A+"maillages/*"))/1e6, 2), "Mo de maillages")
-import gardien; print("gardien :", gardien.ecrire(A+"maillages"), "facettes")
+print("gardien :", gardien.ecrire(A+"maillages"), "facettes")
