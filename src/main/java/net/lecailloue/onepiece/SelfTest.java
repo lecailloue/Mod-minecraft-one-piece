@@ -884,6 +884,18 @@ public final class SelfTest {
         return golem;
     }
 
+    private static GardienRoi gardien;
+
+    /** Un gardien sorti d'un oeuf, tourne vers +z, avec cette proie. */
+    private static GardienRoi gardien(LivingEntity prey) {
+        gardien = OnePieceMod.GARDIEN.get().create(level);
+        gardien.moveTo(0.5, 200, 0.5, 0, 0);
+        gardien.yBodyRot = gardien.yHeadRot = 0;
+        level.addFreshEntity(gardien);
+        gardien.setTarget(prey);
+        return gardien;
+    }
+
     private static void cracker() {
         with(Fruit.BISU, "Soldat biscuit : il va frapper le monstre", 100,
                 () -> { a = mob(EntityType.HUSK, 0.5, 9.5); cast(Move.SOLDIER); },
@@ -926,6 +938,31 @@ public final class SelfTest {
         }, () -> a.getHealth() <= a.getMaxHealth() - 9);
         step("Golem : vaincu, il laisse ses fragments et sa lame", 25, () -> golem(null).hurt(level.damageSources().playerAttack(player), 9000),
                 () -> golem.isRemoved() && drops(BiscuitGear.FRAGMENT.get()) >= 12 && drops(BiscuitGear.GOLEM_BLADE.get()) == 1);
+        step("Gardien : deux coups de trident et un grand fauchage", 60, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 4.5);
+            gardien(a).lance(GardienRoi.ESTOC);
+        }, () -> gardien.getMaxHealth() == 360 && a.getHealth() <= a.getMaxHealth() - 24);
+        step("Gardien : l'onde du fracas soulage du sol", 40, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 8.5);
+            gardien(a).lance(GardienRoi.FRACAS);
+        }, () -> a.getHealth() <= a.getMaxHealth() - 6);
+        step("Gardien : la charge au bouclier", 40, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 10.5);
+            gardien(a).lance(GardienRoi.CHARGE);
+        }, () -> a.getHealth() <= a.getMaxHealth() - 10);
+        step("Gardien : de lui-meme il va chercher sa proie et la frappe", 170, () -> gardien(a = mob(EntityType.IRON_GOLEM, 0.5, 13.5)), () -> a.getHealth() <= a.getMaxHealth() - 20 && gardien.isAlive());
+        step("Gardien : endormi, un coup le reveille sans le blesser", 3, () -> {
+            gardien(null).poste(new Vec3(0.5, 200, 0.5), 0);
+            gardien.hurt(level.damageSources().playerAttack(player), 50);
+        }, () -> gardien.getHealth() == 360 && gardien.geste() == GardienRoi.REVEIL);
+        step("Gardien : vaincu, il laisse son trident et des Berrys", 60, () -> gardien(null).hurt(level.damageSources().playerAttack(player), 9000),
+                () -> gardien.isRemoved() && drops(OnePieceMod.TRIDENT_GARDIEN.get()) == 1 && drops(OnePieceMod.BERRYS.get(2).get()) >= 2);
+        step("Gardien : son trident frappe le sol et repousse", 8, () -> {
+            a = mob(EntityType.HUSK, 0.5, 3.5);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(OnePieceMod.TRIDENT_GARDIEN.get()));
+            player.setOnGround(true);
+            player.getMainHandItem().use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        }, () -> hurt(a) && player.getCooldowns().isOnCooldown(OnePieceMod.TRIDENT_GARDIEN.get()));
         step("Recettes de l'armure croustillante", 2, () -> {}, () -> java.util.stream.Stream.of("casque_croustillant", "plastron_croustillant", "jambieres_croustillantes", "bottes_croustillantes", "epee_croustillante", "bouclier_biscuit")
                 .allMatch(n -> level.getRecipeManager().byKey(OnePieceMod.id(n)).isPresent()));
         with(Fruit.BISU, "Roll Pretzel", 5, () -> { a = mob(EntityType.HUSK, 0.5, 4.5); cast(Move.PRETZEL); },
