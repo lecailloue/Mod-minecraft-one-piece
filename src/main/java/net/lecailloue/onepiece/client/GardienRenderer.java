@@ -274,7 +274,8 @@ public class GardienRenderer extends EntityRenderer<GardienRoi> {
                         float[] a = o.sommets;
                         m[i].transformPosition(v.set(a[k], a[k + 1], a[k + 2]));
                         float x = v.x, y = v.y, z = v.z;
-                        tours[i].transformDirection(v.set(a[k + 8], a[k + 9], a[k + 10]));
+                        if (lueur) v.set(0, 1, 0);   // ce qui luit n'a pas de cote a l'ombre
+                        else tours[i].transformDirection(v.set(a[k + 8], a[k + 9], a[k + 10]));
                         normale.transform(v);
                         out.addVertex(x, y, z).setColor(Math.min(1, a[k + 5] * eclat), Math.min(1, a[k + 6] * eclat), Math.min(1, a[k + 7] * eclat), 1).setUv(s.getU(a[k + 3]), s.getV(a[k + 4])).setOverlay(rouge).setLight(lu).setNormal(v.x, v.y, v.z);
                     }

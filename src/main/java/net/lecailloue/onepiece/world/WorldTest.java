@@ -128,7 +128,10 @@ public final class WorldTest {
         for (int a = -10; a <= 10; a++) for (int b = 5; b <= 32; b++) for (int y = 9; y <= 24; y++) {
             if (b > 25 && Math.abs(a) > 6 || y > 14 && (Math.hypot(a, b - 15) > 8 * Math.sqrt(1 - (y - 15.5) * (y - 15.5) / 100))) continue;
             BlockState s = level.getBlockState(p.offset(a, y, b));
-            if (!s.getFluidState().isEmpty()) eau++;
+            if (!s.getFluidState().isEmpty()) {
+                eau++;
+                OnePieceMod.LOGGER.info("[SELFTEST] eau dans le sanctuaire : {} {} {} {}", a, y, b, s);
+            }
             else if (s.isAir()) air++;
         }
         boolean bulles = level.getBlockState(new BlockPos(p.getX(), 30, p.getZ() - 13)).is(Blocks.BUBBLE_COLUMN), bon = level.getBlockEntity(coffre) instanceof Coffre.Entity c && c.getLootTable() != null;
