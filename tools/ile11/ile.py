@@ -9,7 +9,7 @@ if "quartier" not in sans and os.path.exists(os.path.join(os.path.dirname(__file
 c_ = np.maximum.reduce([H-np.roll(H, d, a) for d in (-1, 1) for a in (0, 1)]); q_ = (c_ >= 3) & (U == pid("o:terre_profonde")); U[q_] = fac[q_]; q_ &= (c_ >= 4) & (rnd < .5) & ~USED; T[q_] = fac[q_]   # plus de terre nue dans les parois
 if "quartier" not in sans: import plages; plages.structures(); from ruines import ruines, LIEUX_R; ruines(); from grottes import grottes, LIEUX_G; grottes(); LIEUX_R.update(LIEUX_G); from abysses import abysses; abysses()
 if "flore" not in sans: planter()
-if "quartier" not in sans: plages.finitions()
+if "quartier" not in sans: plages.finitions(); import abysses as AB; AB.rends()
 if "quartier" not in sans: from vitres import vitres; vitres(); plages.feux()
 finir()
 if "quartier" not in sans and ("--vues" not in sys.argv or "--pied" in sys.argv):

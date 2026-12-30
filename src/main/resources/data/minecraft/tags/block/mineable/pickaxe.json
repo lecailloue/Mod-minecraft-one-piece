@@ -204,6 +204,12 @@
     "onepiecemod:metier_brise",
     "onepiecemod:outils_abandonnes",
     "onepiecemod:etagere_antique",
-    "onepiecemod:feu_ancien"
+    "onepiecemod:feu_ancien",
+    "onepiecemod:verre_abysses",
+    "onepiecemod:verre_abysses_escalier",
+    "onepiecemod:verre_abysses_dalle",
+    "onepiecemod:bronze_marin",
+    "onepiecemod:bronze_marin_escalier",
+    "onepiecemod:bronze_marin_dalle"
   ]
 }

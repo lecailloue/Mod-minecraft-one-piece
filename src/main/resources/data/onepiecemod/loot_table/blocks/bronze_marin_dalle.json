@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"onepiecemod:bronze_marin_dalle"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

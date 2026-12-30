@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"onepiecemod:verre_abysses_escalier"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

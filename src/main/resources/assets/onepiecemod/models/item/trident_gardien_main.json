@@ -3,17 +3,19 @@
   "maille": "trident_gardien",
   "render_type": "minecraft:cutout",
   "textures": {
-    "t0": "onepiecemod:block/nature/sc_bois",
-    "t1": "onepiecemod:block/nature/sc_or",
-    "t2": "onepiecemod:block/nature/sc_dore",
-    "t3": "onepiecemod:block/nature/sc_cristal",
+    "t0": "onepiecemod:block/nature/sc_laque",
+    "t1": "onepiecemod:block/nature/sc_cordon",
+    "t2": "onepiecemod:block/nature/sc_or_v",
+    "t3": "onepiecemod:block/nature/sc_ebene",
+    "t4": "onepiecemod:block/nature/sc_osseux",
+    "t5": "onepiecemod:block/nature/sc_flamme",
     "particle": "onepiecemod:block/nature/sc_or"
   },
   "display": {
     "thirdperson_righthand": {
       "rotation": [
         0,
-        0,
+        180,
         0
       ],
       "translation": [
@@ -30,7 +32,7 @@
     "thirdperson_lefthand": {
       "rotation": [
         0,
-        0,
+        180,
         0
       ],
       "translation": [

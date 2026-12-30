@@ -38,9 +38,9 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Le gardien du dernier roi : un colosse de marbre et de bronze, un genou a terre devant le tombeau. Qui touche au coffre du roi le reveille (world/FeuxSacres).
- * Trois attaques : deux coups de trident puis un grand fauchage ; le fracas, dont l'onde court au sol ; la charge au bouclier, qui le laisse sonne s'il finit dans un mur.
- * A moitie de sa vie, le cristal de sa poitrine s'emballe : le fracas fait jaillir des pointes. Le modele et les gestes : tools/vege/gardien.py, client/GardienRenderer.
+ * Le gardien du dernier roi : un crane de marbre sous des lauriers d'or, une armure de laque rouge, une cape en lambeaux, un genou a terre devant le tombeau. Qui touche au coffre du roi le reveille (world/FeuxSacres).
+ * Trois attaques : deux coups de sabre puis un grand fauchage ; le fracas, dont l'onde court au sol ; la charge, lame en avant, qui le laisse sonne s'il finit dans un mur.
+ * A moitie de sa vie, le fil de son sabre s'emballe : le fracas fait jaillir des pointes. Le modele et les gestes : tools/vege/gardien.py, client/GardienRenderer.
  */
 public class GardienRoi extends PathfinderMob implements Enemy {
     public static final int GARDE = 0, DORT = 1, REVEIL = 2, ESTOC = 3, FRACAS = 4, CHARGE = 5, SONNE = 6;
@@ -49,7 +49,7 @@ public class GardienRoi extends PathfinderMob implements Enemy {
 
     /** Numero d'ordre * 8 + geste : tout changement lance le geste. */
     private static final EntityDataAccessor<Integer> GESTE = SynchedEntityData.defineId(GardienRoi.class, EntityDataSerializers.INT);
-    /** Le cristal s'emballe. */
+    /** Le fil du sabre s'emballe. */
     private static final EntityDataAccessor<Boolean> COLERE = SynchedEntityData.defineId(GardienRoi.class, EntityDataSerializers.BOOLEAN);
 
     private final ServerBossEvent bar = (ServerBossEvent) new ServerBossEvent(getDisplayName(), BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.NOTCHED_10).setDarkenScreen(false);
@@ -241,15 +241,15 @@ public class GardienRoi extends PathfinderMob implements Enemy {
 
     private float force() { return (float) getAttributeValue(Attributes.ATTACK_DAMAGE); }
 
-    /** Deux coups droits, puis il fauche tout devant lui (ticks 11, 25 et 43). */
+    /** Un coup de haut en bas, un revers, puis il fauche tout devant lui (ticks 11, 25 et 43). */
     private void estoc(LivingEntity foe) {
         if (foe != null && (timer < 9 || timer > 14 && timer < 23 || timer > 29 && timer < 38)) face(vers(foe.position()), 11);
         Vec3 way = Vec3.directionFromRotation(0, getYRot());
         if (timer == 9 || timer == 23) {
             setDeltaMovement(getDeltaMovement().add(way.scale(0.42)));
-            playSound(SoundEvents.TRIDENT_RIPTIDE_1.value(), 1, 0.6F);
+            playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 2, 0.6F);
         }
-        if (timer == 11 || timer == 25) frappe(7, 20, force(), way, 0.7, 0.15);
+        if (timer == 11 || timer == 25) frappe(6.6, 32, force(), way, 0.7, 0.15);
         if (timer == 40) playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 2, 0.5F);
         if (timer == 41 || timer == 43) frappe(6.2, 100, force() * 1.2F, null, 0.9, 0.3);
         if (timer >= T_ESTOC) souffle(colere() ? 10 : 18);
@@ -274,7 +274,7 @@ public class GardienRoi extends PathfinderMob implements Enemy {
         e.hurtMarked = true;
     }
 
-    /** Il leve le trident a deux mains et l'abat : l'onde court au sol, on y echappe en sautant. */
+    /** Il leve le sabre a deux mains et l'abat : l'onde court au sol, on y echappe en sautant. */
     private void fracas(LivingEntity foe) {
         if (foe != null && timer < 18) face(vers(foe.position()), 9);
         if (timer == 14) playSound(SoundEvents.RAVAGER_ATTACK, 2, 0.5F);
@@ -321,7 +321,7 @@ public class GardienRoi extends PathfinderMob implements Enemy {
         playSound(SoundEvents.AMETHYST_CLUSTER_BREAK, 2, 0.6F);
     }
 
-    /** Bouclier en avant, tout droit ; un mur l'arrete net et il reste sonne : c'est le moment de frapper. */
+    /** Lame en avant, tout droit ; un mur l'arrete net et il reste sonne : c'est le moment de frapper. */
     private void charge(LivingEntity foe) {
         if (foe != null && timer < 13) ligne = Mth.approachDegrees(ligne, vers(foe.position()), 7);
         face(ligne, 14);
@@ -360,9 +360,9 @@ public class GardienRoi extends PathfinderMob implements Enemy {
         }
         if (geste() == REVEIL && !ultime || source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_DROWNING)) return false;
         if (geste() == SONNE) amount *= 1.5F;
-        else if (geste() == GARDE && from != null && !source.is(DamageTypeTags.BYPASSES_ARMOR) && Math.abs(Mth.wrapDegrees(vers(from.position()) - yBodyRot)) < 60) {   // de face, le bouclier prend une part du coup
+        else if (geste() == GARDE && from != null && !source.is(DamageTypeTags.BYPASSES_ARMOR) && Math.abs(Mth.wrapDegrees(vers(from.position()) - yBodyRot)) < 60) {   // de face, il pare du plat de la lame
             amount *= 0.6F;
-            playSound(SoundEvents.SHIELD_BLOCK, 1.2F, 0.6F);
+            playSound(SoundEvents.ANVIL_PLACE, 0.5F, 1.5F);
         }
         boolean fait = super.hurt(source, amount);
         if (fait) {
@@ -381,7 +381,7 @@ public class GardienRoi extends PathfinderMob implements Enemy {
         if (duRoi) FeuxSacres.tombe(server);
     }
 
-    /** Il ploie, le cristal s'eteint, puis il tombe en morceaux. */
+    /** Il ploie, ses yeux s'eteignent, puis il tombe en morceaux. */
     @Override
     protected void tickDeath() {
         deathTime++;
@@ -391,7 +391,7 @@ public class GardienRoi extends PathfinderMob implements Enemy {
             playSound(SoundEvents.DEEPSLATE_BREAK, 2, 0.5F + deathTime / 80F);
         }
         if (deathTime < T_MORT) return;
-        for (int i = 0; i < 4; i++) server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, (i < 2 ? Blocks.CALCITE : Blocks.WEATHERED_COPPER).defaultBlockState()), getX(), getY() + 1.6, getZ(), 60, 0.8, 1, 0.8, 0.15);
+        for (int i = 0; i < 4; i++) server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, (i < 2 ? Blocks.CALCITE : Blocks.POLISHED_BLACKSTONE).defaultBlockState()), getX(), getY() + 1.6, getZ(), 60, 0.8, 1, 0.8, 0.15);
         eclats(getX(), getY() + 2.4, getZ(), 60, 0.5);
         playSound(SoundEvents.GENERIC_EXPLODE.value(), 1.6F, 0.6F);
         remove(RemovalReason.KILLED);
@@ -417,10 +417,10 @@ public class GardienRoi extends PathfinderMob implements Enemy {
         allureO = allure;
         allure = Mth.clamp(allure + (pas > 0.015 ? 0.16F : -0.16F), 0, 1);
         if (geste == DORT || !isAlive()) return;
-        // le cristal laisse filer des etincelles
+        // le regard laisse filer des etincelles
         if (random.nextInt(colere() ? 1 : 4) == 0) {
-            Vec3 c = position().add(Vec3.directionFromRotation(0, yBodyRot).scale(0.9));
-            level().addParticle(ParticleTypes.GLOW, c.x + random.nextGaussian() * 0.35, c.y + 4.2 + random.nextGaussian() * 0.4, c.z + random.nextGaussian() * 0.35, 0, 0.03, 0);
+            Vec3 c = position().add(Vec3.directionFromRotation(0, yBodyRot).scale(0.7));
+            level().addParticle(ParticleTypes.GLOW, c.x + random.nextGaussian() * 0.35, c.y + 5.5 + random.nextGaussian() * 0.25, c.z + random.nextGaussian() * 0.35, 0, 0.03, 0);
         }
     }
 
@@ -445,7 +445,7 @@ public class GardienRoi extends PathfinderMob implements Enemy {
         else noActionTime = 0;
     }
 
-    /** Le trident et le bouclier depassent de la boite. */
+    /** Le sabre et la cape depassent de la boite. */
     @Override public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(5); }
 
     @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.DEEPSLATE_HIT; }

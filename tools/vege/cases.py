@@ -28,7 +28,7 @@ def enregistre(P, nom, bloc, k=1., pas=1, fr=None, en=None, dec=None):
     for a in cles:
         q = C.get(a, []); b = B.get(a, [[0, 0, 0, 16, 16, 16]] if not q else [])
         if not q and a != (0, 0, 0): L.append((*a, "tronc_corps")); continue
-        nb = bloc+(f"_{n}" if n else ""); n += 1; feu = any(t.startswith("sc_feu") or t == "sc_braise" for _, _, t, *_ in q); L.append((*a, nb))
+        nb = bloc+(f"_{n}" if n else ""); n += 1; feu = any(t.startswith("sc_feu") or t in ("sc_braise", "sc_perle") or t == "sc_cristal" and d.get("lum") for _, _, t, *_ in q); L.append((*a, nb))
         P[nb] = dict(genre="sculpt", formes=[Morceau(q or C[min(C, key=lambda c: sum(abs(v) for v in c))][:1])], fr=fr, en=en, boite=b if pas == 1 or not b or np.prod(np.array(b[0][3:])-b[0][:3]) > 1400 else [], lum=d.get("lum", 0) if feu else 0, sculpture=bloc, case=list(a), icone="ic_"+nom, scelle=d.get("scelle"))
     if pas > 1:   # un colosse : ses cases pleines arretent le joueur
         pris = {l[:3] for l in L}
