@@ -209,13 +209,13 @@ def tombeau(s):
     """La chambre du roi : le grand tombeau sous son portail brise, la peinture derriere, les ailes de toit turquoise et leurs vasques pendues, deux lions, la mosaique, le bassin et sa cascade, les racines."""
     p = P(CR[0], Y1+9, -326, 2); Q = lambda nom, a, b, y=1, t=0: pc(s, p, "roi_"+nom, a, b, y, t)
     # a : vers la droite de celui qui arrive ; b : vers lui
-    for a0, a1, h in ((-15, 14, 25), (-23, 22, 14)): vide(s, p, a0, 1, -5, a1, h, 18)
+    for a0, a1, h in ((-15, 14, 29), (-23, 22, 16)): vide(s, p, a0, 1, -5, a1, h, 18)
     for a in range(-24, 24):   # le mur du fond : la pierre taillee autour de la peinture, la roche ailleurs
-        for y in range(-3, 27):
-            t = abs(a+.5) < 14-max(0, y-17)*1.6 or abs(a+.5) < 23 and y < 5+2*np.sin(a*.8)+1.5*np.cos(a*.31); p.set(a, y, -6, pa() if t else roc(p, a, y, -6)); p.set(a, y, -7, PA if abs(a+.5) < 12 else roc(p, a, y, -7)) if p.get(a, y, -7) <= 1 else None
+        for y in range(-3, 31):
+            t = abs(a+.5) < 14-max(0, y-20)*1.6 or abs(a+.5) < 23 and y < 5+2*np.sin(a*.8)+1.5*np.cos(a*.31); p.set(a, y, -6, pa() if t else roc(p, a, y, -6)); p.set(a, y, -7, PA if abs(a+.5) < 12 else roc(p, a, y, -7)) if p.get(a, y, -7) <= 1 else None
     for i in range(16):
-        for j in range(7): p.set(i-8, 12-j, -6, f"o:peinture_{i:02d}{j}")
-    [p.libre(a, 13, -5, dal(PA)) for a in range(-9, 9)]; [p.set(a, y, -5, PA) for a in (-10, 9) for y in range(1, 13)]
+        for j in range(7): p.set(i-8, 15-j, -6, f"o:peinture_{i:02d}{j}")
+    [p.set(a, y, -5, PA) for a in (-10, 9) for y in range(1, 16)]; [p.box(a0, 1, -6, a1, 3, -3, PA) for a0, a1 in ((10, 12), (-13, -11))]; [p.set(a, 2, -3, gr("oeil")) for a in (11, -12)]; [p.libre(a, 1, -2, esc(PA, "north")) for a in (10, 11, 12, -13, -12, -11)]
     # les paliers : l'entree en bas, l'escalier large, la mosaique, les marches du tombeau
     G = lambda a: 1.6*np.sin(a*.7)+1.1*np.sin(a*1.9+1)
     plateau(s, p, -23, -5, 22, 5, lambda a, b: 0 if abs(a+.5) < 21+.5*G(b) else None); plateau(s, p, -22, 6, 21, 9, lambda a, b: (-.5*(b-5)) if abs(a+.5) < 15 else (0 if b < 7 else -2) if abs(a+.5) < 19+.4*G(b*2) and not (a < -16 and b > 7) else -2 if -17+.5*G(b) < a < 22 else -4 if a > -19 and a < 0 else None)
@@ -223,8 +223,8 @@ def tombeau(s):
     for i in range(16):
         for j in range(9): p.set(i-8, -2, 10+j, f"o:mosaique_{i:02d}{j}"); p.set(i-8, -1, 10+j, "air")
     # le tombeau, le roi, le portail
-    Q("tombe", 0, 0); Q("gisant", 0, 0, 7); Q("pile", 11, -4); Q("pile_m", -12, -4); Q("frise", 0, -4, 13); Q("fronton", 0, -4, 17); Q("aile", 13, -3, 9); Q("aile_m", -14, -3, 9); Q("pendue", 16, 0, 4); Q("pendue", -17, 0, 4); [p.libre(a, 10, 0, "o:poutre_rouge" if 0 else "stripped_mangrove_log[axis=y]") for a in (16, -17)]
-    [p.box(a0, y, -5, a1, y, -5, PA) for a0, a1, y in ((13, 14, 9), (-15, -14, 9))]; Q("encens", 13, 1); Q("encens", -14, 1); Q("lion", 18, 4, 0 if 0 else 1); Q("lion_m", -19, 4)
+    Q("tombe", 0, 0); Q("gisant", 0, 0, 7); Q("pile", 11, -4, 4); Q("pile_m", -12, -4, 4); Q("frise", 0, -4, 16); Q("fronton", 0, -4, 20); Q("aile", 13, -3, 11); Q("aile_m", -14, -3, 11); Q("pendue", 16, 0, 6); Q("pendue", -17, 0, 6); [p.libre(a, 12, 0, "o:poutre_rouge" if 0 else "stripped_mangrove_log[axis=y]") for a in (16, -17)]
+    [p.box(a0, y, -5, a1, y, -5, PA) for a0, a1, y in ((13, 14, 11), (-15, -14, 11))]; Q("encens", 13, 1); Q("encens", -14, 1); Q("lion", 18, 4, 0 if 0 else 1); Q("lion_m", -19, 4)
     # les grandes vasques de part et d'autre de l'escalier, les jarres
     for a in (11, -12): Q("socle", a, 21, -1); Q("vasque", a, 21, 2)
     Q("amphore", -15, 7, 1); Q("amphore_brisee", -12, 12, -1); Q("amphore_brisee", 15, 17, -1, 1); Q("amphore", 20, 11, -1)
@@ -242,8 +242,8 @@ def tombeau(s):
             if r < 1: f = int(yb-1-5*np.sqrt(1-r)); V[a, b, f-Y0-1:f+1-Y0] = pid("o:sable_luisant" if (x*3+z) % 4 else "o:galets_ely"); V[a, b, f+1-Y0:yb+1-Y0] = 2; V[a, b, yb+1-Y0] = 1 if V[a, b, yb+1-Y0] > 3 else V[a, b, yb+1-Y0]; s.bas[i, k] = f; s.LAC[i, k] = True; H[a, b] = f if s.ouvert[i, k] else H[a, b]
             elif r < 1.25: V[a, b, yb-Y0] = pid(gris())
     for x, z, h in ((BA[0]-6, BA[1]-9, 0), (BA[0]-7, BA[1]-9, 0), (BA[0]-6, BA[1]-8, -1), (BA[0]-9, BA[1]-4, 0), (BA[0]-8, BA[1]-4, -1), (BA[0]-3, BA[1]-2, -1), (BA[0]-4, BA[1]-2, 0), (BA[0]-1, BA[1]-10, -1)): i, k = s.ij(x, z); s.LAC[i, k] and V.__setitem__((x-X0, z-Z0, slice(int(s.bas[i, k])+1-Y0, yb+1+h-Y0)), pid("o:falaise_moussue"))   # des pierres qui affleurent
-    c = P(BA[0], yb, BA[1]+14, 2)   # la cascade : quatre bassins l'un au-dessus de l'autre, vers le fond
-    for n, (b0, y, w) in enumerate(((0, 2, 5), (-3, 5, 4), (-6, 9, 3), (-9, 14, 3))):
+    c = P(-28, yb, -334, 1)   # la cascade : quatre bassins l'un au-dessus de l'autre, dans la paroi de gauche
+    for n, (b0, y, w) in enumerate(((0, 2, 5), (-2, 5, 4), (-4, 9, 3), (-7, 14, 3))):
         vide(s, c, -w-1, y+1, b0-3, w+1, y+6, b0+1); 
         for a in range(-w-1, w+2):
             for b in range(b0-3, b0+1): c.box(a, -2, b, a, y, b, gris()); bord_ = abs(a) == w+1; c.set(a, y+1, b, gris()) if bord_ and ha(.8) else c.set(a, y, b, "water[level=0]") if not bord_ else None
@@ -253,7 +253,7 @@ def tombeau(s):
     # les racines, qui ont perce la voute a droite
     for nom, a, b, y, t in (("racine_a", 22, -2, 8, 0), ("racine_a", 25, 6, 9, 1), ("racine_b", 20, -4, 12, 0), ("racine_b", 27, 2, 2, 0)): Q(nom, a, b, y, t)
     # un jour tres doux, sans flamme
-    for a, b, y in ((-9, 7, 6), (0, 7, 8), (9, 7, 6), (0, 0, 11), (-6, -4, 11), (6, -4, 11), (0, 16, 4), (-17, 8, 6), (17, 8, 6), (0, 25, 0), (0, 2, 18), (24, 12, 4)): p.get(a, y, b) == 1 and "--vues" not in sys.argv and p.set(a, y, b, "light[level=11]")
+    for a, b, y in ((-9, 7, 6), (0, 7, 8), (9, 7, 6), (0, 0, 13), (-6, -4, 13), (6, -4, 13), (0, 16, 4), (-17, 8, 6), (17, 8, 6), (0, 25, 0), (0, 2, 20), (24, 12, 4), (-26, 2, 9)): p.get(a, y, b) == 1 and "--vues" not in sys.argv and p.set(a, y, b, "light[level=11]")
     s.roi = p
 def chambre_verdure(s):
     """Apres les cristaux : les stalactites pales, les lianes, les fougeres et la mousse de la chambre."""
