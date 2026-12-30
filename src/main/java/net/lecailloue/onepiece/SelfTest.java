@@ -952,7 +952,7 @@ public final class SelfTest {
         }, () -> a.getHealth() <= a.getMaxHealth() - 10);
         step("Gardien : de lui-meme il va chercher sa proie et la frappe", 170, () -> gardien(a = mob(EntityType.IRON_GOLEM, 0.5, 13.5)), () -> a.getHealth() <= a.getMaxHealth() - 20 && gardien.isAlive());
         step("Gardien : endormi, un coup le reveille sans le blesser", 3, () -> {
-            gardien(null).poste(new Vec3(0.5, 200, 0.5), 0);
+            gardien(null).poste(new net.minecraft.world.phys.Vec3(0.5, 200, 0.5), 0);
             gardien.hurt(level.damageSources().playerAttack(player), 50);
         }, () -> gardien.getHealth() == 360 && gardien.geste() == GardienRoi.REVEIL);
         step("Gardien : vaincu, il laisse son trident et des Berrys", 60, () -> gardien(null).hurt(level.damageSources().playerAttack(player), 9000),
