@@ -105,6 +105,8 @@ public class SibylleRenderer extends EntityRenderer<Sibylle> {
         Vector3f v = new Vector3f();
         // d'abord la matiere, puis la lumiere des yeux et du monde, par-dessus
         for (int passe = 0; passe < (vie > 0.05F ? 2 : 1); passe++) {
+            // la matiere doit etre a l'ecran avant que la lumiere s'y ajoute (ce tampon-la, le jeu ne le vide sinon qu'a la fin)
+            if (passe == 1 && buffers instanceof MultiBufferSource.BufferSource tout) tout.endBatch(RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS));
             VertexConsumer out = buffers.getBuffer(passe == 0 ? RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS) : RenderType.eyes(TextureAtlas.LOCATION_BLOCKS));
             for (int i = 0; i < n; i++) {
                 Squelette.Os o = S.os.get(i);
@@ -146,14 +148,16 @@ public class SibylleRenderer extends EntityRenderer<Sibylle> {
         if (g.geste == Sibylle.VAGUE && g.deathTime == 0) for (int w = 0; w < (colere ? 2 : 1); w++) {
             float f = depuis - 24 - w * 12;
             if (f < 0 || f > 28) continue;
-            float r = 1.5F + f * 0.56F, a = 0.75F * (1 - f / 32), bas = (float) (g.eau() + 0.88 - Mth.lerp(partialTick, g.yo, g.getY())), h = 1.25F * Mth.sin(Math.min(1, (f + 3) / 8) * Mth.HALF_PI);
+            float r = 1.5F + f * 0.56F, a = 1 - f / 34, bas = (float) (g.eau() + 0.88 - Mth.lerp(partialTick, g.yo, g.getY())), h = 1.25F * Mth.sin(Math.min(1, (f + 3) / 8) * Mth.HALF_PI);
             VertexConsumer out = buffers.getBuffer(RAI);
             Matrix4f lieu = pose.last().pose();
-            for (int k = 0; k < 48; k++) for (int e = 1; e >= -1; e -= 2) for (int c = 0; c < 4; c++) {
+            // deux etages : le corps de la vague, transparent, puis sa crete, claire, qui se perd vers le haut
+            for (int etage = 0; etage < 2; etage++) for (int k = 0; k < 48; k++) for (int e = 1; e >= -1; e -= 2) for (int c = 0; c < 4; c++) {
                 boolean loin = (c == 1 || c == 2) == (e > 0), haut = c > 1;
-                float o = (k + (loin ? 1 : 0)) * Mth.TWO_PI / 48, q = r + (haut ? 0.35F : 0), y = bas + (haut ? h * (0.85F + 0.15F * Mth.sin(o * 9 + t * 0.5F)) : 0);
+                float o = (k + (loin ? 1 : 0)) * Mth.TWO_PI / 48, crete = h * (0.80F + 0.13F * Mth.sin(o * 9 + t * 0.5F) + 0.07F * Mth.sin(o * 21 - t * 0.7F)), y = bas + (etage == 0 ? haut ? crete : 0 : haut ? crete + 0.45F : crete), q = r + (y - bas) * 0.25F;
                 Vector3f x = lieu.transformPosition(new Vector3f(Mth.cos(o) * q, y, Mth.sin(o) * q));
-                point(out, x.x, x.y, x.z, 0.5F, haut ? 0.95F : 0.1F, 0.30F * a, 0.80F * a, 0.90F * a);
+                float b = etage == 0 ? haut ? 0.62F * a : 0.30F * a : 0.95F * a;
+                point(out, x.x, x.y, x.z, 0.5F, etage == 1 && haut ? 0.97F : 0.08F, (etage == 0 ? 0.10F : 0.62F) * b, (etage == 0 ? 0.55F : 0.95F) * b, (etage == 0 ? 0.70F : 1) * b);
             }
         }
         super.render(g, entityYaw, partialTick, pose, buffers, light);

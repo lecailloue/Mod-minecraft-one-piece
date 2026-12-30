@@ -372,7 +372,7 @@ public class Sibylle extends PathfinderMob implements Enemy {
             double a = i * Mth.TWO_PI / k, x = getX() + Math.cos(a) * r, z = getZ() + Math.sin(a) * r;
             if (new Vec3(x, centre.y, z).distanceToSqr(centre) > (rayon + 4) * (rayon + 4)) continue;
             server.sendParticles(ParticleTypes.SPLASH, x, eau() + 1.1, z, 4, 0.15, 0.25, 0.15, 0.3);
-            if (i % 6 == 0) server.sendParticles(ParticleTypes.CLOUD, x, eau() + 1.6, z, 1, 0.1, 0.1, 0.1, 0.01);
+            if (i % 3 == 0) server.sendParticles(ParticleTypes.BUBBLE_POP, x, eau() + 1.7, z, 1, 0.15, 0.2, 0.15, 0.03);
             if (i % 5 == 0) server.sendParticles(LUMIERE, x, eau() + 1.3, z, 1, 0.1, 0.2, 0.1, 0);
         }
         for (LivingEntity e : ennemis(new AABB(position(), position()).inflate(r + 1, 9, r + 1))) {

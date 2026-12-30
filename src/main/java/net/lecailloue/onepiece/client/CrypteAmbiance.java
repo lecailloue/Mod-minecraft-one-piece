@@ -142,7 +142,7 @@ final class CrypteAmbiance {
         for (Goutte g : GOUTTES) {
             double x = g.x - cam.x, z = g.z - cam.z, d = Math.max(0.01, Math.sqrt(x * x + z * z));
             if (g.rond < 0) {
-                double y = Mth.lerp(part, g.avant, g.y) - cam.y, w = 0.028 + d * 0.0012, h = 0.10 + g.chute * 0.45, wx = -z / d * w, wz = x / d * w;
+                double y = Mth.lerp(part, g.avant, g.y) - cam.y, w = 0.018 + d * 0.0012, h = 0.09 + g.chute * 0.32, wx = -z / d * w, wz = x / d * w;
                 for (int e = 1; e >= -1; e -= 2) {
                     pointe(out, m, x - wx * e, y, z - wz * e, 0, 0.1F, 0.85F);
                     pointe(out, m, x + wx * e, y, z + wz * e, 1, 0.1F, 0.85F);
