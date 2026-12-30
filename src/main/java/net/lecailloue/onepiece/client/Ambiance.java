@@ -117,6 +117,8 @@ final class Ambiance {
             if (nuit && !pluie && !nature.equals("elyshimasi_montagne")) for (int i = 0; i < 2; i++) if (r.nextFloat() < 0.45F * dose) luciole(mc, level, r, ici);
         }
         if (dehors < 0.6F) cristaux(mc, level, r, ici, (int) (26 * dose));
+        if (py > 100 && py < 146 && x > -108 && x < -18 && z > -470 && z < -340) for (int i = 0; i < 3; i++)   // la cite eteinte : de la cendre flotte encore
+            if (r.nextFloat() < dose) level.addParticle(net.minecraft.core.particles.ParticleTypes.WHITE_ASH, px + r.nextGaussian() * 9, py + r.nextGaussian() * 5, pz + r.nextGaussian() * 9, 0, 0, 0);
         for (Chute c : chutes()) {   // l'eau qui eclabousse au pied des grandes chutes
             if (c.haut < 7 || Math.abs(c.x - x) > 60 || Math.abs(c.z - z) > 60 || r.nextFloat() > 0.24F * dose) continue;
             Grain g = new Grain(level, c.x + Town.EX + 0.5 + r.nextGaussian() * 3.4, c.y + 0.5 + r.nextFloat() * 2, c.z + Town.EZ + 0.5 + r.nextGaussian() * 3.4, NAPPE);

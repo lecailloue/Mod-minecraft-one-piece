@@ -112,7 +112,51 @@ def portique():
     s.met((np.abs(x) < 4.6) & (np.abs(z) < .38) & (y > 5.2) & (y < 6.)); s.met((np.abs(x) < .4) & (np.abs(z) < .3) & (y >= 6) & (y < 7.4)); rel = .055*np.maximum(0, np.abs(x)-2.2)**2; s.met((np.abs(x) < 5.4) & (np.abs(z) < .55) & (y > 7.3+rel) & (y < 8.1+rel))
     for k, (la, h) in enumerate(((1.75, .0), (1.25, .5), (.75, 1.0), (.25, 1.5))): m = (np.abs(x) < 6.1-.10*k) & (np.abs(z) < la) & (y > 8.0+rel+h*.8) & (y < 8.55+rel+h*.8) & ~((x > 3.4) & (z > .5) & (s.h < .5)); s.A[m] = FLEUR; s.cube0[m] = (np.floor(s.x[m]*2)*7+k*31+(np.floor(s.z[m]*2))*13).astype(int); s.g_[m] = 1
     return s.finir(.55, [(0, .9, 3, .5, (0, 1))], 0.)
-TOUT = {"rui_"+f.__name__: f for f in (debout_a, debout_b, debout_lierre, debout_lierre2, rompue, rompue_lierre, basse, souche, tombee_a, tombee_b, tambour, poutre_a, poutre_b, poutre_c, poutre_bout, poutre_debut, angle, fronton, frise, sol_frise, sol_coin, arche, tas_a, tas_b, tas_c, tas_d, penchee, portique)}
+# ---- le peuple d'en bas (grottes.py) : les tombeaux, les steles, les veilleurs qui portaient le feu
+VAGUE = [".###....", "#...#...", "#.#.#..#", "..##.##."]; ZIG = ["#...", "##.#", ".###", "..#."]
+SOLEIL = ["...#...", ".#...#.", "..###..", "#.###.#", "..###..", ".#...#.", "...#..."]; FLAMME = ["...#...", "..##...", "..###..", ".##.##.", ".#...#.", ".##.##.", "..###.."]; BARQUE = ["...#...", "...##..", "...###.", "...#...", "#######", ".#####.", "..###.."]
+def motif(s, u, v, face, L, ton=.55, repete=True):
+    """Grave un dessin fait de lignes ; u, v en blocs, un signe par quart de bloc."""
+    G = np.array([[c == "#" for c in l] for l in L]); i = np.floor(u*Q4+1e-6).astype(int); j = np.floor(v*Q4+1e-6).astype(int); on = face & (j >= 0) & (j < len(L)) & (repete | ((i >= 0) & (i < G.shape[1]))); k = np.zeros(on.shape, bool); k[on] = G[len(L)-1-j[on], i[on] % G.shape[1]]; s.g_[k & (s.A == BOIS)] = ton
+def cuve(s, creux=True, casse=None):
+    """Le corps d'un sarcophage : trois blocs de long, un socle, des pilastres aux coins, une vague gravee, une corniche."""
+    x, y, z = s.x, s.y, s.z-.5; a = np.abs(x-1.5); b = np.abs(z); s.met((a < 1.75) & (b < 1.) & (y < .25)); s.met((a < 1.5) & (b < .75) & (y < 1.25)); s.met((a < 1.5) & (a > 1.25) & (b < .85) & (b > .5) & (y < 1.25)); s.met((a < 1.75) & (b < 1.) & (y > 1.25) & (y < 1.5)); s.g_[(a < 1.25) & (b > .5) & (y > .25) & (y < 1.25)] = .90; motif(s, x, y-.25, (a < 1.25) & (b > .5) & (b < .75), VAGUE); motif(s, z+.5, y-.25, (a > 1.25) & (b < .5), ZIG)
+    if creux: s.ote((a < 1.25) & (b < .5) & (y > .5)); s.g_[(a < 1.25) & (b < .5) & (y < .5)] = .42; s.met((np.abs(x-1.2) < .75) & (b < .13) & (y > .5) & (y < .75), ton=1.12); s.met((np.abs(x-2.3) < .25) & (b < .25) & (y > .5) & (y < 1.), ton=1.15)
+    if casse: m = (x > casse+.9*(s.h-.5)) & (y > .25+.5*np.floor(s.h*3)/2) & (z > -.3+(x-casse)*-.5); s.ote(m)
+def couvercle(s, c, R, L=3.25, brise=None):
+    p = np.stack([s.x-c[0], s.y-c[1], s.z-c[2]], -1)@np.asarray(R).T; a, h, b = p[..., 0], p[..., 1], p[..., 2]; bout_ = L/2 if brise is None else L/2-.6*np.floor(s.h*3)/3; ici = (a > -L/2) & (a < bout_); s.met(ici & (np.abs(b) < 1.) & (h > 0) & (h < .26)); s.met(ici & (np.abs(b) < .7) & (h >= .25) & (h < .51)); s.met(ici & (np.abs(b) < .35) & (h >= .5) & (h < .76)); s.g_[ici & (h > 0) & (h < .26) & (np.abs(b) > .75)] = .86; s.met(ici & (np.abs(np.abs(a)-(L/2-.2)) < .2) & (np.abs(b) > .7) & (np.abs(b) < 1.) & (h >= .25) & (h < .6))
+def sarco_ferme(): s = Piece((-1, 0, -1), (4, 3, 2), 71); cuve(s, False); couvercle(s, (1.5, 1.5, .5), np.eye(3)); return s.finir(.5, (), 0.)
+def sarco_ouvert(): s = Piece((-1, 0, -1), (5, 3, 4), 72); cuve(s); couvercle(s, (1.7, .95, 1.75), tourne(38, 7, 0)); return s.finir(.45, (), 0.)
+def sarco_brise(): s = Piece((-1, 0, -2), (6, 3, 4), 73); cuve(s, True, 1.9); couvercle(s, (.9, 1.5, .4), tourne(0, 5, 0), 1.9, 1); couvercle(s, (3.6, .15, 1.3), tourne(0, -36, 12), 1.8, 1); [s.bloc(c, tourne(*r), t) for c, r, t in (((2.9, .25, -.9), (0, 20, 8), (.3, .25, .3)), ((2.2, .2, 1.9), (10, 50, 0), (.25, .25, .35)))]; return s.finir(.8, (), 0.)
+def gisant():
+    """Le tombeau du dernier roi : deux marches, une cuve gravee, le roi couche dessus, sa couronne, une lampe eteinte dans les mains."""
+    s = Piece((-2, 0, -2), (7, 5, 4), 74); x, y, z = s.x-2.5, s.y, s.z-1.; a, b = np.abs(x), np.abs(z); s.met((a < 3.75) & (b < 2.5) & (y < .5)); s.met((a < 3.25) & (b < 2.) & (y < 1.)); s.met((a < 2.75) & (b < 1.5) & (y < 2.25)); s.met((a < 3.) & (b < 1.75) & (y > 2.25) & (y < 2.5)); [s.met((np.abs(a-c) < .25) & (b < 1.7) & (b > 1.4) & (y > 1) & (y < 2.25)) for c in (0, 1.25, 2.5)]; s.g_[(b > 1.25) & (b < 1.5) & (y > 1) & (y < 2.25)] = .88; motif(s, x+2.5, y-1.25, (b > 1.25) & (b < 1.5) & (a < 2.4), VAGUE, .5); motif(s, z+.9, y-1., (a > 2.5) & (a < 2.75) & (b < .9), SOLEIL[1:6], .5, False)
+    h = y-2.5; corps = .5+.12*(x > -.4)+.25*((x > .2) & (x < 1.3)); s.met((x > -2.4) & (x < 1.35) & (b < corps+.12) & (h > 0) & (h < .75)); s.met((x > -2.3) & (x < 1.2) & (b < corps-.12) & (h > .7) & (h < 1.)); s.g_[(x > -2.4) & (x < .2) & (h > 0) & (np.floor(b*4+.01) % 2 == 1)] *= .80; s.met((x > -2.65) & (x < -2.2) & (b < .5) & (b > .1) & (h > 0) & (h < 1.25))   # la robe a plis, les pieds
+    s.met((x > 1.35) & (x < 2.7) & (b < .85) & (h > 0) & (h < .3), ton=.92); s.met((x > 1.5) & (x < 2.35) & (b < .45) & (h > .25) & (h < 1.25)); s.met((x > 2.1) & (x < 2.6) & (b < .62) & (h > .2) & (h < 1.3) & ~((h > 1.0) & (np.floor(b*4) % 2 == 1)), ton=1.1); s.g_[(x > 1.8) & (x < 2.1) & (b > .13) & (b < .38) & (h > 1.) & (h < 1.25)] = .5   # le coussin, la tete, la couronne, les yeux clos
+    s.met((x > -.3) & (x < .9) & (b > .45) & (b < .8) & (h > .4) & (h < 1.)); s.met((x > -.5) & (x < .2) & (b < .5) & (h > .75) & (h < 1.25)); s.met((np.abs(x+.15) < .4) & (b < .3) & (h > 1.) & (h < 1.5), ton=.8); s.g_[(np.abs(x+.15) < .2) & (b < .2) & (h > 1.2)] = .3; return s.finir(.35, (), 0.)
+def veilleur(g=75, casse=False):
+    """Un veilleur : une haute silhouette encapuchonnee qui tend une vasque ; le feu y est mort. L'avant est vers +z."""
+    s = Piece((-2, 0, -2), (3, 9, 4), g); x, y, z = s.x-.5, s.y, s.z-.5; a = np.abs(x); s.met((a < 1.5) & (np.abs(z) < 1.5) & (y < .5)); s.met((a < 1.25) & (np.abs(z) < 1.25) & (y < 1.25)); s.met((a < 1.5) & (np.abs(z) < 1.5) & (y > 1.) & (y < 1.25)); motif(s, x+.875, y-.5, (z > 1.) & (z < 1.25) & (a < .9), VAGUE[:2], .5)
+    h = y-1.25; la = np.where(h < 1, 1.1, np.where(h < 3, 1., .85)); pr = np.where(h < 1, .9, np.where(h < 3, .75, .65)); s.met((h > 0) & (h < 4.5) & (a < la) & (np.abs(z) < pr)); pli = (h > 0) & (h < 3.8) & ((np.floor((x+8)*4) % 3 == 0) & (np.abs(z) > pr-.25)); s.g_[pli] *= .74; s.ote(pli & (z > 0) & (h < 3) & (np.floor((x+8)*4) % 6 == 0)); s.met((h > 4.) & (h < 4.75) & (a < 1.25) & (np.abs(z) < .7)); s.met((h > 1.95) & (h < 2.25) & (a < 1.1) & (np.abs(z) < .85), ton=.82)
+    s.met((h > 4.5) & (h < 6.25) & (a < .75) & (np.abs(z+.1) < .8)); s.met((h > 6.) & (h < 6.5) & (a < .5) & (np.abs(z+.15) < .55)); s.ote((h > 4.85) & (h < 5.95) & (a < .5) & (z > .2)); s.met((h > 4.75) & (h < 5.75) & (a < .38) & (z > -.2) & (z < .45), ton=.46); s.g_[(h > 5.25) & (h < 5.5) & (a > .25) & (a < .5) & (z > .2)] = .16; s.met((h > 4.4) & (h < 5.) & (a < .25) & (z > .1) & (z < .7), ton=.9)   # la capuche, le visage dans l'ombre, la barbe
+    s.met((a > .85) & (a < 1.35) & (h > 3.25) & (h < 4.5) & (np.abs(z) < .5)); s.met((a > .75) & (a < 1.3) & (h > 2.9) & (h < 3.5) & (z > .2) & (z < 1.9)); s.g_[(a > .75) & (a < 1.3) & (h > 2.9) & (h < 3.5) & (z > 1.4)] = 1.08
+    q = np.hypot(x, z-2.1); s.met((q < .9) & (h > 2.75) & (h < 3.05)); s.met((q < 1.15) & (h > 3.) & (h < 3.75)); s.ote((q < .85) & (h > 3.4)); s.g_[(q < .9) & (h > 3.1) & (h < 3.5)] = .26; s.g_[(q > .9) & (h > 3.5) & (h < 3.75) & (z > .95)] = 1.06
+    if casse: s.ote((h > 4.4+.7*np.floor(s.h*3)/2) | ((x > .5) & (h > 2.6+.5*np.floor(s.h*2)) & (z > .3)) | ((z > 1.2) & (x > -.2))); [s.bloc(c, tourne(*r), t) for c, r, t in (((1.9, .4, 2.2), (0, 30, 12), (.5, .4, .45)), ((-.9, .25, 2.9), (0, 65, 0), (.35, .3, .3)))]
+    return s.finir(.55, (), 0.)
+def veilleur_brise(): return veilleur(76, True)
+def stele(g, dessin, h=3., biais=(0, 0, 0), casse=None):
+    s = Piece((-1, 0, -1), (3, 4, 2), g); s.met((np.abs(s.x-1) < 1.) & (np.abs(s.z-.5) < .5) & (s.y < .25)); p = np.stack([s.x-1., s.y-.2, s.z-.5], -1)@np.asarray(tourne(*biais)).T; x, y, z = p[..., 0], p[..., 1], p[..., 2]; a = np.abs(x); m = (a < .75) & (np.abs(z) < .27) & (y > 0) & (y < h-np.where(a > .5, .5, np.where(a > .25, .25, 0)))
+    if casse: m &= y < casse+.8*(x+.75)-.4*s.h
+    s.met(m); s.g_[m & (a > .62)] = .86; motif(s, x+.875, y-h+2.25, m, dessin, .45, False); motif(s, x+.75, y-.25, m & (a < .62), VAGUE[2:], .6)
+    if casse: s.bloc((1.5, .3, 1.25), tourne(80, 25, 0), (.55, .5, .25))
+    return s.finir(.7, (), 0.)
+def stele_a(): return stele(77, SOLEIL)
+def stele_b(): return stele(78, FLAMME, 2.75, (6, 0, 9))
+def stele_c(): return stele(79, BARQUE, 3., (0, 0, 0), 1.1)
+def meule():
+    """La pierre ronde qui fermait un tombeau, roulee sur le cote."""
+    s = Piece((-1, 0, 0), (4, 4, 1), 80); q = np.hypot(s.x-1.5, s.y-1.75); s.met((q < 1.8) & (np.abs(s.z-.5) < .38)); s.g_[(np.abs(q-1.4) < .13)] = .62; s.g_[q < .35] = .55; motif(s, s.x-.625, s.y-.875, (q < 1.25), SOLEIL, .6, False); s.ote((q > 1.5) & (s.h < .16)); return s.finir(.6, (), 0.)
+TOUT = {"rui_"+f.__name__: f for f in (debout_a, debout_b, debout_lierre, debout_lierre2, rompue, rompue_lierre, basse, souche, tombee_a, tombee_b, tambour, poutre_a, poutre_b, poutre_c, poutre_bout, poutre_debut, angle, fronton, frise, sol_frise, sol_coin, arche, tas_a, tas_b, tas_c, tas_d, penchee, portique, sarco_ferme, sarco_ouvert, sarco_brise, gisant, veilleur, veilleur_brise, stele_a, stele_b, stele_c, meule)}
 QUATRE = lambda n: "cube_tuile" if n == "rui_portique" else "cube_cerisier"
 if __name__ == "__main__":   # python3 tools/vege/temples.py nom:az:el:zoom ...
     import sys; sys.path.insert(0, "tools/ile0"); import voir; from arbres_poses import Modele; from PIL import Image

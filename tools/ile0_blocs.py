@@ -377,6 +377,7 @@ exec(open("tools/ile0_manoir.py", encoding="utf-8").read())  # les blocs du mano
 exec(open("tools/ile11_blocs.py", encoding="utf-8").read())  # les blocs d'Elyshimasi
 exec(open("tools/ile11_blocs2.py", encoding="utf-8").read())  # Elyshimasi : les modeles en relief
 exec(open("tools/ile11_blocs3.py", encoding="utf-8").read())  # Elyshimasi : les grottes
+exec(open("tools/ile11_blocs4.py", encoding="utf-8").read())  # Elyshimasi : la cite eteinte
 exec(open("tools/ile11_vitres.py", encoding="utf-8").read())  # Elyshimasi : les fenetres et les vitraux
 exec(open("tools/ile11_scene.py", encoding="utf-8").read())  # Elyshimasi : la scene du theatre
 

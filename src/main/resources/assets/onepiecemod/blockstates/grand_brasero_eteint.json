@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/grand_brasero_eteint"},"facing=east":{"model":"onepiecemod:block/ville/grand_brasero_eteint","y":90},"facing=south":{"model":"onepiecemod:block/ville/grand_brasero_eteint","y":180},"facing=west":{"model":"onepiecemod:block/ville/grand_brasero_eteint","y":270}}}
