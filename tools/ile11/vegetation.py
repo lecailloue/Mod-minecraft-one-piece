@@ -175,7 +175,7 @@ def tapis():
     fond_marin(r2, r3)
 def fond_marin(r2, r3):
     """Sous la mer : des prairies d'herbes, des bancs de rochers, du corail et des algues hautes par taches."""
-    d = np.clip(H+1-Y0, 0, NY-1); vide = np.take_along_axis(V, d[..., None].astype(np.int64), 2)[..., 0] == 0; m0 = a_terre & (H < 61) & (H > Y0+2) & vide & ~lit_ & ~USED; pre = noise(X/21, Z/21, 1243)+.35*noise(X/6, Z/6, 1249); ban = noise(X/15, Z/15, 1267)+.45*noise(X/4.5, Z/4.5, 1268); q = np.zeros((N, N), np.uint16)
+    d = np.clip(H+1-Y0, 0, NY-1); vide = np.take_along_axis(V, d[..., None].astype(np.int64), 2)[..., 0] == 0; m0 = a_terre & (H < 61) & (H > 42) & vide & ~lit_ & ~USED; pre = noise(X/21, Z/21, 1243)+.35*noise(X/6, Z/6, 1249); ban = noise(X/15, Z/15, 1267)+.45*noise(X/4.5, Z/4.5, 1268); q = np.zeros((N, N), np.uint16)
     q[m0 & np.where(ZONE & (S > -70), (pre > .42) & (r2 < .40), (pre > .12) & (r2 < .55))] = pid("seagrass"); roc_ = m0 & (ban > np.where(ZONE & (S > -60), .70, .52)) & ~(ZONE & (S > -13)); i, k = np.nonzero(roc_)
     for a, b in zip(i, k):   # des bancs de roche bosseles
         h = 1+int((ban[a, b]-.52)*6); y = int(H[a, b])+1-Y0; h = min(h, 60-int(H[a, b])); h > 0 and V[a, b, y:y+h].__setitem__(slice(None), pid((F_.G_, F_.M_, F_.M_, F_.C_)[int(r3[a, b]*4)]))

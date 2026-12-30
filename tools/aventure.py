@@ -1,0 +1,72 @@
+"""L'aventure du dernier roi : les Berrys, le trident du gardien, le butin des coffres anciens, les textes.
+Usage : python3 tools/aventure.py   (depuis la racine du mod, apres tools/vege/ecrire.py)"""
+import glob, json, os, sys
+import numpy as np
+from PIL import Image
+RES = "src/main/resources/"; A = RES+"assets/onepiecemod/"; L = RES+"data/onepiecemod/loot_table/"; ID = "onepiecemod:"
+def dump(p, o): os.makedirs(os.path.dirname(p), exist_ok=True); json.dump(o, open(p, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+# ------------------------------------------------------------------ les Berrys : une piece, un billet, une liasse (dessins a nous)
+B_ = ["####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."]
+def signe(o, x, y, c):
+    """Le B barre de deux traits."""
+    for j, l in enumerate(B_):
+        for i, q in enumerate(l):
+            if q == "#": o[y+j, x+i] = (*c, 255)
+    for k in (1, 3): o[y-1, x+k] = o[y+7, x+k] = (*c, 255)
+def piece():
+    o = np.zeros((16, 16, 4), np.uint8); y, x = np.mgrid[0:16, 0:16]; d = np.hypot(x-7.5, y-7.5); a = np.arctan2(y-7.5, x-7.5)
+    o[d < 7.3] = (120, 78, 34, 255); o[d < 6.5] = (214, 158, 72, 255); o[(d < 6.5) & (np.cos(a+2.3) > .55)] = (246, 206, 122, 255); o[(d < 6.5) & (np.cos(a-.85) > .55)] = (176, 118, 50, 255); o[d < 5.3] = (228, 178, 92, 255); signe(o, 5, 4, (128, 80, 32)); return o
+def billet(fond, bord, encre, n=1):
+    o = np.zeros((16, 16, 4), np.uint8)
+    for k in range(n):
+        x0, y0 = (0, 3) if n == 1 else (0+k, 6-2*k); o[y0:y0+(10 if n == 1 else 9), x0:x0+(16 if n == 1 else 14)] = (*bord, 255); o[y0+1:y0+(9 if n == 1 else 8), x0+1:x0+(15 if n == 1 else 13)] = (*fond, 255)
+        if k == n-1:
+            for q in range(2, 14 if n == 1 else 12, 2): o[y0+1, x0+q] = o[y0+(8 if n == 1 else 7), x0+q] = (*bord, 255)
+            if n == 1: signe(o, x0+5, y0+1 if 0 else 4, encre); o[5:11, 2:4] = (*[int(v*.86) for v in fond], 255); o[5:11, 12:14] = (*[int(v*.86) for v in fond], 255)
+            else: signe(o, x0+4, y0+1, encre); o[y0:y0+9, x0+10:x0+12] = (222, 170, 66, 255); o[y0:y0+9, x0+11] = (176, 122, 40, 255)
+    return o
+for n, a in (("berry_100", piece()), ("berry_1000", billet((214, 226, 190), (104, 132, 92), (62, 92, 60))), ("berry_10000", billet((236, 220, 178), (150, 108, 62), (120, 62, 40), 4))):
+    Image.fromarray(a).save(A+f"textures/item/{n}.png"); dump(A+f"models/item/{n}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": ID+"item/"+n}})
+# ------------------------------------------------------------------ le trident : le meme maillage que dans les mains du gardien
+img = json.load(open(A+"maillages/gardien.json")); im = next(q["images"] for q in img["os"] if q["nom"] == "trident")
+P3 = {"rotation": [0, 0, 0], "translation": [0, 6, .5], "scale": [.95, .95, .95]}; P1 = {"rotation": [-8, 0, 8], "translation": [1.5, 5, -1], "scale": [.62, .62, .62]}
+dump(A+"models/item/trident_gardien.json", {"loader": ID+"maille", "maille": "trident_gardien", "render_type": "minecraft:cutout", "textures": {**{f"t{k}": ID+"block/nature/"+t for k, t in enumerate(im)}, "particle": ID+"block/nature/sc_or"}, "display": {
+    "thirdperson_righthand": P3, "thirdperson_lefthand": P3, "firstperson_righthand": P1, "firstperson_lefthand": P1, "gui": {"rotation": [0, 0, -45], "translation": [-2.1, -2.1, 0], "scale": [.52, .52, .52]}, "ground": {"translation": [0, 4, 0], "scale": [.5, .5, .5]}, "fixed": {"rotation": [0, 180, -45], "scale": [.6, .6, .6]}}})
+dump(A+"models/item/gardien_roi_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})
+# ------------------------------------------------------------------ le butin
+def e(nom, poids, a=1, b=None): return {"type": "minecraft:item", "name": nom if ":" in nom else ID+nom, "weight": poids, **({"functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": a, "max": b or a}}]} if (b or a) > 1 else {})}
+def tire(a, b, *l): return {"rolls": {"type": "minecraft:uniform", "min": a, "max": b} if b != a else a, "entries": list(l)}
+def rare(chance, *l): return {**tire(1, 1, *l), "conditions": [{"condition": "minecraft:random_chance", "chance": chance}]}
+M = "minecraft:"; FRUITS = sorted(set(__import__("re").findall(r'ITEMS\.register\("(\w+_fruit)"', open("src/main/java/net/lecailloue/onepiece/OnePieceMod.java", encoding="utf-8").read()))); fruits = [e(f, 1) for f in FRUITS]
+livre = {"type": M+"item", "name": M+"book", "weight": 6, "functions": [{"function": M+"enchant_randomly"}]}
+butin = {
+    "tombe": [tire(1, 2, e("berry_100", 5, 3, 9), e("berry_1000", 2, 1, 2)), tire(3, 6, e(M+"bone", 8, 1, 4), e(M+"gold_nugget", 8, 3, 12), e(M+"gold_ingot", 5, 1, 3), e(M+"lapis_lazuli", 5, 2, 7), e(M+"amethyst_shard", 6, 2, 6), e(M+"arrow", 5, 3, 9), e(M+"copper_ingot", 5, 2, 6), livre), rare(.35, e(M+"diamond", 3, 1, 2), e(M+"emerald", 4, 1, 3), e(M+"golden_apple", 2))],
+    "ruine": [tire(1, 3, e("berry_100", 5, 4, 12), e("berry_1000", 3, 1, 3)), tire(4, 7, e(M+"gold_ingot", 6, 2, 5), e(M+"iron_ingot", 6, 2, 6), e(M+"emerald", 5, 1, 4), e(M+"amethyst_shard", 5, 2, 6), e(M+"golden_carrot", 5, 2, 5), e(M+"honeycomb", 3, 2, 5), e(M+"spyglass", 1), e(M+"name_tag", 2), livre), rare(.6, e(M+"diamond", 5, 1, 3), e(M+"golden_apple", 4, 1, 2), e(M+"ender_pearl", 3, 1, 3)), rare(.06, *fruits)],
+    "abysses": [tire(2, 3, e("berry_1000", 5, 2, 5), e("berry_10000", 1)), tire(5, 9, e(M+"prismarine_crystals", 8, 4, 12), e(M+"prismarine_shard", 8, 4, 12), e(M+"nautilus_shell", 5, 1, 3), e(M+"gold_ingot", 7, 3, 8), e(M+"diamond", 5, 1, 4), e(M+"emerald", 5, 2, 6), e(M+"lapis_lazuli", 5, 4, 10), e(M+"turtle_scute", 2, 1, 2), livre), rare(.4, e(M+"trident", 2), e(M+"heart_of_the_sea", 3), e(M+"golden_apple", 5, 1, 3)), rare(.12, *fruits)],
+    "roi": [tire(1, 1, *fruits), tire(1, 1, e("berry_10000", 1, 4, 8)), tire(2, 3, e("berry_1000", 1, 4, 10)), tire(7, 10, e(M+"gold_block", 7, 1, 4), e(M+"diamond", 8, 2, 6), e(M+"emerald", 8, 4, 10), e(M+"amethyst_shard", 6, 6, 14), e(M+"golden_apple", 5, 1, 3), e(M+"netherite_scrap", 2, 1, 2), livre), rare(.5, e(M+"enchanted_golden_apple", 2), e(M+"totem_of_undying", 2), e(M+"netherite_ingot", 1))]}
+for n, p in butin.items(): dump(L+f"chests/ely_{n}.json", {"type": M+"chest", "pools": p})
+dump(L+"entities/gardien_roi.json", {"type": M+"entity", "pools": [tire(1, 1, e("trident_gardien", 1)), tire(1, 1, e("berry_10000", 1, 2, 4)), tire(1, 1, e(M+"amethyst_shard", 1, 6, 14))]})
+for n in ("coffre_antique",): dump(L+f"blocks/{n}.json", {"type": M+"block", "pools": [{"rolls": 1, "entries": [{"type": M+"item", "name": ID+n}], "conditions": [{"condition": M+"survives_explosion"}]}]})
+# ------------------------------------------------------------------ les textes
+T = {
+    "item.onepiecemod.berry_100": ("Pièce de 100 Berrys", "100 Berry Coin"), "item.onepiecemod.berry_1000": ("Billet de 1 000 Berrys", "1,000 Berry Note"), "item.onepiecemod.berry_10000": ("Liasse de 10 000 Berrys", "10,000 Berry Bundle"),
+    "item.onepiecemod.trident_gardien": ("Trident du gardien", "Guardian's Trident"), "onepiecemod.trident_gardien.tooltip": ("Clic droit : frappe le sol, l'onde repousse tout autour", "Right-click: strike the ground, the shockwave hurls foes away"),
+    "entity.onepiecemod.gardien_roi": ("Gardien du dernier roi", "Guardian of the Last King"), "item.onepiecemod.gardien_roi_spawn_egg": ("Œuf : gardien du dernier roi", "Guardian of the Last King Spawn Egg"),
+    "onepiecemod.gardien.eveil": ("La pierre craque… le gardien du roi se réveille !", "The stone cracks… the king's guardian awakens!"),
+    "onepiecemod.feux.attend": ("Un feu sacré, éteint depuis des siècles. Il attend une flamme : briquet, torche ou flèche enflammée.", "A sacred fire, dead for centuries. It awaits a flame: flint and steel, torch or flaming arrow."),
+    "onepiecemod.feux.porte": ("La porte du roi est scellée. Feux sacrés rallumés : %s sur %s", "The king's door is sealed. Sacred fires rekindled: %s of %s"),
+    "onepiecemod.feux.titre": ("Feu sacré : %s sur %s", "Sacred Fire: %s of %s"), "onepiecemod.feux.encore": ("La cité se souvient…", "The city remembers…"), "onepiecemod.feux.tous": ("La flamme court dans toute la cité !", "The flame races through the whole city!"),
+    "onepiecemod.feux.ouverte": ("La chambre du roi est ouverte", "The King's Chamber Is Open"), "onepiecemod.feux.ouverte.sub": ("Au bout de la nécropole, la porte s'est levée", "At the end of the necropolis, the door has risen"),
+    "onepiecemod.feux.coffre": ("Le coffre est scellé : son gardien veille encore !", "The chest is sealed: its guardian still stands!"), "onepiecemod.feux.vaincu": ("Le gardien est tombé", "The Guardian Has Fallen"), "onepiecemod.feux.vaincu.sub": ("Le trésor du dernier roi est à toi", "The last king's treasure is yours"),
+    "onepiecemod.feux.recommence": ("L'aventure du roi recommence : feux éteints, porte fermée, gardien à son poste.", "The king's quest is reset: fires out, door shut, guardian at his post."), "onepiecemod.feux.commande": ("Les feux sacrés sont rallumés.", "The sacred fires are rekindled."),
+    "title.onepiecemod.ely_cite_eteinte.sub": ("Sept feux sacrés y dorment encore", "Seven sacred fires still sleep here"),
+    "title.onepiecemod.ely_sanctuaire": ("Sanctuaire des Abysses", "Sanctuary of the Deep"), "title.onepiecemod.ely_sanctuaire.sub": ("Là où la mer a gardé le silence", "Where the sea has kept its silence"),
+    "title.onepiecemod.ely_epave": ("L'Épave aux Coraux", "The Coral Wreck"), "title.onepiecemod.ely_epave.sub": ("Son équipage n'est jamais rentré", "Its crew never came home")}
+from pathlib import Path
+VILLE = {b["name"] for b in json.load(open(RES+"onepiece_ville.json"))}
+for i, l in enumerate(("fr_fr", "en_us")):
+    p = Path(A+f"lang/{l}.json"); s = p.read_text(encoding="utf-8"); d = json.loads(s); d.update({k: v[i] for k, v in T.items()})
+    for n, (f, g) in dict(brasero_eteint=("Brasero antique", "Ancient Brazier"), grand_brasero_eteint=("Grand brasero antique", "Great Ancient Brazier"), torchere_eteinte=("Torchère antique", "Ancient Wall Torch"), torche_eteinte=("Torche antique", "Ancient Torch"), vasque_eteinte=("Vasque antique", "Ancient Fire Bowl"),
+            vasque_pendue_eteinte=("Vasque pendue antique", "Ancient Hanging Bowl"), foyer_eteint=("Foyer antique", "Ancient Hearth"), lampe_huile=("Lampe à huile antique", "Ancient Oil Lamp")).items(): d["block.onepiecemod."+n] = (f, g)[i]
+    p.write_text("{\n"+",\n".join(f"  {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)}" for k, v in d.items())+"\n}\n", encoding="utf-8")
+print(len(FRUITS), "fruits au butin ;", len(T), "textes")

@@ -570,9 +570,122 @@ def roi(b):
     tb([(66, 14.5, -5), (74, 12.5, 2), (78, 7.5, 9)], (8.0, 7.4, 6.2), 8, 5); b.tube([(80, 6.4, 6.5), (76, 6.2, 13), (68, 6.2, 19), (59, 6.0, 23)], (5.6, 6.0, 5.4, 4.2), m, 8, haut=m, bas=m, phase=.39); b.tube([(62.4, 6.1, 21.6), (59.6, 6.0, 22.8)], (4.9, 4.8), m, 8, haut=m, bas=m, phase=.39)
     main(None, [[(52.6-3.6*i, 4.8-.2*i, 27.2), (51.4-3.7*i, 2.8-.2*i, 30.4), (50.8-3.7*i, -.9, 31.6), (50.6-3.7*i, -4.4+.6*abs(i-1.4), 31.2)] for i in range(4)]+[[(56.5, 4.2, 27.0), (56.2, 1.8, 29.2), (54.8, -.4, 30.4)]], ((50.6, 4.8, 25.4), (-.1, .84, .54), (1, 0, -.15), 7.2, 4.8))
     w = unit(A_(-.74, .22, .64)); v = A_(.42, .90, 0); v = unit(v-w*(v@w)); u = np.cross(v, w); tete_roi(b, np.stack([u, v, w], 1), (51.5, 27.8, 4))
+# ------------------------------------------------------------------ l'aventure du roi : le feu sacre, les coffres, la porte scellee, le gardien
+LAURIERS = ["....#...#....", "..##.....##..", ".##.......##.", "##.........##", "#..........##", "##.........##", "##.........##", ".##.......##.", "..###...###..", "....##.##...."]
+FEU_ = ["....#....", "...##....", "...###.#.", ".#.####..", ".##.###..", "###.####.", "##...###.", "##.#..##.", ".#.##.##.", "..#####.."]
+def feu_sacre_(b, allume):
+    """Le grand brasero des anciens : un trepied a pattes, une cuve gravee du laurier, un cristal pris sous la cuve ; mort, il n'y reste que de la cendre."""
+    br, pa, do, o = "sc_bronze", "sc_patine", "sc_dore", "sc_or"; r = rg("feu sacre")
+    b.boite((-7.8, 0, -7.8), (7.8, 2.2, 7.8), "sc_marbre", bis=.5); b.boite((-6.4, 2.2, -6.4), (6.4, 3.8, 6.4), "sc_marbre_b", bis=.4)
+    for i in range(4):
+        b.pose(rot(ay=45+90*i)); P = courbe([(0, 3.4, 8.2), (0, 6.2, 9.0), (0, 10.5, 5.4), (0, 15.5, 6.6)], np.linspace(0, 1, 6))
+        for u, v in zip(P[:-1], P[1:]): d = unit(v-u); b.latte(u-d*.4, v+d*.4, 2.7, 2.5, (0, .3, 1), pa, .35, br)
+        b.boite((-2.1, 2.6, 7.0), (2.1, 5.2, 10.6), do, bis=.5, arete=o); [b.boite((-1.9+1.4*k, 2.6, 10.2), (-.9+1.4*k, 3.9, 11.6), do, bis=.25) for k in range(3)]; b.boite((-1.7, 12.6, 5.2), (1.7, 16.0, 8.4), do, rot(ax=-16), None, .4, o)
+    b.pose(); an = lambda y, R_, n=8: anneau(y, 0, 0, R_, R_, n, 2., t0=np.pi/8)
+    b.nappe([an(9.0, .5), an(10.4, 2.3), an(12.6, 1.6), an(14.4, 2.6)], "sc_cristal" if allume else "sc_cristal_mort", bas="sc_cristal" if allume else "sc_cristal_mort", fl=LUEUR if allume else 0)
+    b.nappe([an(13.6, 4.4), an(15.6, 7.6), an(18.4, 10.0), an(21.6, 11.0)], pa, bas=br); b.nappe([an(21.2, 11.0), an(21.4, 12.4), an(24.0, 12.8), an(24.6, 12.0), an(24.6, 9.6)], do); b.nappe([an(24.6, 9.8), an(21.8, 9.4)], "sc_ebene", sens=False)
+    b.face([(-9, 22.2, 9), (9, 22.2, 9), (9, 22.2, -9), (-9, 22.2, -9)], "sc_braise" if allume else "sc_cendre", fl=LUEUR if allume else 0)
+    for i in range(8):
+        b.pose(rot(ay=45*i)); b.boite((-3.0, 16.6, 8.6), (3.0, 20.8, 10.2), br, rot(ax=22), (0, 18.6, 9.4), .3, do) if i % 2 == 0 else None
+        T = b.T; R = rot(ax=22); c = A_(0, 18.6, 9.4); b.T = (T[0]@R, T[0]@(c-R@c)+T[1]); i % 2 == 0 and b.motif(FEU_, (-1.6, 20.5, 10.2), (1, 0, 0), (0, 1, 0), .36, .3, o, cote=do); b.T = T
+        b.boite((-1.0, 21.8, 12.2), (1.0, 23.8, 13.4), o, bis=.4)
+    b.pose()
+    for i in range(26): t, R_ = r.uniform(0, 6.28), 7.6*r.random()**.5; x, z = R_*np.cos(t), R_*np.sin(t); k = r.uniform(1.4, 3.0); b.boite((x-k/2, 21.9, z-k/2), (x+k/2, 22.6+k*.35, z+k/2), "sc_braise" if allume and i % 3 else "sc_ebene", rot(ay=r.uniform(0, 90), ax=r.uniform(-20, 20)), None, .2)
+    for i in range(5): t = r.uniform(0, 6.28); b.latte((3*np.cos(t), 22.4, 3*np.sin(t)), (6.5*np.cos(t+2.6), 25.2, 6.5*np.sin(t+2.6)), 1.5, 1.5, (0, 1, 0), "sc_ebene", .3)
+    if allume: flamme(b, 22.6, e=(1.75, 1.85))
+    else:
+        for x, z, k in ((-6.6, 6.9, 2.2), (6.2, 6.4, 1.6), (-3.0, 7.2, 1.4), (6.9, -6.3, 2.0)): b.boite((x-k, 2.1, z-k*.6), (x+k*.6, 2.7, z+k*.5), "sc_mousse")
+@sculpture("feu_sacre", "Feu sacré des anciens", "Sacred Fire of the Ancients", col=True, une=True)
+def feu_sacre(b): feu_sacre_(b, False)
+@sculpture("feu_sacre_allume", "Feu sacré des anciens", "Sacred Fire of the Ancients", lum=15, col=True, une=True)
+def feu_sacre_allume(b): feu_sacre_(b, True)
+def coffre_(b, ouvert, roi_=False):
+    """Un coffre des anciens : bois sombre, ferrures de bronze, frise a la grecque ; ouvert, l'or deborde. Celui du roi est de marbre et de bronze dore, un cristal pour serrure."""
+    corps, fer, ar = ("sc_marbre", "sc_dore", "sc_or") if roi_ else ("sc_bois", "sc_bronze", "sc_dore"); L, D, Hc = (9.4, 6.6, 8.6) if roi_ else (7.2, 5.4, 6.6); r = rg("coffre")
+    for sx in (-1, 1):
+        for sz in (-1, 1): b.boite((sx*(L-2.6), 0, sz*(D-2.4)), (sx*(L+.5), 2.0, sz*(D+.5)), fer, bis=.4, arete=ar)
+    b.boite((-L, 1.0, -D), (L, Hc, D), corps, bis=.3, mats={"y+": None} if ouvert else {})
+    for x in (-L+.9, 0, L-.9) if not roi_ else (-L+1, L-1): b.boite((x-.9, .8, -D-.35), (x+.9, Hc+.1, D+.35), fer, bis=.25, arete=ar, mats={"y+": None} if ouvert else {})
+    b.boite((-L-.3, Hc-1.5, -D-.3), (L+.3, Hc, D+.3), fer, bis=.25, arete=ar, mats={"y+": None} if ouvert else {})
+    px = .62 if not roi_ else .74
+    for sg in ((-1, 1) if not roi_ else (-1, 1)): w = 8*px; x0 = sg*L/2-w/2+(-sg*.1); b.motif(CLE, (x0, Hc-1.9, D+.02), (1, 0, 0), (0, 1, 0), px, .22, ar if not roi_ else "sc_patine")
+    for sg in (-1, 1): b.boite((sg*(L+.2), Hc*.42, -1.6), (sg*(L+1.0), Hc*.42+1.1, 1.6), fer, bis=.2); b.boite((sg*(L+.8), Hc*.28, -2.4), (sg*(L+1.5), Hc*.28+.8, 2.4), ar, bis=.2)
+    def couvercle():
+        n = 7; t = np.linspace(0, np.pi, n); P = [(np.cos(a)*(D+.2), np.sin(a)*(D*.78)) for a in t]; an_ = lambda x, k=1.: [A_(x, y*k, z*k) for z, y in P]+[A_(x, -.01, -D*k), A_(x, -.01, D*k)]
+        b.nappe([an_(-L-.1), an_(L+.1)], corps if roi_ else "sc_bois", bas=corps, haut=corps)
+        for x in (-L+.9, 0, L-.9): b.nappe([an_(x-.95, 1.07), an_(x+.95, 1.07)], fer, bas=ar, haut=ar)
+        b.boite((-L-.3, -.2, D-.5), (L+.3, 1.1, D+.55), fer, bis=.2, arete=ar); b.boite((-L-.3, -.2, -D-.55), (L+.3, 1.1, -D+.5), fer, bis=.2)
+        if roi_: b.motif(LAURIERS, (-4.0, D*.80+.35, 3.4), (1, 0, 0), (0, 0, -1), .62, .3, "sc_or")
+        k = 2.0 if roi_ else 1.5; b.boite((-k, -2.6, D+.3), (k, 1.7, D+1.3), "sc_or", bis=.35); b.nappe([anneau(y, 0, 0, R_, R_, 6, 2.)[:, [0, 2, 1]]*(1, 1, 1)+(0, -.5, 0) for y, R_ in ((D+1.0, 1.25*k/2+.2), (D+1.9, .9*k/2+.1), (D+2.2, .3))], "sc_cristal", haut="sc_cristal", fl=LUEUR)
+    T = b.T
+    if not ouvert: b.T = (T[0], T[0]@A_(0, Hc, 0)+T[1]); couvercle(); b.T = T
+    else:
+        R = rot(ax=-104); b.T = (T[0]@R, T[0]@(A_(0, Hc+.2, -D)-R@A_(0, 0, -D))+T[1]); couvercle(); b.face([(-L, -.05, -D), (L, -.05, -D), (L, -.05, D), (-L, -.05, D)], "sc_ebene"); b.T = T
+        b.boite((-L+.7, 2, -D+.7), (L-.7, Hc-1.2, D-.7), None, mats={"y+": "sc_or"}); b.boite((-L+.6, Hc-2.4, -D+.6), (L-.6, Hc, D-.6), None, mats={})
+        for a, d in (((-L+.6, 1.5, -D+.6), (L-.6, Hc, -D+.6)), ((-L+.6, 1.5, D-.6), (L-.6, Hc, D-.6))): z = a[2]; q = [(a[0], a[1], z), (d[0], a[1], z), (d[0], d[1], z), (a[0], d[1], z)]; b.face(q if z < 0 else q[::-1], "sc_ebene")
+        for x in (-L+.6, L-.6): q = [(x, 1.5, D), (x, 1.5, -D), (x, Hc, -D), (x, Hc, D)]; b.face(q if x < 0 else q[::-1], "sc_ebene")
+        for i in range(70 if roi_ else 46):   # le tas d'or, des pieces, quelques gemmes
+            x, z = r.uniform(-L+1.6, L-1.6), r.uniform(-D+1.5, D-1.5); h = Hc-1.4+2.3*(1-(x/L)**2)*(1-(z/D)**2)*r.uniform(.6, 1.1); k = r.uniform(.8, 1.3); m = "sc_cristal" if i % 11 == 0 else "sc_rubis" if i % 13 == 0 else "sc_or"; R_ = rot(ay=r.uniform(0, 90), ax=r.uniform(-28, 28), az=r.uniform(-28, 28))
+            b.boite((x-k, h-.35, z-k), (x+k, h+.35, z+k), m, R_, None, .28) if m == "sc_or" else b.boite((x-k*.7, h-.5, z-k*.7), (x+k*.7, h+.9, z+k*.7), m, R_, None, .45)
+        b.boite((-L+.8, Hc-1.9, -D+.8), (L-.8, Hc-.9, D-.8), "sc_or", bis=.6)
+        for x, z in ((3.4, 1.0), (-4.2, -1.2)): b.nappe([anneau(Hc+y, x, z, R_, R_, 6, 2.) for y, R_ in ((-.4, .8), (.5, .5), (1.2, 1.7), (2.4, 1.9), (2.5, 1.5), (1.4, 1.2))], "sc_or", bas="sc_or")
+@sculpture("coffre_antique", "Coffre des anciens", "Ancient Chest", col=True, une=True, fin=3.)
+def coffre_antique(b): coffre_(b, False)
+@sculpture("coffre_antique_ouvert", "Coffre des anciens", "Ancient Chest", col=True, une=True, fin=3.)
+def coffre_antique_ouvert(b): coffre_(b, True)
+@sculpture("coffre_roi", "Coffre du dernier roi", "Last King's Chest", lum=7, col=True, une=True, fin=3.)
+def coffre_roi(b): coffre_(b, False, True)
+@sculpture("coffre_roi_ouvert", "Coffre du dernier roi", "Last King's Chest", lum=7, col=True, une=True, fin=3.)
+def coffre_roi_ouvert(b): coffre_(b, True, True)
+SOLEIL = lambda n, R0, R1: [(2*np.pi*i/n, R0, R1 if i % 2 else R1*.82) for i in range(n)]
+@sculpture("porte_roi", "Porte scellée du roi", "King's Sealed Door", fin=6., scelle=True)
+def porte_roi(b):
+    """Cinq blocs sur six : deux vantaux de pierre, un cadre a la grecque, le laurier du roi autour d'une flamme, des rayons, la mer en bas ; des clous de bronze."""
+    m, f, do, o, pa = "sc_marbre", "sc_marbre_b", "sc_dore", "sc_or", "sc_patine"; W, H, z = 40, 96, 3.0; r = rg("porte roi")
+    for sg in (-1, 1):
+        x0, x1 = (0.25, W) if sg > 0 else (-W, -0.25); b.boite((x0, 0, -4), (x1, H, z), m, bis=.5)
+        a0, a1 = min(abs(x0), abs(x1)), max(abs(x0), abs(x1)); bx = lambda u0, u1, y0, y1, z0, z1, mat, **k: b.boite((sg*u0, y0, z0), (sg*u1, y1, z1), mat, **k)
+        for u0, u1, y0, y1 in ((a0+.2, a0+4.2, 0, 30.2), (a0+.2, a0+4.2, 70.8, H), (a1-4.4, a1, 0, H), (a0, a1, 0, 5), (a0, a1, H-5, H), (a0, a1, 76, 79), (a0, a1, 22, 25)): bx(u0, u1, y0, y1, z-1, z+2.2, f, bis=.5)
+        bx(a0+4.2, a1-4.4, 79, 91, z, z+.35, pa); b.motif(frise(3, [q for q in CLE]), (sg*20.1-15.2, 89.6, z+.35), (1, 0, 0), (0, 1, 0), (30.4/24, 1.3), 1.0, o, cote=do)
+        for i, (u, v) in enumerate([(a1-2.2, 8+10*k) for k in range(9)]+[(a0+2.2, 8+10*k) for k in (0, 1, 2, 7, 8)]): b.pose(rot(ax=90), (sg*u, v, z+2.0)); b.nappe([ov_(0, 1.5), ov_(1.0, 1.4), ov_(1.8, .7)], do, haut=o); b.pose()
+        for k, (y, h) in enumerate(((6, 4.4), (11, 4.0), (16, 3.4))):   # la mer : des vagues en ecailles
+            for i in range(-1, 5):
+                cx = sg*(a0+7+i*8.4+(k % 2)*4.2); t = np.linspace(0, np.pi, 8)
+                for R_, zz, mat in ((4.3, 1.8, pa), (2.7, 2.3, f), (1.2, 2.8, pa)):
+                    P = [A_(cx+R_*np.cos(q), y+R_*.92*np.sin(q), 0) for q in t]
+                    if min(abs(p[0]) for p in P) < a0+4.2 or max(abs(p[0]) for p in P) > a1-4.2 or any(p[0]*sg < 0 for p in P): continue
+                    b.nappe([[p*(1, 1, 0)+(0, 0, z-.5) for p in P][::-1], [p*(1, 1, 0)+(0, 0, z+zz*.55) for p in P][::-1]], mat, haut=mat)
+        cy = 50.5
+        for i in range(18):   # les rayons
+            a = np.radians(5+10*i)-np.pi/2; u = A_(sg*np.cos(a), np.sin(a), 0); R1 = 34 if i % 2 else 29; e = lambda R_: A_(0, cy, 0)+u*R_; p1 = e(R1)
+            if abs(p1[0]) > a1-5: p1 = e(R1*(a1-5)/abs(p1[0]))
+            if not 26.5 < p1[1] < 75: p1 = e(np.linalg.norm(p1-A_(0, cy, 0))*((75 if p1[1] > 75 else 26.5)-cy)/(p1[1]-cy))
+            abs(e(20.5)[0]) > 1.6 and np.linalg.norm(p1-A_(0, cy, 0)) > 22 and b.latte(e(20.2)+(0, 0, z+.4), p1+(0, 0, z+.4), 2.0 if i % 2 else 1.4, 1.4, (0, 0, 1), do if i % 2 else f, .3)
+        N = 14; t = np.linspace(-np.pi/2+.06, np.pi/2-.06, N); ar = lambda R_, zz: [A_(sg*R_*np.cos(q), cy+R_*np.sin(q), zz) for q in t]   # le disque et son anneau, coupes en deux par la fente
+        for i in range(N-1):
+            for R0, R1, z0, z1, mat in ((0.3, 17, z, z+.7, pa), (17, 19.6, z, z+2.6, do)):
+                A, B = [(sg*R_*np.cos(q), cy+R_*np.sin(q)) for R_ in (R0, R1) for q in t[i:i+2]][:2], [(sg*R1*np.cos(q), cy+R1*np.sin(q)) for q in t[i:i+2]]; q_ = [A[0], B[0], B[1], A[1]]; q_ = q_ if sg > 0 else q_[::-1]; b.face([(*p, z1) for p in q_], mat); mat == do and [b.face([(*c, z0), (*d, z0), (*d, z1), (*c, z1)][::s_], do) for (c, d), s_ in (((B[0], B[1]), sg), ((A[0], A[1]), -sg))]
+        for i in range(9):   # le laurier
+            a = np.radians(-74+19*i); c = A_(sg*13.2*np.cos(a), cy+13.2*np.sin(a), z+1.2); d = A_(-sg*np.sin(a), np.cos(a), 0)
+            for s_ in (1, -1): b.feuille(c, d*.8+A_(sg*np.cos(a), np.sin(a), 0)*s_*.62, (0, 0, 1), 6.4, 1.9, o, c=r.uniform(.94, 1.1))
+            b.latte(c-d*2.4, c+d*2.4, 1.0, 1.0, (0, 0, 1), do)
+        # la moitie de la flamme
+        fl = [(0, 41), (3.6, 41.4), (5.6, 44.4), (5.4, 47.4), (3.4, 50.4), (4.4, 54.6), (0, 61.5)]; P = [A_(sg*(u+.35), y, z+.6) for u, y in fl]; P2 = [A_(sg*(u*.55+.35), 41.6+(y-41)*.9, z+3.4) for u, y in fl]; b.nappe([P if sg > 0 else P[::-1], P2 if sg > 0 else P2[::-1]], o, haut=o)
+        for i in range(3): x, y = r.uniform(a0+6, a1-6), r.uniform(0, 3); b.boite((sg*x-2.2, y, z+1.6), (sg*x+2.2, y+1.6, z+3.2), "sc_mousse", bis=.3)
+def ov_(y, R_, n=8): return anneau(y, 0, 0, R_, R_, n, 2., t0=np.pi/n)
 # ------------------------------------------------------------------ cuisson : l'ombre douce, puis le partage en cases
+def affiner(b, m):
+    """Coupe les grandes facettes en carreaux de m unites au plus : l'ombre des creux reste au bord au lieu de ternir toute la face."""
+    L = []
+    for p, uv, t, c, n, f in b.q:
+        a = max(np.linalg.norm(p[1]-p[0]), np.linalg.norm(p[2]-p[3])); d = max(np.linalg.norm(p[2]-p[1]), np.linalg.norm(p[3]-p[0])); i, j = max(1, int(np.ceil(a/m-.01))), max(1, int(np.ceil(d/m-.01)))
+        if f & LUEUR or i*j == 1 or np.allclose(p[2], p[3]): L.append([p, uv, t, c, n, f]); continue
+        B = lambda q, u, v: (q[0]*(1-u)+q[1]*u)*(1-v)+(q[3]*(1-u)+q[2]*u)*v
+        for x in range(i):
+            for y in range(j): U = ((x/i, y/j), ((x+1)/i, y/j), ((x+1)/i, (y+1)/j), (x/i, (y+1)/j)); L.append([np.array([B(q, u, v) for u, v in U]) if k < 3 else None for k, q in enumerate((p, uv, c))]); q_ = L[-1]; L[-1] = [q_[0], q_[1], t, q_[2], n, f]
+    b.q = L
 def cuire(nom, rays=40, R=9.):
-    b = Bloc(nom); S[nom]["f"](b); P = np.array([q[0] for q in b.q], np.float32); N_ = np.array([q[4] for q in b.q], np.float32); fl = np.array([q[5] for q in b.q]); ex = np.array([q[2].startswith(("sc_feu", "sc_chute")) for q in b.q])
+    b = Bloc(nom); S[nom]["f"](b); S[nom].get("fin") and affiner(b, S[nom]["fin"]); P = np.array([q[0] for q in b.q], np.float32); N_ = np.array([q[4] for q in b.q], np.float32); fl = np.array([q[5] for q in b.q]); ex = np.array([q[2].startswith(("sc_feu", "sc_chute")) for q in b.q])
     so = ctypes.CDLL("/tmp/ile/occ.so"); g = lambda a: a.ctypes.data_as(ctypes.c_void_p); C = P*.94+P.mean(1, keepdims=True)*.06; pts = np.ascontiguousarray(C.reshape(-1, 3)); nn = np.ascontiguousarray(np.repeat(N_, 4, 0)); o = np.zeros(len(pts), np.float32); m = np.ascontiguousarray(P[~ex]); so.occ(g(m), ctypes.c_long(len(m)), g(pts), g(nn), ctypes.c_long(len(pts)), rays, ctypes.c_float(R), g(o)); o = o.reshape(-1, 4)
     F = []; f3 = rg("veines"); K = f3.normal(0, 1, (5, 3))*.13; h3 = f3.random(5)*6.28
     def veine(p): w = sum(np.sin(p@K[i]+h3[i]) for i in range(5)); a = np.abs(np.sin(p@A_(.10, .16, .07)+.9*w)); d = np.abs(np.sin(p@A_(-.21, .09, .13)+1.3*w+1)); return 1-.17*np.clip(1-a/.16, 0, 1)[:, None]*A_(.85, 1., 1.25)-.09*np.clip(1-d/.13, 0, 1)[:, None]*A_(.85, 1., 1.25)

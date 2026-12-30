@@ -285,6 +285,13 @@ public class OnePieceMod {
                     .sized(StormDragon.WIDTH, StormDragon.HEIGHT).clientTrackingRange(14).updateInterval(1).fireImmune().build("storm_dragon"));
     public static final DeferredItem<Item> STORM_DRAGON_EGG = ITEMS.register("storm_dragon_spawn_egg",
             () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(STORM_DRAGON, 0x2C86DC, 0xE0AC48, new Item.Properties()));
+    /** Le gardien du dernier roi (world/FeuxSacres), son trident, et les Berrys : la monnaie du monde, en trois valeurs. */
+    public static final DeferredHolder<EntityType<?>, EntityType<GardienRoi>> GARDIEN = ENTITIES.register("gardien_roi",
+            () -> EntityType.Builder.<GardienRoi>of(GardienRoi::new, MobCategory.MONSTER).sized(2.2F, 5.9F).eyeHeight(5.2F).clientTrackingRange(10).updateInterval(2).build("gardien_roi"));
+    public static final DeferredItem<Item> GARDIEN_EGG = ITEMS.register("gardien_roi_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(GARDIEN, 0xD9CDB8, 0x2C625C, new Item.Properties()));
+    public static final DeferredItem<Item> TRIDENT_GARDIEN = ITEMS.register("trident_gardien", () -> new TridentGardien(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()));
+    public static final java.util.List<DeferredItem<Item>> BERRYS = java.util.List.of(ITEMS.registerSimpleItem("berry_100"), ITEMS.registerSimpleItem("berry_1000"),
+            ITEMS.registerSimpleItem("berry_10000", new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final DeferredItem<Item> AZURE_SCALE = ITEMS.registerSimpleItem("azure_scale", new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON).fireResistant());
     public static final DeferredItem<Item> STORM_HEART = ITEMS.registerSimpleItem("storm_heart", new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(16).fireResistant());
 
@@ -526,11 +533,14 @@ public class OnePieceMod {
                 for (DeferredItem<Item> small : java.util.List.of(RAFT_ITEM, OTTER_ITEM, HEN_ITEM, SWORDFISH_ITEM)) out.accept(small.get());
                 out.accept(MOON_SWORD.get());
                 out.accept(KAIROSEKI_ITEM.get());
+                out.accept(TRIDENT_GARDIEN.get());
+                BERRYS.forEach(berry -> out.accept(berry.get()));
                 out.accept(AZURE_SCALE.get());
                 out.accept(STORM_HEART.get());
                 out.accept(STORM_DRAGON_EGG.get());
                 for (var gear : BiscuitGear.all()) out.accept(gear.get());
                 out.accept(BISCUIT_GOLEM_EGG.get());
+                out.accept(GARDIEN_EGG.get());
                 for (SeaMonster.Kind kind : SeaMonster.Kind.values()) out.accept(SEA_EGGS.get(kind).get());
                 for (SeaFish.Kind kind : SeaFish.Kind.values()) out.accept(FISH_EGGS.get(kind).get());
                 for (Oiseau.Kind kind : Oiseau.Kind.values()) out.accept(OISEAUX_EGGS.get(kind).get());
@@ -558,6 +568,7 @@ public class OnePieceMod {
         });
         modBus.addListener((EntityAttributeCreationEvent e) -> {
             e.put(BISCUIT_GOLEM.get(), BiscuitGolem.createAttributes().build());
+            e.put(GARDIEN.get(), GardienRoi.createAttributes().build());
             e.put(SNOWMAN.get(), SnowSoldier.createAttributes().build());
             e.put(STORM_DRAGON.get(), StormDragon.createAttributes().build());
             for (SeaMonster.Kind kind : SeaMonster.Kind.values()) e.put(SEA.get(kind).get(), SeaMonster.createAttributes(kind).build());

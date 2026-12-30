@@ -257,4 +257,7 @@ for n_ in ("deesse", "porteuse", "buste_ely", "fontaine_ely", "brasero_ely", "vo
 for n_ in ("coque_carcasse", "coque_bordee", "barque_neuve", "bigue"): enregistre(P, n_, "sc_"+n_, 1., 2)
 enregistre(P, "deesse", "sc_colosse", 2.5, 2, "Colosse d'Elyshimasi", "Colossus of Elyshimasi")
 enregistre(P, "roi", "sc_roi", 2., 1, dec=(.5, .5))
+enregistre(P, "porte_roi", "sc_porte_roi")
+for n_, genre_, etats_, boite_, lum_ in (("feu_sacre", "feu", ("feu_sacre", "feu_sacre_allume"), [[2, 0, 2, 14, 24, 14]], 15), ("coffre_antique", "coffre", ("coffre_antique", "coffre_antique_ouvert"), [[0, 0, 2, 16, 12, 14]], 0), ("coffre_roi", "coffre", ("coffre_roi", "coffre_roi_ouvert"), [[-2, 0, 1, 18, 15, 15]], 7)):
+    q_ = {}; [enregistre(q_, e_, "x_"+e_) for e_ in etats_]; f_ = [next(iter(q["formes"])) for n, q in q_.items()]; a_ = q_["x_"+n_]; P[n_] = dict(genre=genre_, formes=f_, fr=a_["fr"], en=a_["en"], boite=boite_, lum=lum_, icone=a_["icone"]); [SCULPTURES.pop("x_"+e_) for e_ in etats_]
 if __name__ == "__main__": print(len(P), "plantes", {n: [len(f.q) for f in p["formes"]] for n, p in P.items()})

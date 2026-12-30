@@ -20,11 +20,12 @@ final class Elyshimasi {
             new Lieu("plage", 646, 63, 24, 0, -90), new Lieu("lagon", -588, 64, -311, 60, -90), new Lieu("crique_blanche", 667, 65, 327, 55, 0),
             new Lieu("chantier", -327, 64, 494, 34, 180), new Lieu("embouchure", 56, 63, 649, 55, 0),
             new Lieu("ruine_temple", 326, 103, -169, 42, 180), new Lieu("falaise", 22, 132, -238, 46, 135), new Lieu("englouti", 574, 65, 486, 46, 90),
-            new Lieu("dieu", -444, 88, 198, 46, 180));   // tools/ile11/ruines.py
+            new Lieu("dieu", -444, 88, 198, 46, 180), new Lieu("porte_roi", -62, 113, -373, 0, 0));   // tools/ile11/ruines.py
 
     /** Les grottes (tools/ile11/grottes.py) : leur nom ne s'affiche que dessous. */
     static final List<Lieu> GROTTES = List.of(new Lieu("chambre_roi", -62, 113, -359, 14, 0), new Lieu("necropole", -62, 113, -392, 16, 0), new Lieu("cite_eteinte", -50, 109, -433, 36, 90),
-            new Lieu("cristal", -3, 118, -362, 30, 45), new Lieu("lac_cristal", -5, 109, -430, 42, -90), new Lieu("grotte_bleue", 620, 64, 351, 27, 180));
+            new Lieu("cristal", -3, 118, -362, 30, 45), new Lieu("lac_cristal", -5, 109, -430, 42, -90), new Lieu("grotte_bleue", 620, 64, 351, 27, 180),
+            new Lieu("sanctuaire", -404, 7, 691, 30, 0), new Lieu("epave", -444, 40, 634, 26, 40));   // sous la mer (tools/ile11/abysses.py)
 
     private Elyshimasi() {}
 

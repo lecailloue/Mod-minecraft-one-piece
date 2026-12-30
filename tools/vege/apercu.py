@@ -18,6 +18,7 @@ def teinte(p, x, y, z, couv):
 def tables():
     n = len(M.PAL); T = np.zeros((3, n+8), np.uint8); omb = np.zeros(n+4100, np.uint8); L = {}
     for i, s in enumerate(M.PAL):
+        if s[:7] == "@coffre": g_, c_ = s.split("|")[1:3]; s = f"o:coffre_{'roi' if g_ == 'roi' else 'antique'}[facing={c_}]"
         if s[:2] != "o:":
             if i > 2 and not re.search("glass|door|fence|torch|carpet|petals|grass$|fern|lantern|chain|button|pad", s): T[2, i] = 255
             continue
@@ -25,7 +26,7 @@ def tables():
         if b.startswith("arbre_"): omb[i] = 200; continue
         if b == "ecume": continue
         if b.startswith("branche_"): m = re.search(r"parent=(\d+),rayon=(\d+)", s); T[0, i] = ESS.index(b[8:]); T[1, i] = int(m[1]); T[2, i] = int(m[2]); omb[i] = min(230, 20*int(m[2]))
-        elif b in P: L[i] = (P[b], ["north", "east", "south", "west"].index(s.split("facing=")[1][:-1]) if "facing=" in s else -1, "bas=true" in s); omb[i] = 175 if P[b]["genre"] == "feuillage" else 0
+        elif b in P: p_ = P[b]; p_ = {**p_, "formes": p_["formes"][1:] if re.search("(lit|open)=true", s) else p_["formes"][:1]} if p_["genre"] in ("feu", "coffre") else p_; f_ = re.search(r"facing=(\w+)", s); L[i] = (p_, ["north", "east", "south", "west"].index(f_[1]) if f_ else -1, "bas=true" in s); omb[i] = 175 if P[b]["genre"] == "feuillage" else 0
         elif b != "tronc_corps": T[2, i] = 255
     return T, omb, L
 EXTRA = []   # (facettes, origine) : des arbres montres sans etre dans le volume

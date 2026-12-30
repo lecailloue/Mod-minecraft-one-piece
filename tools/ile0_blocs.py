@@ -208,7 +208,7 @@ add("seau", "table", bois((140, 104, 62), 4), "Seau", "Bucket", "wood", .5, tool
 # ------------------------------------------------------------------ les meubles : des modeles en 3D, faits de petits paves
 MAT = dict(b="spruce_planks", c="oak_planks", f="dark_oak_planks", s="stripped_spruce_log", w="white_wool", r="red_wool", u="blue_wool", g="green_wool", y="yellow_wool", P="purple_wool", K="pink_wool", L="light_blue_wool", O="orange_wool", m="iron_block", o="gold_block",
            t="terracotta", q="quartz_block_bottom", h="hay_block_side", d="dirt", n="@pain_mat", p="@papier", v="@feuilles_palmier", C="@carte_g", N="bricks", S="smooth_stone", l="brown_wool", k="spruce_log", X="stone_bricks", B="@bardeau", Q="@calcaire_lisse", F="@etoffe_violette", E="@etoffe_lilas", W="@etoffe_creme", A="@fleurs_lilas", Z="copper_block", I="polished_blackstone", J="@flamme", R="light_gray_stained_glass")
-def mat(k): t = MAT[k]; return ID+"block/ville/"+t[1:] if t[0] == "@" else "minecraft:block/"+t
+def mat(k): t = MAT[k]; return ID+"block/ville/"+t[1:] if t[0] == "@" else ID+"block/nature/"+t[1:] if t[0] == "&" else "minecraft:block/"+t
 def pain_mat(r): return img((206, 142, 66), .86+.2*soft(r, 4)+.08*r.random((16, 16)))
 def papier(r): o = img((238, 228, 200), .94+.08*r.random((16, 16))); o[2:15:3, 2:14, :3] *= .74; return o
 def meuble(name, spec, fr, en, sound="wood", mur=False, bx=None, tool="axe", hard=.8, lum=0): add(name, "meuble_mur" if mur else "meuble", None, fr, en, sound, hard, light=lum, tool=tool, el=spec, **({"bx": bx} if bx else {}))
@@ -455,6 +455,19 @@ def porte3d(n, M):
             for hinge in ("left", "right"):
                 for o in (False, True): y = (y0+((90 if hinge == "left" else 270) if o else 0)) % 360; s = "g" if (hinge == "left") != o else "d"; v[f"facing={f},half={half},hinge={hinge},open={str(o).lower()}"] = {"model": ID+f"block/ville/{n}_{part}_{s}", **({"y": y} if y else {})}
     dump(A+f"blockstates/{n}.json", {"variants": v})
+def elements(b, tx, E, autre={}):
+    """Les petits paves d'un meuble."""
+    for m, q, rot in paves(b["el"]):
+        m = autre.get(m, m)
+        tx[m] = mat(m); fs = {}
+        for f, (i, j) in {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}.items():
+            if f == "down" and q[1] <= 0 or f == "south" and q[5] >= 16: continue
+            u0 = (q[i]*7.3+q[1]*3) % 4; v0 = (q[j]*5.1+q[0]) % 4; a, c = min(12, max(.5, q[i+3]-q[i])), min(12, max(.5, q[j+3]-q[j])); fs[f] = {"texture": "#"+m, "uv": [round(v, 2) for v in (u0, v0, u0+a, v0+c)]}
+        e = {"from": q[:3], "to": q[3:], "faces": fs}
+        if m in (*globals().get("BRILLE", ()), "BR"): e["neoforge_data"] = {"block_light": 15, "sky_light": 15}
+        if b.get("uvpos"): fs["north"]["uv"] = [16-q[3], 16-q[4], 16-q[0], 16-q[1]]
+        if rot and float(rot[1]): e["rotation"] = {"origin": [8, 10, 8], "axis": rot[0], "angle": float(rot[1])}
+        E.append(e)
 def main():
     fr, en, out, tools = {}, {}, [], {}
     for b in C.values():
@@ -486,18 +499,13 @@ def main():
         elif k == "tenture": dump(M+n+".json", {"parent": "minecraft:block/block", "textures": {"t": t, "particle": t}, "elements": [{"from": [0, -12, 15.4], "to": [16, 16, 15.4], "faces": {"north": {"texture": "#t", "uv": [0, 0, 8, 14]}, "south": {"texture": "#t", "uv": [8, 0, 0, 14]}}}], "ambientocclusion": False, **cut}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)}); item = {"parent": "minecraft:item/generated", "textures": {"layer0": t}}
         elif k == "planche":
             dump(M+n+".json", {"parent": "minecraft:block/block", "textures": {"t": t, "particle": t, "b": "minecraft:block/spruce_planks", "w": ID+"block/ville/panneau_fond"}, "elements": b["els"], **cut}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
+        elif k == "feu":   # un feu mort et le meme, rallume : la braise a la place du charbon, la flamme de cubes par-dessus
+            for allume in (False, True):
+                tx, E = {}, []; elements(b, tx, E, {"ch": "BR"} if allume else {}); E += flamme_els(n) if allume else []; tx.update(fx=ID+"block/nature/sc_feu_x", fz=ID+"block/nature/sc_feu_z") if allume else None; tx["particle"] = mat("vz")
+                dump(M+n+("_allume" if allume else "")+".json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, "render_type": "minecraft:cutout"})
+            dump(A+f"blockstates/{n}.json", {"variants": {f"{q},lit={str(l).lower()}": {**m_, "model": m_["model"]+("_allume" if l else "")} for q, m_ in turned(t).items() for l in (False, True)}}); item = {"parent": t} if b["el"] else {"parent": t+"_allume"}
         elif k in ("meuble", "meuble_mur"):
-            tx, E = {}, []
-            for m, q, rot in paves(b["el"]):
-                tx[m] = mat(m); fs = {}
-                for f, (i, j) in {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}.items():
-                    if f == "down" and q[1] <= 0 or f == "south" and q[5] >= 16: continue
-                    u0 = (q[i]*7.3+q[1]*3) % 4; v0 = (q[j]*5.1+q[0]) % 4; a, c = min(12, max(.5, q[i+3]-q[i])), min(12, max(.5, q[j+3]-q[j])); fs[f] = {"texture": "#"+m, "uv": [round(v, 2) for v in (u0, v0, u0+a, v0+c)]}
-                e = {"from": q[:3], "to": q[3:], "faces": fs}
-                if m in globals().get("BRILLE", ()): e["neoforge_data"] = {"block_light": 15, "sky_light": 15}
-                if b.get("uvpos"): fs["north"]["uv"] = [16-q[3], 16-q[4], 16-q[0], 16-q[1]]
-                if rot and float(rot[1]): e["rotation"] = {"origin": [8, 10, 8], "axis": rot[0], "angle": float(rot[1])}
-                E.append(e)
+            tx, E = {}, []; elements(b, tx, E)
             tx["particle"] = next(iter(tx.values())); dump(M+n+".json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, "render_type": b.get("rendu", "minecraft:cutout")}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
         elif k in ("verriere", "draperie"): [png(q, a) for q, a in b["png"].items()]; dump(M+n+".json", {"parent": "minecraft:block/block", "textures": b["tx"], "elements": b["els"], "ambientocclusion": k == "draperie", "render_type": "minecraft:translucent" if k == "verriere" else "minecraft:solid"}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
         elif k == "plante": dump(M+n+".json", {"parent": "minecraft:block/cross", "textures": {"cross": t}, **cut}); dump(A+f"blockstates/{n}.json", {"variants": {"": {"model": t}}}); item = {"parent": "minecraft:item/generated", "textures": {"layer0": t}}
@@ -512,7 +520,7 @@ def main():
             dump(M+n+".json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, "ambientocclusion": False, **cut}); dump(A+f"blockstates/{n}.json", {"variants": turned(t) if k in ("panneau", "vitre", "jardiniere", "enseigne") else {"": {"model": t}}})
             if k == "panneau": item = {"parent": "minecraft:item/generated", "textures": {"layer0": t}}
         if b.get("cache"): fr.pop("block.onepiecemod."+n); en.pop("block.onepiecemod."+n); out.append({q: b[q] for q in ("name", "kind", "sound", "hard", "light")} | {"solid": True, "cache": True, "boxes": boxes(n)}); continue   # un morceau de baie : pas d'objet dans l'inventaire
-        dump(A+f"models/item/{n}.json", item); out.append({q: b[q] for q in ("name", "kind", "sound", "hard", "light")} | {"solid": bool(b.get("solid")), "boxes": boxes(n)} | ({"clair": True} if b.get("clair") else {}))
+        dump(A+f"models/item/{n}.json", item); out.append({q: b[q] for q in ("name", "kind", "sound", "hard", "light")} | {"solid": bool(b.get("solid")), "boxes": boxes(n)} | ({"clair": True} if b.get("clair") else {}) | ({"mur": True} if b.get("mur") else {}))
         for m in names(b): tools.setdefault(b["tool"], []).append(ID+m); dump(RES+f"data/onepiecemod/loot_table/blocks/{m}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": ID+m}], "conditions": [{"condition": "minecraft:survives_explosion"}]+([{"condition": "minecraft:block_state_property", "block": ID+m, "properties": {"half": "lower"}}] if b["kind"] == "porte" else [])}]})
     dump(RES+"onepiece_ville.json", out)
     for t, ns in tools.items():
