@@ -7,7 +7,7 @@ from flore import *
 sans = next((a[7:].split(",") for a in sys.argv if a.startswith("--sans=")), [])
 if "quartier" not in sans and os.path.exists(os.path.join(os.path.dirname(__file__), "quartier.py")): from ville import batir_ville; batir_ville()
 c_ = np.maximum.reduce([H-np.roll(H, d, a) for d in (-1, 1) for a in (0, 1)]); q_ = (c_ >= 3) & (U == pid("o:terre_profonde")); U[q_] = fac[q_]; q_ &= (c_ >= 4) & (rnd < .5) & ~USED; T[q_] = fac[q_]   # plus de terre nue dans les parois
-if "quartier" not in sans: import plages; plages.structures(); from ruines import ruines, LIEUX_R; ruines(); from grottes import grottes, LIEUX_G; grottes(); LIEUX_R.update(LIEUX_G)
+if "quartier" not in sans: import plages; plages.structures(); from ruines import ruines, LIEUX_R; ruines(); from grottes import grottes, LIEUX_G; grottes(); LIEUX_R.update(LIEUX_G); from abysses import abysses; abysses()
 if "flore" not in sans: planter()
 if "quartier" not in sans: plages.finitions()
 if "quartier" not in sans: from vitres import vitres; vitres(); plages.feux()
@@ -22,12 +22,14 @@ if "quartier" not in sans and ("--vues" not in sys.argv or "--pied" in sys.argv)
         "marche": (634, 68, -118, 3), "temple": (572, 87, -133, 4), "quai": (647, 66, 100, 2), "ponton du port": (680, 66, 102, 3), "digue": (690, 66, 138, 2), "haut du phare": (709, 91, 138, 4), "scene": (646, 72, 172, 4), "orchestre": (620, 71, 172, 4), "haut du theatre": (589, 82, 172, 3)}
     pts = [(n, *q) for n, q in L_.items()]+LOGIS+[("hameau "+n, *q[:1], q[1]+1, q[2], 7) for n, q in LIEUX_.items()]+[(n, *q) for n, q in LIEUX_R.items()]
     from hameaux import TRACES; routes_ = [(f"sentier {n} {i}", int(q[0]), max(int(H[I(int(q[0]), int(q[1]))]), int(WL[I(int(q[0]), int(q[1]))]))+1, int(q[1]), 3) for n, L in TRACES.items() for i, q in enumerate(L) if i % 6 == 0]; pts += routes_
-    bits_ = controle.lieux([q for q in pts if X0+20 < q[1] < X0+N-20 and Z0+20 < q[3] < Z0+N-20], (624, 66, 24)); N < 1000 and controle.carte(bits_); del bits_; verif.tetes((slice(400-X0, 720-X0), slice(-215-Z0, 225-Z0)))
+    import cite_eteinte as ce; porte_ = [((x-X0, z-Z0, y-Y0), V[x-X0, z-Z0, y-Y0]) for x, y, z in ce.FEUX.get("porte", ())]; [V.__setitem__(c, 1) for c, _ in porte_]   # la porte du roi levee, pour verifier qu'on y va a pied
+    bits_ = controle.lieux([q for q in pts if X0+20 < q[1] < X0+N-20 and Z0+20 < q[3] < Z0+N-20], (624, 66, 24)); N < 1000 and controle.carte(bits_); del bits_; [V.__setitem__(c, v) for c, v in porte_]; verif.tetes((slice(400-X0, 720-X0), slice(-215-Z0, 225-Z0)))
 if os.environ.get("ILE_H"): np.save(os.environ["ILE_H"], H)   # les hauteurs, pour placer les photos
 if "--sol" in sys.argv:   # --sol "nom x z" : deux vues a hauteur d'yeux et une d'en haut
     n, x, z = sys.argv[sys.argv.index("--sol")+1].split(); x, z = int(x), int(z)
     def oeil(a, b, u, v, d=22): y = int(H[I(a, b)])+2.7; c = I(a, b); i, k = c; best = min(((abs(int(H[i+e, k+f])-int(np.median(H[i-9:i+10, k-9:k+10])))+(V[i+e, k+f, H[i+e, k+f]+2-Y0] > 1)*9+.05*(e*e+f*f), e, f) for e in range(-9, 10) for f in range(-9, 10))); a, b = a+best[1], b+best[2]; y = int(H[I(a, b)])+2.7; return [a+.5, y, b+.5], [a+.5+u*d, y+2.2, b+.5+v*d]
     vue(f"/tmp/ile/{n}1.png", *oeil(x, z, .6, -.8), 1300, 800, 80); vue(f"/tmp/ile/{n}2.png", *oeil(x-15, z+20, -.8, .6), 1300, 800, 80); vue(f"/tmp/ile/{n}3.png", [x-N*.30, H[I(x, z)]+42, z+N*.36], [x, H[I(x, z)]-2, z-8], 1300, 800, 66); sys.exit()
 if "--vues" in sys.argv:
+    if os.environ.get("VUE_FEUX"): import cite_eteinte as ce; ce.allumer_tout()
     for n, (c, t, *k) in json.loads(sys.argv[sys.argv.index("--vues")+1]).items(): vue(f"/tmp/ile/{n}.png", c, t, *k)
-else: DENS[:] = np.where(H+1. > DENS+.99, H+.9, np.where(H+1. < DENS-.01, H+.9, DENS)); ecrire("src/main/resources/onepiece_ile11.bin.gz", DENS, BIO4); json.dump(plages.CHUTES_SON, open("src/main/resources/onepiece_chutes.json", "w"))
+else: import cite_eteinte as ce; ce.releve(ce.GROTTE[0]); DENS[:] = np.where(H+1. > DENS+.99, H+.9, np.where(H+1. < DENS-.01, H+.9, DENS)); ecrire("src/main/resources/onepiece_ile11.bin.gz", DENS, BIO4); json.dump(plages.CHUTES_SON, open("src/main/resources/onepiece_chutes.json", "w")); json.dump(ce.FEUX, open("src/main/resources/onepiece_feux.json", "w"), separators=(",", ":"))

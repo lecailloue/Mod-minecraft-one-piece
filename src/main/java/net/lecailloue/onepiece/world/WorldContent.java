@@ -238,6 +238,7 @@ public final class WorldContent {
         Travel.init();
         SeaMonsters.init();
         StormLair.init();
+        FeuxSacres.init();
         SeaLife.init();
         Volieres.init();
         SeaBorder.init();

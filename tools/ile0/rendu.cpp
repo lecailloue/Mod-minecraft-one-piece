@@ -1,3 +1,4 @@
+#include <cstdlib>
 // Petit lanceur de rayons pour voir l'ile sans ouvrir le jeu. g++ -O3 -march=native -ffast-math -shared -fPIC -fopenmp
 #include <cmath>
 #include <cstdint>
@@ -20,7 +21,8 @@ static bool hitcell(const W&w,int id,double*o,double*d,int*c,double&t,int&f,floa
     int i=min(15,max(0,(int)(U*16))),j=min(15,max(0,(int)(Vv*16)));const u8*x=w.tex+w.tb[id*64+b]*1024+(j*16+i)*4;if(x[3]<128||(x[3]<250&&w.nb[id]>1)){if(!ombre&&x[3]>20&&t0<vt){vt=t0;for(int a=0;a<4;a++)vc[a]=x[a];}continue;}best=t0;bf=ff;bc[0]=x[0];bc[1]=x[1];bc[2]=x[2];ok=true;}
   if(vt<best){float a=vc[3]/255.f;for(int q=0;q<3;q++)VC[q]+=VT*a*vc[q]*.95f;VT*=1-a;}
   if(ok){t=best;f=bf;memcpy(col,bc,12);}return ok;}
-static int cell(const W&w,int x,int y,int z,int&water){water=0;int k=x*w.N+z;int g=w.H[k];int v=0;if(y>=w.Y0&&y<w.Y0+w.NY)v=w.V[(size_t)k*w.NY+y-w.Y0];if(v>1)return v;if(v==1)return 0;if(y<=g)return y==g?w.T[k]:(w.U[k]?w.U[k]:3);if(y<=62)return 2;return 0;}
+static const bool SEC=getenv("VUE_SEC")!=nullptr;   // sans l'eau, pour regarder le fond de la mer
+static int cell(const W&w,int x,int y,int z,int&water){water=0;int k=x*w.N+z;int g=w.H[k];int v=0;if(y>=w.Y0&&y<w.Y0+w.NY)v=w.V[(size_t)k*w.NY+y-w.Y0];if(v>1)return v==2&&SEC?0:v;if(v==1)return 0;if(y<=g)return y==g?w.T[k]:(w.U[k]?w.U[k]:3);if(y<=62&&!SEC)return 2;return 0;}
 static bool march(const W&w,double*o,double*d,double far,double&t,int&f,float*col,bool shadow){
   int c[3],st[3];double tm[3],td[3];double t0=0;
   if(o[1]>w.Y0+w.NY){if(d[1]>=0)return false;t0=(w.Y0+w.NY-o[1])/d[1];}

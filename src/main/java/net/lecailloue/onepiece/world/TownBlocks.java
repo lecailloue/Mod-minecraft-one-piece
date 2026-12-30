@@ -49,6 +49,11 @@ public final class TownBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MillBlock.Entity>> MILL = ENTITIES.register("moulin",
             () -> BlockEntityType.Builder.of(MillBlock.Entity::new, millBlock.get()).build(null));
 
+    /** Les coffres des anciens (Coffre), decrits dans onepiece_nature.json. */
+    static final java.util.List<DeferredBlock<Block>> COFFRES = new ArrayList<>();
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Coffre.Entity>> COFFRE = ENTITIES.register("coffre",
+            () -> BlockEntityType.Builder.of(Coffre.Entity::new, COFFRES.stream().map(DeferredBlock::get).toArray(Block[]::new)).build(null));
+
     private static SoundType sound(String name) {
         return switch (name) {
             case "wood" -> SoundType.WOOD;
@@ -85,6 +90,10 @@ public final class TownBlocks {
                     case "face" -> () -> new Facing(base.get(), boxes);
                     case "plante" -> () -> new Shaped(BlockBehaviour.Properties.of().instabreak().sound(sound).noOcclusion().noCollission().offsetType(BlockBehaviour.OffsetType.XZ), boxes);
                     case "table", "tabouret", "tonneau", "sac" -> () -> new Shaped(base.get().noOcclusion(), boxes);
+                    case "feu" -> () -> {
+                        BlockBehaviour.Properties p = base.get().noOcclusion().lightLevel(state -> state.getValue(Feu.LIT) ? light : 0);
+                        return new Feu(o.has("mur") || name.equals("feu_ancien") ? p.noCollission() : p, boxes, false);
+                    };
                     case "porte" -> () -> new DoorBlock(BlockSetType.DARK_OAK, base.get().noOcclusion().pushReaction(PushReaction.DESTROY));
                     case "tronc" -> () -> new RotatedPillarBlock(base.get());
                     case "moulin" -> () -> new MillBlock(base.get());
@@ -107,7 +116,7 @@ public final class TownBlocks {
     }
 
     /** La forme decrite en seiziemes, tournee : r quarts de tour depuis le nord. */
-    private static VoxelShape shape(JsonArray boxes, int r) {
+    static VoxelShape shape(JsonArray boxes, int r) {
         VoxelShape all = Shapes.empty();
         for (var b : boxes) {
             JsonArray q = b.getAsJsonArray();

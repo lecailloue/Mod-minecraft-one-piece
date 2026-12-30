@@ -35,6 +35,13 @@ public final class WorldTest {
                 {Town.EX + 628, Town.EZ + 30}, {Town.EX + 634, Town.EZ - 20}, {Town.EX + 28, Town.EZ - 276}, {Town.EX - 30, Town.EZ + 40}, {Town.EX + 185, Town.EZ + 60}, {Town.EX - 430, Town.EZ + 60}, {Town.EX + 330, Town.EZ - 70}}) {
             step.accept("Monde : la ville en " + at[0] + " " + at[1] + " est posee comme sur le plan", () -> town(at[0], at[1]));
         }
+        step.accept("Monde : 1.1, l'aventure du roi d'un bout a l'autre (feux, flamme, porte, gardien, coffre)", () -> {
+            String mal = FeuxSacres.essai(level());
+            if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] aventure du roi : {}", mal);
+            return mal.isEmpty();
+        });
+        step.accept("Monde : 1.1, le butin des coffres anciens", WorldTest::butin);
+        step.accept("Monde : 1.1, le sanctuaire des abysses garde son air", WorldTest::sanctuaire);
         step.accept("Monde : des sucreries geantes de toutes sortes sur l'ile Bonbon", WorldTest::sweets);
         for (String id : new String[] {"9.1", "9.3", "7.1"}) {
             step.accept("Monde : de l'eau dans la riviere de l'ile " + id, () -> river(Islands.byId(id)));
@@ -88,6 +95,44 @@ public final class WorldTest {
         double inside = Math.abs(Town.height(-100, 600) - Terrain.natural(-100, 600));
         OnePieceMod.LOGGER.info("[SELFTEST] raccord de l'ile 0 : ecart {} au bord, {} dans la nature", worst, inside);
         return worst < 12 && inside < 0.1;
+    }
+
+    /** Chaque table de butin existe et rend quelque chose ; celle du roi donne toujours un fruit du demon. */
+    private static boolean butin() {
+        ServerLevel level = level();
+        for (String nom : new String[] {"tombe", "ruine", "abysses", "roi"}) {
+            var table = level.getServer().reloadableRegistries().getLootTable(Coffre.butin(nom));
+            for (int i = 0; i < 12; i++) {
+                var l = table.getRandomItems(new net.minecraft.world.level.storage.loot.LootParams.Builder(level).withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.ZERO)
+                        .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST), i);
+                boolean fruit = l.stream().anyMatch(s -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).getPath().endsWith("_fruit"));
+                boolean berry = l.stream().anyMatch(s -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).getPath().startsWith("berry_"));
+                if (l.isEmpty() || !berry || nom.equals("roi") && !fruit) {
+                    OnePieceMod.LOGGER.error("[SELFTEST] butin {} : {}", nom, l);
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** La salle du sanctuaire est pleine d'air et y reste, son coffre est la, la colonne de bulles monte jusqu'a la surface. */
+    private static boolean sanctuaire() {
+        ServerLevel level = level();
+        BlockPos p = new BlockPos(Town.EX - 404, 3, Town.EZ + 703);
+        for (int cx = -3; cx <= 3; cx++) for (int cz = -3; cz <= 3; cz++) level.getChunk((p.getX() >> 4) + cx, (p.getZ() >> 4) + cz);
+        BlockPos coffre = p.offset(0, 9, 16);
+        // on bouscule l'eau du puits : elle ne doit pas envahir la salle
+        for (int a = -2; a <= 2; a++) for (int b = 9; b <= 13; b++) level.updateNeighborsAt(p.offset(a, 7, b), level.getBlockState(p.offset(a, 7, b)).getBlock());
+        int air = 0, eau = 0;
+        for (int a = -6; a <= 6; a++) for (int b = 6; b <= 16; b++) for (int y = 9; y <= 12; y++) {
+            BlockState s = level.getBlockState(p.offset(a, y, b));
+            if (!s.getFluidState().isEmpty()) eau++;
+            else if (s.isAir()) air++;
+        }
+        boolean bulles = level.getBlockState(new BlockPos(p.getX(), 30, p.getZ() - 13)).is(Blocks.BUBBLE_COLUMN), bon = level.getBlockEntity(coffre) instanceof Coffre.Entity c && c.getLootTable() != null;
+        OnePieceMod.LOGGER.info("[SELFTEST] sanctuaire : {} cases d'air, {} d'eau, bulles {}, coffre {}", air, eau, bulles, bon);
+        return eau == 0 && air > 300 && bulles && bon && level.getBlockState(p.offset(0, 7, 11)).is(Blocks.WATER);
     }
 
     private static boolean town(int x, int z) {

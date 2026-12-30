@@ -80,6 +80,7 @@ public final class ClientSetup {
             e.registerEntityRenderer(OnePieceMod.VENOM.get(), VenomRenderer::new);
             e.registerEntityRenderer(OnePieceMod.STORM_DRAGON.get(), StormDragonRenderer::new);
             e.registerEntityRenderer(OnePieceMod.BISCUIT_GOLEM.get(), BiscuitGolemRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.GARDIEN.get(), GardienRenderer::new);
             // le modele du dragon est lourd : il se lit en arriere-plan, pas au milieu d'un combat
             net.minecraft.Util.backgroundExecutor().execute(() -> {
                 for (String name : new String[]{"voilier", "storm_dragon", "biscuit_golem", "biscuit_armor", "magnet_titan", "magnet_cannon", "magnet_scrap", "magnet_pistols", "magnet_gibson", "magnet_bull", "magnet_horseshoe", "magnet_crown",

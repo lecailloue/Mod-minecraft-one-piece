@@ -1,7 +1,7 @@
 """Le relief d'Elyshimasi (ile 1.1), au pas d'un bloc. Repere de l'ile : le milieu est (0, 0), le nord est -z.
 Reglages en tete ; tout est tire de bruits fixes : l'ile est la meme dans tous les mondes."""
 import os, sys
-os.environ.setdefault("ILE_NY", "200"); sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "ile0")); sys.path.insert(0, os.path.dirname(__file__))
+os.environ.setdefault("ILE_NY", "240"); os.environ.setdefault("ILE_Y0", "0"); sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "ile0")); sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np
 from scipy import ndimage as nd
 from moteur import *

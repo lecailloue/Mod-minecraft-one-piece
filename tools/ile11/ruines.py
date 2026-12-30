@@ -246,6 +246,20 @@ def dieu_endormi(x=-446, z=160):
         y = int(H[s][i, k])+1-Y0
         if V[s][i, k, y] <= 1 and V[s][i, k, y+1] <= 1 and rnd[s][i, k] < .62: V[s][i, k, y] = pid(FL[int((touffe[i, k]*9+rnd[s][i, k]*3) % 8)])
     w = (x-47, z+2); dallage(*w, q, 3); dallage(x-4, z+37, w, 4); LIEUX_R["le dieu endormi"] = (x+3, g+1, z+30, 4); LIEUX_R["arrivee du dieu"] = (x+2, g+1, z+38, 2); print("ruine : dieu", (x+2, z+38), g+1, "cote sud")
+def cacher(x, z, r, butin="ruine"):
+    """Un coffre des anciens dans le recoin le plus abrite autour de (x, z) : des pierres sur deux ou trois cotes, l'ouverture vers le vide."""
+    mieux = None; plein_ = lambda i, k, y: V[i, k, y-Y0] > 2 and re.search("rui_|pierre_temple|pierre_antique|falaise", PAL[V[i, k, y-Y0]]) is not None or V[i, k, y-Y0] == 0 and H[i, k] >= y
+    for a in range(-r, r+1):
+        for b in range(-r, r+1):
+            i, k = I(x+a, z+b); y = int(H[i, k])+1
+            if V[i, k, y-Y0] > 1 or V[i, k, y+1-Y0] > 1 or DEMI[i, k] or WL[i, k] > 0 and y <= WL[i, k]: continue
+            m = {f: plein_(i+dx, k+dz, y) for f, (dx, dz) in D4.items()}; libres = [f for f in m if not m[f] and V[i+D4[f][0], k+D4[f][1], y-Y0] <= 2 and abs(int(H[i+D4[f][0], k+D4[f][1]])+1-y) <= 1]
+            if not libres or sum(m.values()) < 1: continue
+            autour = sum(plein_(i+u, k+w, y) for u in (-1, 0, 1) for w in (-1, 0, 1) if u and w); dessus = sum(plein_(i+u, k+w, y+1) for u in (-1, 0, 1) for w in (-1, 0, 1)); opp = {"north": "south", "south": "north", "east": "west", "west": "east"}; f = max(libres, key=lambda q: m[opp[q]]*2+(rnd[i, k]*7+NSEW.index(q)) % 1)
+            note = 2.5*sum(m.values())+autour+.5*dessus-.05*np.hypot(a, b)+(1.5 if m[opp[f]] else 0)
+            if mieux is None or note > mieux[0]: mieux = (note, i, k, y, f)
+    if mieux is None: print("  PAS DE CACHETTE pres de", x, z); return
+    _, i, k, y, f = mieux; V[i, k, y-Y0] = pid(f"@coffre|{butin}|{f}"+("|eau" if y < 63 and WL[i, k] == 0 else "")); USED[i, k] = True; print("  coffre cache", (i+X0, y, k+Z0), f)
 def ruines():
-    for f in (temple_oublie, temple_falaise, temple_englouti, dieu_endormi): x, z = f.__defaults__; dedans_(x, z, 62) and f()
+    for f in (temple_oublie, temple_falaise, temple_englouti, dieu_endormi): x, z = f.__defaults__; dedans_(x, z, 62) and (f(), cacher(x, z, 20))
     c_ = np.maximum.reduce([H-np.roll(H, d, a) for d in (-1, 1) for a in (0, 1)]); q_ = (c_ >= 2) & (U == pid("o:terre_profonde")); U[q_] = fac[q_]   # pas de terre nue dans les parois

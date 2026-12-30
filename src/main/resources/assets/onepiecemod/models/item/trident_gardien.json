@@ -1,0 +1,16 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "parent": "neoforge:item/default",
+  "gui_light": "front",
+  "base": {
+    "parent": "onepiecemod:item/trident_gardien_main"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "onepiecemod:item/trident_gardien"
+      }
+    }
+  }
+}

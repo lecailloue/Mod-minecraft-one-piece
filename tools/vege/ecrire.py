@@ -28,9 +28,12 @@ for n, p in P.items():
         m = f"{n}_{i}"; open(A+f"maillages/{m}.bin", "wb").write(f.octets()); t = f.textures(); cut = any((TEX[q][..., 3] < 255).any() for q in t)
         dump(A+f"models/block/nature/{m}.json", {"loader": ID+"maille", "maille": m, "render_type": ("minecraft:cutout" if p["genre"] == "sculpt" else "minecraft:cutout_mipped") if cut else "minecraft:solid", "textures": {**{f"t{k}": TX+q for k, q in enumerate(t)}, "particle": TX+t[0]}}); ms.append(ID+"block/nature/"+m)
         if BAS(p): j = json.load(open(A+f"models/block/nature/{m}.json")); dump(A+f"models/block/nature/{m}_bas.json", {**j, "bas": True})
+    if p["genre"] in ("feu", "coffre"):   # deux etats : mort ou rallume, ferme ou ouvert (tools/aventure.py)
+        k_ = "lit" if p["genre"] == "feu" else "open"; dump(A+f"blockstates/{n}.json", {"variants": {f"facing={f},{k_}={str(bool(i)).lower()}": {"model": ms[i], **({"y": y} if y else {})} for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270)) for i in (0, 1)}})
+        objet(n, p["icone"], p["fr"], p["en"]); out.append(dict(name=n, genre=p["genre"], boite=p["boite"], lum=p["lum"])); continue
     dump(A+f"blockstates/{n}.json", {"variants": {f"facing={f}": [{"model": m, **({"y": y} if y else {})} for m in ms] for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270))} if p["genre"] in ("mur", "sculpt") else {f"bas={str(b).lower()}": [{"model": m+"_bas"*b, **({"y": y} if y else {})} for m in ms for y in (0, 90, 180, 270)] for b in (False, True)} if BAS(p) else {"": [{"model": m, **({"y": y} if y else {})} for m in ms for y in (0, 90, 180, 270)]}})
     if p["genre"] == "sculpt":
-        tete = n == p["sculpture"]; fr["block.onepiecemod."+n], en["block.onepiecemod."+n] = p["fr"], p["en"]; tete and objet(n, p["icone"], p["fr"], p["en"]); out.append(dict(name=n, genre="sculpt", boite=p["boite"], lum=p["lum"], sculpture=p["sculpture"], case=p["case"], **({"cases": [list(q) for q in SCULPTURES[n]]} if tete else {}))); continue
+        tete = n == p["sculpture"]; fr["block.onepiecemod."+n], en["block.onepiecemod."+n] = p["fr"], p["en"]; tete and objet(n, p["icone"], p["fr"], p["en"]); out.append(dict(name=n, genre="sculpt", boite=p["boite"], lum=p["lum"], sculpture=p["sculpture"], case=p["case"], **({"scelle": True} if p.get("scelle") else {}), **({"cases": [list(q) for q in SCULPTURES[n]]} if tete else {}))); continue
     objet(n, FLEUR.get(n, p["formes"][0].textures()[0]), p["fr"], p["en"]); o = dict(name=n, genre=p["genre"], boite=p.get("boite", [2, 0, 2, 14, 12, 14]))
     if p["genre"] == "mur": o["boite"] = [[1, 0, 11, 15, 16, 16]]
     if n in ("petales_ely", "feuilles_mortes", "tapis_mousse", "cailloux_ely", "rameau_mort") or p["genre"] in ("eau", "plat"): o["boite"] = [0, 0, 0, 16, 1 if p["genre"] == "plat" else 1.5, 16]; o["genre"] = "tapis"
@@ -56,3 +59,4 @@ for l, d in (("fr_fr", fr), ("en_us", en)):
     p = A+f"lang/{l}.json"; s = open(p, encoding="utf-8").read().rstrip(); old = json.loads(s); new = {k: v for k, v in d.items() if k not in old}
     if new: s = s[:-1].rstrip()+",\n"+",\n".join(f"  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in new.items())+"\n}\n"; json.loads(s); open(p, "w", encoding="utf-8").write(s)
 print(len(out), "blocs de nature ;", round(sum(os.path.getsize(f) for f in glob.glob(A+"maillages/*"))/1e6, 2), "Mo de maillages")
+import gardien; print("gardien :", gardien.ecrire(A+"maillages"), "facettes")

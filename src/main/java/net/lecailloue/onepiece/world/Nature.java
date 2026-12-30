@@ -64,7 +64,15 @@ public final class Nature {
                     case "feuillage" -> () -> new Feuillage(mou.get().sound(SoundType.CHERRY_LEAVES).strength(.2F));
                     case "mur" -> () -> new TownBlocks.Facing(mou.get().instabreak().noCollission(), o.getAsJsonArray("boite"));
                     case "ecume" -> () -> new Ecume(BlockBehaviour.Properties.of().noCollission().noOcclusion().replaceable().instabreak().noLootTable().sound(SoundType.POWDER_SNOW).pushReaction(PushReaction.DESTROY));
-                    case "sculpt" -> () -> new Sculpt((o.has("cases") ? BlockBehaviour.Properties.of() : BlockBehaviour.Properties.of().noLootTable()).sound(SoundType.STONE).strength(2, 6).noOcclusion().lightLevel(b -> o.get("lum").getAsInt())
+                    case "feu" -> () -> new Feu(BlockBehaviour.Properties.of().sound(SoundType.LANTERN).strength(-1, 3600000).noLootTable().noOcclusion().lightLevel(b -> b.getValue(Feu.LIT) ? o.get("lum").getAsInt() : 0)
+                            .isValidSpawn((s, l, p, t) -> false).isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false), o.getAsJsonArray("boite"), true);
+                    case "coffre" -> () -> {
+                        boolean roi = name.equals("coffre_roi");
+                        BlockBehaviour.Properties p = BlockBehaviour.Properties.of().sound(roi ? SoundType.STONE : SoundType.WOOD).noOcclusion().lightLevel(b -> o.get("lum").getAsInt())
+                                .isValidSpawn((s, l, q, t) -> false).isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q) -> false);
+                        return new Coffre(roi ? p.strength(-1, 3600000).noLootTable() : p.strength(2.5F, 6), o.getAsJsonArray("boite"), roi);
+                    };
+                    case "sculpt" -> () -> new Sculpt((o.has("scelle") ? BlockBehaviour.Properties.of().strength(-1, 3600000).noLootTable().sound(SoundType.STONE).noOcclusion().pushReaction(PushReaction.BLOCK) : o.has("cases") ? BlockBehaviour.Properties.of().strength(2, 6) : BlockBehaviour.Properties.of().strength(2, 6).noLootTable()).sound(SoundType.STONE).noOcclusion().lightLevel(b -> o.get("lum").getAsInt())
                             .isValidSpawn((s, l, p, t) -> false).isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false), o);
                     case "pierre" -> () -> Plante.cree(BlockBehaviour.Properties.of().sound(SoundType.STONE).strength(1.5F, 6).noOcclusion(), o);
                     case "herbe" -> () -> Plante.cree(mou.get().instabreak().noCollission().offsetType(BlockBehaviour.OffsetType.XZ), o);
@@ -72,6 +80,7 @@ public final class Nature {
                 };
                 DeferredBlock<Block> block = OnePieceMod.BLOCKS.register(name, make);
                 TOUT.put(name, new Fiche(block, o));
+                if (genre.equals("coffre")) TownBlocks.COFFRES.add(block);
                 if (!genre.equals("corps") && !genre.equals("ecume") && !genre.equals("arbre") && (!genre.equals("sculpt") || o.has("cases"))) tab.accept(OnePieceMod.ITEMS.registerSimpleBlockItem(block));
             }
         } catch (IOException e) {
@@ -173,6 +182,14 @@ public final class Nature {
         Sculpt(Properties properties, JsonObject json) {
             super(properties, json.getAsJsonArray("boite"));
             this.json = json;
+        }
+
+        /** La porte du roi dit ce qu'elle attend. */
+        @Override
+        protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, net.minecraft.world.phys.BlockHitResult hit) {
+            if (!json.has("scelle")) return net.minecraft.world.InteractionResult.PASS;
+            if (level instanceof net.minecraft.server.level.ServerLevel server) player.displayClientMessage(FeuxSacres.compte(server), true);
+            return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
         }
 
         /** Les autres cases, tournees comme la sculpture. */

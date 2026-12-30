@@ -27,6 +27,35 @@ def roi(p, a, y, b):
     """Le dernier roi (tools/vege/sculptures.py), couche sur son couvercle, tourne vers le nord."""
     x, z = p.at(a, b)
     for dx, dy, dz, o in SCULPTURES["sc_roi"]: t = (x+dx-X0, z+dz-Z0, p.y+y+dy-Y0); V[t] <= 1 and V.__setitem__(t, pid("o:"+o+("" if o == "tronc_corps" else "[facing=north]")))
+GROTTE = []; FEUX = {}   # les endroits de l'aventure du roi (world/FeuxSacres.java), dans le repere de l'ile
+MORTS = ("brasero_eteint", "grand_brasero_eteint", "torchere_eteinte", "torche_eteinte", "vasque_eteinte", "vasque_pendue_eteinte", "foyer_eteint", "lampe_huile", "feu_ancien")
+def feu_sacre(s, x, z, y, socle=True):
+    """Un des sept feux sacres : un de de pierre grave de flammes, des marches autour, le grand brasero dessus."""
+    p = P(x, y, z)
+    if socle:
+        vide(s, p, -2, 1, -2, 2, 5, 2); p.box(-1, 0, -1, 1, 0, 1, DA)
+        for a in range(-1, 2):
+            for b in range(-1, 2): p.set(a, 1, b, gr("flamme") if a == b == 0 else dal(PA) if a and b else esc(PA, "south" if b < 0 else "north" if b > 0 else "east" if a < 0 else "west")); i, k = s.ij(x+a, z+b); s.PAS[i, k] = True
+    p.set(0, 1+socle, 0, "o:feu_sacre[facing=north]"); FEUX.setdefault("sacres", []).append([int(x), int(y+1+socle), int(z)])
+def place_feu(s, x, z, r=9):
+    """La place libre la plus proche de (x, z) : cinq cases sur cinq, un sol plat."""
+    i0, k0 = s.ij(x, z); C = sorted(((a, b) for a in range(-r, r+1) for b in range(-r, r+1)), key=lambda q: q[0]**2+q[1]**2)
+    for a, b in C:
+        i, k = i0+a, k0+b; q = (slice(i-2, i+3), slice(k-2, k+3)); h = s.bas[q]
+        if h.shape != (5, 5) or not s.M[q].all() or np.ptp(h) or s.PAS[q].any() or s.LAC[q].any(): continue
+        y = int(h[0, 0]); w = s.V[(*q, slice(y+1-Y0, y+6-Y0))]
+        if (w[1:4, 1:4] <= 1).all() and (w <= 1).mean() > .97: feu_sacre(s, x+a, z+b, y); print("  feu sacre", x+a, y, z+b); return
+    print("  PAS DE PLACE pour un feu sacre pres de", x, z)
+def allumer_tout():
+    """Pour les apercus : la cite telle qu'elle est quand tout brule, la porte ouverte."""
+    for v, n in enumerate(list(PAL)):
+        b = n[2:].split("[")[0]
+        if n[:2] == "o:" and (b in MORTS or b == "feu_sacre"): V[V == v] = pid(f"o:{b}["+(re.search("facing=\\w+", n) or ["facing=north"])[0]+",lit=true]")
+    for x, y, z in FEUX.get("porte", ()): V[x-X0, z-Z0, y-Y0] = 1
+def releve(s):
+    """Tous les feux morts de la grotte, pour la flamme qui court ; les sept torcheres de la porte sont a part."""
+    d = {v for v, n in enumerate(PAL) if n[:2] == "o:" and n[2:].split("[")[0] in MORTS}; i, k, y = np.nonzero(np.isin(s.V, list(d))); t = {tuple(q) for q in FEUX["torcheres"]}; L = [[int(a+s.x0), int(c+Y0), int(b+s.z0)] for a, b, c in zip(i, k, y)]; FEUX["feux"] = [q for q in L if tuple(q) not in t]
+    assert len(FEUX["sacres"]) == 7 and len(t) == 7, (len(FEUX["sacres"]), len(t)); print("  feux de la cite :", len(FEUX["feux"]), "et", len(FEUX["sacres"]), "sacres")
 def pose(p, a, y, b, o):
     if p.get(a, y, b) == 1 and p.get(a, y-1, b) > 3: p.set(a, y, b, o); return True
 ROC = ("o:falaise_grise", "tuff", "stone", "deepslate", "andesite", "tuff", "o:falaise_grise")
@@ -109,7 +138,7 @@ def logis(s, x, z, y, r, w, d, h, ruine=.4, genre="maison", signe=None, etage=Fa
     c = [(a, b) for a in range(1, w-1) for b in range(1, d-1) if not (a == po and b == 1)]; me = lambda a, b, o, f="north": pose(p, a, 1, b, N_(o, f))
     if genre in ("maison", "foyer"): me(1, d-2, "lit_antique_tete"); me(1, d-3, "lit_antique_pied"); me(po, d//2, "foyer_eteint"); me(w-2, 1, "table_antique"); me(w-2, 2, "tabouret_antique"); me(w-2, d-2, "etagere_antique")
     if genre == "atelier": me(1, d-2, "metier_brise"); me(2, d-2, "metier_brise"); me(w-2, d-2, "etagere_antique"); me(w-2, 1, "outils_abandonnes"); me(1, 1, "table_antique"); me(po, d//2, "lampe_huile")
-    if genre == "reserve": [me(a, d-2, o) for a, o in zip(range(1, w-1), ("jarre", "jarre_brisee", "urne", "amphore", "jarre", "tessons"))]; pose(p, w-2, 1, 1, "barrel[facing=up]"); pose(p, 1, 1, 1, "@chest")
+    if genre == "reserve": [me(a, d-2, o) for a, o in zip(range(1, w-1), ("jarre", "jarre_brisee", "urne", "amphore", "jarre", "tessons"))]; pose(p, w-2, 1, 1, "barrel[facing=up]"); pose(p, 1, 1, 1, coffre("tombe", p, "south"))
     if genre == "autel": me(po, d-2, "offrandes"); me(po-1, d-2, "lampe_huile"); me(po+1, d-2, "lampe_huile"); me(1, 1, "grand_brasero_eteint"); [p.get(q, 2, d-1) > 3 and p.set(q, 2, d-1, gr("flamme" if q == po else "porteur")) for q in (po-1, po, po+1)]
     for a, b in [c[q] for q in RC.permutation(len(c))[:3]]: me(a, b, ("tessons", "cendres", "jarre_brisee", "tessons")[int(RC.integers(4))])
     for a, b in ((1, 1), (w-2, d-2)): ha(.4) and p.libre(a, max(2, h-1), b, "cobweb")
@@ -137,7 +166,7 @@ def tombe(s, x, z, r, y, genre="sarco_ferme", signe="soleil", grand=False):
         for a in range(-w+q*2, w+1-q*2): p.set(a, 7+q, -1, PA if abs(a) < w-q*2 else esc(PA, "east" if a < 0 else "west")) if ha(.93) else None
     vide(s, p, -3, 1, 2, 3, 4, 6); p.box(-4, 0, 1, 4, 0, 7, DA); [p.box(a, 1, 2, a, 5, 7, PA) for a in (-4, 4)]; p.box(-4, 1, 7, 4, 5, 7, PA); p.box(-4, 5, 1, 4, 5, 7, PA); p.box(-4, 1, 1, 4, 4, 1, PA); vide(s, p, -1, 1, -1, 1, 3, 1); [p.libre(a, 4, b, esc(PA, "west" if a < 0 else "east", True)) for a in (-3, 3) for b in range(2, 7)]
     pc(s, p, genre, -1, 5, 1, 0); [pose(p, a, 1, b, N_(o)) for a, b, o in ((-3, 6, "urne"), (3, 6, "urne"), (3, 5, "offrandes"), (-3, 3, "lampe_huile"), (3, 3, "ossements" if genre != "sarco_ferme" else "jarre"), (-3, 2, "tessons"))]; [p.set(a, 2, 7, gr(o)) for a, o in ((-2, "porteur"), (0, signe), (2, "barque"))]
-    [p.libre(a, 3, -2, N_("torchere_eteinte")) for a in (-2, 2)]; pc(s, p, "meule", 3, -3, 1, 0) if grand or ha(.6) else pose(p, w-1, 1, -3, N_("brasero_eteint")); pose(p, -w+1, 1, -3, N_("brasero_eteint")); ha(.5) and pose(p, 2, 1, 5, "@chest")
+    [p.libre(a, 3, -2, N_("torchere_eteinte")) for a in (-2, 2)]; pc(s, p, "meule", 3, -3, 1, 0) if grand or ha(.6) else pose(p, w-1, 1, -3, N_("brasero_eteint")); pose(p, -w+1, 1, -3, N_("brasero_eteint")); (grand or ha(.6)) and pose(p, 2, 1, 5, coffre("tombe", p, "north"))
 def porte(s):
     """La porte de la cite, au bord du lac : deux colonnes, un linteau grave, deux veilleurs dont les vasques sont mortes."""
     p = P(-16, Y1, -430, 1); vide(s, p, -7, 1, -5, 7, 12, 0); 
@@ -157,7 +186,7 @@ def source(s):
             d = np.hypot(x-CX, z-CZ); i, k = s.ij(x, z); a, b = x-X0, z-Z0
             if d < 5.4: V[a, b, Y1-6-Y0:Y1-5-Y0] = pid(DA if (x+z) % 3 else "o:sable_luisant"); V[a, b, Y1-5-Y0:Y1+1-Y0] = 2; V[a, b, Y1+1-Y0:Y1+9-Y0] = 1; s.bas[i, k] = Y1-6; s.PAS[i, k] = True; H[a, b] = Y1-6 if s.ouvert[i, k] else H[a, b]
             elif d < 6.5: V[a, b, Y1-6-Y0:Y1+1-Y0] = pid(PA); V[a, b, Y1+1-Y0] = pid(PA if (x+z) % 2 else gr((x-z)//2)) if ha(.86) else pid(dal(PA)); V[a, b, Y1+2-Y0] = pid(dal(PA)) if ha(.35) else 1; s.bas[i, k] = Y1+1
-    for r in range(4): p = P(CX, Y1, CZ, r); vide(s, p, 5, 1, 5, 9, 8, 9); p.box(6, 1, 6, 7, 1, 7, PA); [p.set(a, 2, b, dal(PA)) for a in (6, 7) for b in (6, 7)] if r % 2 else None; p.set(7, 2, 7, N_("grand_brasero_eteint")) if r % 2 == 0 else pc(s, p, "souche" if r == 1 else "rompue", 7, 7, 2)
+    for r in range(4): p = P(CX, Y1, CZ, r); vide(s, p, 5, 1, 5, 9, 8, 9); p.box(6, 1, 6, 7, 1, 7, PA); [p.set(a, 2, b, dal(PA)) for a in (6, 7) for b in (6, 7)] if r % 2 else None; (p.set(7, 2, 7, N_("grand_brasero_eteint")) if r else feu_sacre(s, *p.at(7, 7), Y1+1, False)) if r % 2 == 0 else pc(s, p, "souche" if r == 1 else "rompue", 7, 7, 2)
     for r in range(4): p = P(CX, Y1, CZ, r); pose(p, 9, 1, 3, N_("tabouret_antique")); pose(p, -8, 1, 5, N_("jarre_brisee" if r % 2 else "cendres"))
 def jardin(s, x, z, y, w, d):
     """Un jardin mort : la terre a seche dans ses bordures."""
@@ -197,6 +226,12 @@ def necropole(s):
         p.libre(7, 6, 10+i, dal(PA, True)); p.libre(-7, 6, 10+i, dal(PA, True)); p.libre(7, 1, 10+i, dal(PA)) if i % 4 else p.libre(7, 1, 10+i, N_("brasero_eteint")); i in (1, 4, 7) and p.libre(-7, 1, 10+i, N_(("offrandes", "lampe_huile", "offrandes")[i//3]))
     for a, b, o in ((0, 6, "cendres"), (3, 9, "tessons"), (-3, 14, "ossements"), (2, 20, "jarre_brisee"), (-3, 25, "tessons"), (3, 30, "tessons")): pose(p, a, 1, b, N_(o))
     vide(s, p, -2, 1, L, 2, 6, L+4); p.box(-2, 0, L, 2, 0, L+4, DA); [p.set(a, 6, b, esc(PA, "west" if a < 0 else "east", True)) for a in (-2, 2) for b in range(L+1, L+4)]; [p.set(a, 7, L, gr(("flamme", "oeil", "flamme")[a % 3])) for a in range(-3, 4)]
+    # un feu sacre au milieu de la nef ; au bout, la porte du roi, scellee, et ses sept torcheres
+    feu_sacre(s, *p.at(0, 21), p.y); B_ = L+1; vide(s, p, -2, 1, B_, 2, 6, B_); x, z = p.at(0, B_); FEUX["porte"] = []
+    for dx, dy, dz, o in SCULPTURES["sc_porte_roi"]: V[x+dx-X0, z+dz-Z0, p.y+1+dy-Y0] = pid(f"o:{o}[facing=north]"); FEUX["porte"].append([int(x+dx), int(p.y+1+dy), int(z+dz)])
+    FEUX["torcheres"] = []
+    for a, y in ((-4, 3), (-4, 6), (-3, 9), (0, 9), (3, 9), (4, 6), (4, 3)): p.set(a, y, L, N_("torchere_eteinte")); u, w = p.at(a, L); FEUX["torcheres"].append([int(u), int(p.y+y), int(w)])
+    pose(p, -6, 1, L, coffre("tombe", p, "north"))
 CR, BA = (-63, -333), (-36, -339)   # la chambre du roi, son bassin
 def chambre_relief(s):
     """Avant de creuser : une haute salle naturelle derriere la necropole."""
@@ -231,10 +266,11 @@ def tombeau(s):
     roi(p, 0, 7, 0); Q("tombe", 0, 0); Q("pile", 11, -4, 4); Q("pile_m", -12, -4, 4); Q("frise", 0, -4, 16); Q("fronton", 0, -4, 20); Q("aile", 13, -3, 11); Q("aile_m", -14, -3, 11); Q("pendue", 16, 0, 6); Q("pendue", -17, 0, 6); [p.libre(a, 12, 0, "o:poutre_rouge" if 0 else "stripped_mangrove_log[axis=y]") for a in (16, -17)]
     [p.box(a0, y, -5, a1, y, -5, PA) for a0, a1, y in ((13, 14, 11), (-15, -14, 11))]; Q("encens", 13, 1); Q("encens", -14, 1); Q("lion", 18, 4, 0 if 0 else 1); Q("lion_m", -19, 4)
     # les grandes vasques de part et d'autre de l'escalier, les jarres
-    for a in (11, -12): Q("socle", a, 21, -1); Q("vasque", a, 21, 2)
+    for a in (11, -12): Q("socle", a, 21, -1); Q("vasque", a, 21, 2); p.set(a, 4, 21, "o:feu_ancien")
+    [p.set(a, 8, 0, "o:feu_ancien") for a in (16, -17)]; p.set(0, 1, 5, coffre("roi", P(0, 0, 0), "north")); FEUX["coffre"] = [int(q) for q in (p.at(0, 5)[0], p.y+1, p.at(0, 5)[1])]; x, z = p.at(13, 11); FEUX["gardien"] = [int(x), p.y-1, int(z)]; FEUX["cap"] = 206
     Q("amphore", -15, 7, 1); Q("amphore_brisee", -12, 12, -1); Q("amphore_brisee", 15, 17, -1, 1); Q("amphore", 20, 11, -1)
     # les colonnes
-    for nom, a, b, y, t in (("debout_a", 23, 1, 3, 0), ("debout_lierre", -24, 1, 3, 0), ("rompue_lierre", 25, 8, 0, 0), ("souche", -15, 5, 1, 0) if 0 else ("tas_c", -10, 18, -1, 0), ("rompue", 20, -4, 1, 0), ("debout_b", -22, -4, 1, 0), ("tombee_b", 17, 21, -3, 1), ("tambour", 21, 15, -1, 1), ("tas_c", 9, 12, -1, 0), ("tas_a", 22, 20, -4, 0)):
+    for nom, a, b, y, t in (("debout_a", 23, 1, 3, 0), ("debout_lierre", -24, 1, 3, 0), ("rompue_lierre", 25, 8, 0, 0), ("souche", -15, 5, 1, 0) if 0 else ("tas_c", -10, 18, -1, 0), ("rompue", 20, -4, 1, 0), ("debout_b", -22, -4, 1, 0), ("tombee_b", 17, 21, -3, 1), ("tambour", 21, 15, -1, 1), ("tas_a", 22, 20, -4, 0)):
         x, z = p.at(a, b); q = p.sub(a, 0, b); y0 = y
         if nom[:4] in ("debo", "romp") and y > 0: [p.box(a-2, e, b-2, a+2, e, b+2, gris()) for e in range(-5, y)]; [p.set(a+u, y-1, b+w, gris()) for u in range(-2, 3) for w in range(-2, 3)]; vide(s, p, a-2, y, b-2, a+2, y+11, b+2)
         pc(s, p, nom, a, b, y, t)
@@ -287,14 +323,18 @@ def chambre_verdure(s):
             u = RC.random(); o = "o:fougere_ely" if u < .10 else "o:petite_fougere" if u < .20 else "o:sol_mousse" if u < .30 else "moss_carpet" if u < .42 else None
             if u > .72: V[x-X0, z-Z0, j-1] = pid("o:falaise_moussue" if u < .9 else "o:mousse_sol")
             if o: V[x-X0, z-Z0, j] = pid(o)
+    p.box(11, -1, 9, 15, 8, 13, "air")   # la place du gardien : rien ne pousse sous lui
 def cimetiere(s):
     """Le cimetiere du bas, entre la source et la necropole : des steles, des tertres, des sarcophages ouverts."""
     for x, z, o, t in ((-82, -424, "stele_a", 2), (-78, -423, "stele_b", 2), (-74, -424, "stele_a", 2), (-81, -418, "stele_c", 2), (-77, -417, "stele_a", 2), (-52, -416, "stele_b", 2), (-48, -418, "stele_c", 2), (-45, -416, "stele_a", 2), (-76, -421, "sarco_ouvert", 1), (-51, -421, "sarco_brise", 1)):
         i, k = s.ij(x, z)
         if s.M[i, k] and not s.PAS[i, k]: piece(s, o, x, int(s.bas[i, k])+1, z, t); [s.mets(x+a, s.bas[s.ij(x+a, z+b)]+1, z+b, N_(m)) for a, b, m in ((-1, -2, "lampe_huile"), (1, -2, "offrandes" if ha() else "ossements")) if o[:2] == "st"]
+def coffre(butin, p, f):
+    """Un coffre des anciens (world/Coffre.java), tourne vers f dans le repere de p."""
+    return f"@coffre|{butin}|{NSEW[(NSEW.index(f)+p.r) % 4]}"
 def cite(s):
     """Tout poser, dans l'ordre : le sol, les terrasses, les maisons, la source, les morts."""
-    rue(s); terrasses(s); T1, T2 = Y1+4, Y1+8
+    GROTTE.append(s); rue(s); terrasses(s); T1, T2 = Y1+4, Y1+8
     marches(s, CX, CZ-11, "north", Y1, T1, 2); marches(s, CX+4, CZ-19, "north", T1, T2, 1); marches(s, CX-20, CZ+1, "west", Y1, T1, 1); necropole(s); marches(s, CX, ZN-14, "south", Y1, T1, 4); porte(s); tombeau(s)
     # en bas, le long de la rue
     logis(s, -38, -444, Y1, 2, 7, 7, 4, .30, "maison", "poisson"); logis(s, -46, -427, Y1, 0, 7, 6, 4, .55, "atelier", "vague"); logis(s, -33, -427, Y1, 0, 6, 6, 4, .75, "ruine", "barque"); logis(s, -27, -437, Y1, 2, 6, 6, 4, .45, "reserve", "poisson")
@@ -303,7 +343,7 @@ def cite(s):
     logis(s, -46, -450, T1, 2, 7, 5, 4, .35, "maison", "soleil"); logis(s, -66, -450, T1, 2, 8, 5, 4, .25, "foyer", "flamme", True); logis(s, -77, -449, T1, 2, 6, 5, 4, .60, "atelier", "vague"); logis(s, -50, -458, T2, 2, 7, 5, 4, .50, "reserve", "cristal"); logis(s, -64, -458, T2, 2, 7, 5, 4, .20, "autel", "oeil")
     # la terrasse de l'ouest
     logis(s, -88, -446, T1, 1, 7, 6, 4, .30, "maison", "porteur"); logis(s, -89, -429, T1, 1, 7, 6, 4, .50, "maison", "soleil", True)
-    source(s); cimetiere(s); jardin(s, -76, -458, T2, 8, 5); jardin(s, -44, -459, T2, 6, 5); jardin(s, -34, -452, T1, 7, 6)
+    source(s); cimetiere(s); [place_feu(s, *q) for q in ((-32, -420, 14), (-58, -455, 8), (-84, -436), (-72, -416), (-38, -452))]; jardin(s, -76, -458, T2, 8, 5); jardin(s, -44, -459, T2, 6, 5); jardin(s, -34, -452, T1, 7, 6)
     tombe(s, -84, -416, 1, T1, "sarco_ferme", "barque"); tombe(s, -40, -417, 3, Y1, "sarco_ferme", "porteur"); tombe(s, -48, -462, 2, T2, "sarco_ouvert", "soleil"); tombe(s, -80, -412, 0, Y1, "sarco_ferme", "poisson"); None; tombe(s, -40, -412, 0, Y1, "sarco_brise", "vague"); tombe(s, -70, -456, 2, T2, "sarco_ferme", "oeil", True); tombe(s, -88, -454, 1, T1, "sarco_ferme", "cristal")
     # de la poussiere d'histoire un peu partout
     c = np.argwhere(s.M & s.cite & ~s.PAS); O_ = ("tessons", "cendres", "tessons", "jarre_brisee", "ossements", "tessons", "urne", "outils_abandonnes")

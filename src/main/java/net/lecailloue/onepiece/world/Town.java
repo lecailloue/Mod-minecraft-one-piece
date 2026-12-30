@@ -229,6 +229,14 @@ public final class Town extends Feature<NoneFeatureConfiguration> {
                 int column = i / d.ny;
                 pos.set(x0 + (column >> 4), d.y0 + i % d.ny, z0 + (column & 15));
                 if (d.names[id].startsWith("@")) {
+                    if (d.names[id].startsWith("@coffre")) {   // @coffre|butin|cote : un coffre des anciens (Coffre), plein d'eau s'il est dans la mer
+                        String[] m = d.names[id].split("\\|");
+                        BlockState state = Nature.TOUT.get(m[1].equals("roi") ? "coffre_roi" : "coffre_antique").block().get().defaultBlockState()
+                                .setValue(Coffre.FACING, net.minecraft.core.Direction.byName(m[2])).setValue(Coffre.WATERLOGGED, m.length > 3);
+                        level.setBlock(pos, state, 2);
+                        RandomizableContainer.setBlockEntityLootTable(level, random, pos, Coffre.butin(m[1]));
+                        continue;
+                    }
                     boolean chest = d.names[id].equals("@chest");
                     level.setBlock(pos, (chest ? Blocks.CHEST : Blocks.BARREL).defaultBlockState(), 2);
                     RandomizableContainer.setBlockEntityLootTable(level, random, pos, chest ? CHEST : BARREL);
