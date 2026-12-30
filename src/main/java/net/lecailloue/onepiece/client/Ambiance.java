@@ -113,13 +113,13 @@ final class Ambiance {
         RandomSource r = level.random;
         if (dehors > 0.05F) {
             feuilles(mc, level, r, ici, (int) (40 * dose));
-            if (foret || brume > 0.1F) if (r.nextFloat() < 0.17F * dose * (0.5F + aube)) nappe(mc, level, r, ici);
+            if (foret || brume > 0.1F) if (r.nextFloat() < 0.28F * dose * (0.5F + aube)) nappe(mc, level, r, ici);
             if (nuit && !pluie && !nature.equals("elyshimasi_montagne")) for (int i = 0; i < 2; i++) if (r.nextFloat() < 0.45F * dose) luciole(mc, level, r, ici);
         }
         if (dehors < 0.6F) cristaux(mc, level, r, ici, (int) (26 * dose));
         for (Chute c : chutes()) {   // l'eau qui eclabousse au pied des grandes chutes
             if (c.haut < 7 || Math.abs(c.x - x) > 60 || Math.abs(c.z - z) > 60 || r.nextFloat() > 0.24F * dose) continue;
-            Grain g = new Grain(level, c.x + Town.EX + 0.5 + r.nextGaussian() * 2.6, c.y + 0.5 + r.nextFloat() * 2, c.z + Town.EZ + 0.5 + r.nextGaussian() * 2.6, NAPPE);
+            Grain g = new Grain(level, c.x + Town.EX + 0.5 + r.nextGaussian() * 3.4, c.y + 0.5 + r.nextFloat() * 2, c.z + Town.EZ + 0.5 + r.nextGaussian() * 3.4, NAPPE);
             g.taille(1 + r.nextFloat() * 1.5F, 0.32F, 60 + r.nextInt(40));
             g.monte = 0.02F;
             mc.particleEngine.add(g);
@@ -145,7 +145,7 @@ final class Ambiance {
         int x = Mth.floor(ici.getX() + Math.cos(a) * d), z = Mth.floor(ici.getZ() + Math.sin(a) * d), y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
         if (Math.abs(y - ici.getY()) > 14 || !level.getBiome(new BlockPos(x, y, z)).unwrapKey().map(k -> k.location().getPath().equals("elyshimasi_bambouseraie")).orElse(false)) return;
         Grain g = new Grain(level, x + 0.5, y + 0.5 + r.nextFloat() * 1.6, z + 0.5, NAPPE);
-        g.taille(2.4F + r.nextFloat() * 2.2F, 0.24F + 0.10F * r.nextFloat(), 240 + r.nextInt(160));
+        g.taille(2.4F + r.nextFloat() * 2.2F, 0.28F + 0.12F * r.nextFloat(), 240 + r.nextInt(160));
         mc.particleEngine.add(g);
     }
 

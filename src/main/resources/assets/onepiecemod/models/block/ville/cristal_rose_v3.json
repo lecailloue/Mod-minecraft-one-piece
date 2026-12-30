@@ -1,1 +1,1 @@
-{"parent":"minecraft:block/cube_all","textures":{"all":"onepiecemod:block/ville/cristal_rose_v3"}}
+{"parent":"minecraft:block/cube_all","textures":{"all":"onepiecemod:block/ville/cristal_rose_v3"},"render_type":"minecraft:translucent"}

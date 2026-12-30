@@ -1,1 +1,1 @@
-{"parent":"minecraft:block/slab_top","textures":{"bottom":"onepiecemod:block/ville/cristal_rose_v2","top":"onepiecemod:block/ville/cristal_rose_v2","side":"onepiecemod:block/ville/cristal_rose_v2"}}
+{"parent":"minecraft:block/slab_top","textures":{"bottom":"onepiecemod:block/ville/cristal_rose_v2","top":"onepiecemod:block/ville/cristal_rose_v2","side":"onepiecemod:block/ville/cristal_rose_v2"},"render_type":"minecraft:translucent"}

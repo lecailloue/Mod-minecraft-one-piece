@@ -12,6 +12,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.HalfTransparentBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
@@ -23,6 +24,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -88,15 +90,15 @@ public final class TownBlocks {
                     case "moulin" -> () -> new MillBlock(base.get());
                     case "feuilles" -> () -> new LeavesBlock(base.get().noOcclusion().randomTicks().isValidSpawn((s, l, p, t) -> false).isSuffocating((s, l, p) -> false)
                             .isViewBlocking((s, l, p) -> false));
-                    default -> () -> new Block(base.get());
+                    default -> o.has("clair") ? () -> new Cristal(base.get().noOcclusion()) : () -> new Block(base.get());
                 };
                 DeferredBlock<Block> block = OnePieceMod.BLOCKS.register(name, make);
                 if (kind.equals("moulin")) millBlock = block;
                 if (o.has("cache")) continue;   // les morceaux d'une grande baie : sans objet dans l'inventaire
                 tab.accept(kind.equals("porte") ? OnePieceMod.ITEMS.registerItem(name, p -> new DoubleHighBlockItem(block.get(), p)) : OnePieceMod.ITEMS.registerSimpleBlockItem(block));
                 if (kind.equals("plein")) {
-                    tab.accept(OnePieceMod.ITEMS.registerSimpleBlockItem(OnePieceMod.BLOCKS.register(name + "_escalier", () -> new StairBlock(block.get().defaultBlockState(), base.get()))));
-                    tab.accept(OnePieceMod.ITEMS.registerSimpleBlockItem(OnePieceMod.BLOCKS.register(name + "_dalle", () -> new SlabBlock(base.get()))));
+                    tab.accept(OnePieceMod.ITEMS.registerSimpleBlockItem(OnePieceMod.BLOCKS.register(name + "_escalier", () -> new StairBlock(block.get().defaultBlockState(), o.has("clair") ? base.get().noOcclusion() : base.get()))));
+                    tab.accept(OnePieceMod.ITEMS.registerSimpleBlockItem(OnePieceMod.BLOCKS.register(name + "_dalle", () -> o.has("clair") ? new CristalDalle(base.get().noOcclusion()) : new SlabBlock(base.get()))));
                 }
             }
         } catch (IOException e) {
@@ -115,6 +117,40 @@ public final class TownBlocks {
             all = Shapes.or(all, Block.box(v[0], v[1], v[2], v[3], v[4], v[5]));
         }
         return all;
+    }
+
+    /** Le cristal voisin couvre-t-il toute la face de ce cote ? Alors on ne la dessine pas : on verrait des carreaux a l'interieur du cristal. */
+    private static boolean colle(BlockState voisin, Direction cote) {
+        if (voisin.getBlock() instanceof Cristal) return true;
+        if (!(voisin.getBlock() instanceof CristalDalle)) return false;
+        SlabType type = voisin.getValue(SlabBlock.TYPE);
+        return type == SlabType.DOUBLE || type == SlabType.BOTTOM && cote == Direction.UP || type == SlabType.TOP && cote == Direction.DOWN;
+    }
+
+    /** Un cristal des grottes : on voit un peu au travers. */
+    static final class Cristal extends HalfTransparentBlock {
+        Cristal(Properties properties) { super(properties); }
+
+        @Override
+        protected MapCodec<? extends HalfTransparentBlock> codec() { return simpleCodec(Cristal::new); }
+
+        @Override
+        protected boolean skipRendering(BlockState state, BlockState voisin, Direction cote) { return colle(voisin, cote); }
+
+        @Override
+        protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) { return 1; }
+
+        @Override
+        protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return true; }
+    }
+
+    static final class CristalDalle extends SlabBlock {
+        CristalDalle(Properties properties) { super(properties); }
+
+        @Override
+        protected boolean skipRendering(BlockState state, BlockState voisin, Direction cote) {
+            return colle(voisin, cote) || cote.getAxis().isHorizontal() && voisin.getBlock() instanceof CristalDalle && voisin.getValue(TYPE) == state.getValue(TYPE);
+        }
     }
 
     /** Un bloc a forme fixe : table, tabouret. */

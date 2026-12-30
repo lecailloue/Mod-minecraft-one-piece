@@ -1,1 +1,1 @@
-{"parent":"minecraft:block/slab_top","textures":{"bottom":"onepiecemod:block/ville/cristal_azur","top":"onepiecemod:block/ville/cristal_azur","side":"onepiecemod:block/ville/cristal_azur"}}
+{"parent":"minecraft:block/slab_top","textures":{"bottom":"onepiecemod:block/ville/cristal_azur","top":"onepiecemod:block/ville/cristal_azur","side":"onepiecemod:block/ville/cristal_azur"},"render_type":"minecraft:translucent"}
