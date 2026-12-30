@@ -5,8 +5,11 @@ def pierre_antique(k=1., fente=0, mousse=0., use=.10):
     """De grandes pierres taillees, sans joints de briques : un grain doux, une arete usee, des fentes, des eclats, un peu de poussiere claire en haut."""
     def f(r):
         L = 32; y, x = np.mgrid[0:L, 0:L]; o = np.ones((L, L, 4))*255; g = np.kron(r.random((16, 16)), np.ones((2, 2))); G_ = np.kron(soft(r, 4), np.ones((2, 2)))
-        o[..., :3] = np.array((186, 176, 156))*k*(.88+.20*G_+.06*g)[..., None]; o[y < 2, :3] *= 1.07; o[y > 29, :3] *= .84; o[x < 2, :3] *= 1.02; o[x > 29, :3] *= .91
+        o[..., :3] = np.array((226, 215, 194))*k*(.88+.18*G_+.06*g)[..., None]; o[y < 2, :3] *= 1.07; o[y > 29, :3] *= .84; o[x < 2, :3] *= 1.02; o[x > 29, :3] *= .91
         q = np.kron(r.random((16, 16)) < use*.35, np.ones((2, 2), bool)); o[q, :3] *= .80; o[np.roll(q, 1, 0) & ~q, :3] *= 1.07
+        for _ in range(1+int(r.integers(0, 2))):   # des veines ocre
+            a, b = r.uniform(0, 32), r.uniform(0, 14)
+            for _ in range(int(r.integers(12, 26))): o[int(b) % L, int(a) % L, :3] = np.array((190, 164, 126))*k*r.uniform(.94, 1.06); b += .8; a += r.uniform(-1.3, 1.5)
         for _ in range(fente):
             a, b = r.uniform(4, 28), r.uniform(0, 8)
             for _ in range(int(r.integers(14, 34))): i, j = int(b) % L, int(a) % L; o[i, j, :3] = np.array((92, 82, 70))*k; o[i, (j+1) % L, :3] *= 1.05; b += .8; a += r.uniform(-1.2, 1.2)
@@ -62,6 +65,53 @@ FR_ = fresque()
 def coupe(i, j): return lambda r: np.dstack([FR_[j*16:j*16+16, i*16:i*16+16], np.full((16, 16), 255.)])
 for i in range(9):
     for j in range(3): add(f"fresque_{i}{j}", "cube", None, "Fresque du peuple d'en bas", "Mural of the People Below"); teintes(f"fresque_{i}{j}", coupe(i, j))
+# ---- la mosaique et la peinture du tombeau du roi : un point = deux pixels ; une branche de cerisier en fleurs, des vagues en ecailles, un cadre a la grecque
+SARC, SARC2, ROSE_, ROSE2, BOIS_, FOND = (46, 104, 108), (74, 138, 138), (196, 92, 104), (226, 138, 142), (92, 60, 52), (222, 206, 176)
+def grec(im, x0, y0, n, sens, c=SARC):
+    """Une bande de grecques, sept points de haut, un motif tous les huit points ; sens : h ou v."""
+    L = ["#######.", "#.....#.", "#.###.#.", "#.#...#.", "#.#####.", "#.......", "########"]
+    for k in range(n):
+        for j in range(7): x, y = (x0+k, y0+j) if sens == "h" else (x0+j, y0+k); L[j][k % 8] == "#" and 0 <= x < im.width and 0 <= y < im.height and im.putpixel((x, y), c)
+def branche(im, P_, r, fleurs, graine):
+    """Une branche qui serpente, ses rameaux, des fleurs a cinq petales."""
+    d = ImageDraw.Draw(im); g = np.random.default_rng(graine)
+    for a, b, w in P_: d.line([a, b], fill=BOIS_, width=w)
+    for x, y in fleurs:
+        for dx, dy in ((0, -2), (2, 0), (-2, 0), (1, 2), (-1, 2)): d.rectangle((x+dx, y+dy, x+dx+1, y+dy+1), fill=ROSE_ if g.random() < .55 else ROSE2)
+        d.rectangle((x, y, x+1, y+1), fill=(238, 196, 120))
+def ondes(im, x0, y0, x1, y1, r, monte=None):
+    """Des vagues en ecailles ; monte(x) : la hauteur du flot."""
+    d = ImageDraw.Draw(im)
+    for n in range(0, 40):
+        y = y0+n*r//2; 
+        if y > y1+r: break
+        for k in range(-1, (x1-x0)//(2*r)+2):
+            x = x0+k*2*r+(n % 2)*r
+            if monte and y-r//2 < monte(x): continue
+            for q, c in ((r, SARC), (r-1, FOND), (r-3, SARC2), (r-4, FOND), (r-6, SARC), (r-7, FOND)): q > 0 and d.pieslice((x-q, y-q, x+q, y+q), 180, 360, fill=c)
+def vieillir(im, graine, fente=()):
+    """Les tesselles : un joint entre les points, des tons qui varient, des manques, une fente."""
+    W, Hh = im.size; r = np.random.default_rng(graine); o = np.kron(np.asarray(im, float), np.ones((2, 2, 1))); t = np.kron(r.random((Hh, W)), np.ones((2, 2))); o *= (.88+.18*t)[..., None]; y, x = np.mgrid[0:Hh*2, 0:W*2]; o[(x % 8 == 7) | (y % 8 == 7)] *= .90
+    q = np.fft.fftfreq(W)*W; p = np.fft.fftfreq(Hh)*Hh; K = np.hypot(*np.meshgrid(q, p)); K[0, 0] = 1; m = np.fft.ifft2(np.fft.fft2(r.normal(size=(Hh, W)))*K**-1.2*(K > 1)).real; m = np.kron(m/m.std(), np.ones((2, 2))); o[m > 1.75] = np.array((176, 164, 142))*(.9+.14*t)[m > 1.75][:, None]; o[(m > 1.6) & (m <= 1.75)] *= .74; v = m < -1.9; o[v] = o[v]*.5+np.array((96, 116, 60))*.5
+    for a, b in fente:
+        n = int(max(abs(b[0]-a[0]), abs(b[1]-a[1])))*2
+        for k in range(n+1): xx, yy = int(2*(a[0]+(b[0]-a[0])*k/n))+int(r.integers(-1, 2)), int(2*(a[1]+(b[1]-a[1])*k/n))+int(r.integers(-1, 2)); o[max(0, yy-1):yy+2, max(0, xx-1):xx+2] = (58, 50, 44)
+    return np.clip(o, 0, 255)
+def mosaique():
+    """Le sol du tombeau : seize blocs sur neuf."""
+    im = Image.new("RGB", (128, 72), FOND); d = ImageDraw.Draw(im); d.rectangle((0, 0, 127, 71), outline=SARC); [grec(im, 2, y, 124, "h") for y in (2, 63)]; [grec(im, x, 11, 50, "v") for x in (2, 119)]; d.rectangle((10, 10, 117, 61), outline=SARC)
+    ondes(im, 12, 40, 62, 60, 9, lambda x: 58-15*np.exp(-((x-30)/15.)**2)); d.rectangle((0, 62, 127, 71), fill=FOND); d.rectangle((1, 11, 9, 61), fill=FOND); d.rectangle((10, 11, 10, 61), fill=SARC); d.rectangle((11, 61, 116, 61), fill=SARC); grec(im, 2, 63, 124, "h"); grec(im, 2, 11, 50, "v"); d.line((0, 0, 0, 71), fill=SARC); d.line((0, 71, 127, 71), fill=SARC)
+    branche(im, [((116, 44), (98, 40), 3), ((98, 40), (84, 32), 3), ((84, 32), (66, 30), 2), ((66, 30), (48, 22), 2), ((48, 22), (38, 24), 1), ((84, 32), (78, 20), 2), ((78, 20), (68, 15), 1), ((98, 40), (92, 52), 2), ((92, 52), (80, 55), 1), ((66, 30), (58, 38), 1), ((106, 42), (108, 28), 2), ((108, 28), (100, 18), 1)], 3, [(38, 22), (46, 18), (54, 26), (60, 38), (68, 14), (76, 20), (72, 32), (84, 26), (90, 34), (100, 18), (108, 26), (80, 54), (90, 48), (104, 36), (62, 24)], 5); return vieillir(im, 31, [((70, 71), (78, 60)), ((78, 60), (92, 56)), ((92, 56), (108, 58)), ((108, 58), (127, 50)), ((92, 56), (98, 46))])
+def peinture():
+    """Le mur derriere le roi : seize blocs sur sept ; a gauche la branche dans son cadre, a droite le grand flot."""
+    im = Image.new("RGB", (128, 56), FOND); d = ImageDraw.Draw(im); grec(im, 0, 1, 128, "h"); d.rectangle((0, 9, 127, 9), fill=SARC); d.rectangle((42, 9, 44, 55), fill=SARC); d.rectangle((43, 9, 43, 55), fill=FOND); d.rectangle((0, 9, 1, 55), fill=SARC); d.rectangle((126, 9, 127, 55), fill=SARC)
+    ondes(im, 46, 16, 126, 56, 11, lambda x: 40-26*np.exp(-((x-94)/20.)**2)-6*np.exp(-((x-58)/9.)**2)); d.rectangle((42, 10, 44, 55), fill=SARC); d.rectangle((43, 10, 43, 55), fill=FOND); d.rectangle((126, 9, 127, 55), fill=SARC); d.rectangle((0, 9, 41, 55), fill=FOND); d.rectangle((0, 9, 1, 55), fill=SARC)
+    branche(im, [((4, 46), (14, 38), 3), ((14, 38), (22, 28), 2), ((22, 28), (34, 20), 2), ((14, 38), (28, 40), 2), ((28, 40), (38, 34), 1), ((22, 28), (18, 18), 1), ((28, 40), (34, 48), 1)], 3, [(34, 18), (28, 24), (20, 16), (38, 32), (30, 36), (34, 48), (14, 32), (22, 42), (10, 40)], 9); return vieillir(im, 47, [((100, 9), (104, 22)), ((104, 22), (98, 34))])
+MO_, PE_ = mosaique(), peinture()
+def morceau(A_, i, j): return lambda r: np.dstack([A_[j*16:j*16+16, i*16:i*16+16], np.full((16, 16), 255.)])
+for nom_, A_, w_, h_, fr_, en_ in (("mosaique", MO_, 16, 9, "Mosaïque du tombeau", "Tomb Mosaic"), ("peinture", PE_, 16, 7, "Peinture du tombeau", "Tomb Painting")):
+    for i in range(w_):
+        for j in range(h_): n = f"{nom_}_{i:02d}{j}"; add(n, "cube", None, fr_, en_, cache=True); teintes(n, morceau(A_, i, j))
 # ---- les matieres des feux morts
 def tache(c, k=.16): return lambda r: img(c, 1-k/2+k*soft(r, 4)+.10*(r.random((16, 16))-.5))
 def vieux_bronze(r): o = img((122, 92, 58), .82+.24*soft(r, 4)+.10*r.random((16, 16))); v = soft(r, 4) > .52; o[v, :3] = np.array((94, 142, 122))*(.84+.26*r.random((16, 16)))[v][:, None]; return o

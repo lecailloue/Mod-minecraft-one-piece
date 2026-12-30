@@ -1,6 +1,7 @@
 """La cite eteinte, au fond de la grotte de cristal : un peuple venu par la mer a porte le feu sous la montagne et a voulu y vivre. Une porte taillee au bord du lac, une rue, une source
 sous un puits de jour, des maisons en terrasses, des jardins morts, un cimetiere, des tombeaux dans la paroi, une necropole a colonnes et la chambre du dernier roi.
 Tous les feux sont morts ; il ne reste que la lueur du cristal, qui a pousse a travers les maisons. Repere : la source en (CX, CZ), le sol a Y1."""
+import sys
 from ruines import *
 from arbres_poses import MODELES
 CX, CZ, Y1 = -62, -434, 108; ZN = -399; PA, PM, DA = "o:pierre_antique", "o:pierre_antique_moussue", "o:dallage_antique"; RC = np.random.default_rng(4207); SG = ("soleil", "vague", "poisson", "porteur", "barque", "cristal", "flamme", "oeil")
@@ -9,7 +10,7 @@ def relief(s):
     """Avant de creuser : la grande salle, ses deux terrasses au nord, celle de l'ouest, et le couloir qui vient du lac."""
     d = s.salle(CX, CZ, 39, 31, Y1+1, 31); ici = (d < 1) & (s.X < -20); s.cite = ici; F = np.where(s.n1 > 1.05, Y1+1., Y1); n = s.n2*1.5
     F = np.where(s.X < CX-23+n, Y1+4., F); F = np.where(s.Z < CZ-13+n, Y1+4., F); F = np.where(s.Z < CZ-21+n, Y1+8., F); s.F = np.where(ici, F, s.F); s.C = np.where(ici, np.maximum(s.C, s.F+6), s.C); s.bati = np.zeros_like(s.M)
-    s.galerie([(-5, -430, 108), (-14, -430, 108), (-26, -430, 108), (-40, -431, 108), (-52, -433, 108)], 3., 7.5, 2.3)
+    chambre_relief(s); s.galerie([(-5, -430, 108), (-14, -430, 108), (-26, -430, 108), (-40, -431, 108), (-52, -433, 108)], 3., 7.5, 2.3)
 def vide(s, p, a0, y0, b0, a1, y1, b1):
     """Creuse une piece dans la roche et la compte dans la grotte."""
     p.box(a0, y0, b0, a1, y1, b1, "air"); q = p.rect(a0, b0, a1, b1); r = (slice(q[0].start-s.s[0].start, q[0].stop-s.s[0].start), slice(q[1].start-s.s[1].start, q[1].stop-s.s[1].start)); s.vide[r][..., p.y+y0-Y0:p.y+y1-Y0+1] = True; n = ~s.M[r]; s.bas[r] = np.where(n | (s.bas[r] >= p.y+y0), p.y+y0-1, s.bas[r]); s.haut[r] = np.where(n, p.y+y1, np.maximum(s.haut[r], p.y+y1)); s.M[r] = True; s.bati[r] = True
@@ -73,10 +74,11 @@ def logis(s, x, z, y, r, w, d, h, ruine=.4, genre="maison", signe=None, etage=Fa
             if hi < H2 and hh-hi > .5: p.set(a, hi+1, b, dal(PA))
             ou[a, b] = hi
     dehors_ = [(a, -1, "south") for a in range(w)]+[(a, d, "north") for a in range(w)]+[(-1, b, "east") for b in range(d)]+[(w, b, "west") for b in range(d)]
+    tuile = genre != "ruine" and int(g) % 5 < 3
     for a, b, f in dehors_:   # le socle en pente, la corniche
         u, v = min(max(a, 0), w-1), min(max(b, 0), d-1)
         if ha(.78) and not (b == -1 and abs(a-po) < 2): p.libre(a, 1, b, esc(PA, f))
-        if ou[u, v] >= H2 and ha(.86): p.libre(a, H2, b, esc(PA, f, True))
+        if ou[u, v] >= H2 and ha(.86): p.libre(a, H2, b, esc(TT, f) if tuile else esc(PA, f, True))
         if etage and ou[u, v] >= h and ha(.8): p.libre(a, h, b, dal(PA, True))
     for a, b in ((-1, -1), (w, -1), (-1, d), (w, d)):   # les piles des coins
         q = ou[min(max(a, 0), w-1), min(max(b, 0), d-1)]; q > 1 and p.box(a, 1, b, a, max(1, q-1), b, PA); q > 1 and p.libre(a, max(2, q), b, dal(PA))
@@ -165,8 +167,8 @@ def necropole(s):
     for a in range(-13, 14):   # le parvis
         for b in range(-9, 1): xx, zz = p.at(a, b); i, k = s.ij(xx, zz); p.box(a, -5, b, a, -1, b, PA); p.set(a, 0, b, DA if ha(.85) else PA); s.bas[i, k] = Y2
     for a in range(-14, 15): p.box(a, 0, 1, a, 22, 2, PA); top = 14+int(1.6*np.sin(a*.9)+1.2*np.cos(a*.37)); [p.set(a, q, 1, pa() if q <= top else roc(p, a, q, 1)) for q in range(1, 23)]; [p.libre(a, q, 0, roc(p, a, q, 0)) for q in range(top+2, 22) if float(noise(np.array([a/3.]), np.array([q/3.]), 78)[0]) > .05]; p.libre(a, 12, 0, esc(PA, "south", True)); p.libre(a, 13, 0, dal(PA))
-    [pc(s, p, o, a, -3) for a, o in ((-10, "debout_a"), (-6, "debout_b"), (-2, "debout_a"), (2, "debout_b"), (6, "debout_a"), (10, "rompue"))]; [pc(s, p, o, a, -3, 10) for a, o in ((-10, "poutre_a"), (-6, "poutre_c"), (-2, "poutre_a"), (2, "poutre_b"), (6, "poutre_bout"))]; pc(s, p, "fronton", -10, -3, 13); pc(s, p, "tas_a", 10, -6); pc(s, p, "tombee_a", 5, -8); pc(s, p, "veilleur", -4, -7, 1, 2); pc(s, p, "veilleur_brise", 4, -7, 1, 2)
-    [p.set(a, 8, 1, gr(SG[(a+8) % 8])) for a in range(-12, 13)]; [p.libre(a, 9, 0, dal(PA)) for a in range(-13, 14)]; [p.libre(a, 7, 0, dal(PA, True)) for a in range(-13, 14)]; [p.libre(a, 4, 0, N_("torchere_eteinte")) for a in (-8, -4, 4, 8)]; [p.box(a, 1, 0, a, 6, 0, PA) for a in (-3, 3)]; p.set(-11, 1, -7, N_("grand_brasero_eteint")); p.set(11, 1, -8, N_("grand_brasero_eteint"))
+    [pc(s, p, o, a, -3) for a, o in ((-10, "debout_a"), (-6, "debout_b"), (-2, "debout_a"), (2, "debout_b"), (6, "debout_a"), (10, "rompue"))]; [pc(s, p, o, a, -3, 10) for a, o in ((-10, "poutre_a"), (-6, "poutre_c"), (-2, "poutre_a"), (2, "poutre_b"), (6, "poutre_bout"))]; pc(s, p, "fronton", -10, -3, 13); pc(s, p, "veilleur", -4, -7, 1, 2); pc(s, p, "veilleur_brise", 4, -7, 1, 2)
+    [p.set(a, 8, 1, gr(SG[(a+8) % 8])) for a in range(-12, 13)]; [p.libre(a, 9, 0, dal(PA)) for a in range(-13, 14)]; [p.libre(a, 7, 0, dal(PA, True)) for a in range(-13, 14)]; [p.libre(a, 4, 0, N_("torchere_eteinte")) for a in (-8, -4, 4, 8)]; [p.box(a, 1, 0, a, 6, 0, PA) for a in (-3, 3)]; pc(s, p, "roi_lion", -10, -7, 1, 2); pc(s, p, "roi_lion_m", 9, -7, 1, 2); pc(s, p, "roi_amphore", 7, -5)
     # la nef
     L = 34; p.box(-9, 0, 2, 9, 13, L+3, PA); vide(s, p, -7, 1, 3, 7, 11, L); vide(s, p, -2, 1, 0, 2, 6, 3); p.box(-2, 0, 0, 2, 0, 3, DA); [p.set(a, 0, b, DA if ha(.84) else "o:gravier_ely" if ha(.6) else PA) for a in range(-7, 8) for b in range(3, L+1)]; [p.set(a, 6, b, esc(PA, "west" if a < 0 else "east", True)) for a in (-2, 2) for b in range(0, 4)]
     for b in range(3, L+1): [p.set(a, 11, b, esc(PA, "west" if a < 0 else "east", True)) for a in (-7, 7)]; b % 6 == 5 and [p.set(a, 11, b, PA) or p.set(a, 10, b, dal(PA, True)) for a in range(-6, 7)]
@@ -189,23 +191,97 @@ def necropole(s):
         for j in range(3): p.set(8, 5-j, 10+i, f"o:fresque_{i}{j}"); p.set(-8, 5-j, 10+i, gr((i+j*3) % 8) if ha(.93) else PA)
         p.libre(7, 6, 10+i, dal(PA, True)); p.libre(-7, 6, 10+i, dal(PA, True)); p.libre(7, 1, 10+i, dal(PA)) if i % 4 else p.libre(7, 1, 10+i, N_("brasero_eteint")); i in (1, 4, 7) and p.libre(-7, 1, 10+i, N_(("offrandes", "lampe_huile", "offrandes")[i//3]))
     for a, b, o in ((0, 6, "cendres"), (3, 9, "tessons"), (-3, 14, "ossements"), (2, 20, "jarre_brisee"), (-3, 25, "tessons"), (3, 30, "tessons")): pose(p, a, 1, b, N_(o))
-    # la chambre du roi
-    q = p.sub(0, 0, L+4); q.box(-11, -1, -1, 11, 16, 21, PA); vide(s, q, -9, 1, 0, 9, 13, 19); vide(s, p, -2, 1, L, 2, 6, L+4); p.box(-2, 0, L, 2, 0, L+4, DA); [p.set(a, 6, b, esc(PA, "west" if a < 0 else "east", True)) for a in (-2, 2) for b in range(L+1, L+4)]; [p.set(a, 7, L, gr(("flamme", "oeil", "flamme")[a % 3])) for a in range(-3, 4)]
-    [q.set(a, 0, b, DA) for a in range(-9, 10) for b in range(0, 20)]; [q.set(a, 13, b, esc(PA, "west" if a < 0 else "east", True)) for a in (-9, 9) for b in range(20)]; [q.set(a, 13, b, esc(PA, "north" if b < 5 else "south", True)) for a in range(-8, 9) for b in (0, 19)]
-    for a in range(-6, 7):
-        for b in range(5, 16): m = max(abs(a), abs(b-10)-(-1)); q.set(a, 1, b, PA if abs(a) < 6 and 5 < b < 15 else esc(PA, "south" if b == 5 else "north" if b == 15 else "east" if a < 0 else "west"))
-    for sg in (-1, 1):   # les murs de la chambre : pilastres, panneaux, corniche ; des arcs sous le plafond
-        for b in (0, 3, 9, 10, 16, 19): q.box(sg*9, 1, b, sg*9, 12, b, PA); q.set(sg*9, 11, b, gr("oeil" if b in (9, 10) else "flamme")); [q.libre(sg*8, y, b, esc(PA, "west" if sg < 0 else "east", y > 1)) for y in (1, 12)]
-        for b0, b1, g in ((1, 2, None), (4, 8, "cristal"), (11, 15, "barque"), (17, 18, None)): panneau(s, q, sg*10, b0, b1, 7, 10, sg, g)
-        [q.libre(sg*9, 12, b, esc(PA, "west" if sg < 0 else "east", True)) for b in range(20)]; [q.libre(sg*9, 6, b, dal(PA, True)) for b in range(20)]
-        for a0 in (3, 7): q.box(sg*a0, 1, 19, sg*a0, 12, 19, PA); q.set(sg*a0, 8, 19, gr("porteur"))
-    for b in (3, 9, 10, 16): [q.set(a, 13, b, PA) for a in range(-8, 9)]; [q.libre(a*f, 12, b, esc(PA, "west" if f < 0 else "east", True)) for a in (7, 8) for f in (-1, 1)]
-    [q.libre(a, 12, b, esc(PA, "north" if b == 0 else "south", True)) for a in range(-8, 9) for b in (0, 19)]
-    pc(s, q, "gisant", -2, 9, 2); [pc(s, q, "veilleur", a, b, 1, t) for a, b, t in ((-7, 2, 3), (7, 2, 1), (-7, 17, 3), (7, 17, 1))]; [q.libre(a, 2, b, N_("grand_brasero_eteint")) for a in (-5, 5) for b in (6, 14)]; [q.set(a, 5, b, gr(SG[(b//2) % 8])) for a in (-10, 10) for b in range(1, 19, 2)]
-    for a in (-10, 10):
-        for b in (6, 13): f = 1 if a > 0 else -1; q.box(min(a, a+f), 1, b-1, max(a, a+f), 3, b+1, "air"); q.box(a+2*f, 0, b-2, a+2*f, 4, b+2, PA); q.box(a, 0, b-1, a+f, 0, b+1, PA) if f > 0 else q.box(a+f, 0, b-1, a, 0, b+1, PA); pose(q, a, 1, b, "@chest" if b == 6 else N_("offrandes", "west" if a > 0 else "east")); [pose(q, a, 1, b+u, N_("urne")) for u in (-1, 1)]
-    for r_, a, b in ((0, -4, 19), (0, 4, 19)): q.libre(a, 4, b, N_("torchere_eteinte"))
-    s.roi = q
+    vide(s, p, -2, 1, L, 2, 6, L+4); p.box(-2, 0, L, 2, 0, L+4, DA); [p.set(a, 6, b, esc(PA, "west" if a < 0 else "east", True)) for a in (-2, 2) for b in range(L+1, L+4)]; [p.set(a, 7, L, gr(("flamme", "oeil", "flamme")[a % 3])) for a in range(-3, 4)]
+CR, BA = (-63, -333), (-36, -339)   # la chambre du roi, son bassin
+def chambre_relief(s):
+    """Avant de creuser : une haute salle naturelle derriere la necropole."""
+    d = np.minimum(s.salle(CR[0], CR[1], 31, 28, Y1+5, 34), s.salle(-39, -331, 17, 20, Y1+5, 27)); m = d < 1; s.roi_ = m; s.F = np.where(m, Y1+4.+np.where(s.n1 > .9, 1, 0)+2.*np.clip((d-.80)*5, 0, 1)*(s.n2 > -.2), s.F); s.galerie([(CX, -366, Y1+4), (CX, -350, Y1+4)], 3., 7., 2.4)
+def gris(): return "o:falaise_grise" if (u := RC.random()) < .64 else "o:falaise_moussue" if u < .81 else "stone" if u < .92 else "andesite"
+def plateau(s, p, a0, b0, a1, b1, h, mat=None):
+    """Remblaie jusqu'a la hauteur h (en demi-blocs s'il le faut) au-dessus de p.y ; le dessus en pierre grise moussue."""
+    for a in range(a0, a1+1):
+        for b in range(b0, b1+1):
+            x, z = p.at(a, b); i, k = s.ij(x, z); hh = h(a, b) if callable(h) else h
+            if hh is None: continue
+            y = int(np.floor(hh)); e = int(s.bas[i, k])-p.y if s.M[i, k] else y; p.box(a, min(e, y)-1, b, a, y, b, "stone"); p.set(a, y, b, mat(a, b) if mat else gris()); p.box(a, y+1, b, a, max(y+1, e+1), b, "air"); s.bas[i, k] = p.y+y; s.M[i, k] = True; s.PAS[i, k] = True
+            if hh > y: p.set(a, y+1, b, dal("o:falaise_moussue" if ha(.3) else "o:falaise_grise"))
+def tombeau(s):
+    """La chambre du roi : le grand tombeau sous son portail brise, la peinture derriere, les ailes de toit turquoise et leurs vasques pendues, deux lions, la mosaique, le bassin et sa cascade, les racines."""
+    p = P(CR[0], Y1+9, -326, 2); Q = lambda nom, a, b, y=1, t=0: pc(s, p, "roi_"+nom, a, b, y, t)
+    # a : vers la droite de celui qui arrive ; b : vers lui
+    for a0, a1, h in ((-15, 14, 25), (-23, 22, 14)): vide(s, p, a0, 1, -5, a1, h, 18)
+    for a in range(-24, 24):   # le mur du fond : la pierre taillee autour de la peinture, la roche ailleurs
+        for y in range(-3, 27):
+            t = abs(a+.5) < 14-max(0, y-17)*1.6 or abs(a+.5) < 23 and y < 5+2*np.sin(a*.8)+1.5*np.cos(a*.31); p.set(a, y, -6, pa() if t else roc(p, a, y, -6)); p.set(a, y, -7, PA if abs(a+.5) < 12 else roc(p, a, y, -7)) if p.get(a, y, -7) <= 1 else None
+    for i in range(16):
+        for j in range(7): p.set(i-8, 12-j, -6, f"o:peinture_{i:02d}{j}")
+    [p.libre(a, 13, -5, dal(PA)) for a in range(-9, 9)]; [p.set(a, y, -5, PA) for a in (-10, 9) for y in range(1, 13)]
+    # les paliers : l'entree en bas, l'escalier large, la mosaique, les marches du tombeau
+    G = lambda a: 1.6*np.sin(a*.7)+1.1*np.sin(a*1.9+1)
+    plateau(s, p, -23, -5, 22, 5, lambda a, b: 0 if abs(a+.5) < 21+.5*G(b) else None); plateau(s, p, -22, 6, 21, 9, lambda a, b: (-.5*(b-5)) if abs(a+.5) < 15 else (0 if b < 7 else -2) if abs(a+.5) < 19+.4*G(b*2) and not (a < -16 and b > 7) else -2 if -17+.5*G(b) < a < 22 else -4 if a > -19 and a < 0 else None)
+    plateau(s, p, -23, 10, 22, 19, lambda a, b: -2 if -14+.5*G(b) < a < 21+.6*G(b) else (-3 if ha(.6) else -4) if -16+.5*G(b) < a < 0 else None); plateau(s, p, -13, 20, 12, 28, lambda a, b: max(-5, np.floor((-2-.4*(b-19))*2)/2) if abs(a+.5) < 10.5 else (-2 if b < 23 else -3 if b < 25 else -4) if a > 0 or a > -13 and b < 23 or a > -12 else None)
+    for i in range(16):
+        for j in range(9): p.set(i-8, -2, 10+j, f"o:mosaique_{i:02d}{j}"); p.set(i-8, -1, 10+j, "air")
+    # le tombeau, le roi, le portail
+    Q("tombe", 0, 0); Q("gisant", 0, 0, 7); Q("pile", 11, -4); Q("pile_m", -12, -4); Q("frise", 0, -4, 13); Q("fronton", 0, -4, 17); Q("aile", 13, -3, 9); Q("aile_m", -14, -3, 9); Q("pendue", 16, 0, 4); Q("pendue", -17, 0, 4); [p.libre(a, 10, 0, "o:poutre_rouge" if 0 else "stripped_mangrove_log[axis=y]") for a in (16, -17)]
+    [p.box(a0, y, -5, a1, y, -5, PA) for a0, a1, y in ((13, 14, 9), (-15, -14, 9))]; Q("encens", 13, 1); Q("encens", -14, 1); Q("lion", 18, 4, 0 if 0 else 1); Q("lion_m", -19, 4)
+    # les grandes vasques de part et d'autre de l'escalier, les jarres
+    for a in (11, -12): Q("socle", a, 21, -1); Q("vasque", a, 21, 2)
+    Q("amphore", -15, 7, 1); Q("amphore_brisee", -12, 12, -1); Q("amphore_brisee", 15, 17, -1, 1); Q("amphore", 20, 11, -1)
+    # les colonnes
+    for nom, a, b, y, t in (("debout_a", 23, 1, 3, 0), ("debout_lierre", -24, 1, 3, 0), ("rompue_lierre", 25, 8, 0, 0), ("souche", -15, 5, 1, 0) if 0 else ("tas_c", -10, 18, -1, 0), ("rompue", 20, -4, 1, 0), ("debout_b", -22, -4, 1, 0), ("tombee_b", 17, 21, -3, 1), ("tambour", 21, 15, -1, 1), ("tas_c", 9, 12, -1, 0), ("tas_a", 22, 20, -4, 0)):
+        x, z = p.at(a, b); q = p.sub(a, 0, b); y0 = y
+        if nom[:4] in ("debo", "romp") and y > 0: [p.box(a-2, e, b-2, a+2, e, b+2, gris()) for e in range(-5, y)]; [p.set(a+u, y-1, b+w, gris()) for u in range(-2, 3) for w in range(-2, 3)]; vide(s, p, a-2, y, b-2, a+2, y+11, b+2)
+        pc(s, p, nom, a, b, y, t)
+    # le bassin : une eau sarcelle qui luit, la cascade en gradins, le puits de jour au-dessus
+    yb = Y1+4; R0 = lambda x, z: np.hypot((x-BA[0])/13., (z-BA[1])/16.)*(1+.09*np.sin(x*.7+z*.4)+.06*np.sin(z*.9))
+    for x in range(BA[0]-17, BA[0]+18):
+        for z in range(BA[1]-20, BA[1]+21):
+            i, k = s.ij(x, z); a, b = x-X0, z-Z0; r = R0(x, z)
+            if s.PAS[i, k] or not s.M[i, k]: continue
+            if r < 1: f = int(yb-1-5*np.sqrt(1-r)); V[a, b, f-Y0-1:f+1-Y0] = pid("o:sable_luisant" if (x*3+z) % 4 else "o:galets_ely"); V[a, b, f+1-Y0:yb+1-Y0] = 2; V[a, b, yb+1-Y0] = 1 if V[a, b, yb+1-Y0] > 3 else V[a, b, yb+1-Y0]; s.bas[i, k] = f; s.LAC[i, k] = True; H[a, b] = f if s.ouvert[i, k] else H[a, b]
+            elif r < 1.25: V[a, b, yb-Y0] = pid(gris())
+    for x, z, h in ((BA[0]-6, BA[1]-9, 0), (BA[0]-7, BA[1]-9, 0), (BA[0]-6, BA[1]-8, -1), (BA[0]-9, BA[1]-4, 0), (BA[0]-8, BA[1]-4, -1), (BA[0]-3, BA[1]-2, -1), (BA[0]-4, BA[1]-2, 0), (BA[0]-1, BA[1]-10, -1)): i, k = s.ij(x, z); s.LAC[i, k] and V.__setitem__((x-X0, z-Z0, slice(int(s.bas[i, k])+1-Y0, yb+1+h-Y0)), pid("o:falaise_moussue"))   # des pierres qui affleurent
+    c = P(BA[0], yb, BA[1]+14, 2)   # la cascade : quatre bassins l'un au-dessus de l'autre, vers le fond
+    for n, (b0, y, w) in enumerate(((0, 2, 5), (-3, 5, 4), (-6, 9, 3), (-9, 14, 3))):
+        vide(s, c, -w-1, y+1, b0-3, w+1, y+6, b0+1); 
+        for a in range(-w-1, w+2):
+            for b in range(b0-3, b0+1): c.box(a, -2, b, a, y, b, gris()); bord_ = abs(a) == w+1; c.set(a, y+1, b, gris()) if bord_ and ha(.8) else c.set(a, y, b, "water[level=0]") if not bord_ else None
+        bas_ = (2, 5, 9, 14)[n-1] if n else 0
+        for a in range(-w+1, w): [c.set(a, q, b0+1, "water[level=8]") for q in range(bas_+1, y+1)] if a % 4 != 3 else None
+        CHUTES_SON.append([c.at(0, b0+1)[0], yb+bas_, c.at(0, b0+1)[1], 4+n*2])
+    # les racines, qui ont perce la voute a droite
+    for nom, a, b, y, t in (("racine_a", 22, -2, 8, 0), ("racine_a", 25, 6, 9, 1), ("racine_b", 20, -4, 12, 0), ("racine_b", 27, 2, 2, 0)): Q(nom, a, b, y, t)
+    # un jour tres doux, sans flamme
+    for a, b, y in ((-9, 7, 6), (0, 7, 8), (9, 7, 6), (0, 0, 11), (-6, -4, 11), (6, -4, 11), (0, 16, 4), (-17, 8, 6), (17, 8, 6), (0, 25, 0), (0, 2, 18), (24, 12, 4)): p.get(a, y, b) == 1 and "--vues" not in sys.argv and p.set(a, y, b, "light[level=11]")
+    s.roi = p
+def chambre_verdure(s):
+    """Apres les cristaux : les stalactites pales, les lianes, les fougeres et la mousse de la chambre."""
+    p = s.roi; m = s.roi_ & s.M0; pale = [pid(o) for o in (PA, "o:falaise_claire", PA, "calcite")]; c = np.argwhere(m & ~s.ouvert); c = c[RC.permutation(len(c))]; faits = []
+    for i, k in c:
+        x, z = i+s.x0, k+s.z0; a, b = CR[0]-x, -326-z
+        if len(faits) >= 46: break
+        if any(np.hypot(i-u, k-w) < 4.5 for u, w in faits) or abs(a+.5) < 14 and b < 6: continue
+        g = int(s.haut[i, k]); h = g-int(s.bas[i, k])
+        if h < 9: continue
+        L = int(min(h*.42, RC.uniform(4, 13))); r = RC.uniform(.9, 2.2); faits.append((i, k))
+        for q in range(-3, L):
+            e = r*(1-max(0, q)/L)**.75
+            for u in range(-2, 3):
+                for w in range(-2, 3):
+                    if max(abs(u), abs(w), (abs(u)+abs(w))*.75) <= e+.1 and V[x+u-X0, z+w-Z0, g-q-Y0] == 1: V[x+u-X0, z+w-Z0, g-q-Y0] = pale[(q//2+u+w) % 4]
+    for i, k in c[:2600]:
+        x, z = i+s.x0, k+s.z0; g = int(s.haut[i, k]); b_ = int(s.bas[i, k]); a, b = CR[0]-x, -326-z
+        if ha(.065) and V[x-X0, z-Z0, g-Y0] == 1 and not (abs(a+.5) < 12 and b < 8):
+            n = int(min(RC.integers(3, 13), (g-b_)*.55))
+            for q in range(n):
+                if V[x-X0, z-Z0, g-q-Y0] != 1: break
+                V[x-X0, z-Z0, g-q-Y0] = pid(f"cave_vines{'' if q == n-1 else '_plant'}[{'age=25,' if q == n-1 else ''}berries=false]")
+        j = b_+1-Y0
+        if V[x-X0, z-Z0, j] == 1 and V[x-X0, z-Z0, j-1] > 3 and re.search("falaise|stone|andesite|tuff|deepslate|mousse", PAL[V[x-X0, z-Z0, j-1]]) and not (abs(a+.5) < 10 and b > 19):
+            u = RC.random(); o = "o:fougere_ely" if u < .10 else "o:petite_fougere" if u < .20 else "o:sol_mousse" if u < .30 else "moss_carpet" if u < .42 else None
+            if u > .72: V[x-X0, z-Z0, j-1] = pid("o:falaise_moussue" if u < .9 else "o:mousse_sol")
+            if o: V[x-X0, z-Z0, j] = pid(o)
 def cimetiere(s):
     """Le cimetiere du bas, entre la source et la necropole : des steles, des tertres, des sarcophages ouverts."""
     for x, z, o, t in ((-82, -424, "stele_a", 2), (-78, -423, "stele_b", 2), (-74, -424, "stele_a", 2), (-81, -418, "stele_c", 2), (-77, -417, "stele_a", 2), (-52, -416, "stele_b", 2), (-48, -418, "stele_c", 2), (-45, -416, "stele_a", 2), (-76, -421, "sarco_ouvert", 1), (-51, -421, "sarco_brise", 1)):
@@ -214,7 +290,7 @@ def cimetiere(s):
 def cite(s):
     """Tout poser, dans l'ordre : le sol, les terrasses, les maisons, la source, les morts."""
     rue(s); terrasses(s); T1, T2 = Y1+4, Y1+8
-    marches(s, CX, CZ-11, "north", Y1, T1, 2); marches(s, CX+4, CZ-19, "north", T1, T2, 1); marches(s, CX-20, CZ+1, "west", Y1, T1, 1); necropole(s); marches(s, CX, ZN-14, "south", Y1, T1, 4); porte(s)
+    marches(s, CX, CZ-11, "north", Y1, T1, 2); marches(s, CX+4, CZ-19, "north", T1, T2, 1); marches(s, CX-20, CZ+1, "west", Y1, T1, 1); necropole(s); marches(s, CX, ZN-14, "south", Y1, T1, 4); porte(s); tombeau(s)
     # en bas, le long de la rue
     logis(s, -38, -444, Y1, 2, 7, 7, 4, .30, "maison", "poisson"); logis(s, -46, -427, Y1, 0, 7, 6, 4, .55, "atelier", "vague"); logis(s, -33, -427, Y1, 0, 6, 6, 4, .75, "ruine", "barque"); logis(s, -27, -437, Y1, 2, 6, 6, 4, .45, "reserve", "poisson")
     # la terrasse du nord, puis celle du haut
@@ -231,8 +307,7 @@ def cristal_vainqueur(s):
     """Le cristal a pousse au travers : c'est lui qui eclaire, et c'est lui qui les a chasses."""
     for x, z, d, l, r, c, dy in ((-86, -447, (.6, 1., .35), 17, 2.1, "azur", -2), (-90, -442, (.9, .8, .1), 11, 1.5, "lilas", -1), (-36, -453, (-.5, 1., .3), 15, 1.9, "lilas", -2), (-32, -447, (-.7, 1., -.1), 10, 1.4, "azur", -1), (-80, -411, (.35, 1., -.45), 14, 1.8, "azur", -2), (-34, -421, (-.45, 1., -.25), 13, 1.7, "rose", -2), (-30, -425, (-.2, 1., .1), 8, 1.2, "lilas", -1), (-72, -447, (-.15, 1., .2), 9, 1.3, "rose", -1)): s.geant(x, s.sol(x, z)+dy if s.M[s.ij(x, z)] else Y1+3+dy, z, d, l, r, c)
     for x, z, d, l, r, c in ((-78, -434, (.2, -1, .1), 10, 1.6, "azur"), (-48, -440, (-.2, -1, -.1), 9, 1.5, "lilas"), (-60, -416, (.1, -1, -.3), 9, 1.4, "azur")): i, k = s.ij(x, z); s.geant(x, int(s.haut[i, k])+2, z, d, l, r, c)
-    q = s.roi; y = q.y
-    for a, b, d, l, r, c in ((0, 21, (.0, 1., -.30), 15, 2.2, "lilas"), (-4, 21, (-.25, 1., -.25), 11, 1.6, "azur"), (4, 21, (.3, 1., -.35), 11, 1.6, "rose"), (7, 19, (.1, 1., -.2), 6, 1.1, "azur")): x, z = q.at(a, b); s.geant(x, y-1, z, d, l, r, c)
+    q = P(CX, Y1+4, -361); y = q.y
     x, z = q.at(6, -14); s.geant(x, y-1, z, (-.35, 1., .15), 9, 1.5, "azur"); x, z = q.at(-6, -26); s.geant(x, y-1, z, (.4, 1., .3), 8, 1.3, "lilas")
-    L = ("azur", "lilas", "rose"); s.grappes(CX, CZ, 44, .032, L); x, z = q.at(0, 14); s.grappes(x, z, 12, .05, L); x, z = q.at(0, -18); s.grappes(x, z, 20, .02, L)
-    s.M &= ~s.bati   # ni stalactites ni lianes dans ce qui est bati
+    L = ("azur", "lilas", "rose"); s.grappes(CX, CZ, 44, .032, L); s.grappes(-84, -336, 9, .05, ("azur", "azur", "lilas")); s.grappes(-40, -318, 9, .05, ("azur",)); x, z = q.at(0, -18); s.grappes(x, z, 20, .02, L)
+    s.M0 = s.M.copy(); chambre_verdure(s); s.M &= ~s.bati & ~s.roi_   # ni stalactites ni lianes dans ce qui est bati
