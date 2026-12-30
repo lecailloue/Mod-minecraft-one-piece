@@ -113,15 +113,15 @@ final class Ambiance {
         if (dose == 0) return;
         RandomSource r = level.random;
         if (dehors > 0.05F) {
-            feuilles(mc, level, r, ici, (int) (32 * dose));
-            if (foret || brume > 0.1F) if (r.nextFloat() < 0.22F * dose * (0.4F + aube)) nappe(mc, level, r, ici);
-            if (nuit && !pluie && !nature.equals("elyshimasi_montagne")) for (int i = 0; i < 2; i++) if (r.nextFloat() < 0.32F * dose) luciole(mc, level, r, ici);
+            feuilles(mc, level, r, ici, (int) (40 * dose));
+            if (foret || brume > 0.1F) if (r.nextFloat() < 0.17F * dose * (0.5F + aube)) nappe(mc, level, r, ici);
+            if (nuit && !pluie && !nature.equals("elyshimasi_montagne")) for (int i = 0; i < 2; i++) if (r.nextFloat() < 0.45F * dose) luciole(mc, level, r, ici);
         }
         if (dehors < 0.6F) cristaux(mc, level, r, ici, (int) (26 * dose));
         for (Chute c : chutes()) {   // l'eau qui eclabousse au pied des grandes chutes
             if (c.haut < 7 || Math.abs(c.x - x) > 60 || Math.abs(c.z - z) > 60 || r.nextFloat() > 0.24F * dose) continue;
             Grain g = new Grain(level, c.x + ile.x() + 0.5 + r.nextGaussian() * 2.6, c.y + 0.5 + r.nextFloat() * 2, c.z + ile.z() + 0.5 + r.nextGaussian() * 2.6, NAPPE);
-            g.taille(1 + r.nextFloat() * 1.3F, 0.16F, 60 + r.nextInt(40));
+            g.taille(1 + r.nextFloat() * 1.5F, 0.32F, 60 + r.nextInt(40));
             g.monte = 0.02F;
             mc.particleEngine.add(g);
         }
@@ -130,13 +130,13 @@ final class Ambiance {
     /** Une colonne au hasard autour de celui qui regarde : si un cerisier, un bambou ou un erable la couvre, une feuille s'en detache. */
     private static void feuilles(Minecraft mc, ClientLevel level, RandomSource r, BlockPos ici, int essais) {
         for (int i = 0; i < essais; i++) {
-            double a = r.nextFloat() * Math.PI * 2, d = 3 + 31 * r.nextFloat();
+            double a = r.nextFloat() * Math.PI * 2, d = 1 + 27 * r.nextFloat();
             int x = Mth.floor(ici.getX() + Math.cos(a) * d), z = Mth.floor(ici.getZ() + Math.sin(a) * d);
             int haut = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
             if (Math.abs(haut - ici.getY()) > 40) continue;
             String n = nom(level.getBlockState(new BlockPos(x, haut, z)));
             int genre = n.startsWith("arbre_cer") || n.contains("cerisier") || n.startsWith("cherry") ? PETALE : n.startsWith("arbre_era") ? ERABLE : n.endsWith("bambou") ? BAMBOU : -1;
-            if (genre < 0 || r.nextFloat() > (genre == PETALE ? 0.10F + 0.22F * rafale : 0.05F + 0.12F * rafale)) continue;
+            if (genre < 0 || r.nextFloat() > (genre == PETALE ? 0.22F + 0.45F * rafale : 0.10F + 0.22F * rafale)) continue;
             mc.particleEngine.add(new Grain(level, x + r.nextFloat(), haut - r.nextFloat() * 3.5, z + r.nextFloat(), genre));
         }
     }
@@ -146,7 +146,7 @@ final class Ambiance {
         int x = Mth.floor(ici.getX() + Math.cos(a) * d), z = Mth.floor(ici.getZ() + Math.sin(a) * d), y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
         if (Math.abs(y - ici.getY()) > 14 || !level.getBiome(new BlockPos(x, y, z)).unwrapKey().map(k -> k.location().getPath().equals("elyshimasi_bambouseraie")).orElse(false)) return;
         Grain g = new Grain(level, x + 0.5, y + 0.5 + r.nextFloat() * 1.6, z + 0.5, NAPPE);
-        g.taille(2.4F + r.nextFloat() * 2.2F, 0.15F + 0.10F * r.nextFloat(), 240 + r.nextInt(160));
+        g.taille(2.4F + r.nextFloat() * 2.2F, 0.24F + 0.10F * r.nextFloat(), 240 + r.nextInt(160));
         mc.particleEngine.add(g);
     }
 

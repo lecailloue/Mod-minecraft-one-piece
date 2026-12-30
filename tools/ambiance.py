@@ -21,7 +21,8 @@ def images():
     im = np.zeros((8, 8, 4), np.uint8); im[..., :3] = 255; m = np.minimum(abs(x-3.5), abs(y-3.5)); im[..., 3] = np.where(m < 1, np.select([d < 1, d < 2, d < 3, d < 4], [255, 210, 130, 50]), np.where(d < 2, 70, 0)); Image.fromarray(im).save(A+"textures/particle/eclat.png")
     # la nappe : un nuage doux, en gros pixels, sans bord visible
     n = 32; q = np.fft.fftfreq(n)*n; K = np.hypot(*np.meshgrid(q, q)); K[0, 0] = 1; b = np.fft.ifft2(np.fft.fft2(R.normal(size=(n, n)))*K**-1.6*(K > .5)).real; b /= b.std(); y, x = np.mgrid[0:n, 0:n]; d = np.hypot((x-15.5)/15.5, (y-15.5)/12.); a = np.clip(1-d, 0, 1)**1.1*np.clip(.72+.30*b, 0, 1.2)
-    im = np.zeros((n, n, 4), np.uint8); im[..., :3] = (236, 244, 246); im[..., 3] = np.clip(a*255/a.max()*np.clip((1-d)*4, 0, 1), 0, 255); Image.fromarray(im).save(A+"textures/particle/nappe.png")
+    im = np.zeros((n, n, 4), np.uint8); im[..., :3] = (236, 244, 246); a = a/a.max(); im[..., 3] = np.select([a > .62, a > .40, a > .20], [255, 200, 145])   # le jeu jette les points de moins d'un dixieme d'opacite : trois tons, pas de degrade
+    Image.fromarray(im).save(A+"textures/particle/nappe.png")
     json.dump({"textures": ["onepiecemod:"+n for n in ("petale_0", "petale_1", "petale_2", "petale_3", "bambou_0", "bambou_1", "erable_0", "erable_1", "luciole", "nappe", "eclat")]}, open(A+"particles/ambiance.json", "w"))
 # ---------------------------------------------------------------- les bruits
 def bruit(n, forme):
@@ -64,4 +65,4 @@ def sons():
         o = f(); o = o/np.sqrt((o**2).mean())*niveau; o = np.tanh(o*1.1)/1.1; b = (np.clip(o, -1, 1)*32000).astype("<i2").tobytes(); p = A+f"sounds/ambiance/{nom}.ogg"; subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "-", "-c:a", "libvorbis", "-q:a", str(q), "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", p], input=b, check=True)
         L["ambiance."+nom] = {"category": "ambient", "sounds": [{"name": f"onepiecemod:ambiance/{nom}", "stream": False}]}; print(nom, len(o)/SR, "s,", os.path.getsize(p)//1000, "Ko, crete", round(float(abs(o).max()), 2), "raccord", round(float(abs(o[0]-o[-1])), 3))
     json.dump(L, open(A+"sounds.json", "w"), indent=1)
-if __name__ == "__main__": images(); sons()
+if __name__ == "__main__": images(); "--images" in __import__("sys").argv or sons()
