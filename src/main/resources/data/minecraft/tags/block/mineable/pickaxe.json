@@ -210,6 +210,13 @@
     "onepiecemod:verre_abysses_dalle",
     "onepiecemod:bronze_marin",
     "onepiecemod:bronze_marin_escalier",
-    "onepiecemod:bronze_marin_dalle"
+    "onepiecemod:bronze_marin_dalle",
+    "onepiecemod:pierre_noyee",
+    "onepiecemod:pierre_noyee_escalier",
+    "onepiecemod:pierre_noyee_dalle",
+    "onepiecemod:pierre_noyee_moussue",
+    "onepiecemod:pierre_noyee_moussue_escalier",
+    "onepiecemod:pierre_noyee_moussue_dalle",
+    "onepiecemod:bandeau_noye"
   ]
 }

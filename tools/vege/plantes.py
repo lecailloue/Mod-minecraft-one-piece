@@ -2,6 +2,7 @@
 genres : feuillage (les bouquets des arbres, teintes par l'endroit), herbe (au sol, sans collision), mur (accroche, tourne), pierre (au sol, solide), eau (pose sur l'eau), pend (pend dans le vide)."""
 import numpy as np
 from formes import *
+import sibylle   # ses matieres servent aussi aux blocs de la crypte
 P = {}
 def allege(s, mur=False):
     """Ce qui est presque a plat ne se regarde que d'en haut : une seule face, tournee vers le ciel."""
@@ -258,7 +259,8 @@ for n_ in ("coque_carcasse", "coque_bordee", "barque_neuve", "bigue"): enregistr
 enregistre(P, "deesse", "sc_colosse", 2.5, 2, "Colosse d'Elyshimasi", "Colossus of Elyshimasi")
 enregistre(P, "roi", "sc_roi", 2., 1, dec=(.5, .5))
 enregistre(P, "porte_roi", "sc_porte_roi")
-enregistre(P, "sirene", "sc_sirene", 2.); enregistre(P, "lustre_mer", "sc_lustre_mer", 1.7); [enregistre(P, n_, "sc_"+n_) for n_ in ("colonne_mer", "porteuse_mer", "tas_or_petit", "tas_or_grand", "panneau_dauphin", "panneau_poulpe", "applique_mer")]
-for n_, genre_, etats_, boite_, lum_ in (("feu_sacre", "feu", ("feu_sacre", "feu_sacre_allume"), [[2, 0, 2, 14, 24, 14]], 15), ("coffre_antique", "coffre", ("coffre_antique", "coffre_antique_ouvert"), [[0, 0, 2, 16, 12, 14]], 0), ("coffre_roi", "coffre", ("coffre_roi", "coffre_roi_ouvert"), [[-2, 0, 1, 18, 15, 15]], 7)):
+enregistre(P, "sirene", "sc_sirene", 2.); enregistre(P, "lustre_mer", "sc_lustre_mer", 1.7); [enregistre(P, n_, "sc_"+n_) for n_ in ("colonne_mer", "porteuse_mer", "autel_sibylle", "tas_or_petit", "tas_or_grand", "panneau_dauphin", "panneau_poulpe", "applique_mer")]
+for n_, genre_, etats_, boite_, lum_ in (("feu_sacre", "feu", ("feu_sacre", "feu_sacre_allume"), [[2, 0, 2, 14, 24, 14]], 15), ("coffre_antique", "coffre", ("coffre_antique", "coffre_antique_ouvert"), [[0, 0, 2, 16, 12, 14]], 0), ("coffre_roi", "coffre", ("coffre_roi", "coffre_roi_ouvert"), [[-2, 0, 1, 18, 15, 15]], 7),
+        ("perle_sibylle", "rite", ("perle_sibylle", "perle_sibylle_vive"), [[4, 6, 0, 16, 16, 16]], 14), ("trepied_sibylle", "rite", ("trepied_sibylle", "trepied_sibylle_allume"), [[-2, 0, -2, 18, 24, 18]], 15)):
     q_ = {}; [enregistre(q_, e_, "x_"+e_) for e_ in etats_]; f_ = [next(iter(q["formes"])) for n, q in q_.items()]; a_ = q_["x_"+n_]; P[n_] = dict(genre=genre_, formes=f_, fr=a_["fr"], en=a_["en"], boite=boite_, lum=lum_, icone=a_["icone"]); [SCULPTURES.pop("x_"+e_) for e_ in etats_]
 if __name__ == "__main__": print(len(P), "plantes", {n: [len(f.q) for f in p["formes"]] for n, p in P.items()})

@@ -290,6 +290,11 @@ public class OnePieceMod {
             () -> EntityType.Builder.<GardienRoi>of(GardienRoi::new, MobCategory.MONSTER).sized(2.2F, 5.9F).eyeHeight(5.2F).clientTrackingRange(10).updateInterval(2).build("gardien_roi"));
     public static final DeferredItem<Item> GARDIEN_EGG = ITEMS.register("gardien_roi_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(GARDIEN, 0xD9CDB8, 0x2C625C, new Item.Properties()));
     public static final DeferredItem<Item> TRIDENT_GARDIEN = ITEMS.register("trident_gardien", () -> new TridentGardien(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()));
+    /** La Sibylle engloutie (world/Sibylles) et son orbe. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Sibylle>> SIBYLLE = ENTITIES.register("sibylle",
+            () -> EntityType.Builder.<Sibylle>of(Sibylle::new, MobCategory.MONSTER).sized(2, 5.4F).eyeHeight(5).clientTrackingRange(10).updateInterval(1).build("sibylle"));
+    public static final DeferredItem<Item> SIBYLLE_EGG = ITEMS.register("sibylle_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(SIBYLLE, 0x3B3D73, 0x4AE3D4, new Item.Properties()));
+    public static final DeferredItem<Item> ORBE_SIBYLLE = ITEMS.register("orbe_sibylle", () -> new OrbeSibylle(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()));
     public static final java.util.List<DeferredItem<Item>> BERRYS = java.util.List.of(ITEMS.registerSimpleItem("berry_100"), ITEMS.registerSimpleItem("berry_1000"),
             ITEMS.registerSimpleItem("berry_10000", new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final DeferredItem<Item> AZURE_SCALE = ITEMS.registerSimpleItem("azure_scale", new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON).fireResistant());
@@ -534,6 +539,7 @@ public class OnePieceMod {
                 out.accept(MOON_SWORD.get());
                 out.accept(KAIROSEKI_ITEM.get());
                 out.accept(TRIDENT_GARDIEN.get());
+                out.accept(ORBE_SIBYLLE.get());
                 BERRYS.forEach(berry -> out.accept(berry.get()));
                 out.accept(AZURE_SCALE.get());
                 out.accept(STORM_HEART.get());
@@ -541,6 +547,7 @@ public class OnePieceMod {
                 for (var gear : BiscuitGear.all()) out.accept(gear.get());
                 out.accept(BISCUIT_GOLEM_EGG.get());
                 out.accept(GARDIEN_EGG.get());
+                out.accept(SIBYLLE_EGG.get());
                 for (SeaMonster.Kind kind : SeaMonster.Kind.values()) out.accept(SEA_EGGS.get(kind).get());
                 for (SeaFish.Kind kind : SeaFish.Kind.values()) out.accept(FISH_EGGS.get(kind).get());
                 for (Oiseau.Kind kind : Oiseau.Kind.values()) out.accept(OISEAUX_EGGS.get(kind).get());
@@ -569,6 +576,7 @@ public class OnePieceMod {
         modBus.addListener((EntityAttributeCreationEvent e) -> {
             e.put(BISCUIT_GOLEM.get(), BiscuitGolem.createAttributes().build());
             e.put(GARDIEN.get(), GardienRoi.createAttributes().build());
+            e.put(SIBYLLE.get(), Sibylle.createAttributes().build());
             e.put(SNOWMAN.get(), SnowSoldier.createAttributes().build());
             e.put(STORM_DRAGON.get(), StormDragon.createAttributes().build());
             for (SeaMonster.Kind kind : SeaMonster.Kind.values()) e.put(SEA.get(kind).get(), SeaMonster.createAttributes(kind).build());

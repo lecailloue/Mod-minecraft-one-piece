@@ -28,8 +28,8 @@ for n, p in P.items():
         m = f"{n}_{i}"; open(A+f"maillages/{m}.bin", "wb").write(f.octets()); t = f.textures(); cut = any((TEX[q][..., 3] < 255).any() for q in t)
         dump(A+f"models/block/nature/{m}.json", {"loader": ID+"maille", "maille": m, "render_type": ("minecraft:cutout" if p["genre"] == "sculpt" else "minecraft:cutout_mipped") if cut else "minecraft:solid", "textures": {**{f"t{k}": TX+q for k, q in enumerate(t)}, "particle": TX+t[0]}}); ms.append(ID+"block/nature/"+m)
         if BAS(p): j = json.load(open(A+f"models/block/nature/{m}.json")); dump(A+f"models/block/nature/{m}_bas.json", {**j, "bas": True})
-    if p["genre"] in ("feu", "coffre"):   # deux etats : mort ou rallume, ferme ou ouvert (tools/aventure.py)
-        k_ = "lit" if p["genre"] == "feu" else "open"; dump(A+f"blockstates/{n}.json", {"variants": {f"facing={f},{k_}={str(bool(i)).lower()}": {"model": ms[i], **({"y": y} if y else {})} for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270)) for i in (0, 1)}})
+    if p["genre"] in ("feu", "coffre", "rite"):   # deux etats : mort ou rallume, ferme ou ouvert (tools/aventure.py)
+        k_ = "open" if p["genre"] == "coffre" else "lit"; dump(A+f"blockstates/{n}.json", {"variants": {f"facing={f},{k_}={str(bool(i)).lower()}": {"model": ms[i], **({"y": y} if y else {})} for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270)) for i in (0, 1)}})
         objet(n, p["icone"], p["fr"], p["en"]); out.append(dict(name=n, genre=p["genre"], boite=p["boite"], lum=p["lum"])); continue
     dump(A+f"blockstates/{n}.json", {"variants": {f"facing={f}": [{"model": m, **({"y": y} if y else {})} for m in ms] for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270))} if p["genre"] in ("mur", "sculpt") else {f"bas={str(b).lower()}": [{"model": m+"_bas"*b, **({"y": y} if y else {})} for m in ms for y in (0, 90, 180, 270)] for b in (False, True)} if BAS(p) else {"": [{"model": m, **({"y": y} if y else {})} for m in ms for y in (0, 90, 180, 270)]}})
     if p["genre"] == "sculpt":

@@ -128,7 +128,8 @@ def porteuse(b, perle=False):
     b.tube([(15, S_-6, 7.4), (15, S_-1, 8), (15, S_+4, 8.4)], (1.9, 1.7, 1.6), m, 8); b.boite((12.8, S_+3.6, 6.2), (17.2, S_+6.6, 10.8), m, bis=.6)
     c = A_(15, S_+6.4, 8.5); k8 = lambda y, r: anneau(c[1]+y, c[0], c[2], r, r, 8, 2, t0=np.pi/8); b.nappe([k8(0, 1.8), k8(.9, 2.0), k8(1.2, 3.4), k8(3.2, 5.0), k8(3.9, 5.2)], "sc_patine", bas="sc_bronze"); b.nappe([k8(3.7, 4.9), k8(3.7, 5.7), k8(4.8, 5.7), k8(4.8, 4.5), k8(4.2, 4.4)], "sc_or", haut="sc_braise")
     b.pose(None, c)
-    if perle: b.nappe([[A_(4.4*np.sin(f)*np.cos(a), 7.6+4.4*np.cos(f), 4.4*np.sin(f)*np.sin(a)) for a in np.arange(10)*np.pi/5] for f in np.linspace(3.05, .09, 7)], "sc_perle", bas="sc_perle", haut="sc_perle", fl=LUEUR)
+    if perle == 2: pass   # la perle est un bloc a part : on l'eteint de la main (world/Rite)
+    elif perle: b.nappe([[A_(4.4*np.sin(f)*np.cos(a), 7.6+4.4*np.cos(f), 4.4*np.sin(f)*np.sin(a)) for a in np.arange(10)*np.pi/5] for f in np.linspace(3.05, .09, 7)], "sc_perle", bas="sc_perle", haut="sc_perle", fl=LUEUR)
     else: flamme(b, 4.3, e=(.98, 1.05))
     b.pose(rot(ay=10), (0, S_+.4, .2)); tete(b); b.pose()
 @sculpture("buste_ely", "Buste de marbre", "Marble Bust")
@@ -208,15 +209,15 @@ def fontaine(b):
     for i in range(9): t = i*2.4; b.boite(o+(np.cos(t)*2-.5, -.1, np.sin(t)*2-.5), o+(np.cos(t)*2+.5, r.uniform(.3, 1.1), np.sin(t)*2+.5), "sc_chute")
     for x, z in ((3, 4), (5.6, -1), (1, 8), (7, 7), (-8, 6)): b.boite((x, 13.6, z), (x+1.3, 13.75, z+1.3), "sc_nacre")   # des petales sur l'eau
 # ------------------------------------------------------------------ le brasero de bronze
-def flamme(b, y, r=1., e=(1.45, 1.55)):
+def flamme(b, y, r=1., e=(1.45, 1.55), m="sc_feu"):
     """La flamme de cubes : un plan par tranche et par sens, chacun avec son image animee."""
     X, Y = FL; ex, ey = e; o = A_(-X/2*ex, y, -X/2*ex); case = lambda i, w, h: (lambda x0, y0: (x0, y0, x0+w/32, y0+h/32))((i % 4)*8/32, (i//4)*16/32)
     for k in range(X):
         u0, v0, u1, v1 = case(k, 8, Y)
-        for sg in (0, 1): z = o[2]+(k+sg)*ex; q = [(o[0], y, z), (o[0]+X*ex, y, z), (o[0]+X*ex, y+Y*ey, z), (o[0], y+Y*ey, z)]; uv = [(u0, v1), (u1, v1), (u1, v0), (u0, v0)]; b.face(q if sg else q[::-1], "sc_feu_z", uv=uv if sg else uv[::-1], fl=LUEUR)
-        for sg in (0, 1): x = o[0]+(k+sg)*ex; q = [(x, y, o[2]+X*ex), (x, y, o[2]), (x, y+Y*ey, o[2]), (x, y+Y*ey, o[2]+X*ex)]; uv = [(u1, v1), (u0, v1), (u0, v0), (u1, v0)]; b.face(q if sg else q[::-1], "sc_feu_x", uv=uv if sg else uv[::-1], fl=LUEUR)
+        for sg in (0, 1): z = o[2]+(k+sg)*ex; q = [(o[0], y, z), (o[0]+X*ex, y, z), (o[0]+X*ex, y+Y*ey, z), (o[0], y+Y*ey, z)]; uv = [(u0, v1), (u1, v1), (u1, v0), (u0, v0)]; b.face(q if sg else q[::-1], m+"_z", uv=uv if sg else uv[::-1], fl=LUEUR)
+        for sg in (0, 1): x = o[0]+(k+sg)*ex; q = [(x, y, o[2]+X*ex), (x, y, o[2]), (x, y+Y*ey, o[2]), (x, y+Y*ey, o[2]+X*ex)]; uv = [(u1, v1), (u0, v1), (u0, v0), (u1, v0)]; b.face(q if sg else q[::-1], m+"_x", uv=uv if sg else uv[::-1], fl=LUEUR)
     for k in range(Y):
-        u0, v0, u1, v1 = case(k if k < 8 else k-8, 8, 8); t = "sc_feu_y" if k < 8 else "sc_feu_h"
+        u0, v0, u1, v1 = case(k if k < 8 else k-8, 8, 8); t = m+"_y" if k < 8 else m+"_h"
         for sg in (0, 1): h = y+(k+sg)*ey; q = [(o[0], h, o[2]+X*ex), (o[0]+X*ex, h, o[2]+X*ex), (o[0]+X*ex, h, o[2]), (o[0], h, o[2])]; uv = [(u0, v1), (u1, v1), (u1, v0), (u0, v0)]; b.face(q if sg else q[::-1], t, uv=uv if sg else uv[::-1], fl=LUEUR)
 GR = ["######..######", "#....#..#....#", "#.##.#..#.##.#", "#.#..#..#..#.#", "#.####..####.#", "#............#", "##############"]
 SP = ["#######", "#.....#", "#.###.#", "#.#...#", "#.#####"]
@@ -788,8 +789,58 @@ def applique_mer(b):
     """Contre un mur (z = -8) : une coquille de bronze, un cristal qui luit."""
     b.boite((-3.4, 1, -8), (3.4, 14, -6.8), "sc_dore", bis=.4, arete="sc_or"); b.latte((0, 3, -7), (0, 4.6, -1), 2.2, 2.0, (0, 1, 0), "sc_bronze", .4, "sc_dore"); N = 9; th = np.radians(np.linspace(-90, 90, N)); F_ = [[A_(5.6*q*np.sin(a), 4.2+3.4*q*(1-.25*abs(np.sin(a))), -1+4.6*q*np.cos(a)+(.5 if j % 2 else 0)) for j, a in enumerate(th)] for q in (.2, .7, 1.)]; b.nappe([np.array(f+[p-(0, 1.2, 0) for p in f[::-1]]) for f in F_], "sc_or"); bord_(b, F_[-1], np.array(F_[-1])-(0, 1.2, 0), "sc_dore")
     for x, z, L, R_, a in ((0, -1, 10, 2.2, 0), (-2.4, -1.4, 6.6, 1.5, 16), (2.4, -1.2, 7.4, 1.5, -16), (0, 1.2, 5.4, 1.3, 0)): d = rot(az=a)@A_(0, 1, .08); u = A_(1, 0, 0); w = np.cross(d, u); b.nappe([[A_(x, 5, z)+d*L*q+(u*np.cos(t)+w*np.sin(t))*R_*k for t in np.arange(6)*np.pi/3] for q, k in ((0, .9), (.2, 1.), (.65, .8), (1., .05))], "sc_cristal", bas="sc_cristal", haut="sc_cristal", fl=LUEUR)
-@sculpture("porteuse_mer", "Porteuse de perle", "Pearl Bearer", lum=14)
-def porteuse_mer(b): porteuse(b, True)
+@sculpture("porteuse_mer", "Porteuse de perle", "Pearl Bearer")
+def porteuse_mer(b): porteuse(b, 2)
+# ------------------------------------------------------------------ la crypte de la Sibylle : les perles, le trepied, l'autel au S
+def perle_(b, vive):
+    c = A_(-1, -4.8, -7.5); R_ = 4.4; b.nappe([[c+R_*A_(np.sin(f)*np.cos(a), np.cos(f), np.sin(f)*np.sin(a)) for a in np.arange(12)*np.pi/6] for f in np.linspace(3.05, .09, 9)], "sc_perle" if vive else "sc_nacre", bas="sc_perle" if vive else "sc_nacre", haut="sc_perle" if vive else "sc_nacre", fl=LUEUR if vive else 0)
+@sculpture("perle_sibylle", "Perle de la Sibylle", "Sibyl's Pearl", col=True, une=True)
+def perle_sibylle(b): perle_(b, False)
+@sculpture("perle_sibylle_vive", "Perle de la Sibylle", "Sibyl's Pearl", lum=14, col=True, une=True)
+def perle_sibylle_vive(b): perle_(b, True)
+def trepied_(b, allume):
+    """Le trepied des oracles : une cuve plate gravee a la grecque, quatre pattes de blocs, de l'algue ; allume, un feu froid."""
+    br, ar, pa = "sc_bronze_v", "sc_bronze_c", "sc_patine"; r = rg("trepied"); an = lambda y, R_, n=8: anneau(y, 0, 0, R_, R_, n, 2., t0=np.pi/8)
+    for i in range(4):
+        b.pose(rot(ay=45+90*i))
+        for (y0, z0), (y1, z1), l in (((18.4, 9.2), (13.0, 8.4), 4.0), ((13.4, 8.2), (8.0, 9.6), 3.4), ((8.4, 9.4), (3.4, 11.4), 3.8)): b.latte((0, y0, z0), (0, y1, z1), l, l*.9, (0, .2, 1), br, .5, ar)
+        b.boite((-2.6, 0, 9.0), (2.6, 3.8, 14.0), br, bis=.6, arete=ar); b.boite((-2.4, 11.6, 6.6), (2.4, 14.6, 10.8), br, bis=.6, arete=ar); b.boite((-2.2, 18.0, 10.2), (2.2, 24.4, 14.4), br, bis=.6, arete=ar); b.boite((-1.2, 23.8, 11.2), (1.2, 26.2, 13.4), ar, bis=.4); b.boite((-1.0, 20.2, 14.0), (1.0, 22.4, 15.0), pa, bis=.3)
+        b.latte((0, 10.2, 8.4), (0, 10.2, 0), 1.8, 1.8, (0, 1, 0), br, .3)
+    b.pose(); b.nappe([an(14.6, 5.4), an(16.6, 9.8), an(18.0, 11.4), an(18.6, 12.2), an(22.6, 12.4), an(23.4, 11.8), an(23.4, 9.8)], lambda i, j: ar if i in (2, 4, 5) else br, bas=br); b.nappe([an(23.4, 9.9), an(20.0, 9.0)], "sc_ebene", sens=False); b.face([(-8.6, 20.4, 8.6), (8.6, 20.4, 8.6), (8.6, 20.4, -8.6), (-8.6, 20.4, -8.6)], "sc_fil" if allume else "sc_ebene", fl=LUEUR if allume else 0)
+    for i in range(8): b.pose(rot(ay=45*i)); b.motif(CLE, (-1.8, 21.9, 11.55 if i % 2 == 0 else 11.4), (1, 0, 0), (0, 1, 0), .45, .35, ar) if i % 2 == 0 else None
+    b.pose(); [b.boite((x-k, 20.2, z-k), (x+k, 21.2+k*.5, z+k), "sc_ebene", rot(ay=r.uniform(0, 90)), None, .3) for x, z, k in ((3.2, -2.4, 1.6), (-3.6, 2.2, 1.9), (.6, 4.4, 1.3), (-1.4, -4.2, 1.5))]
+    for i in range(9): a = r.uniform(0, 6.28); x, z = 12.6*np.cos(a), 12.6*np.sin(a); L = r.uniform(3, 9); b.latte((x, 22.6, z), (x*1.02, 22.6-L, z*1.02), r.uniform(.8, 1.5), .6, (x, 0, z), "sc_algue", c=r.uniform(.85, 1.15))
+    if allume: flamme(b, 20.6, e=(1.7, 1.75), m="sc_feu_mer")
+@sculpture("trepied_sibylle", "Trépied de la Sibylle", "Sibyl's Tripod", col=True, une=True)
+def trepied_sibylle(b): trepied_(b, False)
+@sculpture("trepied_sibylle_allume", "Trépied de la Sibylle", "Sibyl's Tripod", lum=15, col=True, une=True)
+def trepied_sibylle_allume(b): trepied_(b, True)
+S_MOT = ["..####..", ".##..##.", "##....##", "##......", ".##.....", "..###...", "....###.", "......##", "......##", "##....##", ".##..##.", "..####.."]
+@sculpture("autel_sibylle", "Autel de la Sibylle", "Sibyl's Altar", fin=8.)
+def autel_sibylle(b):
+    """Deux marches, un de de marbre ou l'S se lit entre deux lauriers, une table fendue ; dessus, un tonneau creve, un rameau de bronze, des coquillages, de l'algue."""
+    m, m2, br, ar, al = "sc_marbre", "sc_marbre_l", "sc_bronze_v", "sc_bronze_c", "sc_algue"; r = rg("autel")
+    b.boite((-23, 0, -17), (23, 5, 17), m, bis=.8); b.boite((-20, 5, -14.5), (20, 9.4, 14.5), m2, bis=.7)
+    for i in range(9): b.motif(CLE, (-18.4+4.1*i, 8.7, 14.5), (1, 0, 0), (0, 1, 0), .48, .35, ar)
+    b.boite((-16.5, 9.4, -11.5), (16.5, 32, 11.5), m2, bis=.6); [b.boite((sx*14.4-1.8, 9.4, sz*9.6-1.8), (sx*14.4+1.8, 32, sz*9.6+1.8), m, bis=.4) for sx in (-1, 1) for sz in (-1, 1)]; b.boite((-13, 11.6, 11.2), (13, 30.4, 11.9), "sc_marbre_b")
+    b.motif(S_MOT, (-4.6, 28.4, 11.9), (1, 0, 0), (0, 1, 0), 1.15, .6, "sc_patine")
+    for sg in (1, -1): P = courbe([(sg*3.0, 12.4, 12.3), (sg*9.4, 14.4, 12.3), (sg*11.0, 21, 12.3), (sg*8.6, 27.6, 12.3)], np.linspace(0, 1, 8)); [b.latte(u, v, .8, .7, (0, 0, 1), ar) for u, v in zip(P[:-1], P[1:])]; [b.feuille(P[i]+(0, 0, .3), unit(unit(P[i+1]-P[i])+k*A_(unit(P[i+1]-P[i])[1], -unit(P[i+1]-P[i])[0], 0)*.9), (0, 0, 1), 3.6, .9, ar if k > 0 else "sc_dore", 1.05) for i in range(7) for k in (-1, 1)]
+    b.boite((-19, 32, -13.8), (19, 36.4, 13.8), m, bis=.8); b.boite((-17.6, 30.6, -12.6), (17.6, 32.2, 12.6), m2, bis=.4)
+    # le tonneau creve, couche : ses douves, ses cercles, les morceaux
+    b.pose(rot(ay=24), (3.0, 43.4, -1.0)); n = 12
+    for i in range(n):
+        a = 2*np.pi*i/n
+        if i in (2, 3): continue
+        L = 11 if i not in (1, 4) else 5; q = lambda x, R_: A_(x, R_*np.sin(a), R_*np.cos(a)); [b.latte(q(x0, R0), q(x1, R1), 3.6, 1.1, q(0, 1), "sc_bois", .2, c=r.uniform(.8, 1.1)) for x0, R0, x1, R1 in ((-10, 5.6, -3, 6.9), (-3, 6.9, min(3, L), 6.9), (3, 6.9, L, 5.6)) if x1 > x0]
+        [b.latte(A_(x, R_*np.sin(a-.27), R_*np.cos(a-.27)), A_(x, R_*np.sin(a+.27), R_*np.cos(a+.27)), 1.5, .5, q(0, 1), br, c=1.05) for x, R_ in ((-8, 6.7), (-2.6, 7.6), (5.5, 7.1)) if x < L]
+    b.boite((-9.4, -5, -5), (-8.6, 5, 5), "sc_bois", bis=2.0); b.pose()
+    for x, y, z, L, a in ((13, 37.2, 6, 8, 30), (9, 37.2, 9.5, 7, -20), (15, 37.3, -4, 6, 70)): b.boite((x-L/2, y-.7, z-1.4), (x+L/2, y+.6, z+1.4), "sc_bois", rot(ay=a, az=r.uniform(-8, 8)), None, .25)
+    P = courbe([(-6, 37, 9), (-12, 41, 8), (-16, 48, 6), (-17.4, 55, 4)], np.linspace(0, 1, 8)); [b.latte(u, v, 1.0, 1.0, (0, .3, 1), ar, .2) for u, v in zip(P[:-1], P[1:])]
+    for i in range(1, 8): d = unit(P[min(i+1, 7)]-P[i-1]); w = unit(np.cross(d, A_(0, .2, 1))); [b.feuille(P[i], unit(d+k*w*.9), (0, .3, 1), 6.2-.3*i, 1.5, ar if k > 0 else "sc_dore", r.uniform(.95, 1.08)) for k in (-1, 1)]; i == 7 and b.feuille(P[i], d, (0, .3, 1), 6, 1.5, ar)
+    [b.boite((x-k, 36.2, z-k), (x+k, 36.2+1.7*k, z+k), "sc_osseux" if "sc_osseux" in TEX else "sc_nacre_blanc", rot(ay=30*x), None, k*.4) for x, z, k in ((-2, 10.5, 1.3), (1.4, 11.4, .9), (-14, -8, 1.4))]
+    for i in range(26): x = r.uniform(-19, 19); L = r.uniform(2, 11); z = 14.1; b.latte((x, 36.3, z), (x+r.uniform(-.3, .3), 36.3-L, z), r.uniform(1.0, 2.2), .6, (0, 0, 1), al, c=r.uniform(.8, 1.15))
+    for i in range(16): z = r.uniform(-13, 13); sg = r.choice((-1, 1)); L = r.uniform(2, 12); b.latte((sg*19.3, 36.3, z), (sg*19.3, 36.3-L, z), r.uniform(1.0, 2.2), .6, (sg, 0, 0), al, c=r.uniform(.8, 1.15))
+    [b.boite((x-k, y, z-k*.6), (x+k, y+.7, z+k*.6), "sc_mousse") for x, y, z, k in ((-12, 36.2, 9, 4), (8, 36.2, -9, 5), (-20, 4.9, 15, 3), (17, 9.2, 13, 3), (21, 4.9, -6, 2.4))]
 # ------------------------------------------------------------------ cuisson : l'ombre douce, puis le partage en cases
 def affiner(b, m):
     """Coupe les grandes facettes en carreaux de m unites au plus : l'ombre des creux reste au bord au lieu de ternir toute la face."""
@@ -821,6 +872,7 @@ def ranger(D):
         tx = sorted({q[2] for q in F}); o["t_"+n] = np.array(tx); o["i_"+n] = np.array([tx.index(q[2]) for q in F], np.uint8); o["f_"+n] = np.array([q[5] for q in F], np.uint8); o["p_"+n] = np.array([q[0] for q in F], np.float32).round(4); o["u_"+n] = np.array([q[1] for q in F], np.float16); o["c_"+n] = np.array([np.round(q[3]*255) for q in F], np.uint8); o["n_"+n] = np.array([q[4] for q in F], np.float16)
     np.savez_compressed(FICHIER, **o)
 if __name__ == "__main__":
+    import sibylle   # ses matieres et celles du gardien servent aussi a la crypte
     D = lire()
     for n in sys.argv[1:] or S: D[n] = cuire(n); print(n, len(D[n]), "facettes")
     D = {n: D[n] for n in [*S, "_icones"] if n in D}; from voir import vue

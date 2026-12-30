@@ -34,6 +34,13 @@ dump(A+"models/item/trident_gardien.json", {"loader": "neoforge:separate_transfo
 dump(A+"models/item/trident_gardien_main.json", {"loader": ID+"maille", "maille": "trident_gardien", "render_type": "minecraft:cutout", "textures": {**{f"t{k}": ID+"block/nature/"+t for k, t in enumerate(im)}, "particle": ID+"block/nature/sc_or"}, "display": {
     "thirdperson_righthand": P3, "thirdperson_lefthand": P3, "firstperson_righthand": P1, "firstperson_lefthand": P1, "gui": {"rotation": [0, 0, -45], "translation": [-2.1, -2.1, 0], "scale": [.52, .52, .52]}, "ground": {"translation": [0, 4, 0], "scale": [.5, .5, .5]}, "fixed": {"rotation": [0, 180, -45], "scale": [.6, .6, .6]}}})
 dump(A+"models/item/gardien_roi_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})
+# ------------------------------------------------------------------ l'orbe de la Sibylle : le monde fendu qu'elle tient entre ses mains
+om = json.load(open(A+"maillages/sibylle.json")); oi = next(q["images"] for q in om["os"] if q["nom"] == "orbe"); fi = next(q["images"] for q in om["os"] if q["nom"] == "fentes"); oi = om.get("orbe_item", oi)
+dump(A+"models/item/orbe_sibylle.json", {"loader": "neoforge:separate_transforms", "parent": "neoforge:item/default", "gui_light": "front", "base": {"parent": ID+"item/orbe_sibylle_main"}, "perspectives": {"gui": {"parent": "minecraft:item/generated", "textures": {"layer0": ID+"item/orbe_sibylle"}}}})
+O3 = {"rotation": [0, 20, 0], "translation": [0, 3.4, 1.2], "scale": [.62, .62, .62]}; O1 = {"rotation": [0, 30, 0], "translation": [0, 3.6, 0], "scale": [.5, .5, .5]}
+dump(A+"models/item/orbe_sibylle_main.json", {"loader": ID+"maille", "maille": "orbe_sibylle", "render_type": "minecraft:cutout", "textures": {**{f"t{k}": ID+"block/nature/"+t for k, t in enumerate(oi)}, "particle": ID+"block/nature/"+oi[0]}, "display": {
+    "thirdperson_righthand": O3, "thirdperson_lefthand": O3, "firstperson_righthand": O1, "firstperson_lefthand": O1, "gui": {"scale": [.8, .8, .8]}, "ground": {"translation": [0, 3, 0], "scale": [.5, .5, .5]}, "fixed": {"scale": [.8, .8, .8]}}})
+dump(A+"models/item/sibylle_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})
 # ------------------------------------------------------------------ le butin
 def e(nom, poids, a=1, b=None): return {"type": "minecraft:item", "name": nom if ":" in nom else ID+nom, "weight": poids, **({"functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": a, "max": b or a}}]} if (b or a) > 1 else {})}
 def tire(a, b, *l): return {"rolls": {"type": "minecraft:uniform", "min": a, "max": b} if b != a else a, "entries": list(l)}
@@ -47,6 +54,7 @@ butin = {
     "roi": [tire(1, 1, *fruits), tire(1, 1, e("berry_10000", 1, 4, 8)), tire(2, 3, e("berry_1000", 1, 4, 10)), tire(7, 10, e(M+"gold_block", 7, 1, 4), e(M+"diamond", 8, 2, 6), e(M+"emerald", 8, 4, 10), e(M+"amethyst_shard", 6, 6, 14), e(M+"golden_apple", 5, 1, 3), e(M+"netherite_scrap", 2, 1, 2), livre), rare(.5, e(M+"enchanted_golden_apple", 2), e(M+"totem_of_undying", 2), e(M+"netherite_ingot", 1))]}
 for n, p in butin.items(): dump(L+f"chests/ely_{n}.json", {"type": M+"chest", "pools": p})
 dump(L+"entities/gardien_roi.json", {"type": M+"entity", "pools": [tire(1, 1, e("trident_gardien", 1)), tire(1, 1, e("berry_10000", 1, 2, 4)), tire(1, 1, e(M+"amethyst_shard", 1, 6, 14))]})
+dump(L+"entities/sibylle.json", {"type": M+"entity", "pools": [tire(1, 1, e("orbe_sibylle", 1)), tire(1, 1, e("berry_10000", 1, 3, 6)), tire(1, 1, e(M+"prismarine_crystals", 1, 8, 16)), tire(1, 1, e(M+"heart_of_the_sea", 1)), rare(.5, *fruits)]})
 for n in ("coffre_antique",): dump(L+f"blocks/{n}.json", {"type": M+"block", "pools": [{"rolls": 1, "entries": [{"type": M+"item", "name": ID+n}], "conditions": [{"condition": M+"survives_explosion"}]}]})
 # ------------------------------------------------------------------ les textes
 T = {
@@ -62,12 +70,22 @@ T = {
     "onepiecemod.feux.recommence": ("L'aventure du roi recommence : feux éteints, porte fermée, gardien à son poste.", "The king's quest is reset: fires out, door shut, guardian at his post."), "onepiecemod.feux.commande": ("Les feux sacrés sont rallumés.", "The sacred fires are rekindled."),
     "title.onepiecemod.ely_cite_eteinte.sub": ("Sept feux sacrés y dorment encore", "Seven sacred fires still sleep here"),
     "title.onepiecemod.ely_sanctuaire": ("Sanctuaire des Abysses", "Sanctuary of the Deep"), "title.onepiecemod.ely_sanctuaire.sub": ("Là où la mer a gardé le silence", "Where the sea has kept its silence"),
-    "title.onepiecemod.ely_epave": ("L'Épave aux Coraux", "The Coral Wreck"), "title.onepiecemod.ely_epave.sub": ("Son équipage n'est jamais rentré", "Its crew never came home")}
+    "title.onepiecemod.ely_epave": ("L'Épave aux Coraux", "The Coral Wreck"), "title.onepiecemod.ely_epave.sub": ("Son équipage n'est jamais rentré", "Its crew never came home"),
+    "title.onepiecemod.ely_crypte": ("Crypte de la Sibylle", "Crypt of the Sibyl"), "title.onepiecemod.ely_crypte.sub": ("Elle savait que la mer viendrait", "She knew the sea would come"),
+    "entity.onepiecemod.sibylle": ("Sibylle engloutie", "Drowned Sibyl"), "item.onepiecemod.sibylle_spawn_egg": ("Œuf : Sibylle engloutie", "Drowned Sibyl Spawn Egg"),
+    "item.onepiecemod.orbe_sibylle": ("Orbe de la Sibylle", "Orb of the Sibyl"), "onepiecemod.orbe_sibylle.tooltip": ("Clic droit : une vague repousse tout, et l'eau te laisse respirer, nager vite et voir", "Right-click: a wave hurls foes away, and the sea lets you breathe, swim fast and see"),
+    "onepiecemod.sibylle.perle": ("Perle %s sur %s", "Pearl %s of %s"), "onepiecemod.sibylle.encore": ("Sa lumière file vers le dauphin de pierre…", "Its light drifts to the stone dolphin…"),
+    "onepiecemod.sibylle.dauphin": ("Le dauphin de pierre frémit", "The stone dolphin stirs"), "onepiecemod.sibylle.trepied": ("Le trépied de la crypte attend une main", "The crypt's tripod awaits a hand"),
+    "onepiecemod.sibylle.morte": ("La perle a donné sa lumière.", "The pearl has given its light."), "onepiecemod.sibylle.ouvert": ("Le passage s'ouvre", "The Passage Opens"), "onepiecemod.sibylle.ouvert.sub": ("Derrière le dauphin, un escalier descend", "Behind the dolphin, stairs lead down"),
+    "onepiecemod.sibylle.nom": ("Sibylle engloutie", "Drowned Sibyl"), "onepiecemod.sibylle.eveil": ("« J'avais vu ta venue. »", "“I foresaw your coming.”"),
+    "onepiecemod.sibylle.manque": ("Le trépied est froid. Perles offertes : %s sur %s", "The tripod is cold. Pearls offered: %s of %s"), "onepiecemod.sibylle.repos": ("La Sibylle dort. Les perles se rallumeront dans un jour.", "The Sibyl sleeps. The pearls will rekindle within a day."),
+    "onepiecemod.sibylle.paisible": ("Rien ne répond : le monde est en paisible.", "Nothing answers: the world is set to Peaceful."),
+    "onepiecemod.sibylle.vaincue": ("La Sibylle se tait", "The Sibyl Falls Silent"), "onepiecemod.sibylle.vaincue.sub": ("L'eau l'a reprise, son orbe est à toi", "The sea has taken her, her orb is yours"), "onepiecemod.sibylle.commande": ("C'est fait.", "Done.")}
 from pathlib import Path
 VILLE = {b["name"] for b in json.load(open(RES+"onepiece_ville.json"))}
 for i, l in enumerate(("fr_fr", "en_us")):
     p = Path(A+f"lang/{l}.json"); s = p.read_text(encoding="utf-8"); d = json.loads(s); d.update({k: v[i] for k, v in T.items()})
     for n, (f, g) in dict(brasero_eteint=("Brasero antique", "Ancient Brazier"), grand_brasero_eteint=("Grand brasero antique", "Great Ancient Brazier"), torchere_eteinte=("Torchère antique", "Ancient Wall Torch"), torche_eteinte=("Torche antique", "Ancient Torch"), vasque_eteinte=("Vasque antique", "Ancient Fire Bowl"),
-            vasque_pendue_eteinte=("Vasque pendue antique", "Ancient Hanging Bowl"), foyer_eteint=("Foyer antique", "Ancient Hearth"), lampe_huile=("Lampe à huile antique", "Ancient Oil Lamp")).items(): d["block.onepiecemod."+n] = (f, g)[i]
+            vasque_pendue_eteinte=("Vasque pendue antique", "Ancient Hanging Bowl"), foyer_eteint=("Foyer antique", "Ancient Hearth"), lampe_huile=("Lampe à huile antique", "Ancient Oil Lamp"), perle_sibylle=("Perle de la Sibylle", "Sibyl's Pearl"), trepied_sibylle=("Trépied de la Sibylle", "Sibyl's Tripod"), autel_sibylle=("Autel de la Sibylle", "Sibyl's Altar")).items(): d["block.onepiecemod."+n] = (f, g)[i]
     p.write_text("{\n"+",\n".join(f"  {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)}" for k, v in d.items())+"\n}\n", encoding="utf-8")
 print(len(FRUITS), "fruits au butin ;", len(T), "textes")

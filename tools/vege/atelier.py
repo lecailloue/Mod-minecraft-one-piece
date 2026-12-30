@@ -87,6 +87,8 @@ def feu(n=16):
     ANIM["sc_feu_z"] = (img(lambda on, q: [(on[:, ::-1, k].T, q[:, ::-1, k].T) for k in range(8)]), 2); ANIM["sc_feu_x"] = (img(lambda on, q: [(on[k, ::-1, :], q[k, ::-1, :]) for k in range(8)]), 2)
     ANIM["sc_feu_y"] = (img(lambda on, q: [(on[:, k, :].T, q[:, k, :].T) for k in range(0, 8)]), 2); ANIM["sc_feu_h"] = (img(lambda on, q: [(on[:, k, :].T, q[:, k, :].T) for k in range(8, 14)]), 2)
     for k in ("z", "x", "y", "h"): TEX["sc_feu_"+k] = ANIM["sc_feu_"+k][0][0]
+    froid = lambda a: np.dstack([np.clip(a[..., 2]*.95-20, 0, 255), np.clip(a[..., 1]*.45+a[..., 0]*.50, 0, 255), np.clip(a[..., 0]*.68+a[..., 2]*.25+a[..., 1]*.05, 0, 255), a[..., 3]]).astype(np.uint8)
+    for k in ("z", "x", "y", "h"): ANIM["sc_feu_mer_"+k] = ([froid(a.astype(float)) for a in ANIM["sc_feu_"+k][0]], 2); TEX["sc_feu_mer_"+k] = ANIM["sc_feu_mer_"+k][0][0]
 eau_qui_tombe(); feu()
 def chute_blanche(n=16):
     """Les filets blancs d'une cascade, qui filent vers le bas ; l'eau se voit entre eux."""

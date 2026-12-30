@@ -1,0 +1,251 @@
+{
+  "type": "minecraft:entity",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:orbe_sibylle",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:berry_10000",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 3,
+                "max": 6
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:prismarine_crystals",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 8,
+                "max": 16
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:heart_of_the_sea",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:bara_bara_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:bisu_bisu_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:doku_doku_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:doru_doru_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:dragon_dragon_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:gomu_gomu_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:goro_goro_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:gura_gura_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:hana_hana_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:hie_hie_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:horo_horo_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:ito_ito_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:jiki_jiki_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:jura_jura_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:kitsune_kitsune_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:magu_magu_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:mera_mera_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:mochi_mochi_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:mori_mori_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:neko_neko_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:ope_ope_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:phoenix_phoenix_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:pika_pika_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:ptero_ptero_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:solar_solar_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:soru_soru_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:sube_sube_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:suna_suna_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:supa_supa_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:tsuchi_tsuchi_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:tsuki_tsuki_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:yami_yami_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:yomi_yomi_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:yuki_yuki_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:zushi_zushi_fruit",
+          "weight": 1
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.5
+        }
+      ]
+    }
+  ]
+}
