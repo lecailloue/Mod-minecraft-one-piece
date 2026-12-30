@@ -37,7 +37,7 @@ dump(A+"models/item/gardien_roi_spawn_egg.json", {"parent": "minecraft:item/temp
 # ------------------------------------------------------------------ l'orbe de la Sibylle : le monde fendu qu'elle tient entre ses mains
 om = json.load(open(A+"maillages/sibylle.json")); oi = next(q["images"] for q in om["os"] if q["nom"] == "orbe"); fi = next(q["images"] for q in om["os"] if q["nom"] == "fentes"); oi = om.get("orbe_item", oi)
 dump(A+"models/item/orbe_sibylle.json", {"loader": "neoforge:separate_transforms", "parent": "neoforge:item/default", "gui_light": "front", "base": {"parent": ID+"item/orbe_sibylle_main"}, "perspectives": {"gui": {"parent": "minecraft:item/generated", "textures": {"layer0": ID+"item/orbe_sibylle"}}}})
-O3 = {"rotation": [0, 20, 0], "translation": [0, 3.4, 1.2], "scale": [.62, .62, .62]}; O1 = {"rotation": [0, 30, 0], "translation": [0, 3.6, 0], "scale": [.5, .5, .5]}
+O3 = {"rotation": [0, 20, 0], "translation": [0, 3.2, 1.2], "scale": [.52, .52, .52]}; O1 = {"rotation": [0, 30, 0], "translation": [.6, 3.6, 0], "scale": [.34, .34, .34]}
 dump(A+"models/item/orbe_sibylle_main.json", {"loader": ID+"maille", "maille": "orbe_sibylle", "render_type": "minecraft:cutout", "textures": {**{f"t{k}": ID+"block/nature/"+t for k, t in enumerate(oi)}, "particle": ID+"block/nature/"+oi[0]}, "display": {
     "thirdperson_righthand": O3, "thirdperson_lefthand": O3, "firstperson_righthand": O1, "firstperson_lefthand": O1, "gui": {"scale": [.8, .8, .8]}, "ground": {"translation": [0, 3, 0], "scale": [.5, .5, .5]}, "fixed": {"scale": [.8, .8, .8]}}})
 dump(A+"models/item/sibylle_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})

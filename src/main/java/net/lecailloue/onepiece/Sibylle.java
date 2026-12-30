@@ -554,8 +554,7 @@ public class Sibylle extends PathfinderMob implements Enemy {
         boutO = bout == Vec3.ZERO ? b : bout;
         bout = b;
         if (!isAlive()) return;
-        // des gouttes tombent de ses lambeaux, l'oeil laisse filer une lueur
-        if (random.nextInt(3) == 0) level().addParticle(ParticleTypes.FALLING_WATER, getX() + random.nextGaussian() * 0.7, getY() + random.nextDouble() * 2.5, getZ() + random.nextGaussian() * 0.7, 0, 0, 0);
+        // l'oeil laisse filer une lueur (les gouttes qui tombent d'elle : client/CrypteAmbiance)
         if (random.nextInt(colere() ? 2 : 6) == 0) {
             Vec3 o = oeil();
             level().addParticle(ParticleTypes.GLOW, o.x + random.nextGaussian() * 0.15, o.y + random.nextGaussian() * 0.1, o.z + random.nextGaussian() * 0.15, 0, 0.02, 0);

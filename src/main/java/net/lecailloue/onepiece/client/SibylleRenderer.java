@@ -87,8 +87,8 @@ public class SibylleRenderer extends EntityRenderer<Sibylle> {
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-yaw));
         int rouge = LivingEntityRenderer.getOverlayCoords(g, 0), n = S.os.size(), tete = -1;
-        // les flots l'eclairent un peu par en dessous : elle ne se perd jamais tout a fait dans le noir
-        int jour = LightTexture.pack(Math.max(LightTexture.block(light), 6), LightTexture.sky(light));
+        // le jour qui tombe sur elle : ses couleurs ne se perdent jamais dans le noir
+        int jour = LightTexture.pack(Math.max(LightTexture.block(light), 12), Math.max(LightTexture.sky(light), 8));
         var atlas = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS);
         Matrix4f base = new Matrix4f(pose.last().pose());
         Matrix4f[] m = new Matrix4f[n], tours = new Matrix4f[n];

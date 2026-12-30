@@ -143,6 +143,7 @@ public final class ClientSetup {
         NeoForge.EVENT_BUS.addListener(Ambiance::tick);
         NeoForge.EVENT_BUS.addListener(Ambiance::fog);
         NeoForge.EVENT_BUS.addListener(CrypteAmbiance::rais);
+        NeoForge.EVENT_BUS.addListener(CrypteAmbiance::eau);
         NeoForge.EVENT_BUS.addListener(CrypteAmbiance::gouttes);
         Vegetation.register(modBus);
         ShipClient.init(modBus);
