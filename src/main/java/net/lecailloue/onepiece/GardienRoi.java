@@ -304,7 +304,7 @@ public class GardienRoi extends PathfinderMob implements Enemy {
         if (mal <= 0) return;
         for (LivingEntity e : server.getEntitiesOfClass(LivingEntity.class, new AABB(o, o).inflate(r + 1, 2.5, r + 1), this::ennemi)) {
             Vec3 to = e.position().subtract(o).multiply(1, 0, 1);
-            if (to.length() > r + 0.6 || to.length() < r - 1.6 || !e.onGround() || !touches.add(e.getId())) continue;
+            if (to.length() > r + 0.6 || to.length() < r - 1.6 || !e.onGround() && level().noCollision(e, e.getBoundingBox().move(0, -0.1, 0)) || !touches.add(e.getId())) continue;
             touche(e, mal, to.normalize(), 0.5, up);
         }
     }
