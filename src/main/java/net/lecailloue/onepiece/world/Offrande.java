@@ -253,7 +253,7 @@ public final class Offrande extends SavedData {
         level.addFreshEntity(or);
         for (int i = 0; i < 4; i++) or.tick();
         o.regarde(level, List.of(e, or));
-        if (o.monte < 0 || or.getItem().getCount() != 2) mal.append("il ne prend pas l'or ; ");
+        if (o.monte < 0 || or.getItem().getCount() != 2) mal.append("il ne prend pas l'or (").append(or).append(or.getItem()).append(or.isInWater() ? " dans l'eau " : " hors de l'eau ").append(level.getDifficulty()).append(colosse(level)).append(" ; ");
         for (int i = 0; i < ATTENTE + 2 && o.monte >= 0; i++) o.tick(level);
         ColosseDieu c = o.venu;
         if (c == null || c.geste() != ColosseDieu.EVEIL) mal.append("il ne vient pas ; ");
