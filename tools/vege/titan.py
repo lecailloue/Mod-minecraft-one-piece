@@ -37,7 +37,7 @@ def craquele(r, n, S_=G):
         q = r.random(2)*S_; e *= .995
         if all(np.hypot((q[0]-a+S_/2) % S_-S_/2, (q[1]-c+S_/2) % S_-S_/2) > e for a, c in p): p.append(q)
     p = np.array(p); d = np.sort(np.stack([np.hypot((x-a+S_/2) % S_-S_/2, (y-c+S_/2) % S_-S_/2) for a, c in p], -1), -1); i = np.stack([np.hypot((x-a+S_/2) % S_-S_/2, (y-c+S_/2) % S_-S_/2) for a, c in p], -1).argmin(-1); return d[..., 1]-d[..., 0], i
-MB_, VE_, JO_ = np.array((206, 188, 173.)), np.array((192, 118, 56.)), np.array((136, 94, 62.))
+MB_, VE_, JO_ = np.array((226, 208, 192.)), np.array((192, 118, 56.)), np.array((136, 94, 62.))
 def marbre_(nom, base=MB_, joints=16, ve=.80, germes=13, jo=.62, ton=.035, vk=VE_):
     r = rg(nom); a = np.array(base)*(1+.022*brume(r, 2, 5))[..., None]
     if joints: t = r.uniform(1-ton, 1+ton, (G//joints, G//joints)); a *= np.kron(t, np.ones((joints, joints)))[..., None]
@@ -52,8 +52,8 @@ def marbre_(nom, base=MB_, joints=16, ve=.80, germes=13, jo=.62, ton=.035, vk=VE
                 else: a[w] *= 1.03
     net(nom, a*(1+.018*(2*r.random((G, G, 1))-1)))
 MAR = [f"co_marbre_{i}" for i in range(5)]; [marbre_(n) for n in MAR]
-LIS = ["co_lisse_0", "co_lisse_1"]; [marbre_(n, (202, 184, 169), 0, .42, 7) for n in LIS]; ARE, FON, PET, SAR, FEN = "co_arete", "co_fond", "co_petit", "co_sarcelle", "co_fente"
-marbre_(ARE, (224, 208, 193), 0, .30, 6); marbre_(FON, (92, 84, 77), 16, .25, 9, .9, .12, np.array((66, 56, 48.))); marbre_(PET, (176, 158, 143), 8, .30, 12, .75, .10)
+LIS = ["co_lisse_0", "co_lisse_1"]; [marbre_(n, (222, 204, 188), 0, .42, 7) for n in LIS]; ARE, FON, PET, SAR, FEN = "co_arete", "co_fond", "co_petit", "co_sarcelle", "co_fente"
+marbre_(ARE, (240, 226, 212), 0, .30, 6); marbre_("co_papier", (243, 232, 219), 0, .45, 6); marbre_(FON, (92, 84, 77), 16, .25, 9, .9, .12, np.array((66, 56, 48.))); marbre_(PET, (176, 158, 143), 8, .30, 12, .75, .10)
 def roches(nom, tons, joint, n, l=1.4, grain=.05, eclat=None):
     r = rg(nom); d, i = craquele(r, n); T_ = np.array([tons[int(r.integers(len(tons)))] for _ in range(n)], float)*r.uniform(.9, 1.1, (n, 1)); a = T_[i]; m = np.clip(l-d, 0, 1)[..., None]; a = a*(1-m)+np.array(joint, float)*m
     if eclat: q = (d > l+2)[..., None]*np.clip(brume(r, 3, 5), 0, 1)[..., None]*.5; a = a*(1-q)+np.array(eclat, float)*q
@@ -275,7 +275,7 @@ def bassin(b):
 def gland_c(b): gland(b, (6.6, 61.6, 18.6), 13.4, 3.8, 12)
 def papier(b, C, sg, z, L=6.9, l=3.7):
     """Les papiers sacres : des plaques en zigzag, chacune en biais."""
-    for i, (x, y) in enumerate(C): d = unit(A_(sg*.60, -.80, .05)); o = A_(x, y, z+i*.3); w = A_(-d[1], d[0], 0)*l/2; f4(b, [o+d*L/2-w, o+d*L/2+w, o-d*L/2+w, o-d*L/2-w], (0, 0, -1.0), bis=.24, tile=3.4) if sg > 0 else f4(b, [o+d*L/2-w, o+d*L/2+w, o-d*L/2+w, o-d*L/2-w], (0, 0, -1.0), bis=.24, tile=3.4)
+    for i, (x, y) in enumerate(C): d = unit(A_(sg*.60, -.80, .05)); o = A_(x, y, z+i*.3); w = A_(-d[1], d[0], 0)*l/2; f4(b, [o+d*L/2-w, o+d*L/2+w, o-d*L/2+w, o-d*L/2-w], (0, 0, -1.2), mat=("co_papier",), arete="co_papier", bis=.24, tile=6.) if sg > 0 else f4(b, [o+d*L/2-w, o+d*L/2+w, o-d*L/2+w, o-d*L/2-w], (0, 0, -1.2), mat=("co_papier",), arete="co_papier", bis=.24, tile=6.)
 @os_("papier_d", "bassin", -8, 67.4, 15.6)
 def papier_d(b): papier(b, ((-7.6, 65.2), (-7.4, 60.5), (-7.0, 55.7), (-6.5, 51.0)), -1, 17.5)
 @os_("papier_g", "bassin", 14, 66.6, 14.6)
@@ -665,7 +665,8 @@ def ecrire(dossier):
     from formes import Forme; from PIL import Image; D = charger(); L = []; eclaire = lambda c, nn: np.clip(c/(.24+.76*ombre(nn))[:, None], 0, 1)
     D = {k: [(p, uv, t, c, nn/np.linalg.norm(nn, axis=1)[:, None], fl) for p, uv, t, c, nn, fl in Q] for k, Q in D.items()}   # les touffes de mousse, penchees, n'ont pas tout a fait des normales de longueur 1
     def forme(Q, decale): f = Forme(); f.q = [((p-(.5, 0, .5) if decale else p)*((-1, 1, -1) if decale else (1, 1, 1)), uv, t, eclaire(c, nn), np.broadcast_to((0., 1., 0.), (4, 3)) if fl & LUEUR else nn*((-1, 1, -1) if decale else (1, 1, 1)), fl) for p, uv, t, c, nn, fl in Q]; return f
-    for n in ("papier_d", "papier_g"): D["titan_"+n] = [(p, uv, t, np.clip(c*1.35+.12, 0, 1), nn, fl) for p, uv, t, c, nn, fl in D["titan_"+n]]   # du papier : plus blanc que le marbre
+    for n in ("papier_d", "papier_g"): D["titan_"+n] = [(p, uv, t, np.clip(c*1.4+.1, 0, 1), nn, fl) for p, uv, t, c, nn, fl in D["titan_"+n]]   # du papier : plus blanc que le marbre
+    D["titan_roche"] = [(p, uv, t, np.clip(c*1.3, 0, 1), nn, fl) for p, uv, t, c, nn, fl in D["titan_roche"]]
     for n, (par, o, _) in OS.items(): f = forme(D["titan_"+n], True); open(f"{dossier}/titan_{n}.bin", "wb").write(f.octets()); L.append(dict(nom=n, parent=par or "", o=[round(v/16, 5) for v in o], images=list(f.textures())))
     Q = gantelet(D); f = forme(Q, False); open(f"{dossier}/gantelet_colosse.bin", "wb").write(f.octets()); noms = list(f.textures())
     icone().save("src/main/resources/assets/onepiecemod/textures/item/gantelet_colosse.png")

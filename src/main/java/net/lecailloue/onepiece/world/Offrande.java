@@ -124,11 +124,14 @@ public final class Offrande extends SavedData {
         else if (level.getGameTime() % 5 == 2 && level.isLoaded(b) && level.hasNearbyAlivePlayer(b.getX(), b.getY(), b.getZ(), 48)) regarde(level, level.getEntitiesOfClass(ItemEntity.class, new AABB(b).inflate(plan().rx, 5, plan().rz)));
     }
 
+    /** Dans l'eau, ou a fleur d'eau (un objet qui remonte sort un instant la tete). */
+    private static boolean flotte(ServerLevel level, ItemEntity e) { return e.isInWater() || !level.getFluidState(BlockPos.containing(e.getX(), e.getY() - 0.3, e.getZ())).isEmpty(); }
+
     /** Quelque chose flotte-t-il dans le bassin ? */
     private void regarde(ServerLevel level, List<ItemEntity> objets) {
         BlockPos b = plan().bassin;
         for (ItemEntity e : objets) {
-            if (!e.isAlive() || !e.isInWater()) continue;
+            if (!e.isAlive() || !flotte(level, e)) continue;
             double dx = (e.getX() - b.getX() - 0.5) / plan().rx, dz = (e.getZ() - b.getZ() - 0.5) / plan().rz;
             if (dx * dx + dz * dz > 1.1) continue;
             String non = !plait(e.getItem()) ? "refus" : level.getDifficulty() == Difficulty.PEACEFUL ? "paisible" : colosse(level) != null ? "deja" : level.getGameTime() < revient ? "dort" : null;
@@ -253,7 +256,7 @@ public final class Offrande extends SavedData {
         level.addFreshEntity(or);
         for (int i = 0; i < 4; i++) or.tick();
         o.regarde(level, List.of(e, or));
-        if (o.monte < 0 || or.getItem().getCount() != 2) mal.append("il ne prend pas l'or (").append(or).append(or.getItem()).append(or.isInWater() ? " dans l'eau " : " hors de l'eau ").append(level.getDifficulty()).append(colosse(level)).append(" ; ");
+        if (o.monte < 0 || or.getItem().getCount() != 2) mal.append("il ne prend pas l'or (").append(or).append(") ; ");
         for (int i = 0; i < ATTENTE + 2 && o.monte >= 0; i++) o.tick(level);
         ColosseDieu c = o.venu;
         if (c == null || c.geste() != ColosseDieu.EVEIL) mal.append("il ne vient pas ; ");
