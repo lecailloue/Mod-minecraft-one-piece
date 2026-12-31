@@ -264,7 +264,7 @@ def vue(path, cam, to, w=1100, h=620, fov=62, far=1500):
         if k not in ti: ti[k] = len(tl); tl.append(t() if callable(t) else t)
         return ti[k]
     for i in range(2, n):
-        if PAL[i][:7] == "@coffre" or PAL[i][:5] == "light" or PAL[i] in ("o:feu_ancien", "bubble_column[drag=false]") or PAL[i][:10] == "o:branche_" or PAL[i][:8] == "o:arbre_" or PAL[i][:2] == "o:" and PAL[i][2:].split("[")[0] in creux(): continue
+        if PAL[i] == "barrier" or PAL[i][:7] == "@coffre" or PAL[i][:5] == "light" or PAL[i] in ("o:feu_ancien", "bubble_column[drag=false]") or PAL[i][:10] == "o:branche_" or PAL[i][:8] == "o:arbre_" or PAL[i][:2] == "o:" and PAL[i][2:].split("[")[0] in creux(): continue
         m = modele3d(PAL[i])
         if m: b = m[0]; tb[i, :len(b)] = [tid(q, lambda: peinture(q)) for q in m[1]]
         else: b, t = modele(PAL[i]); tb[i] = tid(i, t)

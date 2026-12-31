@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/pieu_corde"},"facing=east":{"model":"onepiecemod:block/ville/pieu_corde","y":90},"facing=south":{"model":"onepiecemod:block/ville/pieu_corde","y":180},"facing=west":{"model":"onepiecemod:block/ville/pieu_corde","y":270}}}

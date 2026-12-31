@@ -230,9 +230,6 @@
     "onepiecemod:dallage_fort",
     "onepiecemod:dallage_fort_escalier",
     "onepiecemod:dallage_fort_dalle",
-    "onepiecemod:torchis",
-    "onepiecemod:torchis_escalier",
-    "onepiecemod:torchis_dalle",
     "onepiecemod:roc_gris",
     "onepiecemod:roc_gris_escalier",
     "onepiecemod:roc_gris_dalle",
@@ -269,6 +266,10 @@
     "onepiecemod:massette",
     "onepiecemod:fleurs_corail",
     "onepiecemod:fleurs_braise",
-    "onepiecemod:mousse_roc"
+    "onepiecemod:mousse_roc",
+    "onepiecemod:platre_creme",
+    "onepiecemod:platre_creme_escalier",
+    "onepiecemod:platre_creme_dalle",
+    "onepiecemod:lame_scie"
   ]
 }

@@ -30,7 +30,7 @@ def mousse_(f, part=.30, c=(112, 116, 40), g=0):
     """De la mousse d'automne qui coule du haut des pierres."""
     def h(r): o = f(r); q = dou(r, 8)*.55+dou(r, 4)*.45-(Y2 % 16)/16*.12; m = q > np.quantile(q, 1-part); o[m, :3] = (np.array(c)*(.66+.62*r.random((32, 32)))[..., None])[m]; e = m & ~np.roll(m, 1, 0); o[e, :3] = np.minimum(255, o[e, :3]*1.32); return np.clip(o, 0, 255)
     return h
-PIERRE, OR_, SOMBRE, MIEL = (138, 137, 151), (226, 160, 36), (78, 53, 38), (172, 112, 56)
+PIERRE, OR_, SOMBRE, MIEL = (138, 137, 151), (238, 164, 32), (78, 53, 38), (172, 112, 56)
 fort = appareil(PIERRE, (16, 16), 16, vary=.08, rayures=1)
 add("tuile_or", "plein", appareil(OR_, (17, 15), 16, vary=.08, grain=.10, clair=1.20, sombre=.60, rayures=2), "Tuiles d'or", "Golden Roof Tiles", variantes=3)
 add("pierre_fort", "plein", fort, "Pierre de fort", "Fort Stone", variantes=3); add("pierre_fort_moussue", "plein", mousse_(fort, .22), "Pierre de fort moussue", "Mossy Fort Stone", variantes=3)
@@ -67,7 +67,7 @@ def torchis(r):
         a, b = int(r.integers(3, 29)), int(r.integers(0, 24))
         for j in range(int(r.integers(4, 12))): o[min(31, b+j), a, :3] *= .84; a = min(30, max(1, a+int(r.integers(-1, 2))*(r.random() < .3)))
     o[0, :, :3] *= .93; o[31, :, :3] *= .86; o[:, 31, :3] *= .90; return np.clip(o, 0, 255)
-add("torchis", "plein", torchis, "Torchis crème", "Cream Daub", variantes=3)
+add("platre_creme", "plein", torchis, "Torchis crème", "Cream Daub", variantes=3)
 def toile2(c):
     def f(r): o = im2(c, .96+.05*((X2//2+Y2//2) % 2)*.5+.09*(dou(r, 8)-.5)); o[0:2, :, :3] *= 1.08; o[30:, :, :3] *= .74; o[:, 0, :3] *= .86; o[:, 31, :3] *= .80; return np.clip(o, 0, 255)
     return f
