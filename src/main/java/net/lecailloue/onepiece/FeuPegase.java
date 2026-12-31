@@ -95,7 +95,8 @@ public class FeuPegase extends Entity {
     private boolean vise(LivingEntity e) {
         if (!e.isAlive()) return false;
         if (renvoyee) return e instanceof HommePegase;
-        return maitre instanceof HommePegase p ? p.ennemi(e) : maitre instanceof Player p && Moves.canHit(p, e);
+        if (maitre instanceof HommePegase p) return p.ennemi(e);
+        return maitre instanceof Player joueur && Moves.canHit(joueur, e);
     }
 
     private boolean blesse(LivingEntity e, float mal, Vec3 way, double push, double up) {
