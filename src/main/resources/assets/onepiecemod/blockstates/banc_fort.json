@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/banc_fort"},"facing=east":{"model":"onepiecemod:block/ville/banc_fort","y":90},"facing=south":{"model":"onepiecemod:block/ville/banc_fort","y":180},"facing=west":{"model":"onepiecemod:block/ville/banc_fort","y":270}}}

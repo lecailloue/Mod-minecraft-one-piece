@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/ancre_fer"},"facing=east":{"model":"onepiecemod:block/ville/ancre_fer","y":90},"facing=south":{"model":"onepiecemod:block/ville/ancre_fer","y":180},"facing=west":{"model":"onepiecemod:block/ville/ancre_fer","y":270}}}

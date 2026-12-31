@@ -168,6 +168,7 @@ def modele3d(n, tout=False):
     base = n.split("[")[0]
     if base[:2] != "o:": return None
     D = "src/main/resources/assets/onepiecemod/"
+    if base.endswith("_roc") and os.path.exists(D+f"textures/block/ville/{base[2:]}_flanc.png"): return [[0, 0, 0, 16, 11, 16], [0, 11, 0, 16, 16, 16]], ["onepiecemod:block/ville/"+base[2:]+"_flanc", "onepiecemod:block/ville/"+base[2:]]
     if base not in _JS: f = D+f"blockstates/{base[2:]}.json"; _JS[base] = json.load(open(f))["variants"] if os.path.exists(f) else {}
     pr = dict(p.split("=") for p in n.split("[")[1][:-1].split(",")) if "[" in n else {}
     for k, e in _JS[base].items():

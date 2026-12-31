@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"t":"onepiecemod:block/ville/fanions_automne","particle":"onepiecemod:block/ville/fanions_automne"},"elements":[{"from":[0,0,8],"to":[16,16,8],"faces":{"north":{"texture":"#t","uv":[0,0,16,16]},"south":{"texture":"#t","uv":[16,0,0,16]}}}],"ambientocclusion":false,"render_type":"minecraft:cutout"}

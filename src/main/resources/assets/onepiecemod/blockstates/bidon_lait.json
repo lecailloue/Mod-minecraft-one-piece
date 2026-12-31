@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/bidon_lait"},"facing=east":{"model":"onepiecemod:block/ville/bidon_lait","y":90},"facing=south":{"model":"onepiecemod:block/ville/bidon_lait","y":180},"facing=west":{"model":"onepiecemod:block/ville/bidon_lait","y":270}}}

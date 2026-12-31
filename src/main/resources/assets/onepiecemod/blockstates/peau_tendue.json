@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/peau_tendue"},"facing=east":{"model":"onepiecemod:block/ville/peau_tendue","y":90},"facing=south":{"model":"onepiecemod:block/ville/peau_tendue","y":180},"facing=west":{"model":"onepiecemod:block/ville/peau_tendue","y":270}}}

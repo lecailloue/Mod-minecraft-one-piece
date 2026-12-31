@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"onepiecemod:sable_roux_humide_escalier"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

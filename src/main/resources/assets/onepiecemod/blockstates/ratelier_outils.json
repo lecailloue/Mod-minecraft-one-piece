@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/ratelier_outils"},"facing=east":{"model":"onepiecemod:block/ville/ratelier_outils","y":90},"facing=south":{"model":"onepiecemod:block/ville/ratelier_outils","y":180},"facing=west":{"model":"onepiecemod:block/ville/ratelier_outils","y":270}}}

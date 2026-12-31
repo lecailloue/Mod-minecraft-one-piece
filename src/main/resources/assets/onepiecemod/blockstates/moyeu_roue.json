@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/moyeu_roue"},"facing=east":{"model":"onepiecemod:block/ville/moyeu_roue","y":90},"facing=south":{"model":"onepiecemod:block/ville/moyeu_roue","y":180},"facing=west":{"model":"onepiecemod:block/ville/moyeu_roue","y":270}}}

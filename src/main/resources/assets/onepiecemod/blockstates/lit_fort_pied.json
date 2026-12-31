@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/lit_fort_pied"},"facing=east":{"model":"onepiecemod:block/ville/lit_fort_pied","y":90},"facing=south":{"model":"onepiecemod:block/ville/lit_fort_pied","y":180},"facing=west":{"model":"onepiecemod:block/ville/lit_fort_pied","y":270}}}

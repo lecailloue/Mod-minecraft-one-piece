@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/chaine_pont"},"facing=east":{"model":"onepiecemod:block/ville/chaine_pont","y":90},"facing=south":{"model":"onepiecemod:block/ville/chaine_pont","y":180},"facing=west":{"model":"onepiecemod:block/ville/chaine_pont","y":270}}}

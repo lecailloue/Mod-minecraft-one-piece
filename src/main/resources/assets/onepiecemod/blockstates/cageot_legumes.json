@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/cageot_legumes"},"facing=east":{"model":"onepiecemod:block/ville/cageot_legumes","y":90},"facing=south":{"model":"onepiecemod:block/ville/cageot_legumes","y":180},"facing=west":{"model":"onepiecemod:block/ville/cageot_legumes","y":270}}}

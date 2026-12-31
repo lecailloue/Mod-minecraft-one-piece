@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/roue_eau_axe"},"facing=east":{"model":"onepiecemod:block/ville/roue_eau_axe","y":90},"facing=south":{"model":"onepiecemod:block/ville/roue_eau_axe","y":180},"facing=west":{"model":"onepiecemod:block/ville/roue_eau_axe","y":270}}}
