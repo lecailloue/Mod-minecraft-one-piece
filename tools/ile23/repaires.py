@@ -19,7 +19,7 @@ def creuser(v, air, murs, ep=2, pr=None):
 def orner(v, air, feuilles=.16, lianes=.5, grappes=.05, gravier=.03, coul=("rubis", "rubis", "or", "olive"), haut=99):
     """La vie des ruines : feuilles mortes et gravats au sol, lierre aux murs, grappes de feuilles au plafond."""
     w = v.lire(); vide = air & (w <= 1); plein = (w > 1) | (~air & (w == 0)); des = np.zeros_like(air); des[:, 1:] = plein[:, :-1]; r = RB.random(air.shape); sol = vide & des; pr = [pid(q) for q in PALE_]
-    sol_ok = np.zeros_like(air); sol_ok[:, 1:] = np.isin(w[:, :-1], pr); q = sol & sol_ok; v.melange(q & (r < feuilles), [f"o:feuilles_tombees_{k}[facing={f}]" for k in (1, 2, 3) for f in ("north", "east")]); m = q & (r > 1-gravier); v.melange(m, [f"o:gravats_{k}[facing={f}]" for k in (1, 2, 3) for f in NSEW])
+    sol_ok = np.zeros_like(air); sol_ok[:, 1:] = np.isin(w[:, :-1], pr) | (w[:, :-1] == 0) & np.isin(T[v.i, v.k][:, :-1], pr+[pid("o:litiere_orange"), pid("o:litiere_rouge")]); q = sol & sol_ok; v.melange(q & (r < feuilles), [f"o:feuilles_tombees_{k}[facing={f}]" for k in (1, 2, 3) for f in ("north", "east")]); libre3 = np.zeros_like(vide); libre3[:, :-3] = vide[:, 1:-2] & vide[:, 2:-1] & vide[:, 3:]; m = q & libre3 & (r > 1-gravier); v.melange(m, [f"o:gravats_{k}[facing={f}]" for k in (1, 2, 3) for f in NSEW])
     n = v.bruit(5., 2411); dessus = np.zeros_like(plein); dessus[:, :-1] = plein[:, 1:]; g = np.argwhere(vide & dessus & (r < grappes) & (n > .05) & (v.y < haut)); n1 = v.bruit(6., 2412)
     for i, j, k in g:
         if j < 3 or not vide[i, j-1, k]: continue
@@ -227,7 +227,7 @@ def prison(p, nom="prison"):
             if -l-1 <= a <= l: p.box(a, E0+1, z, a, E0+max(0, b), z, PF); b < 5 and p.set(a, E0+1+b, z, esc(PF, "south") if not -4 <= a <= 3 else ob("marche_tapis_"+("droite" if a == -4 else "gauche" if a == 3 else "trouee" if hb(.12) else "milieu"), "north"))
     p.box(-7, E0+1, c+15, 6, E0+5, c+R, PF); d2 = [(a, b) for a in range(-7, 7) for b in range(c+15, c+R+1)]; [p.set(a, E0+5, b, DF) for a, b in d2]; p.box(-7, E0+6, c+15, 6, E0+15, c+17, "air")
     [p.set(a, E0+6, b, f"o:tapis_fort_{'b' if a in (-4, 3) else 'c'}[facing={'east' if a == 3 else 'west' if a == -4 else 'north'}]") for a in range(-4, 4) for b in range(c+15, c+18)]; [p.set(a, E0+1, b, f"o:tapis_fort_{'b' if a in (-4, 3) else 'c'}[facing={'east' if a == 3 else 'west' if a == -4 else 'north'}]") for a in range(-4, 4) for b in (c+9,) if hb(.8)]
-    p.box(-9, E0+6, c+18, 8, E0+19, c+18, PF); loque(p, -4, E0+7, c+17, "north", "loque_arene"); [loque(p, a, E0+8, c+17, "north", "loque_rayee") for a in (-7, 5)] if 0 else [loque(p, a, E0+8, c+16 if 0 else c+17, "north", "loque_rayee") for a in (-6, 4)]
+    p.box(-9, E0+6, c+18, 8, E0+19, c+18, PF); loque(p, -4, E0+6, c+17, "north", "loque_arene"); [loque(p, a, E0+8, c+17, "north", "loque_rayee") for a in (-7, 5)] if 0 else [loque(p, a, E0+8, c+16 if 0 else c+17, "north", "loque_rayee") for a in (-6, 4)]
     for a, b in ((-11, c-7), (10, c-7), (-11, c+8), (10, c+8)): p.set(a, E0+1, b, ob("socle_fort")); p.set(a, E0+2, b, ob("socle_fort_haut")); p.set(a, E0+3, b, ob("vasque_fort"))
     for a, b in ((-9, c-13), (8, c-13), (-16, c), (15, c), (-8, c+14), (7, c+14)): p.set(a, E0+4 if abs(a) < 15 else E0+1, b, LAN) if 0 else None
     for t in (np.pi/8*k for k in (1, 3, 5, 7, 9, 11, 13, 15)): a, b = int(round(np.cos(t)*17.8-.5)), int(round(c+np.sin(t)*17.8-.5)); p.get(a, E0+1, b) <= 1 and (p.set(a, E0+1, b, PF), p.set(a, E0+2, b, LAN))
@@ -399,12 +399,12 @@ def chateau(p, nom="chateau en ruine"):
             h = 15 if HJ(b, 33+s) > .25 else 8; pilier(S_, s*11, b, 1, h, 1, h > 9); hb(.75) and loque(S_, s*11-s*2 if 0 else s*9, int(RB.integers(3, 7)), b, "west" if s > 0 else "east", tb_(["fissure_a", "fissure_b"]))
             if h > 9: S_.set(s*11, 16, b, PF); S_.box(*sorted((s*11, s*15))[:1], 16, b, sorted((s*11, s*15))[1], 16, b, po("x")); [S_.set(s*(9-k), 15+k if 0 else 16+k, b, ob("contrefiche_sombre", "east" if s > 0 else "west")) for k in (1, 2)]
     for b, k in ((6, .45), (14, .7), (22, .35), (30, .8), (38, 1.), (45, 1.)):   # la charpente crevee ; le fond de la salle garde son toit
-        for a in range(-15, 16): (abs(a) > 14*(1-k) or b > 34) and hb(.93) and S_.set(a, 18, b, po("x"))
+        for a in range(-15, 16): (abs(a) > 14*(1-k) or b > 34) and (b < 36 or abs(a) > 8) and hb(.93) and S_.set(a, 18, b, po("x"))
         for s in (-1, 1): [S_.set(s*(15-u), 19+u, b, ob("contrefiche_sombre", "west" if s < 0 else "east")) for u in range(0, 12) if hb(k)]
     for b in range(1, L+1):
         for a in range(-15, 16):
             t = 15-abs(a); g = float(hsh(np.array(a//3+60), np.array(b//3+60), 95)); f = "east" if a < 0 else "west"
-            if g < (.95 if b > 36 else .10+.35*(b > 28)) and t < 14: S_.set(a, 19+t, b, esc(TO, f)); b % 2 and S_.set(a, 18+t, b, dal(PS, True))
+            if g < (.95 if b > 36 else .10+.35*(b > 28)) and t < 14: S_.set(a, 19+t, b, esc(TO, f)); S_.set(a, 18+t, b, dal(PS, True))
     S_.box(-15, 19, L+1, 15, 19, L+1, PF); [S_.box(a, 19, L+1, a, 19+15-abs(a), L+2, PF) for a in range(-15, 16)]
     # l'estrade, le tapis dechire, le trone de pierre sous la grande banniere
     for k in range(6):
@@ -444,9 +444,9 @@ def chateau(p, nom="chateau en ruine"):
     for a, b in ((-40, 66), (-36, 80), (-28, 73), (24, 60), (38, 90), (-20, 68)): borne_l(p, a, b)
     p.set(-30, 1, 86, ob("canon", "west")); p.set(-29, 1, 88, ob("boulets"))
     # la vie sur les ruines
-    for a0, b0, a1, b1 in ((-50, -4, 0, 50), (1, -4, 50, 50), (-50, 51, 0, 102), (1, 51, 50, 102)): v = Vol(p, a0, 1, b0, a1, 46, b1); w = v.lire(); orner(v, (w <= 1) & (v.j > H[v.i, v.k]), .34, 1.1, .07, .035, haut=34)
-    v = Vol(p, -7, 1, -30, 7, 6, 0); w = v.lire(); orner(v, (w <= 1) & (np.abs(v.a) < 5), .42, .6, 0, .03)
-    for a, b, c in ((-16, 14, 0), (15, 22, 0), (16, 46, 3), (-15, 50, 0), (8, 14, 0), (-17, 24, 3), (13, 38, 0), (-3, 47, 0) if 0 else (-12, 13, 2), (-24, 62, 0), (-34, 66, 3), (-22, 84, 0), (-38, 88, 0), (24, 8, 0), (36, 34, 3), (-30, 30, 0), (-26, 8, 0)): x, z = p.at(a, b); planter("buisson", x, z, c, y=p.y)
+    for a0, b0, a1, b1 in ((-50, -4, 0, 50), (1, -4, 50, 50), (-50, 51, 0, 102), (1, 51, 50, 102)): v = Vol(p, a0, 0, b0, a1, 46, b1); w = v.lire(); orner(v, (w <= 1) & (v.j > H[v.i, v.k]), .34, 1.1, .07, .035, haut=34)
+    v = Vol(p, -7, 0, -30, 7, 6, 0); w = v.lire(); orner(v, (w <= 1) & (np.abs(v.a) < 5), .42, .6, 0, .03)
+    for a, b, c in ((-16, 14, 0), (15, 22, 0), (16, 46, 3), (-15, 50, 0), (8, 14, 0), (-17, 24, 3), (13, 38, 0), (-3, 47, 0) if 0 else (-12, 13, 2), (-24, 62, 0), (-34, 66, 3), (-22, 84, 0), (-30, 96, 0), (24, 8, 0), (36, 34, 3), (-30, 30, 0), (-26, 8, 0)): x, z = p.at(a, b); planter("buisson", x, z, c, y=p.y)
     for a, b in ((-3, 12), (4, 17), (0, 24), (8, 10)): rais(S_, a, b, 30, 1)
 # ------------------------------------------------------------------------------------------------ la mine d'or
 def grande_grue(p, a, b, y, L=9, h=13, sens=-1, corde=5):
@@ -482,7 +482,7 @@ def treteau(p, L, y, fond, larg=2, feux=2, pas=5, garde=True, rails=False, etoff
             y-g > 3 and [p.get(a+dx*k, y-3+k, b+dz*k) <= 1 and p.set(a+dx*k, y-3+k, b+dz*k, ob("contrefiche_miel", f)) for k in (1, 2)]
 def mine_or(p, nom="mine d'or"):
     """La grande mine d'or : le portail et sa grue, la voie sur ses treteaux au-dessus du torrent, la galerie boisee, la fonderie aux trois feux, la caverne et son lac."""
-    HL = lambda a, b: int(H[I(*p.at(a, b))])-p.y; r_ = p.rect(-26, -13, 24, 0); USED[r_] = True; T[r_] = np.where(rnd[r_] < .55, pid("o:pave_feuilles"), np.where(rnd[r_] < .8, pid("o:pave_automne"), pid("o:terre_automne")))
+    HL = lambda a, b: int(H[I(*p.at(a, b))])-p.y; r_ = p.rect(-26, -13, 24, 0); USED[r_] = True; T[r_] = np.where(rnd[r_] < .55, pid("o:pave_feuilles"), pid("o:pave_automne"))
     # --- le portail
     tertre(p, -27, 1, 27, 12, lambda a, b: 17-max(0, abs(a)-9)*.62+b*.4, 101)
     for b in range(0, 3): [p.box(a, 0, b, a, int(13-abs(a)*.35+2*float(hsh(np.array(a//2+9), np.array(b), 102))), b, tb_([PF, PF, RG, PFM])) for a in range(-11, 12)]
@@ -496,7 +496,7 @@ def mine_or(p, nom="mine d'or"):
     p.box(42, 0, -16, 49, 0, -13, PM); treteau(p, [(44, -13), (48, -13)], 0, fond, 3, 9, 4, garde=False)
     V1 = droite((0, 21), (0, -9), (46, -9)); [p.set(a, 0, b, PM) for a, b in V1 if p.get(a, 0, b) <= 1]; [p.box(a, 1, b, a, 4, b, "air") for a, b in V1 if b < 0 or b > 2]; voie(p, V1, 1); p.set(7, 1, -9, ob("wagonnet_or", "east")); p.set(30, 1, -9, ob("wagonnet_or", "east"))
     for b in range(-34, -12):   # l'allee de dalles et de feuilles jusqu'au portail
-        for a in range(-13, 13): x, z = p.at(a, b); q = I(x, z); g_ = abs(a+1)+3*float(hsh(np.array(a//2+30), np.array(b//2+30), 104))+max(0, -13-b)*.18; g_ < 9 and WL[q] == 0 and abs(int(H[q])-p.y) < 4 and T.__setitem__(q, pid(tb_(["o:pave_feuilles", "o:pave_feuilles", "o:pave_automne", "o:terre_automne"]))); g_ < 8 and WL[q] == 0 and USED.__setitem__(q, True)
+        for a in range(-13, 13): x, z = p.at(a, b); q = I(x, z); g_ = abs(a+1)+3*float(hsh(np.array(a//2+30), np.array(b//2+30), 104))+max(0, -13-b)*.18; g_ < 9 and WL[q] == 0 and abs(int(H[q])-p.y) < 4 and T.__setitem__(q, pid(tb_(["o:pave_feuilles", "o:pave_feuilles", "o:pave_automne", "o:litiere_orange"]))); g_ < 8 and WL[q] == 0 and USED.__setitem__(q, True)
     # --- la grue du portail, les tas, les reserves
     grande_grue(p, -19, -5, 3, 9, 12, 1, 6); [p.set(a, 1, b, ob(n)) for a, b, n in ((-23, -9, "tas_or"), (-22, -10, "caisse_or"), (-24, -10, "caisse_fort"), (-14, -10, "tas_or"), (-13, -9, "tas_or_petit"), (11, -4, "tas_or"), (12, -3, "caisse_or"), (13, -4, "tonneau_fort"), (12, -5, "tas_or_petit"), (-7, -11, "tas_or_petit"))]; p.set(-24, 2, -10, ob("tonneau_fort"))
     for a in (-9, -4, 4): lampadaire(p, a, -12) if a != 4 else borne_l(p, a, -12)
@@ -571,7 +571,7 @@ def mine_or(p, nom="mine d'or"):
     for a, b, n in ((-69, 45, "coffre_tresor"), (-69, 47, "coffre_tresor"), (-69, 49, "coffre_tresor"), (-67, 43, "tas_or"), (-65, 43, "caisse_lingots"), (-63, 43, "caisse_or"), (-67, 51, "tas_or"), (-65, 51, "caisse_or"), (-63, 51, "tas_or"), (-68, 44, "tas_or"), (-68, 50, "tas_or")): p.get(a, 1, b) <= 1 and p.set(a, 1, b, ob(n, "east" if a == -69 else "north"))
     p.set(-65, 6, 47, LAP); p.set(-66, 1, 47, "@chest"); piece(nom+" tresor", p, -63, 1, 47, 2); piece(nom+" passerelle", p, -24, 1, 58, 2); piece(nom+" caverne", p, ca, BAS+1, cb, 3); piece(nom+" grue", p, -8, 1, 42, 1); x, z = p.at(ca, cb); ARENES.append((nom, x, p.y+BAS+1, z, 14))
     # le vide au-dessus du portail : du lierre, des grappes
-    v = Vol(p, -28, 1, -13, 60, 24, 12); w = v.lire(); orner(v, (w <= 1) & (v.j > H[v.i, v.k]), .10, 1.2, .05, .02)
+    v = Vol(p, -28, 0, -13, 60, 24, 12); w = v.lire(); orner(v, (w <= 1) & (v.j > H[v.i, v.k]), .10, 1.2, .05, .02)
 # ------------------------------------------------------------------------------------------------ l'arbre colossal
 def colosse(x, y, z, nom="arbre colossal"):
     """L'arbre-monde de l'ile : un tronc creux ou tiendrait une maison, des racines en arches, une branche ou l'on marche, une couronne de cent cinquante blocs."""
@@ -594,18 +594,22 @@ def colosse(x, y, z, nom="arbre colossal"):
         g.tube(P_, [e*1.25, e, e*.9, e*.85, e*.9, e, e*1.2], .7)
     # les branches maitresses, en S, et leurs nuages
     nu = []; col = lambda: 0 if r.random() < .80 else 1; TW = np.pi-.42
-    for k in range(10):
-        t = k/10*6.283+r.uniform(-.12, .12); L = r.uniform(50, 70); h0 = 30+r.uniform(0, 7); s = r.uniform(-.30, .30); m = r.uniform(12, 20); at = lambda u: (np.cos(t+s*np.sin(u*2.6))*L*u, h0+m*(u**.75)+3.4*np.sin(u*5.4), np.sin(t+s*np.sin(u*2.6))*L*u)
-        g.tube([at(u) for u in (.08, .25, .42, .58, .74, .88, 1.)], [4.8, 4.2, 3.4, 2.7, 2.0, 1.4, .8], .9); a, h, b = at(1.); or_ = k in (3, 7); nu.append((a, h+2, b, r.uniform(11, 14), r.uniform(4.6, 6), 2 if or_ else col())); a, h, b = at(.76); nu.append((a, h+5.4, b, r.uniform(9, 12), 4.6, 3 if or_ else col()))
+    for k in range(10):   # une sur deux file loin et bas, l'autre monte
+        bas_ = k % 2 == 0; t = k/10*6.283+r.uniform(-.12, .12); L = r.uniform(60, 71) if bas_ else r.uniform(42, 55); h0 = 27+r.uniform(0, 4) if bas_ else 33+r.uniform(0, 4); s = r.uniform(-.30, .30); m = r.uniform(5, 11) if bas_ else r.uniform(18, 25); at = lambda u: (np.cos(t+s*np.sin(u*2.6))*L*u, h0+m*(u**.75)+3.4*np.sin(u*5.4), np.sin(t+s*np.sin(u*2.6))*L*u)
+        g.tube([at(u) for u in (.08, .25, .42, .58, .74, .88, 1.)], [4.4, 3.5, 2.8, 2.3, 1.8, 1.3, .8], .9); a, h, b = at(1.); or_ = k in (3, 7); nu.append((a, h+2, b, r.uniform(11, 14), r.uniform(4.6, 6), 2 if or_ else col())); a, h, b = at(.76); nu.append((a, h+5.4, b, r.uniform(9, 12), 4.6, 3 if or_ else col()))
         for u, q in ((.45, 1), (.60, -1), (.78, 1)):
             a, h, b = at(u); t2 = t+q*r.uniform(.5, .95); l = r.uniform(14, 25); e = (a+np.cos(t2)*l, h+r.uniform(3, 9), b+np.sin(t2)*l); g.tube([(a, h, b), (a+np.cos(t2)*l*.5, h+r.uniform(0, 3), b+np.sin(t2)*l*.5), e], [2.2, 1.5, .8], .5); nu.append((e[0], e[1]+2, e[2], r.uniform(9, 12.5), r.uniform(4, 5.4), (2 if r.random() < .6 else 3) if or_ else col()))
     for k in range(7):   # le coeur de la couronne
         t = k/7*6.283+.3; l = r.uniform(12, 26); e = (np.cos(t)*l, 56+r.uniform(0, 9)-l*.12, np.sin(t)*l); g.tube([(np.cos(t)*3, 36, np.sin(t)*3), (np.cos(t)*l*.5, 47, np.sin(t)*l*.5), e], [3.6, 2.4, 1.1], .6); nu.append((e[0], e[1]+2, e[2], r.uniform(12, 15), r.uniform(5.4, 7), col()))
+    for k in range(11):   # l'anneau du milieu : la couronne monte en dome
+        t = k/11*6.283+.5; l = r.uniform(30, 40); nu.append((np.cos(t)*l, 55+r.uniform(-3, 4), np.sin(t)*l, r.uniform(10, 13), r.uniform(4.6, 6), 3 if k in (2, 8) else col()))
     for a, h, b, q, hh, c in nu: g.nuage(a, h, b, q, hh, c)
     # la branche ou l'on marche : droit vers la ville, au-dessus de l'ile
     CH = 34; dire = lambda s, w: (np.cos(TW)*s-np.sin(TW)*w, np.sin(TW)*s+np.cos(TW)*w); g.tube([(*dire(6, 0)[:1], 31, dire(6, 0)[1])]+[(dire(s, 1.6*np.sin(s*.11))[0], h, dire(s, 1.6*np.sin(s*.11))[1]) for s, h in ((14, 31), (24, 30.8), (34, 31.2), (44, 31.6), (52, 32))], [5.6, 5, 4.6, 4.2, 3.9, 3.4], .5)
     S_ = A*np.cos(TW)+B*np.sin(TW); W_ = -A*np.sin(TW)+B*np.cos(TW)-1.6*np.sin(S_*.11); bout = np.hypot(S_-53, W_); large = (S_ > 9) & (S_ < 54) & (np.abs(W_) <= 3.4) | (bout <= 6.4)
-    g.b[large & (Y >= CH-3) & (Y <= CH-1) & (g.b == 0)] = 2 if abs(np.cos(TW)) > .7 else 3; ourlet = (hsh(np.floor(S_/3), np.floor(W_/9), 111) < .72); passe = ((S_ > 9) & (S_ < 54) & (np.abs(W_) <= 2.5) | (bout <= 5.3)); g.vide |= passe & (Y >= CH) & (Y <= CH+5); lisse = large & ~passe & (Y >= CH) & (Y <= CH+5); g.vide |= lisse & ~((Y == CH) & ourlet); g.b[lisse & (Y == CH) & ourlet] = 2; g.f[large & (Y >= CH-4) & (Y <= CH+7)] = -1; g.f[(S_ > 40) & (S_ < 78) & (np.abs(W_) < 13) & (Y > CH-10) & (Y < CH+9)] = -1
+    g.b[large & (Y >= CH-3) & (Y <= CH-1) & (g.b == 0)] = 2 if abs(np.cos(TW)) > .7 else 3; ourlet = (hsh(np.floor(S_/3), np.floor(W_/9), 111) < .72); passe = ((S_ > 9) & (S_ < 54) & (np.abs(W_) <= 2.5) | (bout <= 5.3)); g.vide |= passe & (Y >= CH) & (Y <= CH+5); lisse = large & ~passe & (Y >= CH) & (Y <= CH+5); g.vide |= lisse & ~((Y == CH) & ourlet); g.b[lisse & (Y == CH) & ourlet] = 2; g.f[large & (Y >= CH-4) & (Y <= CH+7)] = -1; g.f[(S_ > 40) & (S_ < 84) & (np.abs(W_) < 14) & (Y > CH-10) & (Y < CH+9)] = -1
+    for s, w, h, q, c in ((20, 9.5, 0, 6, 0), (30, -9.5, -1, 6.5, 0), (37, 9.5, 1, 5.5, 2), (24, -8.5, 6, 5, 0)): a, b = dire(s, w); a1, b1 = dire(s-6, np.sign(w)*2); g.tube([(a1, CH-2, b1), (a, CH+h, b)], [1.6, .9], .3); g.nuage(a, CH+h+1, b, q, 3.2, c, 3)
+    g.f[(S_ > 8) & (np.abs(W_) < 4.6) & (Y > CH-5) & (Y < CH+7)] = -1
     # le creux : une salle ronde sous les racines, ses portes, sa cheminee de lumiere
     creux = np.minimum(21.5, Rb(Y)*(1+.6*lob)-3.8)*np.where(Y > 20, np.sqrt(np.maximum(0, 1-((Y-20)/8.)**2)), 1); salle_ = (Y >= 1) & (rr <= creux) & (Y <= 28); g.vide |= salle_; ch = np.hypot(A-3, B-2)+.5*noise(th*2., Y/6., 2470); chem = (ch < 4.1) & (Y > 18) & (Y < 99); g.vide |= chem & (Y < 47); g.f[(np.hypot(A-3, B-2) < 5.2+np.maximum(0, Y-50)*.10)] = -1; g.b[(np.hypot(A-3, B-2) < 4.6) & (Y >= 46)] = 0
     g.b[(rr <= 27) & (Y <= 0) & (rr <= creux[..., 13:14]+2.5)] = 0
@@ -657,7 +661,7 @@ def colosse(x, y, z, nom="arbre colossal"):
         elif w < .5: V[i, k, y+1] = pid(ob("grand_champignon", tb_(NSEW)))
         elif w < .66: V[i, k, y+1] = pid(ob("champignons_rouges", tb_(NSEW)))
         else: V[i, k, y+1] = pid("o:"+tb_(["fougere_olive_a[facing=north]", "fougere_or_a[facing=east]", "touffe_olive", "touffe_or", "touffe_olive_basse"]))
-    p = P(x, y, z, 0); v = Vol(p, -34, 1, -34, 34, 32, 34); w = v.lire(); orner(v, (w <= 1) & (v.j > H[v.i, v.k]), .30, .9, .030, 0, ("olive", "or", "rubis"))
+    p = P(x, y, z, 0); v = Vol(p, -34, 0, -34, 34, 32, 34); w = v.lire(); orner(v, (w <= 1) & (v.j > H[v.i, v.k]), .30, .9, .030, 0, ("olive", "or", "rubis"))
     q = Vol(p, -56, CH, -10, -8, CH+3, 34); w = q.lire(); so = V[q.i, q.k, q.j-1]; q.melange((w <= 1) & np.isin(so, [pid(EC+s) for s in ("", "_x", "_z")]) & (RB.random(w.shape) < .62), [f"o:feuilles_tombees_{k}[facing={f}]" for k in (1, 2, 3) for f in ("north", "east")])
-    for a, b in ((3, 2), (5, 4), (2, 0)): rais(p, a, b, 52, 1)
+    for a, b in ((3, 2), (5, 4), (2, 0), (1, 4), (6, 1)): rais(p, a, b, 52, 1)
     a, b = dire(53, 0); i, k = I(x+a, z+b); [V[i+u, k+v_].__setitem__(y+CH, pid(ob("banc_dos", "west"))) for u, v_ in ((2, -1), (2, 0))]; LOGIS.append((nom+" salle", x, y+1, z, 3)); LOGIS.append((nom+" belvedere", int(x+a), y+CH, int(z+b), 2)); LOGIS.append((nom+" porte sud", x, y+1, z+27, 2)); ARENES.append((nom, x, y+1, z, 17))
