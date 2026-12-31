@@ -60,7 +60,7 @@ public final class Vegetation {
         modBus.addListener((ModelEvent.RegisterGeometryLoaders e) -> {
             IGeometryLoader<Maille> maille = (json, context) -> new Maille(json.get("maille").getAsString(), json.has("bas"));
             IGeometryLoader<Feuillage> feuillage = (json, context) -> new Feuillage(json.get("cases").getAsInt());
-            event.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "feuillage"), feuillage);
+            e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "feuillage"), feuillage);
             IGeometryLoader<Continu> continu = (json, context) -> new Continu(json.get("cases").getAsInt());
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "continu"), continu);
             IGeometryLoader<Vague> vague = (json, context) -> new Vague();
