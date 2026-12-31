@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/paillasse"},"facing=east":{"model":"onepiecemod:block/ville/paillasse","y":90},"facing=south":{"model":"onepiecemod:block/ville/paillasse","y":180},"facing=west":{"model":"onepiecemod:block/ville/paillasse","y":270}}}

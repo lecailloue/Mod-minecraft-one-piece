@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/grappe_olive"},"facing=east":{"model":"onepiecemod:block/ville/grappe_olive","y":90},"facing=south":{"model":"onepiecemod:block/ville/grappe_olive","y":180},"facing=west":{"model":"onepiecemod:block/ville/grappe_olive","y":270}}}

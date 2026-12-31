@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/planche_penchee"},"facing=east":{"model":"onepiecemod:block/ville/planche_penchee","y":90},"facing=south":{"model":"onepiecemod:block/ville/planche_penchee","y":180},"facing=west":{"model":"onepiecemod:block/ville/planche_penchee","y":270}}}

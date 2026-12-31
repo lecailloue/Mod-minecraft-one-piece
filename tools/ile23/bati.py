@@ -1,10 +1,14 @@
 """Tout ce qui est bati sur l'ile d'automne : la ville forte, le port, les lieux de la foret, puis les chemins qui les relient."""
 from fort import *
 from cour import cour_haute
+import repaires as RP
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
 Yp = lambda n: PADS[n][4]
 ENTREES = {}   # l'endroit ou le chemin arrive a chaque lieu : (x, z)
+def repaires(y):
+    """Les quatre grands repaires : la prison, le chateau en ruine, la mine d'or, l'arbre colossal (repaires.py)."""
+    RP.chateau(P(284, y("chateau"), -338, 3)); ENTREES["ruine"] = (256, -338); RP.mine_or(P(-398, y("mine_or"), -334, 2)); ENTREES["mine_or"] = (-398, -306); RP.prison(P(-316, y("prison")+3, -112, 2)); ENTREES["prison"] = (-316, -94); RP.colosse(444, y("arbre"), -132); ENTREES["arbre"] = (390, -132)
 def port():
     """Le port : le quai de pierre et ses pontons, l'entrepot et sa grue, la taverne au tonneau geant, les maisons en deux rangs, la rampe d'escaliers."""
     y = 65; p = P(0, y, 0); q = p.rect(-68, 381, 80, 413); T[q] = np.where(rnd[q] < .75, pid("o:pave_feuilles"), pid("o:pave_automne")); U[q] = pid(PF); USED[q] = True; H[q] = y; WL[q] = 0
@@ -41,7 +45,7 @@ def pecheurs():
 def lieux():
     """Chaque lieu a sa place, tourne vers son chemin."""
     y = Yp
-    mine(P(-88, y("mine"), -314, 2)); ENTREES["mine"] = (-88, -298); chasse(P(65, y("chasse"), -297, 2)); ENTREES["chasse"] = (65, -285); ruine(P(262, y("ruine"), -325, 2)); ENTREES["ruine"] = (262, -309)
+    mine(P(-88, y("mine"), -314, 2)); ENTREES["mine"] = (-88, -298); chasse(P(65, y("chasse"), -297, 2)); ENTREES["chasse"] = (65, -285); repaires(y)
     moulin(P(322, y("moulin"), -78, 3)); ENTREES["moulin"] = (314, -82); ferme(P(334, y("ferme"), 28, 3)); ENTREES["ferme"] = (323, 28); ecuries(P(246, y("ecuries"), 118, 2)); ENTREES["ecuries"] = (246, 134); vigne(P(384, y("vigne"), 180, 2)); ENTREES["vigne"] = (384, 193)
     scierie(P(-195, y("scierie"), 119, 2)); ENTREES["scierie"] = (-182, 128); auberge_riviere(P(209, y("auberge"), 254, 3)); pont_pierre(P(180, y("auberge"), 264), 13, 2, 2); ENTREES["auberge"] = (166, 264); ENTREES["auberge est"] = (228, 264)
     vigie(P(-436, y("vigie"), 158)); ENTREES["vigie"] = (-436, 148); camp(P(-372, y("camp"), 31)); ENTREES["camp"] = (-372, 8); moulin_eau(P(166, y("moulin_eau"), -84)); ENTREES["moulin_eau"] = (170, -98); phare(P(367, y("phare"), 402)); ENTREES["phare"] = (366, 388); capitaine(P(-296, y("capitaine"), 382)); ENTREES["capitaine"] = (-296, 370)
@@ -98,7 +102,7 @@ def bois_flotte():
         n += 1
     print("bois flotte", n)
 # ------------------------------------------------------------------ les chemins
-LIENS = [("porte", "bourg"), ("bourg sud", "port"), ("port", "chantier"), ("port", "pecheurs"), ("pecheurs", "phare"), ("bourg", "pont est"), ("pont ouest", "bucherons est"), ("bucherons sud", "capitaine"), ("bucherons", "vigie"), ("bucherons", "camp"), ("vigie", "camp"), ("porte", "scierie"), ("porte", "auberge"), ("auberge est", "ecuries"), ("ecuries", "vigne"), ("ecuries", "ferme"), ("ferme", "moulin"), ("moulin", "moulin_eau"), ("moulin_eau", "hameau"), ("hameau", "chasse"), ("chasse", "mine"), ("mine", "chute"), ("scierie", "lac"), ("lac", "chute"), ("chute", "hameau"), ("hameau", "ruine"), ("ruine", "arche"), ("chasse", "crique"), ("vigne", "plage est"), ("ferme", "plage est"), ("bucherons sud", "plage ouest"), ("camp", "grotte"), ("auberge est", "vigne"), ("phare", "vigne"), ("moulin_eau", "porte est" if 0 else "ferme")]
+LIENS = [("porte", "bourg"), ("bourg sud", "port"), ("port", "chantier"), ("port", "pecheurs"), ("pecheurs", "phare"), ("bourg", "pont est"), ("pont ouest", "bucherons est"), ("bucherons sud", "capitaine"), ("bucherons", "vigie"), ("bucherons", "camp"), ("vigie", "camp"), ("porte", "scierie"), ("porte", "auberge"), ("auberge est", "ecuries"), ("ecuries", "vigne"), ("ecuries", "ferme"), ("ferme", "moulin"), ("moulin", "moulin_eau"), ("moulin_eau", "hameau"), ("hameau", "chasse"), ("chasse", "mine"), ("mine", "chute"), ("scierie", "lac"), ("lac", "chute"), ("chute", "hameau"), ("lac", "prison"), ("camp", "prison"), ("prison", "mine_or"), ("moulin", "arbre"), ("arbre", "ruine"), ("hameau", "ruine"), ("ruine", "arche"), ("chasse", "crique"), ("vigne", "plage est"), ("ferme", "plage est"), ("bucherons sud", "plage ouest"), ("camp", "grotte"), ("auberge est", "vigne"), ("phare", "vigne"), ("moulin_eau", "porte est" if 0 else "ferme")]
 ENTREES.update({"porte": (0, 166), "chute": (-116, -146), "lac": (-176, -8), "arche": (440, -330), "crique": (70, -438), "plage est": (408, 92), "plage ouest": (-352, 296), "grotte": (-436, -84)})
 TRACES = {}; CHEMIN = np.zeros((N, N), bool)
 def routes():

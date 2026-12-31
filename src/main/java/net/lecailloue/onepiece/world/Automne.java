@@ -12,12 +12,16 @@ final class Automne {
             new Lieu("chantier_automne", -122, 66, 411, 40, 180), new Lieu("pecheurs", 212, 68, 404, 44, 180), new Lieu("phare_automne", 366, 75, 388, 40, 0),
             new Lieu("fort_capitaine", -296, 83, 372, 46, 0), new Lieu("pont_fort", -124, 79, 226, 34, 90), new Lieu("bourg", -28, 82, 240, 44, 0),
             new Lieu("bucherons", -330, 77, 222, 40, 0), new Lieu("scierie", -182, 72, 128, 34, 100), new Lieu("lac_automne", -176, 80, -8, 0, 80),
-            new Lieu("grande_chute", -124, 90, -132, 44, 150), new Lieu("mine_or", -88, 98, -299, 38, 180), new Lieu("pavillon_chasse", 65, 89, -285, 32, 180),
-            new Lieu("vieux_chateau", 262, 96, -309, 42, 180), new Lieu("hameau_puits", 92, 104, -161, 36, 180), new Lieu("moulin_eau", 170, 87, -98, 30, 0),
+            new Lieu("grande_chute", -124, 90, -132, 44, 150), new Lieu("vieille_mine", -88, 98, -299, 38, 180), new Lieu("pavillon_chasse", 65, 89, -285, 32, 180),
+            new Lieu("vieux_chateau", 257, 99, -338, 0, -90), new Lieu("hameau_puits", 92, 104, -161, 36, 180), new Lieu("moulin_eau", 170, 87, -98, 30, 0),
             new Lieu("moulin_vent", 313, 100, -82, 34, -90), new Lieu("ferme", 323, 82, 28, 46, -90), new Lieu("ecuries", 246, 97, 134, 32, 180),
             new Lieu("vignoble", 384, 81, 193, 40, 180), new Lieu("auberge_riviere", 200, 71, 264, 40, -90), new Lieu("vigie", -436, 74, 148, 30, 0),
             new Lieu("camp_arbres", -372, 86, 8, 40, 0), new Lieu("arche", 440, 74, -330, 58, -120), new Lieu("grotte_mer", -436, 65, -84, 44, 90),
-            new Lieu("crique_nord", 70, 67, -438, 46, 180), new Lieu("plage_est", 408, 64, 92, 50, -90), new Lieu("plage_ouest", -352, 65, 296, 42, 90));
+            new Lieu("crique_nord", 70, 67, -438, 46, 180), new Lieu("plage_est", 408, 64, 92, 50, -90), new Lieu("plage_ouest", -352, 65, 296, 42, 90),
+            // les quatre grands repaires, et leurs salles
+            new Lieu("prison", -316, 82, -95, 0, 180), new Lieu("prison_puits", -316, 85, -157, 0, 180), new Lieu("prison_arene", -316, 71, -203, 0, 180),
+            new Lieu("chateau_trone", 357, 103, -331, 0, 180), new Lieu("mine_or", -398, 92, -308, 0, 180), new Lieu("mine_caverne", -371, 79, -376, 0, 0),
+            new Lieu("arbre_colossal", 391, 88, -132, 0, -90), new Lieu("arbre_creux", 430, 88, -132, 0, -90), new Lieu("arbre_branche", 407, 121, -116, 0, 64));
 
     private Automne() {}
 
@@ -33,6 +37,10 @@ final class Automne {
         if (Math.abs(x) > 700 || Math.abs(z) > 700) return null;
         if (Math.abs(x) < 118 + marge && z > -92 - marge && z < 128 + marge) return "aut_ville_forte";
         if (x > -72 - marge && x < 84 + marge && z > 345 - marge && z < 448 + marge) return "aut_port_automne";
+        if (x > -346 - marge && x < -286 + marge && z > -246 - marge && z < -92 + marge) return "aut_prison";
+        if (x > 254 - marge && x < 392 + marge && z > -394 - marge && z < -284 + marge) return "aut_vieux_chateau";
+        if (x > -460 - marge && x < -325 + marge && z > -408 - marge && z < -302 + marge) return "aut_mine_or";
+        if (Math.hypot(x - 444, z + 132) < 60 + marge) return "aut_arbre_colossal";
         for (Lieu l : LIEUX) if (l.rayon() > 0 && Math.hypot(x - l.x(), z - l.z()) < l.rayon() + marge) return "aut_" + l.cle();
         return null;
     }
