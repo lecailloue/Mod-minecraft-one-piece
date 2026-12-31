@@ -39,6 +39,7 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 /**
  * L'offrande au dieu endormi : de l'or ou des Berrys jetes dans le bassin turquoise, sous son visage. Ses yeux s'ouvrent, l'eau bouillonne, et son colosse en sort (ColosseDieu).
@@ -56,6 +57,8 @@ public final class Offrande extends SavedData {
     private int monte = -1;
     /** Quand il acceptera de nouveau. */
     private long revient;
+    /** Le dernier qui est venu (pour les essais). */
+    private ColosseDieu venu;
 
     static void init() {
         NeoForge.EVENT_BUS.addListener(Offrande::onLevel);
@@ -118,13 +121,14 @@ public final class Offrande extends SavedData {
     private void tick(ServerLevel level) {
         BlockPos b = plan().bassin;
         if (monte >= 0) monte(level);
-        else if (level.getGameTime() % 5 == 2 && level.isLoaded(b) && level.hasNearbyAlivePlayer(b.getX(), b.getY(), b.getZ(), 48)) regarde(level);
+        else if (level.getGameTime() % 5 == 2 && level.isLoaded(b) && level.hasNearbyAlivePlayer(b.getX(), b.getY(), b.getZ(), 48)) regarde(level, level.getEntitiesOfClass(ItemEntity.class, new AABB(b).inflate(plan().rx, 5, plan().rz)));
     }
 
     /** Quelque chose flotte-t-il dans le bassin ? */
-    private void regarde(ServerLevel level) {
+    private void regarde(ServerLevel level, List<ItemEntity> objets) {
         BlockPos b = plan().bassin;
-        for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, new AABB(b).inflate(plan().rx, 5, plan().rz), e -> e.isAlive() && e.isInWater())) {
+        for (ItemEntity e : objets) {
+            if (!e.isAlive() || !e.isInWater()) continue;
             double dx = (e.getX() - b.getX() - 0.5) / plan().rx, dz = (e.getZ() - b.getZ() - 0.5) / plan().rz;
             if (dx * dx + dz * dz > 1.1) continue;
             String non = !plait(e.getItem()) ? "refus" : level.getDifficulty() == Difficulty.PEACEFUL ? "paisible" : colosse(level) != null ? "deja" : level.getGameTime() < revient ? "dort" : null;
@@ -165,7 +169,7 @@ public final class Offrande extends SavedData {
         if (monte % 12 == 1) level.playSound(null, b, SoundEvents.DEEPSLATE_BREAK, SoundSource.BLOCKS, 3, 0.4F);
         if (monte < ATTENTE) return;
         monte = -1;
-        if (level.isLoaded(b) && colosse(level) == null) appelle(level);
+        if (level.isLoaded(b) && colosse(level) == null) venu = appelle(level);
     }
 
     /** Ou il sort : au bord du bassin, du cote de la clairiere, la ou l'eau arrive aux chevilles. */
@@ -261,14 +265,14 @@ public final class Offrande extends SavedData {
         ItemEntity e = new ItemEntity(level, b.getX() + 0.5, b.getY() + 0.3, b.getZ() + 0.5, new ItemStack(Items.COBBLESTONE)), or = new ItemEntity(level, b.getX() + 1.5, b.getY() + 0.3, b.getZ() + 0.5, new ItemStack(Items.GOLD_INGOT, 3));
         level.addFreshEntity(e);
         for (int i = 0; i < 4; i++) e.tick();
-        o.regarde(level);
+        o.regarde(level, List.of(e));
         if (o.monte >= 0 || !e.isAlive()) mal.append("un pave lui suffit ; ");
         level.addFreshEntity(or);
         for (int i = 0; i < 4; i++) or.tick();
-        o.regarde(level);
+        o.regarde(level, List.of(e, or));
         if (o.monte < 0 || or.getItem().getCount() != 2) mal.append("il ne prend pas l'or ; ");
         for (int i = 0; i < ATTENTE + 2 && o.monte >= 0; i++) o.tick(level);
-        ColosseDieu c = colosse(level);
+        ColosseDieu c = o.venu;
         if (c == null || c.geste() != ColosseDieu.EVEIL) mal.append("il ne vient pas ; ");
         else {
             Vec3 s = sortie(level);
@@ -277,7 +281,7 @@ public final class Offrande extends SavedData {
             tombe(level);
             c.discard();
             or.getTags().remove(REFUSE);
-            o.regarde(level);
+            o.regarde(level, List.of(or));
             if (o.monte >= 0) mal.append("il revient trop tot ; ");
         }
         e.discard();
