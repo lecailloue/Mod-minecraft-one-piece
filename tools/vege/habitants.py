@@ -68,10 +68,10 @@ def osier(c, pa=1.7, pb=1.15, creux=.55, bord=.10, quinconce=False):
     return f
 def poil(c, bord=None, sens="b"):
     """Des cheveux : des meches paralleles, le bord accroche la lumiere."""
-    c = np.asarray(c, float); bord = bord if bord is not None else .26 if c.mean() < 130 else .07; return lambda S: fini(S, base(S, c)*(1+.13*np.sin((S.a if sens == "b" else S.b)*3.1+.8*ondes(S, 6.)+S.graine % 9)*.6+.04*grain(S)+.10*ondes(S, 5., g=1)*.4)[..., None], bord)
+    c = np.asarray(c, float); bord = bord if bord is not None else .26 if c.mean() < 130 else .07; am = .13 if c.mean() < 130 else .06; return lambda S: fini(S, base(S, c)*(1+am*np.sin((S.a if sens == "b" else S.b)*3.1+.8*ondes(S, 6.)+S.graine % 9)*.6+.04*grain(S)+.10*ondes(S, 5., g=1)*.4)[..., None], bord)
 def uni(c): c = np.asarray(c, float); return lambda S: base(S, c)*(1+.02*grain(S))[..., None]
 # ------------------------------------------------------------------ les motifs : dessines une fois en grand, puis poses
-K_ = 16; GARDE = {}
+K_ = 24; GARDE = {}
 def motif(cle, w, h, f):
     """Un dessin de w x h unites, l'origine au milieu en bas ; f(d, P) dessine, P passe des unites aux points."""
     if cle not in GARDE:
@@ -136,6 +136,7 @@ def galon(b0, b1, c): return lambda S, o: o*(1-(m := (np.clip((S.b-b0)*3, 0, 1)*
 def taches(c, seuil=.9, k=2.6, op=.8, ou=None): return lambda S, o: melange(o, c, np.clip((ondes(S, k, g=11)+.35*ondes(S, k*.35, g=12)-seuil)*5, 0, op)*(1 if ou is None else np.clip(ou(S), 0, 1)))
 # ------------------------------------------------------------------ le personnage
 OS = {"bassin": (None, (0, 34, 0)), "torse": ("bassin", (0, 35, 0)), "tete": ("torse", (0, 49.4, 0)), "bras_d": ("torse", (-10.2, 46.0, 0)), "bras_g": ("torse", (10.2, 46.0, 0)), "avant_d": ("bras_d", (-11.2, 35.6, 0)), "avant_g": ("bras_g", (11.2, 35.6, 0)), "jambe_d": ("bassin", (-5.6, 24, 0)), "jambe_g": ("bassin", (5.6, 24, 0))}
+COU, TASSE = 2.4, .89   # la tete est modelee trop haute et un peu bas : on la tasse et on la remonte, le cou se voit
 class Perso:
     def __init__(s, nom, **pose_): s.nom, s.Q, s.R, s.pose, s.r = nom, [], [], pose_, np.random.default_rng(zlib.crc32(nom.encode())); s.res = 3.0; s._os = "torse"; s._monde = False; s.M = s.matrices(pose_)
     @staticmethod
@@ -144,7 +145,7 @@ class Perso:
         for n, (par, o) in OS.items():
             A = rot(*p.get(n, (0, 0, 0))); o = np.array(o, float)
             if par is None: M[n] = (A, o+(0, p.get("_y", 0), 0)-A@o)
-            else: P, t = M[par]; M[n] = (P@A, P@(o-A@o)+t)
+            else: P, t = M[par]; M[n] = (P@A, P@(o-A@o+(0, COU*(n == "tete"), 0))+t)
         return M   # monde = R p + t, p dans la pose droite (bras le long du corps)
     def os(s, n, monde=False): s._os, s._monde = n, monde; return s
     def _loc(s, P):
@@ -198,8 +199,11 @@ class Perso:
     # ---------------- la fin : l'ombre, l'atlas
     def monde(s, os_, P): R, t = s.M[os_]; return np.asarray(P)@R.T+t
     def fini(s, W=512, ombre=.72, R=11., nr=40):
+        tz = lambda P: np.stack([P[..., 0], 49.4+(P[..., 1]-49.4)*TASSE, P[..., 2]], -1); s.Q = [(o, tz(np.asarray(p, float)) if o == "tete" else p, k, u) for o, p, k, u in s.Q]
+        for r in s.R:
+            if r["os"] == "tete": r["X"] = tz(r["X"]); r["N"] = un(r["N"]*(1, 1/TASSE, 1))
         n = len(s.Q); q = np.array([s.monde(o, p) for o, p, *_ in s.Q], np.float32).reshape(n, 12); sol = np.array([[-60, -.05, -60, -60, -.05, 60, 60, -.05, 60, 60, -.05, -60]], np.float32); q = np.concatenate([q, sol]); X = np.concatenate([s.monde(r["os"], r["X"]).reshape(-1, 3) for r in s.R]).astype(np.float32); N = np.concatenate([(r["N"]@s.M[r["os"]][0].T).reshape(-1, 3) for r in s.R]).astype(np.float32); o = np.zeros(len(X), np.float32); X, N = np.ascontiguousarray(X), np.ascontiguousarray(N); lib().ao(g_(q), ctypes.c_long(len(q)), g_(X), g_(N), ctypes.c_long(len(X)), nr, ctypes.c_float(R), g_(o)); k = 0
-        for r in s.R: a = o[k:k+r["w"]*r["h"]].reshape(r["h"], r["w"]); k += a.size; a = np.clip(a*1.12, 0, 1); r["fin"] = r["im"]*((1-ombre)+ombre*a)[..., None]*(1-.10*(1-a)[..., None]*np.array((0, .3, .1)))
+        for r in s.R: a = o[k:k+r["w"]*r["h"]].reshape(r["h"], r["w"]); k += a.size; a = deterre(a); a = np.clip(a*1.12, 0, 1); r["fin"] = r["im"]*((1-ombre)+ombre*a)[..., None]*(1-.10*(1-a)[..., None]*np.array((0, .3, .1)))
         ordre = sorted(range(len(s.R)), key=lambda i: (-s.R[i]["h"], -s.R[i]["w"])); x = y = hl = 0; place = {}
         for i in ordre:
             r = s.R[i]; w, h = r["w"]+2, r["h"]+2
@@ -209,7 +213,14 @@ class Perso:
         H = (y+hl+31)//32*32; A = np.zeros((H, W, 4), np.uint8)
         for i, (x, y) in place.items(): r = s.R[i]; A[y-1:y+r["h"]+1, x-1:x+r["w"]+1] = np.dstack([np.pad(r["fin"], ((1, 1), (1, 1), (0, 0)), "edge"), np.full((r["h"]+2, r["w"]+2), 255) if r["al"] is None else np.pad(r["al"], 1, "edge")]).clip(0, 255).astype(np.uint8)
         s.atlas = A; s.quads = [(o, p, uv+place[k]) for o, p, k, uv in s.Q]; return s
-def tranche_(p): return p
+def deterre(a, s=.17, n=4):
+    """Les points caches dans une autre piece sont noirs : ils prennent la lumiere de leurs voisins, sinon ils bordent les coutures de dents noires."""
+    a = a.copy()
+    for _ in range(n):
+        m = a < s
+        if not m.any() or m.all(): break
+        q = np.pad(np.where(m, 0, a), 1); c = np.pad((~m).astype(float), 1); S = sum(q[1+i:q.shape[0]-1+i, 1+j:q.shape[1]-1+j] for i in (-1, 0, 1) for j in (-1, 0, 1)); N = sum(c[1+i:c.shape[0]-1+i, 1+j:c.shape[1]-1+j] for i in (-1, 0, 1) for j in (-1, 0, 1)); f = m & (N > 0); a[f] = np.maximum(s+.01, S[f]/N[f])
+    return a
 def vue(L, W=600, H=811, az=37., el=6., fov=16., dist=None, cible=(1.2, 35.2), ss=3, ecart=30.):
     """L'apercu d'un ou plusieurs personnages finis, dans la lumiere du jeu. az : de combien la camera tourne vers sa droite."""
     if not isinstance(L, (list, tuple)): L = [L]

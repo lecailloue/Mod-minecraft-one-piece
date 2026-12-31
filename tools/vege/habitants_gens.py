@@ -2,9 +2,9 @@
 from habitants import *
 # ------------------------------------------------------------------ les teintes des planches
 CLAIR, MATE, BRUNE = (255, 180, 120), (222, 146, 98), (200, 124, 80)
-CREME, CREME2, LIN = V3(250, 220, 188), V3(234, 202, 166), V3(220, 188, 148); SARC, SARC2, PETROLE = V3(50, 92, 98), V3(66, 104, 106), V3(40, 68, 74); OLIVE, MOUSSE = V3(108, 100, 74), V3(160, 128, 78); CHARBON = V3(94, 78, 69); ROSE, PALE, ROUGE, BRIQUE = V3(204, 116, 100), V3(246, 186, 166), V3(190, 88, 72), V3(202, 102, 58); PRUNE = V3(110, 58, 58); OCRE = V3(216, 144, 58); INDIGO = V3(50, 74, 94)
+CREME, CREME2, LIN = V3(250, 220, 188), V3(234, 202, 166), V3(220, 188, 148); SARC, SARC2, PETROLE = V3(63, 91, 98), V3(74, 104, 107), V3(48, 67, 74); OLIVE, MOUSSE = V3(108, 100, 74), V3(160, 128, 78); CHARBON = V3(94, 78, 69); ROSE, PALE, ROUGE, BRIQUE = V3(204, 116, 100), V3(246, 186, 166), V3(190, 88, 72), V3(202, 102, 58); PRUNE = V3(110, 58, 58); OCRE = V3(216, 144, 58); INDIGO = V3(58, 78, 96)
 CUIR, CUIR2, SOMBRE = V3(136, 90, 60), V3(110, 76, 58), V3(76, 55, 46); BOIS, BOIS2, MIEL = V3(208, 138, 78), V3(150, 98, 62), V3(228, 160, 80); OR, OR2, BRONZE, FER, ACIER = V3(226, 154, 60), V3(188, 122, 50), V3(166, 108, 60), V3(112, 100, 98), V3(206, 200, 200); PAILLE, OSIER = V3(238, 178, 116), V3(198, 134, 78); CLE = V3(170, 108, 48); ECUME = V3(252, 226, 190); FLEUR, FLEUR2 = V3(254, 180, 166), V3(255, 222, 204)
-NOIR, GRIS, BLANC = V3(78, 59, 52), V3(158, 136, 124), V3(236, 212, 196)
+NOIR, GRIS, BLANC = V3(60, 47, 44), V3(152, 134, 126), V3(226, 212, 204)
 # ------------------------------------------------------------------ les corps
 G_ = 1.06; pr = lambda *L: Profil(*[(l[0], l[1]*G_, l[2]*G_, *l[3:]) for l in L])   # un peu plus trapus que les vrais gens
 TH = pr((33, 8.8, 5.9, 3.4), (38, 9.0, 6.0, 3.4), (43, 9.8, 6.4, 3.4), (46.4, 9.2, 6.0, 3.2), (48.6, 6.2, 4.7, 2.8), (49.8, 3.3, 3.2, 2.4)); TF = pr((33, 7.4, 5.2, 3.2), (37, 7.4, 5.2, 3.2), (42.6, 8.2, 5.8, 3.2), (46.2, 7.8, 5.4, 3), (48.4, 5.4, 4.3, 2.8), (49.8, 3.0, 2.9, 2.4))
@@ -15,7 +15,7 @@ def carre(hx, hz, ch, y, cx=0., cz=0.):
 milieu = lambda hx, hz, ch: 2*ch*2**.5+2*(hz-ch)+(hx-ch)   # l'abscisse du milieu de sa face avant
 def corps(C, sexe="h", peau_=CLAIR, chaussure="sandale", bas=None, jambes=24):
     """Le cou, les jambes, les pieds. bas : la matiere d'un pantalon qui depasse (y, matiere)."""
-    C.sexe, C.peau = sexe, peau_; C.T, C.J = (TH, JH) if sexe == "h" else (TF, JF); P = peau(peau_); C.os("torse").nappe(np.array([carre(2.7, 2.7, .8, y) for y in (47.6, 51)]), P)
+    C.sexe, C.peau = sexe, peau_; C.T, C.J = (TH, JH) if sexe == "h" else (TF, JF); P = peau(peau_); C.os("torse").nappe(np.array([carre(2.8, 2.8, .8, y) for y in (47.6, 52.4)]), P)
     for sg, o in ((-1, "jambe_d"), (1, "jambe_g")):
         C.os(o); x = sg*5.6
         if chaussure == "geta":   # chaussettes blanches et socques de bois
@@ -32,7 +32,7 @@ def visage(C, barbe=None, poil_=NOIR, sourcil=None, age=0, ombre=0, levre=None):
     C.os("tete"); hx_, hz, ch = 5.5, 5.7, .55; F, B, p = V3(*C.peau), poil(poil_, sens="a"), un; lv = V3(*C.peau)*V3(.70, .56, .50) if levre is None else levre
     r = lambda S, a, b, w, h: np.clip((w/2-abs(S.a-a))*C.res+.5, 0, 1)*np.clip((h/2-abs(S.b-b))*C.res+.5, 0, 1)
     L = [peau(C.peau)]
-    for q in (-1, 1): L += [zone(lambda S, q=q: r(S, q*2.8, 6.2, 2.3, 2.3), V3(248, 214, 190)), zone(lambda S, q=q: r(S, q*2.5, 6.2, 1.75, 2.3), V3(66, 42, 40)), zone(lambda S, q=q: r(S, q*2.5, 5.4, 1.2, .7), V3(104, 66, 58))]
+    for q in (-1, 1): L += [zone(lambda S, q=q: r(S, q*2.8, 6.2, 2.3, 2.3), V3(236, 200, 172)), zone(lambda S, q=q: r(S, q*2.45, 6.2, 1.8, 2.3), V3(66, 42, 40)), zone(lambda S, q=q: r(S, q*2.5, 5.4, 1.2, .7), V3(104, 66, 58))]
     L += [zone(lambda S: r(S, 0, 2.6, 2.1, .5), lv)]
     if ombre: L += [zone(lambda S: ombre*np.clip((3.6-S.b)*2, 0, 1)*(np.abs(S.a) < 5.6)*(1-r(S, 0, 2.6, 2.4, 1.0)), V3(120, 92, 80)), zone(lambda S: ombre*r(S, 0, 4.0, 3.6, .8), V3(120, 92, 80))]
     C.nappe(np.array([carre(hx_, hz, ch, y) for y in (50.2, 63)]), peint(*L), a0=milieu(hx_, hz, ch), bas=peau(F*.86), haut=B, res=2.5)
@@ -42,37 +42,47 @@ def visage(C, barbe=None, poil_=NOIR, sourcil=None, age=0, ombre=0, levre=None):
         C.boite((0, 54.2, 6.2), (6.2, 1.3, 1.5), B); [C.boite((q*3.1, 52.9, 6.3), (1.5, 2.6, 1.5), poil(poil_*1.05)) for q in (-1, 1)]; C.boite((0, 49.6, 5.4), (8.6, 1.4, 2.8), poil(poil_*.95)); C.boite((0, 50.5, 6.7), (4.6, 1.9, 1.0), poil(poil_*1.06))
     if barbe == "bouc": C.boite((0, 50.6, 6.0), (3.2, 1.7, .9), B); C.boite((0, 54.0, 6.0), (4.6, 1.0, .9), B); [C.boite((q*2.2, 52.7, 6.0), (.9, 2.2, .8), B) for q in (-1, 1)]
     if barbe == "fine": C.boite((0, 50.4, 5.7), (10.4, 1.5, 1.1), B); [C.boite((q*5.5, 51.4, 4.0), (1.0, 3.2, 3.8), B) for q in (-1, 1)]; C.boite((0, 54.0, 6.0), (5.4, 1.0, .9), B); [C.boite((q*2.9, 52.6, 5.9), (1.1, 2.8, .8), B) for q in (-1, 1)]
-def meche(C, c, d, t, R=None, k=1., sens="b"): C.boite(c, d, poil(np.asarray(t)*k*(1+.05*C.r.normal()), sens=sens), R, res=1.6)
+def meche(C, c, d, t, R=None, k=1., sens="b"): k = k if np.mean(t) < 130 else 1+(k-1)*.45; C.boite(c, d, poil(np.asarray(t)*k*(1+.05*C.r.normal()), sens=sens), R, res=1.6)
 def cheveux_f(C, t=NOIR, chignon=(-3.0, 62.6, -11.4, 5.7), nuque=True, meches=True, part=0.):
     """La chevelure relevee des femmes : des bandeaux tires en arriere, la frange ouverte au milieu, deux meches devant les oreilles, un chignon de grosses boucles."""
-    C.os("tete"); r = C.r
-    for q in (-1, 1):
-        for i, (y, h, w, z0, z1) in enumerate(((57.9, 2.3, 1.5, -6.4, -1.6), (60.0, 2.4, 1.9, -6.6, 4.6), (62.0, 2.2, 1.7, -6.6, 5.4))): meche(C, (q*(6.2-.12*i), y, (z0+z1)/2), (w, h, z1-z0), t, (-7+3*i, 0, q*(4+5*i)), .92+.06*i, "a")
-        for i, (x, h, y) in enumerate(((1.15, 1.7, 62.5), (3.0, 2.5, 62.0), (4.7, 3.4, 61.4))): meche(C, (part+q*x, y, 6.2+.12*(i % 2)), (1.95, h, 1.7), t, (0, 0, q*(16-5*i)), 1.02+.03*(i % 2))
-        if meches: meche(C, (q*5.75, 56.0, 5.2), (1.9, 11.4, 2.1), t, (0, 0, 0), 1.0); meche(C, (q*6.15, 58.0, 3.6), (1.5, 7.2, 1.8), t, None, .9)
-    for i, x in enumerate((-4.9, -2.5, 0, 2.5, 4.9)): meche(C, (x, 64.0-.10*x*x*.55, -.6), (2.6, 1.9, 13.4), t, (3, 0, -x*3.2), .95+.05*(i % 2), "a")
-    C.boite((0, 57.6, -5.9), (11.6, 11.6, 2.2), poil(np.asarray(t)*.86), res=1.6)
+    C.os("tete"); r = C.r; j = lambda s=1.: r.normal()*s
+    C.boite((0, 60.4, -1.0), (12.6, 7.6, 11.6), poil(np.asarray(t)*.72), res=1.2); C.boite((0, 56.0, -5.4), (11.8, 9.6, 3.2), poil(np.asarray(t)*.72), res=1.2)
+    for q in (-1, 1):   # les cotes : trois longues meches couchees, du front vers la nuque
+        for i, (y, h, x, z0, z1, a) in enumerate(((58.6, 2.5, 6.55, -6.8, 1.0, 5), (60.9, 2.5, 6.85, -6.9, 3.2, 4), (63.1, 2.3, 6.25, -6.7, 4.4, 3))):
+            zm = z0+(z1-z0)*(.46+.08*(i % 2)); [meche(C, (q*x, y+.1*j(), (u+v)/2), (1.9, h, v-u-.12), t, (-a, q*(-3 if k else 4), q*(3+7*i)), .92+.07*((i+k) % 2)+.03*j(), "a") for k, (u, v) in enumerate(((z0, zm), (zm, z1)))]
+        meche(C, (part*.4+q*5.35, 61.0, 5.55), (3.1, 3.9, 3.0), t, (0, 0, q*3), 1.04); meche(C, (part+q*3.0, 62.5, 6.05), (2.5, 2.7, 2.3), t, (0, 0, q*12), .97); meche(C, (part+q*1.05, 63.5, 6.0), (2.1, 1.8, 2.2), t, (0, 0, q*12), 1.05)
+        if meches: meche(C, (q*5.95, 55.2, 5.3), (2.0, 9.4, 2.2), t, (0, 0, 0), 1.0); meche(C, (q*6.35, 57.6, 3.5), (1.5, 5.2, 1.7), t, None, .90)
+    for i, x in enumerate((-4.6, -2.3, 0, 2.3, 4.6)):   # le dessus, bombe
+        y = 65.7-.085*x*x; [meche(C, (x, y-(.55 if k != 1 else 0)-(.35 if k == 2 else 0), z), (2.42, 2.1, l), t, ((9, 0, -9)[k], 0, -x*4.4), .93+.08*((i+k) % 2)+.02*j(), "a") for k, (z, l) in enumerate(((4.3, 4.6), (0, 4.4), (-4.3, 4.6)))]
     if nuque:
-        for y, n in ((52.4, 4), (55.4, 4), (58.6, 4)): [meche(C, ((i-(n-1)/2)*3.2+r.normal()*.2, y+r.normal()*.3, -7.6-.5*(y > 54)+.25*r.normal()), (3.2, 3.2, 2.6), t, (r.normal()*6, 0, r.normal()*8), .94+.1*r.random()) for i in range(n)]
-        for q in (-1, 1): [meche(C, (q*6.2, y, z), (2.0, 3.2, 3.4), t, (r.normal()*8, 0, r.normal()*7), .9+.1*r.random()) for y, z in ((52.6, -4.4), (55.2, -5.0))]
+        for k, (y, n, z) in enumerate(((52.0, 4, -7.3), (54.5, 5, -7.9), (57.1, 5, -8.1), (59.7, 5, -7.9), (62.2, 4, -7.4))):
+            [meche(C, ((i-(n-1)/2)*2.75, y+.14*j(), z+.07*(i-(n-1)/2)**2+.18*j()), (2.8, 2.7, 2.6), t, (2*j(), 0, 2*j()), .92+.09*((i+k) % 2)+.03*j()) for i in range(n)]
+        for q in (-1, 1): [meche(C, (q*x, y, z), (2.2, 2.7, 3.0), t, (0, 0, 2*j()), .92+.05*j()) for x, y, z in ((5.7, 51.9, -4.9), (6.3, 54.3, -5.0), (6.4, 56.6, -4.6))]
     if chignon: boule(C, chignon[:3], chignon[3], t)
-def boule(C, c, R, t, n=15):
-    """Un chignon : de gros paves poses sur une boule."""
-    C.boite(c, (R*1.5, R*1.5, R*1.4), poil(np.asarray(t)*.7), res=1.)
-    for i in range(n): z = 1-2*(i+.5)/n; a = 2.39996*i+.6; k = np.sqrt(1-z*z); d = V3(k*np.cos(a), z, k*np.sin(a)); meche(C, V3(*c)+d*R*.80, (R*.86, R*.62, R*.78), t, rot(-np.degrees(np.arcsin(d[1])), np.degrees(np.arctan2(d[0], d[2])), C.r.uniform(-14, 14)), .90+.16*C.r.random(), "a")
-def cheveux_h(C, t=NOIR, chignon=None, front=61.2, haut=True, bas=52.6, vol=.6):
-    """Des boucles courtes et carrees tout autour du crane."""
-    C.os("tete"); r = C.r; H = Profil((49, 5.8, 5.8, 6), (65, 5.8, 5.8, 6)); C.boite((0, 58.0, -5.6), (11.4, 11.0, 1.2), poil(np.asarray(t)*(.8 if np.mean(t) < 180 else .94)), res=1.4)
-    for j, y in enumerate(np.arange(bas, 63.6, 2.7)):
-        n = 17
+def boule(C, c, R, t, incl=(-34, 0, 16)):
+    """Un chignon : des boucles rangees en couronnes sur une boule."""
+    A = rot(*incl); C.boite(c, (R*1.35, R*1.35, R*1.35), poil(np.asarray(t)*.72), A, res=1.)
+    for j, (e, n) in enumerate(((-58, 4), (-22, 8), (16, 8), (52, 6), (90, 1))):
         for i in range(n):
-            f = -1+2*(i+.5*(j % 2)+.25)/n; av = abs(f) < .30
-            if av and y < front or abs(f) < .42 and y < 57.6 or .30 < abs(f) < .52 and 54 < y < 57.6: continue
-            v = vol*(1 if y < 61 else .55 if y < 63 else 0)-(.8 if y > 62.4 else 0); p, q = H.pt(y, f, v+.35*r.random()), H.pt(y, f, v+2.); d = un(q-p); meche(C, p+(0, .2*r.normal(), 0), (2.8+.4*r.random()+.5*vol, 2.8+.4*r.random(), 1.7+vol*.7), t, rot(r.normal()*4, np.degrees(np.arctan2(d[0], d[2])), r.normal()*5), .88+.20*r.random())
+            a = 2*np.pi*(i+.5*(j % 2))/n; E = np.radians(e); d = V3(np.cos(E)*np.sin(a), np.sin(E), np.cos(E)*np.cos(a)); w = 2*np.pi*R*.86*np.cos(E)/n*1.10 if n > 1 else R*.92
+            meche(C, V3(*c)+A@d*R*.80, (max(w, R*.5), R*.66 if n > 1 else R*.92, R*.52), t, A@rot(-e, np.degrees(a), 0)@rot(C.r.normal()*2, 0, C.r.normal()*3), .92+.10*((i+j) % 2)+.03*C.r.normal())
+def cheveux_h(C, t=NOIR, chignon=None, front=62.3, haut=True, bas=52.0, vol=.6, serre=None, temple=None):
+    """Des boucles courtes et carrees, en rangs decales sur un dome. serre : (y0, y1, d), un bandeau passe la : les boucles s'y effacent."""
+    C.os("tete"); r = C.r; t = np.asarray(t, float); C.boite((0, 57.6, -4.6), (11.6, 12.4, 3.6), poil(t*.74), res=1.2); C.boite((0, 62.4, -.6), (11.6, 3.6, 11.0), poil(t*.74), res=1.2)
+    D = Profil((50, 5.7, 5.7, 4.6), (55, 6.1, 6.2, 4.4), (59.5, 6.3, 6.3, 4.2), (63, 5.6, 5.7, 3.8), (66, 4.0, 4.1, 3.2)); ys = np.arange(bas, 65.2, 2.45)
+    for j, y in enumerate(ys):
+        n = 18 if y < 62.4 else 14; h = 2.6
+        for i in range(n):
+            f = -1+2*(i+.5*(j % 2)+.25)/n; av = abs(f)
+            if av < .335 and y < front or av < .40 and y < 58.6 or av < .56 and y < 57.9 and av > .30 or av < .30 and y < 58.6: continue
+            if temple and av < temple and y < front+.4: continue
+            v = vol*(1.15 if y < 61.5 else .9)+.45*((i+j) % 2)+.12*r.normal(); e = .5+.6*vol
+            if serre and serre[0]-1.2 < y < serre[1]+1.0: v = min(v, serre[2]-1.75-.25*r.random()); e = .3
+            p, q = D.pt(y, f, v), D.pt(y, f, v+2.); d = un(q-p); w = 2*np.pi*(6.3 if y < 62 else 5.2)/n*(1.06+.05*vol); meche(C, p+(0, .16*r.normal(), 0), (w, h, 2.1+e*.8), t, rot(-14 if y > 62.4 else r.normal()*2, np.degrees(np.arctan2(d[0], d[2])), r.normal()*2.5), .91+.10*((i+j) % 2)+.04*r.normal())
     if haut:
         for i in range(4):
-            for k in range(4): x, z = (i-1.5)*3.0, (k-1.5)*3.1; meche(C, (x, 63.9-.055*(x*x+z*z)+.25*r.random()+.4*vol, z), (3.1, 1.9+.4*r.random(), 3.1), t, (r.normal()*4+z*1.6, r.normal()*6, -x*1.8), .92+.2*r.random())
-    if chignon: boule(C, chignon[:3], chignon[3], t, 13)
+            for k in range(4): x, z = (i-1.5)*2.75, (k-1.5)*2.8-.2; meche(C, (x, 65.7+.35*vol-.055*(x*x+z*z)+.4*((i+k) % 2), z), (2.85, 2.5, 2.9), t, (z*2.2, 0, -x*2.2), .93+.10*((i+k) % 2)+.03*r.normal())
+    if chignon: boule(C, chignon[:3], chignon[3], t)
 # ------------------------------------------------------------------ les habits
 def rangs(p, ys, n, f0=-1., f1=1., d=0., ferme=True):
     f = np.linspace(f0, f1, n, endpoint=not ferme); return np.stack([p.pt(y, f, d(y, f) if callable(d) else d) for y in ys])
@@ -95,7 +105,7 @@ def devant(p, x, y, d=0., arr=False):
     x, y = np.asarray(x, float), np.asarray(y, float); hx_, hz, pp, cz = [np.interp(y, p.y, p.c[:, k]) for k in range(4)]; u = np.clip(np.abs(x/hx_), 0, .985); z = hz*(1-u**pp)**(1/pp); nx, nz = np.sign(x)*u**(pp-1)/hx_, (z/hz)**(pp-1)/hz; ny = -np.interp(y+.5, p.y, p.c[:, 1])+np.interp(y-.5, p.y, p.c[:, 1]); n = np.sqrt(nx**2+nz**2)+1e-9; return np.stack([x+d*nx/n, y+d*np.clip(ny, -.2, .8), z+cz+d*nz/n], -1)
 def revers(C, m, large=2.7, y1=35., dessous=None, x1=-3.6, col=6.6, ouvert=2.9):
     """Le col croise : le pan de sa gauche passe par-dessus."""
-    h = 49.9-col; bande(C, [(-3.3, 47.8), (-2.0, h+2.2), (.6, h-.6), (2.4, 40.4)], large, dessous or m, d=.3, e=.55, col=-1); bande(C, [(3.3, 47.8), (2.0, h+2.2), (-.8, h-1.0), (x1, y1)], large, m, d=.8, e=.8, col=1)
+    h = 49.9-col; bande(C, [(-3.3, 47.8), (-2.0, h+2.2), (.2, h-.2), (.8, h-.8)], large, dessous or m, d=.3, e=.55, col=-1); bande(C, [(3.3, 47.8), (2.0, h+2.2), (-.8, h-1.0), (x1, y1)], large, m, d=.8, e=.8, col=1)
 def ceinture(C, m, y=35, h=2.4, d=.45, prof=None, n=20):
     p = prof or C.T; C.os("torse" if y > 34.5 else "bassin"); q = lambda k: rangs(p, (y-h/2, y+h/2), n, d=k); C.nappe(q(d), m); a, b = q(d), q(-1.6); C.nappe(np.stack([a[1], b[1]]), m); C.nappe(np.stack([b[0], a[0]]), m)
 def corde(C, m, y=33.4, r=.62, d=.75, n=20): C.os("bassin"); P = rangs(C.J, (y,), n, d=d)[0]; C.tube(P[::-1], r, m, 6, ferme=True)
@@ -142,9 +152,9 @@ def bras(C, sg, haut=True, bracelet=None, poing=False, haut2=None, gant=None, nu
 def bandeau(C, m, y=61.2, h=2.7, d=1.5, noeud_=True, cote=-1, pente=.0, L=(6.5, 5), ruban=2.2):
     """Un bandeau autour du front, noue derriere, a sa droite."""
     C.os("tete"); H = Profil((49, 5.8, 5.8, 5), (66, 5.8, 5.8, 5)); f = np.linspace(-1, 1, 20, endpoint=False); q = lambda yy, dd: H.pt(yy, f, dd)+np.stack([0*f, pente*np.cos(f*np.pi), 0*f], 1); C.nappe(np.stack([q(y-h/2, d-.2), q(y, d+.15), q(y+h/2, d-.2)]), m); C.nappe(np.stack([q(y+h/2, d-.2), q(y+h/2, 0.)]), m); C.nappe(np.stack([q(y-h/2, 0.), q(y-h/2, d-.2)]), m)
-    if noeud_: noeud_tete(C, m, (cote*3.4, y-.2-pente*.8, -7.6), L, ruban)
-def noeud_tete(C, m, o, L=(6.5, 5), w=2.2, boucles=True):
-    C.os("tete"); o = V3(*o); s = np.sign(o[0]) or -1; C.boite(o, (1.9, 2.0, 1.6), m); boucles and [C.boite(o+V3(q*2.3, .7*q, -.4), (3.2, 2.7, 1.5), m, (0, -q*22, 20*q)) for q in (-1, 1)]
+    if noeud_: noeud_tete(C, m, (cote*6.9, y-1.0-pente*.8, -7.2), L, ruban, grand=1.45)
+def noeud_tete(C, m, o, L=(6.5, 5), w=2.2, boucles=True, grand=1.):
+    C.os("tete"); o = V3(*o); s = np.sign(o[0]) or -1; C.boite(o, (1.9, 2.0, 1.6), m); boucles and [C.boite(o+V3(q*2.3, .7*q, -.4)*(1 if grand == 1 else V3(1.25, 1, 1)), V3(3.2, 2.7, 1.5)*grand, m, (0, -q*22, 20*q)) for q in (-1, 1)]
     for q, l in zip((-1, 1), L): a = o+V3(q*.7, -.6, -.5); t = np.linspace(0, 1, 4)[::-1, None]; c = a+t*V3(q*1.4+s*.8, -l, -1.4)+np.sin(t*3.1)*V3(0, 0, -.5); lw = w*(.6+.5*t); P = np.concatenate([c+lw*(.5, 0, 0), c+lw*(-.5, 0, 0)], 1).reshape(4, 2, 3); C.drap(P, m, .5)
 def chapeau(C, m=None, y=60.6, r=15.2, h=8.4, n=20, incl=(-4, 0, 3), corde_=None):
     """Le grand chapeau de paille."""
