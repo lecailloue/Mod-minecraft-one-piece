@@ -300,6 +300,10 @@ public class OnePieceMod {
             () -> EntityType.Builder.<ColosseDieu>of(ColosseDieu::new, MobCategory.MONSTER).sized(3.2F, 7.2F).eyeHeight(6.8F).clientTrackingRange(12).updateInterval(1).build("colosse_dieu"));
     public static final DeferredItem<Item> COLOSSE_EGG = ITEMS.register("colosse_dieu_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(COLOSSE, 0xD8C4B0, 0xB04C3E, new Item.Properties()));
     public static final DeferredItem<Item> GANTELET = ITEMS.register("gantelet_colosse", () -> new GanteletColosse(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()));
+    /** Les habitants de la cite d'Elyshimasi (world/Habitants) : une seule creature, trente-six metiers. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Habitant>> HABITANT = ENTITIES.register("habitant",
+            () -> EntityType.Builder.<Habitant>of(Habitant::new, MobCategory.MISC).sized(0.65F, 1.9F).eyeHeight(1.62F).clientTrackingRange(8).updateInterval(3).build("habitant"));
+    public static final DeferredItem<Item> HABITANT_EGG = ITEMS.register("habitant_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(HABITANT, 0x3F5B62, 0xF0D2B0, new Item.Properties()));
     /** L'homme pegase du parvis du vent (world/Parvis), son feu, et une plume de son aile montee en lame. */
     public static final DeferredHolder<EntityType<?>, EntityType<HommePegase>> PEGASE = ENTITIES.register("homme_pegase",
             () -> EntityType.Builder.<HommePegase>of(HommePegase::new, MobCategory.MONSTER).sized(1.5F, 3.7F).eyeHeight(3.4F).clientTrackingRange(12).updateInterval(1).fireImmune().build("homme_pegase"));
@@ -564,6 +568,7 @@ public class OnePieceMod {
                 out.accept(SIBYLLE_EGG.get());
                 out.accept(COLOSSE_EGG.get());
                 out.accept(PEGASE_EGG.get());
+                out.accept(HABITANT_EGG.get());
                 for (SeaMonster.Kind kind : SeaMonster.Kind.values()) out.accept(SEA_EGGS.get(kind).get());
                 for (SeaFish.Kind kind : SeaFish.Kind.values()) out.accept(FISH_EGGS.get(kind).get());
                 for (Oiseau.Kind kind : Oiseau.Kind.values()) out.accept(OISEAUX_EGGS.get(kind).get());
@@ -595,6 +600,7 @@ public class OnePieceMod {
             e.put(SIBYLLE.get(), Sibylle.createAttributes().build());
             e.put(COLOSSE.get(), ColosseDieu.createAttributes().build());
             e.put(PEGASE.get(), HommePegase.createAttributes().build());
+            e.put(HABITANT.get(), Habitant.createAttributes().build());
             e.put(SNOWMAN.get(), SnowSoldier.createAttributes().build());
             e.put(STORM_DRAGON.get(), StormDragon.createAttributes().build());
             for (SeaMonster.Kind kind : SeaMonster.Kind.values()) e.put(SEA.get(kind).get(), SeaMonster.createAttributes(kind).build());

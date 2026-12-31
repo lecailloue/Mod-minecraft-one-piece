@@ -84,6 +84,7 @@ public final class ClientSetup {
             e.registerEntityRenderer(OnePieceMod.SIBYLLE.get(), SibylleRenderer::new);
             e.registerEntityRenderer(OnePieceMod.COLOSSE.get(), ColosseRenderer::new);
             e.registerEntityRenderer(OnePieceMod.PEGASE.get(), PegaseRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.HABITANT.get(), HabitantRenderer::new);
             e.registerEntityRenderer(OnePieceMod.FEU_PEGASE.get(), FeuPegaseRenderer::new);
             // le modele du dragon est lourd : il se lit en arriere-plan, pas au milieu d'un combat
             net.minecraft.Util.backgroundExecutor().execute(() -> {

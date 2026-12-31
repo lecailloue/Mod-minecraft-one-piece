@@ -56,6 +56,11 @@ public final class WorldTest {
             if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] parvis : {}", mal);
             return mal.isEmpty();
         });
+        step.accept("Monde : 1.1, les habitants existent, chacun a son poste dans la ville", () -> {
+            String mal = Habitants.essai(level());
+            if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] habitants : {}", mal);
+            return mal.isEmpty();
+        });
         step.accept("Monde : 1.1, le butin des coffres anciens", WorldTest::butin);
         step.accept("Monde : 1.1, le sanctuaire des abysses garde son air", WorldTest::sanctuaire);
         step.accept("Monde : des sucreries geantes de toutes sortes sur l'ile Bonbon", WorldTest::sweets);

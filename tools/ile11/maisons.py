@@ -152,9 +152,10 @@ def maison(p, w=11, d=9, fl=2, bas="creme", haut="bois", toit="x", pignon="pierr
         a0, a1 = da-2, da+3; [p.box(a, 1, -3, a, 3, -3, COL) for a in (a0, a1)]; [p.set(a, 1, -3, MO) for a in (a0, a1)]; [p.box(a, 4, -3, a, 4, -1, f"{POU}[axis=z]") for a in range(a0, a1+1, 1) if (a-a0) % 5 == 0]; p.box(a0-1, 5, -3, a1+1, 5, -3, f"{POU}[axis=x]"); [p.libre(a, 5, b, "spruce_slab[type=bottom]") for a in range(a0, a1+1, 2) for b in (-2, -1)]; [p.libre(a, 5 if (a-a0) % 2 else 6, b, "o:haie_ely") for a in range(a0, a1+1) for b in (-3, -2, -1) if r.random() < .55]; [p.libre(a, 4, -3, N_("glycine_cascade")) for a in range(a0+1, a1)]
     if "banniere" in O: [banniere(N2, a, h-1) for a in (1, w-2)] if fl > 1 else None
     (r.random() < .8 or "verdure" in O) and verdure(N2, 0, w-1, h-1, .45, 4, .45, b=-1); verdure(H4[1][0], 0, d-1, h-1, .4, 4, .4); verdure(H4[3][0], 0, d-1, h-2, .4, 4, .5); fl > 1 and verdure(W4[2][0], 0, w-1, 5, .4, 4, .3)
+    MAISONS.append((theme, *p.at(da, -2-g0), p.y+1, *p.at(w//2, d//2)))
     meub(p, cases, ups, theme, (0, min(0, u), w-1, d-1)); [LOGIS.append((f"maison {p.x} {p.z} etage {k}", *p.at(w//2, d//2)[:1], p.y+1+5*k, p.at(w//2, d//2)[1], 3)) for k in range(fl)]; return faite_
 # w, d, etages, bas, haut, toit, pignon, porte, options
-LOGIS = []
+LOGIS, MAISONS = [], []   # MAISONS : le metier, le pas de la porte (x, z, y), le milieu (x, z) ; pour les habitants (postes.py)
 MODELES_ = {
  "pignon": (9, 11, 2, "creme", "creme", "z", "pierre", "arc", ("grande_baie", "cheminee")), "oriel": (11, 9, 2, "creme", "bois", "x", "pierre", "arc", ("oriel", "lucarne")), "haute": (9, 10, 3, "granit", "bois", "z", "bois", "bois", ("avance", "balcon")),
  "croupe": (11, 10, 2, "crepi", "creme", "croupe", None, "arc", ("balcon", "cheminee")), "basse": (12, 9, 1, "creme", None, "x", "pierre", "porche", ("lucarne", "appentis")), "tour": (13, 10, 2, "creme", "creme", "x", "pierre", "arc", ("tourelle", "treille")),

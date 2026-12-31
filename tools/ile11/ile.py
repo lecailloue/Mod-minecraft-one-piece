@@ -23,7 +23,7 @@ if "quartier" not in sans and ("--vues" not in sys.argv or "--pied" in sys.argv)
     pts = [(n, *q) for n, q in L_.items()]+LOGIS+[("hameau "+n, *q[:1], q[1]+1, q[2], 7) for n, q in LIEUX_.items()]+[(n, *q) for n, q in LIEUX_R.items()]
     from hameaux import TRACES; routes_ = [(f"sentier {n} {i}", int(q[0]), max(int(H[I(int(q[0]), int(q[1]))]), int(WL[I(int(q[0]), int(q[1]))]))+1, int(q[1]), 3) for n, L in TRACES.items() for i, q in enumerate(L) if i % 6 == 0]; pts += routes_
     import cite_eteinte as ce; porte_ = [((x-X0, z-Z0, y-Y0), V[x-X0, z-Z0, y-Y0]) for x, y, z in ce.FEUX.get("porte", ())]; [V.__setitem__(c, 1) for c, _ in porte_]   # la porte du roi levee, pour verifier qu'on y va a pied
-    bits_ = controle.lieux([q for q in pts if X0+20 < q[1] < X0+N-20 and Z0+20 < q[3] < Z0+N-20], (624, 66, 24)); N < 1000 and controle.carte(bits_); del bits_; [V.__setitem__(c, v) for c, v in porte_]; verif.tetes((slice(400-X0, 720-X0), slice(-215-Z0, 225-Z0)))
+    bits_ = controle.lieux([q for q in pts if X0+20 < q[1] < X0+N-20 and Z0+20 < q[3] < Z0+N-20], (624, 66, 24)); N < 1000 and controle.carte(bits_); N > 1000 and __import__('postes').place(bits_); del bits_; [V.__setitem__(c, v) for c, v in porte_]; verif.tetes((slice(400-X0, 720-X0), slice(-215-Z0, 225-Z0)))
 if os.environ.get("ILE_H"): np.save(os.environ["ILE_H"], H)   # les hauteurs, pour placer les photos
 if "--sol" in sys.argv:   # --sol "nom x z" : deux vues a hauteur d'yeux et une d'en haut
     n, x, z = sys.argv[sys.argv.index("--sol")+1].split(); x, z = int(x), int(z)
