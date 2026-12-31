@@ -166,6 +166,16 @@ def garnir(q):
         elif r < .8: [p.set(a+i, y+1, b+k, ob(tire(["caisse_fort", "tonneau_fort", "caisse_fort", "sacs_farine"]), tire(NSEW))) for i in (0, 1) for k in (0, 1)]; p.set(a, y+2, b, ob("caisse_fort")) if ha(.6) else p.set(a, y+2, b, LAN)
         else: p.set(a, y+1, b, ob("trone_capitaine", "east")); p.set(a+1, y+1, b, ob("table_fort")); p.set(a+1, y+2, b, ob("bougies")); p.set(a+2, y+1, b, ob("trone_capitaine", "west")) if q.libre(a+2, b) else None
         q.pris |= {(a+i, b+k) for i in range(-1, 3) for k in (-1, 0, 1)}
+    # pas de place pour une table : un grand tapis, qui ne gene pas le passage
+    tap = any("tapis" in nom(p.get(a, y+1, b)) for a in range(q.a0, q.a1+1) for b in range(q.b0, q.b1+1))
+    if n == 0 and not tap:
+        sol = lambda a, b: vide(a, b) and vide(a, b, 2) and p.get(a, y, b) > 1 and not re.search("escalier|dalle|farmland|water", nom(p.get(a, y, b))) and not any("_door" in nom(p.get(a+i, y+1, b+k)) for i in (-1, 0, 1) for k in (-1, 0, 1)); best = (0,)
+        for a in range(q.a0, q.a1+1):
+            for b in range(q.b0, q.b1+1):
+                for L in range(7, 2, -1):
+                    for W in range(5, 2, -1):
+                        if L*W > best[0] and a+L-1 <= q.a1 and b+W-1 <= q.b1 and all(sol(a+i, b+k) for i in range(L) for k in range(W)): best = (L*W, a, b, a+L-1, b+W-1)
+        best[0] >= 12 and q.tapis(*best[1:])
 def orne(q):
     """Un peu de vie partout : filets, tonneaux dans les coins."""
     for a, b, f in ((q.a0, q.b0, "south"), (q.a1, q.b0, "south"), (q.a0, q.b1, "north"), (q.a1, q.b1, "north")): q.libre(a, b) and ha(.6) and q.p.get(a, q.y+1, b) <= 1 and (q.p.set(a, q.y+1, b, ob(tire(["tonneau_fort", "caisse_fort", "plante_haute", "cordage"]), f)), q.pris.add((a, b)))
