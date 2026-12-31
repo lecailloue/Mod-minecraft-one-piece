@@ -181,7 +181,8 @@ public final class Vegetation {
                     q.setHasAmbientOcclusion(true);
                     q.setTintIndex(-1);
                     for (int k = 0; k < 4; k++) {
-                        int u = k == 1 || k == 2 ? 1 : 0, v = k > 1 ? 1 : 0;
+                        // en haut a gauche d'abord, puis vers le bas : l'ordre du jeu. Il pose l'ombre des coins dans cet ordre-la, sans regarder ou sont les points
+                        int u = k > 1 ? 1 : 0, v = k == 0 || k == 3 ? 1 : 0;
                         float x = .5F + a.getX() * .5F + r.getX() * (u - .5F) + h.getX() * (v - .5F), y = .5F + a.getY() * .5F + r.getY() * (u - .5F) + h.getY() * (v - .5F),
                                 z = .5F + a.getZ() * .5F + r.getZ() * (u - .5F) + h.getZ() * (v - .5F);
                         q.addVertex(x, y, z).setColor(255, 255, 255, 255).setUv(s.getU((i % n + u) / (float) n), s.getV(1 - (i / n + v) / (float) n)).setNormal(a.getX(), a.getY(), a.getZ());
