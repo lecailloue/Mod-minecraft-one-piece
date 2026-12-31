@@ -35,6 +35,8 @@ public class ColosseRenderer extends EntityRenderer<ColosseDieu> {
     private static final int LUEUR = 2, HALO = 8;
     /** Le chemin d'un cycle de marche, en blocs. */
     private static final float FOULEE = 5.4F;
+    /** Le jeu assombrit les faces des creatures ; son marbre, lui, est clair au soleil. */
+    private static final float CLAIR = 1.3F, ROC = 1.9F;
     /** Combien de facettes du quartier de roc suffisent pour une petite pierre. */
     private static final int PETITE = 40;
 
@@ -173,8 +175,8 @@ public class ColosseRenderer extends EntityRenderer<ColosseDieu> {
                 for (int f = 0; f < o.images().length; f++) {
                     boolean lueur = (o.marques()[f] & LUEUR) != 0, halo = (o.marques()[f] & HALO) != 0;
                     if (passe == 1 ? !lueur : halo) continue;
-                    float eclat = passe == 1 ? vie * embrase * (halo ? 0.75F : 0.6F) : lueur ? Mth.lerp(vie, 0.12F, 1) : 1;
-                    facette(out, vrais[i], tours[i], normale, o, f, im[o.images()[f]], Math.min(1, eclat), lueur && vie > 0.4F ? LightTexture.FULL_BRIGHT : jour, rouge, lueur, v);
+                    float eclat = passe == 1 ? vie * embrase * (halo ? 0.75F : 0.6F) : lueur ? Mth.lerp(vie, 0.12F, 1) : CLAIR;
+                    facette(out, vrais[i], tours[i], normale, o, f, im[o.images()[f]], eclat, lueur && vie > 0.4F ? LightTexture.FULL_BRIGHT : jour, rouge, lueur, v);
                 }
             }
         }
@@ -207,13 +209,13 @@ public class ColosseRenderer extends EntityRenderer<ColosseDieu> {
         if (g.geste == ColosseDieu.ROCHER && depuis > ColosseDieu.SAISIT - 2 && depuis < ColosseDieu.LANCE && md >= 0 && mg >= 0) {
             Vector3f a = m[md].transformPosition(new Vector3f(0, -0.4F, 0)), b = m[mg].transformPosition(new Vector3f(0, -0.4F, 0)), c = new Matrix4f(base).invert().transformPosition(a.add(b).mul(0.5F));
             float k = Squelette.doux((depuis - ColosseDieu.SAISIT + 2) / 5), haut = Squelette.doux((depuis - 26) / 12);
-            c.y += -0.9F * (1 - k) + 0.55F * haut;
-            pierre(out, base, normale, o, im, c.x, c.y, c.z, 1.15F * k, 0.3F, 0.2F, 0, o.images().length, jour);
+            c.y += -0.9F * (1 - k) + 1.0F * haut;
+            pierre(out, base, normale, o, im, c.x, c.y, c.z, ROC * k, 0.3F, 0.2F, 0, o.images().length, jour);
         }
         if (g.vole) {
             Vec3 w = g.pierreO.lerp(g.pierre, partialTick).subtract(g.getPosition(partialTick)).yRot(yaw * Mth.DEG_TO_RAD);
             float t = g.tickCount + partialTick;
-            pierre(out, base, normale, o, im, (float) w.x, (float) w.y, (float) w.z, 1.15F, t * 0.32F, t * 0.11F, t * 0.05F, o.images().length, jour);
+            pierre(out, base, normale, o, im, (float) w.x, (float) w.y, (float) w.z, ROC, t * 0.32F, t * 0.11F, t * 0.05F, o.images().length, jour);
         }
         if (g.geste == ColosseDieu.FAILLE) for (int r = g.colere() ? -1 : 0; r <= (g.colere() ? 1 : 0); r++) for (int i = 0; i < 16; i++) {
             float saut = saut(depuis - ColosseDieu.ABAT - i / (float) ColosseDieu.V_FAILLE, 16);
@@ -249,7 +251,7 @@ public class ColosseRenderer extends EntityRenderer<ColosseDieu> {
     private static void pierre(VertexConsumer out, Matrix4f base, Matrix3f normale, Squelette.Os o, TextureAtlasSprite[] im, float x, float y, float z, float taille, float a, float b, float c, int nb, int jour) {
         Matrix4f tour = new Matrix4f().rotateXYZ(a, b, c), m = new Matrix4f(base).translate(x, y, z).mul(tour).scale(taille);
         Vector3f v = new Vector3f();
-        for (int f = 0; f < Math.min(nb, o.images().length); f++) facette(out, m, tour, normale, o, f, im[o.images()[f]], 1, jour, OverlayTexture.NO_OVERLAY, false, v);
+        for (int f = 0; f < Math.min(nb, o.images().length); f++) facette(out, m, tour, normale, o, f, im[o.images()[f]], CLAIR, jour, OverlayTexture.NO_OVERLAY, false, v);
     }
 
     /** Les yeux de la statue luisent tant que son colosse est debout. */

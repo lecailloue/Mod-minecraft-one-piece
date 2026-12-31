@@ -44,7 +44,7 @@ dump(A+"models/item/sibylle_spawn_egg.json", {"parent": "minecraft:item/template
 # ------------------------------------------------------------------ le poing du colosse : son avant-bras et sa main, enfiles sur le bras
 gi = json.load(open(A+"maillages/titan.json"))["gantelet"]
 dump(A+"models/item/gantelet_colosse.json", {"loader": "neoforge:separate_transforms", "parent": "neoforge:item/default", "gui_light": "front", "base": {"parent": ID+"item/gantelet_colosse_main"}, "perspectives": {"gui": {"parent": "minecraft:item/generated", "textures": {"layer0": ID+"item/gantelet_colosse"}}}})
-G3 = {"rotation": [90, 0, 0], "translation": [0, .4, 4.6], "scale": [.86, .92, .86]}; G1 = {"rotation": [66, 8, 6], "translation": [1.4, 2.2, .6], "scale": [.62, .70, .62]}
+G3 = {"rotation": [90, 0, 0], "translation": [0, .4, 4.6], "scale": [.86, .92, .86]}; G1 = {"rotation": [120, -90, -18], "translation": [-.6, 1.2, -5.6], "scale": [.76, .76, .76]}
 dump(A+"models/item/gantelet_colosse_main.json", {"loader": ID+"maille", "maille": "gantelet_colosse", "render_type": "minecraft:cutout", "textures": {**{f"t{k}": ID+"block/nature/"+t for k, t in enumerate(gi)}, "particle": ID+"block/nature/"+gi[0]}, "display": {
     "thirdperson_righthand": G3, "thirdperson_lefthand": G3, "firstperson_righthand": G1, "firstperson_lefthand": G1, "gui": {"rotation": [14, 28, 0], "scale": [.8, .8, .8]}, "ground": {"rotation": [90, 0, 0], "translation": [0, 4, 0], "scale": [.6, .6, .6]}, "fixed": {"rotation": [0, 180, 0], "scale": [.8, .8, .8]}}})
 dump(A+"models/item/colosse_dieu_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})

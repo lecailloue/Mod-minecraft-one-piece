@@ -277,9 +277,9 @@ def papier(b, C, sg, z, L=6.9, l=3.7):
     """Les papiers sacres : des plaques en zigzag, chacune en biais."""
     for i, (x, y) in enumerate(C): d = unit(A_(sg*.60, -.80, .05)); o = A_(x, y, z+i*.3); w = A_(-d[1], d[0], 0)*l/2; f4(b, [o+d*L/2-w, o+d*L/2+w, o-d*L/2+w, o-d*L/2-w], (0, 0, -1.0), bis=.24, tile=3.4) if sg > 0 else f4(b, [o+d*L/2-w, o+d*L/2+w, o-d*L/2+w, o-d*L/2-w], (0, 0, -1.0), bis=.24, tile=3.4)
 @os_("papier_d", "bassin", -8, 67.4, 15.6)
-def papier_d(b): papier(b, ((-7.6, 65.2), (-7.4, 60.5), (-7.0, 55.7), (-6.5, 51.0)), -1, 16.4)
+def papier_d(b): papier(b, ((-7.6, 65.2), (-7.4, 60.5), (-7.0, 55.7), (-6.5, 51.0)), -1, 17.5)
 @os_("papier_g", "bassin", 14, 66.6, 14.6)
-def papier_g(b): papier(b, ((13.4, 63.8), (13.9, 59.0), (14.3, 54.2)), 1, 15.4)
+def papier_g(b): papier(b, ((13.4, 63.8), (13.9, 59.0), (14.3, 54.2)), 1, 16.7)
 # ------------------------------------------------------------------ la jupe : le tablier brode, les pans etages et laces, le panneau du dos
 @os_("tablier", "bassin", 0, 67, 11.4)
 def tablier(b):
@@ -665,6 +665,7 @@ def ecrire(dossier):
     from formes import Forme; from PIL import Image; D = charger(); L = []; eclaire = lambda c, nn: np.clip(c/(.24+.76*ombre(nn))[:, None], 0, 1)
     D = {k: [(p, uv, t, c, nn/np.linalg.norm(nn, axis=1)[:, None], fl) for p, uv, t, c, nn, fl in Q] for k, Q in D.items()}   # les touffes de mousse, penchees, n'ont pas tout a fait des normales de longueur 1
     def forme(Q, decale): f = Forme(); f.q = [((p-(.5, 0, .5) if decale else p)*((-1, 1, -1) if decale else (1, 1, 1)), uv, t, eclaire(c, nn), np.broadcast_to((0., 1., 0.), (4, 3)) if fl & LUEUR else nn*((-1, 1, -1) if decale else (1, 1, 1)), fl) for p, uv, t, c, nn, fl in Q]; return f
+    for n in ("papier_d", "papier_g"): D["titan_"+n] = [(p, uv, t, np.clip(c*1.35+.12, 0, 1), nn, fl) for p, uv, t, c, nn, fl in D["titan_"+n]]   # du papier : plus blanc que le marbre
     for n, (par, o, _) in OS.items(): f = forme(D["titan_"+n], True); open(f"{dossier}/titan_{n}.bin", "wb").write(f.octets()); L.append(dict(nom=n, parent=par or "", o=[round(v/16, 5) for v in o], images=list(f.textures())))
     Q = gantelet(D); f = forme(Q, False); open(f"{dossier}/gantelet_colosse.bin", "wb").write(f.octets()); noms = list(f.textures())
     icone().save("src/main/resources/assets/onepiecemod/textures/item/gantelet_colosse.png")

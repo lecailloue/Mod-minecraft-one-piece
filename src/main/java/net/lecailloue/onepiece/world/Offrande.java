@@ -49,8 +49,8 @@ public final class Offrande extends SavedData {
     private static final String NAME = "onepiece_offrande", REFUSE = "onepiece_refuse";
     private static final int UN_JOUR = 24000, ATTENTE = 50;
 
-    /** Les endroits, dans le monde. yeux : les deux paupieres de la statue ; cote, face : la largeur de ses yeux, et vers ou ils regardent ; bassin : son milieu, au niveau de l'eau. */
-    public record Plan(Vec3[] yeux, Vec3 cote, Vec3 face, BlockPos bassin, double rx, double rz, BlockPos arene, double rayon) {}
+    /** Les endroits, dans le monde. yeux : les deux paupieres de la statue ; cote, face : la largeur de ses yeux, et vers ou ils regardent ; bassin : son milieu, au niveau de l'eau ; dalle : la grande pierre ronde, a fleur d'eau, d'ou il monte. */
+    public record Plan(Vec3[] yeux, Vec3 cote, Vec3 face, BlockPos bassin, double rx, double rz, BlockPos dalle, BlockPos arene, double rayon) {}
 
     private static Plan plan;
     /** Le compte a rebours apres une offrande (-1 : rien). */
@@ -73,7 +73,7 @@ public final class Offrande extends SavedData {
             JsonObject o = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
             JsonArray y = o.getAsJsonArray("yeux");
             plan = new Plan(new Vec3[] {vec(y.get(0).getAsJsonArray(), true), vec(y.get(1).getAsJsonArray(), true)}, vec(o.getAsJsonArray("cote"), false), vec(o.getAsJsonArray("face"), false),
-                    BlockPos.containing(vec(o.getAsJsonArray("bassin"), true)), o.get("rx").getAsDouble(), o.get("rz").getAsDouble(), BlockPos.containing(vec(o.getAsJsonArray("arene"), true)), o.get("rayon").getAsDouble());
+                    BlockPos.containing(vec(o.getAsJsonArray("bassin"), true)), o.get("rx").getAsDouble(), o.get("rz").getAsDouble(), BlockPos.containing(vec(o.getAsJsonArray("dalle"), true)), BlockPos.containing(vec(o.getAsJsonArray("arene"), true)), o.get("rayon").getAsDouble());
         } catch (IOException e) {
             throw new IllegalStateException("onepiece_colosse.json illisible", e);
         }
@@ -172,26 +172,9 @@ public final class Offrande extends SavedData {
         if (level.isLoaded(b) && colosse(level) == null) venu = appelle(level);
     }
 
-    /** Ou il sort : au bord du bassin, du cote de la clairiere, la ou l'eau arrive aux chevilles. */
-    private static Vec3 sortie(ServerLevel level) {
-        Vec3 b = Vec3.atBottomCenterOf(plan().bassin), a = Vec3.atBottomCenterOf(plan().arene), d = a.subtract(b).multiply(1, 0, 1).normalize();
-        BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
-        Vec3 dernier = b;
-        for (double r = 1; r < 14; r += 0.5) {   // on va vers la clairiere tant qu'il y a de l'eau, on garde la ou elle est basse
-            Vec3 p = b.add(d.scale(r));
-            q.set(BlockPos.containing(p.x, b.y, p.z));
-            if (level.getFluidState(q).isEmpty()) break;
-            int n = 0;
-            while (n++ < 8 && level.getBlockState(q).getCollisionShape(level, q).isEmpty()) q.move(0, -1, 0);
-            dernier = new Vec3(p.x, q.getY() + 1, p.z);
-            if (b.y - q.getY() <= 2) break;
-        }
-        return dernier;
-    }
-
     private static ColosseDieu appelle(ServerLevel level) {
         ColosseDieu c = OnePieceMod.COLOSSE.get().create(level);
-        Vec3 ici = sortie(level), a = Vec3.atBottomCenterOf(plan().arene);
+        Vec3 ici = Vec3.atBottomCenterOf(plan().dalle), a = Vec3.atBottomCenterOf(plan().arene);
         c.sort(ici, a, plan().rayon, (float) (Math.atan2(ici.x - a.x, a.z - ici.z) * 180 / Math.PI));
         level.addFreshEntity(c);
         titre(level, "vient");
@@ -275,9 +258,8 @@ public final class Offrande extends SavedData {
         ColosseDieu c = o.venu;
         if (c == null || c.geste() != ColosseDieu.EVEIL) mal.append("il ne vient pas ; ");
         else {
-            Vec3 s = sortie(level);
-            OnePieceMod.LOGGER.info("[SELFTEST] le colosse sort en {}, l'eau est a {}", s, b.getY());
-            if (b.getY() - s.y > 2 || b.getY() - s.y < 0) mal.append("il sort au mauvais endroit : ").append(s).append(" ; ");
+            BlockPos d = plan().dalle;
+            for (int i = -2; i <= 2; i++) for (int k = -2; k <= 2; k++) if (level.getBlockState(d.offset(i, -1, k)).getCollisionShape(level, d.offset(i, -1, k)).isEmpty() || level.getFluidState(d.offset(i, 0, k)).isEmpty() || !level.getBlockState(d.offset(i, 1, k)).isAir()) mal.append("la dalle aux offrandes n'est pas a fleur d'eau en ").append(d.offset(i, 0, k)).append(" ; ");
             tombe(level);
             c.discard();
             or.getTags().remove(REFUSE);
