@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/meule_grande"},"facing=east":{"model":"onepiecemod:block/ville/meule_grande","y":90},"facing=south":{"model":"onepiecemod:block/ville/meule_grande","y":180},"facing=west":{"model":"onepiecemod:block/ville/meule_grande","y":270}}}

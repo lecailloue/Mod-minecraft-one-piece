@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/grosse_chaine"},"facing=east":{"model":"onepiecemod:block/ville/grosse_chaine","y":90},"facing=south":{"model":"onepiecemod:block/ville/grosse_chaine","y":180},"facing=west":{"model":"onepiecemod:block/ville/grosse_chaine","y":270}}}

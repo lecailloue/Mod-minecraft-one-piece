@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"onepiecemod:grange_11"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

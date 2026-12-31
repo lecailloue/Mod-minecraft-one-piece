@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/bougies"},"facing=east":{"model":"onepiecemod:block/ville/bougies","y":90},"facing=south":{"model":"onepiecemod:block/ville/bougies","y":180},"facing=west":{"model":"onepiecemod:block/ville/bougies","y":270}}}

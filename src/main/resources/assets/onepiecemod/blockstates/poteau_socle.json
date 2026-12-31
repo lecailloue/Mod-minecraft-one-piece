@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/poteau_socle"},"facing=east":{"model":"onepiecemod:block/ville/poteau_socle","y":90},"facing=south":{"model":"onepiecemod:block/ville/poteau_socle","y":180},"facing=west":{"model":"onepiecemod:block/ville/poteau_socle","y":270}}}

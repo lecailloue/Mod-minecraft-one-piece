@@ -16,10 +16,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
 
-/** Les quatre ailes d'un moulin : une perche et un treillis de bois, qui tournent lentement. */
+/** Les ailes d'un moulin qui tournent lentement : le treillis de bois de l'ile 0, les voiles rouges et blanches de l'ile d'Automne, et ses roues a eau. */
 public final class MillRenderer implements BlockEntityRenderer<MillBlock.Entity> {
     private static final float LONG = 14.5F;
-    private static final RenderType WOOD = RenderType.entityCutoutNoCull(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "textures/block/ville/moyeu_moulin.png"));
+    private static final RenderType WOOD = image("moyeu_moulin"), POUTRE = image("poutre_sombre"), PLANCHE = image("planches_miel"), ECRU = image("toile_ecrue"), RUBIS = image("toile_rubis");
+
+    private static RenderType image(String nom) { return RenderType.entityCutoutNoCull(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "textures/block/ville/" + nom + ".png")); }
 
     public MillRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -32,9 +34,20 @@ public final class MillRenderer implements BlockEntityRenderer<MillBlock.Entity>
         pose.pushPose();
         pose.translate(0.5, 0.5, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(180 - facing.toYRot()));
+        String nom = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(mill.getBlockState().getBlock()).getPath();
+        if (nom.equals("moyeu_roue")) {
+            roue(pose, buffers, Math.max(lit, LevelRenderer.getLightColor(mill.getLevel(), pos.above(5))), (float) (mill.getLevel().getGameTime() % 7200 + partial) * 0.55F);
+            pose.popPose();
+            return;
+        }
         pose.translate(0, 0, -0.85);
         float turn = (float) ((mill.getLevel().getGameTime() + (pos.asLong() & 255)) % 7200 + partial) * 0.9F;
         pose.mulPose(Axis.ZP.rotationDegrees(turn));
+        if (nom.equals("moyeu_voiles")) {
+            voiles(pose, buffers, lit);
+            pose.popPose();
+            return;
+        }
         for (int i = 0; i < 4; i++) {
             VertexConsumer wood = buffers.getBuffer(WOOD);
             // comme sur les images : une perche, et un treillis de bois ajoure de chaque cote
@@ -48,6 +61,34 @@ public final class MillRenderer implements BlockEntityRenderer<MillBlock.Entity>
         }
         box(pose, buffers.getBuffer(WOOD), lit, -0.45F, -0.45F, -0.35F, 0.45F, 0.45F, 0.4F);
         pose.popPose();
+    }
+
+    /** Quatre voiles de toile ecrue au bout rouge, tendues sur des lattes. */
+    private static void voiles(PoseStack pose, MultiBufferSource buffers, int light) {
+        for (int i = 0; i < 4; i++) {
+            box(pose, buffers.getBuffer(POUTRE), light, -0.28F, 0, -0.24F, 0.28F, 11.4F, 0.24F);
+            box(pose, buffers.getBuffer(ECRU), light, -1.55F, 2.4F, -0.06F, 1.55F, 9.2F, 0.06F);
+            box(pose, buffers.getBuffer(RUBIS), light, -1.55F, 9.2F, -0.07F, 1.55F, 11, 0.07F);
+            for (int s = -1; s <= 1; s += 2) box(pose, buffers.getBuffer(POUTRE), light, s * 1.62F - 0.14F, 2.3F, -0.16F, s * 1.62F + 0.14F, 11.1F, 0.16F);
+            for (float y = 2.3F; y < 11.3F; y += 1.76F) box(pose, buffers.getBuffer(POUTRE), light, -1.7F, y, -0.14F, 1.7F, y + 0.24F, 0.14F);
+            pose.mulPose(Axis.ZP.rotationDegrees(90));
+        }
+        box(pose, buffers.getBuffer(POUTRE), light, -0.75F, -0.75F, -0.55F, 0.75F, 0.75F, 0.5F);
+    }
+
+    /** Une roue a aubes : deux jantes, seize planches, huit rayons de chaque cote. */
+    private static void roue(PoseStack pose, MultiBufferSource buffers, int light, float tour) {
+        pose.mulPose(Axis.ZP.rotationDegrees(tour));
+        for (int i = 0; i < 16; i++) {
+            for (int s = -1; s <= 1; s += 2) {
+                box(pose, buffers.getBuffer(POUTRE), light, -0.95F, 4.05F, s * 1.05F - 0.17F, 0.95F, 4.6F, s * 1.05F + 0.17F);
+                box(pose, buffers.getBuffer(PLANCHE), light, -0.62F, 2.35F, s * 1.05F - 0.12F, 0.62F, 2.7F, s * 1.05F + 0.12F);
+                if (i % 2 == 0) box(pose, buffers.getBuffer(POUTRE), light, -0.2F, 0, s * 1.05F - 0.2F, 0.2F, 4.2F, s * 1.05F + 0.2F);
+            }
+            box(pose, buffers.getBuffer(PLANCHE), light, -0.12F, 3.55F, -1.3F, 0.12F, 5.05F, 1.3F);
+            pose.mulPose(Axis.ZP.rotationDegrees(22.5F));
+        }
+        box(pose, buffers.getBuffer(POUTRE), light, -0.6F, -0.6F, -1.35F, 0.6F, 0.6F, 1.35F);
     }
 
     private static void box(PoseStack pose, VertexConsumer out, int light, float x0, float y0, float z0, float x1, float y1, float z1) {

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/moyeu_voiles"},"facing=east":{"model":"onepiecemod:block/ville/moyeu_voiles","y":90},"facing=south":{"model":"onepiecemod:block/ville/moyeu_voiles","y":180},"facing=west":{"model":"onepiecemod:block/ville/moyeu_voiles","y":270}}}

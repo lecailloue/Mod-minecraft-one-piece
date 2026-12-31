@@ -168,6 +168,7 @@ def modele3d(n, tout=False):
     base = n.split("[")[0]
     if base[:2] != "o:": return None
     D = "src/main/resources/assets/onepiecemod/"
+    if base.endswith("_roc") and os.path.exists(D+f"textures/block/ville/{base[2:]}_flanc.png"): return [[0, 0, 0, 16, 11, 16], [0, 11, 0, 16, 16, 16]], ["onepiecemod:block/ville/"+base[2:]+"_flanc", "onepiecemod:block/ville/"+base[2:]]
     if base not in _JS: f = D+f"blockstates/{base[2:]}.json"; _JS[base] = json.load(open(f))["variants"] if os.path.exists(f) else {}
     pr = dict(p.split("=") for p in n.split("[")[1][:-1].split(",")) if "[" in n else {}
     for k, e in _JS[base].items():
@@ -263,7 +264,7 @@ def vue(path, cam, to, w=1100, h=620, fov=62, far=1500):
         if k not in ti: ti[k] = len(tl); tl.append(t() if callable(t) else t)
         return ti[k]
     for i in range(2, n):
-        if PAL[i][:7] == "@coffre" or PAL[i][:5] == "light" or PAL[i] in ("o:feu_ancien", "bubble_column[drag=false]") or PAL[i][:10] == "o:branche_" or PAL[i][:8] == "o:arbre_" or PAL[i][:2] == "o:" and PAL[i][2:].split("[")[0] in creux(): continue
+        if PAL[i] == "barrier" or PAL[i][:7] == "@coffre" or PAL[i][:5] == "light" or PAL[i] in ("o:feu_ancien", "bubble_column[drag=false]") or PAL[i][:10] == "o:branche_" or PAL[i][:8] == "o:arbre_" or PAL[i][:2] == "o:" and PAL[i][2:].split("[")[0] in creux(): continue
         m = modele3d(PAL[i])
         if m: b = m[0]; tb[i, :len(b)] = [tid(q, lambda: peinture(q)) for q in m[1]]
         else: b, t = modele(PAL[i]); tb[i] = tid(i, t)
@@ -276,12 +277,18 @@ def vue(path, cam, to, w=1100, h=620, fov=62, far=1500):
         for d, (b, ts) in o.items():
             if nn_ >= n+3999: break
             tb[nn_, :len(b)] = [tid(q, lambda: peinture(q)) for q in ts]; nb[nn_] = len(b); box[nn_, :len(b)] = b; e = c+(d[0], d[2], d[1]); e = e[(e >= 0).all(1) & (e < VV.shape).all(1)]; e = e[VV[e[:, 0], e[:, 1], e[:, 2]] == 0]; e = e[e[:, 2]+Y0 > H[s0][e[:, 0], e[:, 1]]]; VV[e[:, 0], e[:, 1], e[:, 2]] = nn_; remis.append(e); nn_ += 1
+    for i in ici[ici > 1]:   # les feuillages continus : des morceaux differents de la grande image, des touffes ailleurs a chaque fois
+        b0 = PAL[i].split("[")[0]; f = f"src/main/resources/assets/onepiecemod/textures/block/ville/{b0[2:]}_grand.png"
+        if b0[:11] != "o:feuilles_" or not os.path.exists(f) or nn_+12 >= n+3990: continue
+        from PIL import Image; g = np.array(Image.open(f).convert("RGBA")).reshape(64, 2, 64, 2, 4).mean((1, 3)).astype(np.uint8); g = np.concatenate([g, g], 1); g = np.concatenate([g, g], 0); r_ = np.random.default_rng(i); c = np.argwhere(VV == i); lot = r_.integers(0, 12, len(c))
+        for k in range(12):
+            bx = [[0, 0, 0, 16, 16, 16]]+[(lambda f_, a, b_, u, v_: [a, 16, b_, a+u, 16, b_+v_] if 0 else [a, 13, b_, a+u, 16, b_+v_])(0, *map(int, r_.integers(0, 8, 2)), 7, 7)]; q_ = c[lot == k]; x_, y_ = map(int, r_.integers(0, 64, 2)); tb[nn_, :1] = [tid(("f", i, k), g[y_:y_+16, x_:x_+16])]; nb[nn_] = 1; box[nn_, :1] = bx[:1]; VV[q_[:, 0], q_[:, 1], q_[:, 2]] = nn_; remis.append(("f", q_, i)); nn_ += 1
     tex = np.ascontiguousarray(np.array(tl, np.uint8))
     top = T.copy(); g = pid_ro("o:aube_soil"); s = pid_ro("sand"); top[(top == 0) & (H >= 65)] = g; top[top == 0] = s; out = np.zeros((h, w, 3), np.uint8); c = np.array([cam[0]-X0, cam[1], cam[2]-Z0, to[0]-X0, to[1], to[2]-Z0], float); q = lambda a: a.ctypes.data_as(ctypes.c_void_p)
     RELIEF = any(p[:10] == "o:branche_" or p[:8] == "o:arbre_" or p[:2] == "o:" and p[2:].split("[")[0] in creux() for p in PAL)
     if RELIEF: sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../vege")); import apercu; omb = apercu.tables()[1]; prof = np.full((h, w), 1e9, np.float32); _so.reglages(q(omb), q(prof))
     _so.rendu(q(V), q(H), q(top), q(U), N, NY, Y0, q(box), q(nb), q(tex), q(tb), q(c), w, h, ctypes.c_double(fov), ctypes.c_double(far), q(out)); from PIL import Image
     if RELIEF: _so.reglages(None, None); avant = prof.copy(); apercu.relief(cam, to, w, h, fov, far, prof, out); _so.reglages(q(omb), None); _so.ombrer(q(V), q(H), q(top), q(U), N, NY, Y0, q(box), q(nb), q(tex), q(tb), q(c), w, h, ctypes.c_double(fov), q(avant), q(prof), q(out)); _so.reglages(None, None)
-    Image.fromarray(out).save(path); [VV.__setitem__((e[:, 0], e[:, 1], e[:, 2]), 0) for e in remis]
+    Image.fromarray(out).save(path); [VV.__setitem__((e[1][:, 0], e[1][:, 1], e[1][:, 2]), e[2]) if isinstance(e, tuple) else VV.__setitem__((e[:, 0], e[:, 1], e[:, 2]), 0) for e in remis]
 def pid_ro(s): return IDS[s] if s in IDS else 3
 pid("o:aube_soil"); pid("sand"); pid("dirt")

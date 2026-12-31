@@ -39,7 +39,7 @@ import java.util.Map;
 import java.util.zip.GZIPInputStream;
 
 /**
- * L'ile 0 (tools/ile0/ile.py, onepiece_ile0.bin.gz) et Elyshimasi (tools/ile11/ile.py, onepiece_ile11.bin.gz), dessinees d'avance : la hauteur du terrain bloc par bloc, puis pour chaque
+ * L'ile 0 (tools/ile0/ile.py, onepiece_ile0.bin.gz), Elyshimasi (tools/ile11/ile.py, onepiece_ile11.bin.gz) et l'ile d'Automne (tools/ile23/ile.py, onepiece_ile23.bin.gz), dessinees d'avance : la hauteur du terrain bloc par bloc, puis pour chaque
  * chunk le sol exact et les blocs des batiments. Chaque chunk ne pose que les siens.
  */
 public final class Town extends Feature<NoneFeatureConfiguration> {
@@ -56,6 +56,12 @@ public final class Town extends Feature<NoneFeatureConfiguration> {
     /** Les iles dessinees : l'ile 0 et Elyshimasi (1.1). Chacune n'est lue que si l'on s'en approche. */
     private static final class Aube { static final Data DATA = read("/onepiece_ile0.bin.gz", 0, 0); }
     private static final class Elyshimasi { static final Data DATA = read("/onepiece_ile11.bin.gz", EX, EZ); }
+
+    private static final class Automne { static final Data DATA = read("/onepiece_ile23.bin.gz", AX, AZ); }
+
+    /** Le milieu du plan de l'ile d'Automne (2.3), et la moitie de son cote. */
+    public static final int AX = 6496, AZ = -12992;
+    private static final int COTE = 640;
 
     /** Le milieu du plan d'Elyshimasi. */
     public static final int EX = -6496, EZ = -6496;
@@ -128,13 +134,16 @@ public final class Town extends Feature<NoneFeatureConfiguration> {
 
     static boolean elyshimasi(double x, double z) { return aube(x - EX, z - EZ); }
 
-    static boolean covers(double x, double z) { return aube(x, z) || elyshimasi(x, z); }
+    static boolean automne(double x, double z) { return x - AX >= -COTE && z - AZ >= -COTE && x - AX < COTE - 1 && z - AZ < COTE - 1; }
+
+    static boolean covers(double x, double z) { return aube(x, z) || elyshimasi(x, z) || automne(x, z); }
 
     /** L'ile dessinee qui est ici, ou null. */
-    private static Data data(double x, double z) { return aube(x, z) ? Aube.DATA : elyshimasi(x, z) ? Elyshimasi.DATA : null; }
+    private static Data data(double x, double z) { return aube(x, z) ? Aube.DATA : elyshimasi(x, z) ? Elyshimasi.DATA : automne(x, z) ? Automne.DATA : null; }
 
     /** Distance au bord du plan le plus proche : le relief dessine y rejoint le fond calcule. */
     static double inside(double x, double z) {
+        if (automne(x, z)) return COTE - 2 - Math.max(Math.abs(x - AX), Math.abs(z - AZ));
         return aube(x, z) ? 958 - Math.max(Math.abs(x), Math.abs(z)) : 958 - Math.max(Math.abs(x - EX), Math.abs(z - EZ));
     }
 
@@ -144,10 +153,10 @@ public final class Town extends Feature<NoneFeatureConfiguration> {
         return (d.ground[((int) Math.floor(x) - d.x0) * d.n + (int) Math.floor(z) - d.z0] & 0xFFFF) / 16.0;
     }
 
-    /** Le coin de nature d'Elyshimasi ici (de 1 a 6), 0 dans la mer. */
+    /** Le coin de nature d'une ile dessinee ici (de 1 a 6 a Elyshimasi, 1 sur l'ile d'Automne), 0 dans la mer. */
     static int nature(int x, int z) {
-        if (!elyshimasi(x, z)) return 0;
-        Data d = Elyshimasi.DATA;
+        Data d = elyshimasi(x, z) ? Elyshimasi.DATA : automne(x, z) ? Automne.DATA : null;
+        if (d == null) return 0;
         return d.biomes[(x - d.x0 >> 2) * (d.n >> 2) + (z - d.z0 >> 2)];
     }
 
@@ -200,7 +209,7 @@ public final class Town extends Feature<NoneFeatureConfiguration> {
     /** Pour les essais : combien de noms de la palette n'existent pas dans le jeu. */
     static int unknown() {
         int bad = 0;
-        for (Data d : List.of(Aube.DATA, Elyshimasi.DATA))
+        for (Data d : List.of(Aube.DATA, Elyshimasi.DATA, Automne.DATA))
             for (int i = 1; i < d.names.length; i++) if (!d.names[i].startsWith("@") && !d.names[i].endsWith(":air") && state(d, i).isAir()) bad++;
         return bad;
     }

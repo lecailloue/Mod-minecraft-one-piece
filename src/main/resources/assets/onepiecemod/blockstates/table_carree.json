@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/table_carree"},"facing=east":{"model":"onepiecemod:block/ville/table_carree","y":90},"facing=south":{"model":"onepiecemod:block/ville/table_carree","y":180},"facing=west":{"model":"onepiecemod:block/ville/table_carree","y":270}}}
