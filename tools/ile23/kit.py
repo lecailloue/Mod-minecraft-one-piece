@@ -81,9 +81,9 @@ def appentis(p, a0, a1, b0, n, y, d="w", m=TO):
             a, b = (b0+dx*k, u) if dx else (u, b0+dz*k); p.set(a, h//2, b, dal(m, h % 2 == 1)); u in (L[0], L[-1]) and p.set(a, h//2-(0 if h % 2 else 1), b, dal(PS, h % 2 == 0)) if 0 else None
     return (2*y-n+1)//2
 class Maison:
-    def __init__(s, p, a0, b0, a1, b1, y=0, hs=(5,), base=1, mur=TC, sol="o:pave_feuilles", pas=4, pierre=0, vide=True):
+    def __init__(s, p, a0, b0, a1, b1, y=0, hs=(5,), base=1, mur=TC, sol=None, pas=4, pierre=0, vide=True):
         """hs : la hauteur de chaque etage (plancher compris). pierre : combien d'etages du bas sont tout en pierre."""
-        s.p, s.a0, s.b0, s.a1, s.b1, s.y, s.hs, s.pas = p, a0, b0, a1, b1, y, hs, pas; s.pp = []; s.N = [y]; [s.N.append(s.N[-1]+h) for h in hs]; vide and p.box(a0+1, y+1, b0+1, a1-1, s.N[-1], b1-1, "air")
+        sol = sol or (PM if sum(p.at(a0, b0)) % 5 < 3 else "o:pave_automne"); s.p, s.a0, s.b0, s.a1, s.b1, s.y, s.hs, s.pas = p, a0, b0, a1, b1, y, hs, pas; s.pp = []; s.N = [y]; [s.N.append(s.N[-1]+h) for h in hs]; vide and p.box(a0+1, y+1, b0+1, a1-1, s.N[-1], b1-1, "air")
         0 <= y <= 3 and p.box(a0, min(0, y), b0, a1, y-1, b1, PF); p.box(a0, y, b0, a1, y, b1, sol); p.murs(a0, y, b0, a1, y, b1, PF); q = p.rect(a0-1, b0-1, a1+1, b1+1); USED[q] = True; DEDANS[p.rect(a0, b0, a1, b1)] = True; DEMI[q] = False
         for k, h in enumerate(hs):
             y0 = s.N[k]; m = PF if k < pierre else mur

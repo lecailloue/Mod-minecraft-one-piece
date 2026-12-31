@@ -35,7 +35,7 @@ class Piece:
         y = s.y+(haut or s.h-1); ax = ax or ("z" if s.a1-s.a0 >= s.b1-s.b0 else "x")
         L = range(s.a0+(s.a1-s.a0) % pas//2+1, s.a1, pas) if ax == "z" else range(s.b0+(s.b1-s.b0) % pas//2+1, s.b1, pas)
         for u in L:
-            for v in range(s.b0 if ax == "z" else s.a0, (s.b1 if ax == "z" else s.a1)+1): c = (u, v) if ax == "z" else (v, u); c not in s.gardes and s.p.get(c[0], y, c[1]) <= 1 and s.p.set(c[0], y, c[1], po(ax))
+            for v in range(s.b0 if ax == "z" else s.a0, (s.b1 if ax == "z" else s.a1)+1): c = (u, v) if ax == "z" else (v, u); s.p.get(c[0], y, c[1]) <= 1 and not any("escalier" in PAL[s.p.get(c[0], y-j, c[1])] and "o:pierre" not in PAL[s.p.get(c[0], y-j, c[1])] or "ladder" in PAL[s.p.get(c[0], y-j, c[1])] for j in (0, 1, 2, 3)) and s.p.set(c[0], y, c[1], po(ax))
             for v, w, f in ((s.b0, s.b0-1, "north"), (s.b1, s.b1+1, "south")) if ax == "z" else ((s.a0, s.a0-1, "west"), (s.a1, s.a1+1, "east")):   # une console sous chaque bout de poutre
                 c, d = ((u, v), (u, w)) if ax == "z" else ((v, u), (w, u)); c not in s.gardes and s.p.get(c[0], y-1, c[1]) <= 1 and s.p.get(d[0], y-1, d[1]) > 2 and not PAL[s.p.get(d[0], y-1, d[1])].startswith("o:fenetre") and s.p.set(c[0], y-1, c[1], esc(PS, f, True))
         if lampes:
@@ -66,6 +66,9 @@ def i_taverne(q, comptoir="s", foyer="e", geant=False):
     for a in range(q.a0+2, q.a1-1, 4):
         for b in range(q.b0+1, q.b1-1, 4):
             if all(q.libre(a+i, b+k) for i in range(-1, 3) for k in (-1, 0, 1)): p.set(a, q.y+1, b, ob("table_chemin", "north")); p.set(a+1, q.y+1, b, ob("table_chemin", "north")); p.set(a, q.y+2, b, tire([LAN, ob("repas"), ob("chopes_biere")])); p.set(a+1, q.y+2, b, ob(tire(["chopes_biere", "bougies", "repas"]))); [(p.set(a+i, q.y+1, b+k, ob("tabouret_fort")), q.pris.add((a+i, b+k))) for i in (0, 1) for k in (-1, 1)]; q.pris |= {(a, b), (a+1, b)}
+    for a in range(q.a0+1, q.a1-1):   # les coins qui restent
+        for b in range(q.b0+1, q.b1):
+            if all(q.libre(a+i, b+k) for i in range(-1, 3) for k in (-1, 0, 1)) and all(q.libre(a+i, b) for i in (-1, 2)): tablee(p, a, b, 2, q.y+1, ha(.5)); q.pris |= {(a+i, b+k) for i in range(-1, 3) for k in (-1, 0, 1)}
     q.poutres(); [q.applique(c, u) for c in "nsew" for u in range(q.bornes(c)[0]+1, q.bornes(c)[1], 5)]
 def i_chambre(q, lit="s", double=True, bureau=True):
     c = lit; u0, u1 = q.bornes(c); w = 2 if double else 1; u = next((u for u in range(u0+1, u1-w+1) if all(q.libre(*q.ou(c, u+i, k)[:2]) for i in range(-1, w+1) for k in range(3))), None)

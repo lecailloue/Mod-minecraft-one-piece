@@ -88,7 +88,7 @@ def donjon():
         for a in (-6, 6): p.box(a, -13, -1-k, a, 1-k, -1-k, PF); k % 4 == 1 and (p.set(a, 2-k, -1-k, PF), p.set(a, 3-k, -1-k, LAN))
     USED[p.rect(-7, -16, 7, 0)] = True; p.box(-5, 1, 0, 5, 3, 0, "air")
     # le donjon
-    D = p.sub(0, 0, 14); W = 14; D.box(-W, 0, 0, W, 0, 26, PF); M = Maison(D, -W, 0, W, 26, 1, (10, 5), pierre=1, sol="o:pave_feuilles"); yt = M.yt
+    D = p.sub(0, 0, 14); W = 14; D.box(-W, 0, 0, W, 0, 26, PF); M = Maison(D, -W, 0, W, 26, 1, (10, 5), pierre=1, sol=DF); yt = M.yt
     [D.box(a, 1, -1, a, 16, -1, po()) for a in (-W, -8, 8, W)]; [D.box(s*(W+1), 1, b, s*(W+1), 16, b, po()) for s in (-1, 1) for b in (4, 12, 20)]; drap(D, -5, 5, -1, "north", "ban_roue", 2, 4) if 0 else None; M.porte("n", 0, double=True); degres(D, -2, 3, 1, -1); [M.fen("n", a, 0, 2, 3, dy=5, volets=False, fleurs=False) for a in (-11, 10)]; [M.fen("n", a, 0, 2, 3, dy=1, volets=False, fleurs=False) for a in (-11, 10)]; [drap(D, a, 4, -1, "north", "ban_roue", 2, 4) for a in (-6, 5)]; [M.fen("n", a, 1, 2, 2) for a in (-11, -5, 0, 4, 9)]; [M.fen(c, b, e, 2, 3 if e == 0 else 2, dy=5 if e == 0 else 1, fleurs=e > 0, volets=e > 0) for c in "ew" for b in (7, 15) for e in (0, 1)]; [M.fen("s", a, 0, 2, 3, dy=5, volets=False, fleurs=False) for a in (-9, 8)]
     for s in (-1, 1):   # la salle est lambrissee : bois sombre en bas, platre creme entre les poteaux en haut
         D.box(s*13, 2, 1, s*13, 5, 25, LS); D.box(s*13, 6, 1, s*13, 6, 25, po("z")); D.box(s*13, 7, 1, s*13, 10, 25, TC); [D.box(s*13, 2, b, s*13, 10, b, po()) for b in (1, 5, 10, 14, 18, 22, 25)]; [D.box(s*13, 7, b, s*13, 9, b+1, "air") for b in (7, 15)]

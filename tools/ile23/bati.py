@@ -1,5 +1,6 @@
 """Tout ce qui est bati sur l'ile d'automne : la ville forte, le port, les lieux de la foret, puis les chemins qui les relient."""
 from fort import *
+from cour import cour_haute
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
 Yp = lambda n: PADS[n][4]
@@ -161,7 +162,7 @@ def routes():
             n_ += 1
     print("chemins", int(m.sum()), "cases,", len(vus), "de pont,", n_, "lanternes")
 def tout():
-    enceinte(); donjon(); ville(); porte_ville(); port(); pecheurs(); lieux(); arche(486, -356); grotte(-452, -92, 1, 0); bois_flotte(); [garnir(q) for q in PIECES]; print("pieces", len(PIECES)); routes(); vieillir()
+    enceinte(); donjon(); ville(); cour_haute(); porte_ville(); port(); pecheurs(); lieux(); arche(486, -356); grotte(-452, -92, 1, 0); bois_flotte(); [garnir(q) for q in PIECES]; print("pieces", len(PIECES)); routes(); vieillir()
     # l'herbe des lieux batis n'est pas nue : les plantes y poussent partout ou rien n'est construit
     haut = np.zeros((N, N), bool)
     for j in range(1, 5): haut |= np.take_along_axis(V, np.minimum(H.astype(int)+j, NY-1)[..., None], 2)[..., 0] > 1
