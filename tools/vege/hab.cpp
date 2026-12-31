@@ -19,6 +19,9 @@ struct Arbre{ std::vector<T> t; std::vector<N> b;
 extern "C" void ao(const F*q,long n,const F*pts,const F*nor,long m,int nr,F R,F*out){ Arbre A(q,n); std::vector<V> d;for(int i=0;i<nr;i++){F z=std::sqrt((i+.5f)/nr),r=std::sqrt(1-z*z),a=2.39996323f*i;d.push_back({r*std::cos(a),r*std::sin(a),z});}
   #pragma omp parallel for schedule(dynamic,64)
   for(long p=0;p<m;p++){V o={pts[p*3],pts[p*3+1],pts[p*3+2]},w={nor[p*3],nor[p*3+1],nor[p*3+2]},h=std::fabs(w.y)>.9f?V{1,0,0}:V{0,1,0},t=un(cr(h,w)),b=cr(w,t);o=o+w*.30f;F s=0;for(V e:d){V D=t*e.x+b*e.y+w*e.z;F l;int a,k;F u,v;s+=A.touche(o,D,R,l,a,k,u,v)?std::pow(l/R,.7f):1;}out[p]=s/nr;} }
+extern "C" void voit(const F*q,long n,const F*pts,const F*nor,long m,int nr,F R,uint8_t*out){ Arbre A(q,n); std::vector<V> d;for(int i=0;i<nr;i++){F z=std::sqrt((i+.5f)/nr),r=std::sqrt(1-z*z),a=2.39996323f*i;d.push_back({r*std::cos(a),r*std::sin(a),z});}
+  #pragma omp parallel for schedule(dynamic,64)
+  for(long p=0;p<m;p++){if(out[p])continue;V o={pts[p*3],pts[p*3+1],pts[p*3+2]},w={nor[p*3],nor[p*3+1],nor[p*3+2]},h=std::fabs(w.y)>.9f?V{1,0,0}:V{0,1,0},t=un(cr(h,w)),b=cr(w,t);o=o+w*.04f;for(V e:d){V D=t*e.x+b*e.y+w*e.z;F l;int a,k;F u,v;if(!A.touche(o,D,R,l,a,k,u,v)){out[p]=1;break;}}} }
 extern "C" void rendu(const F*q,const F*uv,const F*nor,long n,const uint8_t*tx,int tw,int th,const F*cam,int W,int H,F fov,int ss,F sol,uint8_t*out){ Arbre A(q,n);V o={cam[0],cam[1],cam[2]},c={cam[3],cam[4],cam[5]},f=un(c-o),r=un(cr(f,{0,1,0})),h=cr(r,f);F k=std::tan(fov*.5f*3.14159265f/180);V L0=un({.2f,1,-.7f}),L1=un({-.2f,1,.7f}),S=un({-.55f,1,.42f});
   #pragma omp parallel for schedule(dynamic,4)
   for(int y=0;y<H;y++)for(int x=0;x<W;x++){F C[3]={0,0,0};for(int i=0;i<ss*ss;i++){F sx=(x+(i%ss+.5f)/ss-W*.5f)/(H*.5f)*k,sy=-(y+(i/ss+.5f)/ss-H*.5f)/(H*.5f)*k;V d=un(f+r*sx+h*sy);V O=o;F g=(F)y/H;F e[3]={214-22*g,214-20*g,222-22*g};F base=0;

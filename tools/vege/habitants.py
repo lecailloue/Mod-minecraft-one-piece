@@ -198,20 +198,42 @@ class Perso:
         a = np.linspace(-np.pi, np.pi, n, endpoint=False); R = np.eye(3) if R is None else rot(*R) if np.ndim(R) == 1 else R; c = np.array(c, float); P = np.array([[c+R@V3(r*np.sin(t), y, r*np.cos(t)) for t in a] for y, r in L]); return s.nappe(P, mat, True, res, bas=(matb or mat) if bas else None, haut=(matb or mat) if haut else None)
     # ---------------- la fin : l'ombre, l'atlas
     def monde(s, os_, P): R, t = s.M[os_]; return np.asarray(P)@R.T+t
-    def fini(s, W=512, ombre=.72, R=11., nr=40):
-        tz = lambda P: np.stack([P[..., 0], 49.4+(P[..., 1]-49.4)*TASSE, P[..., 2]], -1); s.Q = [(o, tz(np.asarray(p, float)) if o == "tete" else p, k, u) for o, p, k, u in s.Q]
+    def fini(s, W=512, ombre=.72):
+        s.ombre_(ombre); return s.range_(W)
+    def creux(s, M=None, R=11., nr=40):
+        """Pour chaque point de chaque image, la part de ciel qu'il voit (0 : enfoui)."""
+        M = M or s.M; P_ = lambda o, p: np.asarray(p)@M[o][0].T+M[o][1]; n = len(s.Q); q = np.array([P_(o, p) for o, p, *_ in s.Q], np.float32).reshape(n, 12); sol = np.array([[-60, -.05, -60, -60, -.05, 60, 60, -.05, 60, 60, -.05, -60]], np.float32); q = np.concatenate([q, sol]); X = np.ascontiguousarray(np.concatenate([P_(r["os"], r["X"]).reshape(-1, 3) for r in s.R]).astype(np.float32)); N = np.ascontiguousarray(np.concatenate([(r["N"]@M[r["os"]][0].T).reshape(-1, 3) for r in s.R]).astype(np.float32)); o = np.zeros(len(X), np.float32); lib().ao(g_(q), ctypes.c_long(len(q)), g_(X), g_(N), ctypes.c_long(len(X)), nr, ctypes.c_float(R), g_(o)); L = []; k = 0
+        for r in s.R: L.append(o[k:k+r["w"]*r["h"]].reshape(r["h"], r["w"])); k += L[-1].size
+        return L
+    def ombre_(s, ombre=.72):
+        tz = lambda P: np.stack([P[..., 0], 49.4+(P[..., 1]-49.4)*TASSE, P[..., 2]], -1); s.Q = [(o, tz(np.asarray(p, float)) if o == "tete" else np.asarray(p, float), k, np.nan_to_num(u)) for o, p, k, u in s.Q if np.isfinite(p).all()]
         for r in s.R:
             if r["os"] == "tete": r["X"] = tz(r["X"]); r["N"] = un(r["N"]*(1, 1/TASSE, 1))
-        n = len(s.Q); q = np.array([s.monde(o, p) for o, p, *_ in s.Q], np.float32).reshape(n, 12); sol = np.array([[-60, -.05, -60, -60, -.05, 60, 60, -.05, 60, 60, -.05, -60]], np.float32); q = np.concatenate([q, sol]); X = np.concatenate([s.monde(r["os"], r["X"]).reshape(-1, 3) for r in s.R]).astype(np.float32); N = np.concatenate([(r["N"]@s.M[r["os"]][0].T).reshape(-1, 3) for r in s.R]).astype(np.float32); o = np.zeros(len(X), np.float32); X, N = np.ascontiguousarray(X), np.ascontiguousarray(N); lib().ao(g_(q), ctypes.c_long(len(q)), g_(X), g_(N), ctypes.c_long(len(X)), nr, ctypes.c_float(R), g_(o)); k = 0
-        for r in s.R: a = o[k:k+r["w"]*r["h"]].reshape(r["h"], r["w"]); k += a.size; a = deterre(a); a = np.clip(a*1.12, 0, 1); r["fin"] = r["im"]*((1-ombre)+ombre*a)[..., None]*(1-.10*(1-a)[..., None]*np.array((0, .3, .1)))
-        ordre = sorted(range(len(s.R)), key=lambda i: (-s.R[i]["h"], -s.R[i]["w"])); x = y = hl = 0; place = {}
+        s.vu = s.creux()
+        for r, a in zip(s.R, s.vu): a = np.clip(deterre(a)*1.12, 0, 1); r["fin"] = r["im"]*((1-ombre)+ombre*a)[..., None]*(1-.10*(1-a)[..., None]*np.array((0, .3, .1)))
+    def epure(s, *poses):
+        """Retire les facettes que personne ne peut voir : enfouies dans la pose de base et dans celles-ci aussi."""
+        D = [(slice(None, None, 2) if r["h"] > 5 else slice(None), slice(None, None, 2) if r["w"] > 5 else slice(None)) for r in s.R]; f = np.zeros(sum(r["X"][d].shape[0]*r["X"][d].shape[1] for r, d in zip(s.R, D)), np.uint8)
+        for M in [s.M]+[s.matrices({**s.pose, **{k: tuple(np.add(s.pose.get(k, (0, 0, 0)), v)) for k, v in p.items()}}) for p in poses]:
+            q = np.array([np.asarray(p)@M[o][0].T+M[o][1] for o, p, *_ in s.Q], np.float32).reshape(len(s.Q), 12); X = np.ascontiguousarray(np.concatenate([(r["X"][d]@M[r["os"]][0].T+M[r["os"]][1]).reshape(-1, 3) for r, d in zip(s.R, D)]).astype(np.float32)); N = np.ascontiguousarray(np.concatenate([(r["N"][d]@M[r["os"]][0].T).reshape(-1, 3) for r, d in zip(s.R, D)]).astype(np.float32)); lib().voit(g_(q), ctypes.c_long(len(q)), g_(X), g_(N), ctypes.c_long(len(X)), 40, ctypes.c_float(90), g_(f))
+        k = 0; F = []
+        for r, d in zip(s.R, D): h, w = r["X"][d].shape[:2]; F.append(f[k:k+h*w].reshape(h, w)); k += h*w
+        G = []
+        for q in s.Q:
+            u, a, (di, dj) = q[3], F[q[2]], D[q[2]]; i, j = di.step or 1, dj.step or 1; a = a[max(0, int(u[:, 1].min()/i)):int(np.ceil(u[:, 1].max()/i))+1, max(0, int(u[:, 0].min()/j)):int(np.ceil(u[:, 0].max()/j))+1]
+            if a.size == 0 or a.any(): G.append(q)
+        n = len(s.Q); s.Q = G; return n-len(G)
+    def range_(s, W=512):
+        """Les images cote a cote dans l'atlas ; entre elles, la teinte de la plus proche (de loin, l'image se reduit sans bavure)."""
+        ordre = sorted({q[2] for q in s.Q}, key=lambda i: (-s.R[i]["h"], -s.R[i]["w"])); x = y = hl = 0; place = {}
         for i in ordre:
             r = s.R[i]; w, h = r["w"]+2, r["h"]+2
             if w > W: raise ValueError(f"{s.nom} : une piece de {w} points est trop large")
             if x+w > W: x, y, hl = 0, y+hl, 0
             place[i] = (x+1, y+1); x += w; hl = max(hl, h)
-        H = (y+hl+31)//32*32; A = np.zeros((H, W, 4), np.uint8)
-        for i, (x, y) in place.items(): r = s.R[i]; A[y-1:y+r["h"]+1, x-1:x+r["w"]+1] = np.dstack([np.pad(r["fin"], ((1, 1), (1, 1), (0, 0)), "edge"), np.full((r["h"]+2, r["w"]+2), 255) if r["al"] is None else np.pad(r["al"], 1, "edge")]).clip(0, 255).astype(np.uint8)
+        H = (y+hl+31)//32*32; A = np.zeros((H, W, 4), np.uint8); P = np.zeros((H, W), bool)
+        for i, (x, y) in place.items(): r = s.R[i]; c = (slice(y-1, y+r["h"]+1), slice(x-1, x+r["w"]+1)); P[c] = True; A[c] = np.dstack([np.pad(r["fin"], ((1, 1), (1, 1), (0, 0)), "edge"), np.full((r["h"]+2, r["w"]+2), 255) if r["al"] is None else np.pad(r["al"], 1, "edge")]).clip(0, 255).astype(np.uint8)
+        from scipy.ndimage import distance_transform_edt as loin; j = loin(~P, return_distances=False, return_indices=True); A = np.where(P[..., None], A, A[j[0], j[1]]*np.array((1, 1, 1, 0), np.uint8)+np.array((0, 0, 0, 255), np.uint8))
         s.atlas = A; s.quads = [(o, p, uv+place[k]) for o, p, k, uv in s.Q]; return s
 def deterre(a, s=.17, n=4):
     """Les points caches dans une autre piece sont noirs : ils prennent la lumiere de leurs voisins, sinon ils bordent les coutures de dents noires."""

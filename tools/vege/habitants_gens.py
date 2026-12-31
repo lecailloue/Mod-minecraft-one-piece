@@ -192,5 +192,6 @@ GENS = {}
 def gens(nom, fr, en, **p):
     def f(g): GENS[nom] = (g, fr, en, p); return g
     return f
-def fais(nom, **k): g, fr, en, p = GENS[nom]; C = Perso(nom, **p); g(C); return C.fini(**k)
+def fais(nom, **k): return ebauche(nom).fini(**k)
+def ebauche(nom): g, fr, en, p = GENS[nom]; C = Perso(nom, **p); g(C); return C
 from habitants_metiers import *   # les personnages, un par un

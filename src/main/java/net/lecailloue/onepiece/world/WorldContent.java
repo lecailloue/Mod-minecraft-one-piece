@@ -242,6 +242,7 @@ public final class WorldContent {
         Sibylles.init();
         Offrande.init();
         Parvis.init();
+        Habitants.init();
         SeaLife.init();
         Volieres.init();
         SeaBorder.init();
