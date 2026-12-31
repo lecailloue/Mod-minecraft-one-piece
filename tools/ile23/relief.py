@@ -13,9 +13,9 @@ def I(x, z): return int(round(x))-X0, int(round(z))-Z0
 # ------------------------------------------------------------------ les lieux : milieu, demi-largeurs, hauteur du sol (None : celle du terrain)
 FORT = [(-104, 126), (104, 126), (118, 30), (74, -92), (-74, -92), (-118, 30)]; YF = 80; YD = 94   # la ville forte ; YD : la terrasse du donjon
 DONJON = (-52, -84, 52, -26)
-LIEUX = {"mine": (-88, -322, 24, 20, None), "chasse": (66, -300, 19, 17, None), "ruine": (262, -330, 28, 22, None), "moulin": (330, -78, 15, 15, None), "ferme": (352, 28, 30, 26, None), "ecuries": (246, 118, 23, 19, None), "vigne": (384, 172, 27, 22, None),
-    "scierie": (-186, 116, 22, 17, 71), "auberge": (214, 252, 20, 17, None), "hameau": (92, -176, 27, 24, None), "vigie": (-436, 158, 11, 11, None), "camp": (-372, 30, 26, 24, None), "moulin_eau": (176, -92, 15, 14, None), "phare": (366, 402, 19, 17, None), "capitaine": (-296, 392, 30, 25, None),
-    "bourg": (-28, 262, 34, 26, None), "bucherons": (-330, 238, 25, 21, None), "chantier": (-122, 404, 26, 22, 65), "port": (6, 397, 74, 16, 65), "port_haut": (8, 362, 62, 15, 71), "pecheurs": (210, 396, 30, 14, 67), "pecheurs_haut": (214, 368, 30, 12, 74), "chapelle": (-250, -118, 12, 12, None)}
+LIEUX = {"mine": (-88, -322, 24, 24, None), "chasse": (66, -300, 20, 17, None), "ruine": (262, -330, 28, 22, None), "moulin": (330, -78, 15, 15, None), "ferme": (352, 28, 30, 26, None), "ecuries": (246, 118, 23, 19, None), "vigne": (384, 172, 27, 22, None),
+    "scierie": (-188, 116, 20, 17, 71), "auberge": (212, 254, 17, 22, 70), "hameau": (92, -176, 27, 24, None), "vigie": (-436, 158, 11, 11, None), "camp": (-372, 30, 26, 24, None), "moulin_eau": (170, -86, 13, 14, 86), "phare": (366, 402, 19, 17, None), "capitaine": (-296, 392, 30, 25, None),
+    "bourg": (-28, 262, 34, 26, None), "bucherons": (-330, 238, 25, 21, None), "chantier": (-122, 404, 26, 22, 65), "port": (6, 397, 74, 16, 65), "port_haut": (8, 362, 62, 15, 71), "pecheurs": (210, 396, 30, 14, 67), "pecheurs_haut": (214, 368, 30, 12, 74)}
 PONT = (-152, 226, 34, 11, 78)   # le pont fort : milieu, demi-longueur (est-ouest), demi-largeur, tablier
 def calcul():
     g = {}
@@ -69,7 +69,7 @@ def calcul():
     cours([(-236, 30, 74), (-222, 64, 74), (-219, 70, 71), (-216, 96, 70), (-212, 130, 70), (-208, 136, 68), (-176, 178, 68), (-156, 204, 66), (-152, 250, 66), (-146, 282, 65), (-142, 288, 64), (-170, 340, 63), (-186, 400, 62), (-190, 470, 62)], 7.5, 3)
     # la riviere de l'est : un etang des collines, le moulin a eau, le flanc du fort, les douves, l'auberge du pont
     lac(232, -196, 17, 98, 4); cours([(232, -196, 98), (206, -150, 98), (202, -144, 94), (186, -112, 93), (170, -106, 93), (160, -103, 86), (150, -66, 85), (146, -58, 80), (138, -10, 79), (137, -2, 75), (138, 60, 74), (137, 68, 70), (132, 118, 69), (124, 140, 66)], 4.6, 3, .8)
-    cours([(-112, 152, 66), (-60, 158, 66), (0, 154, 66), (60, 157, 66), (124, 142, 66)], 7.5, 4, 1.5); cours([(-140, 96, 74), (-128, 110, 74), (-124, 114, 66), (-114, 146, 66)], 4.5, 3, 1.2); lac(-118, 138, 13, 66, 4); lac(-146, 86, 8, 74, 3)
+    cours([(-112, 144, 66), (-60, 144, 66), (0, 141, 66), (60, 143, 66), (124, 142, 66)], 5.6, 4, 1.5); cours([(-140, 96, 74), (-128, 110, 74), (-124, 114, 66), (-114, 146, 66)], 4.5, 3, 1.2); lac(-118, 138, 13, 66, 4); lac(-146, 86, 8, 74, 3)
     cours([(122, 144, 66), (150, 186, 66), (176, 214, 66), (180, 262, 65), (184, 268, 63), (178, 320, 63), (168, 372, 62), (150, 430, 62), (146, 490, 62)], 6.5, 3)
     # la cascade de la mer, au nord-ouest ; le ruisseau de la mine ; celui de la crique du nord
     cours([(-300, -250, 112), (-342, -262, 111), (-348, -264, 103), (-384, -276, 102), (-392, -279, 94), (-428, -292, 93), (-436, -295, 84), (-446, -299, 84), (-450, -300, 76), (-460, -304, 75), (-466, -306, 62), (-500, -316, 62)], 4.6, 3, 1.)
@@ -86,7 +86,7 @@ def calcul():
     dp = np.where(gauss(0, 20, 400) > 0, dp, 1e9); s_ = np.sign(((0-FORT[0][0])*(FORT[1][1]-FORT[0][1])-(20-FORT[0][1])*(FORT[1][0]-FORT[0][0]))*-1); dp = -dp*s_ if s_ > 0 else dp
     if dp[I(0, 20)] > 0: dp = np.full((N, N), -1e9); [dp.__setitem__(slice(None), np.maximum(dp, ((X-a)*(d-b)-(Z-b)*(c-a))/np.hypot(c-a, d-b))) for (a, b), (c, d) in zip(FORT, FORT[1:]+FORT[:1])]
     WL[dp < 3] = 0; F = np.where(dp < 3, YF+.9, F); q = (dp >= 3) & (dp < 46) & (WL == 0); e = np.maximum(0, dp-3); F = np.where(q, np.clip(F, YF-3-1.05*e, YF+1+.55*e), F)   # le pied des murs descend en gradins
-    q = (np.abs(X) < 9) & (Z > 126) & (Z < 200); F = np.where((np.abs(X) < 14) & (Z > 162) & (Z < 210) & (WL == 0), np.minimum(np.maximum(F, YF+.9-.0*(Z-162)-np.maximum(0, np.abs(X)-7)*1.2), YF+.9+np.maximum(0, np.abs(X)-7)*.8), F)
+    q = (np.abs(X) < 9) & (Z > 126) & (Z < 200); F = np.where((np.abs(X) < 14) & (Z > 149) & (Z < 196) & (WL == 0), np.minimum(np.maximum(F, YF+.9-.0*(Z-149)-np.maximum(0, np.abs(X)-7)*1.2), YF+.9+np.maximum(0, np.abs(X)-7)*.8), F)
     F = np.where(rect(*DONJON) < 1, YD+.9, F); PADS = {}; plats = (dp < 3)
     for n, (x, z, a, b, y) in LIEUX.items():
         s = rect(x-a, z-b, x+a, z+b); y = int(round(float(np.median(F[(s <= 0) & (WL == 0) & (S > 0)])))) if y is None else y; PADS[n] = (x-a, z-b, x+a, z+b, y); WL[(s < 1) & (n not in ("chantier", "port"))] = 0 if n not in ("scierie", "moulin_eau") else WL[(s < 1)]; impose(s, y, .9 if n not in ("phare", "capitaine", "vigie") else 1.5); F = np.where((s <= 0) & (n in ("port", "chantier", "pecheurs")), y+.9, F); plats |= (s < 2) & (WL == 0)
@@ -104,7 +104,7 @@ def calcul():
     c = 3; i, k = np.floor(X/c), np.floor(Z/c); h = hsh(i, k, 2381); d_eau = nd.distance_transform_edt(WL == 0); am = noise(X/19, Z/19, 2382)+.45*noise(X/7, Z/7, 2383); seuil = .97-.10*smooth((am-.25)/.3)-.17*smooth((13-d_eau)/9)-.10*smooth((8-np.abs(S-9))/5)
     b = (h > seuil) & ~plats & (WL == 0) & (S > 4) & (plage < .6) & (d_eau > 1.5) & (roc < .5); hb = 1+(h-seuil)/(1-seuil)*1.9; Gb = cellules(F, c, 2384, 0)[0]; F = np.where(b, np.rint(np.maximum(F, Gb+hb))+.9, F); ROC |= b
     # et des rochers dans l'eau douce et dans la mer
-    q = (WL > 0) & (h > .955-.05*smooth((3-nd.distance_transform_edt(WL > 0))/2)); F = np.where(q, WL+np.rint(hsh(i, k, 2385)*2.2-.6)+.9, F); caillou = q & (F > WL+.5); WL[caillou] = 0; ROC |= q
+    lg = nd.distance_transform_edt(WL > 0); q = (WL > 0) & (lg < 7) & (h > .955-.05*smooth((3-nd.distance_transform_edt(WL > 0))/2)); F = np.where(q, WL+np.rint(hsh(i, k, 2385)*2.2-.6)+.9, F); caillou = q & (F > WL+.5); WL[caillou] = 0; ROC |= q
     rg = np.random.default_rng(23); IL = []
     for _ in range(6000):
         if len(IL) >= 46: break
