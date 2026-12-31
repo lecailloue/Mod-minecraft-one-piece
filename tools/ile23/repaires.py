@@ -121,7 +121,7 @@ def prison(p, nom="prison"):
     for a in (8, 11, 14): p.box(a, -3, -9, a, -1, -9, po()); p.set(a, 0, -9, ob("pieu_corde"))
     for a, b, c in ((9, -8, 0), (13, -4, 3), (16, -8, 0), (-13, -9, 0), (-16, -4, 3), (-19, -9, 1), (18, -2, 2), (7, -11, 3), (-9, -7, 0)): x, z = p.at(a, b); planter("buisson", x, z, c)
     for b in range(-20, -4):   # le parvis : des dalles mangees par l'herbe et les feuilles
-        for a in range(-6, 7): x, z = p.at(a, b); q = I(x, z); g_ = abs(a)+1.5*float(hsh(np.array(a//2+30), np.array(b//2+30), 84)); g_ < 5 and (T.__setitem__(q, pid(tb_(["o:pave_feuilles", "o:pave_feuilles", "o:pave_automne", "o:litiere_orange"]))), USED.__setitem__(q, True)); 5 <= g_ < 7.4 and hb(.16) and p.box(a, -3, b, a, -3+int(RB.integers(0, 2)), b, tb_([PF, PFM]))
+        for a in range(-6, 7): x, z = p.at(a, b); q = I(x, z); g_ = abs(a)+1.5*float(hsh(np.array(a//2+30), np.array(b//2+30), 84)); g_ < 5 and (T.__setitem__(q, pid(tb_(["o:pave_feuilles", "o:pave_feuilles", "o:pave_feuilles", "o:pave_automne"]))), USED.__setitem__(q, True)); 5 <= g_ < 7.4 and hb(.16) and p.box(a, -3, b, a, -3+int(RB.integers(0, 2)), b, tb_([PF, PFM]))
     # --- le couloir : une voute de pierre, des nervures, douze cellules
     v = Vol(p, -14, -9, 2, 14, 13, 46); A, Y, B = v.a, v.y, v.b; vo = (np.hypot(A, np.maximum(0, Y-5)) <= 5.6) & (Y >= 1) & (B >= 4) & (B <= 45); creuser(v, vo, [PF, PF, PFM], 2); w = v.lire(); v.mettre((np.abs(A) <= 6) & (Y == 0) & (B >= 4) & (B <= 45), DF)
     NER = (5, 12, 19, 26, 33, 40, 45)
@@ -134,7 +134,7 @@ def prison(p, nom="prison"):
         if b in (12, 26, 40): [p.box(s*4, 1, b-1, s*4, 6, b-1, po("y", "miel")) for s in (-1, 1)]; [p.set(s*4, 5, b-1, ob("poutre_ferree_miel")) for s in (-1, 1)]; p.box(-4, 7, b-1, 4, 7, b-1, po("x", "miel")); [p.set(s*3, 6, b-1, ob("contrefiche_miel", "west" if s > 0 else "east")) for s in (-1, 1)]; [p.set(a, y, b-1, "o:grosse_chaine[facing=north]") for a in (-1, 2) for y in (6, 5)]; [p.set(a, 4, b-1, ob("chaine_anneau")) for a in (-1, 2)]
     for n_, (b0, b1) in enumerate(zip(NER, NER[1:-1])):
         for s in (-1, 1):
-            q = Vol(p, *sorted((s*7, s*12))[:1], 1, b0+1, sorted((s*7, s*12))[1], 5, b1-1); creuser(q, (q.y <= 4) | (np.abs(q.b-(b0+b1)/2) < 2.6), [PF, PFM, RG], 1); p.box(*sorted((s*6, s*12))[:1], 0, b0+1, sorted((s*6, s*12))[1], 0, b1-1, DF); f = "west" if s > 0 else "east"; ouv = (n_+(s > 0)) % 3 == 1; bm = (b0+b1)//2
+            q = Vol(p, sorted((s*7, s*12))[0]-1, 0, b0, sorted((s*7, s*12))[1]+1, 6, b1); creuser(q, (np.abs(q.a) >= 7) & (np.abs(q.a) <= 12) & (q.b > b0) & (q.b < b1) & (q.y >= 1) & (q.y <= 5) & ((q.y <= 4) | (np.abs(q.b-(b0+b1)/2) < 2.6)), [PF, PFM, RG], 1); p.box(*sorted((s*6, s*12))[:1], 0, b0+1, sorted((s*6, s*12))[1], 0, b1-1, DF); f = "west" if s > 0 else "east"; ouv = (n_+(s > 0)) % 3 == 1; bm = (b0+b1)//2
             for b in range(b0+1, b1):
                 p.box(s*6, 1, b, s*6, 4 if b in (b0+1, b1-1) else 5, b, "air"); b in (b0+1, b1-1) and p.set(s*6, 5, b, esc(PF, "north" if b == b0+1 else "south", True))
                 for y in range(1, 6):
@@ -156,7 +156,7 @@ def prison(p, nom="prison"):
     [p.set(0, y, 30, "air") for y in range(-5, 1)]; [p.box(0, -5, b, 0, 0, b, "air") for b in (29, 30)]; p.set(0, -6, 30, RS); p.set(0, -6, 29, RS); [p.set(0, y, 30, "ladder[facing=north]") for y in range(-5, 1)]; [p.set(0, y, 31, PF) for y in range(-5, 1)]
     for a, b, k in ((-4, 9, 1), (4, 16, 2), (-4, 30, 3), (4, 36, 1), (-3, 17, 2)): p.set(a, 1, b, ob(f"pierre_tombee_{k}")) if p.get(a, 1, b) <= 1 else None
     loque(p, 4 if 0 else -5, 3, 22, "east", "loque_petite") if 0 else loque(p, 4, 6, 38, "west", "loque_petite")
-    orner(v, vo, .22, .8, .06, .05); piece(nom+" couloir", p, 4, 1, 25, 2); piece(nom+" bout du couloir", p, 0, 1, 42, 2)
+    orner(v, vo, .22, .8, .06, .05); [p.set(a, 1, b, "air") for a in range(-5, 6) for b in range(15, 37) if abs(a) > 1 and p.get(a, 1, b) > 1 and re.match("o:(gravats|pierre_tombee|caisse|tonneau|banc)", PAL[p.get(a, 1, b)])]; piece(nom+" couloir", p, 4, 1, 25, 2); piece(nom+" bout du couloir", p, 0, 1, 42, 2)
     # --- le puits aux galeries : trois etages autour de l'eau noire, le jour qui tombe du haut
     G, E1, E0 = 47, -7, -14; v = Vol(p, -26, -23, 44, 26, 13, 88); A, Y, B = v.a, v.y, v.b; bc = 63; sal = (np.abs(A) <= 17) & (B >= 47) & (B <= 79) & (Y >= E0+1) & (Y <= 8); vou = (np.abs(A) <= 17) & (B >= 47) & (B <= 79) & (Y > 8) & (Y <= 8+4*np.sqrt(np.maximum(0, 1-(A/17.5)**2)))
     creuser(v, sal | vou, [PF, PF, PFM], 2); v.mettre((np.abs(A) <= 19) & (B >= 45) & (B <= 81) & (Y == E0), DF)
@@ -187,7 +187,7 @@ def prison(p, nom="prison"):
     for y0 in (E0, E1, 0):
         L = [(s, b) for s in (-1, 1) for b in (53, 63, 73)]
         for s, b in L:
-            q = Vol(p, *sorted((s*19, s*23))[:1], y0+1, b-2, sorted((s*19, s*23))[1], y0+4, b+2); creuser(q, q.y > -99, [PF, PFM, RG], 1); p.box(*sorted((s*18, s*23))[:1], y0, b-2, sorted((s*18, s*23))[1], y0, b+2, DF); arche(p, b, *sorted((s*18, s*18)), 2, 2, "b", y0, 1.6); f = "west" if s > 0 else "east"; ou = (b+y0+s) % 5 == 0
+            q = Vol(p, sorted((s*19, s*23))[0]-1, y0, b-3, sorted((s*19, s*23))[1]+1, y0+5, b+3); creuser(q, (np.abs(q.a) >= 19) & (np.abs(q.a) <= 23) & (np.abs(q.b-b) <= 2) & (q.y > y0) & (q.y <= y0+4), [PF, PFM, RG], 1); p.box(*sorted((s*18, s*23))[:1], y0, b-2, sorted((s*18, s*23))[1], y0, b+2, DF); arche(p, b, *sorted((s*18, s*18)), 2, 2, "b", y0, 1.6); f = "west" if s > 0 else "east"; ou = (b+y0+s) % 5 == 0
             for c in range(-2, 3):
                 for y in range(1, 5):
                     if np.hypot(c, max(0, y-2)) <= 2.35 and not (ou and c in (0, 1) and y < 4): p.set(s*18, y0+y, b+c, ob("grille_serrure" if y == 2 and c == 1 else "grille_prison", f))
@@ -496,7 +496,7 @@ def mine_or(p, nom="mine d'or"):
     p.box(42, 0, -16, 49, 0, -13, PM); treteau(p, [(44, -13), (48, -13)], 0, fond, 3, 9, 4, garde=False)
     V1 = droite((0, 21), (0, -9), (46, -9)); [p.set(a, 0, b, PM) for a, b in V1 if p.get(a, 0, b) <= 1]; [p.box(a, 1, b, a, 4, b, "air") for a, b in V1 if b < 0 or b > 2]; voie(p, V1, 1); p.set(7, 1, -9, ob("wagonnet_or", "east")); p.set(30, 1, -9, ob("wagonnet_or", "east"))
     for b in range(-34, -12):   # l'allee de dalles et de feuilles jusqu'au portail
-        for a in range(-13, 13): x, z = p.at(a, b); q = I(x, z); g_ = abs(a+1)+3*float(hsh(np.array(a//2+30), np.array(b//2+30), 104))+max(0, -13-b)*.18; g_ < 9 and WL[q] == 0 and abs(int(H[q])-p.y) < 4 and T.__setitem__(q, pid(tb_(["o:pave_feuilles", "o:pave_feuilles", "o:pave_automne", "o:litiere_orange"]))); g_ < 8 and WL[q] == 0 and USED.__setitem__(q, True)
+        for a in range(-13, 13): x, z = p.at(a, b); q = I(x, z); g_ = abs(a+1)+3*float(hsh(np.array(a//2+30), np.array(b//2+30), 104))+max(0, -13-b)*.18; g_ < 9 and WL[q] == 0 and abs(int(H[q])-p.y) < 4 and T.__setitem__(q, pid(tb_(["o:pave_feuilles", "o:pave_feuilles", "o:pave_feuilles", "o:pave_automne"]))); g_ < 8 and WL[q] == 0 and USED.__setitem__(q, True)
     # --- la grue du portail, les tas, les reserves
     grande_grue(p, -19, -5, 3, 9, 12, 1, 6); [p.set(a, 1, b, ob(n)) for a, b, n in ((-23, -9, "tas_or"), (-22, -10, "caisse_or"), (-24, -10, "caisse_fort"), (-14, -10, "tas_or"), (-13, -9, "tas_or_petit"), (11, -4, "tas_or"), (12, -3, "caisse_or"), (13, -4, "tonneau_fort"), (12, -5, "tas_or_petit"), (-7, -11, "tas_or_petit"))]; p.set(-24, 2, -10, ob("tonneau_fort"))
     for a in (-9, -4, 4): lampadaire(p, a, -12) if a != 4 else borne_l(p, a, -12)
