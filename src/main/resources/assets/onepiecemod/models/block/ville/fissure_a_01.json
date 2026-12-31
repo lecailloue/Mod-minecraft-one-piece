@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","textures":{"t":"onepiecemod:block/ville/fissure_a_01","particle":"onepiecemod:block/ville/fissure_a_01"},"elements":[{"from":[0,0,15],"to":[16,16,15],"faces":{"north":{"texture":"#t","uv":[0,0,16,16]},"south":{"texture":"#t","uv":[16,0,0,16]}}}],"ambientocclusion":false,"render_type":"minecraft:cutout"}

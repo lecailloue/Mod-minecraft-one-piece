@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.HalfTransparentBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.RailBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -103,6 +104,7 @@ public final class TownBlocks {
                     case "porte" -> () -> new DoorBlock(BlockSetType.DARK_OAK, base.get().noOcclusion().pushReaction(PushReaction.DESTROY));
                     case "tronc" -> () -> new RotatedPillarBlock(base.get());
                     case "moulin" -> () -> new MillBlock(base.get());
+                    case "rail" -> () -> new RailBlock(BlockBehaviour.Properties.of().strength(hard).sound(SoundType.METAL).noCollission().noOcclusion());
                     case "feuilles" -> o.has("serre") ? () -> new Feuillage(base.get().noOcclusion().isValidSpawn((s, l, p, t) -> false).isSuffocating((s, l, p) -> false)
                             .isViewBlocking((s, l, p) -> false)) : () -> new LeavesBlock(base.get().noOcclusion().randomTicks().isValidSpawn((s, l, p, t) -> false).isSuffocating((s, l, p) -> false)
                             .isViewBlocking((s, l, p) -> false));

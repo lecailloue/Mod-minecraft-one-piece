@@ -489,6 +489,7 @@ def main():
             for suf, p in (("_escalier", "stairs"), ("_escalier_inner", "inner_stairs"), ("_escalier_outer", "outer_stairs"), ("_dalle", "slab"), ("_dalle_top", "slab_top")): dump(M+n+suf+".json", {"parent": "minecraft:block/"+p, **s})
             dump(A+f"blockstates/{n}.json", {"variants": {"": {"model": t}}}); dump(A+f"blockstates/{n}_escalier.json", {"variants": stairs(n+"_escalier")}); dump(A+f"blockstates/{n}_dalle.json", {"variants": {"type=bottom": {"model": t+"_dalle"}, "type=top": {"model": t+"_dalle_top"}, "type=double": {"model": t}}})
             for suf, f, e in (("_escalier", "Escalier : ", " Stairs"), ("_dalle", "Dalle : ", " Slab")): dump(A+f"models/item/{n+suf}.json", {"parent": t+suf}); fr["block.onepiecemod."+n+suf], en["block.onepiecemod."+n+suf] = f+b["fr"].lower(), b["en"]+e
+            if b.get("ecorce"): dump(M+n+".json", {"parent": "minecraft:block/block", "loader": ID+"feuillage", "cases": 8, "axe": b["ecorce"], "textures": {"all": ID+"block/ville/ecorce_colosse_grand", "couche": ID+"block/ville/ecorce_colosse_couche_grand", "particle": t}})
             if b.get("continu"): dump(M+n+".json", {"parent": "minecraft:block/block", "loader": ID+"continu", "cases": b["continu"], "textures": {"all": t+"_grand", "particle": t}})
             if b.get("variantes"):
                 noms = [n]+[f"{n}_v{i}" for i in range(2, b["variantes"]+1)]; dump(A+f"blockstates/{n}.json", {"variants": {"": [{"model": ID+"block/ville/"+q} for q in noms]}})
@@ -517,10 +518,13 @@ def main():
                 dump(M+n+("_allume" if allume else "")+".json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, "render_type": "minecraft:cutout"})
             dump(A+f"blockstates/{n}.json", {"variants": {f"{q},lit={str(l).lower()}": {**m_, "model": m_["model"]+("_allume" if l else "")} for q, m_ in turned(t).items() for l in (False, True)}}); item = {"parent": t} if b["el"] else {"parent": t+"_allume"}
         elif k in ("meuble", "meuble_mur"):
-            tx, E = {}, []; elements(b, tx, E)
+            tx, E = {}, []; elements(b, tx, E); [e.update(rotation={"origin": list(o_), "axis": ax_, "angle": an_}) for e, (ax_, an_, o_) in zip(E, b.get("penche", ()))]
             if n in FLAMMES: E += flamme_els(n); tx.update(fx=ID+"block/nature/sc_feu_x", fz=ID+"block/nature/sc_feu_z")
             tx["particle"] = next(iter(tx.values())); dump(M+n+".json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, "render_type": b.get("rendu", "minecraft:cutout")}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
-        elif k in ("verriere", "draperie"): [png(q, a) for q, a in b["png"].items()]; dump(M+n+".json", {"parent": "minecraft:block/block", "textures": b["tx"], "elements": b["els"], "ambientocclusion": k == "draperie", "render_type": b.get("rendu", "minecraft:translucent" if k == "verriere" else "minecraft:solid")}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
+        elif k == "rail":
+            tx, M_ = paves_rail(); [dump(M+n+q+".json", {"parent": "minecraft:block/block", "textures": {**tx, "particle": tx["b"]}, "elements": E, "ambientocclusion": False}) for q, E in M_.items()]; v = lambda q, y=0: {"model": t+q, **({"y": y} if y else {})}
+            dump(A+f"blockstates/{n}.json", {"variants": {f"shape={q}": m for q, m in (("north_south", v("")), ("east_west", v("", 90)), ("ascending_north", v("_monte")), ("ascending_south", v("_descend")), ("ascending_east", v("_monte", 90)), ("ascending_west", v("_descend", 90)), ("south_east", v("_courbe")), ("south_west", v("_courbe", 90)), ("north_west", v("_courbe", 180)), ("north_east", v("_courbe", 270)))}}); dump("src/main/resources/data/minecraft/tags/block/rails.json", {"values": [ID+n]})
+        elif k in ("verriere", "draperie"): [png(q, a) for q, a in b["png"].items()]; dump(M+n+".json", {"parent": "minecraft:block/block", "textures": b["tx"], "elements": b["els"], "ambientocclusion": b.get("ao", k == "draperie"), "render_type": b.get("rendu", "minecraft:translucent" if k == "verriere" else "minecraft:solid")}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
         elif k == "plante": dump(M+n+".json", {"parent": "minecraft:block/cross", "textures": {"cross": t}, **cut}); dump(A+f"blockstates/{n}.json", {"variants": {"": {"model": t}}}); item = {"parent": "minecraft:item/generated", "textures": {"layer0": t}}
         else:
             tx = {"t": t, "particle": t}; bs = boxes(n)

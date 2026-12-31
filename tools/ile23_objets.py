@@ -163,7 +163,7 @@ def pampres(cs, dens=1., long_=False):
             while y < fin: c = np.array(cs[int(r.integers(len(cs)))])*(.72+.42*r.random()); q = int(r.integers(3, 5)); a = max(0, min(28, x+int(r.integers(-2, 3)))); o[y:y+q, a:a+q] = (*np.minimum(255, c), 255); o[min(31, y+q-1), a:a+q, :3] *= .7; o[y, a:a+q, :3] = np.minimum(255, o[y, a:a+q, :3]*1.2); y += int(r.integers(2, 5))
         return o
     return f
-LV = ((140, 142, 42), (170, 158, 46), (196, 168, 44), (112, 120, 38)); LO = ((236, 178, 26), (250, 204, 54), (208, 146, 20), (180, 150, 34)); add("lierre_dore", "panneau", pampres(LV, 1.6), "Lierre jauni", "Yellowed Ivy", "vine", .2, tool="hoe"); add("lierre_dore_long", "panneau", pampres(LV+LO[:1], 1.9, True), "Lierre jauni (long)", "Yellowed Ivy (Long)", "vine", .2, tool="hoe"); add("liane_or", "panneau", pampres(LO, 1.5, True), "Lianes d'or", "Golden Vines", "vine", .2, tool="hoe"); add("liane_or_bout", "panneau", pampres(LO, 1.2), "Bout de lianes d'or", "Golden Vine Tips", "vine", .2, tool="hoe")
+LR = ((190, 30, 38), (214, 52, 44), (150, 22, 34), (226, 96, 40)); add("liane_rubis", "panneau", pampres(LR, 1.7, True), "Lianes rubis", "Ruby Vines", "vine", .2, tool="hoe"); add("liane_rubis_bout", "panneau", pampres(LR, 1.3), "Bout de lianes rubis", "Ruby Vine Tips", "vine", .2, tool="hoe"); LV = ((140, 142, 42), (170, 158, 46), (196, 168, 44), (112, 120, 38)); LO = ((236, 178, 26), (250, 204, 54), (208, 146, 20), (180, 150, 34)); add("lierre_dore", "panneau", pampres(LV, 1.6), "Lierre jauni", "Yellowed Ivy", "vine", .2, tool="hoe"); add("lierre_dore_long", "panneau", pampres(LV+LO[:1], 1.9, True), "Lierre jauni (long)", "Yellowed Ivy (Long)", "vine", .2, tool="hoe"); add("liane_or", "panneau", pampres(LO, 1.5, True), "Lianes d'or", "Golden Vines", "vine", .2, tool="hoe"); add("liane_or_bout", "panneau", pampres(LO, 1.2), "Bout de lianes d'or", "Golden Vine Tips", "vine", .2, tool="hoe")
 def tapis_f(r):
     o = np.zeros((32, 32, 4))
     for _ in range(11): x, y = r.integers(3, 29, 2); feuille_pixel(o, r, np.array(FM[int(r.integers(4))])*(.85+.3*r.random()), int(x), int(y), 1+.5*r.random())
@@ -275,3 +275,4 @@ for n, f, fr, en in (("touffe_rubis", tiges(RUBH, 8, 14, 30, 3), "Touffe d'herbe
 for n in list(C):
     if n.startswith(("buisson_baies", "buisson_flamme", "fougere_or", "fougere_olive", "lierre_couche")): C[n]["leger"] = True
 FLAMMES["lustre_roue"] = [(x, 9.6, z, .5, .5) for x, z in ((8, -8), (8, 24), (-8, 8), (24, 8))]; FLAMMES["grande_lanterne"] = [(8, 4, 8, 2.4, 1.5)]
+exec(open("tools/ile23_boss.py", encoding="utf-8").read())   # les quatre grands repaires

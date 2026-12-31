@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/grille_serrure"},"facing=east":{"model":"onepiecemod:block/ville/grille_serrure","y":90},"facing=south":{"model":"onepiecemod:block/ville/grille_serrure","y":180},"facing=west":{"model":"onepiecemod:block/ville/grille_serrure","y":270}}}

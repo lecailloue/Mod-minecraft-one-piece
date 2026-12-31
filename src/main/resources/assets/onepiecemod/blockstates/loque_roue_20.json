@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/loque_roue_20"},"facing=east":{"model":"onepiecemod:block/ville/loque_roue_20","y":90},"facing=south":{"model":"onepiecemod:block/ville/loque_roue_20","y":180},"facing=west":{"model":"onepiecemod:block/ville/loque_roue_20","y":270}}}

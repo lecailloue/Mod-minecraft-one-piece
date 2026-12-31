@@ -4,8 +4,9 @@ import moteur as M, ctypes
 def lieux(co, points, dep):
     lib = M._so or ctypes.CDLL("/tmp/ile/rendu.so"); lib.marche.restype = ctypes.c_long; hts = co.hauteurs_(); q = lambda a: a.ctypes.data_as(ctypes.c_void_p)
     for i, n in enumerate(PAL):
-        if n.startswith(("o:feuilles_tombees", "o:lierre", "o:liane", "o:pavillon", "o:petit_pavillon")): hts[i] = 0
-        if n[:6] == "light[": hts[i] = 0
+        if n.startswith(("o:feuilles_tombees", "o:lierre", "o:liane", "o:pavillon", "o:petit_pavillon", "o:grappe", "o:tapis_fort", "o:drap_rambarde", "o:chaine_anneau")): hts[i] = 0
+        if n.startswith("o:marche_tapis"): hts[i] = hts[next(j for j, m in enumerate(PAL) if m.startswith("o:pierre_fort_escalier") and "half=bottom" in m)]
+        if n[:6] == "light[" or n.startswith("o:voie_mine"): hts[i] = 0
         if n[:9] == "@tonneau" or n == "@chest": hts[i] = 15
     bits = np.zeros(N*N*NY//8+1, np.uint8); b = np.array([1, 1, N-2, N-2], np.int32); go = lambda x, y, z: lib.marche(q(V), q(H), N, NY, Y0, q(hts), q(np.array([x, y, z], np.int32)), ctypes.c_double(.6), ctypes.c_double(1.2), q(b), q(bits))
     vu = lambda x, z, y: 0 <= y < NY and bits[((x*N+z)*NY+y) >> 3] >> (((x*N+z)*NY+y) & 7) & 1; n = go(dep[0]-X0, dep[1], dep[2]-Z0); lad = {i for i, m in enumerate(PAL) if m.startswith("ladder")}; m = np.zeros(65536, bool); m[list(lad)] = True; col = []

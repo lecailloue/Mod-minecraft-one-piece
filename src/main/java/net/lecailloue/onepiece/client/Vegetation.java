@@ -59,7 +59,7 @@ public final class Vegetation {
     static void register(IEventBus modBus) {
         modBus.addListener((ModelEvent.RegisterGeometryLoaders e) -> {
             IGeometryLoader<Maille> maille = (json, context) -> new Maille(json.get("maille").getAsString(), json.has("bas"));
-            IGeometryLoader<Feuillage> feuillage = (json, context) -> new Feuillage(json.get("cases").getAsInt());
+            IGeometryLoader<Feuillage> feuillage = (json, context) -> new Feuillage(json.get("cases").getAsInt(), json.has("axe") ? json.get("axe").getAsString() : "");
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "feuillage"), feuillage);
             IGeometryLoader<Continu> continu = (json, context) -> new Continu(json.get("cases").getAsInt());
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "continu"), continu);
@@ -242,23 +242,31 @@ public final class Vegetation {
         public ItemOverrides getOverrides() { return ItemOverrides.EMPTY; }
     }
 
-    // ------------------------------------------------------------------ les feuillages de l'ile d'Automne : une grande image continue, et des touffes qui passent d'un bloc a l'autre
-    private record Feuillage(int n) implements IUnbakedGeometry<Feuillage> {
+    // ------------------------------------------------------------------ les feuillages de l'ile d'Automne : une grande image continue, et des touffes qui passent d'un bloc a l'autre ; avec un axe, c'est l'ecorce du colosse et ses plis dans le sens du bois
+    private record Feuillage(int n, String axe) implements IUnbakedGeometry<Feuillage> {
         @Override
         public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, ItemOverrides overrides) {
-            TextureAtlasSprite s = sprites.apply(context.getMaterial("all"));
+            TextureAtlasSprite debout = sprites.apply(context.getMaterial("all")), couche = axe.isEmpty() ? debout : sprites.apply(context.getMaterial("couche"));
             java.util.Random hasard = new java.util.Random(2303);
             List<List<List<BakedQuad>>> faces = new java.util.ArrayList<>();
             for (Direction d : Direction.values()) {
                 Vec3i a = d.getNormal(), r = DROITE[d.ordinal()], h = HAUT[d.ordinal()];
+                boolean enTravers = !axe.isEmpty() && (axe.equals("x") ? r.getX() : axe.equals("y") ? r.getY() : r.getZ()) != 0, enLong = !axe.isEmpty() && !enTravers && (axe.equals("x") ? h.getX() : axe.equals("y") ? h.getY() : h.getZ()) != 0;
+                TextureAtlasSprite s = enTravers ? couche : debout;
                 List<List<BakedQuad>> cases = new java.util.ArrayList<>();
                 for (int i = 0; i < n * n; i++) {
                     List<BakedQuad> l = new java.util.ArrayList<>();
                     float cu = i % n, cv = i / n;
                     l.add(quad(s, d, a, r, h, 0, 1, 0, 1, 0, cu, cv, 1, 1));
-                    int touffes = d == Direction.DOWN ? hasard.nextInt(2) : hasard.nextInt(5) == 0 ? 2 : 1;
+                    int touffes = !axe.isEmpty() ? 1 + hasard.nextInt(2) : d == Direction.DOWN ? hasard.nextInt(2) : hasard.nextInt(5) == 0 ? 2 : 1;
                     for (int t = 0; t < touffes; t++) {   // une touffe : un petit bloc de feuilles plus ou moins haut, pose n'importe ou, meme a cheval sur le bord
                         float mu = hasard.nextFloat(), mv = hasard.nextFloat(), lu = 0.17F + 0.15F * hasard.nextFloat(), lv = 0.17F + 0.15F * hasard.nextFloat(), e = 0.09F + 0.16F * hasard.nextFloat();
+                        if (enTravers || enLong) {   // un pli de l'ecorce : etroit et long
+                            float long_ = 0.36F + 0.40F * hasard.nextFloat(), fin = 0.07F + 0.10F * hasard.nextFloat();
+                            lu = enTravers ? long_ : fin;
+                            lv = enTravers ? fin : long_;
+                            e = 0.05F + 0.10F * hasard.nextFloat();
+                        } else if (!axe.isEmpty()) e *= 0.5F;
                         float u0 = mu - lu, u1 = mu + lu, v0 = mv - lv, v1 = mv + lv, tu = (n - 1) * hasard.nextFloat(), tv = (n - 1) * hasard.nextFloat();
                         l.add(quad(s, d, a, r, h, u0, u1, v0, v1, e, tu, tv, u1 - u0, v1 - v0));
                         if (u0 < 0 || u1 > 1 || v0 < 0 || v1 > 1) l.add(dessous(s, d.getOpposite(), a, r, h, u0, u1, v0, v1, tu, tv));   // elle deborde : on peut la voir par-dessous

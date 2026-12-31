@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/poutre_ferree_miel"},"facing=east":{"model":"onepiecemod:block/ville/poutre_ferree_miel","y":90},"facing=south":{"model":"onepiecemod:block/ville/poutre_ferree_miel","y":180},"facing=west":{"model":"onepiecemod:block/ville/poutre_ferree_miel","y":270}}}

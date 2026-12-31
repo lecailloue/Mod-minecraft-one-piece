@@ -125,7 +125,7 @@ def modeles():
         "geant": [royal(870+i, 15, 14.5, 3.3, bras=6, geant=q) for i, q in enumerate(((0, 2, 3, 4, 0), (2, 0, 4, 3, 1), (3, 0, 2, 0, 4)))]}
     return {n: [[tourne(t, k) for k in range(4)] for t in q] for n, q in L.items()}
 MOD = {}
-PRIS = np.zeros((N, N), bool); GEANTS = []
+PRIS = np.zeros((N, N), bool); GEANTS = []; CLAIRIERE = np.zeros((N, N), bool)   # la ou aucun grand arbre ne doit pousser
 def planter(genre, x, z, coul, k=None, y=None):
     """Pose un arbre au point (x, z) du repere de l'ile ; ne remplace jamais ce qui est deja bati."""
     MOD or MOD.update(modeles()); L = MOD[genre]; t = L[int(R_.integers(len(L)))][int(R_.integers(4)) if k is None else k]; i, j = I(x, z); y0 = (int(H[i, j]) if y is None else y)+1; f, b = t
@@ -138,7 +138,7 @@ def couleur(i, j):
 def foret(dens=1.):
     """Un semis serre et regulier ; les grands d'abord, le reste dans les trous."""
     ch_ = nd.binary_dilation((WL > 0) & (nd.maximum_filter(WL, 3) > WL+3), iterations=9)   # rien ne cache les chutes
-    libre = ~ch_ & (S > 5) & (WL == 0) & ~plats & ~USED & ~((plage > .45) & (S < LAR+2)); du = nd.distance_transform_edt(~(USED | plats)); pris = np.zeros((N, N), bool); cl = nd.maximum_filter(chute, 3); n = {}
+    libre = ~ch_ & ~CLAIRIERE & (S > 5) & (WL == 0) & ~plats & ~USED & ~((plage > .45) & (S < LAR+2)); du = nd.distance_transform_edt(~(USED | plats)); pris = np.zeros((N, N), bool); cl = nd.maximum_filter(chute, 3); n = {}
     def semer(genre, pas, prob, ecart, cond, garde):
         c = 0
         for i0 in range(8, N-8, pas):
@@ -157,7 +157,7 @@ def foret(dens=1.):
             an, d = R_.random()*6.28, 3.4+5.2*R_.random()**1.3; u, v = i+int(round(np.cos(an)*d)), j+int(round(np.sin(an)*d)); hh = int(round(max(0, (8.4-d)*.62)*R_.random()+.4)); [V.__setitem__((u, v, y), o(["roc_gris", "roc_moussu", "roc_gris"][int(R_.integers(3))]) if y < H0+hh else o(["mousse_roc", "gazon_feuilles_roc", "roc_moussu"][int(R_.integers(3))])) for y in range(int(H[u, v])+1, H0+hh+1)]
         planter("geant", i+X0, j+Z0, 0, y=H0); pris[i-7:i+8, j-7:j+8] = True; GEANTS.append((int(i+X0), H0+1, int(j+Z0)))
     semer("royal", 26, .72*dens, 9, calme & (bois > .42) & (H < 118) & (S > 16), 11); semer("bouleau_royal", 27, .55*dens, 8, calme & (H < 122) & (S > 12), 9); semer("royal_petit", 19, .55*dens, 7, calme & (bois > .3) & (H < 122) & (S > 12), 8); semer("penche", 15, .55*dens, 7, bord & h_ & (S > 6) & (S < 46) & (chute < 5), 7); semer("vieux", 26, .35*dens, 7, calme & (bois > .5) & (H < 116) & (S > 14), 8); semer("tordu", 14, .45*dens, 6, bord & h_ & (S > 6) & (chute < 5), 5); semer("colonne", 34, .5*dens, 4, (noise(X/70, Z/70, 2471) > -.2) & (cl < 4) & (H < 130), 4); semer("etage", 17, .62*dens, 5, calme & h_ & (S > 10), 4); semer("chene", 16, .4*dens, 5, calme & (H < 122) & (bois > .3), 6); semer("haut", 12, .58*dens, 4, calme & h_ & (bois > .35) & (S > 12), 5); semer("moyen", 8, .66*dens, 4, (chute < 5) & h_ & (bois > .12), 4); semer("petit", 7, .55*dens, 3, (chute < 6) & (H < 150), 3)
-    global PRIS; PRIS = pris; ouvert = libre & ~pris; c = 0
+    global PRIS; PRIS = pris; ouvert = (libre | CLAIRIERE & ~USED & (WL == 0) & (S > 5)) & ~pris; c = 0
     for _ in range(int(15000*dens)):
         i, j = R_.integers(8, N-8, 2)
         if ouvert[i, j] and du[i, j] > 1.6 and chute[i, j] < 5 and H[i, j] < 146 and V[i, j, H[i, j]+1] <= 1 and (noise((i+X0)/17., (j+Z0)/17., 2425) if 0 else n_c[i, j]) > -.35: planter("buisson", i+X0, j+Z0, couleur(i, j) if R_.random() < .45 else int(R_.integers(0, 2))); c += 1
