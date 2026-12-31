@@ -896,6 +896,20 @@ public final class SelfTest {
         return colosse;
     }
 
+    private static HommePegase pegase;
+    private static boolean bond;
+
+    /** Un homme pegase sorti d'un oeuf, dans cette forme, tourne vers +z, avec cette proie. */
+    private static HommePegase pegase(LivingEntity prey, int forme) {
+        pegase = OnePieceMod.PEGASE.get().create(level);
+        pegase.moveTo(0.5, 200, 0.5, 0, 0);
+        pegase.yBodyRot = pegase.yHeadRot = 0;
+        level.addFreshEntity(pegase);
+        pegase.devient(forme, HommePegase.DEBOUT);
+        pegase.setTarget(prey);
+        return pegase;
+    }
+
     private static Sibylle sibylle;
 
     /** Une Sibylle sortie d'un oeuf, au ras d'une eau imaginaire, tournee vers +z, avec cette proie. */
@@ -1020,6 +1034,44 @@ public final class SelfTest {
             player.setOnGround(true);
             player.getMainHandItem().use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND);
         }, () -> hurt(a) && player.getCooldowns().isOnCooldown(OnePieceMod.GANTELET.get()));
+        step("Pegase : deux poings, puis un coup de pied", 56, () -> pegase(a = mob(EntityType.IRON_GOLEM, 0.5, 3.5), HommePegase.HUMAIN).lance(HommePegase.POINGS), () -> pegase.getMaxHealth() == 540 && a.getHealth() <= a.getMaxHealth() - 22);
+        step("Pegase : ses boules de feu vert", 60, () -> pegase(a = mob(EntityType.IRON_GOLEM, 0.5, 11.5), HommePegase.HUMAIN).lance(HommePegase.TRAITS), () -> a.getHealth() <= a.getMaxHealth() - 16);
+        step("Pegase : sa foulee renverse", 36, () -> pegase(a = mob(EntityType.IRON_GOLEM, 0.5, 9.5), HommePegase.HUMAIN).lance(HommePegase.FOULEE), () -> a.getHealth() <= a.getMaxHealth() - 8);
+        step("Pegase : un coup d'epee lui renvoie son feu", 24, () -> {
+            pegase(null, HommePegase.HUMAIN);
+            FeuPegase f = OnePieceMod.FEU_PEGASE.get().create(level);
+            f.prepare(pegase, FeuPegase.BOULE, 0, 0);
+            f.moveTo(0.5, 201.6, 9.5);
+            f.setDeltaMovement(0, 0, -0.1);
+            level.addFreshEntity(f);
+            player.setYRot(180);
+            f.hurt(level.damageSources().playerAttack(player), 5);
+            player.setYRot(0);
+        }, () -> pegase.getHealth() <= pegase.getMaxHealth() - 8);
+        step("Pegase : aux deux tiers de sa vie, l'hybride", 80, () -> pegase(null, HommePegase.HUMAIN).setHealth(330), () -> pegase.forme() == HommePegase.HYBRIDE && pegase.getBbWidth() > 2 && pegase.isAlive());
+        step("Pegase : l'hybride se cabre et s'abat", 56, () -> pegase(a = mob(EntityType.IRON_GOLEM, 0.5, 4.5), HommePegase.HYBRIDE).lance(HommePegase.RUADE), () -> a.getHealth() <= a.getMaxHealth() - 11);
+        step("Pegase : ses plumes tranchent", 60, () -> pegase(a = mob(EntityType.IRON_GOLEM, 0.5, 10.5), HommePegase.HYBRIDE).lance(HommePegase.PLUMES), () -> a.getHealth() <= a.getMaxHealth() - 10);
+        step("Pegase : la ruee du centaure", 60, () -> pegase(a = mob(EntityType.IRON_GOLEM, 0.5, 11.5), HommePegase.HYBRIDE).lance(HommePegase.RUEE), () -> a.getHealth() <= a.getMaxHealth() - 11);
+        step("Pegase : au dernier tiers, le pegase", 80, () -> pegase(null, HommePegase.HYBRIDE).setHealth(170), () -> pegase.forme() == HommePegase.COMPLET && pegase.isAlive());
+        step("Pegase : il pique sur sa proie", 45, () -> pegase(a = mob(EntityType.IRON_GOLEM, 0.5, 11.5), HommePegase.COMPLET).lance(HommePegase.PIQUE), () -> a.getHealth() <= a.getMaxHealth() - 8 && !pegase.enVol() && pegase.getY() > 198 && pegase.getY() < 203);
+        step("Pegase : son souffle est plein de plumes", 78, () -> pegase(a = mob(EntityType.IRON_GOLEM, 0.5, 9.5), HommePegase.COMPLET).lance(HommePegase.SOUFFLE), () -> a.getHealth() <= a.getMaxHealth() - 10);
+        step("Pegase : les colonnes de feu, puis il se repose", 145, () -> pegase(a = mob(EntityType.IRON_GOLEM, 0.5, 9.5), HommePegase.COMPLET).lance(HommePegase.PILIERS), () -> a.getHealth() <= a.getMaxHealth() - 20 && !pegase.enVol() && pegase.getY() < 203);
+        step("Pegase : de lui-meme il va vers sa proie et la frappe", 200, () -> pegase(a = mob(EntityType.IRON_GOLEM, 0.5, 13.5), HommePegase.HUMAIN), () -> a.getHealth() <= a.getMaxHealth() - 20 && pegase.isAlive() && pegase.getY() > 198);
+        step("Pegase : vaincu, il laisse sa plume et des Berrys", 118, () -> pegase(null, HommePegase.COMPLET).hurt(level.damageSources().playerAttack(player), 90000),
+                () -> pegase.isRemoved() && drops(OnePieceMod.LAME_PEGASE.get()) == 1 && drops(OnePieceMod.BERRYS.get(2).get()) >= 4);
+        step("Pegase : sa lame bondit, puis lance des plumes", 16, () -> {
+            a = mob(EntityType.HUSK, 0.5, 6.5);
+            player.setYRot(0);
+            player.setXRot(0);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(OnePieceMod.LAME_PEGASE.get()));
+            player.setOnGround(true);
+            player.getMainHandItem().use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            bond = player.getDeltaMovement().y > 0.9;
+            player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            player.setOnGround(false);
+            player.getMainHandItem().use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            player.setOnGround(true);
+        }, () -> bond && hurt(a) && player.getCooldowns().isOnCooldown(OnePieceMod.LAME_PEGASE.get()));
         step("Recettes de l'armure croustillante", 2, () -> {}, () -> java.util.stream.Stream.of("casque_croustillant", "plastron_croustillant", "jambieres_croustillantes", "bottes_croustillantes", "epee_croustillante", "bouclier_biscuit")
                 .allMatch(n -> level.getRecipeManager().byKey(OnePieceMod.id(n)).isPresent()));
         with(Fruit.BISU, "Roll Pretzel", 5, () -> { a = mob(EntityType.HUSK, 0.5, 4.5); cast(Move.PRETZEL); },

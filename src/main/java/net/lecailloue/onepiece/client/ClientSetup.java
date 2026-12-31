@@ -83,6 +83,8 @@ public final class ClientSetup {
             e.registerEntityRenderer(OnePieceMod.GARDIEN.get(), GardienRenderer::new);
             e.registerEntityRenderer(OnePieceMod.SIBYLLE.get(), SibylleRenderer::new);
             e.registerEntityRenderer(OnePieceMod.COLOSSE.get(), ColosseRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.PEGASE.get(), PegaseRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.FEU_PEGASE.get(), FeuPegaseRenderer::new);
             // le modele du dragon est lourd : il se lit en arriere-plan, pas au milieu d'un combat
             net.minecraft.Util.backgroundExecutor().execute(() -> {
                 for (String name : new String[]{"voilier", "storm_dragon", "biscuit_golem", "biscuit_armor", "magnet_titan", "magnet_cannon", "magnet_scrap", "magnet_pistols", "magnet_gibson", "magnet_bull", "magnet_horseshoe", "magnet_crown",
@@ -145,6 +147,7 @@ public final class ClientSetup {
         NeoForge.EVENT_BUS.addListener(Ambiance::fog);
         NeoForge.EVENT_BUS.addListener(CrypteAmbiance::rais);
         NeoForge.EVENT_BUS.addListener(ColosseRenderer::yeux);
+        NeoForge.EVENT_BUS.addListener(FlammesPegase::braseros);
         NeoForge.EVENT_BUS.addListener(CrypteAmbiance::eau);
         NeoForge.EVENT_BUS.addListener(CrypteAmbiance::gouttes);
         Vegetation.register(modBus);

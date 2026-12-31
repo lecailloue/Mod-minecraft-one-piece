@@ -237,3 +237,10 @@ RN_ = rosace_noyee()
 for i in range(9):
     for j in range(9):
         if np.hypot(i-4, j-4) < 4.75: n = f"rosace_noyee_{i}{j}"; add(n, "cube", None, "Rosace noyée", "Drowned Rosette", cache=True); teintes(n, morceau(RN_, i, j))
+# ---- les quatre mosaiques du parvis du vent : l'histoire du pegase et du feu vert (tools/ile11_pegase.py)
+from ile11_pegase import pavement
+for q_ in range(4):
+    PG_ = pavement(q_)
+    for i in range(11):
+        for j in range(11):
+            if np.hypot(i-5, j-5) < 6.1: n = f"rond_pegase_{q_}{i:02d}{j:02d}"; add(n, "cube", None, "Mosaïque du pégase", "Pegasus Mosaic", cache=True); teintes(n, morceau(PG_, i, j))

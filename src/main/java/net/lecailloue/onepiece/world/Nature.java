@@ -66,6 +66,8 @@ public final class Nature {
                     case "ecume" -> () -> new Ecume(BlockBehaviour.Properties.of().noCollission().noOcclusion().replaceable().instabreak().noLootTable().sound(SoundType.POWDER_SNOW).pushReaction(PushReaction.DESTROY));
                     case "feu" -> () -> new Feu(BlockBehaviour.Properties.of().sound(SoundType.LANTERN).strength(-1, 3600000).noLootTable().noOcclusion().lightLevel(b -> b.getValue(Feu.LIT) ? o.get("lum").getAsInt() : 0)
                             .isValidSpawn((s, l, p, t) -> false).isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false), o.getAsJsonArray("boite"), true);
+                    case "vent" -> () -> new Feu(BlockBehaviour.Properties.of().sound(SoundType.LANTERN).strength(-1, 3600000).noLootTable().noOcclusion().lightLevel(b -> b.getValue(Feu.LIT) ? o.get("lum").getAsInt() : 0)
+                            .isValidSpawn((s, l, p, t) -> false).isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false), o.getAsJsonArray("boite"), true, true);
                     case "rite" -> () -> new Rite(BlockBehaviour.Properties.of().sound(name.startsWith("perle") ? SoundType.AMETHYST : SoundType.LANTERN).strength(-1, 3600000).noLootTable().noOcclusion().lightLevel(b -> b.getValue(Rite.LIT) ? o.get("lum").getAsInt() : 0)
                             .isValidSpawn((s, l, p, t) -> false).isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false), o.getAsJsonArray("boite"), name.startsWith("perle"));
                     case "coffre" -> () -> {

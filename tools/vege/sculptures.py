@@ -2,7 +2,7 @@
 Usage : python3 tools/vege/sculptures.py [noms]   (retaille et range dans sculptures.pkl, lu par plantes.py)"""
 import ctypes, os, pickle, sys; import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from atelier import Bloc, rot, frise, CLE, ANIM, FL, rg, TEX
+from atelier import Bloc, rot, frise, CLE, ANIM, FL, rg, TEX, matiere
 from formes import ombre, unit, LUEUR, DOUBLE
 S = {}
 def sculpture(nom, fr, en, **k):
@@ -603,6 +603,28 @@ def feu_sacre_(b, allume):
 def feu_sacre(b): feu_sacre_(b, False)
 @sculpture("feu_sacre_allume", "Feu sacré des anciens", "Sacred Fire of the Ancients", lum=15, col=True, une=True)
 def feu_sacre_allume(b): feu_sacre_(b, True)
+def brasero_vent_(b, allume):
+    """Le brasero du parvis : un pied de marbre, une cuve de fer sombre, le losange de l'homme pegase sur chaque face. Allume, la braise est verte (la flamme : client/PegaseRenderer)."""
+    fe, cl, ar, r = "sc_fer_n", "sc_fer_c", "sc_fer_a", rg("brasero du vent")
+    b.boite((-7.4, 0, -7.4), (7.4, 2.4, 7.4), "sc_marbre", bis=.5); b.boite((-5.6, 2.4, -5.6), (5.6, 4.0, 5.6), "sc_marbre_b", bis=.4); an = lambda y, R_: anneau(y, 0, 0, R_, R_, 8, 2., t0=np.pi/8)
+    b.nappe([an(4.0, 4.6), an(5.4, 3.0), an(9.0, 2.5), an(11.0, 3.4)], fe); b.nappe([an(6.6, 3.0), an(7.0, 3.5), an(8.0, 3.5), an(8.4, 3.0)], cl)
+    b.nappe([an(10.6, 3.2), an(12.4, 6.8), an(15.6, 9.0), an(18.6, 9.6)], fe, bas=fe); b.nappe([an(18.2, 9.6), an(18.4, 10.8), an(20.6, 11.0), an(21.0, 10.4), an(21.0, 8.4)], cl); b.nappe([an(21.0, 8.6), an(18.8, 8.2)], "sc_ebene", sens=False)
+    b.face([(-8, 19.4, 8), (8, 19.4, 8), (8, 19.4, -8), (-8, 19.4, -8)], "sc_braise_v" if allume else "sc_cendre", fl=LUEUR if allume else 0)
+    for i in range(4):
+        b.pose(rot(ay=45+90*i)); P = courbe([(0, 4.2, 5.4), (0, 8.6, 7.4), (0, 13.6, 10.6), (0, 20.6, 12.4)], np.linspace(0, 1, 5))
+        for u, v in zip(P[:-1], P[1:]): d = unit(v-u); b.latte(u-d*.3, v+d*.3, 1.9, 1.9, (0, .3, 1), cl, .35, ar)
+        b.boite((-1.3, 19.6, 11.0), (1.3, 23.4, 13.4), cl, rot(ax=12), None, .4, ar)
+        b.pose(rot(ay=90*i)); T = b.T; R = rot(ax=24); c = A_(0, 15.4, 8.6); b.T = (T[0]@R, T[0]@(c-R@c)+T[1])
+        for q, w in ((0, 2.3), (1, 1.0)):   # le losange
+            for s in range(4): k = np.pi/2*s; f = lambda a: (np.cos(a)*w, 15.4+np.sin(a)*w, 9.2); b.latte(f(k), f(k+np.pi/2), .62, .7, (0, 0, 1), "sc_braise_v" if allume else "sc_vert_m", 0)
+        b.T = T
+    b.pose()
+    for i in range(24): t, R_ = r.uniform(0, 6.28), 6.8*r.random()**.5; x, z = R_*np.cos(t), R_*np.sin(t); k = r.uniform(1.3, 2.7); b.boite((x-k/2, 19.1, z-k/2), (x+k/2, 19.8+k*.35, z+k/2), "sc_braise_v" if allume and i % 3 else "sc_ebene", rot(ay=r.uniform(0, 90), ax=r.uniform(-20, 20)), None, .2)
+matiere("sc_fer_n", (62, 58, 70)); matiere("sc_fer_c", (118, 111, 130)); matiere("sc_fer_a", (176, 168, 188)); matiere("sc_vert_m", (24, 86, 70)); matiere("sc_braise_v", (70, 238, 164), .22, .06)
+@sculpture("brasero_vent", "Brasero du parvis", "Brazier of the Winds", col=True, une=True)
+def brasero_vent(b): brasero_vent_(b, False)
+@sculpture("brasero_vent_allume", "Brasero du parvis", "Brazier of the Winds", lum=13, col=True, une=True)
+def brasero_vent_allume(b): brasero_vent_(b, True)
 def coffre_(b, ouvert, roi_=False):
     """Un coffre des anciens : bois sombre, ferrures de bronze, frise a la grecque ; ouvert, l'or deborde. Celui du roi est de marbre et de bronze dore, un cristal pour serrure."""
     corps, fer, ar = ("sc_marbre", "sc_dore", "sc_or") if roi_ else ("sc_bois", "sc_bronze", "sc_dore"); L, D, Hc = (9.4, 6.6, 8.6) if roi_ else (7.2, 5.4, 6.6); r = rg("coffre")

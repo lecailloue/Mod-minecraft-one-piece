@@ -48,6 +48,13 @@ G3 = {"rotation": [90, 0, 0], "translation": [0, .4, 4.6], "scale": [.86, .92, .
 dump(A+"models/item/gantelet_colosse_main.json", {"loader": ID+"maille", "maille": "gantelet_colosse", "render_type": "minecraft:cutout", "textures": {**{f"t{k}": ID+"block/nature/"+t for k, t in enumerate(gi)}, "particle": ID+"block/nature/"+gi[0]}, "display": {
     "thirdperson_righthand": G3, "thirdperson_lefthand": G3, "firstperson_righthand": G1, "firstperson_lefthand": G1, "gui": {"rotation": [14, 28, 0], "scale": [.8, .8, .8]}, "ground": {"rotation": [90, 0, 0], "translation": [0, 4, 0], "scale": [.6, .6, .6]}, "fixed": {"rotation": [0, 180, 0], "scale": [.8, .8, .8]}}})
 dump(A+"models/item/colosse_dieu_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})
+# ------------------------------------------------------------------ la lame du pegase : une de ses plumes, montee en sabre
+li = json.load(open(A+"maillages/lame_pegase.json"))["images"]
+dump(A+"models/item/lame_pegase.json", {"loader": "neoforge:separate_transforms", "parent": "neoforge:item/default", "gui_light": "front", "base": {"parent": ID+"item/lame_pegase_main"}, "perspectives": {"gui": {"parent": "minecraft:item/generated", "textures": {"layer0": ID+"item/lame_pegase"}}}})
+L3 = {"rotation": [-22, 90, 0], "translation": [0, 5.8, -.75], "scale": [.95, .95, .95]}; L1 = {"rotation": [-38, 200, -12], "translation": [1.5, 4.4, -1.5], "scale": [.68, .68, .68]}
+dump(A+"models/item/lame_pegase_main.json", {"loader": ID+"maille", "maille": "lame_pegase", "render_type": "minecraft:cutout", "textures": {**{f"t{k}": ID+"block/nature/"+t for k, t in enumerate(li)}, "particle": ID+"block/nature/"+li[0]}, "display": {
+    "thirdperson_righthand": L3, "thirdperson_lefthand": L3, "firstperson_righthand": L1, "firstperson_lefthand": L1, "gui": {"rotation": [0, 0, -45], "translation": [-2.1, -2.1, 0], "scale": [.52, .52, .52]}, "ground": {"translation": [0, 4, 0], "scale": [.5, .5, .5]}, "fixed": {"rotation": [0, 180, -45], "scale": [.6, .6, .6]}}})
+dump(A+"models/item/homme_pegase_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})
 # ------------------------------------------------------------------ le butin
 def e(nom, poids, a=1, b=None): return {"type": "minecraft:item", "name": nom if ":" in nom else ID+nom, "weight": poids, **({"functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": a, "max": b or a}}]} if (b or a) > 1 else {})}
 def tire(a, b, *l): return {"rolls": {"type": "minecraft:uniform", "min": a, "max": b} if b != a else a, "entries": list(l)}
@@ -63,6 +70,7 @@ for n, p in butin.items(): dump(L+f"chests/ely_{n}.json", {"type": M+"chest", "p
 dump(L+"entities/gardien_roi.json", {"type": M+"entity", "pools": [tire(1, 1, e("trident_gardien", 1)), tire(1, 1, e("berry_10000", 1, 2, 4)), tire(1, 1, e(M+"amethyst_shard", 1, 6, 14))]})
 dump(L+"entities/sibylle.json", {"type": M+"entity", "pools": [tire(1, 1, e("orbe_sibylle", 1)), tire(1, 1, e("berry_10000", 1, 3, 6)), tire(1, 1, e(M+"prismarine_crystals", 1, 8, 16)), tire(1, 1, e(M+"heart_of_the_sea", 1)), rare(.5, *fruits)]})
 dump(L+"entities/colosse_dieu.json", {"type": M+"entity", "pools": [tire(1, 1, e("gantelet_colosse", 1)), tire(1, 1, e("berry_10000", 1, 4, 8)), tire(1, 1, e(M+"gold_block", 1, 3, 7)), tire(1, 1, e(M+"emerald", 1, 4, 10)), rare(.5, *fruits)]})
+dump(L+"entities/homme_pegase.json", {"type": M+"entity", "pools": [tire(1, 1, e("lame_pegase", 1)), tire(1, 1, e("berry_10000", 1, 4, 8)), tire(1, 1, e(M+"feather", 1, 8, 16)), tire(1, 1, e(M+"diamond", 1, 3, 7)), tire(1, 1, e(M+"emerald", 1, 6, 12)), rare(.5, *fruits)]})
 for n in ("coffre_antique",): dump(L+f"blocks/{n}.json", {"type": M+"block", "pools": [{"rolls": 1, "entries": [{"type": M+"item", "name": ID+n}], "conditions": [{"condition": M+"survives_explosion"}]}]})
 # ------------------------------------------------------------------ les textes
 T = {
@@ -96,12 +104,24 @@ T = {
     "onepiecemod.offrande.deja": ("Son colosse est déjà debout !", "His colossus already stands!"), "onepiecemod.offrande.paisible": ("Rien ne répond : le monde est en paisible.", "Nothing answers: the world is set to Peaceful."),
     "onepiecemod.offrande.accepte": ("L'offrande est prise", "The Offering Is Taken"), "onepiecemod.offrande.accepte.sub": ("Le dieu entrouvre les yeux…", "The god half-opens his eyes…"),
     "onepiecemod.offrande.vient": ("Le colosse se lève", "The Colossus Rises"), "onepiecemod.offrande.vient.sub": ("Montre que tu mérites d'être exaucé", "Prove your prayer is worthy"),
-    "onepiecemod.offrande.vaincu": ("Le colosse est tombé", "The Colossus Falls"), "onepiecemod.offrande.vaincu.sub": ("Le dieu referme les yeux, il t'a exaucé", "The god closes his eyes, your prayer is answered"), "onepiecemod.offrande.commande": ("C'est fait.", "Done.")}
+    "onepiecemod.offrande.vaincu": ("Le colosse est tombé", "The Colossus Falls"), "onepiecemod.offrande.vaincu.sub": ("Le dieu referme les yeux, il t'a exaucé", "The god closes his eyes, your prayer is answered"), "onepiecemod.offrande.commande": ("C'est fait.", "Done."),
+    "entity.onepiecemod.homme_pegase": ("Homme pégase", "Pegasus Man"), "item.onepiecemod.homme_pegase_spawn_egg": ("Œuf : homme pégase", "Pegasus Man Spawn Egg"), "entity.onepiecemod.feu_pegase": ("Feu vert", "Green Fire"),
+    "item.onepiecemod.lame_pegase": ("Lame du pégase", "Pegasus Blade"), "onepiecemod.lame_pegase.tooltip": ("Clic droit au sol : un grand bond, puis tu planes", "Right-click on the ground: a great leap, then glide"),
+    "onepiecemod.lame_pegase.tooltip2": ("Clic droit en l'air : un éventail de plumes tranchantes", "Right-click in the air: a fan of razor feathers"),
+    "onepiecemod.parvis.attend": ("Un brasero mort. Quatre flammes rappelleraient le vaincu… (%s sur %s) Briquet, torche ou flèche enflammée.", "A dead brazier. Four flames would call the vanquished back… (%s of %s) Flint and steel, torch or flaming arrow."),
+    "onepiecemod.parvis.allume": ("Le brasero prend… en vert ! %s sur %s", "The brazier catches… in green! %s of %s"), "onepiecemod.parvis.dort": ("La flamme refuse de prendre. Le vent est tombé, il faudra revenir demain.", "The flame will not catch. The wind has died, come back tomorrow."),
+    "onepiecemod.parvis.paisible": ("La flamme refuse de prendre : le monde est en paisible.", "The flame will not catch: the world is set to Peaceful."),
+    "onepiecemod.parvis.appelle": ("Le vent se lève", "The Wind Rises"), "onepiecemod.parvis.appelle.sub": ("Quatre feux verts brûlent sur le parvis…", "Four green fires burn on the terrace…"),
+    "onepiecemod.parvis.vient": ("L'homme pégase", "The Pegasus Man"), "onepiecemod.parvis.vient.sub": ("Celui que le feu vert a vaincu", "The one the green fire defeated"),
+    "onepiecemod.parvis.hybride": ("Forme hybride", "Hybrid Form"), "onepiecemod.parvis.hybride.sub": ("Ses ailes noires se déploient", "His dark wings unfold"),
+    "onepiecemod.parvis.complet": ("Forme complète", "Full Form"), "onepiecemod.parvis.complet.sub": ("Le pégase du feu vert prend son envol", "The Pegasus of the green fire takes flight"),
+    "onepiecemod.parvis.vaincu": ("Le feu vert s'éteint", "The Green Fire Dies"), "onepiecemod.parvis.vaincu.sub": ("Le pégase est redevenu blanc, il est enfin libre", "The Pegasus is white again, and free at last"), "onepiecemod.parvis.commande": ("C'est fait.", "Done."),
+    "title.onepiecemod.ely_parvis": ("Parvis du Vent", "Terrace of the Wind"), "title.onepiecemod.ely_parvis.sub": ("Quatre mosaïques, quatre braseros, une défaite", "Four mosaics, four braziers, one defeat")}
 from pathlib import Path
 VILLE = {b["name"] for b in json.load(open(RES+"onepiece_ville.json"))}
 for i, l in enumerate(("fr_fr", "en_us")):
     p = Path(A+f"lang/{l}.json"); s = p.read_text(encoding="utf-8"); d = json.loads(s); d.update({k: v[i] for k, v in T.items()})
     for n, (f, g) in dict(brasero_eteint=("Brasero antique", "Ancient Brazier"), grand_brasero_eteint=("Grand brasero antique", "Great Ancient Brazier"), torchere_eteinte=("Torchère antique", "Ancient Wall Torch"), torche_eteinte=("Torche antique", "Ancient Torch"), vasque_eteinte=("Vasque antique", "Ancient Fire Bowl"),
-            vasque_pendue_eteinte=("Vasque pendue antique", "Ancient Hanging Bowl"), foyer_eteint=("Foyer antique", "Ancient Hearth"), lampe_huile=("Lampe à huile antique", "Ancient Oil Lamp"), perle_sibylle=("Perle de la Sibylle", "Sibyl's Pearl"), trepied_sibylle=("Trépied de la Sibylle", "Sibyl's Tripod"), autel_sibylle=("Autel de la Sibylle", "Sibyl's Altar")).items(): d["block.onepiecemod."+n] = (f, g)[i]
+            vasque_pendue_eteinte=("Vasque pendue antique", "Ancient Hanging Bowl"), foyer_eteint=("Foyer antique", "Ancient Hearth"), lampe_huile=("Lampe à huile antique", "Ancient Oil Lamp"), perle_sibylle=("Perle de la Sibylle", "Sibyl's Pearl"), trepied_sibylle=("Trépied de la Sibylle", "Sibyl's Tripod"), autel_sibylle=("Autel de la Sibylle", "Sibyl's Altar"), brasero_vent=("Brasero du vent", "Brazier of the Wind")).items(): d["block.onepiecemod."+n] = (f, g)[i]
     p.write_text("{\n"+",\n".join(f"  {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)}" for k, v in d.items())+"\n}\n", encoding="utf-8")
 print(len(FRUITS), "fruits au butin ;", len(T), "textes")
