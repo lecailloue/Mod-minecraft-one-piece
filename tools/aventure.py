@@ -51,7 +51,7 @@ dump(A+"models/item/colosse_dieu_spawn_egg.json", {"parent": "minecraft:item/tem
 # ------------------------------------------------------------------ la lame du pegase : une de ses plumes, montee en sabre
 li = json.load(open(A+"maillages/lame_pegase.json"))["images"]
 dump(A+"models/item/lame_pegase.json", {"loader": "neoforge:separate_transforms", "parent": "neoforge:item/default", "gui_light": "front", "base": {"parent": ID+"item/lame_pegase_main"}, "perspectives": {"gui": {"parent": "minecraft:item/generated", "textures": {"layer0": ID+"item/lame_pegase"}}}})
-L3 = {"rotation": [-22, 90, 0], "translation": [0, 5.8, -.75], "scale": [.95, .95, .95]}; L1 = {"rotation": [-38, 122, -12], "translation": [1.5, 4.4, -1.5], "scale": [.68, .68, .68]}
+L3 = {"rotation": [-22, 90, 0], "translation": [0, 5.8, -.75], "scale": [.95, .95, .95]}; L1 = {"rotation": [-38, 200, -12], "translation": [1.5, 4.4, -1.5], "scale": [.68, .68, .68]}
 dump(A+"models/item/lame_pegase_main.json", {"loader": ID+"maille", "maille": "lame_pegase", "render_type": "minecraft:cutout", "textures": {**{f"t{k}": ID+"block/nature/"+t for k, t in enumerate(li)}, "particle": ID+"block/nature/"+li[0]}, "display": {
     "thirdperson_righthand": L3, "thirdperson_lefthand": L3, "firstperson_righthand": L1, "firstperson_lefthand": L1, "gui": {"rotation": [0, 0, -45], "translation": [-2.1, -2.1, 0], "scale": [.52, .52, .52]}, "ground": {"translation": [0, 4, 0], "scale": [.5, .5, .5]}, "fixed": {"rotation": [0, 180, -45], "scale": [.6, .6, .6]}}})
 dump(A+"models/item/homme_pegase_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})
