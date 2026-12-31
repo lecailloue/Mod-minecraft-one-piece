@@ -6,10 +6,15 @@ import com.mojang.serialization.MapCodec;
 import net.lecailloue.onepiece.OnePieceMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.HalfTransparentBlock;
@@ -83,7 +88,8 @@ public final class TownBlocks {
                     BlockBehaviour.Properties p = BlockBehaviour.Properties.of().strength(hard, stone ? 6 : hard).sound(sound).lightLevel(state -> light);
                     return stone ? p.requiresCorrectToolForDrops() : p.ignitedByLava();
                 };
-                Supplier<Block> make = switch (kind) {
+                JsonArray flammes = o.getAsJsonArray("flammes");
+                Supplier<Block> make = flammes != null ? () -> new PetitFeu(kind.equals("meuble_mur") ? base.get().noOcclusion().noCollission() : base.get().noOcclusion(), boxes, flammes) : switch (kind) {
                     case "panneau" -> () -> new Facing(solid ? base.get().noOcclusion() : base.get().noOcclusion().noCollission(), boxes);
                     case "enseigne", "tenture", "meuble_mur", "draperie" -> () -> new Facing(base.get().noOcclusion().noCollission(), boxes);
                     case "vitre", "verriere", "jardiniere", "meuble", "planche" -> () -> new Facing(base.get().noOcclusion(), boxes);
@@ -213,6 +219,35 @@ public final class TownBlocks {
         @Override
         protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
             return shapes.get((state.getValue(FACING).get2DDataValue() + 2) % 4);
+        }
+    }
+
+    /** Un petit feu : sa flamme est dans le modele ; ici, sa fumee, ses etincelles, et son crepitement. */
+    static final class PetitFeu extends Facing {
+        private final JsonArray boites, flammes;
+
+        PetitFeu(Properties properties, JsonArray boites, JsonArray flammes) {
+            super(properties, boites);
+            this.boites = boites;
+            this.flammes = flammes;
+        }
+
+        @Override
+        protected MapCodec<? extends HorizontalDirectionalBlock> codec() { return simpleCodec(p -> new PetitFeu(p, boites, flammes)); }
+
+        @Override
+        public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+            if (random.nextInt(60) == 0) level.playLocalSound(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, SoundEvents.CAMPFIRE_CRACKLE, SoundSource.BLOCKS, 0.25F, 0.8F + random.nextFloat() * 0.4F, false);
+            if (random.nextInt(4) != 0) return;
+            JsonArray f = flammes.get(random.nextInt(flammes.size())).getAsJsonArray();
+            double x = f.get(0).getAsDouble() - 0.5, z = f.get(2).getAsDouble() - 0.5, large = f.get(3).getAsDouble() * 0.2;
+            for (int i = (state.getValue(FACING).get2DDataValue() + 2) % 4; i > 0; i--) {
+                double t = x;
+                x = -z;
+                z = t;
+            }
+            level.addParticle(random.nextInt(3) == 0 ? ParticleTypes.SMALL_FLAME : ParticleTypes.SMOKE, pos.getX() + 0.5 + x + random.nextGaussian() * large * 0.6, pos.getY() + f.get(1).getAsDouble() + 0.25 + random.nextFloat() * large * 2,
+                    pos.getZ() + 0.5 + z + random.nextGaussian() * large * 0.6, 0, 0.015, 0);
         }
     }
 
