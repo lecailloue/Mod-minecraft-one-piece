@@ -270,6 +270,12 @@
     "onepiecemod:platre_creme",
     "onepiecemod:platre_creme_escalier",
     "onepiecemod:platre_creme_dalle",
-    "onepiecemod:lame_scie"
+    "onepiecemod:lame_scie",
+    "onepiecemod:touffe_rubis",
+    "onepiecemod:herbe_or_pied",
+    "onepiecemod:herbe_or_tete",
+    "onepiecemod:marguerites_or",
+    "onepiecemod:fleurs_neige",
+    "onepiecemod:roseau_tete"
   ]
 }

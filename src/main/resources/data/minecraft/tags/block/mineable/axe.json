@@ -372,6 +372,8 @@
     "onepiecemod:rondins",
     "onepiecemod:planches_pile",
     "onepiecemod:vigne_palissee",
-    "onepiecemod:bougie_haute"
+    "onepiecemod:bougie_haute",
+    "onepiecemod:grand_champignon",
+    "onepiecemod:tronc_creux"
   ]
 }

@@ -16,8 +16,8 @@ final class Automne {
             new Lieu("vieux_chateau", 262, 96, -309, 42, 180), new Lieu("hameau_puits", 92, 104, -161, 36, 180), new Lieu("moulin_eau", 170, 87, -98, 30, 0),
             new Lieu("moulin_vent", 313, 100, -82, 34, -90), new Lieu("ferme", 323, 82, 28, 46, -90), new Lieu("ecuries", 246, 97, 134, 32, 180),
             new Lieu("vignoble", 384, 81, 193, 40, 180), new Lieu("auberge_riviere", 200, 71, 264, 40, -90), new Lieu("vigie", -436, 74, 148, 30, 0),
-            new Lieu("camp_arbres", -372, 86, 8, 40, 0), new Lieu("arche", 440, 74, -330, 58, -120), new Lieu("grotte_mer", -438, 64, -86, 44, 90),
-            new Lieu("crique_nord", 70, 67, -438, 46, 180), new Lieu("plage_est", 424, 62, 92, 50, -90), new Lieu("plage_ouest", -366, 63, 296, 42, 90));
+            new Lieu("camp_arbres", -372, 86, 8, 40, 0), new Lieu("arche", 440, 74, -330, 58, -120), new Lieu("grotte_mer", -436, 65, -84, 44, 90),
+            new Lieu("crique_nord", 70, 67, -438, 46, 180), new Lieu("plage_est", 408, 64, 92, 50, -90), new Lieu("plage_ouest", -352, 65, 296, 42, 90));
 
     private Automne() {}
 

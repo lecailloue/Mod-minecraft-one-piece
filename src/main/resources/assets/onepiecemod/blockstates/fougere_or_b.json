@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/fougere_or_b"},"facing=east":{"model":"onepiecemod:block/ville/fougere_or_b","y":90},"facing=south":{"model":"onepiecemod:block/ville/fougere_or_b","y":180},"facing=west":{"model":"onepiecemod:block/ville/fougere_or_b","y":270}}}

@@ -98,8 +98,8 @@ def bois_flotte():
     print("bois flotte", n)
 # ------------------------------------------------------------------ les chemins
 LIENS = [("porte", "bourg"), ("bourg sud", "port"), ("port", "chantier"), ("port", "pecheurs"), ("pecheurs", "phare"), ("bourg", "pont est"), ("pont ouest", "bucherons est"), ("bucherons sud", "capitaine"), ("bucherons", "vigie"), ("bucherons", "camp"), ("vigie", "camp"), ("porte", "scierie"), ("porte", "auberge"), ("auberge est", "ecuries"), ("ecuries", "vigne"), ("ecuries", "ferme"), ("ferme", "moulin"), ("moulin", "moulin_eau"), ("moulin_eau", "hameau"), ("hameau", "chasse"), ("chasse", "mine"), ("mine", "chute"), ("scierie", "lac"), ("lac", "chute"), ("chute", "hameau"), ("hameau", "ruine"), ("ruine", "arche"), ("chasse", "crique"), ("vigne", "plage est"), ("ferme", "plage est"), ("bucherons sud", "plage ouest"), ("camp", "grotte"), ("auberge est", "vigne"), ("phare", "vigne"), ("moulin_eau", "porte est" if 0 else "ferme")]
-ENTREES.update({"porte": (0, 166), "chute": (-116, -146), "lac": (-176, -8), "arche": (440, -330), "crique": (70, -438), "plage est": (424, 92), "plage ouest": (-366, 296), "grotte": (-438, -86)})
-TRACES = {}
+ENTREES.update({"porte": (0, 166), "chute": (-116, -146), "lac": (-176, -8), "arche": (440, -330), "crique": (70, -438), "plage est": (408, 92), "plage ouest": (-352, 296), "grotte": (-436, -84)})
+TRACES = {}; CHEMIN = np.zeros((N, N), bool)
 def routes():
     """Des chemins de paves et de feuilles mortes : le trace le moins raide, adouci par demi-marches, des marches de pierre, des ponts de bois sur les ruisseaux, des lanternes."""
     global H
@@ -132,13 +132,13 @@ def routes():
     pav = np.zeros((N, N), np.int8)
     for (i, k), (dd, hh, r) in neuf.items():
         if WL[i, k] > 0 or S[i, k] < 1:
-            if dd < 2.2: ponts.append((i, k, hh, dd))
+            if dd < 2.2 and (WL[i, k] > 0 or 130 < i+X0 < 200): ponts.append((i, k, hh, dd))
             continue
         if dd <= r+.6: H[i, k], DEMI[i, k] = (int(np.floor(hh+.25)), (hh+.25) % 1 >= .5); pav[i, k] = 1; cible[i, k] = hh
         else:
             m = (dd-r-.6)*1.15+.6; v = float(np.clip(H[i, k], hh-m, hh+m+.4))
             if abs(v-H[i, k]) > .6: H[i, k] = int(round(v)); DEMI[i, k] = False
-    r2 = nd.gaussian_filter(rnd, 1.0); r2 = (r2-r2.mean())/r2.std(); m = pav > 0; bord = nd.distance_transform_edt(pav > 0) < 1.6; T[m] = np.where(rnd[m] < .62, pid("o:pave_feuilles"), pid("o:pave_automne")); q = m & (r2 > 1.0); T[q] = pid("o:terre_automne"); q = m & bord & (rnd < .55); T[q] = np.where(rnd[q] < .2, pid("o:herbe_feuilles"), pid("o:terre_automne")); USED[m] = True; ROC[m] = False
+    r2 = nd.gaussian_filter(rnd, 1.0); r2 = (r2-r2.mean())/r2.std(); m = pav > 0; bord = nd.distance_transform_edt(pav > 0) < 1.6; T[m] = np.where(rnd[m] < .62, pid("o:pave_feuilles"), pid("o:pave_automne")); q = m & (r2 > 1.0); T[q] = pid("o:terre_automne"); q = m & bord & (rnd < .55); T[q] = np.where(rnd[q] < .2, pid("o:herbe_feuilles"), pid("o:terre_automne")); USED[m] = True; ROC[m] = False; CHEMIN[m] = True
     # les ponts de planches
     vus = {}
     for i, k, hh, dd in ponts:
@@ -162,3 +162,7 @@ def routes():
     print("chemins", int(m.sum()), "cases,", len(vus), "de pont,", n_, "lanternes")
 def tout():
     enceinte(); donjon(); ville(); porte_ville(); port(); pecheurs(); lieux(); arche(486, -356); grotte(-452, -92, 1, 0); bois_flotte(); routes(); vieillir()
+    # l'herbe des lieux batis n'est pas nue : les plantes y poussent partout ou rien n'est construit
+    haut = np.zeros((N, N), bool)
+    for j in range(1, 5): haut |= np.take_along_axis(V, np.minimum(H.astype(int)+j, NY-1)[..., None], 2)[..., 0] > 1
+    libre = USED & ~DEDANS & np.isin(T, [pid("o:"+q) for q in ("herbe_feuilles", "herbe_automne", "herbe_or", "litiere_orange", "litiere_rouge")]) & ~nd.maximum_filter(haut, 3) & ~nd.maximum_filter(CHEMIN, 3); USED[libre] = False; print("herbe rendue aux plantes", int(libre.sum()))

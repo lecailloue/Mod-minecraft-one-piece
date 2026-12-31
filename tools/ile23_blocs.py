@@ -30,7 +30,7 @@ def mousse_(f, part=.30, c=(112, 116, 40), g=0):
     """De la mousse d'automne qui coule du haut des pierres."""
     def h(r): o = f(r); q = dou(r, 8)*.55+dou(r, 4)*.45-(Y2 % 16)/16*.12; m = q > np.quantile(q, 1-part); o[m, :3] = (np.array(c)*(.66+.62*r.random((32, 32)))[..., None])[m]; e = m & ~np.roll(m, 1, 0); o[e, :3] = np.minimum(255, o[e, :3]*1.32); return np.clip(o, 0, 255)
     return h
-PIERRE, OR_, SOMBRE, MIEL = (138, 137, 151), (238, 164, 32), (78, 53, 38), (172, 112, 56)
+PIERRE, OR_, SOMBRE, MIEL = (138, 137, 151), (252, 176, 42), (80, 54, 39), (172, 112, 56)
 fort = appareil(PIERRE, (16, 16), 16, vary=.08, rayures=1)
 add("tuile_or", "plein", appareil(OR_, (17, 15), 16, vary=.08, grain=.10, clair=1.20, sombre=.60, rayures=2), "Tuiles d'or", "Golden Roof Tiles", variantes=3)
 add("pierre_fort", "plein", fort, "Pierre de fort", "Fort Stone", variantes=3); add("pierre_fort_moussue", "plein", mousse_(fort, .22), "Pierre de fort moussue", "Mossy Fort Stone", variantes=3)
@@ -82,7 +82,14 @@ def roc2(c, fissures=4):
 ROC = (138, 136, 149); add("roc_gris", "plein", roc2(ROC), "Roc gris", "Grey Rock", variantes=4); add("roc_sombre", "plein", roc2((104, 102, 117), 5), "Roc sombre", "Dark Rock", variantes=3); add("roc_moussu", "plein", mousse_(roc2(ROC), .34), "Roc moussu", "Mossy Rock", variantes=4)
 # ------------------------------------------------------------------ les sols
 FM = ((214, 74, 24), (232, 122, 30), (198, 40, 28), (236, 164, 44))   # les feuilles tombees
+ERABLES = [np.array([[q == "#" for q in l] for l in p.split("|")]) for p in ("...#...|.#.#.#.|.#####.|##.#.##|..###..|.##.##.|...#...", "..#...|.###.#|######|.####.|##.#..|...#..", "...#...|#.###.#|.#####.|..###..|.##.##.|...#...|...#...")]
 def feuille_pixel(o, r, c, x, y, s=1.):
+    if s > .95:   # les plus grandes ont la forme d'une feuille d'erable
+        m = np.rot90(ERABLES[int(r.integers(3))], int(r.integers(4)))
+        for j, i in np.argwhere(m): k = 1.2 if i == m.shape[1]//2 else .84 if j > m.shape[0]*.6 else 1.; o[(y+j) % 32, (x+i) % 32] = (*np.minimum(255, np.array(c)*k), 255)
+        return
+    feuille_simple(o, r, c, x, y, s)
+def feuille_simple(o, r, c, x, y, s=1.):
     """Une petite feuille tombee, dentelee, de quelques points."""
     a = r.random()*6.28; dx, dy = np.cos(a), np.sin(a)
     for i in range(-3, 4):
@@ -131,7 +138,7 @@ def feuillage(c, clair, ombre, trous=.05, n=46, lf=4.6):
                         if abs(v) < g: k = 1.0 if v < 0 else .80; k *= 1.16 if abs(v) < .55 and s < .7 else 1; k *= .70 if g-abs(v) < .9 and v > 0 else 1; p = (int(y+jy) % 32, int(x+jx) % 32); o[p] = (*np.clip(cc*k, 0, 255), 255); vide[p] = False
         m = vide & (dou(r, 4) > 1-trous*7); o[m] = (*(np.array(ombre)*.8), 0); return o
     return f
-FEUI = {"rubis": ((186, 16, 34), (240, 48, 58), (76, 6, 20), "Feuillage rubis", "Ruby Leaves"), "grenat": ((150, 14, 36), (204, 32, 50), (58, 6, 20), "Feuillage grenat", "Garnet Leaves"), "ambre": ((210, 92, 14), (244, 138, 34), (104, 34, 8), "Feuillage ambre", "Amber Leaves"), "or": ((220, 150, 16), (252, 200, 48), (122, 72, 10), "Feuillage d'or", "Golden Leaves"), "olive": ((98, 96, 34), (150, 142, 52), (44, 44, 18), "Feuillage olive", "Olive Leaves")}
+FEUI = {"rubis": ((206, 20, 36), (255, 62, 66), (92, 8, 22), "Feuillage rubis", "Ruby Leaves"), "grenat": ((172, 16, 38), (226, 40, 56), (72, 8, 22), "Feuillage grenat", "Garnet Leaves"), "ambre": ((230, 100, 18), (255, 152, 44), (122, 42, 10), "Feuillage ambre", "Amber Leaves"), "or": ((240, 164, 20), (255, 214, 62), (142, 84, 12), "Feuillage d'or", "Golden Leaves"), "olive": ((98, 96, 34), (150, 142, 52), (44, 44, 18), "Feuillage olive", "Olive Leaves")}
 def touffes_(r, faces):   # des touffes qui depassent du cube : la silhouette n'est jamais lisse
     return [(f, round(r.uniform(0, 8), 1), round(r.uniform(0, 8), 1), round(r.uniform(5, 8), 1), round(r.uniform(5, 8), 1), round(r.uniform(1.6, 3.4), 1)) for f in faces]
 for n, (c, cl, om, fr, en) in FEUI.items(): add("feuilles_"+n, "feuilles", feuillage(c, cl, om, .012), fr, en, "grass", .2, tool="hoe", variantes=4); C["feuilles_"+n]["touffes"] = [touffes_(rng(f"touffes{i}"), q) for i, q in enumerate((("up", "north", "west", "down"), ("up", "up", "east"), ("south", "east", "north", "down"), ("up", "south", "west")))]

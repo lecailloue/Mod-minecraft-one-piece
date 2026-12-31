@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/champignons_beiges"},"facing=east":{"model":"onepiecemod:block/ville/champignons_beiges","y":90},"facing=south":{"model":"onepiecemod:block/ville/champignons_beiges","y":180},"facing=west":{"model":"onepiecemod:block/ville/champignons_beiges","y":270}}}
