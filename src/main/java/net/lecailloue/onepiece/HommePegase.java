@@ -67,7 +67,7 @@ public class HommePegase extends PathfinderMob implements Enemy {
     private final Set<Integer> touches = new HashSet<>();
     /** Celui des braseros (et non un pegase sorti d'un oeuf). */
     public boolean duParvis;
-    private Vec3 centre, cible, depart;
+    private Vec3 centre, cible, pivot;
     private double rayon = 17, tour;
     private int timer, repos = 24, loin = 60, elan = 90, special = 40, seul, ordre, bloque, coups;
     private float ligne;
@@ -149,7 +149,10 @@ public class HommePegase extends PathfinderMob implements Enemy {
         if (g == LASSE) playSound(SoundEvents.HORSE_BREATHE, 2.4F, 0.6F);
         if (g == LASSE || g == SOUFFLE || g == RUADE) aTerre();
         if (g == PIQUE || g == PILIERS) decolle();
-        if (g == PILIERS) tour = centre == null ? 0 : Math.atan2(getZ() - centre.z, getX() - centre.x);
+        if (g == PILIERS) {   // sorti d'un oeuf, il tourne au-dessus de sa proie
+            pivot = centre != null ? centre : sol(getTarget() == null ? position() : getTarget().position());
+            tour = Math.atan2(getZ() - pivot.z, getX() - pivot.x);
+        }
     }
 
     /** Passe a cette forme (aussi pour les essais et les photos). */
@@ -566,7 +569,6 @@ public class HommePegase extends PathfinderMob implements Enemy {
             return;
         }
         if (timer == 27) {
-            depart = position();
             cible = sol(foe == null ? devant(9) : foe.position().add(foe.getKnownMovement().multiply(5, 0, 5)).add(0, 1, 0));
             if (centre != null && cible.y < centre.y - 4) cible = centre;
             face(vers(cible), 90);
@@ -617,7 +619,7 @@ public class HommePegase extends PathfinderMob implements Enemy {
 
     /** Il galope dans le ciel autour du parvis ; sous ses proies, le sol rougeoie de vert, puis une colonne de feu jaillit. */
     private void piliers(ServerLevel server, LivingEntity foe) {
-        Vec3 o = milieu();
+        Vec3 o = pivot == null ? milieu() : pivot;
         tour += 0.055;
         double r = Math.min(rayon - 3, 12), h = o.y + 8 * doux(timer / 24.0) * (timer > 120 ? 1 - doux((timer - 120) / 20.0) : 1);
         Vec3 but = new Vec3(o.x + Math.cos(tour) * r, h, o.z + Math.sin(tour) * r);
