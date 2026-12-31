@@ -46,6 +46,11 @@ public final class WorldTest {
             if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] rite de la Sibylle : {}", mal);
             return mal.isEmpty();
         });
+        step.accept("Monde : 1.1, l'offrande au dieu endormi existe d'un bout a l'autre (or, bassin, colosse)", () -> {
+            String mal = Offrande.essai(level());
+            if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] offrande : {}", mal);
+            return mal.isEmpty();
+        });
         step.accept("Monde : 1.1, le butin des coffres anciens", WorldTest::butin);
         step.accept("Monde : 1.1, le sanctuaire des abysses garde son air", WorldTest::sanctuaire);
         step.accept("Monde : des sucreries geantes de toutes sortes sur l'ile Bonbon", WorldTest::sweets);

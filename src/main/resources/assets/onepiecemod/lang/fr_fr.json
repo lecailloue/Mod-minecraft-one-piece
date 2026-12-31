@@ -4206,5 +4206,21 @@
   "onepiecemod.sibylle.vaincue": "La Sibylle se tait",
   "onepiecemod.sibylle.vaincue.sub": "L'eau l'a reprise, son orbe est à toi",
   "onepiecemod.sibylle.commande": "C'est fait.",
-  "block.onepiecemod.autel_sibylle": "Autel de la Sibylle"
+  "block.onepiecemod.autel_sibylle": "Autel de la Sibylle",
+  "entity.onepiecemod.colosse_dieu": "Colosse du dieu endormi",
+  "item.onepiecemod.colosse_dieu_spawn_egg": "Œuf : colosse du dieu endormi",
+  "item.onepiecemod.gantelet_colosse": "Poing du colosse",
+  "onepiecemod.gantelet_colosse.tooltip": "Clic droit : frappe le sol, une faille court droit devant et fait tout sauter",
+  "onepiecemod.offrande.attend": "Sa paume est vide. De l'or jeté dans l'eau, sous son visage, lui rappellerait les prières…",
+  "onepiecemod.offrande.refus": "Le dieu n'en veut pas. Il attend de l'or, ou des Berrys.",
+  "onepiecemod.offrande.dort": "Le dieu dort. Il faudra revenir demain.",
+  "onepiecemod.offrande.deja": "Son colosse est déjà debout !",
+  "onepiecemod.offrande.paisible": "Rien ne répond : le monde est en paisible.",
+  "onepiecemod.offrande.accepte": "L'offrande est prise",
+  "onepiecemod.offrande.accepte.sub": "Le dieu entrouvre les yeux…",
+  "onepiecemod.offrande.vient": "Le colosse se lève",
+  "onepiecemod.offrande.vient.sub": "Montre que tu mérites d'être exaucé",
+  "onepiecemod.offrande.vaincu": "Le colosse est tombé",
+  "onepiecemod.offrande.vaincu.sub": "Le dieu referme les yeux, il t'a exaucé",
+  "onepiecemod.offrande.commande": "C'est fait."
 }

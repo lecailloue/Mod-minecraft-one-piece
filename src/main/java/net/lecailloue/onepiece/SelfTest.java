@@ -884,6 +884,18 @@ public final class SelfTest {
         return golem;
     }
 
+    private static ColosseDieu colosse;
+
+    /** Un colosse sorti d'un oeuf, tourne vers +z, avec cette proie. */
+    private static ColosseDieu colosse(LivingEntity prey) {
+        colosse = OnePieceMod.COLOSSE.get().create(level);
+        colosse.moveTo(0.5, 200, 0.5, 0, 0);
+        colosse.yBodyRot = colosse.yHeadRot = 0;
+        level.addFreshEntity(colosse);
+        colosse.setTarget(prey);
+        return colosse;
+    }
+
     private static Sibylle sibylle;
 
     /** Une Sibylle sortie d'un oeuf, au ras d'une eau imaginaire, tournee vers +z, avec cette proie. */
@@ -991,6 +1003,23 @@ public final class SelfTest {
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(OnePieceMod.ORBE_SIBYLLE.get()));
             player.getMainHandItem().use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND);
         }, () -> hurt(a) && player.hasEffect(net.minecraft.world.effect.MobEffects.WATER_BREATHING) && player.getCooldowns().isOnCooldown(OnePieceMod.ORBE_SIBYLLE.get()));
+        step("Colosse : le poing droit, puis le gauche", 50, () -> colosse(a = mob(EntityType.IRON_GOLEM, 0.5, 5.5)).lance(ColosseDieu.POINGS), () -> colosse.getMaxHealth() == 480 && a.getHealth() <= a.getMaxHealth() - 20);
+        step("Colosse : la faille court droit devant", 46, () -> colosse(a = mob(EntityType.IRON_GOLEM, 0.5, 11.5)).lance(ColosseDieu.FAILLE), () -> a.getHealth() <= a.getMaxHealth() - 8);
+        step("Colosse : l'onde fait le tour, puis il est sans force", 70, () -> colosse(a = mob(EntityType.IRON_GOLEM, 0.5, 9.5)).lance(ColosseDieu.SEISME), () -> a.getHealth() <= a.getMaxHealth() - 7 && colosse.geste() == ColosseDieu.LASSE);
+        step("Colosse : le rocher tombe sur sa proie", 90, () -> colosse(a = mob(EntityType.IRON_GOLEM, 0.5, 13.5)).lance(ColosseDieu.ROCHER), () -> a.getHealth() <= a.getMaxHealth() - 6);
+        step("Colosse : la charge renverse", 60, () -> colosse(a = mob(EntityType.IRON_GOLEM, 0.5, 11.5)).lance(ColosseDieu.CHARGE), () -> a.getHealth() <= a.getMaxHealth() - 12);
+        step("Colosse : le bond retombe sur sa proie", 60, () -> colosse(a = mob(EntityType.IRON_GOLEM, 0.5, 13.5)).lance(ColosseDieu.BOND), () -> a.getHealth() <= a.getMaxHealth() - 14 && colosse.getY() > 198 && colosse.getY() < 203);
+        step("Colosse : de lui-meme il va vers sa proie et la frappe", 200, () -> colosse(a = mob(EntityType.IRON_GOLEM, 0.5, 13.5)), () -> a.getHealth() <= a.getMaxHealth() - 15 && colosse.isAlive() && colosse.getY() > 198);
+        step("Colosse : a moitie de sa vie, il s'emporte", 30, () -> colosse(a = mob(EntityType.IRON_GOLEM, 0.5, 9.5)).setHealth(200), () -> colosse.colere());
+        step("Colosse : vaincu, il laisse son poing et des Berrys", 112, () -> colosse(null).hurt(level.damageSources().playerAttack(player), 90000),
+                () -> colosse.isRemoved() && drops(OnePieceMod.GANTELET.get()) == 1 && drops(OnePieceMod.BERRYS.get(2).get()) >= 4);
+        step("Colosse : son poing fend le sol devant soi", 10, () -> {
+            a = mob(EntityType.HUSK, 0.5, 6.5);
+            player.setYRot(0);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(OnePieceMod.GANTELET.get()));
+            player.setOnGround(true);
+            player.getMainHandItem().use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        }, () -> hurt(a) && player.getCooldowns().isOnCooldown(OnePieceMod.GANTELET.get()));
         step("Recettes de l'armure croustillante", 2, () -> {}, () -> java.util.stream.Stream.of("casque_croustillant", "plastron_croustillant", "jambieres_croustillantes", "bottes_croustillantes", "epee_croustillante", "bouclier_biscuit")
                 .allMatch(n -> level.getRecipeManager().byKey(OnePieceMod.id(n)).isPresent()));
         with(Fruit.BISU, "Roll Pretzel", 5, () -> { a = mob(EntityType.HUSK, 0.5, 4.5); cast(Move.PRETZEL); },

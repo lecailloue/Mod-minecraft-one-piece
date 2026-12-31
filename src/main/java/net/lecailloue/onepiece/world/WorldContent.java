@@ -240,6 +240,7 @@ public final class WorldContent {
         StormLair.init();
         FeuxSacres.init();
         Sibylles.init();
+        Offrande.init();
         SeaLife.init();
         Volieres.init();
         SeaBorder.init();

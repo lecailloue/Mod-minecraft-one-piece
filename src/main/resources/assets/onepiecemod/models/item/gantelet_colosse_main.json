@@ -1,0 +1,129 @@
+{
+  "loader": "onepiecemod:maille",
+  "maille": "gantelet_colosse",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "t0": "onepiecemod:block/nature/co_fond",
+    "t1": "onepiecemod:block/nature/co_marbre_4",
+    "t2": "onepiecemod:block/nature/co_arete",
+    "t3": "onepiecemod:block/nature/co_marbre_3",
+    "t4": "onepiecemod:block/nature/co_marbre_1",
+    "t5": "onepiecemod:block/nature/co_marbre_2",
+    "t6": "onepiecemod:block/nature/co_marbre_0",
+    "t7": "onepiecemod:block/nature/co_cle",
+    "t8": "onepiecemod:block/nature/co_vagues",
+    "t9": "onepiecemod:block/nature/co_etoiles",
+    "particle": "onepiecemod:block/nature/co_fond"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        0.4,
+        4.6
+      ],
+      "scale": [
+        0.86,
+        0.92,
+        0.86
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        0.4,
+        4.6
+      ],
+      "scale": [
+        0.86,
+        0.92,
+        0.86
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        120,
+        -90,
+        -18
+      ],
+      "translation": [
+        -0.6,
+        1.2,
+        -5.6
+      ],
+      "scale": [
+        0.76,
+        0.76,
+        0.76
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        120,
+        -90,
+        -18
+      ],
+      "translation": [
+        -0.6,
+        1.2,
+        -5.6
+      ],
+      "scale": [
+        0.76,
+        0.76,
+        0.76
+      ]
+    },
+    "gui": {
+      "rotation": [
+        14,
+        28,
+        0
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    },
+    "ground": {
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        4,
+        0
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    }
+  }
+}
