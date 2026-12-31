@@ -1,0 +1,132 @@
+{
+  "loader": "onepiecemod:maille",
+  "maille": "lame_pegase",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "t0": "onepiecemod:block/nature/pg_lame",
+    "t1": "onepiecemod:block/nature/pg_barre",
+    "t2": "onepiecemod:block/nature/pg_v0",
+    "t3": "onepiecemod:block/nature/pg_v1",
+    "t4": "onepiecemod:block/nature/pg_v2",
+    "t5": "onepiecemod:block/nature/pg_v3",
+    "t6": "onepiecemod:block/nature/pg_v4",
+    "t7": "onepiecemod:block/nature/pg_v5",
+    "t8": "onepiecemod:block/nature/pg_v6",
+    "t9": "onepiecemod:block/nature/pg_aile",
+    "t10": "onepiecemod:block/nature/pg_arete",
+    "t11": "onepiecemod:block/nature/pg_nuit",
+    "t12": "onepiecemod:block/nature/pg_ruban",
+    "particle": "onepiecemod:block/nature/pg_lame"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        -22,
+        90,
+        0
+      ],
+      "translation": [
+        0,
+        5.8,
+        -0.75
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        -22,
+        90,
+        0
+      ],
+      "translation": [
+        0,
+        5.8,
+        -0.75
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        -38,
+        122,
+        -12
+      ],
+      "translation": [
+        1.5,
+        4.4,
+        -1.5
+      ],
+      "scale": [
+        0.68,
+        0.68,
+        0.68
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        -38,
+        122,
+        -12
+      ],
+      "translation": [
+        1.5,
+        4.4,
+        -1.5
+      ],
+      "scale": [
+        0.68,
+        0.68,
+        0.68
+      ]
+    },
+    "gui": {
+      "rotation": [
+        0,
+        0,
+        -45
+      ],
+      "translation": [
+        -2.1,
+        -2.1,
+        0
+      ],
+      "scale": [
+        0.52,
+        0.52,
+        0.52
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        4,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        -45
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
+    }
+  }
+}

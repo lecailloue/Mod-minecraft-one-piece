@@ -442,10 +442,10 @@ PC.paire("aile_a", "corps", *AC)(lambda b: monte_aile(b, AC, KC, 46, False)); PC
 PC.paire("av_cuisse", "corps", 8.6, 36, 23.6)(cuisse_ac); PC.paire("av_tibia", "av_cuisse", 8.8, 19, 23.4)(tibia_ac); PC.paire("av_pied", "av_tibia", 8.8, 8.4, 23.4)(lambda b: sabot_c(b, 8.8, 23.4))
 PC.paire("ar_cuisse", "corps", 8.6, 40, -24.0)(cuisse_rc); PC.paire("ar_tibia", "ar_cuisse", 8.8, 19.4, -28.6)(tibia_rc); PC.paire("ar_pied", "ar_tibia", 8.8, 8.4, -28.6)(lambda b: sabot_c(b, 8.8, -28.6))
 PC.os("queue_a", "corps", 0, 52, -32.4)(crins(QUEUE_C, 8.4, 4.6, 0, .36, (0, .7, -1))); PC.os("queue_b", "queue_a", 0, 45, -47)(crins(QUEUE_C, 8.4, 4.6, .36, .68, (0, .7, -1))); PC.os("queue_c", "queue_b", 0, 32, -55)(crins(QUEUE_C, 8.4, 4.6, .68, 1.01, (0, .7, -1)))
-# ------------------------------------------------------------------ les flammes : des cubes, image par image ; dix images qui se bouclent
-IMAGES = 10
+# ------------------------------------------------------------------ les flammes : des cubes, image par image ; vingt images qui se bouclent
+IMAGES = 20
 def langues(L, px, graine, creux=None):
-    """Des langues de feu en petits cubes. L : (depart, milieu, bout, rayon au depart, phase, vivacite). Rend dix listes de facettes (en unites). Clair au pied, sombre au bout ; les pointes se detachent et s'envolent."""
+    """Des langues de feu en petits cubes. L : (depart, milieu, bout, rayon au depart, phase, vivacite). Rend vingt listes de facettes (en unites). Clair au pied, sombre au bout ; les pointes se detachent et s'envolent."""
     r = np.random.default_rng(graine); S_ = np.linspace(0, 1, 26); lo = np.min([np.min(l[:3], axis=0)-l[3]-2*px for l in L], axis=0); hi = np.max([np.max(l[:3], axis=0)+l[3]+3*px for l in L], axis=0); n = np.ceil((hi-lo)/px).astype(int); I = np.stack(np.meshgrid(*[np.arange(k) for k in n], indexing="ij"), -1); V = lo+(I+.5)*px; gr = r.uniform(-1, 1, tuple(n)); out = []
     for f in range(IMAGES):
         t = f/IMAGES; chaud = np.full(tuple(n), -1.)
@@ -530,7 +530,7 @@ def poses():
     C["ailes_haut"] = pose(corps=(-16, 0, 0), _y=6, cou=(6, 0, 0), deux_aile_a=(0, -24, 52), deux_aile_b=(0, -14, 26), deux_av_cuisse=(-20, 0, 2), deux_av_tibia=(52, 0, 0), deux_ar_cuisse=(16, 0, 2)); C["ailes_bas"] = pose(corps=(6, 0, 0), _y=-2, cou=(12, 0, 0), tete=(-12, 0, 0), deux_aile_a=(0, 52, -16), deux_aile_b=(0, 34, -18), deux_av_cuisse=(-12, 0, 3), deux_ar_cuisse=(-6, 0, 2))
     C["couche"] = pose(_y=-27.5, corps=(2, 0, 0), cou=(36, 0, 0), tete=(18, 0, 0), deux_aile_a=(0, -16, -14), deux_aile_b=(0, -6, -20), deux_av_cuisse=(-72, 0, 6), deux_av_tibia=(150, 0, 0), deux_av_pied=(26, 0, 0), deux_ar_cuisse=(-66, 0, 8), deux_ar_tibia=(142, 0, 0), deux_ar_pied=(-20, 0, 0), queue_a=(16, 0, 0))
     C["meurt"] = pose(_y=-24, corps=(0, 0, 78), cou=(20, 0, 14), tete=(10, 0, 0), aile_a_g=(0, -20, -10), aile_b_g=(0, 0, -20), aile_a_d=(0, 20, -60), aile_b_d=(0, 0, 10), deux_av_cuisse=(-40, 0, 4), deux_av_tibia=(50, 0, 0), deux_ar_cuisse=(-20, 0, 4), deux_ar_tibia=(40, 0, 0))
-    return {"ph_": H, "py_": Y, "pc_": C}
+    return {"ph_": H, "py_": Y, "pc_": C, "pe_": {}}
 POSES = poses()
 # les gestes : (tick, pose) ; les durees sont celles de HommePegase.java
 GESTES = {"ph_": {"arrive": [(0, "plane"), (44, "plane"), (50, "pose_sol"), (66, "pose_sol"), (84, "garde")], "poings": [(0, "garde"), (6, "arme_d"), (9, "arme_d"), (12, "poing_d"), (15, "poing_d"), (20, "arme_g"), (22, "arme_g"), (25, "poing_g"), (28, "poing_g"), (34, "pied_a"), (37, "pied_a"), (41, "pied_b"), (45, "pied_b"), (54, "garde")],
@@ -540,7 +540,24 @@ GESTES = {"ph_": {"arrive": [(0, "plane"), (44, "plane"), (50, "pose_sol"), (66,
     "pc_": {"nait": [(0, "naissance"), (10, "naissance"), (22, "cabre"), (36, "cabre"), (48, "debout")], "pique": [(0, "vol"), (14, "guette"), (26, "guette"), (31, "pique"), (60, "pique")], "souffle": [(0, "debout"), (14, "ailes_haut"), (20, "ailes_haut"), (25, "ailes_bas"), (32, "ailes_haut"), (36, "ailes_haut"), (41, "ailes_bas"), (48, "ailes_haut"), (52, "ailes_haut"), (57, "ailes_bas"), (64, "ailes_bas"), (76, "debout")],
         "ruade": [(0, "debout"), (14, "cabre"), (26, "cabre"), (31, "debout"), (46, "debout")], "lasse": [(0, "debout"), (10, "couche"), (70, "couche"), (88, "debout")], "mort": [(0, "debout"), (20, "cabre"), (34, "cabre"), (56, "meurt"), (120, "meurt")]}}
 # ------------------------------------------------------------------ cuisson, assemblage
-FORMES = {"ph_": PH, "py_": PY, "pc_": PC}; FICHIER_P = os.path.dirname(os.path.abspath(__file__))+"/pegase.npz"
+PE = Corps("pe_")
+@PE.os("lame", None, 0, 0, 0)
+def lame_plume(b):
+    """Ce qu'il laisse : une de ses grandes plumes, montee en sabre ; y vers la pointe, la poignee sous 0."""
+    with repere(b, (0, 6, 0), rot(0, 0, 90)): plume(b, (0, 0), 0, 46, 6.4, 0, 1., 1.0); plume(b, (1, 1.4), 4, 34, 3.6, .7, .8, .7); [couverture(b, (0, .3), 0, 22, 4.4, s*.95, .9) for s in (1, -1)]
+    piece8(b, b8(-4.4, 4.4, 4.0, 7.0, -1.5, 1.5), OSA, .5); piece8(b, b8(-1.5, 1.5, 3.0, 8.4, -2.0, 2.0), BA, .4)
+    for s in (-1, 1):
+        P = np.zeros((2, 2, 2, 3))
+        for x, (y0, y1, X) in enumerate(((3.8, 7.2, 4.0), (7.4, 10.0, 9.4))):
+            for z, h in enumerate((-1.2, 1.2)): P[x, 0, z], P[x, 1, z] = (s*X, y0, h*(1-.3*x)), (s*X, y1, h*(1-.3*x))
+        piece8(b, P if s > 0 else P[::-1], OSA, .4)
+    fut(b, [(-9, -1.1, 1.1, -1.1, 1.1, .5), (4, -1.2, 1.2, -1.2, 1.2, .5)], NU); [bague(b, y, y+1.1, -1.35, 1.35, -1.35, 1.35, .6, RU, .25, RU) for y in (-7.6, -4.6, -1.6, 1.4)]; piece8(b, b8(-1.7, 1.7, -11.6, -8.6, -1.7, 1.7), BA, .6)
+    loque(b, ((0, -9.6, 1.6), (.8, -13, 3.0), (.4, -17.0, 3.2)), (1.6, 1.8), (.6, 1.8, .2), (0, 0, 1), .5); loque(b, ((0, -9.6, 1.4), (-1.2, -12.4, 2.4), (-1.8, -15.4, 2.6)), (1.6, 1.6), (1.4, .4, .1), (0, 0, 1), .5, c=.85)
+@PE.os("trait", None, 0, 0, 0)
+def plume_trait(b):
+    """La plume qu'il lance : la pointe vers y, le bout qui brule."""
+    plume(b, (0, -9), 90, 24, 4.6, 0, 1., .9); [couverture(b, (0, -9), 90, 11, 3.0, s*.7, .9) for s in (1, -1)]
+FORMES = {"ph_": PH, "py_": PY, "pc_": PC, "pe_": PE}; FICHIER_P = os.path.dirname(os.path.abspath(__file__))+"/pegase.npz"
 def adoucir(F, g=.62):
     """Des creux moins noirs que ceux du colosse : son armure est deja sombre."""
     r = []
@@ -570,4 +587,37 @@ def assemble(D, f, p={}, sans=()):
         for q, uv, tx, c, nn, fl in D[f+n]:
             if not fl & HALO: F.append(((q-(.5, 0, .5))@A_m.T+tm+(.5, 0, .5), uv, tx, c, nn[0], fl))
     return F
+def points():
+    """D'ou s'envolent les petits cubes verts : le bout des remiges, des queues et des crinieres, dans le repere de leur os."""
+    L = {"ph_": [], "py_": [], "pc_": []}
+    for f, C, o, k, a in (("py_", PY, AY, KY, 42), ("pc_", PC, AC, KC, 46)):
+        for i, (q, an, l, _, v) in enumerate(REMIGES):
+            if v < .5: continue
+            n = "aile_b" if i < 5 else "aile_a"; p = A_(*o)+rot(0, a, 0)@(k*A_(q[0]+l*np.cos(np.radians(an))*.97, q[1]+l*np.sin(np.radians(an))*.97, 0)); d = p-C.PIVOT[n+"_g"]; L[f] += [(n+"_g", *d), (n+"_d", -d[0], d[1], d[2])]
+    for f, C, S_, n in (("py_", PY, QUEUE_Y, "queue_c"), ("pc_", PC, QUEUE_C, "queue_c"), ("pc_", PC, CRIN_H, "crin_hb"), ("pc_", PC, CRIN_B, "crin_bb")): L[f] += [(n, *(A_(*P[-1])-C.PIVOT[n])) for P in S_]
+    return L
+def objet_(D):
+    """La lame-plume dans le cube d'un objet, dressee le long de y."""
+    k = .031; return [(((p-(.5, 0, .5))*(-1, 1, -1)*16*k+(.5, .5-.02*18, .5)), uv, t, c, nn*(-1, 1, -1), 0) for p, uv, t, c, nn, fl in D["pe_lame"]]
+def ecrire(dossier):
+    """maillages/{ph,py,pc,pf}_*.bin et leurs json ; pf : les flammes, image par image, et les petits cubes ; puis l'objet et son icone."""
+    from formes import Forme; from PIL import Image; D = charger(); eclaire = lambda c, nn: np.clip(c/(.24+.76*ombre(nn))[:, None], 0, 1); un = lambda n: n/np.linalg.norm(n, axis=1)[:, None]; pts = points(); total = 0
+    def forme(Q, decale): f = Forme(); f.q = [((p-(.5, 0, .5) if decale else p)*((-1, 1, -1) if decale else (1, 1, 1)), uv, t, eclaire(c, un(nn)), np.broadcast_to((0., 1., 0.), (4, 3)) if fl & LUEUR else un(nn)*((-1, 1, -1) if decale else (1, 1, 1)), fl) for p, uv, t, c, nn, fl in Q]; return f
+    for pre, C in FORMES.items():
+        if pre == "pe_": continue
+        L = []
+        for n, (par, o) in C.OS.items(): f = forme(D[pre+n], True); open(f"{dossier}/{pre}{n}.bin", "wb").write(f.octets()); L.append(dict(nom=n, parent=par or "", o=[round(float(v)/16, 5) for v in o], images=list(f.textures()))); total += len(f.q)
+        json.dump(dict(os=L, poses={k: {n: v if n[0] == "_" else [round(float(x), 2) for x in v] for n, v in p.items()} for k, p in POSES[pre].items()}, gestes=GESTES[pre], points=[[n, *(round(float(v)/16, 4) for v in q)] for n, *q in pts[pre]]), open(f"{dossier}/{pre[:-1]}.json", "w"), separators=(",", ":"))
+    L = []; uv = np.array([(.1, .3), (.3, .3), (.3, .1), (.1, .1)]); up = np.broadcast_to((0., 1., 0.), (4, 3)); un_ = np.ones((4, 3))
+    def range_(n, F): f = Forme(); f.q = [(q/16, uv, t, un_, up, LUEUR) for q, t in F]; open(f"{dossier}/pf_{n}.bin", "wb").write(f.octets()); L.append(dict(nom=n, parent="", o=[0, 0, 0], images=list(f.textures())))
+    for n, g in FLAMMES.items(): [range_(f"{n}_{i}", F) for i, F in enumerate(g())]
+    P = b8(-.5, .5, -.5, .5, -.5, .5); cube = [[P[tuple(s if a == ax else u if a == (ax+1) % 3 else v for a in range(3))] for u, v in (((0, 0), (1, 0), (1, 1), (0, 1)) if s else ((0, 1), (1, 1), (1, 0), (0, 0)))] for ax in range(3) for s in (0, 1)]
+    for v in range(7): range_(f"cube_{v}", [(np.array(q), VE[max(0, min(6, v+(1 if i == 3 else -1 if i == 2 else 0)))]) for i, q in enumerate(cube)])
+    f = forme([(np.stack([p[:, 2], p[:, 0], p[:, 1]], 1), uv_, t, c, np.stack([nn[:, 2], nn[:, 0], nn[:, 1]], 1), fl) for p, uv_, t, c, nn, fl in [((p-(.5, 0, .5))*(-1, 1, -1), a, t, c, nn*(-1, 1, -1), fl) for p, a, t, c, nn, fl in D["pe_trait"]]], False); open(f"{dossier}/pf_plume.bin", "wb").write(f.octets()); L.append(dict(nom="plume", parent="", o=[0, 0, 0], images=list(f.textures())))
+    json.dump(dict(os=L, poses={}, gestes={}), open(f"{dossier}/pf.json", "w"), separators=(",", ":"))
+    Q = objet_(D); f = forme(Q, False); open(f"{dossier}/lame_pegase.bin", "wb").write(f.octets()); json.dump(dict(images=list(f.textures())), open(f"{dossier}/lame_pegase.json", "w"))
+    if os.path.exists("/tmp/ile/vege.so"):
+        from voir import vue; from PIL import ImageFilter; a = np.radians(-45); T = np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]]); V = [((p-.5)@T.T+.5, uv, t, np.clip(c*1.15, 0, 1), (n@T.T)[0], fl) for (p, uv, t, c, n, _), fl in zip(Q, [q[5] for q in D["pe_lame"]])]; P = np.concatenate([p for p, *_ in V]); m = (P.min(0)+P.max(0))/2
+        g = Image.fromarray(vue("t", 180, 0, W=30, dist=6, fov=np.degrees(2*np.arctan((P.max(0)-P.min(0))[:2].max()/2*1.04/6)), cible=tuple(m), alpha=True, D={"t": V})); im = Image.new("RGBA", (32, 32)); im.paste(g, (1, 1)); al = im.getchannel("A").point(lambda v: 255 if v > 110 else 0); q = al.filter(ImageFilter.MaxFilter(3)); fond = Image.new("RGBA", (32, 32)); fond.paste((22, 26, 34, 255), (0, 0), q); im.putalpha(al); fond.alpha_composite(im); fond.save("src/main/resources/assets/onepiecemod/textures/item/lame_pegase.png")
+    return total
 if __name__ == "__main__": cuire_tout(sys.argv[1:] or None)

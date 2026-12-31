@@ -30,6 +30,8 @@ final class Squelette {
     final List<Os> os = new ArrayList<>();
     /** Les os qui pendent toujours droit, quoi que fasse le reste. */
     final Set<String> pendent = new HashSet<>();
+    /** Des points choisis : le rang de leur os, et leur place dans son repere. */
+    final List<float[]> points = new ArrayList<>();
     private final Map<String, float[]> poses = new HashMap<>();
     private final Map<String, List<Cle>> gestes = new HashMap<>();
     private final Map<String, Integer> rang = new HashMap<>();
@@ -82,11 +84,18 @@ final class Squelette {
                 s.gestes.put(e.getKey(), c);
             }
             if (json.has("pend")) for (var e : json.getAsJsonArray("pend")) s.pendent.add(e.getAsString());
+            if (json.has("points")) for (var e : json.getAsJsonArray("points")) {
+                JsonArray a = e.getAsJsonArray();
+                s.points.add(new float[] {s.rang.get(a.get(0).getAsString()), a.get(1).getAsFloat(), a.get(2).getAsFloat(), a.get(3).getAsFloat()});
+            }
             return s;
         } catch (IOException e) {
             throw new IllegalStateException("maillages/" + qui + ".json illisible", e);
         }
     }
+
+    /** Le rang d'un os, ou -1. */
+    int rang(String nom) { return rang.getOrDefault(nom, -1); }
 
     float[] pose(String nom) { return poses.get(nom); }
 
@@ -109,6 +118,15 @@ final class Squelette {
         List<Cle> c = gestes.get(nom);
         for (int i = 1; i < c.size(); i++) if (t < c.get(i).t) return entre(c.get(i - 1).pose, c.get(i).pose, doux((t - c.get(i - 1).t) / (c.get(i).t - c.get(i - 1).t)));
         return c.getLast().pose;
+    }
+
+    /** Amene un os vers cette rotation (en degres), de k (0 : il reste, 1 : il y est). */
+    void pose(float[] p, String nom, float k, float x, float y, float z) {
+        Integer i = rang.get(nom);
+        if (i == null) return;
+        p[i * 3] = Mth.lerp(k, p[i * 3], x);
+        p[i * 3 + 1] = Mth.lerp(k, p[i * 3 + 1], y);
+        p[i * 3 + 2] = Mth.lerp(k, p[i * 3 + 2], z);
     }
 
     /** Ajoute une rotation (en degres) a un os. */

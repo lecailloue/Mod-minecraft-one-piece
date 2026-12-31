@@ -241,6 +241,7 @@ public final class WorldContent {
         FeuxSacres.init();
         Sibylles.init();
         Offrande.init();
+        Parvis.init();
         SeaLife.init();
         Volieres.init();
         SeaBorder.init();

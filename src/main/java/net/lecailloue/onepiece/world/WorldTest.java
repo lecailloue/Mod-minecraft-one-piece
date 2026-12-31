@@ -51,6 +51,11 @@ public final class WorldTest {
             if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] offrande : {}", mal);
             return mal.isEmpty();
         });
+        step.accept("Monde : 1.1, le rite des quatre braseros existe d'un bout a l'autre (feux, venue, extinction)", () -> {
+            String mal = Parvis.essai(level());
+            if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] parvis : {}", mal);
+            return mal.isEmpty();
+        });
         step.accept("Monde : 1.1, le butin des coffres anciens", WorldTest::butin);
         step.accept("Monde : 1.1, le sanctuaire des abysses garde son air", WorldTest::sanctuaire);
         step.accept("Monde : des sucreries geantes de toutes sortes sur l'ile Bonbon", WorldTest::sweets);

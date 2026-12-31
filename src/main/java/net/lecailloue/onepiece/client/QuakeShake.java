@@ -16,6 +16,7 @@ public final class QuakeShake {
         for (Entity entity : mc.level.entitiesForRendering()) {
             if (entity instanceof net.lecailloue.onepiece.ShowEntity show) shake = Math.max(shake, show.shake(partialTick) * Mth.clamp(1.2F - (float) show.position().distanceTo(event.getCamera().getPosition()) / 34, 0, 1));
             if (entity instanceof net.lecailloue.onepiece.ColosseDieu colosse) shake = Math.max(shake, colosse.secousse(partialTick) * Mth.clamp(1.3F - (float) colosse.position().distanceTo(event.getCamera().getPosition()) / 34, 0, 1));
+            if (entity instanceof net.lecailloue.onepiece.HommePegase pegase) shake = Math.max(shake, pegase.secousse(partialTick) * Mth.clamp(1.3F - (float) pegase.position().distanceTo(event.getCamera().getPosition()) / 34, 0, 1));
             if (!(entity instanceof GuraEntity quake)) continue;
             float near = Mth.clamp(1.2F - (float) quake.position().distanceTo(event.getCamera().getPosition()) / 40, 0, 1);
             shake = Math.max(shake, quake.shake(partialTick) * near);

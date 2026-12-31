@@ -33,22 +33,26 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * Un feu mort de la Cite Eteinte : il se rallume au briquet, a la boule de feu, d'une fleche enflammee, ou des mains de celui qui a mange le fruit du feu.
+ * Les quatre braseros du parvis du vent (vent) brulent d'un feu vert et appellent l'homme pegase (Parvis).
  * Les sept feux sacres comptent pour ouvrir la chambre du roi (FeuxSacres) ; ceux-la ne s'eteignent plus et ne se cassent pas.
  */
 public final class Feu extends TownBlocks.Facing {
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     private final JsonArray boites;
-    public final boolean sacre;
+    public final boolean sacre, vent;
 
-    Feu(Properties properties, JsonArray boites, boolean sacre) {
+    Feu(Properties properties, JsonArray boites, boolean sacre) { this(properties, boites, sacre, false); }
+
+    Feu(Properties properties, JsonArray boites, boolean sacre, boolean vent) {
         super(properties, boites);
         this.boites = boites;
         this.sacre = sacre;
+        this.vent = vent;
         registerDefaultState(defaultBlockState().setValue(LIT, false));
     }
 
     @Override
-    protected MapCodec<? extends HorizontalDirectionalBlock> codec() { return simpleCodec(p -> new Feu(p, boites, sacre)); }
+    protected MapCodec<? extends HorizontalDirectionalBlock> codec() { return simpleCodec(p -> new Feu(p, boites, sacre, vent)); }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -60,6 +64,10 @@ public final class Feu extends TownBlocks.Facing {
     static void allume(Level level, BlockPos pos, Player player) {
         BlockState state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof Feu feu) || state.getValue(LIT)) return;
+        if (feu.vent && level instanceof ServerLevel server) {
+            Parvis.allume(server, pos, player);
+            return;
+        }
         level.setBlock(pos, state.setValue(LIT, true), 3);
         if (!(level instanceof ServerLevel server)) return;
         double y = pos.getY() + (feu.sacre ? 1.9 : 0.8);
@@ -102,7 +110,7 @@ public final class Feu extends TownBlocks.Facing {
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         if (!sacre) return InteractionResult.PASS;
-        if (!level.isClientSide) player.displayClientMessage(Component.translatable("onepiecemod.feux.attend").withStyle(ChatFormatting.GOLD), true);
+        if (!level.isClientSide) player.displayClientMessage(vent && level instanceof ServerLevel server ? Parvis.attend(server) : Component.translatable("onepiecemod.feux.attend").withStyle(ChatFormatting.GOLD), true);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
@@ -113,6 +121,12 @@ public final class Feu extends TownBlocks.Facing {
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+        if (vent) {   // des braises vertes qui montent ; la flamme est dessinee par client/PegaseRenderer
+            boolean lit = state.getValue(LIT);
+            if (lit && random.nextInt(12) == 0) level.playLocalSound(pos.getX() + 0.5, pos.getY() + 1.4, pos.getZ() + 0.5, SoundEvents.CAMPFIRE_CRACKLE, SoundSource.BLOCKS, 1, 0.6F + random.nextFloat() * 0.4F, false);
+            if (random.nextInt(lit ? 1 : 5) == 0) level.addParticle(lit ? ParticleTypes.GLOW : ParticleTypes.SMOKE, pos.getX() + 0.5 + random.nextGaussian() * 0.22, pos.getY() + (lit ? 1.9 : 1.3), pos.getZ() + 0.5 + random.nextGaussian() * 0.22, 0, 0.05, 0);
+            return;
+        }
         double y = pos.getY() + (sacre ? 1.9 : 0.75), r = sacre ? 0.55 : 0.2;
         if (!state.getValue(LIT)) {   // un feu sacre mort couve encore : une braise, un filet de fumee
             if (!sacre) return;
