@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/rai_lumiere"},"facing=east":{"model":"onepiecemod:block/ville/rai_lumiere","y":90},"facing=south":{"model":"onepiecemod:block/ville/rai_lumiere","y":180},"facing=west":{"model":"onepiecemod:block/ville/rai_lumiere","y":270}}}

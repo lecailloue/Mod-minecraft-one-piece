@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/lierre_relief_ambre"},"facing=east":{"model":"onepiecemod:block/ville/lierre_relief_ambre","y":90},"facing=south":{"model":"onepiecemod:block/ville/lierre_relief_ambre","y":180},"facing=west":{"model":"onepiecemod:block/ville/lierre_relief_ambre","y":270}}}

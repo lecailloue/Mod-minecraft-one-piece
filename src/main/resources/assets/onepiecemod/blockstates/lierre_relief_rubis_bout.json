@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/lierre_relief_rubis_bout"},"facing=east":{"model":"onepiecemod:block/ville/lierre_relief_rubis_bout","y":90},"facing=south":{"model":"onepiecemod:block/ville/lierre_relief_rubis_bout","y":180},"facing=west":{"model":"onepiecemod:block/ville/lierre_relief_rubis_bout","y":270}}}

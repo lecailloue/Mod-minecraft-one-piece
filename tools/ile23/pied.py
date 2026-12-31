@@ -4,7 +4,7 @@ import moteur as M, ctypes
 def lieux(co, points, dep):
     lib = M._so or ctypes.CDLL("/tmp/ile/rendu.so"); lib.marche.restype = ctypes.c_long; hts = co.hauteurs_(); q = lambda a: a.ctypes.data_as(ctypes.c_void_p)
     for i, n in enumerate(PAL):
-        if n.startswith(("o:feuilles_tombees", "o:lierre", "o:liane", "o:pavillon", "o:petit_pavillon", "o:grappe", "o:tapis_fort", "o:drap_rambarde", "o:chaine_anneau")): hts[i] = 0
+        if n.startswith(("o:feuilles_tombees", "o:lierre", "o:liane", "o:pavillon", "o:petit_pavillon", "o:grappe", "o:tapis_fort", "o:rai_lumiere", "o:lierre_relief", "o:drap_rambarde", "o:chaine_anneau")): hts[i] = 0
         if n.startswith("o:marche_tapis"): hts[i] = hts[next(j for j, m in enumerate(PAL) if m.startswith("o:pierre_fort_escalier") and "half=bottom" in m)]
         if n[:6] == "light[" or n.startswith("o:voie_mine"): hts[i] = 0
         if n[:9] == "@tonneau" or n == "@chest": hts[i] = 15

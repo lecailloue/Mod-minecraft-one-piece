@@ -105,7 +105,7 @@ def loque(name, W, HH, fond, sigle=None, taille=2, cotes=0., rayures=None, sy=.3
     if sigle is not None: poser(o, np.roll(np.roll(np.pad(sigle, 1), 1, 0), 1, 1), w/2, h*sy, np.array(fond)*.45, taille); poser(o, np.pad(sigle, 1), w/2, h*sy, ECRU, taille)
     o[..., 3] = 0; o[m, 3] = 255; e = m & ~(np.roll(m, 2, 1) & np.roll(m, -2, 1) & np.roll(m, -2, 0) & np.roll(m, 2, 0)); o[e, :3] *= .58; q = y < 6; o[q, :3] = np.array((96, 64, 42)); o[q, 3] = 255; o[y == 5, :3] *= .7; peint(name, W, HH, o, fr, en)
 ROUEG = roue_(35, 12, 2.6, 2.0, 8, 4.6, 1.0, 5.2); ROUEX = roue_(61, 21, 4., 3.4, 8, 7.5, 1.7, 9.4)
-loque("loque_roue", 3, 6, RUBIS, ROUEG, 2, sy=.33, fr="Bannière en loques", en="Tattered Wheel Banner"); loque("loque_royale", 7, 10, RUBIS, ROUEX, 2, .15, sy=.30, fr="Grande bannière royale en loques", en="Great Tattered Royal Banner", trous=6, lamb=.38); loque("loque_arene", 5, 9, RUBIS, ROUEG, 3, .17, sy=.32, fr="Bannière de l'arène", en="Arena Banner", trous=4, lamb=.26); loque("loque_rayee", 2, 6, RUBIS, None, rayures=2, fr="Tenture en loques", en="Tattered Hanging", trous=1, lamb=.4); loque("loque_petite", 1, 3, RUBIS, None, rayures=2, fr="Petite tenture en loques", en="Small Tattered Hanging", trous=0, lamb=.4)
+loque("loque_roue", 3, 6, RUBIS, ROUEG, 2, sy=.33, fr="Bannière en loques", en="Tattered Wheel Banner"); ROUEZ = roue_(91, 32, 6., 5., 8, 11., 2.4, 14); loque("loque_royale", 11, 15, RUBIS, ROUEZ, 2, .13, sy=.29, fr="Grande bannière royale en loques", en="Great Tattered Royal Banner", trous=7, lamb=.36); loque("loque_arene", 7, 10, RUBIS, ROUEX, 2, .15, sy=.31, fr="Bannière de l'arène", en="Arena Banner", trous=4, lamb=.26); loque("loque_rayee", 2, 6, RUBIS, None, rayures=2, fr="Tenture en loques", en="Tattered Hanging", trous=1, lamb=.4); loque("loque_petite", 1, 3, RUBIS, None, rayures=2, fr="Petite tenture en loques", en="Small Tattered Hanging", trous=0, lamb=.4)
 # ------------------------------------------------------------------ la mosaique a la roue : une seule image de 24 blocs de cote, posee selon la place du bloc
 def mosaique_roue(r, B=24):
     L = B*32; y, x = np.mgrid[0:L, 0:L]; c = L/2-.5; dx, dy = (x-c)/32, (y-c)/32; d = np.hypot(dx, dy); a = np.arctan2(dy, dx); o = np.zeros((L, L, 4)); o[..., 3] = 255; G = np.array((124, 120, 134.)); R_ = np.array((150, 34, 40.)); E_ = np.array((216, 200, 176.)); OR = np.array((214, 164, 92.))
@@ -171,4 +171,20 @@ def paves_rail():
             else: q = [cx-1.3, 0, cz-7.4, cx+1.3, 2, cz+7.4]; rot = {"origin": [round(cx, 2), 1, round(cz, 2)], "axis": "y", "angle": 90-t}
             cour.append(P_("b", [round(float(v), 2) for v in q], rot if rot["angle"] else None))
     return T_, {"": droit(), "_courbe": cour, "_monte": mont(1), "_descend": mont(-1)}
-add("voie_mine", "rail", None, "Rails de la mine", "Mine Track", "stone", .7, tool="pickaxe"); add("fonderie_feu", "meuble", None, "Feu de fonderie", "Smelter Fire", "stone", 1., light=15, tool="pickaxe", el="fo 0 0 0 16 2 16;NO 1 2 1 15 3.4 15;BR 2 3 2 14 4.4 14;NO 3 4 3 7 6 8;NO 9 4 8 13 6.4 13;BR 9 4 3 13 6 7;BR 3 4 9 7 5.6 13", bx=[[0, 0, 0, 16, 6, 16]]); FLAMMES["fonderie_feu"] = [(8, 5, 8, 1.9, .82)]
+add("voie_mine", "rail", None, "Rails de la mine", "Mine Track", "stone", .7, tool="pickaxe"); add("fonderie_feu", "meuble", None, "Feu de fonderie", "Smelter Fire", "stone", 1., light=15, tool="pickaxe", el="fo 0 0 0 16 2 16;NO 1 2 1 15 3.4 15;BR 2 3 2 14 4.4 14;NO 3 4 3 7 6 8;NO 9 4 8 13 6.4 13;BR 9 4 3 13 6 7;BR 3 4 9 7 5.6 13", bx=[[0, 0, 0, 16, 6, 16]]); FLAMMES["fonderie_feu"] = [(8, 5, 8, 1.9, 1.5)]
+# ------------------------------------------------------------------ le lierre en relief : des paquets de feuilles qui debordent du mur
+def lierre_relief(r, m, quoi):
+    L = []
+    for i in range({"haut": 9, "corps": 11, "bout": 7}[quoi]):
+        y = {"haut": r.uniform(0, 9), "corps": r.uniform(-1, 13), "bout": r.uniform(4, 13)}[quoi]; w = (r.uniform(3, 6.5) if quoi != "bout" else r.uniform(2, 3+(y-4)*.4)); x = np.clip(8+r.normal(0, 3.4 if quoi != "bout" else 1.2+(y-4)*.25), 1.4+w/2, 14.6-w/2) if hbr(r) else 8+r.normal(0, 3.4); e = r.uniform(1.6, 5.6); h = r.uniform(2.4, 5); L.append(f"{m} {round(x-w/2, 1)} {round(y, 1)} {round(16-e, 1)} {round(x+w/2, 1)} {round(y+h, 1)} 15.9")
+    return ";".join(L)
+def hbr(r): return r.random() < .8
+for q, m, fr, en in (("rubis", "fr_", "rubis", "Ruby"), ("or", "fg_", "d'or", "Golden"), ("olive", "fv_", "olive", "Olive"), ("ambre", "fa_", "d'ambre", "Amber")):
+    for k, s_, f2, e2 in (("haut", "_haut", " (haut)", " (Top)"), ("corps", "", "", ""), ("bout", "_bout", " (bout)", " (Tip)")): meuble(f"lierre_relief_{q}{s_}", lierre_relief(rng(f"lr{q}{k}"), m, k), f"Lierre touffu {fr}{f2}", f"{en} Bushy Ivy{e2}", "grass", True, bx=[[0, 0, 11, 16, 16, 16]], tool="hoe", hard=.1)
+# ------------------------------------------------------------------ les rais de lumiere : quatre voiles croises, tres doux, larges de trois blocs
+def rai(fin):
+    def f(r): y, x = np.mgrid[0:16, 0:48]; a = 30*np.exp(-((x-23.5)/8.5)**2)*(1. if not fin else np.clip(1-y/15., 0, 1)); o = np.zeros((16, 48, 4)); o[..., :3] = (255, 226, 164); o[..., 3] = a; return o
+    return f
+for n, fin, fr, en in (("rai_lumiere", False, "Rai de lumière", "Light Beam"), ("rai_lumiere_bas", True, "Rai de lumière (pied)", "Light Beam (Base)")):
+    F_ = lambda: {f: {"texture": "#t", "uv": [0, 0, 16, 16]} for f in ("north", "south")}; add(n, "draperie", None, fr, en, "glass", .1, light=9, tool="hoe", png={n: rai(fin)(rng(n))}, tx={"t": ID+"block/ville/"+n, "particle": ID+"block/ville/"+n}, bx=[[7, 0, 7, 9, 1, 9]], ao=False, rendu="minecraft:translucent",
+        els=[{"from": [-16, 0, 8], "to": [32, 16, 8], "shade": False, "neoforge_data": {"block_light": 15, "sky_light": 15}, **({"rotation": {"origin": [8, 8, 8], "axis": "y", "angle": a}} if a else {}), "faces": F_()} for a in (0, 45, -45)]+[{"from": [8, 0, -16], "to": [8, 16, 32], "shade": False, "neoforge_data": {"block_light": 15, "sky_light": 15}, "faces": {f: {"texture": "#t", "uv": [0, 0, 16, 16]} for f in ("east", "west")}}])
