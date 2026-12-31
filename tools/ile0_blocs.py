@@ -461,8 +461,9 @@ def elements(b, tx, E, autre={}):
         m = autre.get(m, m)
         tx[m] = mat(m); fs = {}
         for f, (i, j) in {"north": (0, 1), "south": (0, 1), "east": (2, 1), "west": (2, 1), "up": (0, 2), "down": (0, 2)}.items():
-            if f == "down" and q[1] <= 0 or f == "south" and q[5] >= 16: continue
+            if f == "down" and q[1] <= 0: continue
             u0 = (q[i]*7.3+q[1]*3) % 4; v0 = (q[j]*5.1+q[0]) % 4; a, c = min(12, max(.5, q[i+3]-q[i])), min(12, max(.5, q[j+3]-q[j])); fs[f] = {"texture": "#"+m, "uv": [round(v, 2) for v in (u0, v0, u0+a, v0+c)]}
+            if f == "south" and q[5] >= 16: fs[f]["cullface"] = "south"   # le dos : cache par le mur ; sans mur derriere, on le voit
         e = {"from": q[:3], "to": q[3:], "faces": fs}
         if m in (*globals().get("BRILLE", ()), "BR"): e["neoforge_data"] = {"block_light": 15, "sky_light": 15}
         if b.get("uvpos"): fs["north"]["uv"] = [16-q[3], 16-q[4], 16-q[0], 16-q[1]]
