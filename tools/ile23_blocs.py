@@ -124,24 +124,24 @@ def galets2(r):
 add("galets_automne", "plein", galets2, "Galets gris", "Grey Pebbles", "gravel", .6, tool="shovel", variantes=3)
 add("sable_roux", "plein", lambda r: im2((226, 184, 122), .95+.10*(dou(r, 8)-.5)+.09*(r.random((32, 32))-.5)*np.where(r.random((32, 32)) < .1, 2.4, 1)), "Sable roux", "Tawny Sand", "sand", .6, tool="shovel", variantes=2); add("sable_roux_humide", "plein", lambda r: im2((186, 140, 90), .95+.10*(dou(r, 8)-.5)+.07*(r.random((32, 32))-.5)), "Sable roux humide", "Wet Tawny Sand", "sand", .6, tool="shovel")
 # ------------------------------------------------------------------ les arbres : de gros feuillages pleins, des troncs francs
-def feuillage(c, clair, ombre, trous=.05, n=46, lf=4.6):
+def feuillage(c, clair, ombre, trous=.05, n=46, lf=4.6, S=32):
     """De grandes feuilles pointues qui se recouvrent, claires dessus, presque noires entre elles."""
     def f(r):
-        o = im2(ombre, .85+.4*r.random((32, 32))); vide = np.ones((32, 32), bool)
+        o = im2(ombre, .85+.4*r.random((S, S)), S); vide = np.ones((S, S), bool)
         for i in range(n):
-            x, y = r.random(2)*32; a = 1.57+(r.random()-.5)*2.6; L = lf*(.8+.45*r.random()); w = L*.52; t = i/n; cc = (np.array(c)*(1-t)+np.array(clair)*t)*(.72+.34*t+.14*r.random()); dx, dy = np.cos(a), np.sin(a)
+            x, y = r.random(2)*S; a = 1.57+(r.random()-.5)*2.6; L = lf*(.8+.45*r.random()); w = L*.52; t = i/n; cc = (np.array(c)*(1-t)+np.array(clair)*t)*(.72+.34*t+.14*r.random()); dx, dy = np.cos(a), np.sin(a)
             for jy in range(-7, 8):
                 for jx in range(-7, 8):
                     u, v = jx*dx+jy*dy, -jx*dy+jy*dx; s = u/L
                     if -1 < s < 1:
                         g = w*(1-abs(s+.25)**1.6) if s > -.25 else w*(1-(abs(s+.25)/.75)**2)
-                        if abs(v) < g: k = 1.0 if v < 0 else .80; k *= 1.16 if abs(v) < .55 and s < .7 else 1; k *= .70 if g-abs(v) < .9 and v > 0 else 1; p = (int(y+jy) % 32, int(x+jx) % 32); o[p] = (*np.clip(cc*k, 0, 255), 255); vide[p] = False
-        m = vide & (dou(r, 4) > 1-trous*7); o[m] = (*(np.array(ombre)*.8), 0); return o
+                        if abs(v) < g: k = 1.0 if v < 0 else .80; k *= 1.16 if abs(v) < .55 and s < .7 else 1; k *= .70 if g-abs(v) < .9 and v > 0 else 1; p = (int(y+jy) % S, int(x+jx) % S); o[p] = (*np.clip(cc*k, 0, 255), 255); vide[p] = False
+        m = vide & (dou(r, 4, S) > 1-trous*7) & (trous > 0); o[m] = (*(np.array(ombre)*.8), 0); return o
     return f
 FEUI = {"rubis": ((206, 20, 36), (255, 62, 66), (92, 8, 22), "Feuillage rubis", "Ruby Leaves"), "grenat": ((172, 16, 38), (226, 40, 56), (72, 8, 22), "Feuillage grenat", "Garnet Leaves"), "ambre": ((230, 100, 18), (255, 152, 44), (122, 42, 10), "Feuillage ambre", "Amber Leaves"), "or": ((240, 164, 20), (255, 214, 62), (142, 84, 12), "Feuillage d'or", "Golden Leaves"), "olive": ((98, 96, 34), (150, 142, 52), (44, 44, 18), "Feuillage olive", "Olive Leaves")}
 def touffes_(r, faces):   # des touffes qui depassent du cube : la silhouette n'est jamais lisse
     return [(f, round(r.uniform(0, 8), 1), round(r.uniform(0, 8), 1), round(r.uniform(5, 8), 1), round(r.uniform(5, 8), 1), round(r.uniform(1.6, 3.4), 1)) for f in faces]
-for n, (c, cl, om, fr, en) in FEUI.items(): add("feuilles_"+n, "feuilles", feuillage(c, cl, om, .012), fr, en, "grass", .2, tool="hoe", variantes=4); C["feuilles_"+n]["touffes"] = [touffes_(rng(f"touffes{i}"), q) for i, q in enumerate((("up", "north", "west", "down"), ("up", "up", "east"), ("south", "east", "north", "down"), ("up", "south", "west")))]
+for n, (c, cl, om, fr, en) in FEUI.items(): add("feuilles_"+n, "feuilles", feuillage(c, cl, om, .012), fr, en, "grass", .2, tool="hoe"); C["feuilles_"+n]["touffes"] = True; add(f"feuilles_{n}_grand", "texture", feuillage(c, cl, om, 0, 46*16, 4.9, 128), "", "")   # une image de 4 x 4 blocs, sans couture (client/Vegetation.java, « feuillage »)
 # ------------------------------------------------------------------ l'herbe et la mousse qui coiffent la roche : le dessus de verdure, les flancs de pierre
 def frange(f, coul, bas=9):
     def g(r):

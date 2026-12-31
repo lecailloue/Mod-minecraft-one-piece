@@ -1,9 +1,11 @@
 """Les interieurs de l'ile d'automne, d'apres les images : taverne, chambre, cuisine, boulangerie, forge, herboriste, caserne, cabinet du cartographe, entrepot...
 Une Piece connait ses murs et la place prise : devant une porte ou un escalier, rien ne bouche le passage."""
 from kit import *
+PIECES = []
 class Piece:
     def __init__(s, p, a0, b0, a1, b1, y, h=5, portes=(), gardes=(), haut=None):
         s.p, s.a0, s.b0, s.a1, s.b1, s.y, s.h = p, a0, b0, a1, b1, y, h; s.pris = set(gardes); s.gardes = set(gardes); s.murs_pris = set()
+        PIECES.append(s)
         for c, u in portes:
             for k in range(3):
                 for d in (0, 1) if k < 2 else (0,): s.pris.add(s.ou(c, u+d, k)[:2]); k == 0 and s.murs_pris.add((c, u+d))
@@ -34,10 +36,12 @@ class Piece:
         L = range(s.a0+(s.a1-s.a0) % pas//2+1, s.a1, pas) if ax == "z" else range(s.b0+(s.b1-s.b0) % pas//2+1, s.b1, pas)
         for u in L:
             for v in range(s.b0 if ax == "z" else s.a0, (s.b1 if ax == "z" else s.a1)+1): c = (u, v) if ax == "z" else (v, u); c not in s.gardes and s.p.get(c[0], y, c[1]) <= 1 and s.p.set(c[0], y, c[1], po(ax))
+            for v, w, f in ((s.b0, s.b0-1, "north"), (s.b1, s.b1+1, "south")) if ax == "z" else ((s.a0, s.a0-1, "west"), (s.a1, s.a1+1, "east")):   # une console sous chaque bout de poutre
+                c, d = ((u, v), (u, w)) if ax == "z" else ((v, u), (w, u)); c not in s.gardes and s.p.get(c[0], y-1, c[1]) <= 1 and s.p.get(d[0], y-1, d[1]) > 2 and not PAL[s.p.get(d[0], y-1, d[1])].startswith("o:fenetre") and s.p.set(c[0], y-1, c[1], esc(PS, f, True))
         if lampes:
             for u in list(L)[::2] or [(s.a0+s.a1)//2]:
                 a, b = (u, (s.b0+s.b1)//2) if ax == "z" else ((s.a0+s.a1)//2, u); s.p.set(a, y-1, b, LAP)
-    def applique(s, c, u, y=3): a, b, f = s.ou(c, u); s.p.get(a, s.y+y, b) <= 1 and (c, u) not in s.murs_pris and s.p.set(a, s.y+y, b, f"{LAM}[facing={f}]")
+    def applique(s, c, u, y=3): a, b, f = s.ou(c, u); s.p.get(a, s.y+y, b) <= 1 and (a, b) not in s.gardes and (c, u) not in s.murs_pris and s.p.set(a, s.y+y, b, f"{LAM}[facing={f}]")
     def ban(s, c, u, nom, W, HH, y=2): a, b, f = s.ou(c, u); drap(s.p, a, s.y+y, b, f, nom, W, HH)
     def foyer(s, c, u, w=3, decor="grande_roue", haut=None):
         """Une cheminee de pierre dans la piece : le feu, la hotte en gradins, la roue au-dessus."""
@@ -129,6 +133,36 @@ def i_entrepot(q, c="s"):
             if ha(.8) and q.m(e, u, tire(["caisse_fort", "tonneau_fort", "tonneau_couche", "caisse_fort", "colis", "etagere_haute", "cageot_poissons", "sacs_farine"])):
                 a, b, f = q.ou(e, u); PAL[q.p.get(a, q.y+1, b)].startswith(("o:caisse_fort", "o:tonneau_fort")) and ha(.6) and q.p.set(a, q.y+2, b, ob(tire(["caisse_fort", "tonneau_fort", "cageot_pommes", "cordage"]), f))
     m0, m1 = (q.a0+q.a1)//2, (q.b0+q.b1)//2; [(q.p.set(m0+i, q.y+1, m1, ob("bureau_fort")), q.pris.add((m0+i, m1)), q.p.set(m0+i, q.y+2, m1, n)) for i, n in ((0, ob("livre_carte")), (1, LAN), (2, ob("tas_livres"))) if q.libre(m0+i, m1)]; q.poutres()
+def garnir(q):
+    """Aucun mur nu, aucune grande salle vide : des caisses, des etageres, des cadres, des bannieres, et une table au milieu quand il reste de la place."""
+    p, y, th = q.p, q.y, getattr(q, "theme", None); nom = lambda v: PAL[v]; vide = lambda a, b, j=1: p.get(a, y+j, b) <= 1; dur = lambda a, b, j: p.get(a, y+j, b) > 2 and not re.search("fenetre|verre|_door|fence|herse|escalier|dalle|glass|porte", nom(p.get(a, y+j, b)))
+    bas = th or ["caisse_fort", "tonneau_fort", "etagere_haute", "etagere_livres_fort", "plante_haute", "commode", "banc_fort", "sacs_farine", "cageot_pommes", "rouleaux_cartes", "tonneau_couche", "etagere_pots", "cageot_courges", "tas_bois"]; pres_porte = set()
+    for a in range(q.a0-1, q.a1+2):
+        for b in range(q.b0-1, q.b1+2):
+            if any("_door" in nom(p.get(a, y+j, b)) or "ladder" in nom(p.get(a, y+j, b)) for j in (1, 2)) or (a in (q.a0-1, q.a1+1) or b in (q.b0-1, q.b1+1)) and p.get(a, y+1, b) <= 1 and p.get(a, y+2, b) <= 1: pres_porte |= {(a+i, b+k) for i in (-1, 0, 1) for k in (-1, 0, 1)} | {(a+i, b) for i in (-2, 2)} | {(a, b+k) for k in (-2, 2)}
+            if q.a0 <= a <= q.a1 and q.b0 <= b <= q.b1 and ("escalier" in nom(p.get(a, y+1, b)) or p.get(a, y, b) <= 1 or "escalier" in nom(p.get(a, y, b))): pres_porte |= {(a+i, b+k) for i in range(-3, 4) for k in range(-3, 4)}
+    for c in "nsew":
+        u0, u1 = q.bornes(c)
+        for u in range(u0, u1+1):
+            a, b, f = q.ou(c, u); e, d, _ = q.ou(c, u, -1)
+            if (a, b) in pres_porte or (a, b) in q.gardes or p.get(a, y, b) <= 1: continue
+            if q.libre(a, b) and vide(a, b) and vide(a, b, 2) and dur(e, d, 1) and ha(.62):
+                n = tire(bas); p.set(a, y+1, b, ob(n, f)); q.pris.add((a, b))
+                if n in ("caisse_fort", "tonneau_fort", "commode") and ha(.5) and dur(e, d, 2): p.set(a, y+2, b, tire([ob("tas_livres", f), ob("bougies", f), LAN, ob("cageot_"+tire(["pommes", "legumes", "raisin"]), f), ob("caisse_fort", f), ob("chopes_biere", f)]))
+            if q.h >= 5 and vide(a, b, 3) and dur(e, d, 3):
+                r = RK.random()
+                if r < .10 and vide(a, b, 2) and dur(e, d, 2): drap(p, a, y+2, b, f, tire(["ban_petite", "ban_petite", "ban_ancre"]), 1, 2)
+                elif r < .42: p.set(a, y+3, b, f"{LAM}[facing={f}]" if r < .17 else ob(tire(["bouclier_roue", "filet_corde", "tableau_marine", "tableau_paysage", "etagere_casques", "trophee_cerf", "cadre_hache", "jambons", "bouquet_seche", "poeles_cuivre"]), f))
+    n = 0; L = [(a, b) for a in range(q.a0+2, q.a1-2) for b in range(q.b0+2, q.b1-1)]; RK.shuffle(L)
+    for a, b in L:
+        if n >= max(1, (q.a1-q.a0)*(q.b1-q.b0)//60): break
+        z = [(a+i, b+k) for i in range(-2, 4) for k in range(-2, 3)]
+        if not all(q.libre(*w) and vide(*w) and vide(w[0], w[1], 2) and w not in q.gardes and w not in pres_porte and p.get(w[0], y, w[1]) > 1 for w in z): continue
+        n += 1; r = RK.random()
+        if r < .55: [(p.set(a+i, y+1, b, ob("table_chemin")), p.set(a+i, y+2, b, tire([ob("repas"), ob("chopes_biere"), ob("bougies"), ob("coupe_fruits"), LAN])), [p.set(a+i, y+1, b+k, ob("tabouret_fort" if r < .3 else "chaise_fort", "south" if k < 0 else "north")) for k in (-1, 1)]) for i in (0, 1)]
+        elif r < .8: [p.set(a+i, y+1, b+k, ob(tire(["caisse_fort", "tonneau_fort", "caisse_fort", "sacs_farine"]), tire(NSEW))) for i in (0, 1) for k in (0, 1)]; p.set(a, y+2, b, ob("caisse_fort")) if ha(.6) else p.set(a, y+2, b, LAN)
+        else: p.set(a, y+1, b, ob("trone_capitaine", "east")); p.set(a+1, y+1, b, ob("table_fort")); p.set(a+1, y+2, b, ob("bougies")); p.set(a+2, y+1, b, ob("trone_capitaine", "west")) if q.libre(a+2, b) else None
+        q.pris |= {(a+i, b+k) for i in range(-1, 3) for k in (-1, 0, 1)}
 def orne(q):
     """Un peu de vie partout : filets, tonneaux dans les coins."""
     for a, b, f in ((q.a0, q.b0, "south"), (q.a1, q.b0, "south"), (q.a0, q.b1, "north"), (q.a1, q.b1, "north")): q.libre(a, b) and ha(.6) and q.p.get(a, q.y+1, b) <= 1 and (q.p.set(a, q.y+1, b, ob(tire(["tonneau_fort", "caisse_fort", "plante_haute", "cordage"]), f)), q.pris.add((a, b)))

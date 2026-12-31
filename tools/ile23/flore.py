@@ -101,8 +101,8 @@ def bouleau_royal(g, h, R):
 def bouleau_etage(g, h):
     """Le bouleau elance : un fut blanc, trois ou quatre nuages de chaque cote, un bouquet a la cime."""
     s = Arbre(g); r = s.r; m = "tronc_bouleau"; s.branche((0, -1, 0), (0, h, 0), m); a = r.random()*6.28; [s.b.setdefault((x, 0, z), f"o:{m}[axis=y]") for x, z in ((1, 0), (0, -1)) if r.random() < .5]
-    for i in range(5): t = i/4; y = h*(.36+.50*t); L = 4.3*(1-.46*t); q = (np.cos(a)*L, y+1, np.sin(a)*L); s.branche((0, y, 0), q, m); s.coussin(q[0], q[1]+.4, q[2], 2.2-.5*t, 1.5); a += 2.5+r.uniform(-.4, .4)
-    s.coussin(0, h, 0, 2.5, 2.0); s.boule(0, h+2.4, 0, 1.7, 2.); return s.fini(.14)
+    for i in range(4): t = i/3; y = h*(.36+.44*t); L = 4.6*(1-.36*t); q = (np.cos(a)*L, y+1, np.sin(a)*L); s.branche((0, y, 0), q, m); s.coussin(q[0], q[1]+.4, q[2], 2.1-.4*t, 1.4); a += 2.6+r.uniform(-.4, .4)
+    s.coussin(0, h+.6, 0, 2.6, 2.0); s.boule(0, h+2.6, 0, 1.6, 1.5); return s.fini(.14)
 def penche(g, h, R, cap=0.):
     """L'arbre des falaises : il se couche vers la mer, son feuillage en longs plateaux."""
     s = Arbre(g); r = s.r; m = "tronc_sombre"; ca, sa = np.cos(cap), np.sin(cap); s.souche(1.2, 0, m, 5, 2.2); p = [(0, 0, 0)]; d = 0
@@ -156,7 +156,7 @@ def foret(dens=1.):
         for _ in range(150):
             an, d = R_.random()*6.28, 3.4+5.2*R_.random()**1.3; u, v = i+int(round(np.cos(an)*d)), j+int(round(np.sin(an)*d)); hh = int(round(max(0, (8.4-d)*.62)*R_.random()+.4)); [V.__setitem__((u, v, y), o(["roc_gris", "roc_moussu", "roc_gris"][int(R_.integers(3))]) if y < H0+hh else o(["mousse_roc", "gazon_feuilles_roc", "roc_moussu"][int(R_.integers(3))])) for y in range(int(H[u, v])+1, H0+hh+1)]
         planter("geant", i+X0, j+Z0, 0, y=H0); pris[i-7:i+8, j-7:j+8] = True; GEANTS.append((int(i+X0), H0+1, int(j+Z0)))
-    semer("royal", 26, .72*dens, 9, calme & (bois > .42) & (H < 118) & (S > 16), 11); semer("bouleau_royal", 27, .55*dens, 8, calme & (H < 122) & (S > 12), 9); semer("royal_petit", 19, .55*dens, 7, calme & (bois > .3) & (H < 122) & (S > 12), 8); semer("penche", 15, .55*dens, 7, bord & h_ & (S > 6) & (S < 46) & (chute < 5), 7); semer("vieux", 26, .35*dens, 7, calme & (bois > .5) & (H < 116) & (S > 14), 8); semer("tordu", 14, .45*dens, 6, bord & h_ & (S > 6) & (chute < 5), 5); semer("colonne", 17, .5*dens, 4, (cl < 4) & (H < 130), 4); semer("etage", 11, .62*dens, 4, calme & h_ & (S > 10), 4); semer("chene", 16, .4*dens, 5, calme & (H < 122) & (bois > .3), 6); semer("haut", 12, .45*dens, 4, calme & h_ & (bois > .35) & (S > 12), 5); semer("moyen", 8, .66*dens, 4, (chute < 5) & h_ & (bois > .12), 4); semer("petit", 7, .55*dens, 3, (chute < 6) & (H < 150), 3)
+    semer("royal", 26, .72*dens, 9, calme & (bois > .42) & (H < 118) & (S > 16), 11); semer("bouleau_royal", 27, .55*dens, 8, calme & (H < 122) & (S > 12), 9); semer("royal_petit", 19, .55*dens, 7, calme & (bois > .3) & (H < 122) & (S > 12), 8); semer("penche", 15, .55*dens, 7, bord & h_ & (S > 6) & (S < 46) & (chute < 5), 7); semer("vieux", 26, .35*dens, 7, calme & (bois > .5) & (H < 116) & (S > 14), 8); semer("tordu", 14, .45*dens, 6, bord & h_ & (S > 6) & (chute < 5), 5); semer("colonne", 34, .5*dens, 4, (noise(X/70, Z/70, 2471) > -.2) & (cl < 4) & (H < 130), 4); semer("etage", 17, .62*dens, 5, calme & h_ & (S > 10), 4); semer("chene", 16, .4*dens, 5, calme & (H < 122) & (bois > .3), 6); semer("haut", 12, .58*dens, 4, calme & h_ & (bois > .35) & (S > 12), 5); semer("moyen", 8, .66*dens, 4, (chute < 5) & h_ & (bois > .12), 4); semer("petit", 7, .55*dens, 3, (chute < 6) & (H < 150), 3)
     global PRIS; PRIS = pris; ouvert = libre & ~pris; c = 0
     for _ in range(int(15000*dens)):
         i, j = R_.integers(8, N-8, 2)

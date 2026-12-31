@@ -59,6 +59,8 @@ public final class Vegetation {
     static void register(IEventBus modBus) {
         modBus.addListener((ModelEvent.RegisterGeometryLoaders e) -> {
             IGeometryLoader<Maille> maille = (json, context) -> new Maille(json.get("maille").getAsString(), json.has("bas"));
+            IGeometryLoader<Feuillage> feuillage = (json, context) -> new Feuillage(json.get("cases").getAsInt());
+            event.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "feuillage"), feuillage);
             IGeometryLoader<Continu> continu = (json, context) -> new Continu(json.get("cases").getAsInt());
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "continu"), continu);
             IGeometryLoader<Vague> vague = (json, context) -> new Vague();
@@ -213,6 +215,132 @@ public final class Vegetation {
                 i = Math.floorMod(p.getX() * h.getX() + p.getY() * h.getY() + p.getZ() * h.getZ(), n) * n + Math.floorMod(p.getX() * r.getX() + p.getY() * r.getY() + p.getZ() * r.getZ(), n);
             }
             return List.of(faces[side.ordinal()][i]);
+        }
+
+        @Override
+        public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) { return ChunkRenderTypeSet.of(RenderType.solid()); }
+
+        @Override
+        public boolean useAmbientOcclusion() { return true; }
+
+        @Override
+        public boolean isGui3d() { return true; }
+
+        @Override
+        public boolean usesBlockLight() { return true; }
+
+        @Override
+        public boolean isCustomRenderer() { return false; }
+
+        @Override
+        public TextureAtlasSprite getParticleIcon() { return grain; }
+
+        @Override
+        public ItemTransforms getTransforms() { return poses; }
+
+        @Override
+        public ItemOverrides getOverrides() { return ItemOverrides.EMPTY; }
+    }
+
+    // ------------------------------------------------------------------ les feuillages de l'ile d'Automne : une grande image continue, et des touffes qui passent d'un bloc a l'autre
+    private record Feuillage(int n) implements IUnbakedGeometry<Feuillage> {
+        @Override
+        public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, ItemOverrides overrides) {
+            TextureAtlasSprite s = sprites.apply(context.getMaterial("all"));
+            java.util.Random hasard = new java.util.Random(2303);
+            List<List<List<BakedQuad>>> faces = new java.util.ArrayList<>();
+            for (Direction d : Direction.values()) {
+                Vec3i a = d.getNormal(), r = DROITE[d.ordinal()], h = HAUT[d.ordinal()];
+                List<List<BakedQuad>> cases = new java.util.ArrayList<>();
+                for (int i = 0; i < n * n; i++) {
+                    List<BakedQuad> l = new java.util.ArrayList<>();
+                    float cu = i % n, cv = i / n;
+                    l.add(quad(s, d, a, r, h, 0, 1, 0, 1, 0, cu, cv, 1, 1));
+                    int touffes = d == Direction.DOWN ? hasard.nextInt(2) : hasard.nextInt(5) == 0 ? 2 : 1;
+                    for (int t = 0; t < touffes; t++) {   // une touffe : un petit bloc de feuilles plus ou moins haut, pose n'importe ou, meme a cheval sur le bord
+                        float mu = hasard.nextFloat(), mv = hasard.nextFloat(), lu = 0.17F + 0.15F * hasard.nextFloat(), lv = 0.17F + 0.15F * hasard.nextFloat(), e = 0.09F + 0.16F * hasard.nextFloat();
+                        float u0 = mu - lu, u1 = mu + lu, v0 = mv - lv, v1 = mv + lv, tu = (n - 1) * hasard.nextFloat(), tv = (n - 1) * hasard.nextFloat();
+                        l.add(quad(s, d, a, r, h, u0, u1, v0, v1, e, tu, tv, u1 - u0, v1 - v0));
+                        if (u0 < 0 || u1 > 1 || v0 < 0 || v1 > 1) l.add(dessous(s, d.getOpposite(), a, r, h, u0, u1, v0, v1, tu, tv));   // elle deborde : on peut la voir par-dessous
+                        for (int c = 0; c < 4; c++) {
+                            Vec3i cote = c < 2 ? r : h;
+                            int sens = c % 2 == 0 ? 1 : -1;
+                            Vec3i norme = new Vec3i(cote.getX() * sens, cote.getY() * sens, cote.getZ() * sens);
+                            float bord = c < 2 ? sens > 0 ? u1 : u0 : sens > 0 ? v1 : v0, m0 = c < 2 ? v0 : u0, m1 = c < 2 ? v1 : u1;
+                            l.add(flanc(s, norme, a, r, h, c < 2, bord, m0, m1, e, tu, tv));
+                        }
+                    }
+                    cases.add(List.copyOf(l));
+                }
+                faces.add(cases);
+            }
+            return new FeuillageModel(sprites.apply(context.getMaterial("particle")), faces, n, context.getTransforms());
+        }
+
+        private static void debut(QuadBakingVertexConsumer q, TextureAtlasSprite s, Direction d) {
+            q.setSprite(s);
+            q.setDirection(d);
+            q.setShade(true);
+            q.setHasAmbientOcclusion(true);
+            q.setTintIndex(-1);
+        }
+
+        private void point(QuadBakingVertexConsumer q, TextureAtlasSprite s, Vec3i a, Vec3i r, Vec3i h, float u, float v, float w, float iu, float iv, Vec3i norme) {
+            q.addVertex(.5F + a.getX() * (.5F + w) + r.getX() * (u - .5F) + h.getX() * (v - .5F), .5F + a.getY() * (.5F + w) + r.getY() * (u - .5F) + h.getY() * (v - .5F),
+                    .5F + a.getZ() * (.5F + w) + r.getZ() * (u - .5F) + h.getZ() * (v - .5F)).setColor(255, 255, 255, 255).setUv(s.getU(Math.min(1, iu / n)), s.getV(Math.max(0, 1 - iv / n))).setNormal(norme.getX(), norme.getY(), norme.getZ());
+        }
+
+        /** Un carre pose a la hauteur w au-dessus de la face ; (iu, iv) : le coin de l'image, en blocs. Les points dans l'ordre du jeu : haut gauche, bas gauche, bas droit, haut droit. */
+        private BakedQuad quad(TextureAtlasSprite s, Direction d, Vec3i a, Vec3i r, Vec3i h, float u0, float u1, float v0, float v1, float w, float iu, float iv, float du, float dv) {
+            QuadBakingVertexConsumer q = new QuadBakingVertexConsumer();
+            debut(q, s, d);
+            for (int k = 0; k < 4; k++) {
+                int u = k > 1 ? 1 : 0, v = k == 0 || k == 3 ? 1 : 0;
+                point(q, s, a, r, h, u == 1 ? u1 : u0, v == 1 ? v1 : v0, w, iu + u * du, iv + v * dv, a);
+            }
+            return q.bakeQuad();
+        }
+
+        private BakedQuad dessous(TextureAtlasSprite s, Direction d, Vec3i a, Vec3i r, Vec3i h, float u0, float u1, float v0, float v1, float iu, float iv) {
+            QuadBakingVertexConsumer q = new QuadBakingVertexConsumer();
+            debut(q, s, d);
+            for (int k = 0; k < 4; k++) {
+                int u = k > 1 ? 0 : 1, v = k == 0 || k == 3 ? 1 : 0;
+                point(q, s, a, r, h, u == 1 ? u1 : u0, v == 1 ? v1 : v0, .002F, iu + u * (u1 - u0), iv + v * (v1 - v0), d.getNormal());
+            }
+            return q.bakeQuad();
+        }
+
+        /** Un flanc de touffe, de la face jusqu'a la hauteur e. */
+        private BakedQuad flanc(TextureAtlasSprite s, Vec3i norme, Vec3i a, Vec3i r, Vec3i h, boolean enU, float bord, float m0, float m1, float e, float iu, float iv) {
+            QuadBakingVertexConsumer q = new QuadBakingVertexConsumer();
+            debut(q, s, Direction.getNearest(norme.getX(), norme.getY(), norme.getZ()));
+            // vu de dehors, le haut est du cote de a ; la droite est a x norme
+            Vec3i droite = a.cross(norme), le = enU ? h : r;
+            boolean direct = droite.getX() * le.getX() + droite.getY() * le.getY() + droite.getZ() * le.getZ() > 0;
+            for (int k = 0; k < 4; k++) {
+                int u = k > 1 ? 1 : 0, v = k == 0 || k == 3 ? 1 : 0;
+                float m = (u == 1) == direct ? m1 : m0;
+                point(q, s, a, r, h, enU ? bord : m, enU ? m : bord, v == 1 ? e : 0, iu + u * (m1 - m0), iv + v * e, norme);
+            }
+            return q.bakeQuad();
+        }
+    }
+
+    private record FeuillageModel(TextureAtlasSprite grain, List<List<List<BakedQuad>>> faces, int n, ItemTransforms poses) implements IDynamicBakedModel {
+        @Override
+        public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) { return ModelData.builder().with(PLACE, pos.immutable()).build(); }
+
+        @Override
+        public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand, ModelData data, RenderType type) {
+            if (side == null) return List.of();
+            BlockPos p = data.get(PLACE);
+            int i = 0;
+            if (p != null) {
+                Vec3i r = DROITE[side.ordinal()], h = HAUT[side.ordinal()];
+                i = Math.floorMod(p.getX() * h.getX() + p.getY() * h.getY() + p.getZ() * h.getZ(), n) * n + Math.floorMod(p.getX() * r.getX() + p.getY() * r.getY() + p.getZ() * r.getZ(), n);
+            }
+            return faces.get(side.ordinal()).get(i);
         }
 
         @Override
