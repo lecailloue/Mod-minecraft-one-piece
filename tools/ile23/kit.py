@@ -83,8 +83,8 @@ def appentis(p, a0, a1, b0, n, y, d="w", m=TO):
 class Maison:
     def __init__(s, p, a0, b0, a1, b1, y=0, hs=(5,), base=1, mur=TC, sol="o:pave_feuilles", pas=4, pierre=0, vide=True):
         """hs : la hauteur de chaque etage (plancher compris). pierre : combien d'etages du bas sont tout en pierre."""
-        s.p, s.a0, s.b0, s.a1, s.b1, s.y, s.hs, s.pas = p, a0, b0, a1, b1, y, hs, pas; s.N = [y]; [s.N.append(s.N[-1]+h) for h in hs]; vide and p.box(a0+1, y+1, b0+1, a1-1, s.N[-1], b1-1, "air")
-        y >= 0 and p.box(a0, min(0, y), b0, a1, y-1, b1, PF); p.box(a0, y, b0, a1, y, b1, sol); p.murs(a0, y, b0, a1, y, b1, PF); q = p.rect(a0-1, b0-1, a1+1, b1+1); USED[q] = True; DEDANS[p.rect(a0, b0, a1, b1)] = True; DEMI[q] = False
+        s.p, s.a0, s.b0, s.a1, s.b1, s.y, s.hs, s.pas = p, a0, b0, a1, b1, y, hs, pas; s.pp = []; s.N = [y]; [s.N.append(s.N[-1]+h) for h in hs]; vide and p.box(a0+1, y+1, b0+1, a1-1, s.N[-1], b1-1, "air")
+        0 <= y <= 3 and p.box(a0, min(0, y), b0, a1, y-1, b1, PF); p.box(a0, y, b0, a1, y, b1, sol); p.murs(a0, y, b0, a1, y, b1, PF); q = p.rect(a0-1, b0-1, a1+1, b1+1); USED[q] = True; DEDANS[p.rect(a0, b0, a1, b1)] = True; DEMI[q] = False
         for k, h in enumerate(hs):
             y0 = s.N[k]; m = PF if k < pierre else mur
             if k: p.box(a0, y0, b0, a1, y0, b1, PM); p.box(a0, y0, b0, a1, y0, b0, po("x")); p.box(a0, y0, b1, a1, y0, b1, po("x")); p.box(a0, y0, b0+1, a0, y0, b1-1, po("z")); p.box(a1, y0, b0+1, a1, y0, b1-1, po("z"))
@@ -108,7 +108,7 @@ class Maison:
             for i in (-1, w): [s.set(c, u+i, y+j, "o:volet_sombre[facing=@]", 1) for j in range(h)]
         if fleurs: [s.set(c, u+i, y-1, "o:jardiniere_automne[facing=@]", 1) for i in range(w)]
     def porte(s, c, u, et=0, double=False, m="dark_oak_door", lampes=True, linteau=True, h=0):
-        y = s.N[et]+1+h; ns = c in "ns"; L_ = [(u, "left" if c in "ne" else "right")]+([(u+1, "right" if c in "ne" else "left")] if double else [])
+        y = s.N[et]+1+h; ns = c in "ns"; et == 0 and s.pp.extend((c, u+i) for i in range(-1, 3 if double else 2)); L_ = [(u, "left" if c in "ne" else "right")]+([(u+1, "right" if c in "ne" else "left")] if double else [])
         for q, g in L_: s.set(c, q, y, f"{m}[facing=%,half=lower,hinge={g}]"); s.set(c, q, y+1, f"{m}[facing=%,half=upper,hinge={g}]")
         d = 2 if double else 1; [s.set(c, u+i, y+2, po("x" if ns else "z")) for i in range(-1, d+1)] if linteau else 0; [s.set(c, u+i, y+j, po()) for i in (-1, d) for j in (0, 1)]
         if lampes: [s.set(c, u+i, y+2, LAM+"[facing=@]", 1) for i in (-1, d)]
@@ -122,7 +122,7 @@ class Maison:
             for u in range(u0, u1+1): s.set(c, u, y, PS if k == prof else PM, k)
         for u in range(u0, u1+1): s.set(c, u, y+1, BAR, prof)
         for k in range(1, prof): s.set(c, u0, y+1, BAR, k); s.set(c, u1, y+1, BAR, k)
-        for u in {u0, u1} | set(range(u0, u1, 5)):
+        for u in sorted({u0, u1} | {u for u in range(u0, u1, 5) if (c, u) not in s.pp}):
             if pieds: [s.set(c, u, q, po(), prof) for q in range(1, y)]
             else: s.set(c, u, y-1, "o:console_bois[facing=@]", 1)
             if lampes and (u == u0 or u == u1 or ha(.6)): s.set(c, u, y+1, po(), prof); s.set(c, u, y+2, LAN, prof)

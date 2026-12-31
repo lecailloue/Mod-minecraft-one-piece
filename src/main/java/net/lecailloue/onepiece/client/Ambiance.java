@@ -42,14 +42,17 @@ import java.util.function.Supplier;
  * Tout se passe chez celui qui regarde : rien n'est envoye au serveur. Le reglage « Particules » du jeu diminue ou coupe ce qui vole.
  */
 final class Ambiance {
-    /** Les images, dans l'ordre de particles/ambiance.json : 4 petales, 2 feuilles de bambou, 2 feuilles d'erable, la luciole, la nappe de brume, l'eclat. */
-    private static final int PETALE = 0, BAMBOU = 4, ERABLE = 6, LUCIOLE = 8, NAPPE = 9, ECLAT = 10, LAST = 10;
+    /** Les images, dans l'ordre de particles/ambiance.json : 4 petales, 2 feuilles de bambou, 2 feuilles d'erable, la luciole, la nappe de brume, l'eclat, puis 2 feuilles rouges, 2 orange et 2 d'or. */
+    private static final int PETALE = 0, BAMBOU = 4, ERABLE = 6, LUCIOLE = 8, NAPPE = 9, ECLAT = 10, RUBIS = 11, AMBRE = 13, OR = 15, LAST = 16;
     private static SpriteSet sprites;
 
     /** Une chute d'eau : le pied, la hauteur (tools/ile11/plages.py les ecrit). */
     private record Chute(int x, int y, int z, int haut) {}
 
-    private static List<Chute> chutes;
+    private static List<Chute> chutes, chutesAutomne;
+    /** Le milieu de l'ile ou l'on est, et si c'est l'ile d'Automne. */
+    private static int ox = Town.EX, oz = Town.EZ;
+    private static boolean automne;
     /** La rafale du moment, de 0 a 1, et le vent en blocs par tick. */
     private static float rafale, ventX, ventZ;
     private static float brume, avant;
@@ -63,18 +66,21 @@ final class Ambiance {
     }
 
     private static List<Chute> chutes() {
-        if (chutes == null) {
-            chutes = new ArrayList<>();
-            try (var in = Ambiance.class.getResourceAsStream("/onepiece_chutes.json")) {
-                for (var e : JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonArray()) {
-                    var a = e.getAsJsonArray();
-                    chutes.add(new Chute(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt(), a.get(3).getAsInt()));
-                }
-            } catch (IOException e) {
-                throw new IllegalStateException("onepiece_chutes.json illisible", e);
+        if (automne) return chutesAutomne == null ? chutesAutomne = lit("/onepiece_chutes23.json") : chutesAutomne;
+        return chutes == null ? chutes = lit("/onepiece_chutes.json") : chutes;
+    }
+
+    private static List<Chute> lit(String fichier) {
+        List<Chute> l = new ArrayList<>();
+        try (var in = Ambiance.class.getResourceAsStream(fichier)) {
+            for (var e : JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonArray()) {
+                var a = e.getAsJsonArray();
+                l.add(new Chute(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt(), a.get(3).getAsInt()));
             }
+        } catch (IOException e) {
+            throw new IllegalStateException(fichier + " illisible", e);
         }
-        return chutes;
+        return l;
     }
 
     static void tick(ClientTickEvent.Post event) {
@@ -83,7 +89,10 @@ final class Ambiance {
         if (level == null || mc.isPaused()) return;
         avant = brume;
         double px = mc.gameRenderer.getMainCamera().getPosition().x, py = mc.gameRenderer.getMainCamera().getPosition().y, pz = mc.gameRenderer.getMainCamera().getPosition().z;
-        double x = px - Town.EX, z = pz - Town.EZ;
+        automne = Math.max(Math.abs(px - Town.AX), Math.abs(pz - Town.AZ)) < 700;
+        ox = automne ? Town.AX : Town.EX;
+        oz = automne ? Town.AZ : Town.EZ;
+        double x = px - ox, z = pz - oz;
         if (level.dimension() != Travel.GRAND_LINE || Math.max(Math.abs(x), Math.abs(z)) > 1050) {
             brume = Math.max(0, brume - 0.02F);
             for (Boucle b : new Boucle[] {vent, bambous, eau, vagues, grillons}) if (b != null) b.but = 0;
@@ -117,11 +126,11 @@ final class Ambiance {
             if (nuit && !pluie && !nature.equals("elyshimasi_montagne")) for (int i = 0; i < 2; i++) if (r.nextFloat() < 0.45F * dose) luciole(mc, level, r, ici);
         }
         if (dehors < 0.6F) cristaux(mc, level, r, ici, (int) (26 * dose));
-        if (py > 100 && py < 146 && x > -108 && x < -18 && z > -470 && z < -340) for (int i = 0; i < 3; i++)   // la cite eteinte : de la cendre flotte encore
+        if (!automne && py > 100 && py < 146 && x > -108 && x < -18 && z > -470 && z < -340) for (int i = 0; i < 3; i++)   // la cite eteinte : de la cendre flotte encore
             if (r.nextFloat() < dose) level.addParticle(net.minecraft.core.particles.ParticleTypes.WHITE_ASH, px + r.nextGaussian() * 9, py + r.nextGaussian() * 5, pz + r.nextGaussian() * 9, 0, 0, 0);
         for (Chute c : chutes()) {   // l'eau qui eclabousse au pied des grandes chutes
             if (c.haut < 7 || Math.abs(c.x - x) > 60 || Math.abs(c.z - z) > 60 || r.nextFloat() > 0.24F * dose) continue;
-            Grain g = new Grain(level, c.x + Town.EX + 0.5 + r.nextGaussian() * 3.4, c.y + 0.5 + r.nextFloat() * 2, c.z + Town.EZ + 0.5 + r.nextGaussian() * 3.4, NAPPE);
+            Grain g = new Grain(level, c.x + ox + 0.5 + r.nextGaussian() * 3.4, c.y + 0.5 + r.nextFloat() * 2, c.z + oz + 0.5 + r.nextGaussian() * 3.4, NAPPE);
             g.taille(1 + r.nextFloat() * 1.5F, 0.32F, 60 + r.nextInt(40));
             g.monte = 0.02F;
             mc.particleEngine.add(g);
@@ -136,7 +145,8 @@ final class Ambiance {
             int haut = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
             if (Math.abs(haut - ici.getY()) > 40) continue;
             String n = nom(level.getBlockState(new BlockPos(x, haut, z)));
-            int genre = n.startsWith("arbre_cer") || n.contains("cerisier") || n.startsWith("cherry") ? PETALE : n.startsWith("arbre_era") ? ERABLE : n.endsWith("bambou") ? BAMBOU : -1;
+            int genre = n.startsWith("arbre_cer") || n.contains("cerisier") || n.startsWith("cherry") ? PETALE : n.startsWith("arbre_era") ? ERABLE : n.endsWith("bambou") ? BAMBOU
+                    : n.equals("feuilles_rubis") || n.equals("feuilles_grenat") ? RUBIS : n.equals("feuilles_ambre") ? AMBRE : n.equals("feuilles_or") ? OR : -1;
             if (genre < 0 || r.nextFloat() > (genre == PETALE ? 0.22F + 0.45F * rafale : 0.10F + 0.22F * rafale)) continue;
             mc.particleEngine.add(new Grain(level, x + r.nextFloat(), haut - r.nextFloat() * 3.5, z + r.nextFloat(), genre));
         }
@@ -183,7 +193,8 @@ final class Ambiance {
         if (vent == null || vent.isStopped()) vent = Boucle.lance(mc, OnePieceMod.SON_VENT, vent, 0.01F);
         if (vent != null) vent.but = dehors * (0.10F + 0.34F * rafale) * (nature.equals("elyshimasi_montagne") ? 1.5F : foret ? 0.7F : 1);
         bambous = place(mc, OnePieceMod.SON_BAMBOU, bambous, foret ? dehors * (0.10F + 0.40F * rafale) : 0);
-        vagues = place(mc, OnePieceMod.SON_VAGUES, vagues, nature.equals("elyshimasi_littoral") ? dehors * 0.45F * (float) Mth.clamp(1 - (y - 68) / 26, 0, 1) : 0);
+        vagues = place(mc, OnePieceMod.SON_VAGUES, vagues, nature.equals("elyshimasi_littoral") ? dehors * 0.45F * (float) Mth.clamp(1 - (y - 68) / 26, 0, 1)
+                : automne ? dehors * 0.45F * rivage(level, mc.gameRenderer.getMainCamera().getBlockPosition()) * (float) Mth.clamp(1 - (y - 68) / 30, 0, 1) : 0);
         grillons = place(mc, OnePieceMod.SON_GRILLONS, grillons, nuit && !nature.equals("elyshimasi_montagne") && !nature.equals("elyshimasi_littoral") ? dehors * 0.16F : 0);
         Chute pres = null;
         double force = 0;
@@ -198,8 +209,15 @@ final class Ambiance {
         }
         eau = place(mc, OnePieceMod.SON_CHUTE, eau, (float) force);
         if (eau != null && pres != null) {
-            eau.va(pres.x + Town.EX + 0.5, Mth.clamp(y, pres.y, pres.y + pres.haut), pres.z + Town.EZ + 0.5);
+            eau.va(pres.x + ox + 0.5, Mth.clamp(y, pres.y, pres.y + pres.haut), pres.z + oz + 0.5);
         }
+    }
+
+    /** De 0 a 1 : combien de mer autour d'ici (l'ile d'Automne n'a pas de biome de rivage). */
+    private static float rivage(ClientLevel level, BlockPos ici) {
+        int n = 0;
+        for (int i = 0; i < 8; i++) if (level.getBiome(ici.offset((int) (Math.cos(i * 0.785) * 46), 0, (int) (Math.sin(i * 0.785) * 46))).unwrapKey().map(k -> !k.location().getPath().equals("automne")).orElse(false)) n++;
+        return Math.min(1, n / 3F);
     }
 
     private static Boucle place(Minecraft mc, Supplier<SoundEvent> son, Boucle b, float but) {
@@ -271,7 +289,7 @@ final class Ambiance {
             phase = random.nextFloat() * 6.28F;
             tour = (random.nextFloat() - 0.5F) * 0.22F;
             xd = yd = zd = 0;
-            int image = genre + (genre == PETALE ? random.nextInt(4) : genre == BAMBOU || genre == ERABLE ? random.nextInt(2) : 0);
+            int image = genre + (genre == PETALE ? random.nextInt(4) : genre == BAMBOU || genre == ERABLE || genre >= RUBIS ? random.nextInt(2) : 0);
             setSprite(sprites.get(image, LAST));
             switch (genre) {
                 case LUCIOLE -> {

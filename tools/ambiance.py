@@ -17,13 +17,15 @@ def images():
     dessin("petale_2", ("........", "..d.a...", ".dabab..", ".aabbb..", ".abbbc..", "..bcc...", "........", "........"), P); dessin("petale_3", ("........", "........", "..dda...", ".aabbc..", "..bcc...", "........", "........", "........"), P)
     dessin("bambou_0", ("......a.", ".....ab.", "....ab..", "...abb..", "..abc...", ".abc....", ".bc.....", "........"), B); dessin("bambou_1", (".a......", ".ab.....", "..ab....", "..abb...", "...abc..", "....abc.", ".....bc.", "........"), B)
     dessin("erable_0", ("...a....", ".a.a.a..", "..aaa...", "aaabaaa.", "..bbb...", ".b.c.b..", "...c....", "........"), E); dessin("erable_1", ("..a..a..", "..aaaa..", ".aabba..", "..abbb..", ".b.bc.b.", "....c...", "....c...", "........"), E)
+    for i, c in enumerate((((248, 74, 70), (204, 26, 44), (128, 12, 30)), ((250, 160, 60), (226, 106, 26), (150, 58, 16)), ((255, 220, 90), (234, 172, 34), (166, 106, 20)))):   # les feuilles de l'ile d'Automne : rubis, ambre, or
+        q = dict(zip("abc", c)); dessin(f"automne_{i*2}", ("...a....", "..aab...", ".aaabb..", ".aabbb..", ".aabbc..", "..bbc...", "...c....", "...c...."), q); dessin(f"automne_{i*2+1}", ("........", "..aa....", ".aaabb..", ".aabbbb.", "..bbbcc.", "...bccc.", "......c.", "........"), q)
     y, x = np.mgrid[0:8, 0:8]; d = np.maximum(abs(x-3.5), abs(y-3.5)); im = np.zeros((8, 8, 4), np.uint8); im[..., :3] = (206, 255, 96); im[..., 3] = np.select([d < 1, d < 2, d < 3, d < 4], [255, 150, 60, 18]); im[d < 1, :3] = (252, 255, 206); Image.fromarray(im).save(A+"textures/particle/luciole.png")
     im = np.zeros((8, 8, 4), np.uint8); im[..., :3] = 255; m = np.minimum(abs(x-3.5), abs(y-3.5)); im[..., 3] = np.where(m < 1, np.select([d < 1, d < 2, d < 3, d < 4], [255, 210, 130, 50]), np.where(d < 2, 70, 0)); Image.fromarray(im).save(A+"textures/particle/eclat.png")
     # la nappe : un nuage doux, en gros pixels, sans bord visible
     n = 32; q = np.fft.fftfreq(n)*n; K = np.hypot(*np.meshgrid(q, q)); K[0, 0] = 1; b = np.fft.ifft2(np.fft.fft2(R.normal(size=(n, n)))*K**-1.6*(K > .5)).real; b /= b.std(); y, x = np.mgrid[0:n, 0:n]; d = np.hypot((x-15.5)/15.5, (y-15.5)/12.); a = np.clip(1-d, 0, 1)**1.1*np.clip(.72+.30*b, 0, 1.2)
     im = np.zeros((n, n, 4), np.uint8); im[..., :3] = (236, 244, 246); a = a/a.max(); im[..., 3] = np.select([a > .62, a > .40, a > .20], [255, 200, 145])   # le jeu jette les points de moins d'un dixieme d'opacite : trois tons, pas de degrade
     Image.fromarray(im).save(A+"textures/particle/nappe.png")
-    json.dump({"textures": ["onepiecemod:"+n for n in ("petale_0", "petale_1", "petale_2", "petale_3", "bambou_0", "bambou_1", "erable_0", "erable_1", "luciole", "nappe", "eclat")]}, open(A+"particles/ambiance.json", "w"))
+    json.dump({"textures": ["onepiecemod:"+n for n in ("petale_0", "petale_1", "petale_2", "petale_3", "bambou_0", "bambou_1", "erable_0", "erable_1", "luciole", "nappe", "eclat", *(f"automne_{i}" for i in range(6)))]}, open(A+"particles/ambiance.json", "w"))
 # ---------------------------------------------------------------- les bruits
 def bruit(n, forme):
     """Un bruit de n echantillons, periodique, dont le spectre suit « forme » (frequence -> amplitude)."""

@@ -3,7 +3,7 @@ Une Piece connait ses murs et la place prise : devant une porte ou un escalier, 
 from kit import *
 class Piece:
     def __init__(s, p, a0, b0, a1, b1, y, h=5, portes=(), gardes=(), haut=None):
-        s.p, s.a0, s.b0, s.a1, s.b1, s.y, s.h = p, a0, b0, a1, b1, y, h; s.pris = set(gardes); s.murs_pris = set()
+        s.p, s.a0, s.b0, s.a1, s.b1, s.y, s.h = p, a0, b0, a1, b1, y, h; s.pris = set(gardes); s.gardes = set(gardes); s.murs_pris = set()
         for c, u in portes:
             for k in range(3):
                 for d in (0, 1) if k < 2 else (0,): s.pris.add(s.ou(c, u+d, k)[:2]); k == 0 and s.murs_pris.add((c, u+d))
@@ -13,7 +13,7 @@ class Piece:
     def m(s, c, u, n, dy=1, k=0, prend=True, force=False):
         """Un meuble contre le mur c, tourne vers la piece."""
         a, b, f = s.ou(c, u, k)
-        if prend and not force and not s.libre(a, b) or not prend and (c, u) in s.murs_pris and dy > 1: return False
+        if prend and not force and not s.libre(a, b) or not prend and ((c, u) in s.murs_pris and dy > 1 or (a, b) in s.gardes): return False
         s.p.set(a, s.y+dy, b, (n if ":" in n or "[" in n or n in ("chest", "crafting_table", "grindstone", "anvil", "loom", "cartography_table") else "o:"+n)+("" if "[" in n else f"[facing={f}]" if n not in ("crafting_table", "cartography_table") else "")); prend and s.pris.add((a, b)); return True
     def suite(s, c, L, u0=None, dy=1):
         """Des meubles a la file le long d'un mur ; ce qui ne tient pas passe a la case suivante."""
@@ -32,7 +32,8 @@ class Piece:
         """Des poutres sombres sous le plafond, une lanterne pendue."""
         y = s.y+(haut or s.h-1); ax = ax or ("z" if s.a1-s.a0 >= s.b1-s.b0 else "x")
         L = range(s.a0+(s.a1-s.a0) % pas//2+1, s.a1, pas) if ax == "z" else range(s.b0+(s.b1-s.b0) % pas//2+1, s.b1, pas)
-        for u in L: s.p.box(*((u, y, s.b0, u, y, s.b1) if ax == "z" else (s.a0, y, u, s.a1, y, u)), po(ax))
+        for u in L:
+            for v in range(s.b0 if ax == "z" else s.a0, (s.b1 if ax == "z" else s.a1)+1): c = (u, v) if ax == "z" else (v, u); c not in s.gardes and s.p.get(c[0], y, c[1]) <= 1 and s.p.set(c[0], y, c[1], po(ax))
         if lampes:
             for u in list(L)[::2] or [(s.a0+s.a1)//2]:
                 a, b = (u, (s.b0+s.b1)//2) if ax == "z" else ((s.a0+s.a1)//2, u); s.p.set(a, y-1, b, LAP)
@@ -40,7 +41,9 @@ class Piece:
     def ban(s, c, u, nom, W, HH, y=2): a, b, f = s.ou(c, u); drap(s.p, a, s.y+y, b, f, nom, W, HH)
     def foyer(s, c, u, w=3, decor="grande_roue", haut=None):
         """Une cheminee de pierre dans la piece : le feu, la hotte en gradins, la roue au-dessus."""
-        h = haut or s.h; p = s.p
+        h = haut or s.h; p = s.p; u0, u1 = s.bornes(c); L = [v for v in sorted(range(u0+1, u1-w+1), key=lambda v: abs(v-u)) if not any(s.ou(c, v+i, k)[:2] in s.gardes or (c, v+i) in s.murs_pris for i in range(-1, w+1) for k in (0, 1, 2))]
+        if not L: return
+        u = L[0]
         for i in range(-1, w+1):
             for j in range(1, h):
                 r = 1 if j < 4 else 0

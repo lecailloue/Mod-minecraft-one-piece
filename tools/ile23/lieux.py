@@ -16,7 +16,7 @@ def bateau(p, a, b, L=9, voile=True, y=0, d="z", charge=True):
     if voile:
         m = L; Q.box(0, 1, -1, 0, m, -1, "o:poteau_fin[facing=north]"); Q.set(0, m+1, -1, LAN) if 0 else None; Q.box(-3, m-1, -1, 3, m-1, -1, po("x", "miel")); Q.box(0, m-1, -1, 0, m-1, -1, po("x", "miel"))
         for i in range(-3, 4):
-            c = RU if (i//1) % 2 else EC; c = EC if i in (-3, -2, 2, 3) and i % 2 == 0 or i in (-1, 1) else RU
+            c = EC if i % 2 else RU
             for j in range(3, m-1): bomb = 1 if 3 < j < m-2 else 0; Q.set(i, j, -1-bomb, c) if not (i == 0 and bomb == 0) else None
     q = Q.rect(-3, -h, 3, h); USED[q] = True
 def chasse(p, nom="chasse"):
@@ -50,7 +50,7 @@ def mine(p, nom="mine"):
     for k in range(6): p.box(16, 1, -4+k, 17, k, -4+k, PS); [(p.set(a, 1+k, -4+k, esc(PM, "south")), p.box(a, 2+k, -4+k, a, 6+k, -4+k, "air")) for a in (16, 17)]
     p.box(16, 6, 2, 17, 6, 4, PM); p.box(16, 1, 2, 17, 5, 4, "o:roc_gris"); p.box(16, 7, 2, 17, 11, 4, "air")
     for k in range(5): [(p.set(a, 7+k, 4+k if 0 else 5+k, esc(PM, "south")), p.box(a, 8+k, 5+k, a, 12+k, 5+k, "air"), p.box(a, 1, 5+k, a, 6+k, 5+k, "o:roc_gris")) for a in (16, 17)]
-    p.box(13, y, 7, 17, y, 11, PM); p.box(13, y+1, 7, 17, y+4, 11, "air"); [p.set(18, 7, b, "spruce_fence") for b in (2, 3, 4)]; [p.set(a, y+1, 12, "spruce_fence") for a in range(13, 18)]; p.box(12, y+1, 7, 12, y+3, 7, "air")
+    p.box(13, y, 7, 15, y, 11, PM); p.box(16, y, 10, 17, y, 11, PM); p.box(13, y+1, 7, 17, y+4, 11, "air"); [p.set(18, 7, b, "spruce_fence") for b in (2, 3, 4)]; [p.set(a, y+1, 12, "spruce_fence") for a in range(13, 18)]; p.box(12, y+1, 7, 12, y+3, 7, "air")
     # l'abri du bas
     A = p.sub(12, 0, -11); [A.box(a, 1, b, a, 3, b, po()) for a in (-3, 3) for b in (0, 4)]; croupe(A, -3, 0, 3, 4, 4); [A.set(a, 1, 4, ob(n)) for a, n in ((-2, "caisse_fort"), (-1, "tonneau_fort"), (0, "etabli_fort"), (1, "caisse_fort"), (2, "lingots"))]; [A.set(a, 1, 0, "spruce_fence") for a in (-2, -1, 2)]; A.set(0, 3, 2, LAP); USED[A.rect(-4, -1, 4, 5)] = True
     lampadaire(p, -6, -10); borne_l(p, 6, -13); [cageots(p, a, -3, 1, 2) for a in (-9, 7)]; piece(nom, p, 0, 1, 14, 3) if 0 else piece(nom, p, 3, 1, 14, 3); piece(nom+" cabane", p, -4, y+1, 6, 2); piece(nom+" terrasse", p, 5, y+1, 4, 3)
@@ -302,7 +302,7 @@ def vigie(p, nom="vigie"):
     ring = [(3, z) for z in range(-3, 3)]+[(x, 3) for x in range(3, -3, -1)]+[(-3, z) for z in range(3, -3, -1)]+[(x, -3) for x in range(-3, 3)]; F_ = ["south"]*6+["west"]*6+["north"]*6+["east"]*6; y0 = 4; y2 = 16
     for k in range(24):
         x, z = ring[k]; h = y0+(k+1)//2; p.set(x, h+1 if 0 else y0+1+k//2, z, dal(PM, k % 2 == 1)); ox, oz = (1, 0) if k < 6 else (0, 1) if k < 12 else (-1, 0) if k < 18 else (0, -1); p.set(x+ox, y0+1+k//2+(0 if k % 2 == 0 else 1), z+oz, "spruce_fence"); k % 6 == 0 and p.set(x+ox, y0+k//2, z+oz, ob("console_bois", {(1, 0): "east", (0, 1): "south", (-1, 0): "west", (0, -1): "north"}[(ox, oz)]))
-    p.box(-4, y2, -4, 4, y2, 4, PM); p.murs(-4, y2, -4, 4, y2, 4, po("x")); [p.box(s*4, y2, -3, s*4, y2, 3, po("z")) for s in (-1, 1)]; p.box(-4, y2+1, -4, 4, y2+5, 4, "air"); p.murs(-4, y2+1, -4, 4, y2+1, 4, BAR); p.coins(-3, y2+1, -3, 3, y2+4, 3, po()); [p.set(x, y2+1, z, po()) for x in (-4, 4) for z in (-4, 4)]; [p.set(x, y2, z, "air") for x, z in [(a, -3) for a in range(-3, 2)]]; p.set(2, y2, -3, dal(PM, True)); p.murs(-3, y2+5, -3, 3, y2+5, 3, po("x")); t = croupe(p, -3, -3, 3, 3, y2+6, ov=2); mat(p, 0, t, 0, 5); p.set(0, y2+5, 0, PS); p.set(0, y2+4, 0, LAP); [p.set(x, y2+5, z, LAP) for x in (-4, 4) for z in (-4, 0, 4)]; p.set(0, y2+1, 3, ob("longue_vue_or", "south")); p.set(-2, y2+1, 2, ob("caisse_fort")); [p.set(x, 10, z, FEN+f"[facing={f}]") for x, z, f in ((0, -2, "north"), (2, 0, "east"), (0, 2, "south"), (-2, 0, "west"))]; piece(nom, p, 2, y2+1, 0, 2)
+    p.box(-4, y2, -4, 4, y2, 4, PM); p.murs(-4, y2, -4, 4, y2, 4, po("x")); [p.box(s*4, y2, -3, s*4, y2, 3, po("z")) for s in (-1, 1)]; p.box(-4, y2+1, -4, 4, y2+5, 4, "air"); p.murs(-4, y2+1, -4, 4, y2+1, 4, BAR); p.coins(-3, y2+1, -3, 3, y2+4, 3, po()); [p.set(x, y2+1, z, po()) for x in (-4, 4) for z in (-4, 4)]; [p.set(x, y2, z, "air") for x, z in [(a, -3) for a in range(-3, 1)]+[(-3, -2)]]; p.set(2, y2, -3, dal(PM, True)); p.set(1, y2, -3, dal(PM)); p.murs(-3, y2+5, -3, 3, y2+5, 3, po("x")); t = croupe(p, -3, -3, 3, 3, y2+6, ov=2); mat(p, 0, t, 0, 5); p.set(0, y2+5, 0, PS); p.set(0, y2+4, 0, LAP); [p.set(x, y2+5, z, LAP) for x in (-4, 4) for z in (-4, 0, 4)]; p.set(0, y2+1, 3, ob("longue_vue_or", "south")); p.set(-2, y2+1, 2, ob("caisse_fort")); [p.set(x, 10, z, FEN+f"[facing={f}]") for x, z, f in ((0, -2, "north"), (2, 0, "east"), (0, 2, "south"), (-2, 0, "west"))]; piece(nom, p, 2, y2+1, 0, 2)
 def camp(p, nom="camp"):
     """Le camp dans les arbres : le geant blanc aux feuilles rouges et or, ses plates-formes, les ponts de corde, les tentes rayees, le feu."""
     USED[p.rect(-24, -22, 24, 20)] = True; bl = "o:tronc_bouleau[axis=y]" if 0 else "stripped_birch_wood"
@@ -325,7 +325,7 @@ def camp(p, nom="camp"):
         for z in range(-6, 7):
             k = np.hypot(x, z)
             if k < 6.3 and p.get(x, y1, z) <= 1 or k < 6.3 and k > 2.8: p.set(x, y1, z, PM); [p.set(x, y1+j, z, "air") for j in (1, 2, 3)]; k > 5.4 and p.set(x, y1+1, z, "spruce_fence")
-    pts = [(np.cos(t)*4.6, np.sin(t)*4.6) for t in np.linspace(1.9, 1.9+5.4, 200)]; vus = []
+    pts = [(np.cos(t)*4.6, np.sin(t)*4.6) for t in np.linspace(.3, .3+5.4, 200)]; vus = []
     for x, z in pts: q = (int(round(x)), int(round(z))); q in vus or vus.append(q)
     n = len(vus); mr = np.linspace(1, y1*2, n)
     for (x, z), h in zip(vus, mr):
@@ -334,13 +334,13 @@ def camp(p, nom="camp"):
         # l'elargissement vers le tronc
         xx, zz = int(round(x*.78)), int(round(z*.78)); (xx, zz) not in vus and p.get(xx, (h+1)//2, zz) <= 1 and (p.set(xx, (h+1)//2, zz, dal(PM, h % 2 == 0)), [p.set(xx, (h+1)//2+j, zz, "air") for j in (1, 2, 3)])
     # les deux plates-formes et leurs ponts de corde
-    for a, b, y in ((-17, -4, 13), (17, 2, 12)):
+    for a, b, y in ((-17, -4, 11), (17, 0, 11)):
         s = 1 if a > 0 else -1; [p.box(a+x, 0, b+z, a+x, y+4, b+z, po()) for x in (-3, 3) for z in (-3, 3)]; p.box(a-3, y, b-3, a+3, y, b+3, PM); p.murs(a-3, y+1, b-3, a+3, y+1, b+3, "spruce_fence"); p.coins(a-3, y+1, b-3, a+3, y+1, b+3, po())
         for i in range(-4, 5): c = RU if i % 2 == 0 else EC; [p.set(a+i, y+5, b+k, dal(c, True) if abs(k) == 4 or abs(i) == 4 else dal(c) if 0 else c) for k in range(-4, 5)]
         [p.set(a+x, y+4, b+z, LAP) for x in (-2, 2) for z in (-2, 2)]; drap(p, a, y-4, b-4, "north", "ban_petite", 1, 2) if 0 else drap(p, a, y-3, b-4, "north", "ban_rayee", 1, 3); p.set(a+s*2, y+1, b+2, ob("caisse_fort")); p.set(a+s*2, y+1, b-2, ob("tonneau_fort"))
         x0, z0 = s*6, 0; x1, z1 = a-s*3, b; m_ = 40; vu = set()
         for t in np.linspace(0, 1, m_):
-            x, z = int(round(x0+(x1-x0)*t)), int(round(z0+(z1-z0)*t)); h = y1*2+1+((y-y1)*2)*t-7*np.sin(np.pi*t)*.6; h = int(round(h))
+            x, z = int(round(x0+(x1-x0)*t)), int(round(z0+(z1-z0)*t)); h = y1*2+1+((y-y1)*2)*t-2*np.sin(np.pi*t); h = int(round(h))
             for k in (0, 1):
                 if (x, z+k) in vu: continue
                 vu.add((x, z+k)); p.set(x, h//2, z+k, dal(PM, h % 2 == 1) if h < y*2+1 else PM); [p.set(x, h//2+j, z+k, "air") for j in (1, 2, 3)]
@@ -362,9 +362,10 @@ def moulin_eau(p, nom="moulin a eau"):
     roue_eau(p, -9, 5, 1, "west"); p.box(-8, 1, 5, -7, 1, 5, po("x")); p.box(-11, -5, 5, -11, 2, 5, PF); [p.set(a, 1, 5, po("x")) for a in (-10, -11)]; cageots(p, 5, 1, 1, 1); borne_l(p, 12, -5)
 def pont_pierre(p, L, w=2, h=4):
     """Un petit pont de pierre en dos d'ane ; il suit a, de -L a L."""
+    w4 = L-5
     for a in range(-L, L+1):
         y = int(round(h*np.sqrt(max(0, 1-(a/(L+1))**2))*2)); y0 = y//2
-        for b in range(-w-1, w+2): p.set(a, y0, b, PF if abs(b) > w else dal("o:pave_feuilles") if y % 2 == 0 and 0 else "o:pave_feuilles"); abs(a) > 2 and p.box(a, max(-6, y0-3-abs(a)), b, a, y0-1, b, PF); p.set(a, y0-1, b, PF); p.box(a, y0+1, b, a, y0+4, b, "air")
+        for b in range(-w-1, w+2): p.set(a, y0, b, PF if abs(b) > w else dal("o:pave_feuilles") if y % 2 == 0 and 0 else "o:pave_feuilles"); (p.box(a, -9, b, a, y0-1, b, PF) if abs(a) > w4 else p.box(a, min(y0-1, int(round(y0-1-6*(a/(w4+.5))**4))), b, a, y0-1, b, PF)) if 1 else None; p.set(a, y0-1, b, PF); p.box(a, y0+1, b, a, y0+4, b, "air")
         [p.set(a, y0+1, b, PF if a % 4 == 0 else dal(PF)) for b in (-w-1, w+1)]; a % 8 == 0 and [p.set(a, y0+2, b, LAN) for b in (-w-1, w+1)]
     USED[p.rect(-L, -w-1, L, w+1)] = True
 if __name__ == "__main__":

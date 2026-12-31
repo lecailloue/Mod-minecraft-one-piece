@@ -57,6 +57,8 @@ public final class Travel {
     public static BlockPos arrival(ServerLevel level, Island island) {
         // Elyshimasi : sur la place du port
         if (island.key().equals("cerisiers")) return surface(level, Town.EX + 622, Town.EZ + 24);
+        // l'ile d'Automne : sur le quai du port
+        if (island.key().equals("automne")) return surface(level, Town.AX - 6, Town.AZ + 411);
         double south = switch (island.relief()) {
             case "marineford" -> -0.55;
             case "collines" -> island.index() == 0 ? 0.905 : 0.66;
@@ -216,6 +218,12 @@ public final class Travel {
             player.teleportTo(level, Town.EX + lieu.x() + 0.5, lieu.y(), Town.EZ + lieu.z() + 0.5, lieu.cap(), 0);
             return 1;
         }
+        lieu = Automne.lieu(id);
+        if (lieu != null && level != null) {   // un lieu de l'ile d'Automne
+            player.stopRiding();
+            player.teleportTo(level, Town.AX + lieu.x() + 0.5, lieu.y(), Town.AZ + lieu.z() + 0.5, lieu.cap(), 0);
+            return 1;
+        }
         Island island = Islands.byId(id);
         if (island == null) {
             player.sendSystemMessage(Component.translatable("onepiecemod.island.unknown"));
@@ -229,6 +237,7 @@ public final class Travel {
 
     private static String nom(double x, double y, double z, double marge) {
         String ely = Elyshimasi.ici(x, y, z, marge);
+        if (ely == null) ely = Automne.ici(x, z, marge);
         return ely != null ? ely : Town.village(x, z, marge);
     }
 

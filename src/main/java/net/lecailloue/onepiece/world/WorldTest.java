@@ -32,7 +32,8 @@ public final class WorldTest {
                 && "moulins".equals(Town.village(-400, 340, 0)) && "collines".equals(Town.village(390, 320, 0)) && Town.village(0, 0, 30) == null);
         step.accept("Monde : le relief dessine de l'ile 0 se raccorde au relief calcule", WorldTest::seam);
         for (int[] at : new int[][] {{-355, -440}, {-500, -440}, {-738, -444}, {540, -330}, {560, -240}, {720, -430}, {-400, 345}, {-575, 250}, {390, 345}, {560, 196}, {0, 0},
-                {Town.EX + 628, Town.EZ + 30}, {Town.EX + 634, Town.EZ - 20}, {Town.EX + 28, Town.EZ - 276}, {Town.EX - 30, Town.EZ + 40}, {Town.EX + 185, Town.EZ + 60}, {Town.EX - 430, Town.EZ + 60}, {Town.EX + 330, Town.EZ - 70}}) {
+                {Town.EX + 628, Town.EZ + 30}, {Town.EX + 634, Town.EZ - 20}, {Town.EX + 28, Town.EZ - 276}, {Town.EX - 30, Town.EZ + 40}, {Town.EX + 185, Town.EZ + 60}, {Town.EX - 430, Town.EZ + 60}, {Town.EX + 330, Town.EZ - 70},
+                {Town.AX + 5, Town.AZ + 62}, {Town.AX + 3, Town.AZ - 52}, {Town.AX + 8, Town.AZ + 125}, {Town.AX + 10, Town.AZ + 396}, {Town.AX - 160, Town.AZ - 195}, {Town.AX - 372, Town.AZ + 31}, {Town.AX + 340, Town.AZ + 30}}) {
             step.accept("Monde : la ville en " + at[0] + " " + at[1] + " est posee comme sur le plan", () -> town(at[0], at[1]));
         }
         step.accept("Monde : 1.1, l'aventure du roi d'un bout a l'autre (feux, flamme, porte, gardien, coffre)", () -> {
@@ -242,6 +243,7 @@ public final class WorldTest {
         if (!island.forest().isEmpty()) OnePieceMod.LOGGER.info("[SELFTEST] foret {} : {}", island.forest(), forest);
         // le sous-bois repris du mod Terre du Milieu doit etre la, pas seulement les fleurs
         boolean decor = island.forest().isEmpty() || forest.keySet().stream().filter(name -> !name.startsWith(island.key() + "_")).count() >= 1;
+        if (island.key().equals("automne")) return biome.equals("automne") && arrival.getY() == 66;
         if (island.key().equals("cerisiers")) return biome.startsWith("elyshimasi_") && arrival.getY() == 67 && leaves > 0;
         return biome.equals(island.key()) && arrival.getY() > Terrain.SEA && soils > 200 && logs + leaves > 0 && flowers > 0 && decor;
     }

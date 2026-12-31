@@ -90,7 +90,7 @@ def calcul():
     F = np.where(rect(*DONJON) < 1, YD+.9, F); PADS = {}; plats = (dp < 3)
     for n, (x, z, a, b, y) in LIEUX.items():
         s = rect(x-a, z-b, x+a, z+b); y = int(round(float(np.median(F[(s <= 0) & (WL == 0) & (S > 0)])))) if y is None else y; PADS[n] = (x-a, z-b, x+a, z+b, y); WL[(s < 1) & (n not in ("chantier", "port"))] = 0 if n not in ("scierie", "moulin_eau") else WL[(s < 1)]; impose(s, y, .9 if n not in ("phare", "capitaine", "vigie") else 1.5); F = np.where((s <= 0) & (n in ("port", "chantier", "pecheurs")), y+.9, F); plats |= (s < 2) & (WL == 0)
-    x, z, a, b, y = PONT; [impose(rect(x+c-9, z-b, x+c+9, z+b), y, 1.2) for c in (-a-8, a+8)]
+    x, z, a, b, y = PONT; [impose(rect(x+c-13, z-b, x+c+13, z+b), y, 1.2) for c in (-a-8, a+8)]
     if 1:   # le petit bassin de la chute sort du pied du mur
         pres = nd.maximum_filter(WL, 5) > 0; F = np.where((WL == 0) & (S > 0) & ~pres & ~plats, np.minimum(F, borne(F, 1.6+1.5*smooth((F-104)/20)+1.6*smooth((nd.maximum_filter(WL, 41)-86)/10), 24)), F)
     # ---- 6. la roche : tout ce qui est raide se casse en colonnes de cubes

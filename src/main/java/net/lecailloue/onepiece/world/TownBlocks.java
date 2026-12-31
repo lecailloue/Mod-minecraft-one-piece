@@ -45,9 +45,9 @@ import java.util.function.Supplier;
 /** Les blocs des villes de l'ile 0 (onepiece_ville.json, ecrit par tools/ile0_blocs.py) : tuiles, chaume, crepis, volets, etendards, ailes de moulin... */
 public final class TownBlocks {
     static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, OnePieceMod.MODID);
-    private static DeferredBlock<Block> millBlock;
+    private static final List<DeferredBlock<Block>> MOYEUX = new ArrayList<>();
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MillBlock.Entity>> MILL = ENTITIES.register("moulin",
-            () -> BlockEntityType.Builder.of(MillBlock.Entity::new, millBlock.get()).build(null));
+            () -> BlockEntityType.Builder.of(MillBlock.Entity::new, MOYEUX.stream().map(DeferredBlock::get).toArray(Block[]::new)).build(null));
 
     /** Les coffres des anciens (Coffre), decrits dans onepiece_nature.json. */
     static final java.util.List<DeferredBlock<Block>> COFFRES = new ArrayList<>();
@@ -97,12 +97,13 @@ public final class TownBlocks {
                     case "porte" -> () -> new DoorBlock(BlockSetType.DARK_OAK, base.get().noOcclusion().pushReaction(PushReaction.DESTROY));
                     case "tronc" -> () -> new RotatedPillarBlock(base.get());
                     case "moulin" -> () -> new MillBlock(base.get());
-                    case "feuilles" -> () -> new LeavesBlock(base.get().noOcclusion().randomTicks().isValidSpawn((s, l, p, t) -> false).isSuffocating((s, l, p) -> false)
+                    case "feuilles" -> o.has("serre") ? () -> new Feuillage(base.get().noOcclusion().isValidSpawn((s, l, p, t) -> false).isSuffocating((s, l, p) -> false)
+                            .isViewBlocking((s, l, p) -> false)) : () -> new LeavesBlock(base.get().noOcclusion().randomTicks().isValidSpawn((s, l, p, t) -> false).isSuffocating((s, l, p) -> false)
                             .isViewBlocking((s, l, p) -> false));
                     default -> o.has("clair") ? () -> new Cristal(base.get().noOcclusion()) : () -> new Block(base.get());
                 };
                 DeferredBlock<Block> block = OnePieceMod.BLOCKS.register(name, make);
-                if (kind.equals("moulin")) millBlock = block;
+                if (kind.equals("moulin")) MOYEUX.add(block);
                 if (o.has("cache")) continue;   // les morceaux d'une grande baie : sans objet dans l'inventaire
                 tab.accept(kind.equals("porte") ? OnePieceMod.ITEMS.registerItem(name, p -> new DoubleHighBlockItem(block.get(), p)) : OnePieceMod.ITEMS.registerSimpleBlockItem(block));
                 if (kind.equals("plein")) {
@@ -160,6 +161,17 @@ public final class TownBlocks {
         protected boolean skipRendering(BlockState state, BlockState voisin, Direction cote) {
             return colle(voisin, cote) || cote.getAxis().isHorizontal() && voisin.getBlock() instanceof CristalDalle && voisin.getValue(TYPE) == state.getValue(TYPE);
         }
+    }
+
+    /** Un feuillage plein, comme sur les images de l'ile d'Automne : entre deux feuillages, rien n'est dessine ; il ne fane jamais. */
+    static final class Feuillage extends LeavesBlock {
+        Feuillage(Properties properties) { super(properties); }
+
+        @Override
+        protected boolean skipRendering(BlockState state, BlockState voisin, Direction cote) { return voisin.getBlock() instanceof Feuillage; }
+
+        @Override
+        protected boolean isRandomlyTicking(BlockState state) { return false; }
     }
 
     /** Un bloc a forme fixe : table, tabouret. */

@@ -20,7 +20,7 @@ def logis(p, nom, w=4, d=8, hs=(5,), ax="z", y=0, auv=None, balc=False, chem="e"
     sol and sol_autour(p, -w-sol, -3 if sol > 1 else -2, w+sol, d+sol); M = Maison(p, -w, 0, w, d, y, hs, mur=mur, pierre=pierre); top = M.toit(ax); et = len(hs) > 1; h0 = hs[0]; yt = M.yt
     M.porte("n", porte); y and degres(p, porte-1, porte+1, y, -1)
     autres = [u for u in ([-w+2, w-3] if w > 4 else [-w+1, w-2]) if abs(u+.5-porte) > 2 or u+1 < porte-1 or u > porte+1]; [M.fen("n", u, 0, 2, 2, fleurs=fl and auv is None) for u in autres]
-    g = [(a, b) for a in range(-w+1, -w+1+h0) for b in ((d-1,) if d < 9 else (d-1, d-2))] if et else []
+    g = [(a, b) for a in range(-w+1, -w+1+h0) for b in ((d-1,) if d < 9 else (d-1, d-2))]+[(a, d-2 if d < 9 else d-3) for a in (-w+1, -w+2)] if et else []
     if et: [M.fen("n", u, 1) for u in ((-w+2, w-3) if w > 3 else (-1,)) if not (balc and abs(u+.5) < 2)]; M.escalier(-w+1, d-1, "e", 0)
     if ax == "z" and w >= 4: M.fen("n", -1, len(hs)-1, 3 if w > 4 else 1, 2, dy=hs[-1]-(1 if 0 else 0)+0); [p.set(a, yt+1, d, FEN+"[facing=south]") for a in (-1, 0, 1)]
     if ax == "x" and lucarne: M.aile("n", max(-w, porte-3), min(w, porte+3))
@@ -37,7 +37,7 @@ def logis(p, nom, w=4, d=8, hs=(5,), ax="z", y=0, auv=None, balc=False, chem="e"
     q = Piece(p, -w+1, 1, w-1, d-1, y, h0, [("n", porte)], g, None); mt = metier or "logis"
     if mt == "logis": i_logis(q, "s" if not et else "w" if chem == "e" else "e", chem if foyer else None)
     elif mt == "taverne": i_taverne(q, "w", "e")
-    else: {"boulanger": i_boulanger, "herbo": i_herbo, "carto": i_carto, "entrepot": i_entrepot, "boutique": i_boutique, "forge": i_forge, "caserne": i_caserne, "cuisine": i_cuisine, "chambre": i_chambre}[mt](q)
+    else: {"boulanger": i_boulanger, "herbo": i_herbo, "carto": i_carto, "entrepot": i_entrepot, "boutique": i_boutique, "forge": i_forge, "caserne": i_caserne, "cuisine": i_cuisine, "chambre": i_chambre}[mt](q, *(["e"] if et and mt in ("boutique", "herbo", "carto", "cuisine") else []))
     orne(q); piece(nom, p, porte, y+1, 2)
     if et:
         q = Piece(p, -w+1, 1, w-1, d-1, y+h0, hs[1], [("n", 0)] if balc else [], g+[(-w+1+h0, d-1), (-w+1+h0, d-2)]); [p.set(a, y+h0+1, g[0][1]-1 if d < 9 else d-3, BAR) for a in range(-w+2, -w+h0)]; i_chambre(q, "e" if chem != "e" else "w" if d > 8 else "e", w > 3); orne(q); piece(nom+" etage", p, 0, y+h0+1, 3)
@@ -59,7 +59,7 @@ def forge(p, nom="forge"):
     sol_autour(p, -14, -6, 12, 12); M = Maison(p, -6, 0, 6, 10, 0, (6,), sol="o:pave_automne"); top = M.toit("z", mur=PS); M.ouvre("n", -5, 5, 1, 5); p.box(-5, 6, 0, 5, 6, 0, po("x")); [p.box(a, 1, 0, a, 5, 0, po("y", "miel")) for a in (-6, 6)]; [p.set(a, 5, 0, esc(PS, f, True)) for a, f in ((-5, "west"), (5, "east"))]; [p.set(a, 4, 0, "o:croix_bois[facing=north]") for a in (-5, 5)]
     for k in range(1, 5): p.set(-k, 11-k, 0, po("x")); p.set(k, 11-k, 0, po("x"))
     p.box(0, 7, 0, 0, 12, 0, po()); [p.set(a, 1, -1, PF) for a in (-7, -6, 6, 7)]; [p.set(a, 2, -1, PF) for a in (-6, 6)]
-    q = Piece(p, -5, 1, 5, 9, 0, 6, [("n", 0), ("n", -2), ("n", 2)]); i_forge(q, "s"); cheminee(p, -1, 9, 7, top+3, 2); p.set(-3, 5, -1, LAM+"[facing=north]"); p.set(0, 5, 2, LAP); q.ban("w", 4, "ban_marteau", 2, 3, 2); mat(p, 0, top+1, 0, 5); p.set(0, 0, 3, DF); p.set(0, 1, 3, "anvil[facing=east]") if p.get(0, 1, 3) <= 1 else None
+    q = Piece(p, -5, 1, 5, 9, 0, 6, [("n", 0), ("n", -2), ("n", 2), ("e", 5)]); i_forge(q, "s"); cheminee(p, -1, 9, 7, top+3, 2); p.set(-3, 5, -1, LAM+"[facing=north]"); p.set(0, 5, 2, LAP); q.ban("w", 4, "ban_marteau", 2, 3, 2); mat(p, 0, top+1, 0, 5); p.set(0, 0, 3, DF); p.set(0, 1, 3, "anvil[facing=east]") if p.get(0, 1, 3) <= 1 else None
     # l'appentis de droite, et la petite aile de gauche
     appentis(p, 0, 9, -7, 6, 5, "w")
     [p.box(-12, 1, b, -12, 2, b, po()) for b in (0, 5, 9)]; p.box(-12, 3, 0, -12, 3, 9, dal(PS)) if 0 else None; p.set(-9, 1, 1, ob("meule_grande")); [p.set(a, 1, b, ob("bac_charbon")) for a in (-11, -10) for b in (4, 5)]; p.set(-8, 1, 8, ob("tas_bois")); p.set(-9, 1, 8, ob("tas_bois")); p.set(-8, 3, 3, LAP); p.set(-11, 1, 8, ob("lingots")); USED[p.rect(-13, -1, -7, 10)] = True
@@ -87,7 +87,7 @@ def herboriste(p, nom="herboriste"):
     for b in range(1, 8):
         for a in (4, 8, 9): p.set(a, 1, b, "o:herbe_feuilles"); p.set(a, 2, b, tire(["o:fleurs_braise", "o:lavande", "o:fleurs_corail", "o:tomates", "o:lavande", "sunflower[half=lower]" if 0 else "o:touffe_olive"]))
     p.set(6, 4, 4, LAP); [lierre(p, a, 5, -2, "north", int(RK.integers(2, 5)), ha(.3)) for a in (3, 4, 9, 10, 2)]
-    q = Piece(p, -6, 1, 0, 8, 0, 5, [("n", -1)], [(a, b) for a in range(-6, 0) for b in (7, 8)]); M.escalier(-6, 8, "e", 0); i_herbo(q, "w"); piece(nom, p, -1, 1, 3); piece(nom+" serre", p, 6, 1, 4); q = Piece(p, -6, 1, 0, 8, 5, 5, [], [(a, b) for a in range(-6, 1) for b in (7, 8)]); i_chambre(q, "n", False); M.fen("w", 3, 1); M.fen("w", 3, 0); M.fen("s", -4, 1); piece(nom+" etage", p, -1, 6, 6)
+    q = Piece(p, -6, 1, 0, 8, 0, 5, [("n", -1)], [(a, b) for a in range(-6, 0) for b in (7, 8)]+[(-6, 6), (-5, 6), (-4, 6)]); M.escalier(-6, 8, "e", 0); i_herbo(q, "e"); piece(nom, p, -1, 1, 3); piece(nom+" serre", p, 6, 1, 4); q = Piece(p, -6, 1, 0, 8, 5, 5, [], [(a, b) for a in range(-6, 1) for b in (7, 8)]); i_chambre(q, "n", False); M.fen("w", 3, 1); M.fen("w", 3, 0); M.fen("s", -4, 1); piece(nom+" etage", p, -1, 6, 6)
     massif(p, 3, -5, 9, -3); massif(p, -9, -6, -6, -4); [p.set(a, 2, b, "o:lavande") for a, b in ((4, -4), (6, -4), (8, -4), (-8, -5))]
 def taverne(p, nom="taverne"):
     """La grande taverne : trois tonneaux geants sous la galerie, le beffroi, la banniere, les parasols de la cour."""
@@ -98,7 +98,7 @@ def taverne(p, nom="taverne"):
     p.box(15, 1, 1, 15, 4, 6, PS); p.box(6, 5, 0, 15, 5, 7, PM); p.box(6, 5, 0, 15, 5, 0, po("x")); [p.set(a, 2, 4, ob("tonneau_geant")) for a in (8, 13)]; [p.box(a-1, 1, 5, a+1, 3, 6, "barrier") for a in (8, 13)]; [p.set(a, y, 4, "barrier") for a0 in (8, 13) for a in (a0-1, a0, a0+1) for y in (1, 2, 3) if (a, y) != (a0, 2)]; p.set(10, 3, 2, LAP); p.set(6, 3, -1, LAM+"[facing=north]"); p.set(15, 3, -1, LAM+"[facing=north]")
     [p.set(a, 6, b, BAR) for a in range(6, 16) for b in (0, 7) if b or a < 12]; [p.set(15, 6, b, BAR) for b in range(1, 7)]
     tour_bois(p, 11, 3, 6, 5); p.box(5, 6, 3, 5, 7, 3, "air"); p.set(5, 6, 3, "dark_oak_door[facing=east,half=lower,hinge=left]"); p.set(5, 7, 3, "dark_oak_door[facing=east,half=upper,hinge=left]")
-    q = Piece(p, -12, 1, 4, 9, 0, 5, [("n", -2)], [(a, b) for a in range(-3, 4) for b in (8, 9)]); M.escalier(-2, 9, "e", 0); i_taverne(q, "w", "e"); orne(q); q = Piece(p, -12, 1, 4, 9, 5, 5, [("e", 3)], [(a, b) for a in range(-2, 5) for b in (8, 9)]); i_taverne(q, "w", "e"); [p.set(a, 6, 8, BAR) for a in range(-1, 3)]; cheminee(p, 3, 5, 10, M.faite+2, 2)
+    q = Piece(p, -12, 1, 4, 9, 0, 5, [("n", -2)], [(a, b) for a in range(-3, 4) for b in (8, 9)]+[(a, b) for a in (-5, -4, -3, -2) for b in (6, 7, 8, 9)]); M.escalier(-2, 9, "e", 0); i_taverne(q, "w", "e"); orne(q); q = Piece(p, -12, 1, 4, 9, 5, 5, [("e", 3)], [(a, b) for a in range(-2, 5) for b in (8, 9)]); i_taverne(q, "w", "e"); [p.set(a, 6, 8, BAR) for a in range(-1, 3)]; cheminee(p, 3, 5, 10, M.faite+2, 2)
     [parasol(p, a, b) for a, b in ((-8, -9), (1, -8), (10, -9))]; [tablee(p, a, b, 2) for a, b in ((-4, -5), (6, -5), (12, -4))]; borne_l(p, -13, -12); borne_l(p, 15, -12); [M.fen("s", u, 0) for u in (-11, -7)]; [M.fen("s", u, 1) for u in (-11, -7, -3)]; piece(nom, p, -4, 1, 4); piece(nom+" etage", p, -4, 6, 4); piece(nom+" terrasse", p, 13, 6, 3)
 def tour_bois(p, a, b, y, h=5, r=2, drapeau=True, acces=True):
     """Le sommet d'une tour : une galerie de bois sur consoles, quatre poteaux, des lanternes, un toit d'or, le pavillon."""
@@ -116,7 +116,7 @@ def tour_pierre(p, a, b, y0, y1, r=3, porte="n", nom=None, drapeau=True, rond=Tr
     y2 = y1+1; R = r+1; p.box(a-R, y2, b-R, a+R, y2, b+R, PM); p.murs(a-R, y2, b-R, a+R, y2, b+R, po("x")); [p.box(a+s, y2, b-r, a+s, y2, b+r, po("z")) for s in (-R, R)]; p.murs(a-R, y2+1, b-R, a+R, y2+1, b+R, BAR); [p.box(a+x, y2+1, b+z, a+x, y2+1, b+z, po()) for x in (-R, R) for z in (-R, R)]; [p.set(a+x, y2+2, b+z, LAN) for x in (-R, R) for z in (-R, R)]
     for x in (-r, r): [p.set(a+x, y2-1, b+z, esc(PS, "east" if x > 0 else "west", True)) for z in range(-i, i+1)]; [p.set(a+z, y2-1, b+x, esc(PS, "south" if x > 0 else "north", True)) for z in range(-i, i+1)]
     # la vis : elle tourne le long du mur et debouche sur la galerie
-    ring = [(x, -i) for x in range(-i, i)]+[(i, z) for z in range(-i, i)]+[(x, i) for x in range(i, -i, -1)]+[(-i, z) for z in range(i, -i, -1)]; F_ = ["east"]*(2*i)+["south"]*(2*i)+["west"]*(2*i)+["north"]*(2*i); ring = [q for q in ring if not (rond and abs(q[0]) == i and abs(q[1]) == i)] if 0 else ring; n = y2-y0; k0 = {"n": 2*i+1, "e": 4*i+1, "s": 6*i+1, "w": 1}[porte]
+    ring = [(x, -i) for x in range(-i, i)]+[(i, z) for z in range(-i, i)]+[(x, i) for x in range(i, -i, -1)]+[(-i, z) for z in range(i, -i, -1)]; F_ = ["east"]*(2*i)+["south"]*(2*i)+["west"]*(2*i)+["north"]*(2*i); ring = [q for q in ring if not (rond and abs(q[0]) == i and abs(q[1]) == i)] if 0 else ring; n = y2-y0; dp_ = {"n": i, "e": 3*i, "s": 5*i, "w": 7*i}[porte]; k0 = next((k for k in [(dp_+1+j) % (8*i) for j in range(8*i-4)] if all((k+n-j) % (2*i) for j in (1, 2, 3))), dp_+1)
     if rond:
         for x in (-i, i):
             for z in (-i, i): p.box(a+x, y0+1, b+z, a+x, y1, b+z, "air")

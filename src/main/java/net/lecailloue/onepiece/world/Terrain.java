@@ -72,6 +72,7 @@ public final class Terrain {
     public static int islandAt(double x, double z) {
         // la cote d'Elyshimasi est dessinee
         if (Town.elyshimasi(x, z)) return Town.nature((int) Math.floor(x), (int) Math.floor(z)) > 0 ? 1 : -1;
+        if (Town.automne(x, z)) return Town.nature((int) Math.floor(x), (int) Math.floor(z)) > 0 ? Islands.byId("2.3").index() : -1;
         Island island = near(x, z);
         return island != null && distance(island, x, z) < COAST_BIOME ? island.index() : -1;
     }
