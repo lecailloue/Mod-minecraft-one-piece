@@ -327,7 +327,7 @@ public class OnePieceMod {
     public static final DeferredItem<Item> COLOSSE_MINE_EGG = ITEMS.register("colosse_mine_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(COLOSSE_MINE, 0x70565B, 0xF0A818, new Item.Properties()));
     public static final DeferredItem<Item> PIOCHE_COLOSSE = ITEMS.register("pioche_colosse", () -> new PiocheColosse(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()));
     /** Son coeur, casse en trois (world/CoeurMine) : le cote gauche, le cote droit, la pointe. */
-    public static final java.util.List<DeferredItem<Item>> COEUR_OR = java.util.stream.Stream.of("coeur_or_gauche", "coeur_or_droit", "coeur_or_pointe").map(n -> ITEMS.registerItem(n, p -> new Item(p) {
+    public static final java.util.List<DeferredItem<Item>> COEUR_OR = java.util.stream.Stream.of("coeur_or_gauche", "coeur_or_droit", "coeur_or_pointe").map(n -> ITEMS.<Item>registerItem(n, p -> new Item(p) {
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext context, java.util.List<Component> lines, net.minecraft.world.item.TooltipFlag flag) { lines.add(Component.translatable("onepiecemod.coeur.tooltip").withStyle(net.minecraft.ChatFormatting.GRAY)); }
     }, new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.RARE).fireResistant())).toList();
