@@ -7,7 +7,7 @@ sols(); eau()
 if "bati" not in sans and os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "bati.py")): import bati; bati.tout()
 if "foret" not in sans: mares(); foret(); tapis_du_bois()
 demis(); "foret" not in sans and (sousbois(), lierre_couche())
-if "bati" not in sans and "SANS_LABY" not in os.environ: import labyrinthe; labyrinthe.tout()   # en dernier : pas un arbre de l'ile ne bouge
+if "bati" not in sans and "SANS_LABY" not in os.environ: import labyrinthe; labyrinthe.tout(); import ajouts; ajouts.tout()   # en dernier : pas un arbre de l'ile ne bouge
 KIND = {"o:"+q["name"]: q["kind"] for q in json.load(open("src/main/resources/onepiece_ville.json"))}   # les blocs qui n'ont pas de cote
 for i, n in enumerate(PAL):
     if n[:2] == "o:" and "[facing=" in n and KIND.get(n.split("[")[0]) in ("table", "tabouret", "tonneau", "sac", "plante", "plein", "cube", "caisse"): PAL[i] = n.split("[")[0]
