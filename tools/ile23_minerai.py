@@ -4,7 +4,7 @@ def brut_(c, sombre, clair, pique=.10, eclat=.06):
     def f(r):
         k = .84+.16*dou(r, 8)+.12*dou(r, 4)+.06*r.random((32, 32)); o = im2(c, k); q = r.random((32, 32))*.6+dou(r, 4)*.4; m = q < np.quantile(q, pique); o[m, :3] = np.array(sombre)*(.8+.4*r.random((32, 32)))[m][:, None]; m = q > np.quantile(q, 1-eclat); o[m, :3] = clair; return np.clip(o, 0, 255)
     return f
-for n, a in (("or_brut", ((238, 178, 54), (168, 108, 34), (255, 232, 140))), ("or_ambre", ((212, 142, 38), (136, 84, 28), (250, 204, 96))), ("argent_brut", ((178, 184, 196), (104, 110, 126), (238, 242, 248))), ("charbon_brut", ((46, 45, 52), (24, 24, 29), (104, 106, 120), .16, .04)), ("caillou_gris", ((118, 116, 124), (78, 76, 86), (150, 148, 152), .14)), ("gangue_or", ((122, 100, 70), (92, 66, 42), (176, 150, 104), .18, .10))): add(n, "texture", brut_(*a), "", "")
+for n, a in (("or_brut", ((238, 178, 54), (168, 108, 34), (255, 232, 140))), ("or_ambre", ((212, 142, 38), (136, 84, 28), (250, 204, 96))), ("argent_brut", ((178, 184, 196), (104, 110, 126), (238, 242, 248))), ("charbon_brut", ((46, 45, 52), (24, 24, 29), (104, 106, 120), .16, .04)), ("caillou_gris", ((118, 116, 124), (78, 76, 86), (150, 148, 152), .14)), ("gangue_or", ((126, 110, 86), (106, 84, 58), (168, 148, 112), .14, .10))): add(n, "texture", brut_(*a), "", "")
 MAT.update(Ob="@or_brut", Oa="@or_ambre", Ab="@argent_brut", Cb="@charbon_brut", Rb="@caillou_gris")
 def cailloux_(nom, mats, y0=-9, haut=99., gros=1.3, pile=False):
     """mats : ce que devient chaque matiere. Les paves plus hauts que « haut », ou plus bas que y0, restent des paves. pile : une colonne devient deux cailloux l'un sur l'autre."""
@@ -16,6 +16,8 @@ def cailloux_(nom, mats, y0=-9, haut=99., gros=1.3, pile=False):
         if pile and h > 2.1*rx: k = min(h, rx*1.9); L.append([mats[m], cx, v[4]-k, cz, rx, k, rz]); L.append([mats[m], cx+r.uniform(-.5, .5), v[1], cz+r.uniform(-.5, .5), rx*1.1, h-k*.45, rz*1.1])
         else: L.append([mats[m], cx, v[1]-.2, cz, rx, h*1.06+.2, rz])
     C[nom]["el"] = ";".join(reste); C[nom]["cailloux"] = [[q[0]]+[round(float(x), 2) for x in q[1:]] for q in L]
+# le wagonnet etait ferme par un couvercle : il ne lui reste qu'un rebord, et l'or deborde
+C["wagonnet_or"]["el"] = ";".join("ps -.4 11.6 -1.4 16.4 13.4 .8;ps -.4 11.6 15.2 16.4 13.4 17.4;ps -.4 11.6 .8 1.6 13.4 15.2;ps 14.4 11.6 .8 16.4 13.4 15.2" if p.startswith("ps -.4 11.6 -1.4 16.4 13.4 17.4") else " ".join([p.split()[0], *(str(round(float(v)+(1.5 if i in (1, 4) else 0), 2)) for i, v in enumerate(p.split()[1:7]))]) if p.split()[0] in ("OR", "rr") else p for p in C["wagonnet_or"]["el"].split(";"))
 OR_BRUT = {"OV": "Ob", "OS": "Oa", "OR": "Ob", "rr": "Rb"}; NOIR_BRUT = {"ch": "Cb", "NO": "Cb"}
 for n in ("tas_or", "tas_or_petit"): cailloux_(n, OR_BRUT, pile=True)
 cailloux_("caisse_or", OR_BRUT, 11, pile=True); cailloux_("etagere_minerai", OR_BRUT, gros=1.12); cailloux_("wagonnet_or", OR_BRUT, 9, gros=1.36); cailloux_("seau_minerai", OR_BRUT, 3.5, gros=1.2); cailloux_("wagonnet_renverse", OR_BRUT, gros=1.2); cailloux_("marteau_mineur", OR_BRUT, gros=1.25)
