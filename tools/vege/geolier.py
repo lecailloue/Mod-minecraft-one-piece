@@ -65,7 +65,7 @@ def cuir_(c):
         if S.h > 2.6 and S.w > 5: t = (np.abs(S.b-.72) < .17) | (np.abs(S.b-S.h+.72) < .17); o = np.where((t & ((S.a*1.15) % 1 < .58))[..., None], np.asarray(c)*1.5+14, o)   # la couture
         e = np.clip(1.3-S.bd, 0, 1)*(.6+.4*brume(X, 1.3, 4)); return o*(1+.34*e)[..., None]
     return f
-ARM, ARM2, CLAIR_, PTE = V3(103, 86, 90), V3(78, 63, 68), V3(146, 124, 125), V3(184, 158, 157); RGE, RGE2, RGE3 = V3(192, 32, 43), V3(160, 25, 36), V3(126, 18, 29); PEAU_, PEAU2 = V3(203, 141, 108), V3(104, 76, 66); CUI, DOR, EMB = V3(112, 72, 58), V3(236, 160, 46), V3(236, 196, 156)
+ARM, ARM2, CLAIR_, PTE = V3(103, 86, 90), V3(78, 63, 68), V3(146, 124, 125), V3(184, 158, 157); RGE, RGE2, RGE3 = V3(192, 32, 43), V3(160, 25, 36), V3(126, 18, 29); PEAU_, PEAU2 = V3(203, 141, 108), V3(104, 76, 66); CUI, DOR, EMB = V3(112, 72, 58), V3(238, 154, 34), V3(236, 196, 156)
 def dore(c): c = np.asarray(c, float); return lambda S: (lambda q, k: melange(base(S, c)*(k+.34*q)[..., None], (255, 236, 150), .35*q*(S.N[..., 1] > -.2)))(np.clip(1.5-S.bd, 0, 1), 1+.10*brume(S.X, 2.2, 1)+.07*brume(S.X, .8, 2)-.10*np.exp(-np.maximum(S.bd-1, 0)/1.6)+.10*(S.b/max(S.h, 1e-6)-.5))
 def facette_(c): c = np.asarray(c, float); return lambda S: (lambda q: base(S, c)*(1+.10*brume(S.X, 2.4, 1)+.07*brume(S.X, .9, 2)+.14*(S.b/max(S.h, 1e-6)-.4)+.24*q)[..., None]+8*q[..., None])(np.clip(1.5-S.bd, 0, 1))
 M1, M2, MC, MPI = fer(ARM), fer(ARM2, .28, False, .22, .7), fer(CLAIR_, .30, False, .16), facette_(PTE); MR, MR2, MR3 = drap(RGE), drap(RGE2), drap(RGE3, .14); MP, MPS, ML, MO = chair(PEAU_), chair(PEAU2, .05), cuir_(CUI), dore(DOR); tuile = lambda c, pas=3.6, joint=.78, bord=.42, var=.1, tache=.08: fer(c, bord, False, .20, .5); lisse = lambda c, bord=.35: drap(c, .05, bord=bord)
@@ -286,7 +286,10 @@ def ecrit(C, nom):
             for v, t in zip(P, uv): o += struct.pack(">3h2H", *np.clip(np.rint(v*256), -32767, 32767).astype(int), *np.clip(np.rint(t/(W, H)*65535), 0, 65535).astype(int))
             o += struct.pack(">3b", *np.rint(N*127).astype(int))
     open(AS+f"maillages/{nom}.bin", "wb").write(o); print(nom, total, "facettes", W, H, len(o)//1024, "Ko")
-def image_(C, nom): p = AS+f"textures/entity/{nom}.png"; Image.fromarray(C.atlas).convert("RGB").quantize(255, method=0, dither=0).save(p, optimize=True); print(nom, os.path.getsize(p)//1024, "Ko")
+def image_(C, nom):
+    """255 teintes : d'abord celles de l'or et des yeux (peu de points, mais c'est elles qu'on regarde), puis le reste."""
+    p = AS+f"textures/entity/{nom}.png"; a = C.atlas[..., :3]; f = a.astype(int).reshape(-1, 3); vif = (f[:, 0]-f[:, 2] > 78) & (f[:, 1]-f[:, 2] > 42); pal = lambda q, n: np.array(Image.fromarray(q.astype(np.uint8)[None]).quantize(n, method=0, dither=0).getpalette()[:n*3]).reshape(-1, 3) if len(q) else np.zeros((0, 3), int)
+    from scipy.spatial import cKDTree; L = np.concatenate([pal(f[vif], 48), pal(f[~vif], 206)]); i = cKDTree(L).query(f)[1]; im = Image.fromarray(i.reshape(a.shape[:2]).astype(np.uint8), "P"); im.putpalette(L.astype(np.uint8).tobytes()); im.save(p, optimize=True); print(nom, os.path.getsize(p)//1024, "Ko, ecart", round(float(np.abs(L[i]-f).mean()), 2))
 def ecrire():
     C, B, F_, M = geolier(), boulet(), boulet(feu=True), un_maillon(); [x.ombre_(.62 if x is not F_ else .2) for x in (C, B, F_, M)]; [x.range_(1024 if x is C else 256) for x in (C, B, F_, M)]; assert B.atlas.shape == F_.atlas.shape
     ecrit(C, "geolier"); ecrit(B, "boulet"); ecrit(M, "maillon"); image_(C, "geolier"); image_(B, "boulet"); image_(F_, "boulet_braise"); image_(M, "maillon"); n = list(OSG)+["vise"]
