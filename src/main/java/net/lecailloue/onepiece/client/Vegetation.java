@@ -332,12 +332,13 @@ public final class Vegetation {
             }
         }
 
-        /** De petites dalles de roche en relief, peintes du meme morceau d'image que la paroi, jamais au-dela du bloc (elles depasseraient des aretes) ; puis l'or. */
+        /** De petites dalles de roche en relief, peintes du meme morceau d'image que la paroi, jamais au-dela du bloc (elles depasseraient des aretes). */
         private void paroi(List<BakedQuad> l, java.util.Random hasard, TextureAtlasSprite s, Direction d, Vec3i a, Vec3i r, Vec3i h, float cu, float cv) {
             int sort = hasard.nextInt(20), dalles = sort < 10 ? 0 : sort < 17 ? 1 : 2;
             for (int t = 0; t < dalles; t++) {
-                float lu = 0.16F + 0.62F * hasard.nextFloat(), lv = 0.12F + 0.50F * hasard.nextFloat(), u = 0.02F + (0.96F - lu) * hasard.nextFloat(), v = 0.02F + (0.96F - lv) * hasard.nextFloat(), e = relief * (0.012F + 0.03F * hasard.nextFloat());   // a peine : leurs flancs sont toujours sombres
-                pave(l, s, d, a, r, h, u, u + lu, v, v + lv, e, cu, cv, 0);
+                float lu = 0.16F + 0.62F * hasard.nextFloat(), lv = 0.12F + 0.50F * hasard.nextFloat(), u = 0.02F + (0.96F - lu) * hasard.nextFloat(), v = 0.02F + (0.96F - lv) * hasard.nextFloat(), e = relief * (0.018F + 0.06F * hasard.nextFloat());
+                int f = Math.max(1, Math.round(e / 0.018F));   // des feuillets, comme pour les pierres des murs : pas de flancs noirs
+                for (int i = 1; i <= f; i++) l.add(quad(s, d, a, r, h, u, u + lu, v, v + lv, i * 0.018F, cu + u, cv + v, lu, lv, i == f ? 1 : 0.84F));
             }
         }
 
@@ -351,11 +352,11 @@ public final class Vegetation {
             for (int i = 0; i < n * n; i++) cases.add(new java.util.ArrayList<>());
             java.util.Random g = new java.util.Random(2303 + d.ordinal());
             Vector3f x = new Vector3f(r.getX(), r.getY(), r.getZ()), y = new Vector3f(a.getX(), a.getY(), a.getZ()), z = new Vector3f(h.getX(), h.getY(), h.getZ());
-            float garde = 0.45F + 0.042F * roche;
+            float garde = 0.62F + 0.03F * roche;
             int rang = 0;
-            for (int f = 0; f < 17; f++) {
+            for (int f = 0; f < 30; f++) {
                 double u = n * g.nextDouble(), v = n * g.nextDouble(), cap = Math.PI * 2 * g.nextDouble(), phase = Math.PI * 2 * g.nextDouble();
-                float large = 0.055F + 0.065F * g.nextFloat();
+                float large = 0.06F + 0.08F * g.nextFloat();
                 int pas = 34 + g.nextInt(26);
                 for (int t = 0; t < pas; t++) {
                     double p = 0.16 + 0.10 * g.nextDouble();
@@ -365,7 +366,7 @@ public final class Vegetation {
                     float bout = (float) Math.sqrt(Math.sin(Math.PI * (t + 0.5) / pas)), ray = large * bout * (0.72F + 0.42F * (float) Math.sin(t * 0.35 + phase)) + 0.018F;
                     java.util.Random q = new java.util.Random(f * 1000L + t);
                     boolean la = g.nextFloat() < garde;
-                    if (t % 2 == 0 && la) plaque(cases, gangue, q, d, x, y, z, u, v, ray * 1.7F + 0.06F, 0.006F + 0.0011F * (rang++ % 9));
+                    if (t % 2 == 0 && la) plaque(cases, gangue, q, d, x, y, z, u, v, ray * 1.9F + 0.08F, 0.006F + 0.0011F * (rang++ % 9));
                     if (la) pepite(cases, q.nextInt(5) < 3 ? or : or2, q, x, y, z, u + (0.03 + ray * 0.5) * q.nextGaussian(), v + (0.03 + ray * 0.5) * q.nextGaussian(), ray * (0.8F + 0.45F * q.nextFloat()));
                     if (q.nextFloat() < 0.5F && g.nextFloat() < garde) pepite(cases, q.nextInt(5) < 3 ? or : or2, q, x, y, z, u + 0.15 * q.nextGaussian(), v + 0.15 * q.nextGaussian(), 0.02F + 0.022F * q.nextFloat());
                 }
@@ -405,20 +406,6 @@ public final class Vegetation {
                 }
                 facette(cases.get(cv * n + cu), s, d, p, uv, surFace(x, y, z, lu, lv, -1), ton, 0, true);
             }
-        }
-
-        private void pave(List<BakedQuad> l, TextureAtlasSprite s, Direction d, Vec3i a, Vec3i r, Vec3i h, float u0, float u1, float v0, float v1, float e, float cu, float cv, int lueur) {
-            List<BakedQuad> q = new java.util.ArrayList<>();
-            q.add(quad(s, d, a, r, h, u0, u1, v0, v1, e, cu + u0, cv + v0, u1 - u0, v1 - v0));
-            if (u0 < 0 || u1 > 1 || v0 < 0 || v1 > 1) q.add(dessous(s, d.getOpposite(), a, r, h, u0, u1, v0, v1, cu + u0, cv + v0));
-            for (int c = 0; c < 4; c++) {
-                Vec3i cote = c < 2 ? r : h;
-                int sens = c % 2 == 0 ? 1 : -1;
-                float bord = c < 2 ? sens > 0 ? u1 : u0 : sens > 0 ? v1 : v0, m0 = c < 2 ? v0 : u0, m1 = c < 2 ? v1 : u1;
-                q.add(flanc(s, new Vec3i(cote.getX() * sens, cote.getY() * sens, cote.getZ() * sens), a, r, h, c < 2, bord, m0, m1, e, Math.max(0, cu + u0), Math.max(0, cv + v0)));
-            }
-            if (lueur > 0) for (BakedQuad b : q) for (int k = 0; k < 4; k++) b.getVertices()[k * 8 + 6] = net.minecraft.client.renderer.LightTexture.pack(lueur, 0);
-            l.addAll(q);
         }
 
         private static void debut(QuadBakingVertexConsumer q, TextureAtlasSprite s, Direction d) {
