@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/tonneau_pluie"},"facing=east":{"model":"onepiecemod:block/ville/tonneau_pluie","y":90},"facing=south":{"model":"onepiecemod:block/ville/tonneau_pluie","y":180},"facing=west":{"model":"onepiecemod:block/ville/tonneau_pluie","y":270}}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/cloche_quai"},"facing=east":{"model":"onepiecemod:block/ville/cloche_quai","y":90},"facing=south":{"model":"onepiecemod:block/ville/cloche_quai","y":180},"facing=west":{"model":"onepiecemod:block/ville/cloche_quai","y":270}}}

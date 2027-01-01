@@ -198,3 +198,4 @@ meuble("etendard_brise", BR_+";po 12 0 11 13.8 9.4 12.8;pm 12.3 9.4 11.3 13 12.4
 HM_ = "po 7.2 7 -8 8.8 8.6 16.6;OS 7.4 7.2 -9.4 8.6 8.4 -8"
 meuble("hampe_murale", HM_+";AC 5 1 14.4 11 8 16;"+";".join(f"{c} 7.7 {round(8-h, 1)} {round(-7+i*2.7, 1)} 8.3 8 {round(-7+i*2.7+2.7, 1)}" for i, (c, h) in enumerate((("ec", 18), ("ru", 22), ("ru", 15), ("ru", 19), ("ru", 11), ("ec", 16)))), "Hampe de mur en loques", "Tattered Wall Standard", "wool", True, bx=[[6, 2, 0, 10, 9, 16]], tool="axe", hard=.5)
 exec(open("tools/ile23_mine.py", encoding="utf-8").read())   # les salles de la mine
+exec(open("tools/ile23_vie.py", encoding="utf-8").read())   # la vie des rues

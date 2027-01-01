@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/maquette_bateau"},"facing=east":{"model":"onepiecemod:block/ville/maquette_bateau","y":90},"facing=south":{"model":"onepiecemod:block/ville/maquette_bateau","y":180},"facing=west":{"model":"onepiecemod:block/ville/maquette_bateau","y":270}}}

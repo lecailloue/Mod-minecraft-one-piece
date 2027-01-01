@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/etalage_fleurs"},"facing=east":{"model":"onepiecemod:block/ville/etalage_fleurs","y":90},"facing=south":{"model":"onepiecemod:block/ville/etalage_fleurs","y":180},"facing=west":{"model":"onepiecemod:block/ville/etalage_fleurs","y":270}}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/rotissoire"},"facing=east":{"model":"onepiecemod:block/ville/rotissoire","y":90},"facing=south":{"model":"onepiecemod:block/ville/rotissoire","y":180},"facing=west":{"model":"onepiecemod:block/ville/rotissoire","y":270}}}

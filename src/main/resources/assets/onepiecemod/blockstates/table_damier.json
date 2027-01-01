@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/table_damier"},"facing=east":{"model":"onepiecemod:block/ville/table_damier","y":90},"facing=south":{"model":"onepiecemod:block/ville/table_damier","y":180},"facing=west":{"model":"onepiecemod:block/ville/table_damier","y":270}}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/balai_seau"},"facing=east":{"model":"onepiecemod:block/ville/balai_seau","y":90},"facing=south":{"model":"onepiecemod:block/ville/balai_seau","y":180},"facing=west":{"model":"onepiecemod:block/ville/balai_seau","y":270}}}

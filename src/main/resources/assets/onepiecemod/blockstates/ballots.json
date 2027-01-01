@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/ballots"},"facing=east":{"model":"onepiecemod:block/ville/ballots","y":90},"facing=south":{"model":"onepiecemod:block/ville/ballots","y":180},"facing=west":{"model":"onepiecemod:block/ville/ballots","y":270}}}

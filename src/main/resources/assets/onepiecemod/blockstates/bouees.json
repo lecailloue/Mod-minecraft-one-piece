@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/bouees"},"facing=east":{"model":"onepiecemod:block/ville/bouees","y":90},"facing=south":{"model":"onepiecemod:block/ville/bouees","y":180},"facing=west":{"model":"onepiecemod:block/ville/bouees","y":270}}}

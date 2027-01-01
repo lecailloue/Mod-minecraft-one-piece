@@ -31,9 +31,9 @@ public class HabitantRenderer extends EntityRenderer<Habitant> {
     /** Une unite de l'atelier : soixante-quatre du talon au sommet du crane. */
     private static final float UNITE = 0.0288F;
     /** Combien balance leur bras droit, quand ce n'est pas vingt degres : une cape, un cadre, un ciseau l'en empechent. */
-    private static final Map<String, Float> BALANCE = Map.of("architecte", 3F, "papetier", 6F, "sculptrice", 9F, "capitaine", 4F, "pretresse", 1F, "dame", 8F, "servante", 10F, "astronome", 6F);
+    private static final Map<String, Float> BALANCE = Map.of("architecte", 3F, "papetier", 6F, "sculptrice", 9F, "capitaine", 4F, "pretresse", 1F, "dame", 8F, "servante", 10F, "astronome", 6F, "a_capitaine", 9F);
     /** Ceux qui, a leur poste, donnent quelques coups d'outil. */
-    private static final java.util.Set<String> FRAPPE = java.util.Set.of("forgeron", "charpentier", "menuisier", "sculptrice");
+    private static final java.util.Set<String> FRAPPE = java.util.Set.of("forgeron", "charpentier", "menuisier", "sculptrice", "a_forgeron");
 
     /** Un os : son parent, son pivot dans le sien, sa pose, ses facettes de la plus grande a la plus petite, et combien il en reste a mi-distance puis au loin. */
     private record Os(int parent, float[] o, float[] pose, float[] places, float[] images, float[] normales, int[] combien) {}
@@ -110,6 +110,12 @@ public class HabitantRenderer extends EntityRenderer<Habitant> {
         if (m.frappe && a < 0.05F && h.salue == 0) {
             float f = t % 260;
             if (f < 72) p[AVANT_G * 3] += (float) (Math.pow(Math.abs(Math.sin(f / 24 * Math.PI)), 1.6) * -20 + Math.max(0, Math.sin(f / 12 * Math.PI)) * 14);
+        }
+        if (h.joue() && a < 0.05F && h.salue == 0) {   // le musicien gratte ses cordes et bat la mesure
+            p[AVANT_D * 3] += Mth.sin(t * 1.05F) * 7;
+            p[AVANT_D * 3 + 1] += Mth.cos(t * 1.05F) * 4;
+            p[TORSE * 3 + 2] += Mth.sin(t * 0.26F) * 2.2F;
+            p[TETE * 3 + 2] += Mth.sin(t * 0.26F) * 4;
         }
         // sa tete suit son regard, son buste un peu aussi
         float y = -Mth.clamp(Mth.wrapDegrees(Mth.rotLerp(partialTick, h.yHeadRotO, h.yHeadRot) - corps), -m.tourne, m.tourne), x = Mth.clamp(Mth.lerp(partialTick, h.xRotO, h.getXRot()), -25, 28);

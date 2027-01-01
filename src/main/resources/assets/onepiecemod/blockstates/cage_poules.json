@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/cage_poules"},"facing=east":{"model":"onepiecemod:block/ville/cage_poules","y":90},"facing=south":{"model":"onepiecemod:block/ville/cage_poules","y":180},"facing=west":{"model":"onepiecemod:block/ville/cage_poules","y":270}}}

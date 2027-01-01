@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/ruche_paille"},"facing=east":{"model":"onepiecemod:block/ville/ruche_paille","y":90},"facing=south":{"model":"onepiecemod:block/ville/ruche_paille","y":180},"facing=west":{"model":"onepiecemod:block/ville/ruche_paille","y":270}}}

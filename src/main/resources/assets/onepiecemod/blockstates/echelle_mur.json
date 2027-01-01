@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/echelle_mur"},"facing=east":{"model":"onepiecemod:block/ville/echelle_mur","y":90},"facing=south":{"model":"onepiecemod:block/ville/echelle_mur","y":180},"facing=west":{"model":"onepiecemod:block/ville/echelle_mur","y":270}}}

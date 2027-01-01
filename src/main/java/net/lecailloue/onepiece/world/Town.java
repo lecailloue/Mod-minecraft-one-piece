@@ -332,6 +332,11 @@ public final class Town extends Feature<NoneFeatureConfiguration> {
             mob.setPersistenceRequired();
             // le chat cherche des structures autour de lui : interdit pendant la generation
             if (mob instanceof net.minecraft.world.entity.animal.Cat cat) BuiltInRegistries.CAT_VARIANT.getRandom(random).ifPresent(cat::setVariant);
+            else if (mob instanceof net.minecraft.world.entity.animal.Wolf chien) {   // un chien de la ville : apprivoise, assis pres de chez lui
+                chien.setTame(true, false);
+                chien.setOrderedToSit(true);
+                chien.setInSittingPose(true);
+            }
             else mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.STRUCTURE, null);
             level.addFreshEntityWithPassengers(mob);
         }

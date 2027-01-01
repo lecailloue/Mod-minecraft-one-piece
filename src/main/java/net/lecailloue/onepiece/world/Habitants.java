@@ -32,7 +32,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 /**
- * Qui vit ou dans la cite d'Elyshimasi. Chaque poste (tools/ile11/postes.py, onepiece_habitants.json) recoit son habitant la premiere fois qu'un joueur s'en approche ; celui-ci est alors garde avec le monde.
+ * Qui vit ou dans la cite d'Elyshimasi et sur l'ile d'automne. Chaque poste (tools/ile11/postes.py, tools/ile23/vie.py, onepiece_habitants*.json) recoit son habitant la premiere fois qu'un joueur s'en approche ; celui-ci est alors garde avec le monde.
  * S'il meurt, un autre prend sa place un peu plus tard. Les mondes deja commences se peuplent aussi.
  */
 public final class Habitants extends SavedData {
@@ -53,19 +53,27 @@ public final class Habitants extends SavedData {
     }
 
     public static List<Poste> postes() {
-        if (postes == null) try (var in = Habitants.class.getResourceAsStream("/onepiece_habitants.json")) {
+        if (postes == null) {
             List<Poste> l = new ArrayList<>();
+            lis(l, "/onepiece_habitants.json", Town.EX, Town.EZ);
+            lis(l, "/onepiece_habitants23.json", Town.AX, Town.AZ);
+            postes = l;
+        }
+        return postes;
+    }
+
+    /** Les postes d'une ile ; ses coordonnees partent de son milieu. */
+    private static void lis(List<Poste> l, String nom, int ox, int oz) {
+        try (var in = Habitants.class.getResourceAsStream(nom)) {
             Map<String, Integer> n = new HashMap<>();
             for (var e : JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonArray()) {
                 JsonObject o = e.getAsJsonObject();
                 String qui = o.get("qui").getAsString();
-                l.add(new Poste(qui + "_" + n.merge(qui, 1, Integer::sum), Habitant.rang(qui), new BlockPos(o.get("x").getAsInt() + Town.EX, o.get("y").getAsInt(), o.get("z").getAsInt() + Town.EZ), o.get("r").getAsInt()));
+                l.add(new Poste(qui + "_" + n.merge(qui, 1, Integer::sum), Habitant.rang(qui), new BlockPos(o.get("x").getAsInt() + ox, o.get("y").getAsInt(), o.get("z").getAsInt() + oz), o.get("r").getAsInt()));
             }
-            postes = l;
         } catch (IOException e) {
-            throw new IllegalStateException("onepiece_habitants.json illisible", e);
+            throw new IllegalStateException(nom + " illisible", e);
         }
-        return postes;
     }
 
     private static Habitants of(ServerLevel level) { return level.getDataStorage().computeIfAbsent(new Factory<>(Habitants::new, Habitants::load, null), NAME); }

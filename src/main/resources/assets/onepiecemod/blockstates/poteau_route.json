@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/poteau_route"},"facing=east":{"model":"onepiecemod:block/ville/poteau_route","y":90},"facing=south":{"model":"onepiecemod:block/ville/poteau_route","y":180},"facing=west":{"model":"onepiecemod:block/ville/poteau_route","y":270}}}

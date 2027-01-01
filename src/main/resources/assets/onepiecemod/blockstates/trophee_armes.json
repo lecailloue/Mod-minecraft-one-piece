@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/trophee_armes"},"facing=east":{"model":"onepiecemod:block/ville/trophee_armes","y":90},"facing=south":{"model":"onepiecemod:block/ville/trophee_armes","y":180},"facing=west":{"model":"onepiecemod:block/ville/trophee_armes","y":270}}}
