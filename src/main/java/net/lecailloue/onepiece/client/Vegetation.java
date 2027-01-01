@@ -59,7 +59,8 @@ public final class Vegetation {
     static void register(IEventBus modBus) {
         modBus.addListener((ModelEvent.RegisterGeometryLoaders e) -> {
             IGeometryLoader<Maille> maille = (json, context) -> new Maille(json.get("maille").getAsString(), json.has("bas"));
-            IGeometryLoader<Feuillage> feuillage = (json, context) -> new Feuillage(json.get("cases").getAsInt(), json.has("axe") ? json.get("axe").getAsString() : "", json.has("style") ? json.get("pepites").getAsInt() : -1);
+            IGeometryLoader<Feuillage> feuillage = (json, context) -> new Feuillage(json.get("cases").getAsInt(), json.has("axe") ? json.get("axe").getAsString() : "", json.has("style") ? json.get("pepites").getAsInt() : -1,
+                    json.has("relief") ? json.get("relief").getAsFloat() : 1.0F);
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "feuillage"), feuillage);
             IGeometryLoader<Continu> continu = (json, context) -> new Continu(json.get("cases").getAsInt());
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "continu"), continu);
@@ -243,7 +244,7 @@ public final class Vegetation {
     }
 
     // ------------------------------------------------------------------ les feuillages de l'ile d'Automne : une grande image continue, et des touffes qui passent d'un bloc a l'autre ; avec un axe, c'est l'ecorce du colosse et ses plis dans le sens du bois ; roche >= 0 : la paroi de roc continue, ses dalles en relief, et ce nombre de pepites d'or
-    private record Feuillage(int n, String axe, int roche) implements IUnbakedGeometry<Feuillage> {
+    private record Feuillage(int n, String axe, int roche, float relief) implements IUnbakedGeometry<Feuillage> {
         @Override
         public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, ItemOverrides overrides) {
             TextureAtlasSprite debout = sprites.apply(context.getMaterial("all")), couche = axe.isEmpty() ? debout : sprites.apply(context.getMaterial("couche"));
@@ -290,18 +291,18 @@ public final class Vegetation {
             return new FeuillageModel(sprites.apply(context.getMaterial("particle")), faces, n, context.getTransforms());
         }
 
-        /** Une dalle de roche en relief, a cheval sur les bords, peinte du meme morceau d'image que la paroi ; puis l'or. */
+        /** De petites dalles de roche en relief, peintes du meme morceau d'image que la paroi, jamais au-dela du bloc (elles depasseraient des aretes) ; puis l'or. */
         private void paroi(List<BakedQuad> l, Function<Material, TextureAtlasSprite> sprites, IGeometryBakingContext context, java.util.Random hasard, TextureAtlasSprite s, Direction d, Vec3i a, Vec3i r, Vec3i h, float cu, float cv) {
-            int dalles = hasard.nextInt(4) == 0 ? 2 : hasard.nextInt(5) == 0 ? 0 : 1;
+            int sort = hasard.nextInt(20), dalles = sort < 8 ? 0 : sort < 16 ? 1 : 2;
             for (int t = 0; t < dalles; t++) {
-                float mu = hasard.nextFloat(), mv = hasard.nextFloat(), lu = 0.16F + 0.34F * hasard.nextFloat(), lv = 0.12F + 0.26F * hasard.nextFloat(), e = 0.02F + 0.10F * hasard.nextFloat() * hasard.nextFloat();
-                pave(l, s, d, a, r, h, Math.max(-cu, mu - lu), Math.min(n - cu, mu + lu), Math.max(-cv, mv - lv), Math.min(n - cv, mv + lv), e, cu, cv, 0);
+                float lu = 0.16F + 0.62F * hasard.nextFloat(), lv = 0.12F + 0.50F * hasard.nextFloat(), u = 0.02F + (0.96F - lu) * hasard.nextFloat(), v = 0.02F + (0.96F - lv) * hasard.nextFloat(), e = relief * (0.02F + 0.10F * hasard.nextFloat() * hasard.nextFloat());
+                pave(l, s, d, a, r, h, u, u + lu, v, v + lv, e, cu, cv, 0);
             }
             if (roche == 0) return;
             TextureAtlasSprite or = sprites.apply(context.getMaterial("or")), or2 = sprites.apply(context.getMaterial("or2"));
             float gu = 0.3F + 0.4F * hasard.nextFloat(), gv = 0.3F + 0.4F * hasard.nextFloat();
             for (int t = 0; t < roche; t++) {
-                float mu = gu + 0.24F * (float) hasard.nextGaussian(), mv = gv + 0.22F * (float) hasard.nextGaussian(), lu = 0.05F + 0.08F * hasard.nextFloat(), lv = lu * (0.7F + 0.3F * hasard.nextFloat()), e = 0.03F + 0.11F * hasard.nextFloat();
+                float lu = 0.05F + 0.08F * hasard.nextFloat(), lv = lu * (0.7F + 0.3F * hasard.nextFloat()), mu = Math.clamp(gu + 0.24F * (float) hasard.nextGaussian(), lu, 1 - lu), mv = Math.clamp(gv + 0.22F * (float) hasard.nextGaussian(), lv, 1 - lv), e = 0.03F + 0.11F * hasard.nextFloat();
                 pave(l, hasard.nextInt(5) < 3 ? or : or2, d, a, r, h, mu - lu, mu + lu, mv - lv, mv + lv, e, n * 0.5F, n * 0.5F, 9);
             }
         }

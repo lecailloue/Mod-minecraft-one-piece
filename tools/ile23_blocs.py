@@ -109,7 +109,7 @@ def terre_grande(r, L=192):
 ROCHE_ = roche_grande(rng("roche_grande")); add("roche_grand", "texture", lambda r: ROCHE_, "", "")
 def roc2(c, fissures=4): return lambda r: (lambda a, b: ROCHE_[a:a+32, b:b+32]*np.array([*(np.array(c)/np.array(ROC)), 1.]))(int(r.integers(0, 11))*32, int(r.integers(0, 11))*32).copy()
 for n, fr, en in (("roc_gris", "Roc gris", "Grey Rock"), ("roc_sombre", "Roc sombre", "Dark Rock"), ("roc_moussu", "Roc moussu", "Mossy Rock")): add(n, "plein", lambda r: ROCHE_[64:96, 32:64], fr, en); C[n]["roche"] = 0   # les trois partagent la meme paroi : plus de couture d'un bloc a l'autre (client/Vegetation.java, « feuillage », style roche)
-TERRE_ = terre_grande(rng("terre_grande")); add("terre_mine_grand", "texture", lambda r: TERRE_, "", ""); add("terre_mine", "plein", lambda r: TERRE_[64:96, 32:64], "Terre battue de la mine", "Trodden Mine Floor"); C["terre_mine"].update(roche=0, image="terre_mine_grand")
+TERRE_ = terre_grande(rng("terre_grande")); add("terre_mine_grand", "texture", lambda r: TERRE_, "", ""); add("terre_mine", "plein", lambda r: TERRE_[64:96, 32:64], "Terre battue de la mine", "Trodden Mine Floor"); C["terre_mine"].update(roche=0, relief=.3, image="terre_mine_grand")
 # ------------------------------------------------------------------ les sols
 FM = ((214, 74, 24), (232, 122, 30), (198, 40, 28), (236, 164, 44))   # les feuilles tombees
 ERABLES = [np.array([[q == "#" for q in l] for l in p.split("|")]) for p in ("...#...|.#.#.#.|.#####.|##.#.##|..###..|.##.##.|...#...", "..#...|.###.#|######|.####.|##.#..|...#..", "...#...|#.###.#|.#####.|..###..|.##.##.|...#...|...#...")]
