@@ -1,5 +1,6 @@
 package net.lecailloue.onepiece;
 
+import net.lecailloue.onepiece.world.CoeurMine;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -22,6 +23,8 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -82,6 +85,9 @@ public class ColosseMine extends PathfinderMob implements Enemy {
     /** Ou il etait, et de quel cote il regardait, quand il a lache sa pioche. */
     private static final EntityDataAccessor<Quaternionf> TERRE = SynchedEntityData.defineId(ColosseMine.class, EntityDataSerializers.QUATERNION);
 
+    /** Les morceaux de coeur qu'on lui a rendus, un bit chacun (world/CoeurMine). */
+    private static final EntityDataAccessor<Integer> MORCEAUX = SynchedEntityData.defineId(ColosseMine.class, EntityDataSerializers.INT);
+
     private final ServerBossEvent bar = (ServerBossEvent) new ServerBossEvent(getDisplayName(), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.NOTCHED_10).setDarkenScreen(false);
     private final Map<Integer, Integer> touches = new HashMap<>();
     /** Le milieu de sa caverne et sa taille, quand c'est la mine qui l'a reveille. */
@@ -89,6 +95,9 @@ public class ColosseMine extends PathfinderMob implements Enemy {
     private double rayon = 18;
     private int timer, repos = 20, filon = 60, roc = 40, coeur = 60, charge = 100, ordre, bloque;
     private float montee;
+    /** C'est celui qui dort dans la caverne : il n'est pas enregistre avec le monde, CoeurMine le remet a sa place. */
+    public boolean deLaMine;
+    private int seul;
 
     /** Cote client : le geste en cours et son debut, le chemin parcouru, l'ardeur de son coeur, le bout du rayon, et la pose qu'il quitte. */
     public int geste = DEBOUT, debut = -999;
@@ -116,6 +125,7 @@ public class ColosseMine extends PathfinderMob implements Enemy {
         builder.define(BRAISE, false);
         builder.define(BOUT, new Vector3f());
         builder.define(TERRE, EN_MAIN);
+        builder.define(MORCEAUX, 0);
     }
 
     @Override
@@ -179,6 +189,55 @@ public class ColosseMine extends PathfinderMob implements Enemy {
         centre = milieu;
         rayon = r;
         lance(ARRIVE);
+    }
+
+    /** Il dort la, tourne de ce cote, avec ces morceaux de son coeur dans la poitrine. */
+    public void endort(Vec3 la, float yaw, int bits) {
+        deLaMine = true;
+        moveTo(la.x, la.y, la.z, yaw, 0);
+        yBodyRot = yBodyRotO = yHeadRot = yHeadRotO = yaw;
+        entityData.set(MORCEAUX, bits);
+        pose(DORT);
+    }
+
+    public int morceaux() { return entityData.get(MORCEAUX); }
+
+    /** On vient de lui rendre un morceau : sa poitrine rougeoie. */
+    public void coeur(int bits) {
+        entityData.set(MORCEAUX, bits);
+        if (!(level() instanceof ServerLevel server)) return;
+        Vec3 c = poitrine();
+        server.sendParticles(ParticleTypes.FLAME, c.x, c.y, c.z, 30, 0.3, 0.3, 0.3, 0.06);
+        server.sendParticles(ParticleTypes.LAVA, c.x, c.y, c.z, 6, 0.2, 0.2, 0.2, 0);
+        son(SoundEvents.RESPAWN_ANCHOR_CHARGE, 2, 0.6F);
+        son(SoundEvents.DEEPSLATE_PLACE, 2, 0.5F);
+        son(SoundEvents.WARDEN_HEARTBEAT, 3, 0.7F);
+    }
+
+    private Vec3 poitrine() { return position().add(cap().scale(1.6)).add(0, 2.4, 0); }
+
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (geste() != DORT || hand != InteractionHand.MAIN_HAND) return super.mobInteract(player, hand);
+        if (level() instanceof ServerLevel server && deLaMine) CoeurMine.touche(server, this, player, player.getItemInHand(hand));
+        return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    /** Plus personne dans la caverne : il se rendort la ou il etait. */
+    private boolean partie(ServerLevel server) {
+        seul = level().getEntitiesOfClass(Player.class, new AABB(centre, centre).inflate(rayon + 22, 24, rayon + 22), Player::isAlive).isEmpty() ? seul + 1 : 0;
+        if (seul < 240) {
+            if (geste() == DEBOUT && (plat(position(), centre) > rayon + 14 || getY() < centre.y - 9)) {
+                setTarget(null);
+                teleportTo(centre.x, centre.y, centre.z);
+                setDeltaMovement(Vec3.ZERO);
+            }
+            return false;
+        }
+        server.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 2, getZ(), 60, 1.2, 1.6, 1.2, 0.02);
+        CoeurMine.rendort(server);
+        discard();
+        return true;
     }
 
     private void pose(int g) {
@@ -246,8 +305,16 @@ public class ColosseMine extends PathfinderMob implements Enemy {
         timer++;
         if (geste() == DORT) {
             setDeltaMovement(0, getDeltaMovement().y, 0);
+            int bits = morceaux();
+            if (bits != 0 && tickCount % 34 == 0) son(SoundEvents.WARDEN_HEARTBEAT, 0.8F + 0.4F * Integer.bitCount(bits), 0.6F);
+            if (bits != 0 && tickCount % 6 == 0) {
+                Vec3 c = poitrine();
+                server.sendParticles(ParticleTypes.SMALL_FLAME, c.x, c.y, c.z, Integer.bitCount(bits), 0.25, 0.25, 0.25, 0.004);
+            }
+            if (tickCount % 50 == 0) server.sendParticles(OR, getX(), getY() + 3, getZ(), 4, 1.3, 1.2, 1.3, 0);
             return;
         }
+        if (deLaMine && geste() != ARRIVE && partie(server)) return;
         if (repos > 0) repos--;
         if (filon > 0) filon--;
         if (roc > 0) roc--;
@@ -439,7 +506,10 @@ public class ColosseMine extends PathfinderMob implements Enemy {
             server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE.defaultBlockState()), getX(), getY() + 3, getZ(), 16, 1.2, 1.6, 1.2, 0.05);
             son(SoundEvents.DEEPSLATE_STEP, 2, 0.5F);
         }
-        if (timer == 78) son(SoundEvents.RAVAGER_ROAR, 3.4F, 0.45F);
+        if (timer == 78) {
+            son(SoundEvents.RAVAGER_ROAR, 3.4F, 0.45F);
+            if (deLaMine) CoeurMine.nomme(server);
+        }
         if (timer == PLANTE_ARRIVE) {
             choc(server, devant(1.9), 1.8F);
             for (LivingEntity e : ennemis(position(), 5, 4)) touche(e, force() * 0.5F, ecart(e, position()), 1.4, 0.5);
@@ -588,6 +658,7 @@ public class ColosseMine extends PathfinderMob implements Enemy {
             if (timer % 7 == 0) son(SoundEvents.WARDEN_HEARTBEAT, 3, 0.6F + timer * 0.006F);
         }
         if (timer == EMBRASE) {
+            if (deLaMine) CoeurMine.embrase(server);
             entityData.set(BRAISE, true);
             server.sendParticles(ParticleTypes.FLASH, c.x, c.y, c.z, 1, 0, 0, 0, 0);
             server.sendParticles(ParticleTypes.FLAME, c.x, c.y, c.z, 120, 0.5, 0.5, 0.5, 0.24);
@@ -776,6 +847,7 @@ public class ColosseMine extends PathfinderMob implements Enemy {
         if (!(level() instanceof ServerLevel)) return;
         bar.setProgress(0);
         son(SoundEvents.RAVAGER_DEATH, 3.4F, 0.42F);
+        if (deLaMine) CoeurMine.tombe((ServerLevel) level());
     }
 
     /** Il tombe a genoux, s'affaisse, son coeur s'eteint, et il s'ecroule en tas de pierres. */
@@ -831,6 +903,8 @@ public class ColosseMine extends PathfinderMob implements Enemy {
     @Override public int getMaxHeadYRot() { return 50; }
 
     @Override public boolean isPushable() { return false; }
+
+    @Override public boolean shouldBeSaved() { return !deLaMine && super.shouldBeSaved(); }
 
     @Override public boolean isPushedByFluid() { return false; }
 

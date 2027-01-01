@@ -158,6 +158,14 @@ public class ColosseMineRenderer extends EntityRenderer<ColosseMine> {
             if (i == PIOCHE && ou != null || (i == YEUX || i == COEUR) && vie <= 0.02F) continue;
             Sculpture.dessine(corps.os[i], new Matrix4f(base).mul(m[i]), new Matrix3f(normale).mul(r[i]), normale, out, jour, dessus, i == YEUX || i == COEUR ? braise : -1, !ombre, 0.7F, true);
         }
+        // les morceaux de son coeur, qu'on lui a rendus : ils se rejoignent dans sa poitrine, et disparaissent quand elle s'embrase
+        int bits = g.morceaux();
+        if (bits != 0 && mort == 0 && (g.geste == ColosseMine.DORT || g.geste == ColosseMine.ARRIVE && depuis < 36)) for (int i = 0; i < 3; i++) if ((bits >> i & 1) != 0) {
+            PoseStack a = new PoseStack();
+            a.last().pose().set(new Matrix4f(base).mul(m[TORSE]).translate(0, 11, 13.6F).scale(12.6F));
+            a.last().normal().set(1, 0, 0, 0, 1, 0, 0, 1, 0);   // une braise : pas d'ombre, d'ou qu'on la regarde
+            net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(new net.minecraft.world.item.ItemStack(net.lecailloue.onepiece.OnePieceMod.COEUR_OR.get(i).get()), net.minecraft.world.item.ItemDisplayContext.NONE, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, a, buffers, g.level(), i);
+        }
         // le rocher, dans sa main droite
         if (g.geste == ColosseMine.ROC && mort == 0 && depuis > 19 && depuis < ColosseMine.LANCE + 0.5F) {
             Vector3f o = new Vector3f(-16.5F, -37, 6);
@@ -175,6 +183,7 @@ public class ColosseMineRenderer extends EntityRenderer<ColosseMine> {
             if (g.geste == ColosseMine.COEUR) charge = depuis < ColosseMine.TIR ? Mth.clamp((depuis - 8) / 34, 0, 1) : depuis < ColosseMine.TIR_FIN ? 1 : Mth.clamp(1 - (depuis - ColosseMine.TIR_FIN) / 8, 0, 1);
             if (g.geste == ColosseMine.RAGE) charge = Mth.clamp((depuis - 34) / 22, 0, 1) * Mth.clamp(1 - (depuis - 70) / 20, 0, 1);
             force += charge * 0.5F;
+            if (g.geste == ColosseMine.DORT) force = Integer.bitCount(bits) * 0.05F * (0.8F + 0.2F * Mth.sin(t * 0.18F));
             if (force > 0.02F) {   // un halo devant la poitrine
                 VertexConsumer lueur = buffers.getBuffer(SibylleRenderer.RAI);
                 SibylleRenderer.trait(lueur, coeur, devant, 0.75F + charge * 0.5F, force, 1, 0.52F, 0.10F);

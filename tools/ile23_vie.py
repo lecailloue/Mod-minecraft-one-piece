@@ -84,3 +84,4 @@ exec(open("tools/ile23_sang.py", encoding="utf-8").read())   # le vieux sang
 exec(open("tools/ile23_vieux.py", encoding="utf-8").read())   # le vieux bois, le vieux fer
 exec(open("tools/ile23_minerai.py", encoding="utf-8").read())   # le minerai
 exec(open("tools/ile23_grottes.py", encoding="utf-8").read())   # le labyrinthe de grottes
+exec(open("tools/ile23_coeur.py", encoding="utf-8").read())   # le coeur d'or du colosse, casse en trois

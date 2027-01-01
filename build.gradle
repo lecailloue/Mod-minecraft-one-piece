@@ -36,3 +36,32 @@ tasks.withType(JavaCompile).configureEach {
 
 // les modeles animes voyagent serres (.bin, voir tools/serre.py) : leurs sources .json restent dans le depot
 processResources { exclude "assets/onepiecemod/zoan/*.json" }
+
+// GitHub refuse les fichiers de plus de 100 Mo : dans ses ateliers, un gros jar se range en morceaux (.partie1.jar, .partie2.jar...), qu'il suffit de recoller bout a bout
+if (System.getenv('GITHUB_ACTIONS')) tasks.named('jar') {
+    doLast {
+        File f = archiveFile.get().asFile
+        long bout = 80000000L
+        if (f.length() > bout) {
+            f.withInputStream { lu ->
+                byte[] b = new byte[1 << 20]
+                int n = 1
+                long reste = bout
+                def ecrit = new File(f.parentFile, f.name.replace('.jar', ".partie${n}.jar")).newOutputStream()
+                int k
+                while ((k = lu.read(b, 0, (int) Math.min(b.length, reste))) > 0) {
+                    ecrit.write(b, 0, k)
+                    reste -= k
+                    if (reste == 0) {
+                        ecrit.close()
+                        n++
+                        reste = bout
+                        ecrit = new File(f.parentFile, f.name.replace('.jar', ".partie${n}.jar")).newOutputStream()
+                    }
+                }
+                ecrit.close()
+            }
+            f.delete()
+        }
+    }
+}
