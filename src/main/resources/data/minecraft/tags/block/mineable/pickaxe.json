@@ -349,6 +349,16 @@
     "onepiecemod:squelette_sanglier",
     "onepiecemod:marche_tapis_trouee_b",
     "onepiecemod:marche_tapis_gauche_t",
-    "onepiecemod:marche_tapis_droite_t"
+    "onepiecemod:marche_tapis_droite_t",
+    "onepiecemod:statue_chevalier",
+    "onepiecemod:statue_brisee",
+    "onepiecemod:epee_plantee",
+    "onepiecemod:armes_sol",
+    "onepiecemod:lustre_tombe",
+    "onepiecemod:couronne_coussin",
+    "onepiecemod:sarcophage_tete",
+    "onepiecemod:sarcophage_pied",
+    "onepiecemod:vaisselle_vieille",
+    "onepiecemod:cloche_tombee"
   ]
 }

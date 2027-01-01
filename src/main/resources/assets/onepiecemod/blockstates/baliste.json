@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/baliste"},"facing=east":{"model":"onepiecemod:block/ville/baliste","y":90},"facing=south":{"model":"onepiecemod:block/ville/baliste","y":180},"facing=west":{"model":"onepiecemod:block/ville/baliste","y":270}}}

@@ -5435,5 +5435,19 @@
   "block.onepiecemod.tapis_use_b7": "Vieux tapis rouge (bord, 7)",
   "block.onepiecemod.marche_tapis_trouee_b": "Marche au tapis (trouée (b))",
   "block.onepiecemod.marche_tapis_gauche_t": "Marche au tapis (bord gauche troué)",
-  "block.onepiecemod.marche_tapis_droite_t": "Marche au tapis (bord droit troué)"
+  "block.onepiecemod.marche_tapis_droite_t": "Marche au tapis (bord droit troué)",
+  "block.onepiecemod.statue_chevalier": "Statue de chevalier",
+  "block.onepiecemod.statue_brisee": "Statue brisée",
+  "block.onepiecemod.epee_plantee": "Épée plantée",
+  "block.onepiecemod.armes_sol": "Armes abandonnées",
+  "block.onepiecemod.bouclier_sol": "Bouclier tombé",
+  "block.onepiecemod.lustre_tombe": "Lustre tombé",
+  "block.onepiecemod.couronne_coussin": "Couronne du roi",
+  "block.onepiecemod.sarcophage_tete": "Sarcophage royal (tête)",
+  "block.onepiecemod.sarcophage_pied": "Sarcophage royal (pied)",
+  "block.onepiecemod.vaisselle_vieille": "Vaisselle oubliée",
+  "block.onepiecemod.livres_sol": "Livres tombés",
+  "block.onepiecemod.etoffe_tas": "Tas d'étoffes",
+  "block.onepiecemod.cloche_tombee": "Cloche tombée",
+  "block.onepiecemod.baliste": "Baliste"
 }

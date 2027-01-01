@@ -549,6 +549,9 @@
     "onepiecemod:trophee_armes",
     "onepiecemod:desserte",
     "onepiecemod:armoire_armes",
-    "onepiecemod:tapisserie_cerf"
+    "onepiecemod:tapisserie_cerf",
+    "onepiecemod:bouclier_sol",
+    "onepiecemod:livres_sol",
+    "onepiecemod:baliste"
   ]
 }

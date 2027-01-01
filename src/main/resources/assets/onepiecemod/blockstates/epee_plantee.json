@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/epee_plantee"},"facing=east":{"model":"onepiecemod:block/ville/epee_plantee","y":90},"facing=south":{"model":"onepiecemod:block/ville/epee_plantee","y":180},"facing=west":{"model":"onepiecemod:block/ville/epee_plantee","y":270}}}

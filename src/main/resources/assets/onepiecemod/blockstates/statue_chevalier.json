@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/statue_chevalier"},"facing=east":{"model":"onepiecemod:block/ville/statue_chevalier","y":90},"facing=south":{"model":"onepiecemod:block/ville/statue_chevalier","y":180},"facing=west":{"model":"onepiecemod:block/ville/statue_chevalier","y":270}}}

@@ -62,7 +62,7 @@ public final class WorldTest {
             if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] cachots : {}", mal);
             return mal.isEmpty();
         });
-        step.accept("Monde : 2.3, les squelettes de la prison et du vieux chateau sont a leur place", () -> {
+        step.accept("Monde : 2.3, les squelettes, le tapis et les coffres de la prison et du vieux chateau sont a leur place", () -> {
             String mal = Morts.essai(level());
             if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] morts : {}", mal);
             return mal.isEmpty();

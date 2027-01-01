@@ -5435,5 +5435,19 @@
   "block.onepiecemod.tapis_use_b7": "Old Red Rug (Edge, 7)",
   "block.onepiecemod.marche_tapis_trouee_b": "Carpeted Step (Torn (b))",
   "block.onepiecemod.marche_tapis_gauche_t": "Carpeted Step (Torn Left Edge)",
-  "block.onepiecemod.marche_tapis_droite_t": "Carpeted Step (Torn Right Edge)"
+  "block.onepiecemod.marche_tapis_droite_t": "Carpeted Step (Torn Right Edge)",
+  "block.onepiecemod.statue_chevalier": "Knight Statue",
+  "block.onepiecemod.statue_brisee": "Broken Statue",
+  "block.onepiecemod.epee_plantee": "Planted Sword",
+  "block.onepiecemod.armes_sol": "Abandoned Weapons",
+  "block.onepiecemod.bouclier_sol": "Fallen Shield",
+  "block.onepiecemod.lustre_tombe": "Fallen Chandelier",
+  "block.onepiecemod.couronne_coussin": "King's Crown",
+  "block.onepiecemod.sarcophage_tete": "Royal Sarcophagus (Head)",
+  "block.onepiecemod.sarcophage_pied": "Royal Sarcophagus (Foot)",
+  "block.onepiecemod.vaisselle_vieille": "Forgotten Dishes",
+  "block.onepiecemod.livres_sol": "Fallen Books",
+  "block.onepiecemod.etoffe_tas": "Heap of Cloth",
+  "block.onepiecemod.cloche_tombee": "Fallen Bell",
+  "block.onepiecemod.baliste": "Ballista"
 }

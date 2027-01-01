@@ -1,0 +1,660 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 2
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:berry_100",
+          "weight": 6,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 4,
+                "max": 14
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:berry_1000",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 4,
+        "max": 7
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:gold_ingot",
+          "weight": 7,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 5
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:iron_ingot",
+          "weight": 8,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 7
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:gold_nugget",
+          "weight": 6,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 4,
+                "max": 14
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:emerald",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:arrow",
+          "weight": 6,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 6,
+                "max": 20
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:bread",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:bone",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:candle",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:book",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:red_wool",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 5
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:name_tag",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:saddle",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:book",
+          "weight": 6,
+          "functions": [
+            {
+              "function": "minecraft:enchant_randomly"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:iron_sword",
+          "weight": 5,
+          "functions": [
+            {
+              "function": "minecraft:enchant_with_levels",
+              "levels": {
+                "type": "minecraft:uniform",
+                "min": 8,
+                "max": 24
+              }
+            },
+            {
+              "function": "minecraft:set_damage",
+              "damage": {
+                "type": "minecraft:uniform",
+                "min": 0.35,
+                "max": 0.95
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:iron_helmet",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:enchant_with_levels",
+              "levels": {
+                "type": "minecraft:uniform",
+                "min": 8,
+                "max": 24
+              }
+            },
+            {
+              "function": "minecraft:set_damage",
+              "damage": {
+                "type": "minecraft:uniform",
+                "min": 0.35,
+                "max": 0.95
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:iron_chestplate",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:enchant_with_levels",
+              "levels": {
+                "type": "minecraft:uniform",
+                "min": 8,
+                "max": 24
+              }
+            },
+            {
+              "function": "minecraft:set_damage",
+              "damage": {
+                "type": "minecraft:uniform",
+                "min": 0.35,
+                "max": 0.95
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:chainmail_chestplate",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:enchant_with_levels",
+              "levels": {
+                "type": "minecraft:uniform",
+                "min": 8,
+                "max": 24
+              }
+            },
+            {
+              "function": "minecraft:set_damage",
+              "damage": {
+                "type": "minecraft:uniform",
+                "min": 0.35,
+                "max": 0.95
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:crossbow",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:enchant_with_levels",
+              "levels": {
+                "type": "minecraft:uniform",
+                "min": 8,
+                "max": 24
+              }
+            },
+            {
+              "function": "minecraft:set_damage",
+              "damage": {
+                "type": "minecraft:uniform",
+                "min": 0.35,
+                "max": 0.95
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:bow",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:enchant_with_levels",
+              "levels": {
+                "type": "minecraft:uniform",
+                "min": 8,
+                "max": 24
+              }
+            },
+            {
+              "function": "minecraft:set_damage",
+              "damage": {
+                "type": "minecraft:uniform",
+                "min": 0.35,
+                "max": 0.95
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:iron_axe",
+          "weight": 3,
+          "functions": [
+            {
+              "function": "minecraft:enchant_with_levels",
+              "levels": {
+                "type": "minecraft:uniform",
+                "min": 8,
+                "max": 24
+              }
+            },
+            {
+              "function": "minecraft:set_damage",
+              "damage": {
+                "type": "minecraft:uniform",
+                "min": 0.35,
+                "max": 0.95
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_sword",
+          "weight": 1,
+          "functions": [
+            {
+              "function": "minecraft:enchant_with_levels",
+              "levels": {
+                "type": "minecraft:uniform",
+                "min": 8,
+                "max": 24
+              }
+            },
+            {
+              "function": "minecraft:set_damage",
+              "damage": {
+                "type": "minecraft:uniform",
+                "min": 0.35,
+                "max": 0.95
+              }
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.55
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 3
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:golden_apple",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:experience_bottle",
+          "weight": 4,
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 6
+              }
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.35
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:bara_bara_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:bisu_bisu_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:doku_doku_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:doru_doru_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:dragon_dragon_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:gomu_gomu_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:goro_goro_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:gura_gura_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:hana_hana_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:hie_hie_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:horo_horo_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:ito_ito_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:jiki_jiki_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:jura_jura_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:kitsune_kitsune_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:magu_magu_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:mera_mera_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:mochi_mochi_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:mori_mori_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:neko_neko_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:ope_ope_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:phoenix_phoenix_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:pika_pika_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:ptero_ptero_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:solar_solar_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:soru_soru_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:sube_sube_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:suna_suna_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:supa_supa_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:tsuchi_tsuchi_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:tsuki_tsuki_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:yami_yami_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:yomi_yomi_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:yuki_yuki_fruit",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "onepiecemod:zushi_zushi_fruit",
+          "weight": 1
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.05
+        }
+      ]
+    }
+  ]
+}

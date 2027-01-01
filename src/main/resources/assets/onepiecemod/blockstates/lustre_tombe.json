@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/lustre_tombe"},"facing=east":{"model":"onepiecemod:block/ville/lustre_tombe","y":90},"facing=south":{"model":"onepiecemod:block/ville/lustre_tombe","y":180},"facing=west":{"model":"onepiecemod:block/ville/lustre_tombe","y":270}}}
