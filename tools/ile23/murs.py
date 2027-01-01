@@ -126,9 +126,9 @@ def zone(x0, x1, z0, z1, y0, y1):
         m_ = pierre_0 & np.roll(air_0, (-dx, -dz), (0, 1)) & bord; t_ = (B != avant_) | (np.roll(B, (-dx, -dz), (0, 1)) != np.roll(avant_, (-dx, -dz), (0, 1))); print("  vers", dehors, "a nu", int(m_.sum()), "pres d'un objet", int((m_ & va_(loin, dx, dz)).sum()), "assez degagees", int((m_ & face).sum()), int((m_ & large).sum()), "travaillees", int((m_ & t_).sum()))
     return n
 def sur_l_eau():
-    """La tache de lumiere au pied d'un rai n'a pas sa place sur l'eau : elle y fait un trou. Le rai y descend tout droit."""
-    b = np.array([n.startswith("o:rai_lumiere_bas") for n in PAL])
+    """Un rai de lumiere qui touche l'eau y fait des trous (ses voiles cachent la surface) : il s'eteint un bloc au-dessus."""
+    b = np.array([n.startswith("o:rai_lumiere") for n in PAL])
     for i, k, y in np.argwhere(b[V[-346-X0:-286-X0+1, -246-Z0:-92-Z0+1, 60:110]]):
         q = (i-346-X0, k-246-Z0, y+60)
-        if PAL[V[q[0], q[1], q[2]-1]] == "water": V[q] = pid(PAL[V[q]].replace("_bas", "", 1))
+        if PAL[V[q[0], q[1], q[2]-1]] == "water" and b[V[q[0], q[1], q[2]+1]]: V[q[0], q[1], q[2]+1] = pid("o:rai_lumiere_bas"); V[q] = 1
 def tout(): sur_l_eau(); print("murs : prison", zone(-346, -286, -246, -92, 60, 110)); print("murs : chateau", zone(250, 396, -398, -280, 90, 140))
