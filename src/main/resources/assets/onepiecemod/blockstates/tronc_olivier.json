@@ -1,1 +1,1 @@
-{"variants":{"":{"model":"onepiecemod:block/ville/tronc_olivier"}}}
+{"variants":{"axis=y":{"model":"onepiecemod:block/ville/tronc_olivier"},"axis=x":{"model":"onepiecemod:block/ville/tronc_olivier","x":90,"y":90},"axis=z":{"model":"onepiecemod:block/ville/tronc_olivier","x":90}}}

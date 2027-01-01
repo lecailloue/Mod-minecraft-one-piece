@@ -88,9 +88,9 @@ for n in ("poutre_ferree_vieux", "garde_poteau_vieux"): C[n]["rouille"] = n
 # ------------------------------------------------------------------ les barreaux : entiers, tordus, ou casses entre les deux traverses
 def fer_use(r):
     """Un fer clair (sa couleur vient du modele : gris en haut, rouille en bas), pique, raye, qui s'ecaille."""
-    g, m, fin = dou(r, 8), dou(r, 4), r.random((32, 32)); o = im2((236, 236, 236), .66+.20*g+.18*m+.12*fin); q = .5*g+.3*m+.2*r.random((32, 32)); k = q > np.quantile(q, .74); o[k, :3] *= np.array((.96, .82, .72)); b = k & ~np.roll(k, 1, 0); o[b, :3] *= .70; b = np.roll(k, 1, 0) & ~k; o[b, :3] *= 1.14
-    for _ in range(46): x, y = r.integers(0, 32, 2); o[y, x, :3] *= .48; r.random() < .4 and o[(y+1) % 32].__setitem__((x, slice(0, 3)), o[(y+1) % 32, x, :3]*.62)
-    for _ in range(8): a, b_, q_ = int(r.integers(0, 32)), int(r.integers(0, 24)), int(r.integers(3, 8)); o[b_:b_+q_, a, :3] *= 1.18
+    g, m, fin = dou(r, 8), dou(r, 4), r.random((32, 32)); o = im2((236, 236, 236), .74+.17*g+.14*m+.08*fin); q = .55*g+.37*m+.08*r.random((32, 32)); k = q > np.quantile(q, .74); o[k, :3] *= np.array((.94, .84, .77)); b = k & ~np.roll(k, 1, 0); o[b, :3] *= .84; b = np.roll(k, 1, 0) & ~k; o[b, :3] *= 1.07
+    for _ in range(30): x, y = r.integers(0, 32, 2); o[y, x, :3] *= .66; r.random() < .4 and o[(y+1) % 32].__setitem__((x, slice(0, 3)), o[(y+1) % 32, x, :3]*.78)
+    for _ in range(8): a, b_, q_ = int(r.integers(0, 32)), int(r.integers(0, 24)), int(r.integers(3, 8)); o[b_:b_+q_, a, :3] *= 1.10
     return np.clip(o, 0, 255)
 C["fer_use"]["tex"] = fer_use
 def barreaux_(forme):
