@@ -121,6 +121,22 @@ def jardins(y, x0, z0, x1, z1, n=12, L=None):
             [p.set(a, 1, b, "spruce_fence") for a in range(w) for b in range(d) if (a in (0, w-1) or b in (0, d-1)) and (a, b) != (3, 0)]; p.set(3, 1, 0, "spruce_fence_gate[facing=north]"); p.set(1, 1, d-2, ob("abreuvoir")); p.set(w-2, 1, d-2, ob("botte_foin")); p.set(w-3, 1, d-2, ob("botte_foin", E_)); e_ = ("mouton", "vache", "cochon", "chevre")[fait % 4 if n > 1 else int(RV.integers(0, 4))]; [bete(e_, x+a, y+1, z+b, 2) for a, b in ((2, 2), (5, 2), (3, 4))]
         else: tablee(p, 1, 1, 2); p.set(4, 1, 1, ob("rotissoire", O_)); p.set(0, 1, 3, ob("tonneau_couche"))
     return fait
+def remplir(y, x0, z0, x1, z1, L, n, marge=2):
+    """Les grands vides d'une place ou d'un quai : une cargaison, un etal, un arbre, une tablee... partout ou l'on passe encore autour."""
+    T_ = {"cargaison": (3, 3), "arbre": (3, 5), "etal": (7, 4), "tablee": (4, 3), "charrette": (4, 2), "filets": (6, 3), "ancre": (3, 3)}; fait = 0; q = [(x, z) for x in range(x0, x1+1) for z in range(z0, z1+1)]
+    for i in RV.permutation(len(q)):
+        if fait >= n: break
+        x, z = q[i]; k = L[fait % len(L)]; w, d = T_[k]; p = P(x, y, z)
+        if not all(vide(p, a, b, 4) for a in range(-marge, w+marge) for b in range(-marge, d+marge)): continue
+        fait += 1
+        if k == "cargaison": cargaison(p, 0, 0, 3, 3, 3)
+        elif k == "arbre": bac(p, 1, 2, "petit", int(RV.integers(0, 4)))
+        elif k == "etal": boutique(P(x+3, y, z+1 if hv() else z+2, 0) if 0 else P(x+3, y, z+1, 0), tv([("poissons", "poissons", "poissons"), ("epices", "tissus", "epices"), ("fromages", "viandes", "fromages"), ("babioles", "armes", "chapeaux")]))
+        elif k == "tablee": tablee(p, 0, 1, 2); tablee(p, 2, 1, 2) if 0 else p.set(3, 1, 1, ob("tonneau_couche", O_)); p.set(3, 2, 1, ob("chopes_biere"))
+        elif k == "charrette": charette(p, 1, 1, tv(["tonneaux", "marchandises", "foin"]), O_)
+        elif k == "filets": [p.box(a, 1, 1, a, 3, 1, "o:poteau_fin[facing=north]") for a in (0, 5)]; [p.set(a, h, 1, ob("filet_corde")) for a in range(1, 5) for h in (2, 3)]; place(p, [(2, 0, "tas_filet", N_), (4, 2, "casiers_homard", S_), (1, 2, "tabouret_fort", N_)])
+        else: [p.set(a, 1, b, PF if a == b == 1 else dal(PF)) for a in range(3) for b in range(3)]; p.set(1, 2, 1, ob("ancre_fer"))
+    return fait
 # ------------------------------------------------------------------ la place du marche
 def marche():
     p = P(0, YF, 0)
@@ -194,7 +210,7 @@ def quais():
     for a in range(-66, 80, 12):   # les mats, leurs toiles, et les fanions de l'un a l'autre
         if vide(p, a, 412): oriflamme(p, a, 412, 5, "rouge" if (a//12) % 2 else "ecrue", S_)
     for a in range(-66, 68, 12): PAL[p.get(a, 5, 412)].startswith("o:poteau") and PAL[p.get(a+12, 5, 412)].startswith("o:poteau") and garlande(p, a+1, a+11, 5, 412)
-    place(p, [(-67, 410, "canon", N_), (-65, 410, "boulets", N_), (78, 410, "canon", N_), (76, 410, "boulets", N_)]); m = rue(y, -66, 403, 78, 411, "x", (2, 6), PORTS*3+SCENES, (0, 1), 1)+rue(y, -66, 383, 78, 390, "x", (1, 4), PORTS+SCENES); print("quais :", n, "arbres", m, "scenes", contre_murs(y, -68, 381, 80, 402, .3), "contre les murs")
+    place(p, [(-67, 410, "canon", N_), (-65, 410, "boulets", N_), (78, 410, "canon", N_), (76, 410, "boulets", N_)]); g_ = remplir(y, -64, 385, 74, 408, ["arbre", "cargaison", "etal", "tablee", "filets", "arbre", "charrette", "cargaison", "etal", "ancre"], 18); m = rue(y, -66, 403, 78, 411, "x", (2, 6), PORTS*3+SCENES, (0, 1), 1)+rue(y, -66, 383, 78, 390, "x", (1, 4), PORTS+SCENES); print("quais :", n, "arbres", g_, "ensembles", m, "scenes", contre_murs(y, -68, 381, 80, 402, .3), "contre les murs")
     for w, x, z, r in (("a_marin", -40, 411, 8), ("a_marin", 34, 411, 8), ("a_serveuse", 10, 403, 7), ("a_tavernier", 5, 402, 4), ("a_garde", -4, 386, 5), ("a_cartographe", 48, 404, 12), ("a_grandmere", -50, 402 if 0 else 401, 8), ("a_musicien", 14, 403, 5)): habite(w, x, y+1, z, r)
     [bete(*q) for q in (("chat", -20, y+1, 410, 9), ("chat", 60, y+1, 410, 9), ("chien", 6, y+1, 405, 9), ("poule", -30, y+1, 387, 6), ("poule", -28, y+1, 388, 6))]; E2 = P(0, 62, 0)
 # ------------------------------------------------------------------ les rues, puis les hameaux
