@@ -101,6 +101,7 @@ public final class TownBlocks {
                         BlockBehaviour.Properties p = base.get().noOcclusion().lightLevel(state -> state.getValue(Feu.LIT) ? light : 0);
                         return new Feu(o.has("mur") || name.equals("feu_ancien") ? p.noCollission() : p, boxes, false);
                     };
+                    case "squelette" -> () -> new Squelette(BlockBehaviour.Properties.of().strength(hard).sound(SoundType.BONE_BLOCK).noOcclusion().noCollission(), boxes);
                     case "crochet" -> () -> new Crochet(BlockBehaviour.Properties.of().strength(-1, 3600000).noLootTable().sound(SoundType.CHAIN).noOcclusion().noCollission(), boxes);
                     case "serrure" -> () -> new Serrure(BlockBehaviour.Properties.of().strength(-1, 3600000).noLootTable().sound(SoundType.METAL).noOcclusion().lightLevel(state -> light).pushReaction(PushReaction.BLOCK), boxes);
                     case "porte" -> () -> new DoorBlock(BlockSetType.DARK_OAK, base.get().noOcclusion().pushReaction(PushReaction.DESTROY));
@@ -224,6 +225,34 @@ public final class TownBlocks {
         protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
             return shapes.get((state.getValue(FACING).get2DDataValue() + 2) % 4);
         }
+    }
+
+    /** Un mort de la prison ou du vieux chateau : il deborde de son bloc, on marche dessus sans s'y cogner, et il ne se fait pas d'ombre a lui-meme. */
+    static final class Squelette extends Facing {
+        /** Il git sur le vieux tapis rouge : on le voit dessous. */
+        static final net.minecraft.world.level.block.state.properties.BooleanProperty TAPIS = net.minecraft.world.level.block.state.properties.BooleanProperty.create("tapis");
+        private final JsonArray boites;
+
+        Squelette(Properties properties, JsonArray boites) {
+            super(properties, boites);
+            this.boites = boites;
+            registerDefaultState(defaultBlockState().setValue(TAPIS, false));
+        }
+
+        @Override
+        protected MapCodec<? extends HorizontalDirectionalBlock> codec() { return simpleCodec(p -> new Squelette(p, boites)); }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+            super.createBlockStateDefinition(builder);
+            builder.add(TAPIS);
+        }
+
+        @Override
+        protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) { return 1; }
+
+        @Override
+        protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) { return true; }
     }
 
     /** Un petit feu : sa flamme est dans le modele ; ici, sa fumee, ses etincelles, et son crepitement. */

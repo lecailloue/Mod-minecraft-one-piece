@@ -243,6 +243,7 @@ public final class WorldContent {
         Offrande.init();
         Parvis.init();
         Cachots.init();
+        Morts.init();
         Habitants.init();
         SeaLife.init();
         Volieres.init();

@@ -192,7 +192,7 @@ def modele3d(n, tout=False):
 def deborde(n):
     """Les morceaux d'un modele qui sortent de sa case : {(dx, dy, dz): (paves, textures)}."""
     m = modele3d(n, True); o = {}
-    if not m or min(min(b[:3]) for b in m[0]) >= -2 and max(max(b[3:]) for b in m[0]) <= 18: return o
+    if not m or not m[0] or min(min(b[:3]) for b in m[0]) >= -2 and max(max(b[3:]) for b in m[0]) <= 18: return o
     for dx in (-1, 0, 1):
         for dy in (-1, 0, 1):
             for dz in (-1, 0, 1):
@@ -243,6 +243,9 @@ def modele(n):
     elif "tonneau" in base: b = [[1, 0, 1, 15, 15, 15]]
     elif re.search("lavande|tomates|vigne|ble_murs|sunflower|stem", base): b = [[2, 0, 2, 14, 15, 14]]
     elif "o:sac" == base: b = [[2, 0, 3, 14, 11, 13]]
+    elif "tapis_use" in base: b = [[0, 0, 0, 16, 1, 16]]
+    elif "squelette_" in base: b = [[1, 0, 1, 15, 5, 15]]
+    elif "serrure_geolier" in base: b = [[1, 0, 2, 15, 16, 14]]
     elif "table_bois" in base: b = [[0, 13, 0, 16, 16, 16], [6, 0, 6, 10, 13, 10]]
     elif "tabouret" in base: b = [[2, 0, 2, 14, 10, 14]]
     return b[:5], tx
@@ -265,8 +268,8 @@ def vue(path, cam, to, w=1100, h=620, fov=62, far=1500):
         return ti[k]
     for i in range(2, n):
         if PAL[i] == "cobweb" or PAL[i] == "barrier" or PAL[i][:7] == "@coffre" or PAL[i][:5] == "light" or PAL[i] in ("o:feu_ancien", "bubble_column[drag=false]") or PAL[i][:10] == "o:branche_" or PAL[i][:8] == "o:arbre_" or PAL[i][:2] == "o:" and PAL[i][2:].split("[")[0] in creux(): continue
-        m = modele3d("o:caisse_fort[facing=north]" if PAL[i][:5] == "@mine" else PAL[i])
-        if m: b = m[0]; tb[i, :len(b)] = [tid(q, lambda: peinture(q)) for q in m[1]]
+        m = modele3d("o:caisse_fort[facing=north]" if PAL[i][:5] in ("@mine", "@chat") else PAL[i])
+        if m and len(m[0]): b = m[0]; tb[i, :len(b)] = [tid(q, lambda: peinture(q)) for q in m[1]]
         else: b, t = modele(PAL[i]); tb[i] = tid(i, t)
         nb[i] = len(b); box[i, :len(b)] = b
     ci, ck = int(cam[0])-X0, int(cam[2])-Z0; R_ = 130; s0 = (slice(max(0, ci-R_), ci+R_), slice(max(0, ck-R_), ck+R_)); VV = V[s0]; ici = np.unique(VV); remis = []; nn_ = n   # les modeles plus grands que leur case

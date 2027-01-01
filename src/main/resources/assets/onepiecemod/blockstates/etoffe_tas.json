@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/etoffe_tas"},"facing=east":{"model":"onepiecemod:block/ville/etoffe_tas","y":90},"facing=south":{"model":"onepiecemod:block/ville/etoffe_tas","y":180},"facing=west":{"model":"onepiecemod:block/ville/etoffe_tas","y":270}}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/tapis_use_c2o"},"facing=east":{"model":"onepiecemod:block/ville/tapis_use_c2o","y":90},"facing=south":{"model":"onepiecemod:block/ville/tapis_use_c2o","y":180},"facing=west":{"model":"onepiecemod:block/ville/tapis_use_c2o","y":270}}}

@@ -10,7 +10,7 @@ from atelier import ANIM
 RES = "src/main/resources/"; A = RES+"assets/onepiecemod/"; ID = "onepiecemod:"; TX = ID+"block/nature/"
 def dump(p, o): os.makedirs(os.path.dirname(p), exist_ok=True); json.dump(o, open(p, "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)
 ESSENCES = [("cerisier", "cerisier", "Cherry"), ("olivier", "olivier", "Olive"), ("pin", "pin", "Pine"), ("cypres", "cyprès", "Cypress"), ("erable", "érable", "Maple"), ("figuier", "figuier", "Fig"), ("bambou", "bambou", "Bamboo")]
-for d in (DOSSIER, A+"maillages/", A+"models/block/nature/"): os.makedirs(d, exist_ok=True); [os.remove(f) for f in glob.glob(d+"*")]
+for d in (DOSSIER, A+"maillages/", A+"models/block/nature/"): os.makedirs(d, exist_ok=True); [os.remove(f) for f in glob.glob(d+"*") if not os.path.basename(f).startswith(("geolier", "boulet", "maillon", "squelette_"))]
 for n, a in TEX.items():
     im = Image.fromarray(a := pegase.en_jeu(n, {**titan.HD, **pegase.HD}.get(n, a))); im = im if (a[..., 3] < 255).any() else im.convert("RGB"); im.quantize(255, method=Image.Quantize.FASTOCTREE).save(DOSSIER+n+".png", optimize=True) if 0 else im.save(DOSSIER+n+".png", optimize=True)
 for n, (F, d) in ANIM.items(): im = Image.fromarray(np.concatenate(F)); im.save(DOSSIER+n+".png", optimize=True); dump(DOSSIER+n+".png.mcmeta", {"animation": {"frametime": d}})
