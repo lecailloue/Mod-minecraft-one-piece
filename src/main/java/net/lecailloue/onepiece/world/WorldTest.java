@@ -67,6 +67,11 @@ public final class WorldTest {
             if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] morts : {}", mal);
             return mal.isEmpty();
         });
+        step.accept("Monde : 2.3, le trone du roi dechu existe d'un bout a l'autre (couronne, siege, eveil)", () -> {
+            String mal = TroneRoi.essai(level(), net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level()));
+            if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] trone du roi : {}", mal);
+            return mal.isEmpty();
+        });
         step.accept("Monde : 2.3, le coeur d'or du colosse existe d'un bout a l'autre (autels, sommeil, trois morceaux, reveil)", () -> {
             String mal = CoeurMine.essai(level(), net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level()));
             if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] coeur de la mine : {}", mal);

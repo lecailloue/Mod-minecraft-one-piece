@@ -923,6 +923,19 @@ public final class SelfTest {
         return mine;
     }
 
+    private static RoiDechu roi;
+
+    /** Le roi dechu, sorti d'un oeuf, tourne vers +z, avec cette proie ; sa couronne deja en feu, ou non. */
+    private static RoiDechu roi(LivingEntity prey, boolean ardent) {
+        roi = OnePieceMod.ROI_DECHU.get().create(level);
+        roi.moveTo(0.5, 200, 0.5, 0, 0);
+        roi.yBodyRot = roi.yHeadRot = 0;
+        level.addFreshEntity(roi);
+        if (ardent) roi.embrase();
+        roi.setTarget(prey);
+        return roi;
+    }
+
     private static HommePegase pegase;
     private static boolean bond;
 
@@ -1127,6 +1140,33 @@ public final class SelfTest {
             }
             return reste == 0;
         });
+        step("Roi dechu : il fauche, et souvent il revient", 32, () -> roi(a = mob(EntityType.IRON_GOLEM, 0.5, 4.4), false).lance(RoiDechu.FAUCHE), () -> roi.getMaxHealth() == 650 && a.getHealth() <= a.getMaxHealth() - 11);
+        step("Roi dechu : le revers", 20, () -> roi(a = mob(EntityType.IRON_GOLEM, 0.5, 4.4), false).lance(RoiDechu.REVERS), () -> a.getHealth() <= a.getMaxHealth() - 12);
+        step("Roi dechu : il fend le sol", 40, () -> roi(a = mob(EntityType.IRON_GOLEM, 0.5, 5), false).lance(RoiDechu.FEND), () -> a.getHealth() <= a.getMaxHealth() - 15 && roi.ouvert());
+        step("Roi dechu : il plante son epee, la foudre court dans la pierre", 46, () -> roi(a = mob(EntityType.IRON_GOLEM, 7.9, 1.8), false).lance(RoiDechu.FAILLE), () -> a.getHealth() <= a.getMaxHealth() - 8 && roi.ouvert());
+        step("Roi dechu : son estoc traverse", 36, () -> roi(a = mob(EntityType.IRON_GOLEM, 0.5, 8.5), false).lance(RoiDechu.ESTOC), () -> a.getHealth() <= a.getMaxHealth() - 14 && roi.getZ() > 5);
+        step("Roi dechu : il pare de face, et riposte", 12, () -> {
+            player.teleportTo(0.5, 200, 3.5);
+            roi(null, false).lance(RoiDechu.PARADE);
+        }, () -> {
+            boolean face = !roi.hurt(level.damageSources().playerAttack(player), 20) && roi.geste() == RoiDechu.RIPOSTE;
+            roi.lance(RoiDechu.DEBOUT);
+            return face && roi.getHealth() == roi.getMaxHealth();
+        });
+        step("Roi dechu : la foudre tombe ou il montre", 76, () -> roi(a = mob(EntityType.IRON_GOLEM, 0.5, 9.5), true).lance(RoiDechu.FOUDRE), () -> a.getHealth() <= a.getMaxHealth() - 12);
+        step("Roi dechu : a la moitie de sa vie, sa couronne s'embrase", 104, () -> roi(null, false).setHealth(300), () -> roi.estArdent() && roi.isAlive() && roi.geste() != RoiDechu.COLERE);
+        step("Roi dechu : de lui-meme il va vers sa proie et la frappe", 220, () -> roi(a = mob(EntityType.IRON_GOLEM, 0.5, 13.5), false), () -> a.getHealth() <= a.getMaxHealth() - 20 && roi.isAlive());
+        step("Roi dechu : vaincu, il laisse son epee", 118, () -> roi(null, true).hurt(level.damageSources().playerAttack(player), 90000), () -> roi.isRemoved() && drops(OnePieceMod.EPEE_ROI.get()) == 1);
+        step("Epee du roi : la foudre court droit devant", 20, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 6.5);
+            ItemStack tenu = player.getMainHandItem();
+            player.teleportTo(0.5, 200, 0.5);
+            player.setYRot(0);
+            player.setOnGround(true);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(OnePieceMod.EPEE_ROI.get()));
+            player.getMainHandItem().use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, tenu);
+        }, () -> a.getHealth() <= a.getMaxHealth() - 9);
         step("Pegase : deux poings, puis un coup de pied", 56, () -> pegase(a = mob(EntityType.IRON_GOLEM, 0.5, 3.5), HommePegase.HUMAIN).lance(HommePegase.POINGS), () -> pegase.getMaxHealth() == 540 && a.getHealth() <= a.getMaxHealth() - 22);
         step("Pegase : ses boules de feu vert", 60, () -> pegase(a = mob(EntityType.IRON_GOLEM, 0.5, 11.5), HommePegase.HUMAIN).lance(HommePegase.TRAITS), () -> a.getHealth() <= a.getMaxHealth() - 16);
         step("Pegase : sa foulee renverse", 36, () -> pegase(a = mob(EntityType.IRON_GOLEM, 0.5, 9.5), HommePegase.HUMAIN).lance(HommePegase.FOULEE), () -> a.getHealth() <= a.getMaxHealth() - 8);

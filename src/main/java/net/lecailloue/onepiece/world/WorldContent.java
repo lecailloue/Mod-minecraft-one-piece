@@ -246,6 +246,7 @@ public final class WorldContent {
         Morts.init();
         Labyrinthe.init();
         CoeurMine.init();
+        TroneRoi.init();
         Habitants.init();
         SeaLife.init();
         Volieres.init();
