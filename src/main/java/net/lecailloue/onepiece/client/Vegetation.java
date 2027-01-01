@@ -297,35 +297,20 @@ public final class Vegetation {
             return new FeuillageModel(sprites.apply(context.getMaterial("particle")), faces, n, context.getTransforms(), pierres != null && pierres.length > 0);
         }
 
-        private static final float[] SORTIE = {0, 0.025F, 0.05F, 0.10F, 0.15F, 0.20F};
+        /** De combien de feuillets une pierre sort, selon son cran. */
+        private static final int[] FEUILLETS = {0, 1, 2, 4, 6, 8};
 
         /**
-         * Les pierres qui sortent du mur, de cinq crans au plus : une face devant, et ses cotes des qu'elle sort vraiment. Les cotes sont declares tournes comme le mur : le jeu leur donne alors la lumiere
-         * de devant, et non celle du bloc d'a cote, toute noire ; l'ombre du dessous et des flancs est dans la couleur. Une pierre qui passe d'un bloc a l'autre est coupee au bord, sans cote a cet endroit.
+         * Les pierres qui sortent du mur. Chacune est une pile de feuillets, un cinquantieme de bloc entre deux, tous tournes comme le mur : de cote, leurs bords font le flanc de la pierre, un peu plus sombre. De vrais flancs
+         * seraient noirs, car le jeu leur donne la lumiere de l'interieur du bloc. Une pierre qui passe d'un bloc a l'autre est coupee au bord.
          */
         private void mur(List<BakedQuad> l, TextureAtlasSprite s, Direction d, Vec3i a, Vec3i r, Vec3i h, float cu, float cv) {
             for (int[] p : pierres) {
-                float u0 = Math.max(0, p[0] / 32F - cu), u1 = Math.min(1, p[2] / 32F - cu), v0 = Math.max(0, n - p[3] / 32F - cv), v1 = Math.min(1, n - p[1] / 32F - cv), e = SORTIE[p[4]];
+                float u0 = Math.max(0, p[0] / 32F - cu), u1 = Math.min(1, p[2] / 32F - cu), v0 = Math.max(0, n - p[3] / 32F - cv), v1 = Math.min(1, n - p[1] / 32F - cv);
                 if (u1 - u0 < 0.05F || v1 - v0 < 0.05F) continue;
-                l.add(quad(s, d, a, r, h, u0, u1, v0, v1, e, cu + u0, cv + v0, u1 - u0, v1 - v0));
-                if (p[4] < 3) continue;
-                if (u1 < 1) l.add(cote(s, d, a, r, h, true, 1, u1, v0, v1, e, cu, cv, 0.88F));
-                if (u0 > 0) l.add(cote(s, d, a, r, h, true, -1, u0, v0, v1, e, cu, cv, 0.94F));
-                if (v1 < 1) l.add(cote(s, d, a, r, h, false, 1, v1, u0, u1, e, cu, cv, 1));
-                if (v0 > 0) l.add(cote(s, d, a, r, h, false, -1, v0, u0, u1, e, cu, cv, 0.74F));
+                int f = FEUILLETS[p[4]];
+                for (int i = 1; i <= f; i++) l.add(quad(s, d, a, r, h, u0, u1, v0, v1, i * 0.02F, cu + u0, cv + v0, u1 - u0, v1 - v0, i == f ? 1 : 0.76F + 0.16F * i / f));
             }
-        }
-
-        private BakedQuad cote(TextureAtlasSprite s, Direction d, Vec3i a, Vec3i r, Vec3i h, boolean enU, int sens, float bord, float m0, float m1, float e, float cu, float cv, float k) {
-            QuadBakingVertexConsumer q = new QuadBakingVertexConsumer();
-            debut(q, s, d);
-            Vec3i c = enU ? r : h, norme = new Vec3i(c.getX() * sens, c.getY() * sens, c.getZ() * sens), droite = a.cross(norme), le = enU ? h : r;
-            boolean direct = droite.getX() * le.getX() + droite.getY() * le.getY() + droite.getZ() * le.getZ() > 0;
-            for (int i = 0; i < 4; i++) {
-                float m = i > 1 == direct ? m1 : m0, w = i == 0 || i == 3 ? e : 0, dedans = bord - sens * (0.07F + e - w);   // l'image du bord de la pierre se replie sur son cote
-                point(q, s, a, r, h, enU ? bord : m, enU ? m : bord, w, cu + (enU ? dedans : m), cv + (enU ? m : dedans), norme, k);
-            }
-            return q.bakeQuad();
         }
 
         /** De petites dalles de roche en relief, peintes du meme morceau d'image que la paroi, jamais au-dela du bloc (elles depasseraient des aretes) ; puis l'or. */
@@ -375,12 +360,14 @@ public final class Vegetation {
         }
 
         /** Un carre pose a la hauteur w au-dessus de la face ; (iu, iv) : le coin de l'image, en blocs. Les points dans l'ordre du jeu : haut gauche, bas gauche, bas droit, haut droit. */
-        private BakedQuad quad(TextureAtlasSprite s, Direction d, Vec3i a, Vec3i r, Vec3i h, float u0, float u1, float v0, float v1, float w, float iu, float iv, float du, float dv) {
+        private BakedQuad quad(TextureAtlasSprite s, Direction d, Vec3i a, Vec3i r, Vec3i h, float u0, float u1, float v0, float v1, float w, float iu, float iv, float du, float dv) { return quad(s, d, a, r, h, u0, u1, v0, v1, w, iu, iv, du, dv, 1); }
+
+        private BakedQuad quad(TextureAtlasSprite s, Direction d, Vec3i a, Vec3i r, Vec3i h, float u0, float u1, float v0, float v1, float w, float iu, float iv, float du, float dv, float ton) {
             QuadBakingVertexConsumer q = new QuadBakingVertexConsumer();
             debut(q, s, d);
             for (int k = 0; k < 4; k++) {
                 int u = k > 1 ? 1 : 0, v = k == 0 || k == 3 ? 1 : 0;
-                point(q, s, a, r, h, u == 1 ? u1 : u0, v == 1 ? v1 : v0, w, iu + u * du, iv + v * dv, a);
+                point(q, s, a, r, h, u == 1 ? u1 : u0, v == 1 ? v1 : v0, w, iu + u * du, iv + v * dv, a, ton);
             }
             return q.bakeQuad();
         }
