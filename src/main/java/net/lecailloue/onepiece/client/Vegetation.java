@@ -193,7 +193,7 @@ public final class Vegetation {
                     faces[d.ordinal()][i] = q.bakeQuad();
                 }
             }
-            return new ContinuModel(sprites.apply(context.getMaterial("particle")), faces, n, context.getTransforms(), pierres != null && pierres.length > 0);
+            return new ContinuModel(sprites.apply(context.getMaterial("particle")), faces, n, context.getTransforms());
         }
     }
 
@@ -203,14 +203,9 @@ public final class Vegetation {
     private static final ModelProperty<BlockPos> PLACE = new ModelProperty<>();
     private static final ModelProperty<Integer> PLATES = new ModelProperty<>();
 
-    private record ContinuModel(TextureAtlasSprite grain, BakedQuad[][] faces, int n, ItemTransforms poses, boolean mur) implements IDynamicBakedModel {
+    private record ContinuModel(TextureAtlasSprite grain, BakedQuad[][] faces, int n, ItemTransforms poses) implements IDynamicBakedModel {
         @Override
-        public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
-            if (!mur) return ModelData.builder().with(PLACE, pos.immutable()).build();
-            int plates = 0;   // la ou quelque chose est accroche ou pousse contre le mur (banniere, lierre, flamme), les pierres ne sortent pas : elles passeraient au travers
-            for (Direction d : Direction.Plane.HORIZONTAL) if (!level.getBlockState(pos.relative(d)).isAir()) plates |= 1 << d.ordinal();
-            return ModelData.builder().with(PLACE, pos.immutable()).with(PLATES, plates).build();
-        }
+        public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) { return ModelData.builder().with(PLACE, pos.immutable()).build(); }
 
         @Override
         public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand, ModelData data, RenderType type) {
@@ -299,7 +294,7 @@ public final class Vegetation {
                 }
                 faces.add(cases);
             }
-            return new FeuillageModel(sprites.apply(context.getMaterial("particle")), faces, n, context.getTransforms());
+            return new FeuillageModel(sprites.apply(context.getMaterial("particle")), faces, n, context.getTransforms(), pierres != null && pierres.length > 0);
         }
 
         /**
@@ -395,9 +390,14 @@ public final class Vegetation {
         }
     }
 
-    private record FeuillageModel(TextureAtlasSprite grain, List<List<List<BakedQuad>>> faces, int n, ItemTransforms poses) implements IDynamicBakedModel {
+    private record FeuillageModel(TextureAtlasSprite grain, List<List<List<BakedQuad>>> faces, int n, ItemTransforms poses, boolean mur) implements IDynamicBakedModel {
         @Override
-        public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) { return ModelData.builder().with(PLACE, pos.immutable()).build(); }
+        public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
+            if (!mur) return ModelData.builder().with(PLACE, pos.immutable()).build();
+            int plates = 0;   // la ou quelque chose est accroche ou pousse contre le mur (banniere, lierre, flamme), les pierres ne sortent pas : elles passeraient au travers
+            for (Direction d : Direction.Plane.HORIZONTAL) if (!level.getBlockState(pos.relative(d)).isAir()) plates |= 1 << d.ordinal();
+            return ModelData.builder().with(PLACE, pos.immutable()).with(PLATES, plates).build();
+        }
 
         @Override
         public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand, ModelData data, RenderType type) {
