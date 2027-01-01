@@ -5471,5 +5471,13 @@
   "block.onepiecemod.sang_mur_mains_00": "Bloody Handprints (1, 1)",
   "block.onepiecemod.sang_mur_mains_01": "Bloody Handprints (1, 2)",
   "block.onepiecemod.sang_mur_b_00": "Blood Streaks (1, 1)",
-  "block.onepiecemod.sang_mur_b_01": "Blood Streaks (1, 2)"
+  "block.onepiecemod.sang_mur_b_01": "Blood Streaks (1, 2)",
+  "block.onepiecemod.poutre_vieux": "Weathered Beam",
+  "block.onepiecemod.planches_vieux": "Weathered Planks",
+  "block.onepiecemod.planches_vieux_escalier": "Weathered Planks Stairs",
+  "block.onepiecemod.planches_vieux_dalle": "Weathered Planks Slab",
+  "block.onepiecemod.poutre_ferree_vieux": "Iron-bound Weathered Beam",
+  "block.onepiecemod.contrefiche_vieux": "Weathered Brace",
+  "block.onepiecemod.garde_corps_vieux": "Weathered Railing",
+  "block.onepiecemod.garde_poteau_vieux": "Weathered Railing Post"
 }

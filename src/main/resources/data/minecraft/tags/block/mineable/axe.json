@@ -552,6 +552,14 @@
     "onepiecemod:tapisserie_cerf",
     "onepiecemod:bouclier_sol",
     "onepiecemod:livres_sol",
-    "onepiecemod:baliste"
+    "onepiecemod:baliste",
+    "onepiecemod:poutre_vieux",
+    "onepiecemod:planches_vieux",
+    "onepiecemod:planches_vieux_escalier",
+    "onepiecemod:planches_vieux_dalle",
+    "onepiecemod:poutre_ferree_vieux",
+    "onepiecemod:contrefiche_vieux",
+    "onepiecemod:garde_corps_vieux",
+    "onepiecemod:garde_poteau_vieux"
   ]
 }

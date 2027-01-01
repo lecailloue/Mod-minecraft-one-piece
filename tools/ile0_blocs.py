@@ -510,7 +510,12 @@ def main():
             c = ID+"block/ville/"+b.get("cote", "caisse"); noms = [""]+[f"_v{i}" for i in range(2, b.get("variantes", 1)+1)]
             for q in noms: dump(M+n+q+".json", {"parent": "minecraft:block/cube_bottom_top", "textures": {"top": t+q, "bottom": ID+"block/ville/"+b.get("fond", "caisse"), "side": c+(q if "cote" in b else "")}})
             dump(A+f"blockstates/{n}.json", {"variants": {"": {"model": t} if len(noms) == 1 else [{"model": t+q} for q in noms]}})
-        elif k == "tronc": png(n+"_bout", b.get("bout", cerne)(rng(n))); s = {"textures": {"end": t+"_bout", "side": t}}; dump(M+n+".json", {"parent": "minecraft:block/cube_column", **s}); dump(A+f"blockstates/{n}.json", {"variants": {"axis=y": {"model": t}, "axis=x": {"model": t, "x": 90, "y": 90}, "axis=z": {"model": t, "x": 90}}})
+        elif k == "tronc":
+            png(n+"_bout", b.get("bout", cerne)(rng(n))); s = {"textures": {"end": t+"_bout", "side": t}}; dump(M+n+".json", {"parent": "minecraft:block/cube_column", **s}); dump(A+f"blockstates/{n}.json", {"variants": {"axis=y": {"model": t}, "axis=x": {"model": t, "x": 90, "y": 90}, "axis=z": {"model": t, "x": 90}}})
+            if b.get("vieux"):   # une vieille poutre : sa grande image suit sa place, ses eclats sont en relief
+                g_, L_, k_ = b["vieux"]; V_ = {}
+                for a_ in "yxz": q_ = n+("" if a_ == "y" else "_"+a_); V_["axis="+a_] = {"model": ID+"block/ville/"+q_}; dump(M+q_+".json", {"parent": "minecraft:block/block", "loader": ID+"feuillage", "cases": k_, "axe": a_, "pierres": [list(map(int, q)) for q in L_], "textures": {"all": ID+f"block/ville/{g_}_grand", "couche": ID+f"block/ville/{g_}_couche_grand", "bout": t+"_bout", "particle": t}})
+                dump(A+f"blockstates/{n}.json", {"variants": V_})
         elif k == "face": c = "minecraft:block/spruce_planks"; dump(M+n+".json", {"parent": "minecraft:block/orientable", "textures": {"top": c, "front": t, "side": c}}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
         elif k == "moulin": dump(M+n+".json", {"parent": "minecraft:block/cube_all", "textures": {"all": t}}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
         elif k == "tenture": dump(M+n+".json", {"parent": "minecraft:block/block", "textures": {"t": t, "particle": t}, "elements": [{"from": [0, -12, 15.4], "to": [16, 16, 15.4], "faces": {"north": {"texture": "#t", "uv": [0, 0, 8, 14]}, "south": {"texture": "#t", "uv": [8, 0, 0, 14]}}}], "ambientocclusion": False, **cut}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)}); item = {"parent": "minecraft:item/generated", "textures": {"layer0": t}}
@@ -534,7 +539,13 @@ def main():
             tx, E = {}, []; elements(b, tx, E); [e.update(rotation={"origin": list(o_), "axis": ax_, "angle": an_}) for e, (ax_, an_, o_) in zip(E, b.get("penche", ()))]
             if n in FLAMMES: E += flamme_els(n); tx.update(fx=ID+"block/nature/sc_feu_x", fz=ID+"block/nature/sc_feu_z")
             tx["particle"] = next(iter(tx.values())); dump(M+n+".json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, "render_type": b.get("rendu", "minecraft:cutout")}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
-            if b.get("rouille"):   # la rouille monte en degrade sur toute la hauteur (client/Vegetation.java, « rouille »)
+            if b.get("formes"):   # plusieurs formes du meme objet, prises au hasard de la place
+                V_ = {q_: [] for q_ in turned(t)}
+                for i_, (el_, poids) in enumerate(b["formes"]):
+                    tx, E = {}, []; elements({**b, "el": el_}, tx, E); tx["particle"] = next(iter(tx.values())); q2 = n+(f"_f{i_}" if i_ else ""); dump(M+q2+".json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, "render_type": b.get("rendu", "minecraft:cutout"), **({"loader": ID+"rouille", "famille": b["rouille"]} if b.get("rouille") else {})})
+                    [V_[q_].append({**e, "model": ID+"block/ville/"+q2, "weight": poids}) for q_, e in turned(t).items()]
+                dump(A+f"blockstates/{n}.json", {"variants": V_})
+            elif b.get("rouille"):   # la rouille monte en degrade sur toute la hauteur (client/Vegetation.java, « rouille »)
                 j_ = json.load(open(M+n+".json")); dump(M+n+".json", {**j_, "loader": ID+"rouille", "famille": b["rouille"]})
         elif k == "rail":
             tx, M_ = paves_rail(); [dump(M+n+q+".json", {"parent": "minecraft:block/block", "textures": {**tx, "particle": tx["b"]}, "elements": E, "ambientocclusion": False}) for q, E in M_.items()]; v = lambda q, y=0: {"model": t+q, **({"y": y} if y else {})}
