@@ -163,7 +163,7 @@ public class ColosseMineRenderer extends EntityRenderer<ColosseMine> {
         if (bits != 0 && mort == 0 && (g.geste == ColosseMine.DORT || g.geste == ColosseMine.ARRIVE && depuis < 36)) for (int i = 0; i < 3; i++) if ((bits >> i & 1) != 0) {
             PoseStack a = new PoseStack();
             a.last().pose().set(new Matrix4f(base).mul(m[TORSE]).translate(0, 11, 13.6F).scale(12.6F));
-            a.last().normal().set(new Matrix3f(normale).mul(r[TORSE]));
+            a.last().normal().set(1, 0, 0, 0, 1, 0, 0, 1, 0);   // une braise : pas d'ombre, d'ou qu'on la regarde
             net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(new net.minecraft.world.item.ItemStack(net.lecailloue.onepiece.OnePieceMod.COEUR_OR.get(i).get()), net.minecraft.world.item.ItemDisplayContext.NONE, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, a, buffers, g.level(), i);
         }
         // le rocher, dans sa main droite
