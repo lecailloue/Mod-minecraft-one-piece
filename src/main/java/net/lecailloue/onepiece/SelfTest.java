@@ -1053,9 +1053,10 @@ public final class SelfTest {
             geolier(a = mob(EntityType.ZOMBIE, 0.5, 11.5), false);
             a.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200);
             a.setHealth(200);
+            ((net.minecraft.world.entity.Mob) a).setNoAi(false);   // pour que la chaine puisse le tirer
             geolier.lance(Geolier.LANCER);
         }, () -> a.getHealth() <= 200 - 18 && a.getZ() < 11);
-        step("Geolier : le boulet lance revient", 75, () -> geolier(a = mob(EntityType.IRON_GOLEM, 0.5, 11.5), false).lance(Geolier.LANCER), () -> a.getHealth() <= a.getMaxHealth() - 8 && geolier.geste() != Geolier.LANCER && geolier.boulet().distanceTo(geolier.position()) < 6);
+        step("Geolier : le boulet lance revient", 48, () -> geolier(a = mob(EntityType.IRON_GOLEM, 0.5, 11.5), false).lance(Geolier.LANCER), () -> a.getHealth() <= a.getMaxHealth() - 8 && geolier.geste() != Geolier.LANCER && geolier.boulet().distanceTo(geolier.position()) < 6);
         step("Geolier : a la moitie de sa vie, le fer rougit", 76, () -> geolier(null, false).setHealth(280), () -> geolier.enBraise() && geolier.isAlive() && geolier.geste() != Geolier.RAGE);
         step("Geolier : le tourbillon, puis la tete lui tourne", 100, () -> geolier(a = mob(EntityType.IRON_GOLEM, 0.5, 5.5), true).lance(Geolier.TOURBILLON), () -> a.getHealth() <= a.getMaxHealth() - 16 && geolier.ouvert());
         step("Geolier : la cage se ferme, puis le boulet la brise", 58, () -> geolier(a = mob(EntityType.IRON_GOLEM, 0.5, 6.5), true).lance(Geolier.CAGE), () -> a.getHealth() <= a.getMaxHealth() - 12 && geolier.ouvert() && level.getBlockState(net.minecraft.core.BlockPos.containing(0.5, 200, 8)).isAir());
