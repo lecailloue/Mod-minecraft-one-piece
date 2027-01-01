@@ -465,6 +465,27 @@
     "onepiecemod:etendard_plante",
     "onepiecemod:etendard_plante_b",
     "onepiecemod:etendard_brise",
-    "onepiecemod:hampe_murale"
+    "onepiecemod:hampe_murale",
+    "onepiecemod:pioche_mur",
+    "onepiecemod:pelle_mur",
+    "onepiecemod:pioche_plantee",
+    "onepiecemod:pioche_sol",
+    "onepiecemod:seau_minerai",
+    "onepiecemod:corde_lovee",
+    "onepiecemod:caisse_charbon",
+    "onepiecemod:table_moules",
+    "onepiecemod:balance_or",
+    "onepiecemod:wagonnet_vide",
+    "onepiecemod:wagonnet_pierre",
+    "onepiecemod:wagonnet_renverse",
+    "onepiecemod:caisse_cassee",
+    "onepiecemod:tonneau_casse",
+    "onepiecemod:chaise_renversee",
+    "onepiecemod:table_cassee",
+    "onepiecemod:lit_casse_tete",
+    "onepiecemod:lit_casse_pied",
+    "onepiecemod:planches_clouees",
+    "onepiecemod:poutre_brisee",
+    "onepiecemod:journal_mineur"
   ]
 }

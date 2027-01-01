@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/wagonnet_renverse"},"facing=east":{"model":"onepiecemod:block/ville/wagonnet_renverse","y":90},"facing=south":{"model":"onepiecemod:block/ville/wagonnet_renverse","y":180},"facing=west":{"model":"onepiecemod:block/ville/wagonnet_renverse","y":270}}}

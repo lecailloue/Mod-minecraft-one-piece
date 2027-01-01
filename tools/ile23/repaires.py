@@ -3,7 +3,7 @@ Chaque repaire garde une grande arene degagee ; ARENES : (nom, x, y, z, rayon), 
 import json
 from lieux import *
 RB = np.random.default_rng(2360); hb = lambda q=.5: RB.random() < q; tb_ = lambda L: L[int(RB.integers(len(L)))]; ARENES = []
-RG, RS, RM = "o:roc_gris", "o:roc_sombre", "o:roc_moussu"; PG = [f"o:roc_or_{k}[facing=north]" for k in (1, 2, 3, 4)]; LOQ = {"loque_roue": (3, 6), "loque_royale": (11, 15), "loque_arene": (7, 10), "loque_rayee": (2, 6), "loque_petite": (1, 3), "ban_roue": (2, 4), "fissure_a": (1, 2), "fissure_b": (1, 2), "fissure_c": (2, 2), "toile_vieille": (2, 2), "toile_vieille_b": (2, 2)}
+RG, RS, RM = "o:roc_gris", "o:roc_sombre", "o:roc_moussu"; PG = [f"o:roc_or_{k}" for k in (1, 2, 3, 4)]; LOQ = {"loque_roue": (3, 6), "loque_royale": (11, 15), "loque_arene": (7, 10), "loque_rayee": (2, 6), "loque_petite": (1, 3), "ban_roue": (2, 4), "fissure_a": (1, 2), "fissure_b": (1, 2), "fissure_c": (2, 2), "toile_vieille": (2, 2), "toile_vieille_b": (2, 2)}
 def loque(p, a, y, b, f, n): drap(p, a, y, b, f, n, *LOQ[n])
 class Vol:
     """Un bloc d'espace dans le repere d'un crayon : a, y, b en tableaux ; on y taille et on y pose par masques."""

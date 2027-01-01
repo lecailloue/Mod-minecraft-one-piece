@@ -315,6 +315,19 @@
     "onepiecemod:marche_tapis_trouee",
     "onepiecemod:roue_pierre",
     "onepiecemod:voie_mine",
-    "onepiecemod:fonderie_feu"
+    "onepiecemod:fonderie_feu",
+    "onepiecemod:roc_or_1_escalier",
+    "onepiecemod:roc_or_1_dalle",
+    "onepiecemod:roc_or_2_escalier",
+    "onepiecemod:roc_or_2_dalle",
+    "onepiecemod:roc_or_3_escalier",
+    "onepiecemod:roc_or_3_dalle",
+    "onepiecemod:roc_or_4_escalier",
+    "onepiecemod:roc_or_4_dalle",
+    "onepiecemod:tas_charbon",
+    "onepiecemod:four_mine",
+    "onepiecemod:creuset_or",
+    "onepiecemod:creuset_suspendu",
+    "onepiecemod:moules_or"
   ]
 }

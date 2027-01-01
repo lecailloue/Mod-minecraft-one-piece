@@ -279,6 +279,14 @@ def vue(path, cam, to, w=1100, h=620, fov=62, far=1500):
             tb[nn_, :len(b)] = [tid(q, lambda: peinture(q)) for q in ts]; nb[nn_] = len(b); box[nn_, :len(b)] = b; e = c+(d[0], d[2], d[1]); e = e[(e >= 0).all(1) & (e < VV.shape).all(1)]; e = e[VV[e[:, 0], e[:, 1], e[:, 2]] == 0]; e = e[e[:, 2]+Y0 > H[s0][e[:, 0], e[:, 1]]]; VV[e[:, 0], e[:, 1], e[:, 2]] = nn_; remis.append(e); nn_ += 1
     for i in ici[ici > 1]:   # les feuillages continus : des morceaux differents de la grande image, des touffes ailleurs a chaque fois
         b0 = PAL[i].split("[")[0]; f = f"src/main/resources/assets/onepiecemod/textures/block/ville/{b0[2:]}_grand.png"
+        if b0[:6] == "o:roc_" and nn_+12 < n+3990:   # la paroi continue : chaque bloc prend le morceau de sa place
+            from PIL import Image; m_ = np.array(Image.open("src/main/resources/assets/onepiecemod/textures/block/ville/roche_grand.png").convert("RGBA")).astype(float); m_ = m_.reshape(192, 2, 192, 2, 4).mean((1, 3)).astype(np.uint8); c = np.argwhere(VV == i); pe = tl[int(tb[i, 0].ravel()[0])].copy() if 0 else None; r_ = np.random.default_rng(i)
+            for u in range(4):
+                for v in range(3):
+                    q_ = c[((c[:, 0]+c[:, 1]) % 4 == u) & (c[:, 2] % 3 == 2-v)]; t_ = m_[v*16:v*16+16, u*16:u*16+16].copy()
+                    if b0[6:9] == "or_": [t_.__setitem__((slice(y_, y_+w_), slice(x_, x_+w_)), (255, 206, 62, 255) if r_.random() < .6 else (214, 146, 30, 255)) for x_, y_, w_ in ((int(r_.integers(1, 13)), int(r_.integers(1, 13)), int(r_.integers(1, 4))) for _ in range(9))]
+                    tb[nn_, :1] = [tid(("ro", i, u, v), t_)]; nb[nn_] = 1; box[nn_, :1] = [[0, 0, 0, 16, 16, 16]]; VV[q_[:, 0], q_[:, 1], q_[:, 2]] = nn_; remis.append(("f", q_, i)); nn_ += 1
+            continue
         if b0[:11] != "o:feuilles_" or not os.path.exists(f) or nn_+12 >= n+3990: continue
         from PIL import Image; g = np.array(Image.open(f).convert("RGBA")).reshape(64, 2, 64, 2, 4).mean((1, 3)).astype(np.uint8); g = np.concatenate([g, g], 1); g = np.concatenate([g, g], 0); r_ = np.random.default_rng(i); c = np.argwhere(VV == i); lot = r_.integers(0, 12, len(c))
         for k in range(12):

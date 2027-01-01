@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/table_moules"},"facing=east":{"model":"onepiecemod:block/ville/table_moules","y":90},"facing=south":{"model":"onepiecemod:block/ville/table_moules","y":180},"facing=west":{"model":"onepiecemod:block/ville/table_moules","y":270}}}

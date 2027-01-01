@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/table_cassee"},"facing=east":{"model":"onepiecemod:block/ville/table_cassee","y":90},"facing=south":{"model":"onepiecemod:block/ville/table_cassee","y":180},"facing=west":{"model":"onepiecemod:block/ville/table_cassee","y":270}}}
