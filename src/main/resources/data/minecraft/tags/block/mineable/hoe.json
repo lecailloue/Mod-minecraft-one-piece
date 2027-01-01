@@ -545,6 +545,22 @@
     "onepiecemod:tapis_use_b5",
     "onepiecemod:tapis_use_b6",
     "onepiecemod:tapis_use_b7",
-    "onepiecemod:etoffe_tas"
+    "onepiecemod:etoffe_tas",
+    "onepiecemod:sang_flaque_a",
+    "onepiecemod:sang_flaque_b",
+    "onepiecemod:sang_flaque_c",
+    "onepiecemod:sang_eclats",
+    "onepiecemod:sang_gouttes",
+    "onepiecemod:sang_trainee",
+    "onepiecemod:sang_trainee_bout",
+    "onepiecemod:sang_pas",
+    "onepiecemod:sang_mur_a_00",
+    "onepiecemod:sang_mur_a_01",
+    "onepiecemod:sang_mur_a_10",
+    "onepiecemod:sang_mur_a_11",
+    "onepiecemod:sang_mur_mains_00",
+    "onepiecemod:sang_mur_mains_01",
+    "onepiecemod:sang_mur_b_00",
+    "onepiecemod:sang_mur_b_01"
   ]
 }

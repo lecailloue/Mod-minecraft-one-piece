@@ -5455,5 +5455,21 @@
   "block.onepiecemod.pierre_taillee_dalle": "Dressed Stone Slab",
   "block.onepiecemod.pierre_fort_sombre": "Dark Fort Stone",
   "block.onepiecemod.pierre_fort_sombre_escalier": "Dark Fort Stone Stairs",
-  "block.onepiecemod.pierre_fort_sombre_dalle": "Dark Fort Stone Slab"
+  "block.onepiecemod.pierre_fort_sombre_dalle": "Dark Fort Stone Slab",
+  "block.onepiecemod.sang_flaque_a": "Dried Blood Pool",
+  "block.onepiecemod.sang_flaque_b": "Small Dried Blood Pool",
+  "block.onepiecemod.sang_flaque_c": "Spread Dried Blood",
+  "block.onepiecemod.sang_eclats": "Blood Splatter",
+  "block.onepiecemod.sang_gouttes": "Blood Drops",
+  "block.onepiecemod.sang_trainee": "Blood Trail",
+  "block.onepiecemod.sang_trainee_bout": "Blood Trail Start",
+  "block.onepiecemod.sang_pas": "Bloody Footprints",
+  "block.onepiecemod.sang_mur_a_00": "Blood-Splattered Wall (1, 1)",
+  "block.onepiecemod.sang_mur_a_01": "Blood-Splattered Wall (1, 2)",
+  "block.onepiecemod.sang_mur_a_10": "Blood-Splattered Wall (2, 1)",
+  "block.onepiecemod.sang_mur_a_11": "Blood-Splattered Wall (2, 2)",
+  "block.onepiecemod.sang_mur_mains_00": "Bloody Handprints (1, 1)",
+  "block.onepiecemod.sang_mur_mains_01": "Bloody Handprints (1, 2)",
+  "block.onepiecemod.sang_mur_b_00": "Blood Streaks (1, 1)",
+  "block.onepiecemod.sang_mur_b_01": "Blood Streaks (1, 2)"
 }

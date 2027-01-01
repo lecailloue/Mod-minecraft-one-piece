@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/sang_trainee"},"facing=east":{"model":"onepiecemod:block/ville/sang_trainee","y":90},"facing=south":{"model":"onepiecemod:block/ville/sang_trainee","y":180},"facing=west":{"model":"onepiecemod:block/ville/sang_trainee","y":270}}}

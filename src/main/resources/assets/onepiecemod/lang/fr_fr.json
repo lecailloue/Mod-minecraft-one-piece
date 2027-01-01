@@ -5455,5 +5455,21 @@
   "block.onepiecemod.pierre_taillee_dalle": "Dalle : pierre taillée",
   "block.onepiecemod.pierre_fort_sombre": "Pierre de fort sombre",
   "block.onepiecemod.pierre_fort_sombre_escalier": "Escalier : pierre de fort sombre",
-  "block.onepiecemod.pierre_fort_sombre_dalle": "Dalle : pierre de fort sombre"
+  "block.onepiecemod.pierre_fort_sombre_dalle": "Dalle : pierre de fort sombre",
+  "block.onepiecemod.sang_flaque_a": "Flaque de sang séché",
+  "block.onepiecemod.sang_flaque_b": "Petite flaque de sang séché",
+  "block.onepiecemod.sang_flaque_c": "Flaque de sang étalée",
+  "block.onepiecemod.sang_eclats": "Éclaboussures de sang",
+  "block.onepiecemod.sang_gouttes": "Gouttes de sang",
+  "block.onepiecemod.sang_trainee": "Traînée de sang",
+  "block.onepiecemod.sang_trainee_bout": "Début de traînée de sang",
+  "block.onepiecemod.sang_pas": "Pas ensanglantés",
+  "block.onepiecemod.sang_mur_a_00": "Mur éclaboussé de sang (1, 1)",
+  "block.onepiecemod.sang_mur_a_01": "Mur éclaboussé de sang (1, 2)",
+  "block.onepiecemod.sang_mur_a_10": "Mur éclaboussé de sang (2, 1)",
+  "block.onepiecemod.sang_mur_a_11": "Mur éclaboussé de sang (2, 2)",
+  "block.onepiecemod.sang_mur_mains_00": "Mains ensanglantées sur un mur (1, 1)",
+  "block.onepiecemod.sang_mur_mains_01": "Mains ensanglantées sur un mur (1, 2)",
+  "block.onepiecemod.sang_mur_b_00": "Coulures de sang (1, 1)",
+  "block.onepiecemod.sang_mur_b_01": "Coulures de sang (1, 2)"
 }

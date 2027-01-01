@@ -3,6 +3,7 @@ package net.lecailloue.onepiece.world;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonParser;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.lecailloue.onepiece.OnePieceMod;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
@@ -31,7 +32,10 @@ public final class Morts extends SavedData {
     private static final String NAME = "onepiece_morts";
 
     /** avant : ce que l'ile avait mis la ; apres : ce qu'il y faut. Un nom en « @ » est un coffre (Town.coffre). */
-    private record Retouche(BlockPos ou, BlockState avant, String apres) {}
+    private record Retouche(BlockPos ou, BlockState avant, String apres) {
+        /** La meme d'une version a l'autre, tant qu'on veut la meme chose au meme endroit. */
+        long clef() { return ou.asLong() * 0x9E3779B97F4A7C15L + apres.hashCode(); }
+    }
 
     private static List<Retouche> toutes;
     private static int morts;
@@ -67,13 +71,17 @@ public final class Morts extends SavedData {
 
     private static Morts load(CompoundTag tag, HolderLookup.Provider registries) {
         Morts m = new Morts();
-        m.faites = BitSet.valueOf(tag.getLongArray("Cases"));
+        // avant la 0.136, on notait des numeros, que chaque nouvelle liste decalait : on repart alors de zero, et chaque case dira elle-meme si elle est deja faite
+        LongOpenHashSet clefs = new LongOpenHashSet(tag.getLongArray("Clefs"));
+        List<Retouche> l = toutes();
+        for (int i = 0; i < l.size(); i++) if (clefs.contains(l.get(i).clef())) m.faites.set(i);
         return m;
     }
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        tag.putLongArray("Cases", faites.toLongArray());
+        List<Retouche> l = toutes();
+        tag.putLongArray("Clefs", faites.stream().filter(i -> i < l.size()).mapToLong(i -> l.get(i).clef()).toArray());
         return tag;
     }
 

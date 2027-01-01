@@ -282,7 +282,7 @@ def vue(path, cam, to, w=1100, h=620, fov=62, far=1500):
             tb[nn_, :len(b)] = [tid(q, lambda: peinture(q)) for q in ts]; nb[nn_] = len(b); box[nn_, :len(b)] = b; e = c+(d[0], d[2], d[1]); e = e[(e >= 0).all(1) & (e < VV.shape).all(1)]; e = e[VV[e[:, 0], e[:, 1], e[:, 2]] == 0]; e = e[e[:, 2]+Y0 > H[s0][e[:, 0], e[:, 1]]]; VV[e[:, 0], e[:, 1], e[:, 2]] = nn_; remis.append(e); nn_ += 1
     for i in ici[ici > 1]:   # les feuillages continus : des morceaux differents de la grande image, des touffes ailleurs a chaque fois
         b0 = PAL[i].split("[")[0]; f = f"src/main/resources/assets/onepiecemod/textures/block/ville/{b0[2:]}_grand.png"
-        MU_ = {"o:pierre_fort": ("mur_fort", 8, 1), "o:pierre_fort_moussue": ("mur_fort_moussu", 8, 1), "o:pierre_fort_sombre": ("mur_fort", 8, .52), "o:pierre_taillee": ("pierre_taillee", 4, 1), "o:dallage_fort": ("dallage_fort", 6, 1)}
+        MU_ = {"o:pierre_fort": ("mur_fort", 8, 1), "o:pierre_fort_moussue": ("mur_fort_moussu", 8, 1), "o:pierre_fort_sombre": ("mur_fort", 8, .88), "o:pierre_taillee": ("pierre_taillee", 4, 1), "o:dallage_fort": ("dallage_fort", 6, 1)}
         if b0 in MU_ and nn_+64 < n+3990:   # le mur de vraies pierres, huit blocs sur huit
             from PIL import Image; m_ = np.array(Image.open("src/main/resources/assets/onepiecemod/textures/block/ville/"+MU_[b0][0]+"_grand.png").convert("RGBA")).astype(float); nc_ = MU_[b0][1]; m_ = (m_.reshape(nc_*16, 2, nc_*16, 2, 4).mean((1, 3))*np.array([MU_[b0][2]]*3+[1])).astype(np.uint8); c = np.argwhere(VV == i)
             for u in range(nc_):
