@@ -64,6 +64,12 @@ public final class Vegetation {
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "feuillage"), feuillage);
             IGeometryLoader<Continu> continu = (json, context) -> new Continu(json.get("cases").getAsInt());
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "continu"), continu);
+            IGeometryLoader<Cailloux> cailloux = (json, context) -> {
+                List<net.minecraft.client.renderer.block.model.BlockElement> l = new java.util.ArrayList<>();
+                for (var e1 : json.getAsJsonArray("elements")) l.add(context.deserialize(e1, net.minecraft.client.renderer.block.model.BlockElement.class));
+                return new Cailloux(l, json.getAsJsonArray("cailloux"));
+            };
+            e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "cailloux"), cailloux);
             IGeometryLoader<Rouille> rouille = (json, context) -> {
                 List<net.minecraft.client.renderer.block.model.BlockElement> l = new java.util.ArrayList<>();
                 for (var e1 : json.getAsJsonArray("elements")) l.add(context.deserialize(e1, net.minecraft.client.renderer.block.model.BlockElement.class));
@@ -259,6 +265,7 @@ public final class Vegetation {
             List<List<List<BakedQuad>>> faces = new java.util.ArrayList<>();
             for (Direction d : Direction.values()) {
                 Vec3i a = d.getNormal(), r = DROITE[d.ordinal()], h = HAUT[d.ordinal()];
+                List<List<BakedQuad>> filons = roche > 0 ? filons(context, sprites, d, a, r, h) : null;
                 boolean enTravers = !axe.isEmpty() && (axe.equals("x") ? r.getX() : axe.equals("y") ? r.getY() : r.getZ()) != 0, enLong = !axe.isEmpty() && !enTravers && (axe.equals("x") ? h.getX() : axe.equals("y") ? h.getY() : h.getZ()) != 0;
                 TextureAtlasSprite s = enTravers ? couche : debout;
                 List<List<BakedQuad>> cases = new java.util.ArrayList<>();
@@ -276,7 +283,8 @@ public final class Vegetation {
                         continue;
                     }
                     if (roche >= 0) {
-                        paroi(l, sprites, context, hasard, s, d, a, r, h, cu, cv);
+                        paroi(l, hasard, s, d, a, r, h, cu, cv);
+                        if (filons != null) l.addAll(filons.get(i));
                         cases.add(List.copyOf(l));
                         continue;
                     }
@@ -325,18 +333,77 @@ public final class Vegetation {
         }
 
         /** De petites dalles de roche en relief, peintes du meme morceau d'image que la paroi, jamais au-dela du bloc (elles depasseraient des aretes) ; puis l'or. */
-        private void paroi(List<BakedQuad> l, Function<Material, TextureAtlasSprite> sprites, IGeometryBakingContext context, java.util.Random hasard, TextureAtlasSprite s, Direction d, Vec3i a, Vec3i r, Vec3i h, float cu, float cv) {
+        private void paroi(List<BakedQuad> l, java.util.Random hasard, TextureAtlasSprite s, Direction d, Vec3i a, Vec3i r, Vec3i h, float cu, float cv) {
             int sort = hasard.nextInt(20), dalles = sort < 10 ? 0 : sort < 17 ? 1 : 2;
             for (int t = 0; t < dalles; t++) {
                 float lu = 0.16F + 0.62F * hasard.nextFloat(), lv = 0.12F + 0.50F * hasard.nextFloat(), u = 0.02F + (0.96F - lu) * hasard.nextFloat(), v = 0.02F + (0.96F - lv) * hasard.nextFloat(), e = relief * (0.012F + 0.03F * hasard.nextFloat());   // a peine : leurs flancs sont toujours sombres
                 pave(l, s, d, a, r, h, u, u + lu, v, v + lv, e, cu, cv, 0);
             }
-            if (roche == 0) return;
-            TextureAtlasSprite or = sprites.apply(context.getMaterial("or")), or2 = sprites.apply(context.getMaterial("or2"));
-            float gu = 0.3F + 0.4F * hasard.nextFloat(), gv = 0.3F + 0.4F * hasard.nextFloat();
-            for (int t = 0; t < roche; t++) {
-                float lu = 0.05F + 0.08F * hasard.nextFloat(), lv = lu * (0.7F + 0.3F * hasard.nextFloat()), mu = Math.clamp(gu + 0.24F * (float) hasard.nextGaussian(), lu, 1 - lu), mv = Math.clamp(gv + 0.22F * (float) hasard.nextGaussian(), lv, 1 - lv), e = 0.03F + 0.11F * hasard.nextFloat();
-                pave(l, hasard.nextInt(5) < 3 ? or : or2, d, a, r, h, mu - lu, mu + lu, mv - lv, mv + lv, e, n * 0.5F, n * 0.5F, 9);
+        }
+
+        /**
+         * L'or dans la roche : des filons qui serpentent sur les n blocs de l'image, et passent donc d'un bloc d'or a son voisin. Le long du filon, la roche est teintee (des plaques a peine en relief), et les pepites sortent, grosses au
+         * milieu, menues aux bouts. Rend ce que porte chaque case. Le dessin est le meme pour les quatre roches aux pepites ; les plus pauvres en gardent seulement moins.
+         */
+        private List<List<BakedQuad>> filons(IGeometryBakingContext context, Function<Material, TextureAtlasSprite> sprites, Direction d, Vec3i a, Vec3i r, Vec3i h) {
+            TextureAtlasSprite or = sprites.apply(context.getMaterial("or")), or2 = sprites.apply(context.getMaterial("or2")), gangue = sprites.apply(context.getMaterial("gangue"));
+            List<List<BakedQuad>> cases = new java.util.ArrayList<>();
+            for (int i = 0; i < n * n; i++) cases.add(new java.util.ArrayList<>());
+            java.util.Random g = new java.util.Random(2303 + d.ordinal());
+            Vector3f x = new Vector3f(r.getX(), r.getY(), r.getZ()), y = new Vector3f(a.getX(), a.getY(), a.getZ()), z = new Vector3f(h.getX(), h.getY(), h.getZ());
+            float garde = 0.45F + 0.042F * roche;
+            int rang = 0;
+            for (int f = 0; f < 17; f++) {
+                double u = n * g.nextDouble(), v = n * g.nextDouble(), cap = Math.PI * 2 * g.nextDouble(), phase = Math.PI * 2 * g.nextDouble();
+                float large = 0.055F + 0.065F * g.nextFloat();
+                int pas = 34 + g.nextInt(26);
+                for (int t = 0; t < pas; t++) {
+                    double p = 0.16 + 0.10 * g.nextDouble();
+                    cap += 0.26 * g.nextGaussian();
+                    u += Math.cos(cap) * p;
+                    v += Math.sin(cap) * p;
+                    float bout = (float) Math.sqrt(Math.sin(Math.PI * (t + 0.5) / pas)), ray = large * bout * (0.72F + 0.42F * (float) Math.sin(t * 0.35 + phase)) + 0.018F;
+                    java.util.Random q = new java.util.Random(f * 1000L + t);
+                    boolean la = g.nextFloat() < garde;
+                    if (t % 2 == 0 && la) plaque(cases, gangue, q, d, x, y, z, u, v, ray * 1.7F + 0.06F, 0.006F + 0.0011F * (rang++ % 9));
+                    if (la) pepite(cases, q.nextInt(5) < 3 ? or : or2, q, x, y, z, u + (0.03 + ray * 0.5) * q.nextGaussian(), v + (0.03 + ray * 0.5) * q.nextGaussian(), ray * (0.8F + 0.45F * q.nextFloat()));
+                    if (q.nextFloat() < 0.5F && g.nextFloat() < garde) pepite(cases, q.nextInt(5) < 3 ? or : or2, q, x, y, z, u + 0.15 * q.nextGaussian(), v + 0.15 * q.nextGaussian(), 0.02F + 0.022F * q.nextFloat());
+                }
+            }
+            return cases;
+        }
+
+        private Vector3f surFace(Vector3f x, Vector3f y, Vector3f z, float u, float v, float w) {
+            return new Vector3f(0.5F, 0.5F, 0.5F).add(new Vector3f(x).mul(u - 0.5F)).add(new Vector3f(y).mul(0.5F + w)).add(new Vector3f(z).mul(v - 0.5F));
+        }
+
+        private void pepite(List<List<BakedQuad>> cases, TextureAtlasSprite s, java.util.Random q, Vector3f x, Vector3f y, Vector3f z, double u, double v, float ray) {
+            int cu = Math.floorMod(Mth.floor(u), n), cv = Math.floorMod(Mth.floor(v), n);
+            float lu = Math.clamp((float) (u - Math.floor(u)), ray, 1 - ray), lv = Math.clamp((float) (v - Math.floor(v)), ray, 1 - ray);   // jamais a cheval sur une arete : on verrait dessous
+            caillou(cases.get(cv * n + cu), s, q, surFace(x, y, z, lu, lv, -0.004F), x, y, z, ray * (0.85F + 0.3F * q.nextFloat()), ray * (0.75F + 0.7F * q.nextFloat()), ray * (0.75F + 0.25F * q.nextFloat()), 8);
+        }
+
+        /** Une tache de roche doree, a plat : un polygone de huit cotes inegaux, coupe aux bords du bloc. */
+        private void plaque(List<List<BakedQuad>> cases, TextureAtlasSprite s, java.util.Random q, Direction d, Vector3f x, Vector3f y, Vector3f z, double u, double v, float ray, float w) {
+            int cu = Math.floorMod(Mth.floor(u), n), cv = Math.floorMod(Mth.floor(v), n);
+            float lu = (float) (u - Math.floor(u)), lv = (float) (v - Math.floor(v)), ton = 0.80F + 0.2F * q.nextFloat(), du = q.nextFloat() * 0.4F, dv = q.nextFloat() * 0.4F;
+            float[] pu = new float[8], pv = new float[8];
+            for (int i = 0; i < 8; i++) {
+                double t = Math.PI * 2 * (i + 0.5 * q.nextDouble()) / 8;
+                float e = ray * (0.55F + 0.65F * q.nextFloat());
+                pu[i] = Math.clamp(lu + (float) Math.cos(t) * e, 0, 1);
+                pv[i] = Math.clamp(lv + (float) Math.sin(t) * e, 0, 1);
+            }
+            for (int i = 1; i < 7; i += 2) {
+                int[] k = {0, i, i + 1, Math.min(i + 2, 7)};
+                Vector3f[] p = new Vector3f[4];
+                float[] uv = new float[8];
+                for (int j = 0; j < 4; j++) {
+                    p[j] = surFace(x, y, z, pu[k[j]], pv[k[j]], w);
+                    uv[j * 2] = Math.clamp(du + (pu[k[j]] - lu + 0.3F), 0, 1);
+                    uv[j * 2 + 1] = Math.clamp(dv + (pv[k[j]] - lv + 0.3F), 0, 1);
+                }
+                facette(cases.get(cv * n + cu), s, d, p, uv, surFace(x, y, z, lu, lv, -1), ton, 0, true);
             }
         }
 
@@ -452,6 +519,118 @@ public final class Vegetation {
 
         @Override
         public ItemTransforms getTransforms() { return poses; }
+
+        @Override
+        public ItemOverrides getOverrides() { return ItemOverrides.EMPTY; }
+    }
+
+    // ------------------------------------------------------------------ les cailloux : de petits rochers a facettes, tous differents
+    private static final Vector3f JOUR = new Vector3f(0.36F, 0.82F, 0.44F);
+
+    /** Un caillou pose en c, qui monte de haut le long de y ; rx et rz, ses demi-largeurs. Des facettes inegales, chacune d'une seule teinte, comme taillees. lueur : la lumiere qu'il a toujours, meme dans le noir. */
+    private static void caillou(List<BakedQuad> l, TextureAtlasSprite s, java.util.Random h, Vector3f c, Vector3f x, Vector3f y, Vector3f z, float rx, float haut, float rz, int lueur) {
+        boolean menu = Math.max(rx, rz) < 0.055F;
+        int cotes = menu ? 5 : 6 + h.nextInt(2);
+        float[][] anneaux = menu ? new float[][] {{0, 1}, {0.80F, 0.64F}} : new float[][] {{0, 0.94F}, {0.46F, 1.04F}, {0.90F, 0.58F}};
+        double tour = Math.PI * 2 * h.nextDouble();
+        float[] angle = new float[cotes], rayon = new float[cotes];
+        for (int i = 0; i < cotes; i++) {
+            angle[i] = (float) (tour + Math.PI * 2 * (i + 0.55 * (h.nextDouble() - 0.5)) / cotes);
+            rayon[i] = 0.80F + 0.36F * h.nextFloat();
+        }
+        Vector3f[][] p = new Vector3f[anneaux.length][cotes];
+        for (int k = 0; k < anneaux.length; k++)
+            for (int i = 0; i < cotes; i++) {
+                float e = anneaux[k][1] * rayon[i] * (0.93F + 0.14F * h.nextFloat()), w = haut * (anneaux[k][0] + (k > 0 ? 0.20F * (h.nextFloat() - 0.5F) : 0));
+                p[k][i] = new Vector3f(c).add(new Vector3f(x).mul((float) Math.cos(angle[i]) * rx * e)).add(new Vector3f(y).mul(w)).add(new Vector3f(z).mul((float) Math.sin(angle[i]) * rz * e));
+            }
+        Vector3f coeur = new Vector3f(c).add(new Vector3f(y).mul(haut * 0.35F));
+        for (int k = 0; k + 1 < anneaux.length; k++) for (int i = 0; i < cotes; i++) pan(l, s, h, new Vector3f[] {p[k][i], p[k][(i + 1) % cotes], p[k + 1][(i + 1) % cotes], p[k + 1][i]}, coeur, lueur);
+        Vector3f[] toit = p[anneaux.length - 1];
+        for (int i = 1; i < cotes - 1; i += 2) pan(l, s, h, new Vector3f[] {toit[0], toit[i], toit[i + 1], toit[Math.min(i + 2, cotes - 1)]}, coeur, lueur);
+    }
+
+    private static void pan(List<BakedQuad> l, TextureAtlasSprite s, java.util.Random h, Vector3f[] p, Vector3f coeur, int lueur) {
+        Vector3f m = normale(p);
+        if (m.dot(new Vector3f(p[0]).add(p[2]).mul(0.5F).sub(coeur)) < 0) m.negate();
+        float ton = Math.clamp(0.66F + 0.34F * m.dot(JOUR) + 0.08F * (h.nextFloat() - 0.5F), 0.40F, 1), u = 0.04F + 0.55F * h.nextFloat(), v = 0.04F + 0.55F * h.nextFloat(), a = Math.min(0.36F, p[0].distance(p[1])), b = Math.min(0.36F, p[1].distance(p[2]));
+        facette(l, s, null, p, new float[] {u, v, u + a, v, u + a, v + b, u, v + b}, coeur, ton, lueur, false);
+    }
+
+    private static Vector3f normale(Vector3f[] p) {
+        Vector3f m = new Vector3f(p[2]).sub(p[0]).cross(new Vector3f(p[3]).sub(p[1]));
+        return m.lengthSquared() < 1e-12F ? new Vector3f(0, 1, 0) : m.normalize();
+    }
+
+    /** Quatre points a la suite ; on les retourne s'il le faut pour qu'ils regardent a l'oppose du coeur. d : le cote du bloc dont la facette prend la lumiere, ou null pour le plus proche. */
+    private static void facette(List<BakedQuad> l, TextureAtlasSprite s, Direction d, Vector3f[] p, float[] uv, Vector3f coeur, float ton, int lueur, boolean occulte) {
+        Vector3f m = normale(p);
+        boolean tourne = m.dot(new Vector3f(p[0]).add(p[2]).mul(0.5F).sub(coeur)) < 0;
+        if (tourne) m.negate();
+        QuadBakingVertexConsumer q = new QuadBakingVertexConsumer();
+        q.setSprite(s);
+        q.setDirection(d != null ? d : Direction.getNearest(m.x, m.y, m.z));
+        q.setShade(occulte);
+        q.setHasAmbientOcclusion(occulte);
+        q.setTintIndex(-1);
+        int c = Math.round(255 * ton);
+        for (int i = 0; i < 4; i++) {
+            int j = tourne ? 3 - i : i;
+            q.addVertex(p[j].x, p[j].y, p[j].z).setColor(c, c, c, 255).setUv(s.getU(Math.clamp(uv[j * 2], 0, 1)), s.getV(Math.clamp(uv[j * 2 + 1], 0, 1))).setNormal(m.x, m.y, m.z);
+        }
+        BakedQuad b = q.bakeQuad();
+        if (lueur > 0) for (int k = 0; k < 4; k++) b.getVertices()[k * 8 + 6] = net.minecraft.client.renderer.LightTexture.pack(lueur, 0);
+        l.add(b);
+    }
+
+    /** Un meuble et ses cailloux : une caisse, un wagonnet, un seau pleins de minerai. */
+    private record Cailloux(List<net.minecraft.client.renderer.block.model.BlockElement> elements, JsonArray pierres) implements IUnbakedGeometry<Cailloux> {
+        @Override
+        public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, ItemOverrides overrides) {
+            List<BakedQuad> l = new java.util.ArrayList<>();
+            java.util.Random h = new java.util.Random(pierres.size() * 977L + 23);
+            Vector3f x = new Vector3f(1, 0, 0), y = new Vector3f(0, 1, 0), z = new Vector3f(0, 0, 1);
+            for (var e : pierres) {
+                JsonArray q = e.getAsJsonArray();
+                float[] v = new float[6];
+                for (int i = 0; i < 6; i++) v[i] = q.get(i + 1).getAsFloat() / 16;
+                caillou(l, sprites.apply(context.getMaterial(q.get(0).getAsString())), h, new Vector3f(v[0], v[1], v[2]), x, y, z, v[3], v[4], v[5], 0);
+            }
+            net.neoforged.neoforge.client.model.QuadTransformers.applying(state.getRotation().blockCenterToCorner()).processInPlace(l);
+            return new CaillouxModel(new net.neoforged.neoforge.client.model.ElementsModel(elements).bake(context, baker, sprites, state, overrides), List.copyOf(l));
+        }
+    }
+
+    private record CaillouxModel(BakedModel meuble, List<BakedQuad> pierres) implements IDynamicBakedModel {
+        @Override
+        public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand, ModelData data, RenderType type) {
+            List<BakedQuad> l = meuble.getQuads(state, side, rand, ModelData.EMPTY, type);
+            if (side != null) return l;
+            List<BakedQuad> r = new java.util.ArrayList<>(l);
+            r.addAll(pierres);
+            return r;
+        }
+
+        @Override
+        public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) { return meuble.getRenderTypes(state, rand, ModelData.EMPTY); }
+
+        @Override
+        public boolean useAmbientOcclusion() { return meuble.useAmbientOcclusion(); }
+
+        @Override
+        public boolean isGui3d() { return true; }
+
+        @Override
+        public boolean usesBlockLight() { return true; }
+
+        @Override
+        public boolean isCustomRenderer() { return false; }
+
+        @Override
+        public TextureAtlasSprite getParticleIcon() { return meuble.getParticleIcon(ModelData.EMPTY); }
+
+        @Override
+        public ItemTransforms getTransforms() { return meuble.getTransforms(); }
 
         @Override
         public ItemOverrides getOverrides() { return ItemOverrides.EMPTY; }
