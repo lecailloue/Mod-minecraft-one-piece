@@ -709,7 +709,7 @@ public class Geolier extends PathfinderMob implements Enemy {
             Vec3 p = devant(2.4);
             server.sendParticles(ParticleTypes.SWEEP_ATTACK, p.x, p.y + 1.8, p.z, 3, 0.5, 0.4, 0.5, 0);
             son(SoundEvents.IRON_GOLEM_ATTACK, 2.4F, 0.6F);
-            for (LivingEntity e : ennemis(p, 2.2, 3.4)) if (encore(e, 99)) touche(e, force() * 1.25F, cap(), 1.7, 0.5);
+            for (LivingEntity e : ennemis(p, 2.2, 3.4)) if (encore(e, 99)) touche(e, force() * 1.25F, cap(), 1.25, 0.42);
         }
         if (timer >= 26) souffle(12);
     }
