@@ -25,7 +25,7 @@ def resoudre(p):
         T = p.get("_pied"+l)
         if T is None: [pose(n+l) for n in ("cuisse", "tibia", "pied")]; continue
         R0, t0 = M["bassin"]; S = R0@O_["cuisse"+l]+t0; T = V3(*T[:3]); d = T-S; D = np.linalg.norm(d); D2 = min(D, J1+J2-.05); u = d/D; a = (J1*J1-J2*J2+D2*D2)/(2*D2); e = np.sqrt(max(0, J1*J1-a*a)); v = V3(*p.get("_genou"+l, ((-.22 if l == "_d" else .22), 0, 1))); v = un(v-u*(v@u)); G = S+u*a+v*e
-        d0, d1 = O_["tibia"+l]-O_["cuisse"+l], O_["pied"+l]-O_["tibia"+l]; z0 = V3(0, 0, 1); Ra = repere(G-S, v)@repere(d0, z0).T; Rt = repere(S+u*D2-G, v)@repere(d1, z0).T; pose("cuisse"+l, Ra); pose("tibia"+l, Rt); pose("pied"+l, rot(p["_pied"+l][4] if len(p["_pied"+l]) > 4 else 0, p["_pied"+l][3], 0))
+        d0, d1 = O_["tibia"+l]-O_["cuisse"+l], O_["pied"+l]-O_["tibia"+l]; z0 = V3(0, 0, 1); Ra = repere(G-S, v)@repere(d0, z0).T; Rt = repere(S+u*D2-G, v)@repere(d1, z0).T; pose("cuisse"+l, Ra); pose("tibia"+l, Rt); pose("pied"+l, p["_tour"+l] if "_tour"+l in p else rot(p["_pied"+l][4] if len(p["_pied"+l]) > 4 else 0, p["_pied"+l][3], 0))
     pi = p.get("pioche"); Rp = None
     if pi:
         h = un(V3(*pi["axe"])); Rp = repere(h, V3(*pi.get("lame", (1, 0, 0)))); Rp = np.stack([Rp[:, 1], Rp[:, 0], np.cross(Rp[:, 1], Rp[:, 0])], 1); c = V3(*pi["c"])   # x : la lame, y : le manche
@@ -85,7 +85,13 @@ def appuis(C, p, libre=False):
             lo, hi = -150., 20.; e = p.get("avant"+l, (0, 0, 0))
             for _ in range(12): m = (lo+hi)/2; p["avant"+l] = (m, *e[1:]); y = bas_(C, resoudre({k: v for k, v in p.items() if libre or not k.startswith("_p_")} if libre else {**p, "_pied_d": p["_p_d"], "_pied_g": p["_p_g"]})[1], ("main"+l, "doigts"+l, "bouts"+l)); lo, hi = (m, hi) if y > .2 else (lo, m)
             p["avant"+l] = (lo, *e[1:])
-    if libre: return p
+    if libre:
+        if p.get("_leger"): return p
+        M = resoudre(p)[1]   # ou sont les pieds et les genoux qu'on n'a pas poses : de quoi se relever en gardant ses appuis
+        for l in ("_d", "_g"):
+            if "_pied"+l in p: continue
+            R0, t0 = M["bassin"]; S = R0@O_["cuisse"+l]+t0; R, t = M["pied"+l]; A_ = R@O_["pied"+l]+t; Rc, tc = M["tibia"+l]; G = Rc@O_["tibia"+l]+tc; u = un(A_-S); v = G-S; v = v-u*(v@u); p["_pied"+l] = (*A_, 0., 0.); p["_tour"+l] = R; p["_genou"+l] = tuple(un(v))
+        return p
     p["_pied_d"], p["_pied_g"] = p.pop("_p_d"), p.pop("_p_g"); return p
 def dessus(a, b, f):   # entre deux poses ecrites
     o = {}
@@ -139,8 +145,8 @@ K["filon_leve"] = {"_y": 0, "bassin": (-4, 0, 0), "torse": (-10, 0, 0), "tete": 
 K["filon_plante"] = {"_y": -9, "bassin": (8, 0, 0), "torse": (22, 0, 0), "tete": (-24, 0, 0), **jambes((-30, 44), (-30, 44), 11), "pioche": dict(c=(0, 52, 29), axe=(.04, 1, .06), lame=(1, 0, 0), g=5, d=-8)}
 # --- il arrache un rocher du sol (main droite) et le lance
 K["roc_baisse"] = {"_y": -19, "bassin": (20, -8, 0), "torse": (40, -12, -6), "tete": (-36, 16, 0), **jambes((-64, 92), (-54, 74), 12), "_main_d": (-23, 9, 33), "poing_d": .25, "pioche": dict(buste=0, c=(38, 46, 12), axe=(.10, .99, -.04), lame=(1, -.10, 0), g=-2)}
-K["roc_leve"] = {"_y": -2, "bassin": (-6, -10, 0), "torse": (-16, -30, 0), "tete": (8, 36, 0), **jambes((6, 10), (-22, 20), 8), "bras_d": (-160, 0, -10), "avant_d": (-34, 0, 0), "poing_d": .2, "pioche": dict(buste=0, c=(37, 48, 7), axe=(.05, 1, -.04), lame=(1, 0, 0), g=-2)}
-K["roc_lance"] = {"_y": -7, "bassin": (6, 10, 0), "torse": (28, 34, 0), "tete": (-22, -30, 0), **jambes((12, 22), (-46, 42), 8), "bras_d": (-74, 0, 6), "avant_d": (-6, 0, 0), "poing_d": 0, "pioche": dict(buste=0, c=(39, 44, 2), axe=(.10, 1, -.16), lame=(1, 0, 0), g=0)}
+K["roc_leve"] = {"_y": -2, "bassin": (-6, -8, 0), "torse": (-12, -20, 4), "tete": (4, 26, 0), **jambes((6, 10), (-22, 20), 8), "_main_d": (-20, 113, 6), "_coude_d": (-1, -.2, .2), "_dos_d": (0, -.2, 1), "poing_d": .35, "pioche": dict(buste=0, c=(37, 48, 7), axe=(.05, 1, -.04), lame=(1, 0, 0), g=-2)}
+K["roc_lance"] = {"_y": -7, "bassin": (6, 10, 0), "torse": (28, 30, 0), "tete": (-22, -26, 0), **jambes((12, 22), (-46, 42), 8), "_main_d": (-6, 52, 62), "_coude_d": (-1, .3, 0), "_dos_d": (0, 1, .2), "poing_d": 0, "pioche": dict(buste=0, c=(39, 44, 2), axe=(.10, 1, -.16), lame=(1, 0, 0), g=0)}
 # --- il laisse sa pioche : la seconde moitie du combat, aux poings
 K["lache"] = {"_y": -8, "torse": (26, -6, 4), "tete": (-16, 0, 0), **jambes((-30, 44), (-26, 40), 8), "bras_d": (-20, 0, 10), "avant_d": (-40, 0, 0), "bras_g": (-26, 0, -6), "avant_g": (-26, 0, 0), "poing_g": .1, "poing_d": .6}
 K["rugit"] = {"_y": -5, "bassin": (-6, 0, 0), "torse": (-24, 0, 0), "tete": (-14, 0, 0), **jambes((-10, 24), (-10, 24), 13), "bras_d": (-4, 0, -42), "avant_d": (-64, 0, -40), "bras_g": (-4, 0, 42), "avant_g": (-64, 0, 40)}
@@ -168,7 +174,7 @@ K["sonne"] = {"_y": -24, "bassin": (4, 0, 5), "torse": (34, 0, 8), "tete": (22, 
 K["genoux"] = {"_y": -26, "bassin": (2, 0, 0), "torse": (16, 0, -4), "tete": (26, 0, -6), **jambes((-22, 110), (-26, 114), 8, 64, 64), "bras_d": (-6, 0, -12), "avant_d": (-22, 0, 6), "poing_d": .3, "bras_g": (-10, 0, 14), "avant_g": (-26, 0, -6), "poing_g": .3}
 K["eteint"] = {"_y": -29, "bassin": (14, 0, 0), "torse": (46, 0, -5), "tete": (30, 0, -10), **jambes((-40, 124), (-44, 128), 8, 60, 60), "bras_d": (-76, 0, 2), "avant_d": (-20, 0, 6), "poing_d": .2, "_sol_d": 1, "bras_g": (-72, 0, 0), "avant_g": (-20, 0, -4), "poing_g": .2, "_sol_g": 1}
 K["dort"] = {"_y": -25, "bassin": (0, 0, 0), "torse": (30, 0, 0), "tete": (30, 0, 0), **jambes((-86, 92), (-16, 104), 7, None, 62), "bras_d": (-44, 0, 10), "avant_d": (-36, 0, 10), "poing_d": .3, "pioche": dict(buste=0, c=(24, 52, 24), axe=(.02, 1, -.06), lame=(1, 0, 0), g=4)}
-K["debout"] = DEBOUT; K["dort"]["_plante_d"] = (-15, YP, 15, -4)
+[K[k].__setitem__("_leger", 1) for k in ("course_a", "course_b")]; K["debout"] = DEBOUT; K["dort"]["_plante_d"] = (-15, YP, 15, -4)
 K["eveil"] = {**K["dort"], "torse": (16, 0, 0), "tete": (-14, 0, 0), "bras_d": (-34, 0, 2), "avant_d": (-50, 0, 8), "poing_d": .8}
 K["pied_leve"] = {"_y": -3, "_leve_d": 17, "_pointe_d": -14, "bassin": (-6, 0, 5), "torse": (-6, 10, -6), "tete": (10, -8, 2), **jambes((-62, 62), (-14, 18), 6), "pioche": dict(c=(5, 62, 27), axe=(.66, .74, -.10), lame=(.5, -.6, .6), g=-16, d=14)}
 K["pied_sol"] = {"_y": -9, "bassin": (10, 0, -3), "torse": (26, -12, 4), "tete": (-20, 10, 0), **jambes((-48, 58), (-10, 32), 8), "pioche": dict(c=(6, 50, 28), axe=(.78, .56, -.10), lame=(.5, -.6, .6), g=-16, d=14)}
@@ -214,12 +220,18 @@ def cuit(C, k0, k1, f, e, pose0, pose1):
     if k0 == k1: p = dict(a); return etat(p)
     pied = {}
     for l, t0, t1 in (("_d", 0., .62), ("_g", .38, 1.)):   # il fait un pas : un pied, puis l'autre
-        if "_pied"+l in a and "_pied"+l in b: A_, B_ = np.array(a["_pied"+l]), np.array(b["_pied"+l]); u = np.clip((f-t0)/(t1-t0), 0, 1) if e != "e" else g; u_ = u*u*(3-2*u); d = np.hypot(*(B_-A_)[[0, 2]]); T = A_*(1-u_)+B_*u_; T[1] += np.sin(np.pi*u)*min(6., d*.45)*(d > 1.5); pied["_pied"+l] = tuple(T)
+        if "_pied"+l in a and "_pied"+l in b: A_, B_ = np.array(a["_pied"+l]), np.array(b["_pied"+l]); u = np.clip((f-t0)/(t1-t0), 0, 1) if e != "e" else g; u_ = u*u*(3-2*u); d = np.hypot(*(B_-A_)[[0, 2]]); T = A_*(1-u_)+B_*u_; T[1] += np.sin(np.pi*u)*min(6., d*.45)*(d > 1.5); pied["_pied"+l] = tuple(T); g0 = V3(*a.get("_genou"+l, GENOU[l])); g1 = V3(*b.get("_genou"+l, GENOU[l])); pied["_genou"+l] = tuple(un(g0*(1-u_)+g1*u_)); ta, tb = [x.get("_tour"+l) for x in (a, b)]
+        else: continue
+        if ta is not None or tb is not None:   # il se releve, ou s'agenouille : le pied roule, et passe au-dessus du sol
+            ta, tb = [rot(0, x["_pied"+l][3], 0) if y is None else y for x, y in ((a, ta), (b, tb))]; d_ = (Ro.from_matrix(ta).inv()*Ro.from_matrix(tb)).as_rotvec(); R = Ro.from_matrix(ta)*Ro.from_rotvec(d_*u_); pied["_tour"+l] = R.as_matrix(); coins = np.array([(x, y, z) for x in (-11, 11) for y in (-10, -2) for z in (-14, 19)], float); pied["_pied"+l] = (T[0], max(T[1], -float((coins@pied["_tour"+l][1]).min())-.5), T[2], 0., 0.)
     if MAINS(a) == MAINS(b) and all(("_pied"+l in a) == ("_pied"+l in b) for l in ("_d", "_g")):
         p = dessus(a, b, g); p.update(pied); return etat(descend(p))
     A_, B_ = etat(descend({**a, **pied})), etat(descend({**b, **pied})); q = {}
     for n in OSN: x, y = A_[0][n], B_[0][n]; y = -y if x@y < 0 else y; v = x*(1-g)+y*g; q[n] = v/np.linalg.norm(v)
+    if "_pied_d" in pied and "_pied_g" in pied:   # les jambes, elles, se posent pour de bon
+        z = (0, 0, 0); o = A_[1]*(1-g)+B_[1]*g; p = descend({"bassin": tuple(np.array(a.get("bassin", z), float)*(1-g)+np.array(b.get("bassin", z), float)*g), "_y": o[1], "_o": (o[0], 0, o[2]), **pied}); J = etat(p); [q.__setitem__(n, J[0][n]) for n in ("bassin", "cuisse_d", "tibia_d", "pied_d", "cuisse_g", "tibia_g", "pied_g")]; return q, J[1], A_[2]*(1-g)+B_[2]*g
     return q, A_[1]*(1-g)+B_[1]*g, A_[2]*(1-g)+B_[2]*g
+GENOU = {"_d": (-.22, 0, 1), "_g": (.22, 0, 1)}
 def descend(p):   # le bassin s'abaisse si une jambe ne peut pas atteindre son appui
     p = dict(p)
     for _ in range(2):
@@ -253,11 +265,11 @@ def film(C, T, L, W=300, H=300, n=8, az=-32, el=8, ht=165, chemin="/tmp/a/film.p
     for i, (g, t) in enumerate(L): C.M = place(T[g][t]); g in ("marteau", "poings", "coeur", "charge", "course", "sonne", "mort", "marche2", "debout2") and C.M.__setitem__("pioche", (np.eye(3), V3(0, -900, 0))); im = image([(C, (0, 0, 0))], W, H, az, el, cible, ht=ht); ImageDraw.Draw(im).text((4, 2), f"{g} {t}", (0, 0, 0)); S.paste(im, (W*(i % n), H*(i//n)))
     S.save(chemin)
 if __name__ == "__main__" and "--film" in sys.argv:
-    import time; t = time.time(); C = pret(1024, False); T = calcule(C); print({k: round(bas_(C, place(T[k][-1])), 1) for k in T}); print({k: v["_loin"] for k, v in KP.items() if "_loin" in v}, "calcule", round(time.time()-t, 1)); A_ = sys.argv[sys.argv.index("--film")+1:]; L = [(a.split(":")[0], int(a.split(":")[1])) for a in A_]; film(C, T, L, **(dict(W=520, H=480, n=4, az=-60) if "GROS" in os.environ else {}))
+    import time; t = time.time(); C = pret(1024, False); T = calcule(C); print({k: (round(min(bas_(C, place(e)) for e in T[k]), 1), round(max(bas_(C, place(e)) for e in T[k]), 1)) for k in T}); print({k: v["_loin"] for k, v in KP.items() if "_loin" in v}, "calcule", round(time.time()-t, 1)); A_ = sys.argv[sys.argv.index("--film")+1:]; L = [(a.split(":")[0], int(a.split(":")[1])) for a in A_]; film(C, T, L, **(dict(W=520, H=480, n=4, az=-60) if "GROS" in os.environ else {}))
 # ------------------------------------------------------------------ l'ecriture
 def ecrire():
     C = pret(); T = calcule(C); ecrit(C, "minier"); image_(C, "minier")
-    for nom, X, at in (("roc_mine", rocher(), 256), ("filon_mine", gerbe(), 512)): X.ombre_(.55); X.range_(at); ecrit(X, nom); image_(X, nom)
+    for nom, X, at in (("roc_mine", rocher(), 256), ("filon_mine", gerbe(), 512)): X.ombre_(.34); X.range_(at); ecrit(X, nom); image_(X, nom)
     o = bytearray(struct.pack(">2B", len(OSN), len(T))); total = 0
     for g, E in T.items():
         for i in range(1, len(E)):   # un quaternion et son oppose font le meme tour : on garde le plus proche du precedent

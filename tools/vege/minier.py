@@ -141,8 +141,8 @@ if __name__ == "__main__" and "--vue" in sys.argv:
     S = Image.new("RGB", (2400, 760)); [S.paste(image([(C, (0, 0, 0)), (PC, (52, 50, 4))], 600, 760, a, 4., (x, 49, 0), ht=122), (600*i, 0)) for i, (a, x) in enumerate(((0, 8), (-25, 6), (-90, 0), (180, 8)))]; S.save("/tmp/a/col.png"); image([(C, (0, 0, 0))], 900, 900, -18, 4, (0, 84, 0), ht=40).save("/tmp/a/col2.png")
 # ------------------------------------------------------------------ ce qu'il arrache a la mine : un rocher et ses pepites, une gerbe d'aiguilles d'or
 def rocher(graine=4):
-    C = Geant("roc_mine", SEUL); C.res = 1.7; C.os("corps"); r = np.random.default_rng(graine); octo(C, (0, 0, 0), (19, 17, 18), (8, 12, 6), ROC2, 5, 5, haut=(.74, .72), bas=(.70, .74))
-    for i in range(9): N = un(r.normal(size=3)); m = (ROC, ROC2, ROC3)[i % 3]; bloc(C, N*7.2, (r.uniform(8, 12), r.uniform(6, 9), r.uniform(8, 12)), m, tuple(r.uniform(-40, 40, 3)), (.84, .86))
+    C = Geant("roc_mine", SEUL); C.res = 1.7; C.os("corps"); r = np.random.default_rng(graine); octo(C, (0, 0, 0), (19, 17, 18), (8, 12, 6), ROC, 5, 5, haut=(.74, .72), bas=(.70, .74))
+    for i in range(9): N = un(r.normal(size=3)); m = (ROC, ROC3, ROC3)[i % 3]; bloc(C, N*7.2, (r.uniform(8, 12), r.uniform(6, 9), r.uniform(8, 12)), m, tuple(r.uniform(-40, 40, 3)), (.84, .86))
     for i in range(7): N = un(r.normal(size=3)+(0, .35, 0)); cristal(C, N*9.4, N, r.uniform(2.8, 4.4), r.uniform(4, 7), r.uniform(0, 90), .2)
     return C
 def gerbe():

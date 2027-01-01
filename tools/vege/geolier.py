@@ -281,7 +281,7 @@ def ecrit(C, nom):
         for (os_, P, uv), q in zip(C.quads, C.Q):
             if os_ != b or not np.isfinite(P).all(): continue
             N = np.cross(P[1]-P[0], P[2]-P[0])+np.cross(P[2]-P[0], P[3]-P[0]); np.linalg.norm(N) > 1e-4 and L.append((not C.R[q[2]].get("lueur", False), P-pv, np.nan_to_num(uv), un(N)))
-        L.sort(key=lambda q: q[0]); o += struct.pack(">b3f2H", n.index(par) if par else -1, *d, len(L), sum(not q[0] for q in L)); total += len(L)
+        L.sort(key=lambda q: not q[0]); o += struct.pack(">b3f2H", n.index(par) if par else -1, *d, len(L), sum(not q[0] for q in L)); total += len(L)
         for _, P, uv, N in L:
             for v, t in zip(P, uv): o += struct.pack(">3h2H", *np.clip(np.rint(v*256), -32767, 32767).astype(int), *np.clip(np.rint(t/(W, H)*65535), 0, 65535).astype(int))
             o += struct.pack(">3b", *np.rint(N*127).astype(int))
