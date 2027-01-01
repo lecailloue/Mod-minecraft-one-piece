@@ -101,6 +101,8 @@ public final class TownBlocks {
                         BlockBehaviour.Properties p = base.get().noOcclusion().lightLevel(state -> state.getValue(Feu.LIT) ? light : 0);
                         return new Feu(o.has("mur") || name.equals("feu_ancien") ? p.noCollission() : p, boxes, false);
                     };
+                    case "crochet" -> () -> new Crochet(BlockBehaviour.Properties.of().strength(-1, 3600000).noLootTable().sound(SoundType.CHAIN).noOcclusion().noCollission(), boxes);
+                    case "serrure" -> () -> new Serrure(BlockBehaviour.Properties.of().strength(-1, 3600000).noLootTable().sound(SoundType.METAL).noOcclusion().lightLevel(state -> light).pushReaction(PushReaction.BLOCK), boxes);
                     case "porte" -> () -> new DoorBlock(BlockSetType.DARK_OAK, base.get().noOcclusion().pushReaction(PushReaction.DESTROY));
                     case "tronc" -> () -> new RotatedPillarBlock(base.get());
                     case "moulin" -> () -> new MillBlock(base.get());

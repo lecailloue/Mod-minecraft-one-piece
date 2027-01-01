@@ -50,6 +50,10 @@ final class Squelette {
                 ResourceLocation[] noms = new ResourceLocation[im.size()];
                 for (int i = 0; i < noms.length; i++) noms[i] = OnePieceMod.id("block/nature/" + im.get(i).getAsString());
                 s.rang.put(nom, s.os.size());
+                if (im.isEmpty()) {   // un os dont le maillage est ailleurs (client/Sculpture)
+                    s.os.add(new Os(nom, s.rang.getOrDefault(o.get("parent").getAsString(), -1), new float[3], new float[0], new int[0], new int[0], noms));
+                    continue;
+                }
                 try (var bin = new DataInputStream(new BufferedInputStream(Squelette.class.getResourceAsStream(ou + "_" + nom + ".bin")))) {
                     bin.readInt();
                     bin.readInt();

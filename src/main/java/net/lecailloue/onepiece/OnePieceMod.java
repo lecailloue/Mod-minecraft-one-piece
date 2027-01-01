@@ -311,6 +311,14 @@ public class OnePieceMod {
             () -> EntityType.Builder.<FeuPegase>of(FeuPegase::new, MobCategory.MISC).sized(1.1F, 1.1F).clientTrackingRange(8).updateInterval(2).fireImmune().build("feu_pegase"));
     public static final DeferredItem<Item> PEGASE_EGG = ITEMS.register("homme_pegase_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(PEGASE, 0x2E2A36, 0x2CBC7C, new Item.Properties()));
     public static final DeferredItem<Item> LAME_PEGASE = ITEMS.register("lame_pegase", () -> new LamePegase(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()));
+    /** Le geolier des cachots oublies (world/Cachots), ses trois clefs, et son boulet, qu'on peut brandir a son tour. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Geolier>> GEOLIER = ENTITIES.register("geolier",
+            () -> EntityType.Builder.<Geolier>of(Geolier::new, MobCategory.MONSTER).sized(2.2F, 5.1F).eyeHeight(4.5F).clientTrackingRange(12).updateInterval(1).fireImmune().build("geolier"));
+    public static final DeferredHolder<EntityType<?>, EntityType<BouletVole>> BOULET_VOLE = ENTITIES.register("boulet_vole",
+            () -> EntityType.Builder.<BouletVole>of(BouletVole::new, MobCategory.MISC).sized(0.9F, 0.9F).clientTrackingRange(8).updateInterval(1).fireImmune().build("boulet_vole"));
+    public static final DeferredItem<Item> GEOLIER_EGG = ITEMS.register("geolier_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(GEOLIER, 0xA01824, 0x544850, new Item.Properties()));
+    public static final DeferredItem<Item> CLEF_CACHOT = ITEMS.registerSimpleItem("clef_cachot", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.UNCOMMON));
+    public static final DeferredItem<Item> BOULET_GEOLIER = ITEMS.register("boulet_geolier", () -> new BouletGeolier(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()));
     public static final java.util.List<DeferredItem<Item>> BERRYS = java.util.List.of(ITEMS.registerSimpleItem("berry_100"), ITEMS.registerSimpleItem("berry_1000"),
             ITEMS.registerSimpleItem("berry_10000", new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final DeferredItem<Item> AZURE_SCALE = ITEMS.registerSimpleItem("azure_scale", new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON).fireResistant());
@@ -558,6 +566,8 @@ public class OnePieceMod {
                 out.accept(ORBE_SIBYLLE.get());
                 out.accept(GANTELET.get());
                 out.accept(LAME_PEGASE.get());
+                out.accept(BOULET_GEOLIER.get());
+                out.accept(CLEF_CACHOT.get());
                 BERRYS.forEach(berry -> out.accept(berry.get()));
                 out.accept(AZURE_SCALE.get());
                 out.accept(STORM_HEART.get());
@@ -568,6 +578,7 @@ public class OnePieceMod {
                 out.accept(SIBYLLE_EGG.get());
                 out.accept(COLOSSE_EGG.get());
                 out.accept(PEGASE_EGG.get());
+                out.accept(GEOLIER_EGG.get());
                 out.accept(HABITANT_EGG.get());
                 for (SeaMonster.Kind kind : SeaMonster.Kind.values()) out.accept(SEA_EGGS.get(kind).get());
                 for (SeaFish.Kind kind : SeaFish.Kind.values()) out.accept(FISH_EGGS.get(kind).get());
@@ -600,6 +611,7 @@ public class OnePieceMod {
             e.put(SIBYLLE.get(), Sibylle.createAttributes().build());
             e.put(COLOSSE.get(), ColosseDieu.createAttributes().build());
             e.put(PEGASE.get(), HommePegase.createAttributes().build());
+            e.put(GEOLIER.get(), Geolier.createAttributes().build());
             e.put(HABITANT.get(), Habitant.createAttributes().build());
             e.put(SNOWMAN.get(), SnowSoldier.createAttributes().build());
             e.put(STORM_DRAGON.get(), StormDragon.createAttributes().build());

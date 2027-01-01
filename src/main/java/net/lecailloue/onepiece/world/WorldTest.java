@@ -57,6 +57,11 @@ public final class WorldTest {
             if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] parvis : {}", mal);
             return mal.isEmpty();
         });
+        step.accept("Monde : 2.3, le geolier et ses trois clefs existent d'un bout a l'autre (crochets, serrure, herse, venue, cage)", () -> {
+            String mal = Cachots.essai(level());
+            if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] cachots : {}", mal);
+            return mal.isEmpty();
+        });
         step.accept("Monde : 1.1, les habitants existent, chacun a son poste dans la ville", () -> {
             String mal = Habitants.essai(level());
             if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] habitants : {}", mal);

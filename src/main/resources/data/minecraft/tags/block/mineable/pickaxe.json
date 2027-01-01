@@ -335,6 +335,8 @@
     "onepiecemod:terre_mine_dalle",
     "onepiecemod:pompe_rue",
     "onepiecemod:rotissoire",
-    "onepiecemod:candelabre_fort"
+    "onepiecemod:candelabre_fort",
+    "onepiecemod:crochet_clef",
+    "onepiecemod:serrure_geolier"
   ]
 }

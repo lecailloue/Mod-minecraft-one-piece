@@ -238,6 +238,7 @@ def prison(p, nom="prison"):
     for _ in range(26):
         t, s = RB.random()*6.28, RB.uniform(13, 18); a, b = int(round(np.cos(t)*s)), int(round(c+np.sin(t)*s)); p.get(a, E0+1, b) <= 1 and abs(a) > 4 and p.set(a, E0+1, b, tb_([dal(PF), PF, ob("pierre_tombee_1"), ob("pierre_tombee_2", "east"), ob("gravats_3"), dal(PFM)]))
     orner(v, dome | pas, .10, .8, .035, .03); piece(nom+" arene", p, 0, E0+1, c, 3); piece(nom+" estrade", p, 0, E0+6, c+16, 2); x, z = p.at(0, c); ARENES.append((nom, x, p.y+E0+1, z, 13))
+    p.set(-1, E0+6, c+16, "o:serrure_geolier[clefs=0,cote=false,facing=north]"); p.set(0, E0+6, c+16, "o:serrure_geolier[clefs=0,cote=true,facing=north]"); [p.set(a, y, b, f"o:crochet_clef[facing={f},lit=true]") for a, y, b, f in ((-12, 2, 38, "east"), (-23, E1+2, 64, "east"), (23, E0+2, 74, "west"))]   # world/Cachots.java
     for a, b in RAIS: rais(p, a, b, E0+34, E0+1)
     v = Vol(p, -20, -4, -8, 20, 18, 3); w = v.lire(); orner(v, (w <= 1) & (v.j > H[v.i, v.k]), .25, 1.4, .10, .03)
 def racine(p, L, g):
