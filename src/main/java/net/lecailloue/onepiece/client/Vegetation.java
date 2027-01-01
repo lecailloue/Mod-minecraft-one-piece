@@ -467,7 +467,7 @@ public final class Vegetation {
 
     private record RouilleModel(BakedModel fer, List<String> famille) implements IDynamicBakedModel {
         /** De haut en bas : le fer gris, le fer pique, la rouille, la rouille sombre du pied. */
-        private static final float[][] TEINTES = {{0, 124, 122, 126}, {0.35F, 126, 114, 108}, {0.75F, 140, 92, 64}, {1, 116, 70, 48}};
+        private static final float[][] TEINTES = {{0, 126, 124, 128}, {0.40F, 124, 117, 115}, {0.78F, 128, 98, 80}, {1, 110, 74, 56}};
         private static final int MAX = 12;
 
         private boolean pareil(BlockState s) {

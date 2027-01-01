@@ -49,7 +49,7 @@ def drap_rail(cs, L): return ";".join(f"{c} {x} {16.2-h} 14.2 {x+w} 16.6 15.6;{c
 meuble("drap_rambarde", drap_rail(("ru", "ru", "ec", "ec", "ru"), ((0, 2.4, 11), (2.4, 2.8, 13.4), (5.2, 3, 15), (8.2, 2.8, 12.6), (11, 3.4, 14))), "Étoffe sur la rambarde", "Cloth over Railing", "wool", True, bx=[[0, 2, 13, 16, 16, 16]], tool="hoe", hard=.3)
 # ------------------------------------------------------------------ la prison : grilles, anneaux, cordages
 def fer_use(r):   # un fer clair, a peine grene : sa couleur (gris en haut, rouille en bas) vient du modele
-    o = im2((236, 236, 236), .88+.07*dou(r, 8)+.06*dou(r, 4)+.05*r.random((32, 32)))
+    o = im2((236, 236, 236), .76+.13*dou(r, 8)+.12*dou(r, 4)+.10*r.random((32, 32)))
     for _ in range(9): a, b_, q = int(r.integers(0, 32)), int(r.integers(0, 26)), int(r.integers(2, 6)); o[b_:b_+q, a, :3] *= .90
     return np.clip(o, 0, 255)
 add("fer_use", "texture", fer_use, "", ""); MAT.update(FR="@fer_use")
