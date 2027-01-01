@@ -411,7 +411,8 @@ public class ColosseMine extends PathfinderMob implements Enemy {
             Vec3 p = sol(new Vec3(o.x + Math.cos(a) * r, o.y + 0.6, o.z + Math.sin(a) * r));
             if (Math.abs(p.y - o.y) > 1.6) continue;
             poussiere(server, p, 2, 0.15);
-            server.sendParticles(enBraise() ? ParticleTypes.FLAME : ParticleTypes.CLOUD, p.x, p.y + 0.2, p.z, 0, Math.cos(a) * 0.2, 0.08, Math.sin(a) * 0.2, 0.7);
+            if (enBraise()) server.sendParticles(ParticleTypes.FLAME, p.x, p.y + 0.2, p.z, 0, Math.cos(a) * 0.2, 0.08, Math.sin(a) * 0.2, 0.7);
+            else server.sendParticles(OR, p.x, p.y + 0.25, p.z, 1, 0.1, 0.1, 0.1, 0);
         }
         for (LivingEntity e : ennemis(o, r + 0.6, 2)) {
             if (plat(e.position(), o) < r - 1.2 || !e.onGround() && level().noCollision(e, e.getBoundingBox().move(0, -0.15, 0)) || !encore(e, 99)) continue;
@@ -544,7 +545,7 @@ public class ColosseMine extends PathfinderMob implements Enemy {
         }
         if (timer > 24 && timer < 46 && timer % 3 == 0) poussiere(server, sol(position().add(cap().yRot(-0.8F).scale(2)).add(0, 1, 0)), 8, 0.5);
         if (timer == LANCE) {
-            Vec3 de = point(ROC, "main_d", LANCE).add(cap().scale(0.9)).add(0, 0.7, 0), a = foe != null ? foe.position().add(foe.getKnownMovement().multiply(9, 0, 9)) : devant(12);
+            Vec3 de = point(ROC, "main_d", LANCE).add(cap().scale(1.2)).add(0, 0.2, 0), a = foe != null ? foe.position().add(foe.getKnownMovement().multiply(9, 0, 9)) : devant(12);
             EclatMine.rocher(server, this, de, a, force() * 1.35F);
             son(SoundEvents.PLAYER_ATTACK_SWEEP, 3, 0.35F);
             son(SoundEvents.RAVAGER_ATTACK, 2.4F, 0.5F);

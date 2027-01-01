@@ -150,3 +150,8 @@ def gerbe():
     for i in range(10): a = i*.63+r.uniform(-.2, .2); d = r.uniform(8, 13.5); bloc(C, (np.cos(a)*d, 1.0, np.sin(a)*d), (r.uniform(5, 8), r.uniform(4, 7), r.uniform(4, 7)), (ROC, ROC2, ROC3)[i % 3], (r.uniform(-16, 16), r.uniform(0, 90), r.uniform(-16, 16)), (.8, .84))
     for x, z, a, h, px, pz in ((0, 0, 8.4, 40, .02, .03), (-6.2, 2.2, 6.4, 27, -.26, .08), (5.6, 3.6, 6.2, 30, .22, .14), (2.4, -6.2, 5.8, 25, .10, -.26), (-4.6, -5.2, 5.2, 19, -.26, -.26), (9.6, -2.0, 4.6, 16, .46, -.06), (-9.8, -1.4, 4.4, 14, -.50, 0), (1.0, 8.6, 4.8, 15, .02, .48)): cristal(C, (x, -2, z), (px, 1, pz), a, h, 20*(x % 3), .22)
     return C
+def icone():
+    """L'image de la pioche dans l'inventaire : la sculpture, de trois quarts, posee en biais, en trente-deux points."""
+    P = Geant("pioche_minier", SEUL); P.os("corps"); pioche(P); P.ombre_(.45); P.range_(512); P.M = {"corps": (rot(0, 0, -45)@rot(0, -24, 0), V3(-2, -1, 0))}; W = 768; A, B = [np.asarray(image([(P, (0, y, 0))], W, W, 0, 0, (0, y, 0) if y == 0 else (0, 0, 0), ht=88).convert("RGB")).astype(float) for y in (0, 5000)]
+    a = (np.abs(A-B).sum(-1) > 14).astype(float); n = 32; k = W//n; r = lambda X: X.reshape(n, k, n, k, -1).mean((1, 3)); al = r(a[..., None])[..., 0]; c = r(A*a[..., None])/np.maximum(al, 1e-6)[..., None]; plein = al > .42; c = np.clip((c-96)*1.18+112, 0, 255); o = np.zeros((n, n, 4), np.uint8); o[plein, :3] = c[plein]; o[plein, 3] = 255; v = np.pad(plein, 1); bord = (v[:-2, 1:-1] | v[2:, 1:-1] | v[1:-1, :-2] | v[1:-1, 2:]) & ~plein; o[bord] = (38, 26, 30, 255); Image.fromarray(o).save("src/main/resources/assets/onepiecemod/textures/item/pioche_colosse.png", optimize=True)
+if __name__ == "__main__" and "--icone" in sys.argv: icone()

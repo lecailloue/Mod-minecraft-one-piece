@@ -128,7 +128,7 @@ public class ColosseMineRenderer extends EntityRenderer<ColosseMine> {
             Matrix3f normale = new Matrix3f(pose.last().normal());
             Quaternionf q = new Quaternionf().rotationX((Mth.lerp(f * f, 5.8F, 88) - rebond) * Mth.DEG_TO_RAD).rotateZ(-9.3F * (1 - f) * Mth.DEG_TO_RAD);
             Matrix4f m = new Matrix4f().translate(29.3F, Mth.lerp(f, -4.2F, 5.2F) - creuse, 8.6F).rotate(q).translate(0, 50, 0);
-            Sculpture.dessine(corps.os[PIOCHE], base.mul(m), new Matrix3f(normale).mul(new Matrix3f().rotate(q)), normale, buffers.getBuffer(Sculpture.matiere("minier")), jour, OverlayTexture.NO_OVERLAY, -1, !ombre);
+            Sculpture.dessine(corps.os[PIOCHE], base.mul(m), new Matrix3f(normale).mul(new Matrix3f().rotate(q)), normale, buffers.getBuffer(Sculpture.matiere("minier")), jour, OverlayTexture.NO_OVERLAY, -1, !ombre, 0.7F, true);
             pose.popPose();
         }
 
@@ -156,15 +156,15 @@ public class ColosseMineRenderer extends EntityRenderer<ColosseMine> {
         VertexConsumer out = buffers.getBuffer(Sculpture.matiere("minier"));
         for (int i = 0; i < n; i++) {
             if (i == PIOCHE && ou != null || (i == YEUX || i == COEUR) && vie <= 0.02F) continue;
-            Sculpture.dessine(corps.os[i], new Matrix4f(base).mul(m[i]), new Matrix3f(normale).mul(r[i]), normale, out, jour, dessus, i == YEUX || i == COEUR ? braise : -1, !ombre);
+            Sculpture.dessine(corps.os[i], new Matrix4f(base).mul(m[i]), new Matrix3f(normale).mul(r[i]), normale, out, jour, dessus, i == YEUX || i == COEUR ? braise : -1, !ombre, 0.7F, true);
         }
         // le rocher, dans sa main droite
         if (g.geste == ColosseMine.ROC && mort == 0 && depuis > 19 && depuis < ColosseMine.LANCE + 0.5F) {
-            Vector3f o = corps.os[MAIN_D].places().length == 0 ? new Vector3f() : new Vector3f(-11, -25, 4);
+            Vector3f o = new Vector3f(-16.5F, -37, 6);
             m[MAIN_D].transformPosition(o);
             float sorti = Mth.clamp((depuis - 19) / 5, 0, 1);
             Quaternionf q = new Quaternionf().rotationXYZ(0.4F, depuis * 0.03F, 0.2F);
-            Sculpture.dessine(Sculpture.lis("roc_mine").os[0], new Matrix4f(base).translate(o.x, o.y - 8 * (1 - sorti), o.z).rotate(q).scale(1.15F), new Matrix3f(normale).mul(new Matrix3f().rotate(q)), normale, buffers.getBuffer(Sculpture.matiere("roc_mine")), jour, OverlayTexture.NO_OVERLAY, -1, !ombre);
+            Sculpture.dessine(Sculpture.lis("roc_mine").os[0], new Matrix4f(base).translate(o.x, o.y - 26 * (1 - sorti), o.z).rotate(q).scale(2), new Matrix3f(normale).mul(new Matrix3f().rotate(q)), normale, buffers.getBuffer(Sculpture.matiere("roc_mine")), jour, OverlayTexture.NO_OVERLAY, -1, !ombre, 0.7F, true);
         }
         Vector3f coeur = m[TORSE].transformPosition(new Vector3f(0, 11, 14.5F)), devant = m[TORSE].transformPosition(new Vector3f(0, 11, 20));
         base.transformPosition(coeur);
@@ -201,7 +201,7 @@ public class ColosseMineRenderer extends EntityRenderer<ColosseMine> {
             if (tau <= 0) continue;
             float[] k = milieux[i];
             Vector3f o = m[i].transformPosition(new Vector3f(k[0], k[1], k[2]));
-            float bas = k[3] + (a > 0.6F ? 7 : a > 0.3F ? 3 : 0), chute = 0.55F * tau * tau, y = Math.max(Math.min(o.y, bas), o.y - chute), pose = Math.min(tau, Mth.sqrt(Math.max(0, o.y - bas) / 0.55F) + 2), an = i * 2.4F;
+            float bas = k[3] + (a > 0.7F ? 3.5F : a > 0.4F ? 1.5F : 0), chute = 0.55F * tau * tau, y = Math.max(Math.min(o.y, bas), o.y - chute), pose = Math.min(tau, Mth.sqrt(Math.max(0, o.y - bas) / 0.55F) + 2), an = i * 2.4F;
             Quaternionf q = new Quaternionf().rotationAxis(pose * 0.055F * (a - 0.3F) * 2, Mth.cos(an), 0, Mth.sin(an));
             m[i] = new Matrix4f().translate(o.x + Mth.cos(an) * pose * 0.9F, y - creuse, o.z + Mth.sin(an) * pose * 0.9F).rotate(q).translate(-o.x, -o.y, -o.z).mul(m[i]);
             r[i] = new Matrix3f().rotate(q).mul(r[i]);

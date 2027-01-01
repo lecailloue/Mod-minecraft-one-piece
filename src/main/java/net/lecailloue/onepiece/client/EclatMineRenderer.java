@@ -37,15 +37,15 @@ public class EclatMineRenderer extends EntityRenderer<EclatMine> {
             pose.mulPose(Axis.YP.rotationDegrees(-e.getYRot()));
             pose.scale(k, k, k);
         } else {
-            pose.translate(0, 0.75F * e.taille(), 0);
+            pose.translate(0, 1.1F * e.taille(), 0);
             if (e.genre() == EclatMine.ROCHER || t > 0) {
                 pose.mulPose(Axis.YP.rotationDegrees(-e.getYRot()));
                 pose.mulPose(Axis.XP.rotationDegrees(t * (e.genre() == EclatMine.ROCHER ? 14 : 5)));
             }
-            pose.scale(k * 1.15F, k * 1.15F, k * 1.15F);
+            pose.scale(k * 2, k * 2, k * 2);
         }
         Matrix3f n = new Matrix3f(pose.last().normal());
-        Sculpture.dessine(Sculpture.lis(nom).os[0], new Matrix4f(pose.last().pose()), new Matrix3f(n), n, buffers.getBuffer(Sculpture.matiere(nom)), LightTexture.pack(Math.max(LightTexture.block(light), 6), LightTexture.sky(light)), OverlayTexture.NO_OVERLAY, -1, !Glow.shadow());
+        Sculpture.dessine(Sculpture.lis(nom).os[0], new Matrix4f(pose.last().pose()), new Matrix3f(n), n, buffers.getBuffer(Sculpture.matiere(nom)), LightTexture.pack(Math.max(LightTexture.block(light), 6), LightTexture.sky(light)), OverlayTexture.NO_OVERLAY, -1, !Glow.shadow(), 0.7F, true);
         pose.popPose();
         super.render(e, entityYaw, partialTick, pose, buffers, light);
     }

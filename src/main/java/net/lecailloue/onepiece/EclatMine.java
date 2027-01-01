@@ -80,7 +80,7 @@ public class EclatMine extends Entity {
     static void chute(ServerLevel level, LivingEntity maitre, Vec3 la, int delai, float mal) {
         Vec3 sol = ColosseMine.sol(level, la.add(0, 1, 0), la.y), haut = level.clip(new ClipContext(sol.add(0, 1, 0), sol.add(0, 16, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, maitre)).getLocation();
         if (haut.y - sol.y < 4) return;
-        level.addFreshEntity(cree(level, maitre, new Vec3(sol.x, haut.y - 1.4, sol.z), CHUTE, delai, 0.75F, mal));
+        level.addFreshEntity(cree(level, maitre, new Vec3(sol.x, haut.y - 1.8, sol.z), CHUTE, delai, 0.75F, mal));
     }
 
     @Override
@@ -103,7 +103,7 @@ public class EclatMine extends Entity {
     public float taille() { return entityData.get(TAILLE); }
 
     @Override
-    public EntityDimensions getDimensions(Pose pose) { return genre() == FILON ? EntityDimensions.scalable(1.3F * taille(), 2.5F * taille()) : EntityDimensions.scalable(1.5F * taille(), 1.5F * taille()); }
+    public EntityDimensions getDimensions(Pose pose) { return genre() == FILON ? EntityDimensions.scalable(1.3F * taille(), 2.5F * taille()) : EntityDimensions.scalable(2.2F * taille(), 2.2F * taille()); }
 
     /** Des cristaux bien sortis : ils barrent le passage, et le rayon. */
     public boolean dresse() { return genre() == FILON && isAlive() && tickCount > delai() + SORT && tickCount < delai() + RESTE; }
@@ -193,14 +193,14 @@ public class EclatMine extends Entity {
             }
             return;
         }
-        Vec3 v = getDeltaMovement(), de = position().add(0, 0.7 * taille(), 0), a = de.add(v);
+        Vec3 v = getDeltaMovement(), de = position().add(0, 1.1 * taille(), 0), a = de.add(v);
         HitResult mur = level().clip(new ClipContext(de, a.add(v.normalize().scale(0.5)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         if (level() instanceof ServerLevel server) {
             boolean corps = !level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().expandTowards(v).inflate(0.2), this::peut).isEmpty();
             if (mur.getType() != HitResult.Type.MISS || corps || tickCount > 140) {
                 Vec3 p = mur.getType() != HitResult.Type.MISS ? mur.getLocation() : position();
                 setPos(p.x, p.y - 0.3, p.z);
-                double r = genre() == CHUTE ? 1.7 : 2.7;
+                double r = genre() == CHUTE ? 1.9 : 3;
                 for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, new AABB(p, p).inflate(r, 2.4, r), this::peut)) {
                     Vec3 d = e.position().subtract(p).multiply(1, 0, 1).add(v.multiply(0.6, 0, 0.6));
                     cogne(e, d.lengthSqr() < 1e-3 ? new Vec3(1, 0, 0) : d.normalize(), 0.9, 0.4);
