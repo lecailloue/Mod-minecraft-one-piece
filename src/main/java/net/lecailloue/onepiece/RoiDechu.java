@@ -161,6 +161,7 @@ public class RoiDechu extends PathfinderMob implements Enemy {
     /** Il n'est pas la : seule son epee est plantee dans le sol, devant le trone. */
     public void endort(Vec3 la, float yaw) {
         duTrone = true;
+        centre = la;
         moveTo(la.x, la.y, la.z, yaw, 0);
         yBodyRot = yBodyRotO = yHeadRot = yHeadRotO = yaw;
         pose(DORT);

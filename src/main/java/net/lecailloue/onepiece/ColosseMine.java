@@ -194,6 +194,7 @@ public class ColosseMine extends PathfinderMob implements Enemy {
     /** Il dort la, tourne de ce cote, avec ces morceaux de son coeur dans la poitrine. */
     public void endort(Vec3 la, float yaw, int bits) {
         deLaMine = true;
+        centre = la;
         moveTo(la.x, la.y, la.z, yaw, 0);
         yBodyRot = yBodyRotO = yHeadRot = yHeadRotO = yaw;
         entityData.set(MORCEAUX, bits);
