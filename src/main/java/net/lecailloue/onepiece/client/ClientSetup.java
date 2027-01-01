@@ -85,6 +85,8 @@ public final class ClientSetup {
             e.registerEntityRenderer(OnePieceMod.COLOSSE.get(), ColosseRenderer::new);
             e.registerEntityRenderer(OnePieceMod.PEGASE.get(), PegaseRenderer::new);
             e.registerEntityRenderer(OnePieceMod.GEOLIER.get(), GeolierRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.COLOSSE_MINE.get(), ColosseMineRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.ECLAT_MINE.get(), EclatMineRenderer::new);
             e.registerEntityRenderer(OnePieceMod.BOULET_VOLE.get(), BouletVoleRenderer::new);
             e.registerEntityRenderer(OnePieceMod.HABITANT.get(), HabitantRenderer::new);
             e.registerEntityRenderer(OnePieceMod.FEU_PEGASE.get(), FeuPegaseRenderer::new);

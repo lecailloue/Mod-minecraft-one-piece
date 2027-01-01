@@ -63,8 +63,11 @@ final class Sculpture {
     }
 
     /** Dessine un os a cette place ; n : la normale de l'ecran (vers le ciel : les flancs restent clairs) ; face : on saute ce qui nous tourne le dos. */
-    static void dessine(Os o, Matrix4f a, Matrix3f r, Matrix3f n, VertexConsumer out, int light, int overlay, int couleur, boolean face) {
-        float hx = n.m10() * 0.35F, hy = n.m11() * 0.35F, hz = n.m12() * 0.35F;
+    static void dessine(Os o, Matrix4f a, Matrix3f r, Matrix3f n, VertexConsumer out, int light, int overlay, int couleur, boolean face) { dessine(o, a, r, n, out, light, overlay, couleur, face, 0.35F, false); }
+
+    /** ciel : combien chaque facette se tourne vers le haut, pour rester claire ; vif : ce qui luit ne prend aucune ombre. */
+    static void dessine(Os o, Matrix4f a, Matrix3f r, Matrix3f n, VertexConsumer out, int light, int overlay, int couleur, boolean face, float ciel, boolean vif) {
+        float hx = n.m10() * ciel, hy = n.m11() * ciel, hz = n.m12() * ciel;
         float a0 = a.m00(), a1 = a.m01(), a2 = a.m02(), b0 = a.m10(), b1 = a.m11(), b2 = a.m12(), c0 = a.m20(), c1 = a.m21(), c2 = a.m22(), d0 = a.m30(), d1 = a.m31(), d2 = a.m32();
         float[] v = o.places, u = o.images, w = o.normales;
         for (int q = 0; q < o.n; q++) {
@@ -72,6 +75,7 @@ final class Sculpture {
             int k = q * 12, lu = q >= o.n - o.lueur ? 0xF000F0 : light;
             float px = a0 * v[k] + b0 * v[k + 1] + c0 * v[k + 2] + d0, py = a1 * v[k] + b1 * v[k + 1] + c1 * v[k + 2] + d1, pz = a2 * v[k] + b2 * v[k + 1] + c2 * v[k + 2] + d2;
             if (face && nx * px + ny * py + nz * pz > 0.004F) continue;
+            if (vif && lu == 0xF000F0) nx = ny = nz = 0;
             nx += hx;
             ny += hy;
             nz += hz;

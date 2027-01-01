@@ -5479,5 +5479,11 @@
   "block.onepiecemod.poutre_ferree_vieux": "Vieille poutre ferrée",
   "block.onepiecemod.contrefiche_vieux": "Vieille contrefiche",
   "block.onepiecemod.garde_corps_vieux": "Vieux garde-corps",
-  "block.onepiecemod.garde_poteau_vieux": "Vieux poteau de garde-corps"
+  "block.onepiecemod.garde_poteau_vieux": "Vieux poteau de garde-corps",
+  "entity.onepiecemod.colosse_mine": "Colosse de la mine d'or",
+  "item.onepiecemod.colosse_mine_spawn_egg": "Œuf : colosse de la mine d'or",
+  "entity.onepiecemod.eclat_mine": "Éclat de la mine",
+  "item.onepiecemod.pioche_colosse": "Pioche du colosse",
+  "onepiecemod.pioche_colosse.tooltip": "Creuse trois blocs sur trois (accroupi : un seul)",
+  "onepiecemod.pioche_colosse.tooltip2": "Clic droit : des cristaux d'or jaillissent droit devant"
 }
