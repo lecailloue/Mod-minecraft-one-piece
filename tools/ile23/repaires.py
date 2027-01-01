@@ -3,7 +3,7 @@ Chaque repaire garde une grande arene degagee ; ARENES : (nom, x, y, z, rayon), 
 import json
 from lieux import *
 RB = np.random.default_rng(2360); hb = lambda q=.5: RB.random() < q; tb_ = lambda L: L[int(RB.integers(len(L)))]; ARENES = []
-RG, RS, RM = "o:roc_gris", "o:roc_sombre", "o:roc_moussu"; PG = [f"o:roc_or_{k}[facing=north]" for k in (1, 2, 3, 4)]; LOQ = {"loque_roue": (3, 6), "loque_royale": (11, 15), "loque_arene": (7, 10), "loque_rayee": (2, 6), "loque_petite": (1, 3), "fissure_a": (1, 2), "fissure_b": (1, 2), "fissure_c": (2, 2), "toile_vieille": (2, 2), "toile_vieille_b": (2, 2)}
+RG, RS, RM = "o:roc_gris", "o:roc_sombre", "o:roc_moussu"; PG = [f"o:roc_or_{k}[facing=north]" for k in (1, 2, 3, 4)]; LOQ = {"loque_roue": (3, 6), "loque_royale": (11, 15), "loque_arene": (7, 10), "loque_rayee": (2, 6), "loque_petite": (1, 3), "ban_roue": (2, 4), "fissure_a": (1, 2), "fissure_b": (1, 2), "fissure_c": (2, 2), "toile_vieille": (2, 2), "toile_vieille_b": (2, 2)}
 def loque(p, a, y, b, f, n): drap(p, a, y, b, f, n, *LOQ[n])
 class Vol:
     """Un bloc d'espace dans le repere d'un crayon : a, y, b en tableaux ; on y taille et on y pose par masques."""
@@ -525,7 +525,7 @@ def mine_or(p, nom="mine d'or"):
         x, z = p.at(c, 24); y1 = int(H[I(x, z)])-p.y; y1 > 11 and p.box(c, 12, 24, c, y1, 24, PF); p.box(c-1, y1, 23, c+1, y1+3, 25, PF); p.set(c, y1+4, 24, "campfire[facing=north,lit=true]") if 0 else p.set(c, y1+4, 24, dal(PF))
     voie(p, V2, 1); p.set(12, 1, 14, ob("wagonnet_or", "east")); [p.set(a, 1, 17, ob("table_carree")) for a in (17, 18, 19, 20)]; [p.set(a, 2, 17, n) for a, n in ((17, ob("marteau_mineur")), (18, ob("caisse_lingots") if 0 else ob("lingots")), (19, LAN), (20, ob("tas_or_petit")))]; [p.set(a, 1, 18, ob("tabouret_fort")) for a in (17, 19)]; p.set(18, 1, 16, ob("drap_rambarde", "north"))
     for a, b, n in ((22, 17, "tonneau_argent"), (24, 17, "caisse_lingots"), (26, 17, "caisse_lingots"), (27, 18, "caisse_or"), (11, 19, "tonneau_argent"), (28, 11, "coffre_tresor"), (28, 12, "coffre_tresor"), (28, 10, "caisse_or"), (27, 10, "tas_or"), (11, 10, "caisse_or"), (12, 10, "tas_or"), (22, 11, "caisse_lingots"), (23, 11, "caisse_or"), (17, 11, "tonneau_fort"), (28, 20, "caisse_fort"), (28, 21, "tonneau_fort")): p.get(a, 1, b) <= 1 and p.set(a, 1, b, ob(n))
-    p.set(28, 2, 10, ob("tonneau_fort")); drap(p, 29 if 0 else 28, 3, 14, "west", "ban_roue", 2, 4); p.set(10, 5, 19, ob("guirlande_corde", "east")); [p.set(a, 4, 9 if 0 else 9, LAM+"[facing=south]") for a in (16, 22)]; piece(nom+" fonderie", p, 21, 1, 14, 2); piece(nom+" galerie", p, -2, 1, 12, 2); piece(nom+" portail", p, 3, 1, -5, 2); piece(nom+" cabane", p, 54, 1, -11, 1)
+    p.set(28, 2, 10, ob("tonneau_fort")); loque(p, 28, 2, 13, "west", "loque_roue"); p.set(10, 5, 19, ob("guirlande_corde", "east")); [p.set(a, 4, 9 if 0 else 9, LAM+"[facing=south]") for a in (16, 22)]; piece(nom+" fonderie", p, 21, 1, 14, 2); piece(nom+" galerie", p, -2, 1, 12, 2); piece(nom+" portail", p, 3, 1, -5, 2); piece(nom+" cabane", p, 54, 1, -11, 1)
     # --- la caverne
     BAS = -13; ca, cb, ra, rb = -27, 42, 35, 23; v = Vol(p, -70, -22, 14, 12, 30, 72); qa, qb = np.floor(v.a/3)*3+1, np.floor(v.b/3)*3+1; n3 = v.bruit(1e9, 1)*0; k3 = noise(qa/9., qb/9.+np.floor(v.y/4)*1.7, 2433); d = ((qa-ca)/ra)**2+((qb-cb)/rb)**2+.26*k3; haut = 5+19*np.sqrt(np.maximum(0, 1-np.clip(d, 0, 1)))+3*noise(qa/7., qb/7., 2434); HS = H[v.i, v.k]-p.y; haut = np.minimum(haut, HS-5)
     plate = (v.b <= 28) & (v.a >= -8) & (v.a <= 8); lac = np.hypot((v.a+51)/9.5, (v.b-43)/12.)+.12*k3; sol = np.where(plate, 0, np.where(lac < 1, BAS-1-np.round(6*np.sqrt(np.maximum(0, 1-lac))), BAS)); marche_ = np.where((d > .80) & ~plate & (lac > 1.25), np.round((d-.80)*34)*1., 0); sol = sol+np.where(sol == BAS, np.minimum(marche_, 9), 0)
@@ -572,6 +572,49 @@ def mine_or(p, nom="mine d'or"):
     p.set(-65, 6, 47, LAP); p.set(-66, 1, 47, "@chest"); piece(nom+" tresor", p, -63, 1, 47, 2); piece(nom+" passerelle", p, -24, 1, 58, 2); piece(nom+" caverne", p, ca, BAS+1, cb, 3); piece(nom+" grue", p, -8, 1, 42, 1); x, z = p.at(ca, cb); ARENES.append((nom, x, p.y+BAS+1, z, 14))
     # le vide au-dessus du portail : du lierre, des grappes
     v = Vol(p, -28, 0, -13, 60, 24, 12); w = v.lire(); orner(v, (w <= 1) & (v.j > H[v.i, v.k]), .10, 1.2, .05, .02)
+    etendards_mine(p, BAS, ca, cb)
+def etendards_mine(p, BAS, ca, cb):
+    """Les couleurs des pirates, apres la bataille : des bannieres en loques aux parois, des hampes brisees au sol. (Aucun tirage au sort : le reste de l'ile ne bouge pas.)"""
+    def panneau_(a0, a1, b0, b1, y0, y1, da, db, n=2):   # une paroi macconee, et le vide devant
+        p.box(a0, y0, b0, a1, y1, b1, PF)
+        for a in range(a0, a1+1):
+            for b in range(b0, b1+1):
+                if (a*7+b*3) % 5 == 0: p.set(a, y1+1, b, dal(PF)) if p.get(a, y1+1, b) <= 1 else None
+                for k in range(1, n+1):
+                    if not (a0 <= a+da*k <= a1 and b0 <= b+db*k <= b1): [p.set(a+da*k, y, b+db*k, "air") for y in range(y0+1, y1+1) if PAL[max(1, p.get(a+da*k, y, b+db*k))].startswith(("o:roc_", "o:pierre_fort", "o:lierre", "o:liane", "o:grappe")) or p.get(a+da*k, y, b+db*k) == 0]
+    # la galerie : quatre bannieres face a face, entre les cadres
+    for b in (6, 18):
+        for s in (-1, 1): panneau_(*sorted((s*8, s*9)), b-1, b+3, 1, 9, -s, 0, 1); loque(p, s*7, 3, b, "west" if s > 0 else "east", "loque_roue")
+    # la caverne : le grand etendard royal au-dessus de l'arene, deux tentures de chaque cote
+    panneau_(-45, -24, 20, 22, BAS, 8, 0, 1, 3); [p.box(a, BAS, b, a, BAS, b, DF) for a in range(-45, -23) for b in (23, 24, 25)]; [p.box(a, BAS+1, 23, a, 8+(a in (-42, -28)), 23, PF) for a in (-45, -42, -28, -24)]; p.box(-41, 7, 23, -29, 7, 23, po("x", "miel")); loque(p, -40, -8, 23, "north" if 0 else "south", "loque_royale"); loque(p, -44, -3, 23, "south", "loque_rayee"); loque(p, -27, -3, 23, "south", "loque_rayee"); [p.set(a, BAS+6 if 0 else -6, 24, LAM+"[facing=south]") for a in (-42, -28)]
+    # en face, sous la passerelle : la banniere de l'arene
+    panneau_(-32, -22, 62, 64, BAS, -2, 0, -1, 2); loque(p, -31 if 0 else -30, -12+0, 61, "north", "loque_arene"); [p.box(a, BAS+1, 61, a, -2, 61, PF) for a in (-32, -22)]; [p.set(a, -7, 60, LAM+"[facing=north]") for a in (-32, -22)]
+    # le pilier de la grue, cote arene
+    panneau_(-15, -14, 39, 45, BAS, -2, -1, 0, 2); loque(p, -16, -9, 41, "west", "loque_roue")
+    # des tentures pendues au bord des passerelles
+    def pendre(a, y, b0, n, W, HH, sens):   # cherche le bord du tablier, et pend l'etoffe juste devant
+        L = [next((b for b in range(b0, b0+sens*26, sens) if p.get(u, y, b) > 1), None) for u in range(a, a+W)]
+        if None in L: return
+        b = (min(L) if sens > 0 else max(L))-sens
+        if all(p.get(a+i, y-j, b) <= 1 and (V[I(*p.at(a+i, b))][p.y+y-j-Y0] == 1 or p.y+y-j > H[I(*p.at(a+i, b))]) for i in range(W) for j in range(HH)): loque(p, a, y-HH+1, b, "north" if sens > 0 else "south", n)
+    for a in (-46, -38, -18, -10): pendre(a, 0, 46, "loque_rayee", 2, 6, 1)
+    for a in (-50, -42, -34): pendre(a, 8, 47, "loque_petite", 1, 3, 1)
+    for a in (20, 27, 34, 41): pendre(a, 0, -22, "loque_petite", 1, 3, 1)
+    # quatre grands mats aux coins de l'arene, leur tenture en lambeaux
+    for a, b, s, f in ((-41, 37, 1, "south"), (-14, 33, -1, "south"), (-39, 50, 1, "north"), (-17, 51, -1, "north")):
+        L_ = [(a+s*i, y, b) for i in range(3) for y in range(BAS+1, BAS+10)]
+        if any(p.get(*q) > 1 and not PAL[p.get(*q)].startswith(("o:feuilles", "o:gravats", "o:tas_or")) for q in L_): continue
+        p.box(a, BAS+1, b, a, BAS+8, b, "o:poteau_fin[facing=north]"); p.set(a, BAS+1, b, po("y")); p.box(a, BAS+9, b, a+s*2, BAS+9, b, po("x")); loque(p, min(a+s, a+s*2), BAS+3, b, f, "loque_rayee"); p.get(a-s, BAS+1, b) <= 1 and p.set(a-s, BAS+1, b, ob("gravats_3"))
+    # la chambre au tresor et la fonderie
+    panneau_(-72, -71, 44, 50, 1, 7, 1, 0, 1); loque(p, -70, 1, 46, "east", "loque_roue"); loque(p, 10, 2, 21, "east", "loque_rayee")
+    # les hampes : plantees de travers autour de l'arene, brisees au sol, et sur les murs
+    def poser_(a, b, n, f, y1=None):
+        y = y1 if y1 is not None else next((y for y in range(BAS+8, BAS-1, -1) if p.get(a, y, b) > 1), None)
+        if y is not None and p.get(a, y, b) != pid("water") and p.get(a, y+1, b) <= 1 and p.get(a, y+2, b) <= 1: p.set(a, y+1, b, ob(n, f))
+    for a, b, n, f in ((-40, 34, "etendard_plante", "south"), (-41, 46, "etendard_plante_b", "west"), (-35, 56, "etendard_plante", "north"), (-18, 54, "etendard_plante_b", "north"), (-15, 36, "etendard_plante", "east"), (-30, 28, "etendard_plante_b", "south"), (-20, 29, "etendard_plante", "south"), (-37, 30, "etendard_brise", "south"), (-20, 50, "etendard_brise", "west"), (-33, 52, "etendard_brise", "north"), (-16, 44, "etendard_brise", "east")): poser_(a, b, n, f)
+    for a, b, n, f in ((-5, 7, "etendard_brise", "west"), (5, 20, "etendard_plante", "north"), (-5, 24, "etendard_plante_b", "north"), (-66, 50, "etendard_plante", "north"), (-66, 44, "etendard_plante_b", "south"), (24, 11, "etendard_brise", "south")): poser_(a, b, n, f, 0)
+    for a, b, n, f in ((-9, -5, "etendard_plante", "north"), (8, -4, "etendard_plante_b", "north"), (14, -11, "etendard_brise", "north")): poser_(a, b, n, f, 0)
+    [p.get(s*12, 7, -1) <= 1 and p.get(s*11, 7, 0) > 1 and p.set(s*11, 7, -1, ob("hampe_murale", "north")) for s in (-1, 1)]; [p.get(a, 5, 1 if 0 else b) <= 1 and p.set(a, 5, b, ob("hampe_murale", f)) for a, b, f in ((6, 2 if 0 else 24, "west"), (-6, 24, "east"))]
 # ------------------------------------------------------------------------------------------------ l'arbre colossal
 def colosse(x, y, z, nom="arbre colossal"):
     """L'arbre-monde de l'ile : un tronc creux ou tiendrait une maison, des racines en arches, une branche ou l'on marche, une couronne de cent cinquante blocs."""

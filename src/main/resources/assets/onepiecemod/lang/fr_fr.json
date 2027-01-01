@@ -5211,5 +5211,9 @@
   "block.onepiecemod.lierre_relief_ambre": "Lierre touffu d'ambre",
   "block.onepiecemod.lierre_relief_ambre_bout": "Lierre touffu d'ambre (bout)",
   "block.onepiecemod.rai_lumiere": "Rai de lumière",
-  "block.onepiecemod.rai_lumiere_bas": "Rai de lumière (pied)"
+  "block.onepiecemod.rai_lumiere_bas": "Rai de lumière (pied)",
+  "block.onepiecemod.etendard_plante": "Étendard planté de travers",
+  "block.onepiecemod.etendard_plante_b": "Étendard planté de travers (à droite)",
+  "block.onepiecemod.etendard_brise": "Étendard brisé au sol",
+  "block.onepiecemod.hampe_murale": "Hampe de mur en loques"
 }

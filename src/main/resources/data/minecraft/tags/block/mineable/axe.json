@@ -461,6 +461,10 @@
     "onepiecemod:rosace_86",
     "onepiecemod:meneau",
     "onepiecemod:meneau_croix",
-    "onepiecemod:meneau_casse"
+    "onepiecemod:meneau_casse",
+    "onepiecemod:etendard_plante",
+    "onepiecemod:etendard_plante_b",
+    "onepiecemod:etendard_brise",
+    "onepiecemod:hampe_murale"
   ]
 }

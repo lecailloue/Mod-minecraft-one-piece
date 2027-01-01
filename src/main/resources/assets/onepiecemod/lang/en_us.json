@@ -5211,5 +5211,9 @@
   "block.onepiecemod.lierre_relief_ambre": "Amber Bushy Ivy",
   "block.onepiecemod.lierre_relief_ambre_bout": "Amber Bushy Ivy (Tip)",
   "block.onepiecemod.rai_lumiere": "Light Beam",
-  "block.onepiecemod.rai_lumiere_bas": "Light Beam (Base)"
+  "block.onepiecemod.rai_lumiere_bas": "Light Beam (Base)",
+  "block.onepiecemod.etendard_plante": "Leaning Broken Standard",
+  "block.onepiecemod.etendard_plante_b": "Leaning Broken Standard (Right)",
+  "block.onepiecemod.etendard_brise": "Snapped Fallen Standard",
+  "block.onepiecemod.hampe_murale": "Tattered Wall Standard"
 }
