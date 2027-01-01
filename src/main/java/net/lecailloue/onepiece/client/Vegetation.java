@@ -309,10 +309,10 @@ public final class Vegetation {
                 if (u1 - u0 < 0.05F || v1 - v0 < 0.05F) continue;
                 l.add(quad(s, d, a, r, h, u0, u1, v0, v1, e, cu + u0, cv + v0, u1 - u0, v1 - v0));
                 if (p[4] < 3) continue;
-                if (u1 < 1) l.add(cote(s, d, a, r, h, true, 1, u1, v0, v1, e, cu, cv, 0.80F));
-                if (u0 > 0) l.add(cote(s, d, a, r, h, true, -1, u0, v0, v1, e, cu, cv, 0.90F));
+                if (u1 < 1) l.add(cote(s, d, a, r, h, true, 1, u1, v0, v1, e, cu, cv, 0.88F));
+                if (u0 > 0) l.add(cote(s, d, a, r, h, true, -1, u0, v0, v1, e, cu, cv, 0.94F));
                 if (v1 < 1) l.add(cote(s, d, a, r, h, false, 1, v1, u0, u1, e, cu, cv, 1));
-                if (v0 > 0) l.add(cote(s, d, a, r, h, false, -1, v0, u0, u1, e, cu, cv, 0.55F));
+                if (v0 > 0) l.add(cote(s, d, a, r, h, false, -1, v0, u0, u1, e, cu, cv, 0.74F));
             }
         }
 

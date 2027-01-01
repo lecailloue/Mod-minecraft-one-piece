@@ -35,9 +35,9 @@ fort = appareil(PIERRE, (16, 16), 16, vary=.08, rayures=1)
 add("tuile_or", "plein", appareil(OR_, (17, 15), 16, vary=.08, grain=.10, clair=1.20, sombre=.60, rayures=2), "Tuiles d'or", "Golden Roof Tiles", variantes=3)
 # ------------------------------------------------------------------ le mur de vraies pierres : des blocs de toutes les tailles, ebreches, les uns plus sortis que les autres (client/Vegetation.java, « pierres »)
 def flou_(r, e, L): return dou(r, e, 32) if L == 32 else dou(r, e, L)
-def appareil_libre(r, L=256, mousse=0., T_=((138, 137, 151), (150, 147, 154), (121, 123, 141), (147, 141, 139), (129, 131, 143)), rangs=(10, 12, 14, 16, 16, 18, 20, 24), larges=(24, 9, 10, 46), crans=(.28, .22, .18, .14, .11, .07), joint=(92, 90, 101.), fendu=.22):
+def appareil_libre(r, L=256, mousse=0., T_=((138, 137, 151), (150, 147, 154), (121, 123, 141), (147, 141, 139), (129, 131, 143)), rangs=(10, 12, 14, 16, 16, 18, 20, 24), larges=(24, 9, 10, 46), crans=(.28, .22, .18, .14, .11, .07), joint=(131, 129, 142.), fendu=.22):
     """Une image de L de cote qui se raccorde a elle-meme ; rend l'image et ses pierres (x0, y0, x1, y1, de combien de crans elle sort)."""
-    o = np.zeros((L, L, 4)); o[..., 3] = 255; y_, x_ = np.mgrid[0:L, 0:L]; gros, moyen, fin = flou_(r, 16, L), flou_(r, 8, L), flou_(r, 4, L); g = r.random((L, L)); o[..., :3] = np.array(joint)*(.78+.30*fin+.16*g)[..., None]   # le mortier, au fond
+    o = np.zeros((L, L, 4)); o[..., 3] = 255; y_, x_ = np.mgrid[0:L, 0:L]; gros, moyen, fin = flou_(r, 16, L), flou_(r, 8, L), flou_(r, 4, L); g = r.random((L, L)); o[..., :3] = np.array(joint)*(.90+.14*fin+.08*g)[..., None]   # le mortier, au fond
     H_ = [16, 16] if L == 32 else []
     while L != 32 and sum(H_) < L: H_.append(int(r.choice(rangs)))
     if L != 32:
@@ -53,33 +53,33 @@ def appareil_libre(r, L=256, mousse=0., T_=((138, 137, 151), (150, 147, 154), (1
         y += h
     T_ = np.array(T_, float); pt_ = np.array([.38, .2, .18, .12, .12])[:len(T_)]; S_ = []; Z_ = np.full((L, L), -.9)   # Z_ : de combien chaque point sort
     for x, y, w, h in P_:
-        t = T_[int(r.choice(len(T_), p=pt_/pt_.sum()))]*r.uniform(.88, 1.10); X_, Y_ = (np.arange(w)+x) % L, np.arange(h)+y; a, b = np.meshgrid(np.arange(w), np.arange(h)); q = np.ix_(Y_, X_)
-        d = np.minimum(np.minimum(a, w-1-a), np.minimum(b, h-1-b)).astype(float); coin = np.minimum(np.minimum(a+b, w-1-a+b), np.minimum(a+h-1-b, w-1-a+h-1-b)); creux_ = (fin[q]-.5)*2.2; dedans = (d+creux_*.6 >= .9) & (coin+creux_*1.6 > 2.4)   # un joint d'un point, des coins ronges
-        k = .90+.17*gros[q]+.14*moyen[q]+.12*fin[q]+.06*(g[q]-.5); k = k*np.where(b < 2, 1.17, 1)*np.where(b == h-2, .80, 1)*np.where(b >= h-1, .66, 1)*np.where(a < 2, 1.07, 1)*np.where(a >= w-2, .82, 1); c = t*k[..., None]
+        t = T_[int(r.choice(len(T_), p=pt_/pt_.sum()))]*r.uniform(.94, 1.06); X_, Y_ = (np.arange(w)+x) % L, np.arange(h)+y; a, b = np.meshgrid(np.arange(w), np.arange(h)); q = np.ix_(Y_, X_)
+        d = np.minimum(np.minimum(a, w-1-a), np.minimum(b, h-1-b)).astype(float); coin = np.minimum(np.minimum(a+b, w-1-a+b), np.minimum(a+h-1-b, w-1-a+h-1-b)); creux_ = (fin[q]-.5)*2.2; dedans = (d+creux_*.6 >= .6) & (coin+creux_*1.6 > 1.6)   # un joint d'un point, des coins ronges
+        k = .90+.17*gros[q]+.14*moyen[q]+.12*fin[q]+.06*(g[q]-.5); k = k*np.where(b < 2, 1.06, 1)*np.where(b == h-2, .94, 1)*np.where(b >= h-1, .89, 1)*np.where(a < 2, 1.03, 1)*np.where(a >= w-2, .94, 1); c = t*k[..., None]
         for _ in range(int(r.integers(0, 3))):   # un eclat
             i, j, u, v = int(r.integers(2, max(3, w-4))), int(r.integers(2, max(3, h-3))), int(r.integers(2, 6)), int(r.integers(1, 3)); c[j:j+v, i:i+u] *= .80; c[j+v:j+v+1, i:i+u] *= 1.14
         if r.random() < .14 and w > 16:   # une fente fine
             i = int(r.integers(4, w-5)); 
             for j in range(h): i = int(np.clip(i+r.integers(-1, 2), 1, w-2)); c[j, i] *= .72
-        Z_[q] = np.where(dedans, 0, Z_[q]); z = o[q]; z[..., :3] = np.where(dedans[..., None], c, z[..., :3]*np.where(b < 2, .8, 1)[..., None]); o[q] = z
+        Z_[q] = np.where(dedans, 0, Z_[q]); z = o[q]; z[..., :3] = np.where(dedans[..., None], c, z[..., :3]*np.where(b < 2, .96, 1)[..., None]); o[q] = z
         if w > 9 and h > 6:
             n_ = int(r.choice(6, p=crans)); Z_[q] = np.where(dedans, n_, Z_[q])
             if n_: S_ += [(u0+1, y+1, u1-1, y+h-1, n_) for u0, u1 in (((x % L), min(L, x % L+w)),)+(((0, x % L+w-L),) if x % L+w > L else ()) if u1-u0 > 4]
     if max(crans[1:]):   # chaque pierre qui sort est plus claire et porte une ombre sur ses voisines du dessous
-        s_ = np.zeros((L, L)); [np.maximum(s_, np.roll(Z_, (k, k//2), (0, 1))-Z_-k*.8, out=s_) for k in range(1, 6)]; o[..., :3] *= ((.90+.045*np.maximum(Z_, 0))*(1-.15*np.clip(s_, 0, 3.4))*np.where(Z_ > np.roll(Z_, 1, 0)+1.5, 1.14, 1))[..., None]
+        s_ = np.zeros((L, L)); [np.maximum(s_, np.roll(Z_, (k, k//2), (0, 1))-Z_-k*.8, out=s_) for k in range(1, 6)]; o[..., :3] *= ((.96+.02*np.maximum(Z_, 0))*(1-.055*np.clip(s_, 0, 3.4))*np.where(Z_ > np.roll(Z_, 1, 0)+1.5, 1.05, 1))[..., None]
     dx, dy = (flou_(r, 16, L)-.5)*4.4+(flou_(r, 4, L)-.5)*2, (flou_(r, 16, L)-.5)*4.4+(flou_(r, 4, L)-.5)*2; o = o[(y_+np.rint(dy).astype(int)) % L, (x_+np.rint(dx).astype(int)) % L]   # rien n'est tout a fait droit
     o[..., :3] *= (1-.16*np.clip(flou_(r, 8, L)*.5+gros*.5-.52, 0, 1)*2)[..., None]   # des coulures, des suies
     if mousse: q = moyen*.45+fin*.35+gros*.35; m = q > np.quantile(q, 1-mousse); o[m, :3] = (np.array((112, 116, 40))*(.62+.62*g)[..., None])[m]; e = m & ~np.roll(m, 1, 0); o[e, :3] = np.minimum(255, o[e, :3]*1.30); e = np.roll(m, 1, 0) & ~m; o[e, :3] *= .72
     return np.clip(o, 0, 255), S_
 MUR_, PIERRES_ = appareil_libre(rng("mur_fort")); MURM_, PIERRESM_ = appareil_libre(rng("mur_fort"), 256, .17); add("mur_fort_grand", "texture", lambda r: MUR_, "", ""); add("mur_fort_moussu_grand", "texture", lambda r: MURM_, "", "")
 petit_ = lambda m, **k: lambda r: appareil_libre(r, 32, m, **k)[0]
-TAILLE_ = dict(T_=((176, 173, 168), (168, 166, 165), (184, 180, 171), (160, 160, 163), (174, 168, 158)), joint=(112, 109, 107.)); TAI_, PTAI_ = appareil_libre(rng("taillee"), 128, 0., rangs=(16, 16, 32, 16), larges=(30, 6, 18, 44), crans=(.5, .25, .15, .1, 0, 0), fendu=0, **TAILLE_); add("pierre_taillee_grand", "texture", lambda r: TAI_, "", "")
+TAILLE_ = dict(T_=((176, 173, 168), (168, 166, 165), (184, 180, 171), (160, 160, 163), (174, 168, 158)), joint=(160, 157, 153.)); TAI_, PTAI_ = appareil_libre(rng("taillee"), 128, 0., rangs=(16, 16, 32, 16), larges=(30, 6, 18, 44), crans=(.5, .25, .15, .1, 0, 0), fendu=0, **TAILLE_); add("pierre_taillee_grand", "texture", lambda r: TAI_, "", "")
 add("pierre_taillee", "plein", petit_(0, **TAILLE_), "Pierre taillée", "Dressed Stone", variantes=3, mur=("pierre_taillee_grand", PTAI_, 4)); add("pierre_fort_sombre", "plein", lambda r: (lambda o: (o.__setitem__((..., slice(0, 3)), o[..., :3]*(.50, .50, .56)), o)[1])(petit_(0)(r)), "Pierre de fort sombre", "Dark Fort Stone", variantes=2, mur=("mur_fort_grand", PIERRES_, 8, .52))
-SOL_, _ = appareil_libre(rng("sol_fort"), 192, 0., T_=((126, 122, 134), (136, 131, 138), (116, 114, 128), (134, 127, 128)), rangs=(20, 24, 28, 32), larges=(34, 9, 18, 54), crans=(1, 0, 0, 0, 0, 0), joint=(84, 81, 92.), fendu=.34); add("dallage_fort_grand", "texture", lambda r: SOL_, "", "")
+SOL_, _ = appareil_libre(rng("sol_fort"), 192, 0., T_=((126, 122, 134), (136, 131, 138), (116, 114, 128), (134, 127, 128)), rangs=(20, 24, 28, 32), larges=(34, 9, 18, 54), crans=(1, 0, 0, 0, 0, 0), joint=(118, 114, 125.), fendu=.34); add("dallage_fort_grand", "texture", lambda r: SOL_, "", "")
 add("pierre_fort", "plein", petit_(0), "Pierre de fort", "Fort Stone", variantes=3, mur=("mur_fort_grand", PIERRES_)); add("pierre_fort_moussue", "plein", petit_(.22), "Pierre de fort moussue", "Mossy Fort Stone", variantes=3, mur=("mur_fort_moussu_grand", PIERRESM_))
 def dalles_(r):   # un sol de grandes dalles
     o = appareil((128, 124, 138), (20, 12), 16, vary=.07, clair=1.12, sombre=.66, dec=11, rayures=2)(r); return o
-add("dallage_fort", "plein", petit_(0, T_=((126, 122, 134), (136, 131, 138), (116, 114, 128), (134, 127, 128)), joint=(84, 81, 92.), crans=(1, 0, 0, 0, 0, 0)), "Dallage de fort", "Fort Flagstones", variantes=2, mur=("dallage_fort_grand", [], 6))
+add("dallage_fort", "plein", petit_(0, T_=((126, 122, 134), (136, 131, 138), (116, 114, 128), (134, 127, 128)), joint=(118, 114, 125.), crans=(1, 0, 0, 0, 0, 0)), "Dallage de fort", "Fort Flagstones", variantes=2, mur=("dallage_fort_grand", [], 6))
 def planches2(c, n=4, vert=False, bord=.55, clous=False):
     def f(r):
         h = 32//n; g = np.repeat(r.random((32, 8)), 4, 1)*.10+np.repeat(r.random((32, 16)), 2, 1)*.06; o = im2(c, .92+g)
