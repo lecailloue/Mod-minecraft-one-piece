@@ -309,10 +309,10 @@ public final class Vegetation {
                 if (u1 - u0 < 0.05F || v1 - v0 < 0.05F) continue;
                 l.add(quad(s, d, a, r, h, u0, u1, v0, v1, e, cu + u0, cv + v0, u1 - u0, v1 - v0));
                 if (p[4] < 3) continue;
-                if (u1 < 1) l.add(cote(s, d, a, r, h, true, 1, u1, v0, v1, e, cu, cv, 0.74F));
-                if (u0 > 0) l.add(cote(s, d, a, r, h, true, -1, u0, v0, v1, e, cu, cv, 0.84F));
+                if (u1 < 1) l.add(cote(s, d, a, r, h, true, 1, u1, v0, v1, e, cu, cv, 0.80F));
+                if (u0 > 0) l.add(cote(s, d, a, r, h, true, -1, u0, v0, v1, e, cu, cv, 0.90F));
                 if (v1 < 1) l.add(cote(s, d, a, r, h, false, 1, v1, u0, u1, e, cu, cv, 1));
-                if (v0 > 0) l.add(cote(s, d, a, r, h, false, -1, v0, u0, u1, e, cu, cv, 0.5F));
+                if (v0 > 0) l.add(cote(s, d, a, r, h, false, -1, v0, u0, u1, e, cu, cv, 0.55F));
             }
         }
 
@@ -322,7 +322,7 @@ public final class Vegetation {
             Vec3i c = enU ? r : h, norme = new Vec3i(c.getX() * sens, c.getY() * sens, c.getZ() * sens), droite = a.cross(norme), le = enU ? h : r;
             boolean direct = droite.getX() * le.getX() + droite.getY() * le.getY() + droite.getZ() * le.getZ() > 0;
             for (int i = 0; i < 4; i++) {
-                float m = i > 1 == direct ? m1 : m0, w = i == 0 || i == 3 ? e : 0, dedans = bord - sens * (0.02F + e - w);   // l'image du bord de la pierre se replie sur son cote
+                float m = i > 1 == direct ? m1 : m0, w = i == 0 || i == 3 ? e : 0, dedans = bord - sens * (0.07F + e - w);   // l'image du bord de la pierre se replie sur son cote
                 point(q, s, a, r, h, enU ? bord : m, enU ? m : bord, w, cu + (enU ? dedans : m), cv + (enU ? m : dedans), norme, k);
             }
             return q.bakeQuad();
