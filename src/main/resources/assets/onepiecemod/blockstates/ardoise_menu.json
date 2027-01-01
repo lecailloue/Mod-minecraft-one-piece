@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/ardoise_menu"},"facing=east":{"model":"onepiecemod:block/ville/ardoise_menu","y":90},"facing=south":{"model":"onepiecemod:block/ville/ardoise_menu","y":180},"facing=west":{"model":"onepiecemod:block/ville/ardoise_menu","y":270}}}

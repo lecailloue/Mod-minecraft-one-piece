@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/brouette_courges"},"facing=east":{"model":"onepiecemod:block/ville/brouette_courges","y":90},"facing=south":{"model":"onepiecemod:block/ville/brouette_courges","y":180},"facing=west":{"model":"onepiecemod:block/ville/brouette_courges","y":270}}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/etalage_babioles"},"facing=east":{"model":"onepiecemod:block/ville/etalage_babioles","y":90},"facing=south":{"model":"onepiecemod:block/ville/etalage_babioles","y":180},"facing=west":{"model":"onepiecemod:block/ville/etalage_babioles","y":270}}}

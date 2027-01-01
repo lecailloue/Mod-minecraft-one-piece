@@ -10,6 +10,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -39,14 +40,18 @@ import net.minecraft.world.level.pathfinder.PathType;
 import java.util.EnumSet;
 
 /**
- * Un habitant d'Elyshimasi : trente-six metiers, chacun son allure (tools/vege/habitants_metiers.py), sa place dans la ville (world/Habitants) et ses trois phrases.
+ * Un habitant des iles : trente-six metiers a Elyshimasi, quinze sur l'ile d'automne, chacun son allure (tools/vege/habitants_metiers.py), sa place dans la ville (world/Habitants) et ses trois phrases.
  * Il reste pres de son poste, ouvre les portes, regarde passer les gens ; un clic droit et il s'incline, puis il parle. Le dessin est dans client/HabitantRenderer.
  */
 public class Habitant extends PathfinderMob implements Npc {
     /** Dans l'ordre des planches ; c'est aussi le nom des fichiers et la cle des textes. */
     public static final String[] METIERS = {"paysan", "fleuriste", "apiculteur", "boulangere", "cuisinier", "theiere", "pecheur", "poissonniere", "menuisier", "epiciere", "vigneron", "herboriste",
             "forgeron", "armuriere", "charpentier", "sculptrice", "potier", "tisserande", "horloger", "teinturiere", "papetier", "architecte", "verrier", "mosaiste",
-            "ancien", "dame", "servante", "garde", "guerriere", "capitaine", "philosophe", "astronome", "voyageur", "marchand", "pretresse", "aventurier"};
+            "ancien", "dame", "servante", "garde", "guerriere", "capitaine", "philosophe", "astronome", "voyageur", "marchand", "pretresse", "aventurier",
+            // ceux de l'ile d'automne (tools/vege/habitants_automne.py)
+            "a_marin", "a_pecheur", "a_tavernier", "a_serveuse", "a_bucheron", "a_fermiere", "a_marchande", "a_garde", "a_capitaine", "a_cartographe", "a_forgeron", "a_mineur", "a_grandmere", "a_musicien", "a_boulangere"};
+    /** L'air du musicien : des demi-tons, 99 pour un silence. */
+    private static final int[] AIR = {0, 99, 3, 5, 7, 99, 5, 3, 0, 99, -2, 0, 3, 99, 0, 99, 7, 99, 10, 7, 5, 99, 3, 5, 0, 99, 3, -2, 0, 99, 99, 99};
     private static final byte SALUE = 70;
     public static final int SALUT = 26;
     private static final EntityDataAccessor<Integer> METIER = SynchedEntityData.defineId(Habitant.class, EntityDataSerializers.INT);
@@ -209,10 +214,23 @@ public class Habitant extends PathfinderMob implements Npc {
         if (salue > 0) salue--;
     }
 
+    /** Le musicien joue : un air de luth, puis il se repose. */
+    public boolean joue() { return nom().equals("a_musicien") && (tickCount + getId() * 97) % 640 < 384 && getDeltaMovement().horizontalDistanceSqr() < 0.001; }
+
+    private void musique() {
+        int t = (tickCount + getId() * 97) % 640;
+        if (t % 6 != 0 || !joue() || !(level() instanceof ServerLevel level) || level.getNearestPlayer(this, 24) == null) return;
+        int note = AIR[t / 6 % AIR.length];
+        if (note == 99) return;
+        level.playSound(null, getX(), getY() + 1, getZ(), SoundEvents.NOTE_BLOCK_GUITAR.value(), SoundSource.NEUTRAL, 0.45F, (float) Math.pow(2, (note - 2) / 12.0));
+        if (t % 12 == 0) level.sendParticles(net.minecraft.core.particles.ParticleTypes.NOTE, getX() + random.nextGaussian() * 0.35, getY() + 2.1, getZ() + random.nextGaussian() * 0.35, 0, (note + 12) / 24.0, 0, 0, 1);
+    }
+
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (ecoute > 0 && client == null) ecoute = 0;
+        musique();
         // tombe dans le port, pousse trop loin : il rentre quand personne ne regarde
         if (tickCount % 200 == 0 && foyer != null && (!foyer.closerThan(blockPosition(), rayon + 24) || isInWater()) && level().getNearestPlayer(this, 24) == null && level().isLoaded(foyer)) {
             getNavigation().stop();

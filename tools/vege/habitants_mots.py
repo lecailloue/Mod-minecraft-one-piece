@@ -1,7 +1,7 @@
 """Ce que disent les habitants d'Elyshimasi : trois phrases chacun, en francais et en anglais. Certaines mettent sur la piste des gardiens de l'ile."""
 AUTRES = {
-    "entity.onepiecemod.habitant": ("Habitant d'Elyshimasi", "Elyshimasi Townsfolk"),
-    "item.onepiecemod.habitant_spawn_egg": ("Œuf : habitant d'Elyshimasi", "Elyshimasi Townsfolk Spawn Egg"),
+    "entity.onepiecemod.habitant": ("Habitant", "Townsfolk"),
+    "item.onepiecemod.habitant_spawn_egg": ("Œuf : habitant", "Townsfolk Spawn Egg"),
     "onepiecemod.habitant.inconnu": ("Personne ne s'appelle comme ça ici.", "Nobody goes by that name here."),
 }
 MOTS = {

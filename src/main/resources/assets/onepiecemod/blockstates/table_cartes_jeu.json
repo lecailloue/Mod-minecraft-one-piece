@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/table_cartes_jeu"},"facing=east":{"model":"onepiecemod:block/ville/table_cartes_jeu","y":90},"facing=south":{"model":"onepiecemod:block/ville/table_cartes_jeu","y":180},"facing=west":{"model":"onepiecemod:block/ville/table_cartes_jeu","y":270}}}

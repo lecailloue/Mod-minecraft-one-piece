@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/epouvantail"},"facing=east":{"model":"onepiecemod:block/ville/epouvantail","y":90},"facing=south":{"model":"onepiecemod:block/ville/epouvantail","y":180},"facing=west":{"model":"onepiecemod:block/ville/epouvantail","y":270}}}

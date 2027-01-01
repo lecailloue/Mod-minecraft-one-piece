@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/chevalet"},"facing=east":{"model":"onepiecemod:block/ville/chevalet","y":90},"facing=south":{"model":"onepiecemod:block/ville/chevalet","y":180},"facing=west":{"model":"onepiecemod:block/ville/chevalet","y":270}}}

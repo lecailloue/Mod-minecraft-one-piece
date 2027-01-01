@@ -3,6 +3,7 @@ Usage : python3 tools/habitants.py [noms...]   (tools/vege/habitants*.py : la sc
 import struct, sys, os, json; sys.path[:0] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), "vege")]
 from habitants_gens import *
 from habitants_mots import MOTS, AUTRES
+import habitants_automne; from habitants_mots_automne import MOTS_A; MOTS.update(MOTS_A)   # les gens de l'ile d'automne
 A = "src/main/resources/assets/onepiecemod/"; OSS = list(OS)
 def bouge(t): return dict(bras_d=(26*t, 0, -5*t), bras_g=(-14*t, 0, 5*t), avant_d=(-14, 0, 0), jambe_d=(-26*t, 0, 0), jambe_g=(26*t, 0, 0), tete=(10*t, 45*t, 0))
 def ecris(nom):

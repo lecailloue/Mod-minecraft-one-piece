@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/treteau_scie"},"facing=east":{"model":"onepiecemod:block/ville/treteau_scie","y":90},"facing=south":{"model":"onepiecemod:block/ville/treteau_scie","y":180},"facing=west":{"model":"onepiecemod:block/ville/treteau_scie","y":270}}}

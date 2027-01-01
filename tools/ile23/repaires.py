@@ -492,6 +492,7 @@ def mine_or(p, nom="mine d'or"):
     # --- la voie : elle sort de la galerie, tourne, file sur ses treteaux jusqu'a la cabane
     fond = lambda a, b: HL(a, b)+1
     treteau(p, [(16, -9), (34, -9), (48, -10)], 0, fond, 2, 2, 5); treteau(p, [(48, -13), (58, -13)], 0, fond, 6, 3, 5, etoffe=0)
+    CLAIRIERE[p.rect(12, -18, 62, -3)] = True   # aucun arbre ne pousse dans les treteaux
     M = Maison(p, 50, -14, 58, -8, 0, (4,), sol=PM); M.toit("x"); M.porte("n", 54); M.fen("n", 51, 0, 2, 2); M.fen("w", -11, 0, 1, 2) if 0 else None; q = Piece(p, 51, -13, 57, -9, 0, 4, [("n", 54)]); q.suite("s", ["etagere_minerai", "caisse_or", "lit_fort_tete" if 0 else "commode", "tonneau_fort", "caisse_lingots"]); q.suite("e", ["bureau_fort", "caisse_fort"]); q.poutres(); [p.set(a, 1, b, ob(n)) for a, b, n in ((46, -13, "caisse_or"), (46, -14, "tonneau_fort"), (47, -7, "caisse_fort"), (59, -16, "tas_or"))]
     p.box(42, 0, -16, 49, 0, -13, PM); treteau(p, [(44, -13), (48, -13)], 0, fond, 3, 9, 4, garde=False)
     V1 = droite((0, 21), (0, -9), (46, -9)); [p.set(a, 0, b, PM) for a, b in V1 if p.get(a, 0, b) <= 1]; [p.box(a, 1, b, a, 4, b, "air") for a, b in V1 if b < 0 or b > 2]; voie(p, V1, 1); p.set(7, 1, -9, ob("wagonnet_or", "east")); p.set(30, 1, -9, ob("wagonnet_or", "east"))

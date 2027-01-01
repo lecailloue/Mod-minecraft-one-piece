@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/brouette_foin"},"facing=east":{"model":"onepiecemod:block/ville/brouette_foin","y":90},"facing=south":{"model":"onepiecemod:block/ville/brouette_foin","y":180},"facing=west":{"model":"onepiecemod:block/ville/brouette_foin","y":270}}}

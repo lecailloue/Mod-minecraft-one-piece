@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/oriflamme_ecrue"},"facing=east":{"model":"onepiecemod:block/ville/oriflamme_ecrue","y":90},"facing=south":{"model":"onepiecemod:block/ville/oriflamme_ecrue","y":180},"facing=west":{"model":"onepiecemod:block/ville/oriflamme_ecrue","y":270}}}
