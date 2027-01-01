@@ -80,6 +80,7 @@ def roc2(c, fissures=4):
         o[..., :3] *= (1+.10*(r.random(fissures)-.5))[lab][..., None]; e = q[1]-q[0]; g = dou(r, 8) > .42; o[(e < 1.1) & g, :3] *= .74; o[(e >= 1.1) & (e < 2.2) & g, :3] *= 1.08; biseau(o, 0, 32, 0, 32, 1.22, .55, 2); return np.clip(o, 0, 255)
     return f
 ROC = (138, 136, 149)
+from scipy import ndimage as nd
 def roche_grande(r, L=192):
     """Une paroi de douze blocs de cote, sans couture et sans carreaux, en gros pixels : des facettes anguleuses eclairees d'en haut, des fentes qui s'interrompent, des coulees sombres, un peu de mousse."""
     Y_, X_ = np.mgrid[0:L, 0:L].astype(float)
@@ -90,12 +91,25 @@ def roche_grande(r, L=192):
         for k, (a, b) in enumerate(p): u, v = np.abs(tou(X_+w1-a))*ex, np.abs(tou(Y_+w2-b)); d = np.maximum(u, v)*.62+(u+v)*.38; m = d < d1; d2 = np.where(m, d1, np.minimum(d2, d)); la[m] = k; d1 = np.where(m, d, d1)
         t = g.uniform(-1, 1, (n, 2)); return la, d2-d1, sum(t[la][..., k]*tou((X_ if k == 0 else Y_)-p[la][..., k]) for k in (0, 1)), g.random(n)[la]
     la, e, pente, c = facettes(84, r, .70); lb, e2, pente2, c2 = facettes(430, r, .74, 3.); k = 1+.22*(c-.5)+np.clip(pente/85, -.13, .13)+.12*(c2-.5)+np.clip(pente2/40, -.06, .06)
-    k += .12*(champ(48, r)-.5)+.07*(champ(12, r)-.5)+.07*(r.random((L, L))-.5); coul = champ(24, r)*.6+champ(8, r)*.4; f1 = (e < .85) & (coul > .50); k = np.where(f1, k*.64, k); k = np.where(np.roll(f1, 1, 0) & ~f1, k*1.14, k); bord = (la != np.roll(la, 1, 0)) & ~f1; k = np.where(bord, k*1.07, k)
+    k += .12*(champ(48, r)-.5)+.07*(champ(12, r)-.5)+.07*(r.random((L, L))-.5); coul = champ(24, r)*.6+champ(8, r)*.4; f1 = (e < .85) & (coul > .50); lab, nl = nd.label(np.tile(f1, (3, 3)), np.ones((3, 3))); tai = np.bincount(lab.ravel()); f1 &= (tai[lab] >= 14)[L:2*L, L:2*L]; k = np.where(f1, k*.64, k); k = np.where(np.roll(f1, 1, 0) & ~f1, k*1.14, k); bord = (la != np.roll(la, 1, 0)) & ~f1; k = np.where(bord, k*1.07, k)
     ombre = np.clip((champ(32, r)*.65+champ(8, r)*.35-.56)*3.2, 0, 1); k *= 1-.17*ombre; o = np.zeros((L, L, 4)); o[..., :3] = np.array(ROC)*k[..., None]; o[..., 3] = 255
     m = champ(24, r)*.45+champ(8, r)*.35+champ(4, r)*.20+.10*f1; q = m > np.quantile(m, .935); o[q, :3] = o[q, :3]*.40+np.array((98, 106, 44))*(.60*(.66+.6*r.random((L, L))))[..., None][q]; o = np.clip(o, 0, 255); return np.kron(o, np.ones((2, 2, 1)))
+def terre_grande(r, L=192):
+    """Le sol battu de la mine, douze blocs sans couture : la terre tassee, les cailloux enfonces, les flaques sombres, de la poussiere d'or."""
+    Y_, X_ = np.mgrid[0:L, 0:L].astype(float)
+    def champ(c, g):   # un bruit doux qui se referme
+        n = L//c; t = g.random((n, n)); u, v = X_/c, Y_/c; i, j = np.floor(u).astype(int), np.floor(v).astype(int); fu, fv = u-i, v-j; fu, fv = fu*fu*(3-2*fu), fv*fv*(3-2*fv); q = lambda a, b: t[b % n, a % n]; return (q(i, j)*(1-fu)+q(i+1, j)*fu)*(1-fv)+(q(i, j+1)*(1-fu)+q(i+1, j+1)*fu)*fv
+    k = .82+.34*(champ(48, r)-.5)+.30*(champ(16, r)-.5)+.16*(champ(6, r)-.5)+.10*(r.random((L, L))-.5); o = np.zeros((L, L, 4)); tei = champ(24, r)[..., None]; o[..., :3] = (np.array((112, 90, 74))*(1-tei)+np.array((98, 86, 80))*tei)*k[..., None]; o[..., 3] = 255; tou = lambda v: (v+L/2) % L-L/2; dense = champ(32, r)
+    for _ in range(620):   # les cailloux
+        x, y = r.integers(0, L, 2); q = dense[y, x]
+        if r.random() > q*1.5-.25: continue
+        u, v = r.uniform(.9, 3.1), r.uniform(.8, 2.3); d = np.maximum(np.abs(tou(X_-x))/u, np.abs(tou(Y_-y))/v)*.7+(np.abs(tou(X_-x))/u+np.abs(tou(Y_-y))/v)*.3; m = d < 1; om = (np.roll(np.roll(m, 1, 0), 1, 1)) & ~m; o[om, :3] *= .74; c = np.array(ROC)*r.uniform(.72, 1.0); o[m, :3] = c*(1+.10*(r.random((L, L))[m][:, None]-.5)); h_ = m & ~np.roll(m, 1, 0); o[h_, :3] *= 1.13
+    for _ in range(70): x, y = r.integers(0, L, 2); o[y, x, :3] = (232, 180, 62) if r.random() < .6 else (190, 130, 36)
+    return np.kron(np.clip(o, 0, 255), np.ones((2, 2, 1)))
 ROCHE_ = roche_grande(rng("roche_grande")); add("roche_grand", "texture", lambda r: ROCHE_, "", "")
 def roc2(c, fissures=4): return lambda r: (lambda a, b: ROCHE_[a:a+32, b:b+32]*np.array([*(np.array(c)/np.array(ROC)), 1.]))(int(r.integers(0, 11))*32, int(r.integers(0, 11))*32).copy()
 for n, fr, en in (("roc_gris", "Roc gris", "Grey Rock"), ("roc_sombre", "Roc sombre", "Dark Rock"), ("roc_moussu", "Roc moussu", "Mossy Rock")): add(n, "plein", lambda r: ROCHE_[64:96, 32:64], fr, en); C[n]["roche"] = 0   # les trois partagent la meme paroi : plus de couture d'un bloc a l'autre (client/Vegetation.java, « feuillage », style roche)
+TERRE_ = terre_grande(rng("terre_grande")); add("terre_mine_grand", "texture", lambda r: TERRE_, "", ""); add("terre_mine", "plein", lambda r: TERRE_[64:96, 32:64], "Terre battue de la mine", "Trodden Mine Floor"); C["terre_mine"].update(roche=0, image="terre_mine_grand")
 # ------------------------------------------------------------------ les sols
 FM = ((214, 74, 24), (232, 122, 30), (198, 40, 28), (236, 164, 44))   # les feuilles tombees
 ERABLES = [np.array([[q == "#" for q in l] for l in p.split("|")]) for p in ("...#...|.#.#.#.|.#####.|##.#.##|..###..|.##.##.|...#...", "..#...|.###.#|######|.####.|##.#..|...#..", "...#...|#.###.#|.#####.|..###..|.##.##.|...#...|...#...")]

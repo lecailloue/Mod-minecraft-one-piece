@@ -264,8 +264,8 @@ def vue(path, cam, to, w=1100, h=620, fov=62, far=1500):
         if k not in ti: ti[k] = len(tl); tl.append(t() if callable(t) else t)
         return ti[k]
     for i in range(2, n):
-        if PAL[i] == "barrier" or PAL[i][:7] == "@coffre" or PAL[i][:5] == "light" or PAL[i] in ("o:feu_ancien", "bubble_column[drag=false]") or PAL[i][:10] == "o:branche_" or PAL[i][:8] == "o:arbre_" or PAL[i][:2] == "o:" and PAL[i][2:].split("[")[0] in creux(): continue
-        m = modele3d(PAL[i])
+        if PAL[i] == "cobweb" or PAL[i] == "barrier" or PAL[i][:7] == "@coffre" or PAL[i][:5] == "light" or PAL[i] in ("o:feu_ancien", "bubble_column[drag=false]") or PAL[i][:10] == "o:branche_" or PAL[i][:8] == "o:arbre_" or PAL[i][:2] == "o:" and PAL[i][2:].split("[")[0] in creux(): continue
+        m = modele3d("o:caisse_fort[facing=north]" if PAL[i][:5] == "@mine" else PAL[i])
         if m: b = m[0]; tb[i, :len(b)] = [tid(q, lambda: peinture(q)) for q in m[1]]
         else: b, t = modele(PAL[i]); tb[i] = tid(i, t)
         nb[i] = len(b); box[i, :len(b)] = b
@@ -279,8 +279,8 @@ def vue(path, cam, to, w=1100, h=620, fov=62, far=1500):
             tb[nn_, :len(b)] = [tid(q, lambda: peinture(q)) for q in ts]; nb[nn_] = len(b); box[nn_, :len(b)] = b; e = c+(d[0], d[2], d[1]); e = e[(e >= 0).all(1) & (e < VV.shape).all(1)]; e = e[VV[e[:, 0], e[:, 1], e[:, 2]] == 0]; e = e[e[:, 2]+Y0 > H[s0][e[:, 0], e[:, 1]]]; VV[e[:, 0], e[:, 1], e[:, 2]] = nn_; remis.append(e); nn_ += 1
     for i in ici[ici > 1]:   # les feuillages continus : des morceaux differents de la grande image, des touffes ailleurs a chaque fois
         b0 = PAL[i].split("[")[0]; f = f"src/main/resources/assets/onepiecemod/textures/block/ville/{b0[2:]}_grand.png"
-        if b0[:6] == "o:roc_" and nn_+12 < n+3990:   # la paroi continue : chaque bloc prend le morceau de sa place
-            from PIL import Image; m_ = np.array(Image.open("src/main/resources/assets/onepiecemod/textures/block/ville/roche_grand.png").convert("RGBA")).astype(float); m_ = m_.reshape(192, 2, 192, 2, 4).mean((1, 3)).astype(np.uint8); c = np.argwhere(VV == i); pe = tl[int(tb[i, 0].ravel()[0])].copy() if 0 else None; r_ = np.random.default_rng(i)
+        if (b0[:6] == "o:roc_" and b0[-6:] != "_dalle" and b0[-9:] != "_escalier" or b0 == "o:terre_mine") and nn_+12 < n+3990:   # la paroi continue : chaque bloc prend le morceau de sa place
+            from PIL import Image; m_ = np.array(Image.open("src/main/resources/assets/onepiecemod/textures/block/ville/"+("terre_mine_grand" if b0 == "o:terre_mine" else "roche_grand")+".png").convert("RGBA")).astype(float); m_ = m_.reshape(192, 2, 192, 2, 4).mean((1, 3)).astype(np.uint8); c = np.argwhere(VV == i); pe = tl[int(tb[i, 0].ravel()[0])].copy() if 0 else None; r_ = np.random.default_rng(i)
             for u in range(4):
                 for v in range(3):
                     q_ = c[((c[:, 0]+c[:, 1]) % 4 == u) & (c[:, 2] % 3 == 2-v)]; t_ = m_[v*16:v*16+16, u*16:u*16+16].copy()

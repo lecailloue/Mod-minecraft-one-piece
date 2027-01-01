@@ -5249,5 +5249,11 @@
   "block.onepiecemod.lit_casse_pied": "Lit défoncé (pied)",
   "block.onepiecemod.planches_clouees": "Planches clouées",
   "block.onepiecemod.poutre_brisee": "Poutre brisée",
-  "block.onepiecemod.journal_mineur": "Journal du mineur"
+  "block.onepiecemod.journal_mineur": "Journal du mineur",
+  "block.onepiecemod.rigole_or": "Rigole d'or en fusion",
+  "block.onepiecemod.etai_mine": "Étai de mine",
+  "block.onepiecemod.etai_chapeau": "Chapeau d'étai",
+  "block.onepiecemod.terre_mine": "Terre battue de la mine",
+  "block.onepiecemod.terre_mine_escalier": "Escalier : terre battue de la mine",
+  "block.onepiecemod.terre_mine_dalle": "Dalle : terre battue de la mine"
 }

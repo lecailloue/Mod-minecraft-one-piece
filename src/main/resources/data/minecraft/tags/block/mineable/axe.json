@@ -486,6 +486,8 @@
     "onepiecemod:lit_casse_pied",
     "onepiecemod:planches_clouees",
     "onepiecemod:poutre_brisee",
-    "onepiecemod:journal_mineur"
+    "onepiecemod:journal_mineur",
+    "onepiecemod:etai_mine",
+    "onepiecemod:etai_chapeau"
   ]
 }

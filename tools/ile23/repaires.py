@@ -572,7 +572,147 @@ def mine_or(p, nom="mine d'or"):
     p.set(-65, 6, 47, LAP); p.set(-66, 1, 47, "@chest"); piece(nom+" tresor", p, -63, 1, 47, 2); piece(nom+" passerelle", p, -24, 1, 58, 2); piece(nom+" caverne", p, ca, BAS+1, cb, 3); piece(nom+" grue", p, -8, 1, 42, 1); x, z = p.at(ca, cb); ARENES.append((nom, x, p.y+BAS+1, z, 14))
     # le vide au-dessus du portail : du lierre, des grappes
     v = Vol(p, -28, 0, -13, 60, 24, 12); w = v.lire(); orner(v, (w <= 1) & (v.j > H[v.i, v.k]), .10, 1.2, .05, .02)
-    etendards_mine(p, BAS, ca, cb)
+    salles_mine(p, BAS); etendards_mine(p, BAS, ca, cb)
+# ------------------------------------------------------------------------------------------------ les salles de la mine
+LEST = [RG, RG, RS, RM]; TM = "o:terre_mine"
+def filons_(v, part, g):
+    """Des veines d'or en nuages dans la roche qui borde le vide."""
+    w = v.lire(); bord = nd.binary_dilation(w == 1) & np.isin(w, [pid(RG), pid(RS), pid(RM)]); k = v.bruit(3.4, g)+.5*v.bruit(1.7, g+1); s = np.quantile(k[bord], 1-part) if bord.any() else 9; v.melange(bord & (k > s), PG, [.38, .24, .24, .14])
+def sol_mine(v, m, g, roc=.34):
+    """Le sol battu, d'un seul tenant, et la roche nue qui affleure par plaques."""
+    n = v.bruit(5.5, g+70); v.mettre(m & (n <= roc), TM); v.mettre(m & (n > roc), RG)
+def cadre_(p, a, b, axe, y, h, larg=2, m="miel", feu=False, casse=False):
+    """Un cadre de galerie en travers du passage ; axe : le sens de la galerie."""
+    q = lambda u, yy, st: p.set(a+(u if axe == "b" else 0), yy, b+(u if axe == "a" else 0), st); f0, f1 = ("east", "west") if axe == "b" else ("south", "north"); t = "x" if axe == "b" else "z"
+    for s in (-1, 1):
+        for yy in range(y+1, y+h): q(s*larg, yy, po("y", m))
+        q(s*larg, y+h-1, ob("poutre_ferree_"+m)); casse and s > 0 or q(s*(larg-1), y+h-1, ob("contrefiche_"+m, f0 if s < 0 else f1))
+    for u in range(-larg, larg+1): casse and u == larg-1 or q(u, y+h, po(t, m))
+    feu and q(0, y+h-1, LAP)
+def boyau(p, P_, y, larg=2, h=5, g=1, part=.07, pas=6, sauf=(), sol=True, m="miel", feux=2, casse=0.):
+    """Une galerie de mine : le vide aux bords irreguliers, le sol battu, les cadres de bois, les feux, les veines d'or. Rend ses cases."""
+    L = droite(*P_); aa, bb = [a for a, b in L], [b for a, b in L]; e = larg+4; v = Vol(p, min(aa)-e, y-3, min(bb)-e, max(aa)+e, y+h+4, max(bb)+e); pl = np.ones(v.a.shape[::2], bool)
+    for a, b in L: pl[a-min(aa)+e, b-min(bb)+e] = False
+    d = nd.distance_transform_cdt(pl, "chessboard")[:, None, :]; n = v.bruit(4., g); w = v.lire(); bois = np.isin(w, [i for i, q in enumerate(PAL) if q.startswith(("o:poteau", "o:poutre", "o:contrefiche", "o:planches"))]); air = ((d+n*.8 <= larg+.45) | (d <= 1)) & (v.y >= y+1) & (v.y <= y+h-(d >= larg)+np.maximum(0, n)*1.4) & ~bois
+    creuser(v, air, LEST, 2); filons_(v, part, g+40); s = (v.y == y) & (d <= larg+1) & ~bois & (w != pid("water")) & (w != pid(DF)); sol and sol_mine(v, s & nd.binary_dilation(air), g)
+    k = 0
+    for i, (a, b) in enumerate(L):
+        if i % pas != pas//2 or i < 2 or i > len(L)-3: continue
+        if len({L[i+j][0] for j in (-2, 0, 2)}) > 1 and len({L[i+j][1] for j in (-2, 0, 2)}) > 1 or any(abs(a-c) <= 3 and abs(b-f) <= 3 for c, f in sauf): continue
+        k += 1; cadre_(p, a, b, "b" if L[i-1][0] == a else "a", y, h, larg, m, feux and k % feux == 0, hb(casse))
+    return L
+def garni(p, L, y, larg=2, pas=3, choix=None, sauf=()):
+    """Les objets le long d'une galerie, contre les parois, jamais au milieu."""
+    choix = choix or ["caisse_fort", "tonneau_fort", "caisse_charbon", "tas_charbon", "seau_minerai", "gravats_1", "gravats_3", "pioche_mur", "pelle_mur", "pioche_mur", "corde_lovee", "tas_or_petit", "pierre_tombee_2", "caisse_cassee", "tonneau_casse", "pioche_plantee"]
+    for i in range(2, len(L)-2, pas):
+        a, b = L[i]; s = -1 if hb() else 1; x = L[i-1][0] == a; aa, bb = (a+s*larg, b) if x else (a, b+s*larg)
+        if hb(.25) or L[i-1][0] != L[i+1][0] and L[i-1][1] != L[i+1][1] or any(abs(a-c) <= 3 and abs(b-f) <= 3 for c, f in sauf): continue
+        n = tb_(choix); f = ("east" if s < 0 else "west") if x else ("south" if s < 0 else "north"); u, w = (aa+s, bb) if x else (aa, bb+s)
+        if p.get(aa, y+1, bb) > 1 or p.get(aa, y, bb) <= 1 or n.endswith(("mur", "plantee")) and p.get(u, y+2, w) <= 1: continue
+        p.set(aa, y+(2 if n == "pioche_plantee" else 1), bb, ob(n, f if n.endswith(("mur", "plantee")) else tb_(NSEW)))
+def alveole(p, a0, b0, a1, b1, y, h, g, brut=1., murs=None, sol=None, pr=None, voute=1.):
+    """Une salle creusee : brute (les parois ondulent) ou taillee (brut=0)."""
+    v = Vol(p, a0-4, y-3, b0-4, a1+4, y+h+4, b1+4); n = v.bruit(4.5, g); m = np.minimum(np.minimum(v.a-a0, a1-v.a), np.minimum(v.b-b0, b1-v.b))+.5; haut = h-np.maximum(0, 1.8-m)*voute+n*1.3*brut; air = (m+n*1.3*brut >= (.35 if brut else 0)) & (v.y >= y+1) & (v.y <= y+haut); creuser(v, air, murs or LEST, 2 if brut else 1)
+    w = v.lire(); q = (v.y == y) & nd.binary_dilation(air, np.ones((3, 3, 3))) & ~np.isin(w, [pid(DF), pid("water")]); v.melange(q, sol, pr) if sol else sol_mine(v, q, g); return v
+def four_(p, c, b, y, h):
+    """Un grand fourneau maconne : la bouche en arc regarde +b, le manteau en gradins, la cheminee jusqu'a la voute."""
+    p.box(c-2, y+1, b-3, c+2, y+5, b, PF); p.box(c-1, y+2, b-2, c+1, y+3, b, "air"); p.box(c, y+4, b-1, c, y+4, b, "air"); [p.set(c+s, y+4, b, esc(PF, "west" if s < 0 else "east", True)) for s in (-1, 1)]; [p.set(c+i, y+2, b-1, ob("fonderie_feu", "south")) for i in (-1, 0, 1)]
+    p.box(c-3, y+5, b+1, c+3, y+5, b+1, dal(PF)); p.box(c-2, y+6, b-3, c+2, y+6, b-1, PF); [p.set(c+i, y+6, b, esc(PF, "north")) for i in range(-2, 3)]; p.box(c-1, y+7, b-3, c+1, y+h+1, b-2, PF); [p.set(c+i, y+7, b-1, esc(PF, "north")) for i in (-1, 0, 1)]; [p.box(c+s*2, y+1, b+1, c+s*2, y+2, b+1, po("y", "miel")) for s in ()]; [p.set(c+s*2, y+3, b+1, LAM+"[facing=south]") for s in (-1, 1)]
+def salles_mine(p, B, nom="mine d'or"):
+    """Sous la mine : les galeries, la reserve aux coffres, la salle des fours, les chantiers ou l'on mine, le dortoir et la chambre abandonnes, la salle effondree, la grande veine, la galerie noyee."""
+    etat = RB.bit_generator.state; Y2 = -22; pose = lambda y, L: [p.get(a, y+1, b) <= 1 and p.get(a, y, b) > 1 and p.set(a, y+1, b, n if "[" in n else ob(n, f)) for a, b, n, f in L]; sur = lambda y, L: [p.set(a, y, b, n if "[" in n else ob(n, f)) for a, b, n, f in L]; N_, S_, E_, O_ = "north", "south", "east", "west"
+    coffre = lambda f: f"@mine[facing={f}]"; rr_ = lambda a0, b0, a1, b1, y, L: [voie(p, [q for q in droite((a0, b0), (a1, b1)) if p.get(q[0], y+1, q[1]) <= 1 or "voie_mine" in PAL[p.get(q[0], y+1, q[1])]], y+1)] if L else None
+    # --- le premier niveau : de la caverne a la caverne, en boucle ; une branche condamnee
+    portes = ((17, 29), (17, 14), (10, 4), (-14, 4), (-37, 4), (-49, 10), (-49, 4), (5, 34), (17, 4))
+    T1 = boyau(p, [(-5, 34), (17, 34), (17, 4), (-49, 4), (-49, 29), (-43, 31)], B, 2, 5, 2501, .08, 6, portes); BR = boyau(p, [(-49, 3), (-49, -8)], B, 2, 5, 2507, .05, 5, (), feux=0, casse=.7); PU = boyau(p, [(5, 24), (5, 33)], B, 1, 4, 2509, .05, 5, feux=0); boyau(p, [(17, 4), (19, 4)], B, 2, 5, 2511, .05, 9)
+    # --- la reserve aux coffres
+    a0, b0, a1, b1 = 21, 8, 33, 20; h = 6; alveole(p, a0, b0, a1, b1, B, h, 2521, 0, [PF, PF, PFM, RG], [DF], None, 1.); p.box(19, B+1, 13, 20, B+3, 15, "air"); p.box(19, B, 13, 20, B, 15, DF); [p.box(19, B+1, b, 20, B+4, b, PF) for b in (12, 16)]; p.box(19, B+4, 12, 20, B+4, 16, PF); [p.set(20, B+3, b, esc(PF, s, True)) for b, s in ((13, N_), (15, S_))]; p.set(18, B+3, 12, LAM+"[facing=west]"); p.set(18, B+3, 16, LAM+"[facing=west]"); p.box(18, B+1, 12, 18, B+2, 12, "air"); p.box(18, B+1, 16, 18, B+2, 16, "air")
+    for a in (24, 30):
+        for b in (11, 17): p.box(a, B+1, b, a, B+h, b, po("y", "miel")); p.set(a, B+4, b, ob("poutre_ferree_miel")); [p.set(a+i, B+5, b+k, ob("contrefiche_miel", f)) for i, k, f in ((1, 0, E_), (-1, 0, O_))]
+        p.box(a, B+6, 8, a, B+6, 20, po("z", "miel"))
+    for b in (11, 17): [p.set(a, B+6, b, po("x", "miel")) for a in range(21, 34)]
+    p.set(27, B+6, 14, po("x", "miel")); p.box(25, B+6, 14, 29, B+6, 14, po("x", "miel")); p.set(27, B+5, 14, LAP)
+    for a in range(21, 34):   # les etageres aux murs, et les coffres au pied
+        for b, f in ((8, S_), (20, N_)):
+            if a % 3 != 0 and a not in (21, 33): [p.set(a, B+y, b, ob(n, f)) for y, n in ((1, "etagere_minerai"), (2, "caisse_or" if 0 else "etagere_minerai"), (3, tb_(["caisse_fort", "tonneau_fort", "caisse_or", "caisse_lingots"])))]
+            else: p.set(a, B+1, b, coffre(f)) if a not in (21, 33) else p.set(a, B+1, b, ob("tonneau_fort")); p.set(a, B+3, b, LAM+f"[facing={f}]") if a in (27,) else None
+    sur(B+1, [(33, 10, "coffre_tresor", O_), (33, 12, coffre(O_), 0), (33, 13, "caisse_lingots", O_), (33, 14, "caisse_lingots", O_), (33, 15, "caisse_or", O_), (33, 16, coffre(O_), 0), (33, 18, "coffre_tresor", O_), (27, 13, "table_carree", N_), (28, 13, "table_carree", N_), (26, 13, "table_carree", N_), (26, 14, "table_carree", N_), (27, 14, "table_carree", N_), (28, 14, "table_carree", N_), (27, 16, "tabouret_fort", N_), (29, 12, "seau_minerai", N_), (22, 10, "caisse_fort", N_), (22, 18, "caisse_or", N_), (23, 18, "tonneau_argent", N_), (22, 11, "tonneau_fort", N_), (31, 18, "tas_or", N_), (31, 10, "tas_or", N_), (25, 10, "corde_lovee", N_), (25, 18, "tas_or_petit", N_)])
+    sur(B+2, [(33, 13, "caisse_lingots", O_), (33, 14, "caisse_or", O_), (27, 14, "balance_or", N_), (28, 14, "lingots", N_), (26, 14, "livre_carte", N_), (26, 13, "tas_or_petit", N_), (28, 13, "bougies", N_), (22, 10, "tonneau_fort", N_), (22, 18, "caisse_fort", N_)]); loque(p, 33, B+3, 13, "west", "loque_petite"); loque(p, 33, B+3, 15, "west", "loque_petite"); piece(nom+" reserve", p, 23, B+1, 14, 1)
+    # --- le dortoir abandonne
+    v = alveole(p, 21, 24, 33, 33, B, 5, 2531, .55, None, [PM], None, 1.); p.box(18, B+1, 28, 21, B+3, 30, "air"); p.box(19, B, 28, 21, B, 30, PM); [p.box(20, B+1, b, 20, B+4, b, po("y", "miel")) for b in (27, 31)]; p.box(20, B+4, 27, 20, B+4, 31, po("z", "miel")); sur(B+1, [(20, 30, "planche_cassee", N_)]); p.set(20, B+3, 28, ob("planches_clouees", O_))
+    n = v.bruit(3.2, 2533); v.mettre((v.y == B) & (v.lire() == pid(PM)) & (n > .30) & (v.a > 21), TM)
+    for a in (24, 30): cadre_(p, a, 28, "a", B, 5, 4, "sombre", casse=a == 30)
+    for a, n, f in ((22, "lit_casse", 0), (25, "paillasse", 0), (28, "lit_casse", 0), (32, "lit_fort", 0)): t, q = ("paillasse", "paillasse_pied") if n == "paillasse" else (n+"_tete", n+"_pied"); p.set(a, B+1, 24, ob(t, N_)); p.set(a, B+1, 25, ob(q, N_)); p.box(a, B+2, 24, a, B+3, 25, "air")
+    for a, n in ((23, "paillasse"), (26, "lit_casse"), (29, "paillasse"), (32, "lit_casse")): t, q = ("paillasse", "paillasse_pied") if n == "paillasse" else (n+"_tete", n+"_pied"); p.set(a, B+1, 33, ob(t, S_)); p.set(a, B+1, 32, ob(q, S_)); p.box(a, B+2, 32, a, B+3, 33, "air")
+    sur(B+1, [(23, 24, "caisse_cassee", S_), (26, 24, coffre(S_), 0), (29, 24, "tonneau_casse", N_), (27, 33, coffre(N_), 0), (30, 33, "caisse_fort", N_), (24, 33, "gravats_1", N_), (26, 29, "table_cassee", N_), (28, 28, "chaise_renversee", E_), (25, 30, "chaise_renversee", N_), (33, 29, "etabli_fort", O_), (33, 28, "gravats_3", N_), (29, 30, "ossements", E_), (31, 27, "planche_cassee", N_), (22, 32, "gravats_2", E_), (33, 26, "pioche_mur", O_), (23, 30, "pioche_sol", E_), (30, 30, "pierre_tombee_1", N_)]); sur(B+2, [(33, 29, "bougies", O_), (30, 33, "journal_mineur", N_)]); loque(p, 27, B+2, 24, "south", "loque_petite"); p.get(24, B+4, 26) <= 1 and p.set(27, B+4, 28, ob("guirlande_corde", E_)); [p.get(a, B+4, b) <= 1 and p.set(a, B+4, b, "cobweb") for a, b in ((22, 25), (33, 32), (33, 25), (25, 32))]; piece(nom+" dortoir", p, 24, B+1, 29, 1)
+    # --- la salle des fours
+    h = 8; alveole(p, 1, -15, 19, 0, B, h, 2541, .35, [PF, RG, RG, PFM], [DF], None, 1.2); p.box(7, B+1, 1, 13, B+4, 2, "air"); p.box(7, B, 0, 13, B, 3, DF); arche(p, 10, 1, 1, 2.6, 2, y0=B, ep=1.4); p.box(8, B+1, 2, 12, B+4, 2, "air"); [p.set(a, B+4, 2, LAM+"[facing=south]") for a in (6, 14) if p.get(a, B+4, 2) <= 1]
+    for c in (3, 8, 13, 18 if 0 else 17): four_(p, c, -12, B, h); [p.set(c, B+1, b, ob("rigole_or", E_)) for b in (-11, -10)]; p.set(c, B+1, -9, ob("creuset_or")); p.set(c-2, B+1, -11, ob("soufflet", N_)); p.set(c+2, B+1, -11, ob(tb_(["tas_charbon", "bac_charbon", "caisse_charbon"]), S_))
+    for a in (5, 10, 15): p.box(a, B+1, -6, a, B+h, -6, po("y", "miel")) if a != 10 else None; p.box(a, B+h, -11, a, B+h, 0, po("z", "miel"))
+    for a in (5, 15): p.set(a, B+5, -6, ob("poutre_ferree_miel")); [p.set(a, B+7, -6+k, ob("contrefiche_miel", f)) for k, f in ((1, S_), (-1, N_))]
+    p.set(10, B+7, -6, "o:grosse_chaine[facing=north]"); p.set(10, B+6, -6, "o:grosse_chaine[facing=north]"); p.set(10, B+5, -6, ob("creuset_suspendu", N_)); p.set(10, B+7, -2, LAP)
+    for a in (7, 8, 12, 13): p.set(a, B+1, -5, ob("moules_or", N_))
+    p.box(9, B+1, -5, 11, B+1, -5, ob("table_moules", N_)); p.set(6, B+1, -5, ob("caisse_lingots", N_)); p.set(14, B+1, -5, ob("caisse_lingots", N_)); p.set(6, B+2, -5, ob("lingots", N_))
+    for k, b in enumerate((-9, -8, -7)): p.set(1, B+1, b, f"furnace[facing=east,lit={'true' if k != 1 else 'false'}]"); p.set(19, B+1, b, f"blast_furnace[facing=west,lit={'true' if k != 1 else 'false'}]"); p.set(1, B+2, b, dal(PF)); p.set(19, B+2, b, dal(PF))
+    sur(B+1, [(1, -5, coffre(E_), 0), (1, -4, "caisse_charbon", E_), (1, -3, "etagere_minerai", E_), (1, -2, "etagere_minerai", E_), (2, 0, "tonneau_fort", N_), (3, 0, "etabli_fort", N_), (4, 0, "ratelier_outils", N_), (5, 0, "caisse_or", N_), (19, -5, coffre(O_), 0), (19, -4, "caisse_or", O_), (19, -3, "bac_charbon", O_), (19, -2, "tas_charbon", O_), (18, -2, "tas_charbon", N_), (18, 0, "wagonnet_or", E_), (16, 0, "meule_grande", N_), (15, 0, "caisse_fort", N_)]); sur(B+2, [(1, -3, "etagere_minerai", E_), (1, -2, "caisse_lingots", E_), (3, 0, "marteau_mineur", N_), (5, 0, "tonneau_fort", N_), (19, -4, "caisse_lingots", O_)]); piece(nom+" fours", p, 10, B+1, -2, 1)
+    # --- le chantier d'abattage : la paroi d'or, l'echafaudage, les wagonnets
+    h = 9; v = alveole(p, -24, -15, -5, 0, B, h, 2551, 1.25, None, None, None, 1.6); filons_(v, .36, 2552); boyau(p, [(-14, 3), (-14, -2)], B, 2, 5, 2553, .1, 9, feux=0)
+    for a in (-21, -16, -11, -6):
+        for b in (-13, -10): p.box(a, B+1, b, a, B+4, b, po("y", "miel"))
+    p.box(-22, B+4, -13, -5, B+4, -10, PM); [p.set(a, B+4, -9, po("x", "miel")) for a in range(-22, -4)]; [p.box(a, B+5, b, a, B+8, b, "air") for a in range(-21, -6) for b in range(-13, -9)]
+    for a in range(-22, -4): a not in (-9, -8) and p.get(a, B+5, -9) <= 1 and p.set(a, B+5, -9, ob("garde_poteau_miel") if a % 4 == 0 else ob("garde_corps_miel", S_))
+    p.box(-9, B+1, -9, -9, B+4, -9, po("y", "miel")); [p.set(-9, B+k, -8, "ladder[facing=south]") for k in range(1, 5)]; p.set(-9, B+4, -9, po("x", "miel")); p.box(-9, B+5, -9, -9, B+7, -8, "air"); [p.get(a, B+3, -9) <= 1 and p.set(a, B+3, -9, ob("contrefiche_miel", f)) for a, f in ((-20, E_), (-17, O_), (-15, E_), (-12, O_))]
+    rr_(-14, 2, -14, -7, B, 1); p.set(-14, B+1, -6, ob("wagonnet_or", N_)); p.set(-14, B+1, -2, ob("wagonnet_vide", N_)); voie(p, [(a, -11) for a in range(-20, -9)], B+5); p.set(-18, B+5, -11, ob("wagonnet_pierre", E_)) ; p.box(-18, B+6, -11, -18, B+6, -11, "air")
+    pose(B, [(-22, -6, "tas_or", N_), (-21, -7, "pierre_tombee_2", N_), (-20, -5, "gravats_3", N_), (-22, -2, "caisse_or", N_), (-21, -2, "seau_minerai", N_), (-17, -7, "tas_or", N_), (-16, -6, "gravats_1", E_), (-10, -6, "tas_or", N_), (-7, -5, "pierre_tombee_3", N_), (-7, -7, "gravats_2", N_), (-6, -2, "ratelier_outils", O_), (-7, -1, coffre(N_), 0), (-8, -1, "caisse_charbon", N_), (-19, -1, "tonneau_fort", N_), (-20, -1, "caisse_fort", N_), (-11, -3, "pioche_sol", N_), (-18, -3, "corde_lovee", N_), (-12, -7, "wagonnet_renverse", E_)]); pose(B+4, [(-20, -12, "seau_minerai", N_), (-15, -12, "tas_or_petit", N_), (-12, -12, "gravats_1", N_), (-7, -11, "caisse_or", N_)])
+    for y, n in ((B+2, 7), (B+6, 6)):   # les pioches restees dans la paroi
+        for a in RB.permutation(np.arange(-22, -5))[:n]:
+            b = next((b for b in range(-8 if y < B+4 else -10, -20, -1) if p.get(a, y, b) > 1), None)
+            if b is not None and p.get(a, y, b+1) <= 1 and PAL[p.get(a, y, b)].startswith("o:roc"): p.set(a, y, b+1, ob("pioche_plantee", S_))
+    for a, b in ((-20, -4), (-9, -4)): p.get(a, B+1, b) <= 1 and p.set(a, B+1, b, PF); p.get(a, B+2, b) <= 1 and p.set(a, B+2, b, LAN)
+    [p.set(a, B+6, -13, LAN) for a in (-16, -8) if p.get(a, B+6, -13) <= 1 and p.set(a, B+5, -13, PF) is None]; piece(nom+" chantier", p, -14, B+1, -4, 2); piece(nom+" echafaudage", p, -10, B+5, -11, 1)
+    # --- la salle effondree : le plafond est tombe, un passage reste le long des bois
+    h = 6; v = alveole(p, -44, -13, -30, 0, B, h, 2561, 1.1, None, None, None, 1.6); boyau(p, [(-37, 3), (-37, -2)], B, 1, 4, 2563, .05, 9, feux=0); n = v.bruit(2.6, 2565); tas = np.round(6.2-np.hypot((v.a+39)*.85, (v.b+9))*1.02+n*1.6); q = (v.lire() == 1) & (v.y > B) & (v.y <= B+tas); v.melange(q, LEST); w = v.lire(); cime = (w == 1) & (np.roll(w, 1, 1) > 1) & (v.y > B+1) & (v.y <= B+h-1); r = RB.random(w.shape); [v.melange(cime & (r >= u) & (r < u+.14), [f"o:{k}[facing={f}]" for f in NSEW]) for u, k in ((0, "gravats_3"), (.14, "pierre_tombee_2"), (.28, "gravats_1"))]
+    for a, b, k in ((-36, -4, 1), (-32, -9, 0), (-42, -2, 0), (-33, -2, 1)): [p.set(a, B+y, b, po("y", "sombre")) for y in range(1, 3 if k else 6)]; p.set(a, B+3, b, ob("poutre_brisee", tb_(NSEW))) if k else p.set(a, B+5, b, ob("poutre_ferree_sombre"))
+    pose(B, [(-43, -11, coffre(S_), 0), (-42, -11, "coffre_tresor" if 0 else "caisse_or", S_), (-33, -6, "ossements", E_), (-34, -5, "pioche_sol", N_), (-43, -4, "wagonnet_renverse", N_), (-31, -3, "poutre_brisee", O_), (-35, -1, "planche_cassee", N_), (-31, -11, "tonneau_casse", N_), (-32, -11, "caisse_cassee", N_), (-40, -1, "gravats_3", N_), (-41, -2, "pelle_mur", S_), (-43, -7, "ossements", N_), (-36, -2, "gravats_1", N_)]); [p.get(a, B+5, b) <= 1 and p.set(a, B+5, b, "cobweb") for a, b in ((-31, -1), (-43, -1), (-31, -12), (-34, -4))]
+    p.set(-38, B+3, 1, ob("planches_clouees", S_)); p.set(-36, B+3, 1, ob("planches_clouees", S_)); p.set(-36, B+1, 1, ob("planches_clouees", S_)); p.get(-31, B+1, -5) <= 1 and (p.set(-31, B+1, -5, PF), p.set(-31, B+2, -5, LAN)); piece(nom+" effondree", p, -34, B+1, -3, 1)
+    # --- la chambre du contremaitre, abandonnee
+    v = alveole(p, -66, 6, -55, 16, B, 5, 2571, 0, [PF, PF, RG, PFM], [PM], None, .6); n = v.bruit(3., 2573); v.mettre((v.y == B) & (v.lire() == pid(PM)) & (n > .40), TM); p.box(-54, B+1, 9, -51, B+3, 11, "air"); p.box(-54, B, 9, -52, B, 11, PM); [p.box(-54, B+1, b, -53, B+4, b, po("y", "sombre")) for b in (8, 12)]; p.box(-54, B+4, 8, -53, B+4, 12, po("z", "sombre")); p.set(-53, B+3, 9, ob("planches_clouees", E_)); p.set(-53, B+1, 11, ob("planche_cassee", E_)) if 0 else None
+    for a in (-64, -60, -56): p.box(a, B+5, 6, a, B+5, 16, po("z", "sombre")); [p.box(a, B+1, b, a, B+4, b, po("y", "sombre")) for b in (6, 16)]; [p.set(a, B+4, b, ob("contrefiche_sombre", f)) for b, f in ((7, S_), (15, N_))]
+    p.box(-62, B+1, 6, -62, B+3, 6, PF); p.box(-66, B+1, 10, -65, B+5, 14, PF); p.box(-65, B+1, 11, -65, B+2, 13, "air"); p.set(-65, B+3, 12, "air"); [p.set(-65, B+3, b, esc(PF, f, True)) for b, f in ((11, N_), (13, S_))]; p.set(-65, B+1, 12, ob("gravats_1", E_)); p.set(-65, B+1, 11, "campfire[facing=east,lit=false]"); p.box(-64, B, 11, -64, B, 13, DF); [p.set(-64, B+4, b, dal(PF, True)) for b in range(10, 15)]
+    sur(B+1, [(-57, 6, "lit_casse_tete", N_), (-57, 7, "lit_casse_pied", N_), (-58, 6, coffre(S_), 0), (-61, 6, "etagere_livres_fort", S_), (-62, 6, "etagere_livres_fort", S_), (-63, 6, "etagere_livres_fort", S_), (-60, 13, "bureau_fort", N_), (-59, 13, "bureau_fort", N_), (-60, 15, "chaise_renversee", E_), (-57, 16, "etagere_minerai", N_), (-58, 16, "caisse_cassee", N_), (-61, 16, coffre(N_), 0), (-62, 16, "tonneau_fort", N_), (-63, 16, "tonneau_casse", N_), (-66 if 0 else -65, 8, "ossements", E_), (-61, 9, "planche_cassee", N_), (-56, 14, "gravats_2", N_), (-59, 9, "tas_livres", N_), (-55, 15, "etendard_brise", O_)]); sur(B+2, [(-61, 6, "etagere_livres_fort", S_), (-62, 6, "pile_livres", S_), (-60, 13, "livre_carte", N_), (-59, 13, "bougies", N_), (-57, 16, "balance_or", N_)]); p.box(-63, B+2, 6, -63, B+2, 6, "air"); loque(p, -59, B+2, 16, "north", "loque_rayee") if 0 else loque(p, -60, B+2, 16, "north", "loque_petite"); p.set(-65, B+4, 12, ob("hampe_murale", E_)) if 0 else None; [p.get(a, B+4, b) <= 1 and p.set(a, B+4, b, "cobweb") for a, b in ((-55, 6), (-66, 16), (-66, 7), (-55, 16))]; piece(nom+" contremaitre", p, -58, B+1, 10, 1)
+    # --- la branche condamnee
+    [p.set(a, B+y, -2, ob("planches_clouees", S_)) for a, y in ((-51, 1), (-50, 2), (-49, 1), (-48, 2), (-47, 1), (-51, 3), (-48, 3))]; pose(B, [(-50, -6, "ossements", N_), (-48, -7, "gravats_3", N_), (-49, -8, "pierre_tombee_3", N_), (-50, -4, "pioche_sol", E_)]); [p.get(a, B+4, b) <= 1 and p.set(a, B+4, b, "cobweb") for a, b in ((-48, -4), (-50, -7))]
+    # --- le puits : l'echelle et sa chevre, depuis la galerie de la mine
+    p.box(3, B+1, 23, 7, 0, 27, RG) ; p.box(4, B+1, 24, 6, 0, 26, "air"); p.box(4, B+1, 27, 6, B+4, 27, "air"); [p.set(5, y, 24, "ladder[facing=south]") for y in range(B+1, 1)]; [p.set(a, 0, b, po("x" if b in (23, 27) else "z", "miel")) for a in range(3, 8) for b in range(23, 28) if (a in (3, 7) or b in (23, 27)) and p.get(a, 0, b) > 1]; [p.set(a, y, b, po("x" if b in (23, 27) else "z", "miel")) for y in (-4, -8) for a in range(3, 8) for b in range(23, 28) if (a in (3, 7) or b in (23, 27))]
+    for a in (3, 7):
+        for b in (23, 27): p.box(a, 1, b, a, 5, b, po("y", "miel")); p.set(a, 4, b, ob("poutre_ferree_miel"))
+        p.box(a, 6, 23, a, 6, 27, po("z", "miel")); [p.set(a, 1, b, ob("garde_corps_miel", "east")) for b in (24, 25, 26)]
+    p.box(2, 7, 25, 8, 7, 25, po("x", "miel")); [p.set(a, 1, 27, ob("garde_corps_miel", "north")) for a in (4, 5, 6)]; [p.set(a, 1, 23, ob("garde_corps_miel", "north")) for a in (4, 6)]; p.box(5, 1, 23, 5, 3, 24, "air"); p.set(5, 6, 25, ob("tambour_treuil", N_)); [p.set(5, y, 25, "o:grosse_chaine[facing=north]") for y in range(-5, 6)]; p.set(5, -6, 25, ob("creuset_suspendu" if 0 else "caisse_or", N_)); p.set(4, 5, 23, LAP) if 0 else None; piece(nom+" puits", p, 5, B+1, 28, 1)
+    # --- l'escalier du fond, et le second niveau
+    T2 = boyau(p, [(29, 4), (30, 4), (30, -7), (12, -7)], Y2, 2, 4, 2601, .14, 6, ((30, -7), (30, 4))); T3 = boyau(p, [(30, -8), (30, -15)], Y2, 2, 4, 2603, .30, 5); T4 = boyau(p, [(-12, -7), (-26, -7), (-26, 8)], Y2, 2, 4, 2605, .12, 6, ((-26, -7),)); T5 = boyau(p, [(-26, 9), (-26, 18)], Y2, 2, 4, 2607, .08, 5, feux=0, casse=.5); T6 = boyau(p, [(-27, -7), (-29, -7)], Y2, 1, 4, 2609, .1, 9)
+    for k in range(9): p.box(20+k, B-k-2, 2, 20+k, B-k, 6, RG); p.box(20+k, B+1-k, 3, 20+k, B+5-k, 5, "air"); [p.set(20+k, B-k, b, esc(PF, O_)) for b in (3, 4, 5)]; [p.get(20+k, y, b) == 0 and p.set(20+k, y, b, tb_(LEST)) for b in (1, 2, 6, 7) for y in range(B-k-1, B+8-k)]; [p.get(20+k, B+6-k+j, b) == 0 and p.set(20+k, B+6-k+j, b, tb_(LEST)) for b in range(2, 7) for j in (0, 1)]; k in (1, 7) and p.set(20+k, B+3-k, 3, LAM+"[facing=south]")
+    v = Vol(p, 25, Y2, -21, 35, Y2+8, -9); filons_(v, .40, 2611); pose(Y2, [(29, -16, "tas_or", N_), (31, -15, "seau_minerai", N_), (28, -13, "gravats_3", N_), (32, -12, "pioche_mur", O_), (32, -10, "caisse_or", N_)]); [p.get(a, Y2+2, b) <= 1 < p.get(a, Y2+2, b-1) and p.set(a, Y2+2, b, ob("pioche_plantee", S_)) for a in (29, 30, 31) for b in (-17, -18, -16)]; rr_(30, -9, 30, -14, Y2, 1); p.set(30, Y2+1, -13, ob("wagonnet_or", N_))
+    # la grande veine : une salle de piliers, tout en or
+    v = Vol(p, -18, Y2-4, -21, 18, -11, 8); n = v.bruit(5., 2621); d = (v.a/14.)**2+((v.b+7)/10.5)**2+.28*n; pil = np.zeros_like(d, bool)
+    for a, b in ((-6, -11), (6, -10), (-3, -2), (7, -3)): pil |= np.hypot(v.a-a, v.b-b)+n*.9-np.abs(v.y-(Y2+3.5))*.35 < 1.3
+    air = (d < 1) & (v.y > Y2) & (v.y <= Y2+2.2+4.4*np.sqrt(np.maximum(0, 1-np.clip(d, 0, 1)))) & ~pil; creuser(v, air, LEST, 2); sol_mine(v, (v.y == Y2) & (d < 1.1) & (v.lire() != 1), 2623); filons_(v, .38, 2622); rr_(12, -7, -12, -7, Y2, 1)
+    for a, b in ((-9, -4), (9, -12), (1, -13), (-9, -12), (2, 0)):   # les etais
+        t = next((y for y in range(Y2+2, Y2+9) if p.get(a, y, b) > 1), None)
+        if p.get(a, Y2+1, b) <= 1 and t: p.box(a, Y2+1, b, a, t-2, b, ob("etai_mine")); p.set(a, t-1, b, ob("etai_chapeau"))
+    pose(Y2, [(3, -7 if 0 else -5, "wagonnet_renverse", N_), (-4, -6, "tas_or", N_), (0, -11, "tas_or", N_), (-1, -12, "tas_or", N_), (4, -12, "pierre_tombee_2", N_), (10, -4, "caisse_or", N_), (10, -5, coffre(O_), 0), (9, -2, "tas_or", N_), (-10, -9, "seau_minerai", N_), (-7, -3, "gravats_3", N_), (3, -2, "caisse_charbon", N_), (4, -1, "tonneau_fort", N_), (0, -2, "tas_or_petit", N_), (-2, -14, "pelle_mur", S_), (5, -13, "gravats_1", N_)]); p.set(5, Y2+1, -7, ob("wagonnet_or", E_)); p.set(-8, Y2+1, -7, ob("wagonnet_pierre", E_)); [p.get(a, Y2+1, b) <= 1 and p.get(a, Y2+2, b) <= 1 and (p.set(a, Y2+1, b, PF), p.set(a, Y2+2, b, LAN)) for a, b in ((0, -9), (8, -7+2), (-9, -6+1), (1, -4), (4, -14), (-5, -14))]
+    for a in range(-13, 14, 2):
+        for b0_, s in ((-7, -1), (-7, 1)):
+            b = next((b for b in range(b0_, b0_+s*14, s) if p.get(a, Y2+2, b) > 1), None)
+            if b is not None and hb(.55) and p.get(a, Y2+2, b-s) <= 1 and PAL[p.get(a, Y2+2, b)].startswith("o:roc"): p.set(a, Y2+2, b-s, ob("pioche_plantee", S_ if s < 0 else N_))
+    piece(nom+" grande veine", p, 0, Y2+1, -6, 2); piece(nom+" front de taille", p, 30, Y2+1, -11, 2)
+    # l'echelle derobee : du second niveau a la salle effondree
+    p.box(-31, Y2+1, -7, -31, B, -7, RG); p.box(-30, B-4 if 0 else Y2+4, -7, -30, B+2, -7, "air"); [p.get(-30+i, y, -7+k) == 0 and p.set(-30+i, y, -7+k, tb_(LEST)) for i in (-1, 0, 1) for k in (-1, 0, 1) for y in range(Y2+5, B)]; [p.set(-30, y, -7, "ladder[facing=east]") for y in range(Y2+1, B+1)]; p.box(-32, B+1, -7, -30, B+3, -6, "air"); [p.get(-32+i, B, -7+k) <= 1 and p.set(-32+i, B, -7+k, RG) for i in range(3) for k in (0, 1) if (i, k) != (2, 0)]
+    # la galerie noyee, et le coffre oublie
+    v = Vol(p, -34, Y2-4, 8, -18, Y2+9, 31); d = np.hypot(v.a+26, (v.b-23))+v.bruit(3.5, 2631)*1.1; air = (d < 4.8) & (v.y > Y2) & (v.y <= Y2+5.4-np.maximum(0, d-3)); creuser(v, air, LEST, 2); sol_mine(v, (v.y == Y2) & (d < 5.5), 2635); w = v.lire(); n = v.bruit(2.4, 2633); eau = (v.y == Y2) & (w > 1) & (v.b >= 10) & (np.roll(v.lire(), -1, 1) <= 1) & ((np.abs(v.a+26) >= 1) & (n > -.25) & (v.b < 19) | (d < 4.4) & (d > 2.2) & (v.b > 19)); v.mettre(eau, "water"); v.melange((v.y < Y2) & (v.y > Y2-3) & (v.lire() <= 1), LEST); filons_(v, .16, 2634)
+    [p.set(-26, Y2, b, PM) for b in range(18, 22)]; sur(Y2+1, [(-26, 25, coffre(N_), 0), (-25, 24, "ossements", E_), (-27, 24, "tas_or", N_), (-25, 25, "tas_or_petit", N_), (-27, 25, "pioche_mur", N_) if 0 else (-27, 25, "pierre_tombee_1", N_)]); p.set(-26, Y2, 25, RG); [p.set(a, Y2, b, RG) for a in (-27, -25) for b in (24, 25)]; p.set(-26, Y2, 24, RG); p.get(-28, Y2+1, 22) <= 1 and p.get(-28, Y2, 22) > 1 and p.set(-28, Y2+1, 22, LAN); [p.get(a, Y2+4, b) <= 1 and p.set(a, Y2+4, b, "cobweb") for a, b in ((-27, 21), (-25, 17))]; piece(nom+" coffre oublie", p, -26, Y2+1, 23, 1)
+    # --- les voies, et ce qui traine le long des galeries
+    voie(p, droite((-3, 34), (17, 34), (17, 4), (-49, 4), (-49, 26)), B+1); voie(p, droite((29, 4), (30, 4), (30, -7), (13, -7)), Y2+1) ; voie(p, droite((-13, -7), (-26, -7), (-26, 7)), Y2+1); p.set(0, B+1, 4, ob("wagonnet_or", E_)); p.set(-28, B+1, 4, ob("wagonnet_vide", E_)); p.set(17, B+1, 22, ob("wagonnet_pierre", S_))
+    garni(p, T1, B, sauf=portes); garni(p, T2, Y2); garni(p, T4, Y2); garni(p, PU, B, 1, 4); RB.bit_generator.state = etat
 def etendards_mine(p, BAS, ca, cb):
     """Les couleurs des pirates, apres la bataille : des bannieres en loques aux parois, des hampes brisees au sol. (Aucun tirage au sort : le reste de l'ile ne bouge pas.)"""
     def panneau_(a0, a1, b0, b1, y0, y1, da, db, n=2):   # une paroi macconee, et le vide devant

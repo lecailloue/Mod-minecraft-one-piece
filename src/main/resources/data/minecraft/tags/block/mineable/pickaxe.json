@@ -328,6 +328,10 @@
     "onepiecemod:four_mine",
     "onepiecemod:creuset_or",
     "onepiecemod:creuset_suspendu",
-    "onepiecemod:moules_or"
+    "onepiecemod:moules_or",
+    "onepiecemod:rigole_or",
+    "onepiecemod:terre_mine",
+    "onepiecemod:terre_mine_escalier",
+    "onepiecemod:terre_mine_dalle"
   ]
 }

@@ -44,6 +44,7 @@ import java.util.zip.GZIPInputStream;
  */
 public final class Town extends Feature<NoneFeatureConfiguration> {
     private static final ResourceKey<LootTable> CHEST = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "chests/ville"));
+    private static final ResourceKey<LootTable> MINE = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "chests/mine"));
     private static final ResourceKey<LootTable> BARREL = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "chests/cargo"));
 
     /** Un chunk : hauteur, dessus et dessous de chaque colonne, puis les suites de blocs (place, longueur, bloc). */
@@ -258,6 +259,12 @@ public final class Town extends Feature<NoneFeatureConfiguration> {
                                 .setValue(Coffre.FACING, net.minecraft.core.Direction.byName(m[2])).setValue(Coffre.WATERLOGGED, m.length > 3);
                         level.setBlock(pos, state, 2);
                         RandomizableContainer.setBlockEntityLootTable(level, random, pos, Coffre.butin(m[1]));
+                        continue;
+                    }
+                    if (d.names[id].startsWith("@mine[facing=")) {   // un coffre des mineurs, tourne vers la salle
+                        level.setBlock(pos, Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING,
+                                net.minecraft.core.Direction.byName(d.names[id].substring(13, d.names[id].length() - 1))), 2);
+                        RandomizableContainer.setBlockEntityLootTable(level, random, pos, MINE);
                         continue;
                     }
                     boolean chest = d.names[id].equals("@chest");

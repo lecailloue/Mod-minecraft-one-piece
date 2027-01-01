@@ -5249,5 +5249,11 @@
   "block.onepiecemod.lit_casse_pied": "Broken Bed (Foot)",
   "block.onepiecemod.planches_clouees": "Nailed Planks",
   "block.onepiecemod.poutre_brisee": "Broken Beam",
-  "block.onepiecemod.journal_mineur": "Miner's Journal"
+  "block.onepiecemod.journal_mineur": "Miner's Journal",
+  "block.onepiecemod.rigole_or": "Molten Gold Gutter",
+  "block.onepiecemod.etai_mine": "Mine Prop",
+  "block.onepiecemod.etai_chapeau": "Mine Prop Cap",
+  "block.onepiecemod.terre_mine": "Trodden Mine Floor",
+  "block.onepiecemod.terre_mine_escalier": "Trodden Mine Floor Stairs",
+  "block.onepiecemod.terre_mine_dalle": "Trodden Mine Floor Slab"
 }
