@@ -297,16 +297,35 @@ public final class Vegetation {
             return new FeuillageModel(sprites.apply(context.getMaterial("particle")), faces, n, context.getTransforms(), pierres != null && pierres.length > 0);
         }
 
+        private static final float[] SORTIE = {0, 0.025F, 0.05F, 0.10F, 0.15F, 0.20F};
+
         /**
-         * Les pierres qui sortent du mur, d'un vingt-cinquieme de bloc par cran. Chacune est un petit paquet de faces identiques, l'une devant l'autre : de pres, on voit son epaisseur, et comme toutes regardent dehors,
-         * aucune n'est noire (le jeu eclaire les flancs comme s'ils etaient dans le bloc). Celles qui passent d'un bloc a l'autre sont coupees au bord.
+         * Les pierres qui sortent du mur, de cinq crans au plus : une face devant, et ses cotes des qu'elle sort vraiment. Les cotes sont declares tournes comme le mur : le jeu leur donne alors la lumiere
+         * de devant, et non celle du bloc d'a cote, toute noire ; l'ombre du dessous et des flancs est dans la couleur. Une pierre qui passe d'un bloc a l'autre est coupee au bord, sans cote a cet endroit.
          */
         private void mur(List<BakedQuad> l, TextureAtlasSprite s, Direction d, Vec3i a, Vec3i r, Vec3i h, float cu, float cv) {
             for (int[] p : pierres) {
-                float u0 = Math.max(0, p[0] / 32F - cu), u1 = Math.min(1, p[2] / 32F - cu), v0 = Math.max(0, n - p[3] / 32F - cv), v1 = Math.min(1, n - p[1] / 32F - cv);
+                float u0 = Math.max(0, p[0] / 32F - cu), u1 = Math.min(1, p[2] / 32F - cu), v0 = Math.max(0, n - p[3] / 32F - cv), v1 = Math.min(1, n - p[1] / 32F - cv), e = SORTIE[p[4]];
                 if (u1 - u0 < 0.05F || v1 - v0 < 0.05F) continue;
-                for (int k = 1; k <= p[4]; k++) l.add(quad(s, d, a, r, h, u0, u1, v0, v1, k * 0.04F, cu + u0, cv + v0, u1 - u0, v1 - v0));
+                l.add(quad(s, d, a, r, h, u0, u1, v0, v1, e, cu + u0, cv + v0, u1 - u0, v1 - v0));
+                if (p[4] < 3) continue;
+                if (u1 < 1) l.add(cote(s, d, a, r, h, true, 1, u1, v0, v1, e, cu, cv, 0.74F));
+                if (u0 > 0) l.add(cote(s, d, a, r, h, true, -1, u0, v0, v1, e, cu, cv, 0.84F));
+                if (v1 < 1) l.add(cote(s, d, a, r, h, false, 1, v1, u0, u1, e, cu, cv, 1));
+                if (v0 > 0) l.add(cote(s, d, a, r, h, false, -1, v0, u0, u1, e, cu, cv, 0.5F));
             }
+        }
+
+        private BakedQuad cote(TextureAtlasSprite s, Direction d, Vec3i a, Vec3i r, Vec3i h, boolean enU, int sens, float bord, float m0, float m1, float e, float cu, float cv, float k) {
+            QuadBakingVertexConsumer q = new QuadBakingVertexConsumer();
+            debut(q, s, d);
+            Vec3i c = enU ? r : h, norme = new Vec3i(c.getX() * sens, c.getY() * sens, c.getZ() * sens), droite = a.cross(norme), le = enU ? h : r;
+            boolean direct = droite.getX() * le.getX() + droite.getY() * le.getY() + droite.getZ() * le.getZ() > 0;
+            for (int i = 0; i < 4; i++) {
+                float m = i > 1 == direct ? m1 : m0, w = i == 0 || i == 3 ? e : 0, dedans = bord - sens * (0.02F + e - w);   // l'image du bord de la pierre se replie sur son cote
+                point(q, s, a, r, h, enU ? bord : m, enU ? m : bord, w, cu + (enU ? dedans : m), cv + (enU ? m : dedans), norme, k);
+            }
+            return q.bakeQuad();
         }
 
         /** De petites dalles de roche en relief, peintes du meme morceau d'image que la paroi, jamais au-dela du bloc (elles depasseraient des aretes) ; puis l'or. */
@@ -347,10 +366,12 @@ public final class Vegetation {
             q.setTintIndex(-1);
         }
 
-        private void point(QuadBakingVertexConsumer q, TextureAtlasSprite s, Vec3i a, Vec3i r, Vec3i h, float u, float v, float w, float iu, float iv, Vec3i norme) {
-            int c = Math.round(255 * ombre);
+        private void point(QuadBakingVertexConsumer q, TextureAtlasSprite s, Vec3i a, Vec3i r, Vec3i h, float u, float v, float w, float iu, float iv, Vec3i norme) { point(q, s, a, r, h, u, v, w, iu, iv, norme, 1); }
+
+        private void point(QuadBakingVertexConsumer q, TextureAtlasSprite s, Vec3i a, Vec3i r, Vec3i h, float u, float v, float w, float iu, float iv, Vec3i norme, float k) {
+            int c = Math.round(255 * ombre * k);
             q.addVertex(.5F + a.getX() * (.5F + w) + r.getX() * (u - .5F) + h.getX() * (v - .5F), .5F + a.getY() * (.5F + w) + r.getY() * (u - .5F) + h.getY() * (v - .5F),
-                    .5F + a.getZ() * (.5F + w) + r.getZ() * (u - .5F) + h.getZ() * (v - .5F)).setColor(c, c, c, 255).setUv(s.getU(Math.min(1, iu / n)), s.getV(Math.max(0, 1 - iv / n))).setNormal(norme.getX(), norme.getY(), norme.getZ());
+                    .5F + a.getZ() * (.5F + w) + r.getZ() * (u - .5F) + h.getZ() * (v - .5F)).setColor(c, c, c, 255).setUv(s.getU(Math.clamp(iu / n, 0, 1)), s.getV(Math.clamp(1 - iv / n, 0, 1))).setNormal(norme.getX(), norme.getY(), norme.getZ());
         }
 
         /** Un carre pose a la hauteur w au-dessus de la face ; (iu, iv) : le coin de l'image, en blocs. Les points dans l'ordre du jeu : haut gauche, bas gauche, bas droit, haut droit. */
