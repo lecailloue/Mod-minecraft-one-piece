@@ -67,6 +67,11 @@ public final class WorldTest {
             if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] morts : {}", mal);
             return mal.isEmpty();
         });
+        step.accept("Monde : 2.3, les retouches des mises a jour existent, et reprennent un monde d'avant", () -> {
+            String mal = Retouches.essai(level());
+            if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] retouches : {}", mal);
+            return mal.isEmpty();
+        });
         step.accept("Monde : 2.3, le trone du roi dechu existe d'un bout a l'autre (couronne, siege, eveil)", () -> {
             String mal = TroneRoi.essai(level(), net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level()));
             if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] trone du roi : {}", mal);

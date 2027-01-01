@@ -31,10 +31,17 @@ def salle(D, nom="chateau en ruine"):
     sur(D, 1, [(15, 21, "tas_livres", O_), (14, 19, "livres_sol", N_), (13, 20, "livres_sol", E_), (14, 34, "livres_sol", S_), (15, 32, "globe_fort", O_), (14, 30, "bureau_fort", O_), (13, 30, "chaise_renversee", E_), (15, 28, "rouleaux_cartes", O_), (15, 24, coffre(O_), O_), (15, 25, "tas_livres", O_), (15, 36, "candelabre_fort", O_), (14, 36, coffre(O_), O_)]); met(D, 14, 2, 30, "livre_carte", O_, False)
     # --- la garde de pierre, de chaque cote de l'allee
     for a, b, n in ((-6, 3, "statue_chevalier"), (6, 3, "statue_brisee"), (-6, 24, "statue_brisee"), (6, 24, "statue_chevalier")): met(D, a, 1, b, "socle_fort", N_) and met(D, a, 2, b, n, E_ if a < 0 else O_, False)
+    # --- la garde d'honneur : des chevaliers de pierre, a genoux devant le trone ; et la banniere du roi, sur les piles de la nef
+    for a in (-5, 5):
+        for b in (8, 11, 28, 31): v = D.get(a, 1, b); v > 1 and "statue" not in PAL[v] and "socle" not in PAL[v] and D.set(a, 1, b, "air"); met(D, a, 1, b, "chevalier_agenouille", S_)
+    from repaires import loque
+    for s in (-1, 1):
+        for b in (6, 14, 22, 30):
+            if min(D.get(s*10, y, b+u) for y in range(5, 12) for u in (-1, 0, 1)) > 1: [D.get(s*9, y, b+u) > 1 and D.set(s*9, y, b+u, "air") for y in range(5, 12) for u in (-1, 0, 1)]; loque(D, s*9, 5, b-1, "west" if s > 0 else "east", "loque_roi")
     # --- des armes tombees, un peu partout
     sur(D, 1, [(4, 9, "epee_plantee", N_), (-3, 22, "epee_plantee", E_), (7, 28, "bouclier_sol", N_), (8, 9, "armes_sol", E_), (12, 11, "bouclier_sol", S_), (5, 31, "armes_sol", S_), (-5, 31, "bouclier_sol", N_), (-12, 34, "etendard_brise", E_), (12, 27, "etoffe_tas", N_), (9, 3, "poutre_brisee", E_), (-11, 3, "caisse_cassee", N_), (-13, 4, "tonneau_casse", N_), (-14, 4, coffre(N_), N_), (-9, 33, "candelabre_fort", N_)])
     # --- l'estrade : ce que le roi gardait pres de lui
-    sur(D, 7, [(-4, 45, "couronne_coussin", N_), (-4, 46, "etendard_plante", N_), (4, 46, "etendard_plante", N_), (-6, 46, "armure", N_), (-8, 46, "armure", N_), (-7, 45, "tonneau_epees", N_), (-8, 43, "bouclier_sol", E_), (-6, 43, "armes_sol", N_), (4, 45, "caisse_lingots", N_), (5, 46, "coffre_tresor", N_), (6, 46, coffre(N_, True), N_), (7, 46, "coffre_tresor", N_), (8, 46, "tonneau_argent", N_), (6, 45, "tas_or", N_), (7, 45, "tas_or", E_), (5, 45, "tas_or_petit", N_), (7, 44, "tas_or_petit", S_), (8, 45, "caisse_or", N_), (8, 44, "vaisselle_vieille", N_)])
+    sur(D, 7, [(-4, 45, "etoffe_tas", N_), (-4, 46, "etendard_plante", N_), (4, 46, "etendard_plante", N_), (-6, 46, "armure", N_), (-8, 46, "armure", N_), (-7, 45, "tonneau_epees", N_), (-8, 43, "bouclier_sol", E_), (-6, 43, "armes_sol", N_), (4, 45, "caisse_lingots", N_), (5, 46, "coffre_tresor", N_), (6, 46, coffre(N_, True), N_), (7, 46, "coffre_tresor", N_), (8, 46, "tonneau_argent", N_), (6, 45, "tas_or", N_), (7, 45, "tas_or", E_), (5, 45, "tas_or_petit", N_), (7, 44, "tas_or_petit", S_), (8, 45, "caisse_or", N_), (8, 44, "vaisselle_vieille", N_)])
     # --- la crypte du roi, creusee sous l'estrade : on y entre par le cote est, derriere une toile
     V_ = lambda a0, y0, b0, a1, y1, b1: D.box(a0, y0, b0, a1, y1, b1, "air"); V_(-6, 1, 41, 6, 4, 46); V_(-10, 1, 43, -7, 2, 43); D.set(-10, 3, 43, PF_esc("east")) if 0 else None; [D.box(a, 0, 41, a, 0, 46, "o:dallage_fort") for a in range(-10, 7)]
     for a in (-6, 6):

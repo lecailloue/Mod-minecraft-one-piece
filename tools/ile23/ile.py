@@ -31,4 +31,4 @@ elif "--vues" in sys.argv:
     for n, (c, t, *k) in json.loads(sys.argv[sys.argv.index("--vues")+1]).items(): vue(f"/tmp/a/{n}.png", c, t, *k)
 else:
     loin = (S < -62) & ~USED & (H < 60); T[loin] = 0; U[loin] = 0; json.dump(eaux.CHUTES, open("src/main/resources/onepiece_chutes23.json", "w"), separators=(",", ":")); print("lieux", {n: (int(x), int(H[I(x, z)])+1+int(DEMI[I(x, z)]), int(z)) for n, (x, z) in bati.ENTREES.items()})
-    DENS = np.where(H+1. > F+.99, H+.9, np.where(H+1. < F-.01, H+.9, F)); ecrire("src/main/resources/onepiece_ile23.bin.lz", DENS, (nd.maximum_filter(np.where((S > -20) | USED, 1, 0), 9)[2::4, 2::4] > 0).astype(np.uint8))
+    DENS = np.where(H+1. > F+.99, H+.9, np.where(H+1. < F-.01, H+.9, F)); ecrire("src/main/resources/onepiece_ile23.bin.lz", DENS, (nd.maximum_filter(np.where((S > -20) | USED, 1, 0), 9)[2::4, 2::4] > 0).astype(np.uint8)); import retouches; retouches.ecrire()   # ce qu'il faut reprendre dans les mondes d'avant

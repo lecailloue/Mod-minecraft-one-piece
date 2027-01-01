@@ -245,6 +245,7 @@ public final class WorldContent {
         Cachots.init();
         Morts.init();
         Labyrinthe.init();
+        Retouches.init();
         CoeurMine.init();
         TroneRoi.init();
         Habitants.init();
