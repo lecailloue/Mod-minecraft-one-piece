@@ -337,6 +337,15 @@
     "onepiecemod:rotissoire",
     "onepiecemod:candelabre_fort",
     "onepiecemod:crochet_clef",
-    "onepiecemod:serrure_geolier"
+    "onepiecemod:serrure_geolier",
+    "onepiecemod:squelette_assis",
+    "onepiecemod:squelette_accoude",
+    "onepiecemod:squelette_plastron",
+    "onepiecemod:squelette_recroqueville",
+    "onepiecemod:squelette_cotte",
+    "onepiecemod:squelette_ossements",
+    "onepiecemod:squelette_roi",
+    "onepiecemod:squelette_heaume",
+    "onepiecemod:squelette_sanglier"
   ]
 }

@@ -5407,5 +5407,14 @@
   "onepiecemod.geolier.rougit.sub": "His ball burns all it touches",
   "onepiecemod.geolier.vaincu": "The Jailer Falls",
   "onepiecemod.geolier.vaincu.sub": "His ball is yours, the cells are free",
-  "onepiecemod.geolier.commande": "Done."
+  "onepiecemod.geolier.commande": "Done.",
+  "block.onepiecemod.squelette_assis": "Sitting Skeleton",
+  "block.onepiecemod.squelette_accoude": "Helmeted Skeleton",
+  "block.onepiecemod.squelette_plastron": "Fallen Soldier",
+  "block.onepiecemod.squelette_recroqueville": "Skeleton with a Broken Shield",
+  "block.onepiecemod.squelette_cotte": "Chainmail Skeleton",
+  "block.onepiecemod.squelette_ossements": "Scattered Bones",
+  "block.onepiecemod.squelette_roi": "Fallen King",
+  "block.onepiecemod.squelette_heaume": "Helmed Knight",
+  "block.onepiecemod.squelette_sanglier": "Fallen Mercenary"
 }

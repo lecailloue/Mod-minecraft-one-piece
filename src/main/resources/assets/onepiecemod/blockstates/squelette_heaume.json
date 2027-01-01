@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/squelette_heaume"},"facing=east":{"model":"onepiecemod:block/ville/squelette_heaume","y":90},"facing=south":{"model":"onepiecemod:block/ville/squelette_heaume","y":180},"facing=west":{"model":"onepiecemod:block/ville/squelette_heaume","y":270}}}

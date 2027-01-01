@@ -5407,5 +5407,14 @@
   "onepiecemod.geolier.rougit.sub": "Son boulet brûle tout ce qu'il touche",
   "onepiecemod.geolier.vaincu": "Le geôlier est tombé",
   "onepiecemod.geolier.vaincu.sub": "Son boulet est à toi, les cachots sont libres",
-  "onepiecemod.geolier.commande": "C'est fait."
+  "onepiecemod.geolier.commande": "C'est fait.",
+  "block.onepiecemod.squelette_assis": "Squelette assis",
+  "block.onepiecemod.squelette_accoude": "Squelette casqué",
+  "block.onepiecemod.squelette_plastron": "Soldat tombé",
+  "block.onepiecemod.squelette_recroqueville": "Squelette au bouclier brisé",
+  "block.onepiecemod.squelette_cotte": "Squelette en cotte de mailles",
+  "block.onepiecemod.squelette_ossements": "Ossements épars",
+  "block.onepiecemod.squelette_roi": "Roi déchu",
+  "block.onepiecemod.squelette_heaume": "Chevalier au heaume",
+  "block.onepiecemod.squelette_sanglier": "Mercenaire tombé"
 }
