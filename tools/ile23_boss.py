@@ -48,18 +48,15 @@ meuble("planche_cassee", "pl 0 0 0 5 2.6 13;pl 5.4 0 3 10.4 2.6 16;pl 11 0 -2 16
 def drap_rail(cs, L): return ";".join(f"{c} {x} {16.2-h} 14.2 {x+w} 16.6 15.6;{c} {x} 15.4 14.2 {x+w} 17 27.6;{c} {x} {16.2-h*.7} 26.4 {x+w} 16.6 27.8" for c, x, w, h in ((c, x, w, h) for c, (x, w, h) in zip(cs, L)))
 meuble("drap_rambarde", drap_rail(("ru", "ru", "ec", "ec", "ru"), ((0, 2.4, 11), (2.4, 2.8, 13.4), (5.2, 3, 15), (8.2, 2.8, 12.6), (11, 3.4, 14))), "Étoffe sur la rambarde", "Cloth over Railing", "wool", True, bx=[[0, 2, 13, 16, 16, 16]], tool="hoe", hard=.3)
 # ------------------------------------------------------------------ la prison : grilles, anneaux, cordages
-def fer_use(part):
-    """Un vieux fer gris, use, que la rouille mange par plaques ; part : ce qu'elle a deja pris."""
-    def f(r):
-        g, m, fin = dou(r, 8), dou(r, 4), r.random((32, 32)); o = im2((118, 116, 119), .86+.16*g+.10*m+.08*fin); q = g*.45+m*.35+fin*.20
-        for seuil, c in ((part, (126, 104, 90)), (part*.66, (132, 88, 62)), (part*.28, (100, 68, 52))): k = q > np.quantile(q, 1-seuil); o[k, :3] = (np.array(c)*(.86+.28*fin)[..., None])[k]
-        return np.clip(o, 0, 255)
-    return f
-add("fer_use", "texture", fer_use(.20), "", ""); add("fer_rouille", "texture", fer_use(.40), "", ""); MAT.update(FR="@fer_use", FQ="@fer_rouille")
-def barreaux(ext=""): return ";".join(f"FR {x} 0 7 {x+1.8} 16 9" for x in (1, 5.2, 9.4, 13.6))+";FQ 0 2.6 6.4 16 4.8 9.6;FQ 0 11.6 6.4 16 13.8 9.6;"+";".join(f"FR {x+.2} {y} {z} {x+1.6} {y+1.4} {z+.7}" for x in (1, 9.4) for y in (3, 12) for z in (5.8, 9.5))+ext
-meuble("grille_prison", barreaux(), "Grille de cachot", "Dungeon Bars", "stone", bx=[[0, 0, 6.4, 16, 16, 9.6]], tool="pickaxe", hard=3); meuble("grille_serrure", barreaux(";FR 8.6 4 5.6 16 13 10.4;FQ 10.4 6 5 13.4 10.6 5.8;OS 11.2 7 4.6 12.6 9.4 5.2;FR 10.4 6 10.2 13.4 10.6 11"), "Grille à serrure", "Locked Dungeon Bars", "stone", bx=[[0, 0, 6.4, 16, 16, 9.6]], tool="pickaxe", hard=3)
-meuble("chaine_anneau", "FR 6.6 12 5.4 9.4 16.4 10.6;FR 5.4 9 6.6 10.6 13 9.4;FR 3 8 7 13 10 9;FQ 3 1 7 13 3 9;FR 2 2 7 4.4 9 9;FR 11.6 2 7 14 9 9", "Anneau de chaîne", "Chain Ring", "stone", True, bx=[[3, 0, 6, 13, 16, 10]], tool="pickaxe"); meuble("fers_mur", "FR 3 12 14 13 15 16;FR 3.4 8 14.4 5.4 12.6 15.4;FR 10.6 8 14.4 12.6 12.6 15.4;FR 2.4 3.4 13.6 6.4 5 15.6;FR 2.4 6.6 13.6 6.4 8.2 15.6;FR 2.4 3.4 13.6 3.6 8.2 15.6;FR 5.2 3.4 13.6 6.4 8.2 15.6;FR 9.6 3.4 13.6 13.6 5 15.6;FR 9.6 6.6 13.6 13.6 8.2 15.6;FR 9.6 3.4 13.6 10.8 8.2 15.6;FR 12.4 3.4 13.6 13.6 8.2 15.6", "Fers au mur", "Wall Shackles", "stone", True, tool="pickaxe")
-C["grille_prison"]["usure"] = C["grille_serrure"]["usure"] = True   # la rouille n'est jamais deux fois au meme endroit
+def fer_use(r):   # un fer clair, a peine grene : sa couleur (gris en haut, rouille en bas) vient du modele
+    o = im2((236, 236, 236), .76+.13*dou(r, 8)+.12*dou(r, 4)+.10*r.random((32, 32)))
+    for _ in range(9): a, b_, q = int(r.integers(0, 32)), int(r.integers(0, 26)), int(r.integers(2, 6)); o[b_:b_+q, a, :3] *= .90
+    return np.clip(o, 0, 255)
+add("fer_use", "texture", fer_use, "", ""); MAT.update(FR="@fer_use")
+def barreaux(ext=""): return ";".join(f"FR {x} 0 7 {x+1.8} 16 9" for x in (1, 5.2, 9.4, 13.6))+";FR 0 2.6 6.4 16 4.8 9.6;FR 0 11.6 6.4 16 13.8 9.6;"+";".join(f"FR {x+.2} {y} {z} {x+1.6} {y+1.4} {z+.7}" for x in (1, 9.4) for y in (3, 12) for z in (5.8, 9.5))+ext
+meuble("grille_prison", barreaux(), "Grille de cachot", "Dungeon Bars", "stone", bx=[[0, 0, 6.4, 16, 16, 9.6]], tool="pickaxe", hard=3); meuble("grille_serrure", barreaux(";FR 8.6 4 5.6 16 13 10.4;FR 10.4 6 5 13.4 10.6 5.8;OS 11.2 7 4.6 12.6 9.4 5.2;FR 10.4 6 10.2 13.4 10.6 11"), "Grille à serrure", "Locked Dungeon Bars", "stone", bx=[[0, 0, 6.4, 16, 16, 9.6]], tool="pickaxe", hard=3)
+meuble("chaine_anneau", "FR 6.6 12 5.4 9.4 16.4 10.6;FR 5.4 9 6.6 10.6 13 9.4;FR 3 8 7 13 10 9;FR 3 1 7 13 3 9;FR 2 2 7 4.4 9 9;FR 11.6 2 7 14 9 9", "Anneau de chaîne", "Chain Ring", "stone", True, bx=[[3, 0, 6, 13, 16, 10]], tool="pickaxe"); meuble("fers_mur", "FR 3 12 14 13 15 16;FR 3.4 8 14.4 5.4 12.6 15.4;FR 10.6 8 14.4 12.6 12.6 15.4;FR 2.4 3.4 13.6 6.4 5 15.6;FR 2.4 6.6 13.6 6.4 8.2 15.6;FR 2.4 3.4 13.6 3.6 8.2 15.6;FR 5.2 3.4 13.6 6.4 8.2 15.6;FR 9.6 3.4 13.6 13.6 5 15.6;FR 9.6 6.6 13.6 13.6 8.2 15.6;FR 9.6 3.4 13.6 10.8 8.2 15.6;FR 12.4 3.4 13.6 13.6 8.2 15.6", "Fers au mur", "Wall Shackles", "stone", True, tool="pickaxe")
+C["grille_prison"]["rouille"] = C["grille_serrure"]["rouille"] = "grille_"; C["chaine_anneau"]["rouille"] = C["grosse_chaine"]["rouille"] = "grosse_chaine chaine_anneau"; C["fers_mur"]["rouille"] = "fers_mur"
 def festons():
     M_ = np.zeros((16, 26), bool)
     for f_, (x0, x1) in ((13, (1, 24)), (9.5, (2, 23)), (6, (3, 22))):
