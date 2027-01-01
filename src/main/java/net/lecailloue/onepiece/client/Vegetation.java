@@ -347,7 +347,7 @@ public final class Vegetation {
          * milieu, menues aux bouts. Rend ce que porte chaque case. Le dessin est le meme pour les quatre roches aux pepites ; les plus pauvres en gardent seulement moins.
          */
         private List<List<BakedQuad>> filons(IGeometryBakingContext context, Function<Material, TextureAtlasSprite> sprites, Direction d, Vec3i a, Vec3i r, Vec3i h) {
-            TextureAtlasSprite or = sprites.apply(context.getMaterial("or")), or2 = sprites.apply(context.getMaterial("or2")), gangue = sprites.apply(context.getMaterial("gangue"));
+            TextureAtlasSprite or = sprites.apply(context.getMaterial("or")), gangue = sprites.apply(context.getMaterial("gangue"));
             List<List<BakedQuad>> cases = new java.util.ArrayList<>();
             for (int i = 0; i < n * n; i++) cases.add(new java.util.ArrayList<>());
             java.util.Random g = new java.util.Random(2303 + d.ordinal());
@@ -367,8 +367,8 @@ public final class Vegetation {
                     java.util.Random q = new java.util.Random(f * 1000L + t);
                     boolean la = g.nextFloat() < garde;
                     if (t % 2 == 0 && la) plaque(cases, gangue, q, d, x, y, z, u, v, ray * 1.9F + 0.08F, 0.006F + 0.0011F * (rang++ % 9));
-                    if (la) pepite(cases, q.nextInt(5) < 3 ? or : or2, q, x, y, z, u + (0.03 + ray * 0.5) * q.nextGaussian(), v + (0.03 + ray * 0.5) * q.nextGaussian(), ray * (0.8F + 0.45F * q.nextFloat()));
-                    if (q.nextFloat() < 0.5F && g.nextFloat() < garde) pepite(cases, q.nextInt(5) < 3 ? or : or2, q, x, y, z, u + 0.15 * q.nextGaussian(), v + 0.15 * q.nextGaussian(), 0.02F + 0.022F * q.nextFloat());
+                    if (la) pepite(cases, or, q, x, y, z, u + (0.03 + ray * 0.5) * q.nextGaussian(), v + (0.03 + ray * 0.5) * q.nextGaussian(), ray * (0.8F + 0.45F * q.nextFloat()));
+                    if (q.nextFloat() < 0.5F && g.nextFloat() < garde) pepite(cases, or, q, x, y, z, u + 0.15 * q.nextGaussian(), v + 0.15 * q.nextGaussian(), 0.02F + 0.022F * q.nextFloat());
                 }
             }
             return cases;
@@ -381,7 +381,7 @@ public final class Vegetation {
         private void pepite(List<List<BakedQuad>> cases, TextureAtlasSprite s, java.util.Random q, Vector3f x, Vector3f y, Vector3f z, double u, double v, float ray) {
             int cu = Math.floorMod(Mth.floor(u), n), cv = Math.floorMod(Mth.floor(v), n);
             float lu = Math.clamp((float) (u - Math.floor(u)), ray, 1 - ray), lv = Math.clamp((float) (v - Math.floor(v)), ray, 1 - ray);   // jamais a cheval sur une arete : on verrait dessous
-            caillou(cases.get(cv * n + cu), s, q, surFace(x, y, z, lu, lv, -0.004F), x, y, z, ray * (0.85F + 0.3F * q.nextFloat()), ray * (0.75F + 0.7F * q.nextFloat()), ray * (0.75F + 0.25F * q.nextFloat()), 8);
+            caillou(cases.get(cv * n + cu), s, q, surFace(x, y, z, lu, lv, -0.004F), x, y, z, ray * (0.85F + 0.3F * q.nextFloat()), ray * (0.75F + 0.7F * q.nextFloat()), ray * (0.75F + 0.25F * q.nextFloat()), 0);
         }
 
         /** Une tache de roche doree, a plat : un polygone de huit cotes inegaux, coupe aux bords du bloc. */
@@ -514,8 +514,11 @@ public final class Vegetation {
     // ------------------------------------------------------------------ les cailloux : de petits rochers a facettes, tous differents
     private static final Vector3f JOUR = new Vector3f(0.36F, 0.82F, 0.44F);
 
-    /** Un caillou pose en c, qui monte de haut le long de y ; rx et rz, ses demi-largeurs. Des facettes inegales, chacune d'une seule teinte, comme taillees. lueur : la lumiere qu'il a toujours, meme dans le noir. */
-    private static void caillou(List<BakedQuad> l, TextureAtlasSprite s, java.util.Random h, Vector3f c, Vector3f x, Vector3f y, Vector3f z, float rx, float haut, float rz, int lueur) {
+    /** Ce que renvoie chaque rang de facettes d'un metal poli (tools/ile23_minerai.py, poli) : le plein jour, l'or, l'ambre, l'ombre. Un metal brille meme ou il fait noir. */
+    private static final int[] ECLAT = {15, 13, 11, 10};
+
+    /** Un caillou pose en c, qui monte de haut le long de y ; rx et rz, ses demi-largeurs. Des facettes inegales, chacune d'une seule teinte, comme taillees. metal : -1 pour de la pierre, sinon de combien il est plus sombre. */
+    private static void caillou(List<BakedQuad> l, TextureAtlasSprite s, java.util.Random h, Vector3f c, Vector3f x, Vector3f y, Vector3f z, float rx, float haut, float rz, float metal) {
         boolean menu = Math.max(rx, rz) < 0.055F;
         int cotes = menu ? 5 : 6 + h.nextInt(2);
         float[][] anneaux = menu ? new float[][] {{0, 1}, {0.80F, 0.64F}} : new float[][] {{0, 0.94F}, {0.46F, 1.04F}, {0.90F, 0.58F}};
@@ -532,16 +535,46 @@ public final class Vegetation {
                 p[k][i] = new Vector3f(c).add(new Vector3f(x).mul((float) Math.cos(angle[i]) * rx * e)).add(new Vector3f(y).mul(w)).add(new Vector3f(z).mul((float) Math.sin(angle[i]) * rz * e));
             }
         Vector3f coeur = new Vector3f(c).add(new Vector3f(y).mul(haut * 0.35F));
-        for (int k = 0; k + 1 < anneaux.length; k++) for (int i = 0; i < cotes; i++) pan(l, s, h, new Vector3f[] {p[k][i], p[k][(i + 1) % cotes], p[k + 1][(i + 1) % cotes], p[k + 1][i]}, coeur, lueur);
+        for (int k = 0; k + 1 < anneaux.length; k++) for (int i = 0; i < cotes; i++) pan(l, s, h, new Vector3f[] {p[k][i], p[k][(i + 1) % cotes], p[k + 1][(i + 1) % cotes], p[k + 1][i]}, coeur, metal);
         Vector3f[] toit = p[anneaux.length - 1];
-        for (int i = 1; i < cotes - 1; i += 2) pan(l, s, h, new Vector3f[] {toit[0], toit[i], toit[i + 1], toit[Math.min(i + 2, cotes - 1)]}, coeur, lueur);
+        for (int i = 1; i < cotes - 1; i += 2) pan(l, s, h, new Vector3f[] {toit[0], toit[i], toit[i + 1], toit[Math.min(i + 2, cotes - 1)]}, coeur, metal);
     }
 
-    private static void pan(List<BakedQuad> l, TextureAtlasSprite s, java.util.Random h, Vector3f[] p, Vector3f coeur, int lueur) {
+    private static void pan(List<BakedQuad> l, TextureAtlasSprite s, java.util.Random h, Vector3f[] p, Vector3f coeur, float metal) {
         Vector3f m = normale(p);
         if (m.dot(new Vector3f(p[0]).add(p[2]).mul(0.5F).sub(coeur)) < 0) m.negate();
+        if (metal >= 0) {   // un metal ne s'eclaire pas comme une pierre : il passe d'un coup du reflet clair au presque noir
+            float t = m.dot(JOUR) - metal + 0.24F * (h.nextFloat() - 0.5F);
+            int rang = h.nextInt(8) == 0 ? h.nextInt(4) : t > 0.76F ? 0 : t > 0.40F ? 1 : t > 0 ? 1 + h.nextInt(2) : 2 + h.nextInt(2);
+            tuile(l, s, p, coeur, rang, h.nextInt(4), h.nextBoolean());
+            return;
+        }
         float ton = Math.clamp(0.66F + 0.34F * m.dot(JOUR) + 0.08F * (h.nextFloat() - 0.5F), 0.40F, 1), u = 0.04F + 0.55F * h.nextFloat(), v = 0.04F + 0.55F * h.nextFloat(), a = Math.min(0.36F, p[0].distance(p[1])), b = Math.min(0.36F, p[1].distance(p[2]));
-        facette(l, s, null, p, new float[] {u, v, u + a, v, u + a, v + b, u, v + b}, coeur, ton, lueur, false);
+        facette(l, s, null, p, new float[] {u, v, u + a, v, u + a, v + b, u, v + b}, coeur, ton, 0, false);
+    }
+
+    /** Une facette de metal poli, prise dans la planche : son arete claire est du cote des deux derniers points. */
+    private static void tuile(List<BakedQuad> l, TextureAtlasSprite s, Vector3f[] p, Vector3f coeur, int rang, int col, boolean retourne) {
+        float u0 = (col + 0.03F) / 4, u1 = (col + 0.97F) / 4, v0 = (rang + 0.03F) / 4, v1 = (rang + 0.97F) / 4, a = retourne ? u1 : u0, b = retourne ? u0 : u1;
+        facette(l, s, null, p, new float[] {a, v1, b, v1, b, v0, a, v0}, coeur, 1, ECLAT[rang], false);
+    }
+
+    /** Un lingot : ses flancs penchent, une arete claire court tout autour du dessus, qui porte son poincon. */
+    private static void lingot(List<BakedQuad> l, TextureAtlasSprite s, TextureAtlasSprite dessus, java.util.Random h, float cx, float y, float cz, float rx, float haut, float rz) {
+        float ep = Math.min(rx, rz), pente = ep * 0.24F, vif = ep * 0.14F;
+        float[][] n = {{y, 0}, {y + haut - vif, pente}, {y + haut, pente + vif}};
+        Vector3f[][] p = new Vector3f[3][];
+        for (int k = 0; k < 3; k++) {
+            float a = rx - n[k][1], b = rz - n[k][1];
+            p[k] = new Vector3f[] {new Vector3f(cx - a, n[k][0], cz + b), new Vector3f(cx + a, n[k][0], cz + b), new Vector3f(cx + a, n[k][0], cz - b), new Vector3f(cx - a, n[k][0], cz - b)};
+        }
+        Vector3f coeur = new Vector3f(cx, y + haut * 0.4F, cz);
+        for (int i = 0; i < 4; i++) {
+            int j = (i + 1) % 4;
+            tuile(l, s, new Vector3f[] {p[0][i], p[0][j], p[1][j], p[1][i]}, coeur, i == 2 ? 3 : i == 3 ? 2 + h.nextInt(2) : 1 + h.nextInt(2), h.nextInt(4), h.nextBoolean());
+            tuile(l, s, new Vector3f[] {p[1][i], p[1][j], p[2][j], p[2][i]}, coeur, 0, h.nextInt(4), h.nextBoolean());
+        }
+        facette(l, dessus, null, p[2], rx >= rz ? new float[] {0, 1, 1, 1, 1, 0, 0, 0} : new float[] {0, 0, 0, 1, 1, 1, 1, 0}, coeur, 1, 13, false);
     }
 
     private static Vector3f normale(Vector3f[] p) {
@@ -581,7 +614,10 @@ public final class Vegetation {
                 JsonArray q = e.getAsJsonArray();
                 float[] v = new float[6];
                 for (int i = 0; i < 6; i++) v[i] = q.get(i + 1).getAsFloat() / 16;
-                caillou(l, sprites.apply(context.getMaterial(q.get(0).getAsString())), h, new Vector3f(v[0], v[1], v[2]), x, y, z, v[3], v[4], v[5], 0);
+                String m = q.get(0).getAsString();
+                TextureAtlasSprite s = sprites.apply(context.getMaterial(m));
+                if (m.startsWith("L")) lingot(l, s, sprites.apply(context.getMaterial("D" + m.substring(1))), h, v[0], v[1], v[2], v[3], v[4], v[5]);
+                else caillou(l, s, h, new Vector3f(v[0], v[1], v[2]), x, y, z, v[3], v[4], v[5], m.equals("Ob") || m.equals("Ab") ? 0 : m.equals("Oa") ? 0.22F : -1);
             }
             net.neoforged.neoforge.client.model.QuadTransformers.applying(state.getRotation().blockCenterToCorner()).processInPlace(l);
             return new CaillouxModel(new net.neoforged.neoforge.client.model.ElementsModel(elements).bake(context, baker, sprites, state, overrides), List.copyOf(l));
