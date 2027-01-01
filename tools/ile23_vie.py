@@ -82,3 +82,4 @@ meuble("tapisserie_cerf", J_(["po -9 30 14 25 31.6 15.6;OR -10 29.6 13.6 -8.6 32
 exec(open("tools/ile23_geolier.py", encoding="utf-8").read())   # la serrure et les clefs du geolier
 exec(open("tools/ile23_sang.py", encoding="utf-8").read())   # le vieux sang
 exec(open("tools/ile23_vieux.py", encoding="utf-8").read())   # le vieux bois, le vieux fer
+exec(open("tools/ile23_minerai.py", encoding="utf-8").read())   # le minerai

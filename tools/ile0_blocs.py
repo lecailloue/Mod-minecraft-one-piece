@@ -212,7 +212,7 @@ def mat(k): t = MAT[k]; return ID+"block/ville/"+t[1:] if t[0] == "@" else ID+"b
 def pain_mat(r): return img((206, 142, 66), .86+.2*soft(r, 4)+.08*r.random((16, 16)))
 def papier(r): o = img((238, 228, 200), .94+.08*r.random((16, 16))); o[2:15:3, 2:14, :3] *= .74; return o
 def meuble(name, spec, fr, en, sound="wood", mur=False, bx=None, tool="axe", hard=.8, lum=0): add(name, "meuble_mur" if mur else "meuble", None, fr, en, sound, hard, light=lum, tool=tool, el=spec, **({"bx": bx} if bx else {}))
-def paves(spec): return [(q[0], [float(v) for v in q[1:7]], q[7:]) for q in (l.split() for l in spec.split(";")) if q]
+def paves(spec): return [] if not spec else [(q[0], [float(v) for v in q[1:7]], q[7:]) for q in (l.split() for l in spec.split(";")) if q]
 PIED4 = "{m} 2 0 2 4 {h} 4;{m} 12 0 2 14 {h} 4;{m} 2 0 12 4 {h} 14;{m} 12 0 12 14 {h} 14"
 for col, k, fr, en in (("blanc", "w", "blanc", "White"), ("rouge", "r", "rouge", "Red")):
     base = f"b 0 2 4 16 6 16;{k} 0 6 3 16 10 13;{k} 0 10 11 16 19 16;b 2 0 5 4 2 7;b 12 0 5 14 2 7"
@@ -489,7 +489,7 @@ def main():
             for suf, p in (("_escalier", "stairs"), ("_escalier_inner", "inner_stairs"), ("_escalier_outer", "outer_stairs"), ("_dalle", "slab"), ("_dalle_top", "slab_top")): dump(M+n+suf+".json", {"parent": "minecraft:block/"+p, **s})
             dump(A+f"blockstates/{n}.json", {"variants": {"": {"model": t}}}); dump(A+f"blockstates/{n}_escalier.json", {"variants": stairs(n+"_escalier")}); dump(A+f"blockstates/{n}_dalle.json", {"variants": {"type=bottom": {"model": t+"_dalle"}, "type=top": {"model": t+"_dalle_top"}, "type=double": {"model": t}}})
             for suf, f, e in (("_escalier", "Escalier : ", " Stairs"), ("_dalle", "Dalle : ", " Slab")): dump(A+f"models/item/{n+suf}.json", {"parent": t+suf}); fr["block.onepiecemod."+n+suf], en["block.onepiecemod."+n+suf] = f+b["fr"].lower(), b["en"]+e
-            if "roche" in b: dump(M+n+".json", {"parent": "minecraft:block/block", "loader": ID+"feuillage", "cases": 12, "style": "roche", "pepites": b["roche"], "relief": b.get("relief", 1.0), "textures": {"all": ID+"block/ville/"+b.get("image", "roche_grand"), "particle": t, "or": ID+"block/ville/or_vif", "or2": ID+"block/ville/or_sombre"}})
+            if "roche" in b: dump(M+n+".json", {"parent": "minecraft:block/block", "loader": ID+"feuillage", "cases": 12, "style": "roche", "pepites": b["roche"], "relief": b.get("relief", 1.0), "textures": {"all": ID+"block/ville/"+b.get("image", "roche_grand"), "particle": t, "or": ID+"block/ville/or_brut", "or2": ID+"block/ville/or_ambre", "gangue": ID+"block/ville/gangue_or"}})
             if b.get("ecorce"): dump(M+n+".json", {"parent": "minecraft:block/block", "loader": ID+"feuillage", "cases": 8, "axe": b["ecorce"], "textures": {"all": ID+"block/ville/ecorce_colosse_grand", "couche": ID+"block/ville/ecorce_colosse_couche_grand", "particle": t}})
             if b.get("continu"): dump(M+n+".json", {"parent": "minecraft:block/block", "loader": ID+"continu", "cases": b["continu"], "textures": {"all": t+"_grand", "particle": t}})
             if b.get("variantes"):
@@ -538,7 +538,8 @@ def main():
         elif k in ("meuble", "meuble_mur"):
             tx, E = {}, []; elements(b, tx, E); [e.update(rotation={"origin": list(o_), "axis": ax_, "angle": an_}) for e, (ax_, an_, o_) in zip(E, b.get("penche", ()))]
             if n in FLAMMES: E += flamme_els(n); tx.update(fx=ID+"block/nature/sc_feu_x", fz=ID+"block/nature/sc_feu_z")
-            tx["particle"] = next(iter(tx.values())); dump(M+n+".json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, "render_type": b.get("rendu", "minecraft:cutout")}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
+            for q_ in b.get("cailloux", ()): tx[q_[0]] = mat(q_[0])
+            tx["particle"] = next(iter(tx.values())); dump(M+n+".json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, "render_type": b.get("rendu", "minecraft:cutout"), **({"loader": ID+"cailloux", "cailloux": b["cailloux"]} if b.get("cailloux") else {})}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
             if b.get("formes"):   # plusieurs formes du meme objet, prises au hasard de la place
                 V_ = {q_: [] for q_ in turned(t)}
                 for i_, (el_, poids) in enumerate(b["formes"]):
