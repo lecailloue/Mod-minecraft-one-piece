@@ -896,6 +896,19 @@ public final class SelfTest {
         return colosse;
     }
 
+    private static Geolier geolier;
+
+    /** Un geolier sorti d'un oeuf, tourne vers +z, avec cette proie ; son fer deja rouge ou non. */
+    private static Geolier geolier(LivingEntity prey, boolean rouge) {
+        geolier = OnePieceMod.GEOLIER.get().create(level);
+        geolier.moveTo(0.5, 200, 0.5, 0, 0);
+        geolier.yBodyRot = geolier.yHeadRot = 0;
+        level.addFreshEntity(geolier);
+        if (rouge) geolier.rougit();
+        geolier.setTarget(prey);
+        return geolier;
+    }
+
     private static HommePegase pegase;
     private static boolean bond;
 
@@ -1034,6 +1047,22 @@ public final class SelfTest {
             player.setOnGround(true);
             player.getMainHandItem().use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND);
         }, () -> hurt(a) && player.getCooldowns().isOnCooldown(OnePieceMod.GANTELET.get()));
+        step("Geolier : le boulet balaie tout autour", 48, () -> geolier(a = mob(EntityType.IRON_GOLEM, 0.5, 4.5), false).lance(Geolier.BALAI), () -> geolier.getMaxHealth() == 600 && a.getHealth() <= a.getMaxHealth() - 9);
+        step("Geolier : il abat le boulet, qui reste plante", 40, () -> geolier(a = mob(EntityType.IRON_GOLEM, 0.5, 6.5), false).lance(Geolier.MASSUE), () -> a.getHealth() <= a.getMaxHealth() - 12 && geolier.ouvert() && geolier.boulet().y < 201.5);
+        step("Geolier : il lance, accroche sa proie et la hale", 42, () -> {
+            geolier(a = mob(EntityType.ZOMBIE, 0.5, 11.5), false);
+            a.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200);
+            a.setHealth(200);
+            ((net.minecraft.world.entity.Mob) a).setNoAi(false);   // pour que la chaine puisse le tirer
+            geolier.lance(Geolier.LANCER);
+        }, () -> a.getHealth() <= 200 - 8 && a.getZ() < 8);
+        step("Geolier : un revers de son gantelet", 14, () -> geolier(a = mob(EntityType.IRON_GOLEM, 0.5, 3), false).lance(Geolier.POING), () -> a.getHealth() <= a.getMaxHealth() - 11);
+        step("Geolier : le boulet lance revient", 48, () -> geolier(a = mob(EntityType.IRON_GOLEM, 0.5, 11.5), false).lance(Geolier.LANCER), () -> a.getHealth() <= a.getMaxHealth() - 8 && geolier.geste() != Geolier.LANCER && geolier.boulet().distanceTo(geolier.position()) < 6);
+        step("Geolier : a la moitie de sa vie, le fer rougit", 76, () -> geolier(null, false).setHealth(280), () -> geolier.enBraise() && geolier.isAlive() && geolier.geste() != Geolier.RAGE);
+        step("Geolier : le tourbillon, puis la tete lui tourne", 100, () -> geolier(a = mob(EntityType.IRON_GOLEM, 0.5, 5.5), true).lance(Geolier.TOURBILLON), () -> a.getHealth() <= a.getMaxHealth() - 16 && geolier.ouvert());
+        step("Geolier : la cage se ferme, puis le boulet la brise", 58, () -> geolier(a = mob(EntityType.IRON_GOLEM, 0.5, 6.5), true).lance(Geolier.CAGE), () -> a.getHealth() <= a.getMaxHealth() - 12 && geolier.ouvert() && level.getBlockState(net.minecraft.core.BlockPos.containing(0.5, 200, 8)).isAir());
+        step("Geolier : de lui-meme il va vers sa proie et la frappe", 200, () -> geolier(a = mob(EntityType.IRON_GOLEM, 0.5, 13.5), false), () -> a.getHealth() <= a.getMaxHealth() - 20 && geolier.isAlive());
+        step("Geolier : vaincu, il laisse son boulet et des Berrys", 118, () -> geolier(null, true).hurt(level.damageSources().playerAttack(player), 90000), () -> geolier.isRemoved() && drops(OnePieceMod.BOULET_GEOLIER.get()) == 1 && drops(OnePieceMod.BERRYS.get(2).get()) >= 4);
         step("Pegase : deux poings, puis un coup de pied", 56, () -> pegase(a = mob(EntityType.IRON_GOLEM, 0.5, 3.5), HommePegase.HUMAIN).lance(HommePegase.POINGS), () -> pegase.getMaxHealth() == 540 && a.getHealth() <= a.getMaxHealth() - 22);
         step("Pegase : ses boules de feu vert", 60, () -> pegase(a = mob(EntityType.IRON_GOLEM, 0.5, 11.5), HommePegase.HUMAIN).lance(HommePegase.TRAITS), () -> a.getHealth() <= a.getMaxHealth() - 16);
         step("Pegase : sa foulee renverse", 36, () -> pegase(a = mob(EntityType.IRON_GOLEM, 0.5, 9.5), HommePegase.HUMAIN).lance(HommePegase.FOULEE), () -> a.getHealth() <= a.getMaxHealth() - 8);

@@ -518,6 +518,12 @@ def main():
                 tx, E = {}, []; elements(b, tx, E, {"ch": "BR"} if allume else {}); E += flamme_els(n) if allume else []; tx.update(fx=ID+"block/nature/sc_feu_x", fz=ID+"block/nature/sc_feu_z") if allume else None; tx["particle"] = mat("vz")
                 dump(M+n+("_allume" if allume else "")+".json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, "render_type": "minecraft:cutout"})
             dump(A+f"blockstates/{n}.json", {"variants": {f"{q},lit={str(l).lower()}": {**m_, "model": m_["model"]+("_allume" if l else "")} for q, m_ in turned(t).items() for l in (False, True)}}); item = {"parent": t} if b["el"] else {"parent": t+"_allume"}
+        elif k == "crochet":   # la clef est a son clou, ou non
+            for suf, spec in (("", b["el"]), ("_vide", b["vide"])): tx, E = {}, []; elements({**b, "el": spec}, tx, E); tx["particle"] = next(iter(tx.values())); dump(M+n+suf+".json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, "render_type": "minecraft:cutout"})
+            dump(A+f"blockstates/{n}.json", {"variants": {f"{q},lit={str(l).lower()}": {**m_, "model": m_["model"]+("" if l else "_vide")} for q, m_ in turned(t).items() for l in (False, True)}})
+        elif k == "serrure":   # deux blocs de large : tout le dessin est dans le premier ; de zero a trois clefs
+            for c_ in range(4): tx, E = {}, []; elements({**b, "el": ";".join([b["el"]]+b["clefs"][:c_])}, tx, E); tx["particle"] = next(iter(tx.values())); dump(M+n+(f"_{c_}" if c_ else "")+".json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, "render_type": "minecraft:cutout"})
+            dump(M+n+"_cote.json", {"parent": "minecraft:block/block", "textures": {"particle": tx["particle"]}, "elements": []}); dump(A+f"blockstates/{n}.json", {"variants": {f"clefs={c_},cote={str(d_).lower()},{q}": {**m_, "model": m_["model"]+("_cote" if d_ else f"_{c_}" if c_ else "")} for q, m_ in turned(t).items() for c_ in range(4) for d_ in (False, True)}}); item = {"parent": t, "display": {"gui": {"rotation": [30, 225, 0], "translation": [2.6, -2, 0], "scale": [.34, .34, .34]}}}
         elif k in ("meuble", "meuble_mur"):
             tx, E = {}, []; elements(b, tx, E); [e.update(rotation={"origin": list(o_), "axis": ax_, "angle": an_}) for e, (ax_, an_, o_) in zip(E, b.get("penche", ()))]
             if n in FLAMMES: E += flamme_els(n); tx.update(fx=ID+"block/nature/sc_feu_x", fz=ID+"block/nature/sc_feu_z")
