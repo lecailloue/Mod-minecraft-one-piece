@@ -91,11 +91,16 @@ public final class Morts extends SavedData {
         }
     }
 
+    /** La mousse a pu gagner une pierre depuis : c'est toujours la meme. */
+    private static boolean pareil(BlockState a, BlockState b) {
+        return a.is(b.getBlock()) || BuiltInRegistries.BLOCK.getKey(a.getBlock()).getPath().replace("_moussue", "").equals(BuiltInRegistries.BLOCK.getKey(b.getBlock()).getPath().replace("_moussue", ""));
+    }
+
     private static void pose(ServerLevel level, Retouche r) {
         BlockState la = level.getBlockState(r.ou);
         String n = BuiltInRegistries.BLOCK.getKey(la.getBlock()).getPath();
         boolean feuilles = n.startsWith("feuilles_tombees") || n.startsWith("lierre") || n.startsWith("touffe_");   // ce que le vent a pousse la
-        if (!la.is(r.avant.getBlock()) && !(r.avant.isAir() && feuilles)) return;
+        if (!pareil(la, r.avant) && !(r.avant.isAir() && feuilles)) return;
         if (!Town.coffre(level, level.random, r.ou, r.apres)) level.setBlock(r.ou, etat(r.apres), 2);
     }
 
@@ -112,7 +117,7 @@ public final class Morts extends SavedData {
                     if (c.isEmpty()) mal.append("coffre vide en ").append(r.ou).append(" ; ");
                     else coffres++;
                 } else mal.append("pas de coffre en ").append(r.ou).append(" : ").append(la).append(" ; ");
-            } else if (!la.is(but.getBlock()) && !but.isAir() && ++faux < 12) mal.append(r.apres).append(" en ").append(r.ou).append(" : ").append(la).append(" ; ");
+            } else if (!pareil(la, but) && !but.isAir() && ++faux < 12) mal.append(r.apres).append(" en ").append(r.ou).append(" : ").append(la).append(" ; ");
         }
         OnePieceMod.LOGGER.info("[SELFTEST] vieux chateau et prison : {} cases, {} squelettes, {} coffres", toutes().size(), morts, coffres);
         return morts < 40 || coffres < 12 ? mal + "il n'y a que " + morts + " squelettes et " + coffres + " coffres" : mal.toString();

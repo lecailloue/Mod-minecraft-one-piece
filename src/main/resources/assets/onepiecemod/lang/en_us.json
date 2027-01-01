@@ -5449,5 +5449,11 @@
   "block.onepiecemod.livres_sol": "Fallen Books",
   "block.onepiecemod.etoffe_tas": "Heap of Cloth",
   "block.onepiecemod.cloche_tombee": "Fallen Bell",
-  "block.onepiecemod.baliste": "Ballista"
+  "block.onepiecemod.baliste": "Ballista",
+  "block.onepiecemod.pierre_taillee": "Dressed Stone",
+  "block.onepiecemod.pierre_taillee_escalier": "Dressed Stone Stairs",
+  "block.onepiecemod.pierre_taillee_dalle": "Dressed Stone Slab",
+  "block.onepiecemod.pierre_fort_sombre": "Dark Fort Stone",
+  "block.onepiecemod.pierre_fort_sombre_escalier": "Dark Fort Stone Stairs",
+  "block.onepiecemod.pierre_fort_sombre_dalle": "Dark Fort Stone Slab"
 }

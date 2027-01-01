@@ -359,6 +359,12 @@
     "onepiecemod:sarcophage_tete",
     "onepiecemod:sarcophage_pied",
     "onepiecemod:vaisselle_vieille",
-    "onepiecemod:cloche_tombee"
+    "onepiecemod:cloche_tombee",
+    "onepiecemod:pierre_taillee",
+    "onepiecemod:pierre_taillee_escalier",
+    "onepiecemod:pierre_taillee_dalle",
+    "onepiecemod:pierre_fort_sombre",
+    "onepiecemod:pierre_fort_sombre_escalier",
+    "onepiecemod:pierre_fort_sombre_dalle"
   ]
 }

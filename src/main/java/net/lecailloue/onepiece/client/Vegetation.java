@@ -60,7 +60,7 @@ public final class Vegetation {
         modBus.addListener((ModelEvent.RegisterGeometryLoaders e) -> {
             IGeometryLoader<Maille> maille = (json, context) -> new Maille(json.get("maille").getAsString(), json.has("bas") ? -.5F : json.has("haut") ? .0625F : 0);
             IGeometryLoader<Feuillage> feuillage = (json, context) -> new Feuillage(json.get("cases").getAsInt(), json.has("axe") ? json.get("axe").getAsString() : "", json.has("style") ? json.get("pepites").getAsInt() : -1,
-                    json.has("relief") ? json.get("relief").getAsFloat() : 1.0F, json.has("pierres") ? context.deserialize(json.get("pierres"), int[][].class) : null);
+                    json.has("relief") ? json.get("relief").getAsFloat() : 1.0F, json.has("pierres") ? context.deserialize(json.get("pierres"), int[][].class) : null, json.has("ombre") ? json.get("ombre").getAsFloat() : 1);
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "feuillage"), feuillage);
             IGeometryLoader<Continu> continu = (json, context) -> new Continu(json.get("cases").getAsInt());
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "continu"), continu);
@@ -193,7 +193,7 @@ public final class Vegetation {
                     faces[d.ordinal()][i] = q.bakeQuad();
                 }
             }
-            return new ContinuModel(sprites.apply(context.getMaterial("particle")), faces, n, context.getTransforms());
+            return new ContinuModel(sprites.apply(context.getMaterial("particle")), faces, n, context.getTransforms(), pierres != null && pierres.length > 0);
         }
     }
 
@@ -201,10 +201,16 @@ public final class Vegetation {
     private static final Vec3i[] DROITE = {new Vec3i(1, 0, 0), new Vec3i(1, 0, 0), new Vec3i(-1, 0, 0), new Vec3i(1, 0, 0), new Vec3i(0, 0, 1), new Vec3i(0, 0, -1)},
             HAUT = {new Vec3i(0, 0, 1), new Vec3i(0, 0, -1), new Vec3i(0, 1, 0), new Vec3i(0, 1, 0), new Vec3i(0, 1, 0), new Vec3i(0, 1, 0)};
     private static final ModelProperty<BlockPos> PLACE = new ModelProperty<>();
+    private static final ModelProperty<Integer> PLATES = new ModelProperty<>();
 
-    private record ContinuModel(TextureAtlasSprite grain, BakedQuad[][] faces, int n, ItemTransforms poses) implements IDynamicBakedModel {
+    private record ContinuModel(TextureAtlasSprite grain, BakedQuad[][] faces, int n, ItemTransforms poses, boolean mur) implements IDynamicBakedModel {
         @Override
-        public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) { return ModelData.builder().with(PLACE, pos.immutable()).build(); }
+        public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
+            if (!mur) return ModelData.builder().with(PLACE, pos.immutable()).build();
+            int plates = 0;   // la ou quelque chose est accroche ou pousse contre le mur (banniere, lierre, flamme), les pierres ne sortent pas : elles passeraient au travers
+            for (Direction d : Direction.Plane.HORIZONTAL) if (!level.getBlockState(pos.relative(d)).isAir()) plates |= 1 << d.ordinal();
+            return ModelData.builder().with(PLACE, pos.immutable()).with(PLATES, plates).build();
+        }
 
         @Override
         public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand, ModelData data, RenderType type) {
@@ -244,7 +250,7 @@ public final class Vegetation {
     }
 
     // ------------------------------------------------------------------ les feuillages de l'ile d'Automne : une grande image continue, et des touffes qui passent d'un bloc a l'autre ; avec un axe, c'est l'ecorce du colosse et ses plis dans le sens du bois ; roche >= 0 : la paroi de roc continue, ses dalles en relief, et ce nombre de pepites d'or
-    private record Feuillage(int n, String axe, int roche, float relief, int[][] pierres) implements IUnbakedGeometry<Feuillage> {
+    private record Feuillage(int n, String axe, int roche, float relief, int[][] pierres, float ombre) implements IUnbakedGeometry<Feuillage> {
         @Override
         public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, ItemOverrides overrides) {
             TextureAtlasSprite debout = sprites.apply(context.getMaterial("all")), couche = axe.isEmpty() ? debout : sprites.apply(context.getMaterial("couche"));
@@ -297,14 +303,14 @@ public final class Vegetation {
         }
 
         /**
-         * Les pierres qui sortent du mur, d'un trente-deuxieme de bloc par cran. Chacune est un petit paquet de faces identiques, l'une devant l'autre : de pres, on voit son epaisseur, et comme toutes regardent dehors,
+         * Les pierres qui sortent du mur, d'un vingt-cinquieme de bloc par cran. Chacune est un petit paquet de faces identiques, l'une devant l'autre : de pres, on voit son epaisseur, et comme toutes regardent dehors,
          * aucune n'est noire (le jeu eclaire les flancs comme s'ils etaient dans le bloc). Celles qui passent d'un bloc a l'autre sont coupees au bord.
          */
         private void mur(List<BakedQuad> l, TextureAtlasSprite s, Direction d, Vec3i a, Vec3i r, Vec3i h, float cu, float cv) {
             for (int[] p : pierres) {
                 float u0 = Math.max(0, p[0] / 32F - cu), u1 = Math.min(1, p[2] / 32F - cu), v0 = Math.max(0, n - p[3] / 32F - cv), v1 = Math.min(1, n - p[1] / 32F - cv);
                 if (u1 - u0 < 0.05F || v1 - v0 < 0.05F) continue;
-                for (int k = 1; k <= p[4]; k++) l.add(quad(s, d, a, r, h, u0, u1, v0, v1, k / 32F, cu + u0, cv + v0, u1 - u0, v1 - v0));
+                for (int k = 1; k <= p[4]; k++) l.add(quad(s, d, a, r, h, u0, u1, v0, v1, k * 0.04F, cu + u0, cv + v0, u1 - u0, v1 - v0));
             }
         }
 
@@ -347,8 +353,9 @@ public final class Vegetation {
         }
 
         private void point(QuadBakingVertexConsumer q, TextureAtlasSprite s, Vec3i a, Vec3i r, Vec3i h, float u, float v, float w, float iu, float iv, Vec3i norme) {
+            int c = Math.round(255 * ombre);
             q.addVertex(.5F + a.getX() * (.5F + w) + r.getX() * (u - .5F) + h.getX() * (v - .5F), .5F + a.getY() * (.5F + w) + r.getY() * (u - .5F) + h.getY() * (v - .5F),
-                    .5F + a.getZ() * (.5F + w) + r.getZ() * (u - .5F) + h.getZ() * (v - .5F)).setColor(255, 255, 255, 255).setUv(s.getU(Math.min(1, iu / n)), s.getV(Math.max(0, 1 - iv / n))).setNormal(norme.getX(), norme.getY(), norme.getZ());
+                    .5F + a.getZ() * (.5F + w) + r.getZ() * (u - .5F) + h.getZ() * (v - .5F)).setColor(c, c, c, 255).setUv(s.getU(Math.min(1, iu / n)), s.getV(Math.max(0, 1 - iv / n))).setNormal(norme.getX(), norme.getY(), norme.getZ());
         }
 
         /** Un carre pose a la hauteur w au-dessus de la face ; (iu, iv) : le coin de l'image, en blocs. Les points dans l'ordre du jeu : haut gauche, bas gauche, bas droit, haut droit. */
@@ -401,7 +408,9 @@ public final class Vegetation {
                 Vec3i r = DROITE[side.ordinal()], h = HAUT[side.ordinal()];
                 i = Math.floorMod(p.getX() * h.getX() + p.getY() * h.getY() + p.getZ() * h.getZ(), n) * n + Math.floorMod(p.getX() * r.getX() + p.getY() * r.getY() + p.getZ() * r.getZ(), n);
             }
-            return faces.get(side.ordinal()).get(i);
+            List<BakedQuad> l = faces.get(side.ordinal()).get(i);
+            Integer plates = mur ? data.get(PLATES) : null;
+            return plates != null && (plates >> side.ordinal() & 1) != 0 ? l.subList(0, 1) : l;
         }
 
         @Override
