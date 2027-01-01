@@ -6,9 +6,10 @@ PAVES = [pid("o:pave_feuilles"), pid("o:pave_automne"), pid(DF), pid("o:terre_au
 TOUT = PAVES+HERBES; POSTES, BETES = [], []   # (qui, x, y, z, rayon)
 def habite(qui, x, y, z, r=6): POSTES.append((qui, x, y, z, r))
 def bete(qui, x, y, z, r=6): BETES.append((qui, x, y, z, r))
+RESERVE = np.zeros((N, N), bool); RESERVE[-10-X0:-1-X0, 404-Z0:414-Z0] = True   # l'arrivee des voyageurs, sur le quai
 def vide(p, a, b, h=3, sol=None):
     """Cette case est-elle libre, sur un sol plat a la hauteur du crayon ?"""
-    x, z = p.at(a, b); i, k = x-X0, z-Z0; return H[i, k] == p.y and not DEMI[i, k] and (V[i, k, p.y+1-Y0:p.y+1+h-Y0] <= 1).all() and (sol is None or T[i, k] in sol) and V[i, k, p.y-Y0] != 1 and WL[i, k] == 0
+    x, z = p.at(a, b); i, k = x-X0, z-Z0; return H[i, k] == p.y and not RESERVE[i, k] and not DEMI[i, k] and (V[i, k, p.y+1-Y0:p.y+1+h-Y0] <= 1).all() and (sol is None or T[i, k] in sol) and V[i, k, p.y-Y0] != 1 and WL[i, k] == 0
 def porte_pres(p, a, b, r=2, prof=4): return any("_door" in PAL[p.get(a+i, 1, b+k)] or "_door" in PAL[p.get(a+i, 2, b+k)] for i in range(-r, r+1) for k in range(-1, prof+1))
 def place(p, L):
     """Une liste (a, b, nom, cote[, hauteur]) : chacun se pose si la place est libre."""
@@ -51,7 +52,7 @@ SCENES = [
     (5, 1, 0, [(0, 0, "o:poteau_fin[facing=north]", N_), (0, 0, "o:poteau_fin[facing=north]", N_, 2), (4, 0, "o:poteau_fin[facing=north]", N_), (4, 0, "o:poteau_fin[facing=north]", N_, 2), (1, 0, "linge_automne", N_, 2), (2, 0, "linge_automne", N_, 2), (3, 0, "linge_automne", N_, 2), (2, 0, "panier_linge", N_)]), (2, 1, 0, [(0, 0, "niche", N_), (1, 0, "tonneau_pluie", N_)]),
     (3, 1, 0, [(0, 0, "sacs_farine", N_), (1, 0, "sacs_farine", E_), (2, 0, "cageot_pains", N_)]), (3, 1, 0, [(0, 0, "meule_grande", N_), (2, 0, "caisse_fort", N_), (2, 0, "panier_linge", N_, 2)])]
 PORTS = [(3, 1, 0, [(0, 0, "casiers_homard", N_), (1, 0, "casiers_homard", E_), (2, 0, "bouees", N_)]), (3, 1, 0, [(0, 0, "tas_filet", N_), (1, 0, "tonneau_fort", N_), (2, 0, "cageot_poissons", N_)]), (3, 1, 0, [(0, 0, "sechoir_poissons", N_), (1, 0, "sechoir_poissons", N_), (2, 0, "cageot_poissons", N_)]), (3, 1, 0, [(0, 0, "voile_pliee", N_), (1, 0, "rouleau_corde", N_), (2, 0, "caisses_bachees", N_)]), (4, 1, 0, [(0, 0, "ardoise_menu", N_), (1, 0, "etalage_poissons", N_), (2, 0, "etalage_poissons", N_), (3, 0, "cageot_poissons", N_)])]
-def rue(y, x0, z0, x1, z1, ax="x", serre=(1, 4), S=SCENES, cotes=(1, 1), prof=2, sol=PAVES):
+def rue(y, x0, z0, x1, z1, ax="x", serre=(1, 3), S=SCENES, cotes=(1, 1), prof=2, sol=PAVES):
     """Garnit les deux bords d'une rue (un rectangle pave) : des scenes toutes differentes, jamais devant une porte ; le milieu reste libre."""
     ordre = []; n = 0; L = (x1-x0 if ax == "x" else z1-z0)+1
     for s in (0, 1):
@@ -144,11 +145,17 @@ def marche():
         p.set(s*11+(3 if s > 0 else -2), 1, b, ob("portant_tapis", E_ if s < 0 else O_)); habite("a_marchande" if s > 0 else "a_grandmere", s*11, YF+1, b+2, 4)
     [charette(p, a, b, n, f_) for a, b, n, f_ in ((23, 56, "foin", S_), (-23, 69, "courges", N_), (9, 84, "fleurs", O_), (-8, 84, "marchandises", E_), (23, 70, "tonneaux", N_))]
     for a, b, g, c in ((-22, 46, "petit", 1), (22, 46, "petit", 3), (10, 59, "petit", 0), (-10, 62, "petit", 2)): bac(p, a, b, g, c)
-    place(p, [(4, 69, "baquet_pommes", N_), (5, 69, "tonneau_fort", N_), (3, 69, "cageot_pommes", N_), (-3, 57, "panneau_avis", N_), (3, 57, "ardoise_menu", S_), (0, 83, "poteau_route", N_), (25, 62, "table_damier", N_), (25, 61, "tabouret_fort", N_), (25, 63, "tabouret_fort", N_), (-25, 61, "table_cartes_jeu", N_), (-25, 60, "tabouret_rouge", N_), (-25, 62, "tabouret_rouge", N_), (-22, 53, "pompe_rue", E_), (-22, 54, "tonneau_pluie", E_), (21, 53, "chevalet", O_), (22, 53, "tabouret_fort", N_), (-4, 48, "cage_poules", S_), (-3, 48, "botte_foin", S_), (4, 48, "sacs_farine", S_)])
+    place(p, [(4, 69, "baquet_pommes", N_), (5, 69, "tonneau_fort", N_), (3, 69, "cageot_pommes", N_), (-3, 57, "panneau_avis", N_), (3, 57, "ardoise_menu", S_), (25, 62, "table_damier", N_), (25, 61, "tabouret_fort", N_), (25, 63, "tabouret_fort", N_), (-25, 61, "table_cartes_jeu", N_), (-25, 60, "tabouret_rouge", N_), (-25, 62, "tabouret_rouge", N_), (-22, 53, "pompe_rue", E_), (-22, 54, "tonneau_pluie", E_), (21, 53, "chevalet", O_), (22, 53, "tabouret_fort", N_), (-4, 48, "cage_poules", S_), (-3, 48, "botte_foin", S_), (4, 48, "sacs_farine", S_)])
     # le carreau des maraichers, devant la halle : des rangs de cageots a meme le sol ; au sud, deux arbres et des massifs au croisement des rues
     for a0, b in ((-20, 44), (-9, 44), (6, 44), (17, 44)):
         for i in range(4): vide(p, a0+i, b) and p.set(a0+i, 1, b, ob(tv(["cageot_pommes", "cageot_courges", "cageot_legumes", "cageot_raisin", "cageot_pains"]), S_)); hv(.5) and p.libre(a0+i, 1, b-1, ob(tv(["caisse_fort", "sacs_farine", "cageot_courges", "tonneau_fort"]))) if vide(p, a0+i, b-1) else None
         hv(.7) and PAL[p.get(a0+1, 1, b-1)].startswith("o:caisse") and p.set(a0+1, 2, b-1, ob("cageot_pommes")); habite(tv(["a_fermiere", "a_marchande", "a_bucheron"]), a0+2, YF+1, b+2, 4)
+    for i in range(-2, 3):   # le massif rond, au milieu du croisement
+        for k in range(-2, 3):
+            d = (i*i+k*k)**.5
+            if d < 2.6: p.set(i, 1, 88+k, PF if d > 1.5 else "o:herbe_feuilles"); d <= 1.5 and (i or k) and p.set(i, 2, 88+k, "o:"+tv(["fleurs_braise", "touffe_or", "fleurs_corail", "fleurs_neige"]))
+    p.set(0, 1, 88, PF); p.set(0, 2, 88, ob("poteau_route"))
+    for z in range(94, 122, 7): [vide(p, s*3, z, 7) and not porte_pres(P(s*3, YF, z, 1 if s < 0 else 3), 0, 0, 1, 3) and oriflamme(p, s*3, z, 4, "rouge" if (z//7+s) % 2 else "ecrue", E_ if 0 else N_) for s in (-1, 1)]   # l'allee d'honneur
     for s in (-1, 1): bac(p, s*15, 88, "petit", 1 if s < 0 else 0); place(p, [(s*19, 88, "bouquet" if 0 else "tonneau_automne", N_), (s*20, 88, "etalage_fleurs", N_ if s > 0 else S_), (s*21, 88, "etalage_fleurs", N_ if s > 0 else S_), (s*22, 88, "tonneau_automne", N_)])
     [oriflamme(p, a, b, 4, c, f_) for a, b, c, f_ in ((-10, 41, "rouge", S_), (10, 41, "rouge", N_), (-27 if 0 else -11, 86, "ecrue", N_), (11, 86, "ecrue", S_)) if vide(p, a, b)]
     for w, x, z, r in (("a_marchande", -15, 55, 5), ("a_boulangere", 15, 55, 5), ("a_pecheur", -15, 69, 4), ("a_marchand" if 0 else "a_marin", 3, 72, 16), ("a_garde", -4, 42, 4), ("a_garde", 4, 42, 4), ("a_bucheron", -3, 56, 14), ("a_serveuse", 24, 66, 8), ("a_cartographe", 8, 47, 12), ("a_forgeron", -17, 64, 4), ("a_grandmere", -6, 64, 9), ("a_fermiere", 15, 69, 5), ("a_capitaine", 0, 88, 20), ("a_mineur", 9, 72, 15)): habite(w, x, YF+1, z, r)
@@ -192,7 +199,7 @@ def quais():
     [bete(*q) for q in (("chat", -20, y+1, 410, 9), ("chat", 60, y+1, 410, 9), ("chien", 6, y+1, 405, 9), ("poule", -30, y+1, 387, 6), ("poule", -28, y+1, 388, 6))]; E2 = P(0, 62, 0)
 # ------------------------------------------------------------------ les rues, puis les hameaux
 def rues():
-    n = [rue(YF, *q) for q in ((-94, 85, -30, 91), (28, 85, 94, 91), (-98, 34, -30, 39), (28, 34, 98, 39), (-60, -14, 72, -9))]; n += [rue(YF, *q, "z") for q in ((-4, 94, 4, 124), (-6, -6, 6, 24), (-56, -6, -51, 30), (52, -6, 57, 30), (-56, 44, -51, 82), (52, 44, 57, 82))]; m = contre_murs(YF, -100, -16, 100, 126, .17)
+    n = [rue(YF, *q) for q in ((-94, 85, -30, 91), (28, 85, 94, 91), (-98, 34, -30, 39), (28, 34, 98, 39), (-60, -14, 72, -9))]; n += [rue(YF, *q, "z", (0, 2)) for q in ((-4, 94, 4, 124), (-6, -6, 6, 24), (-56, -6, -51, 30), (52, -6, 57, 30), (-56, 44, -51, 82), (52, 44, 57, 82))]; m = contre_murs(YF, -100, -16, 100, 126, .17)
     f = [au_dessus(YF, x0, x1, z0, z1, ax) for x0, x1, z0, z1, ax in ((-94, -30, 85, 91, "x"), (30, 94, 85, 91, "x"), (-98, -30, 34, 39, "x"), (30, 98, 34, 39, "x"), (-4, 4, 92, 124, "z"), (-56, -51, -6, 82, "z"), (52, 57, -6, 82, "z"), (-6, 6, -6, 24, "z"))]; j = jardins(YF, -100, -16, 100, 126, 26)
     p = P(0, YF, 0); k = 0
     for x in range(-88, 90, 22):
@@ -232,6 +239,8 @@ def grande_salle():
         [D.libre(s*9, y, b, ob("candelabre_fort")) for b in (1, 8, 15, 20)]; D.set(s*12, y+2, 4 if s < 0 else 4, ob("trophee_armes", f)) if D.get(s*12, y+2, 4) <= 1 else None; D.libre(s*12, y+1, 11, ob("tapisserie_cerf", f)) if 0 else None
         for b in range(2, 7):
             for a in (10 if 0 else 11,): D.libre(s*a, y, b, "o:tapis_fort_11[facing=north]") if 0 else None
+    for s in (-1, 1):   # de grandes bannieres pendent de la mezzanine
+        for b, n, h_ in ((4, "ban_cerf", 3), (11, "ban_roue", 4), (18, "ban_cerf", 3)): all(D.get(s*9, 7-j, b+i) <= 1 for i in (0, 1) for j in range(h_)) and drap(D, s*9, 8-h_, b, O_ if s > 0 else E_, n, 2, h_)
     # l'allee de la porte a la grande table : le tapis, les bannieres, deux feux
     [D.libre(s*3, y, b, ob(n)) for s in (-1, 1) for b, n in ((2, "candelabre_fort"), (5, "candelabre_fort"))]; [D.libre(s*5, y, b, ob("banc_rue", E_ if s < 0 else O_)) for s in (-1, 1) for b in (3, 4)]; [D.libre(s*6, y, 1, ob("tonneau_automne")) for s in (-1, 1)]; q = Piece(D, -9, 1, 9, 21, 1, 10, []); hasattr(q, "tapis") and q.tapis(-1, 1, 1, 5)
     Q = lambda a, b: D.at(a, b); [habite(w, Q(a, b)[0], YD+2, Q(a, b)[1], r) for w, a, b, r in (("a_garde", -4, 1, 2), ("a_garde", 4, 1, 2), ("a_capitaine", 0, 16, 5), ("a_serveuse", -10 if 0 else -7, 14, 5), ("a_cartographe", 6, 16, 5))]; [habite(w, x, YD+1, z, r) for w, x, z, r in (("a_garde", -8, DONJON[3]-3, 4), ("a_garde", 8, DONJON[3]-3, 4))]
