@@ -357,6 +357,9 @@ class Labyrinthe:
         for (i, j, kk), n in zip(s.places(C, 7, .55, .95, 4, 0, 2), ("@mine[facing=south]", "o:coffre_tresor[facing=west]", "o:tas_or[facing=north]", "@mine[facing=north]", "o:wagonnet_renverse[facing=east]", "o:tas_or[facing=east]", "o:caisse_lingots[facing=north]")): s.met(i, j, kk, n)
         for i, j, kk in s.places(C, 4, .6, .9, 7, 0, 2): s.met(i, j, kk, PF) and s.met(i, j, kk+1, LAN)
         sol, pl = s.poses(); s.seme(sol & z, [("o:aiguilles_or_b", 2), ("o:aiguilles_or_c", 4), ("o:tas_or_petit", 1)], .10); s.seme(pl & z, [("o:aiguilles_or_pend", 1)], .10)
+    def autels(s):
+        """Les trois autels du coeur d'or (les memes places que dans world/CoeurMine.java)."""
+        for n, (x, y, z, f) in enumerate(((-240, 58, -290, "south"), (-396, 37, -336, "south"), (-346, 18, -344, "east"))): i, j, k = x-XA, z-ZA, y-YB; assert s.R[i, j, k-1] > 1, (x, y, z); s.R[i, j, k] = pid(f"o:autel_coeur[facing={f},lit=true,morceau={n}]"); s.R[i, j, k+1] = 1
     def bois(s):
         """Les vieux cadres des mineurs : serres pres de la mine, de plus en plus rares en descendant."""
         n = 0
@@ -400,4 +403,4 @@ class Labyrinthe:
         print("  culs-de-sac", len(F_), "coffres", c)
 L_ = None
 def tout():
-    global L_; etat = RP.RB.bit_generator.state; L_ = Labyrinthe(); L_.plan(); L_.taille(); L_.decor(); RP.RB.bit_generator.state = etat
+    global L_; etat = RP.RB.bit_generator.state; L_ = Labyrinthe(); L_.plan(); L_.taille(); L_.decor(); L_.autels(); RP.RB.bit_generator.state = etat
