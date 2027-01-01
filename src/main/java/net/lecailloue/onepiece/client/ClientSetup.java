@@ -125,6 +125,9 @@ public final class ClientSetup {
                 return armor.on(wearer, slot, worn);
             }
         }, net.lecailloue.onepiece.BiscuitGear.HELMET.get(), net.lecailloue.onepiece.BiscuitGear.CHEST.get(), net.lecailloue.onepiece.BiscuitGear.LEGS.get(), net.lecailloue.onepiece.BiscuitGear.BOOTS.get()));
+        // pendant que le boulet du geolier vole, la main ne tient que la poignee
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) -> e.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(OnePieceMod.BOULET_GEOLIER.get(), OnePieceMod.id("parti"),
+                (stack, level, entity, seed) -> entity instanceof net.minecraft.world.entity.player.Player p && p.getMainHandItem() == stack && p.getCooldowns().getCooldownPercent(stack.getItem(), 0) > 0.35F ? 1 : 0)));
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) -> e.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(
                 net.lecailloue.onepiece.BiscuitGear.SHIELD.get(), net.minecraft.resources.ResourceLocation.withDefaultNamespace("blocking"),
                 (stack, level, holder, seed) -> holder != null && holder.isUsingItem() && holder.getUseItem() == stack ? 1 : 0)));

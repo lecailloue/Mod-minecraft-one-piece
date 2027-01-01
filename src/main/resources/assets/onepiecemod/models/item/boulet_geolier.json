@@ -6382,5 +6382,13 @@
         0
       ]
     }
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "onepiecemod:parti": 1
+      },
+      "model": "onepiecemod:item/boulet_geolier_parti"
+    }
+  ]
 }
