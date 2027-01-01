@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/creuset_suspendu"},"facing=east":{"model":"onepiecemod:block/ville/creuset_suspendu","y":90},"facing=south":{"model":"onepiecemod:block/ville/creuset_suspendu","y":180},"facing=west":{"model":"onepiecemod:block/ville/creuset_suspendu","y":270}}}

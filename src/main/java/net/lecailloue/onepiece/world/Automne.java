@@ -21,6 +21,7 @@ final class Automne {
             // les quatre grands repaires, et leurs salles
             new Lieu("prison", -316, 82, -95, 0, 180), new Lieu("prison_puits", -316, 85, -157, 0, 180), new Lieu("prison_arene", -316, 71, -203, 0, 180),
             new Lieu("chateau_trone", 357, 103, -331, 0, 180), new Lieu("mine_or", -398, 92, -308, 0, 180), new Lieu("mine_caverne", -371, 79, -376, 0, 0),
+            new Lieu("mine_reserve", -421, 79, -348, 0, 90), new Lieu("mine_fours", -408, 79, -332, 0, 0), new Lieu("mine_chantier", -387, 79, -332, 0, 0), new Lieu("mine_dortoir", -421, 79, -363, 0, 90), new Lieu("mine_veine", -409, 70, -327, 0, -90),
             new Lieu("arbre_colossal", 391, 88, -132, 0, -90), new Lieu("arbre_creux", 430, 88, -132, 0, -90), new Lieu("arbre_branche", 407, 121, -116, 0, 64));
 
     private Automne() {}

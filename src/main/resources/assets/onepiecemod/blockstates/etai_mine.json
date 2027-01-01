@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/etai_mine"},"facing=east":{"model":"onepiecemod:block/ville/etai_mine","y":90},"facing=south":{"model":"onepiecemod:block/ville/etai_mine","y":180},"facing=west":{"model":"onepiecemod:block/ville/etai_mine","y":270}}}

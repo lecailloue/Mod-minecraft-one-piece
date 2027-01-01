@@ -59,7 +59,8 @@ public final class Vegetation {
     static void register(IEventBus modBus) {
         modBus.addListener((ModelEvent.RegisterGeometryLoaders e) -> {
             IGeometryLoader<Maille> maille = (json, context) -> new Maille(json.get("maille").getAsString(), json.has("bas"));
-            IGeometryLoader<Feuillage> feuillage = (json, context) -> new Feuillage(json.get("cases").getAsInt(), json.has("axe") ? json.get("axe").getAsString() : "");
+            IGeometryLoader<Feuillage> feuillage = (json, context) -> new Feuillage(json.get("cases").getAsInt(), json.has("axe") ? json.get("axe").getAsString() : "", json.has("style") ? json.get("pepites").getAsInt() : -1,
+                    json.has("relief") ? json.get("relief").getAsFloat() : 1.0F);
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "feuillage"), feuillage);
             IGeometryLoader<Continu> continu = (json, context) -> new Continu(json.get("cases").getAsInt());
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "continu"), continu);
@@ -242,8 +243,8 @@ public final class Vegetation {
         public ItemOverrides getOverrides() { return ItemOverrides.EMPTY; }
     }
 
-    // ------------------------------------------------------------------ les feuillages de l'ile d'Automne : une grande image continue, et des touffes qui passent d'un bloc a l'autre ; avec un axe, c'est l'ecorce du colosse et ses plis dans le sens du bois
-    private record Feuillage(int n, String axe) implements IUnbakedGeometry<Feuillage> {
+    // ------------------------------------------------------------------ les feuillages de l'ile d'Automne : une grande image continue, et des touffes qui passent d'un bloc a l'autre ; avec un axe, c'est l'ecorce du colosse et ses plis dans le sens du bois ; roche >= 0 : la paroi de roc continue, ses dalles en relief, et ce nombre de pepites d'or
+    private record Feuillage(int n, String axe, int roche, float relief) implements IUnbakedGeometry<Feuillage> {
         @Override
         public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, ItemOverrides overrides) {
             TextureAtlasSprite debout = sprites.apply(context.getMaterial("all")), couche = axe.isEmpty() ? debout : sprites.apply(context.getMaterial("couche"));
@@ -258,6 +259,11 @@ public final class Vegetation {
                     List<BakedQuad> l = new java.util.ArrayList<>();
                     float cu = i % n, cv = i / n;
                     l.add(quad(s, d, a, r, h, 0, 1, 0, 1, 0, cu, cv, 1, 1));
+                    if (roche >= 0) {
+                        paroi(l, sprites, context, hasard, s, d, a, r, h, cu, cv);
+                        cases.add(List.copyOf(l));
+                        continue;
+                    }
                     int touffes = !axe.isEmpty() ? 1 + hasard.nextInt(2) : d == Direction.DOWN ? hasard.nextInt(2) : hasard.nextInt(5) == 0 ? 2 : 1;
                     for (int t = 0; t < touffes; t++) {   // une touffe : un petit bloc de feuilles plus ou moins haut, pose n'importe ou, meme a cheval sur le bord
                         float mu = hasard.nextFloat(), mv = hasard.nextFloat(), lu = 0.17F + 0.15F * hasard.nextFloat(), lv = 0.17F + 0.15F * hasard.nextFloat(), e = 0.09F + 0.16F * hasard.nextFloat();
@@ -283,6 +289,36 @@ public final class Vegetation {
                 faces.add(cases);
             }
             return new FeuillageModel(sprites.apply(context.getMaterial("particle")), faces, n, context.getTransforms());
+        }
+
+        /** De petites dalles de roche en relief, peintes du meme morceau d'image que la paroi, jamais au-dela du bloc (elles depasseraient des aretes) ; puis l'or. */
+        private void paroi(List<BakedQuad> l, Function<Material, TextureAtlasSprite> sprites, IGeometryBakingContext context, java.util.Random hasard, TextureAtlasSprite s, Direction d, Vec3i a, Vec3i r, Vec3i h, float cu, float cv) {
+            int sort = hasard.nextInt(20), dalles = sort < 10 ? 0 : sort < 17 ? 1 : 2;
+            for (int t = 0; t < dalles; t++) {
+                float lu = 0.16F + 0.62F * hasard.nextFloat(), lv = 0.12F + 0.50F * hasard.nextFloat(), u = 0.02F + (0.96F - lu) * hasard.nextFloat(), v = 0.02F + (0.96F - lv) * hasard.nextFloat(), e = relief * (0.012F + 0.03F * hasard.nextFloat());   // a peine : leurs flancs sont toujours sombres
+                pave(l, s, d, a, r, h, u, u + lu, v, v + lv, e, cu, cv, 0);
+            }
+            if (roche == 0) return;
+            TextureAtlasSprite or = sprites.apply(context.getMaterial("or")), or2 = sprites.apply(context.getMaterial("or2"));
+            float gu = 0.3F + 0.4F * hasard.nextFloat(), gv = 0.3F + 0.4F * hasard.nextFloat();
+            for (int t = 0; t < roche; t++) {
+                float lu = 0.05F + 0.08F * hasard.nextFloat(), lv = lu * (0.7F + 0.3F * hasard.nextFloat()), mu = Math.clamp(gu + 0.24F * (float) hasard.nextGaussian(), lu, 1 - lu), mv = Math.clamp(gv + 0.22F * (float) hasard.nextGaussian(), lv, 1 - lv), e = 0.03F + 0.11F * hasard.nextFloat();
+                pave(l, hasard.nextInt(5) < 3 ? or : or2, d, a, r, h, mu - lu, mu + lu, mv - lv, mv + lv, e, n * 0.5F, n * 0.5F, 9);
+            }
+        }
+
+        private void pave(List<BakedQuad> l, TextureAtlasSprite s, Direction d, Vec3i a, Vec3i r, Vec3i h, float u0, float u1, float v0, float v1, float e, float cu, float cv, int lueur) {
+            List<BakedQuad> q = new java.util.ArrayList<>();
+            q.add(quad(s, d, a, r, h, u0, u1, v0, v1, e, cu + u0, cv + v0, u1 - u0, v1 - v0));
+            if (u0 < 0 || u1 > 1 || v0 < 0 || v1 > 1) q.add(dessous(s, d.getOpposite(), a, r, h, u0, u1, v0, v1, cu + u0, cv + v0));
+            for (int c = 0; c < 4; c++) {
+                Vec3i cote = c < 2 ? r : h;
+                int sens = c % 2 == 0 ? 1 : -1;
+                float bord = c < 2 ? sens > 0 ? u1 : u0 : sens > 0 ? v1 : v0, m0 = c < 2 ? v0 : u0, m1 = c < 2 ? v1 : u1;
+                q.add(flanc(s, new Vec3i(cote.getX() * sens, cote.getY() * sens, cote.getZ() * sens), a, r, h, c < 2, bord, m0, m1, e, Math.max(0, cu + u0), Math.max(0, cv + v0)));
+            }
+            if (lueur > 0) for (BakedQuad b : q) for (int k = 0; k < 4; k++) b.getVertices()[k * 8 + 6] = net.minecraft.client.renderer.LightTexture.pack(lueur, 0);
+            l.addAll(q);
         }
 
         private static void debut(QuadBakingVertexConsumer q, TextureAtlasSprite s, Direction d) {
