@@ -5471,5 +5471,13 @@
   "block.onepiecemod.sang_mur_mains_00": "Mains ensanglantées sur un mur (1, 1)",
   "block.onepiecemod.sang_mur_mains_01": "Mains ensanglantées sur un mur (1, 2)",
   "block.onepiecemod.sang_mur_b_00": "Coulures de sang (1, 1)",
-  "block.onepiecemod.sang_mur_b_01": "Coulures de sang (1, 2)"
+  "block.onepiecemod.sang_mur_b_01": "Coulures de sang (1, 2)",
+  "block.onepiecemod.poutre_vieux": "Vieille poutre",
+  "block.onepiecemod.planches_vieux": "Vieilles planches",
+  "block.onepiecemod.planches_vieux_escalier": "Escalier : vieilles planches",
+  "block.onepiecemod.planches_vieux_dalle": "Dalle : vieilles planches",
+  "block.onepiecemod.poutre_ferree_vieux": "Vieille poutre ferrée",
+  "block.onepiecemod.contrefiche_vieux": "Vieille contrefiche",
+  "block.onepiecemod.garde_corps_vieux": "Vieux garde-corps",
+  "block.onepiecemod.garde_poteau_vieux": "Vieux poteau de garde-corps"
 }

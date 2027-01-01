@@ -265,9 +265,13 @@ public final class Vegetation {
                 for (int i = 0; i < n * n; i++) {
                     List<BakedQuad> l = new java.util.ArrayList<>();
                     float cu = i % n, cv = i / n;
+                    if (pierres != null && d.getAxis().getName().equals(axe)) {   // le bout d'une poutre
+                        cases.add(List.of(quad(sprites.apply(context.getMaterial("bout")), d, a, r, h, 0, 1, 0, 1, 0, 0, 0, n, n)));
+                        continue;
+                    }
                     l.add(quad(s, d, a, r, h, 0, 1, 0, 1, 0, cu, cv, 1, 1));
                     if (pierres != null) {
-                        if (d.getAxis().isHorizontal()) mur(l, s, d, a, r, h, cu, cv);
+                        if (!axe.isEmpty() || d.getAxis().isHorizontal()) mur(l, s, d, a, r, h, cu, cv, enTravers);
                         cases.add(List.copyOf(l));
                         continue;
                     }
@@ -310,8 +314,9 @@ public final class Vegetation {
          * Les pierres qui sortent du mur. Chacune est une pile de feuillets, un cinquantieme de bloc entre deux, tous tournes comme le mur : de cote, leurs bords font le flanc de la pierre, un peu plus sombre. De vrais flancs
          * seraient noirs, car le jeu leur donne la lumiere de l'interieur du bloc. Une pierre qui passe d'un bloc a l'autre est coupee au bord.
          */
-        private void mur(List<BakedQuad> l, TextureAtlasSprite s, Direction d, Vec3i a, Vec3i r, Vec3i h, float cu, float cv) {
-            for (int[] p : pierres) {
+        private void mur(List<BakedQuad> l, TextureAtlasSprite s, Direction d, Vec3i a, Vec3i r, Vec3i h, float cu, float cv, boolean couchee) {
+            for (int[] o : pierres) {
+                int[] p = couchee ? new int[] {o[1], o[0], o[3], o[2], o[4]} : o;   // l'image couchee est la meme, ligne pour colonne
                 float u0 = Math.max(0, p[0] / 32F - cu), u1 = Math.min(1, p[2] / 32F - cu), v0 = Math.max(0, n - p[3] / 32F - cv), v1 = Math.min(1, n - p[1] / 32F - cv);
                 if (u1 - u0 < 0.05F || v1 - v0 < 0.05F) continue;
                 int f = FEUILLETS[p[4]];
@@ -409,7 +414,7 @@ public final class Vegetation {
         public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
             if (!mur) return ModelData.builder().with(PLACE, pos.immutable()).build();
             int plates = 0;   // la ou quelque chose est accroche ou pousse contre le mur (banniere, lierre, flamme), les pierres ne sortent pas : elles passeraient au travers
-            for (Direction d : Direction.Plane.HORIZONTAL) if (!level.getBlockState(pos.relative(d)).isAir()) plates |= 1 << d.ordinal();
+            for (Direction d : Direction.values()) if (!level.getBlockState(pos.relative(d)).isAir()) plates |= 1 << d.ordinal();
             return ModelData.builder().with(PLACE, pos.immutable()).with(PLATES, plates).build();
         }
 

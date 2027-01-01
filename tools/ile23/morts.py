@@ -55,10 +55,17 @@ def chateau_():
     """Le vieux chateau : le roi au pied de son trone, sa garde autour de lui, les autres la ou ils sont tombes."""
     c = dict(ote=True); mort("roi", 357, 109, -366, "south", 2, True, **c); mort("sanglier", 363, 109, -366, None, 3, True, **c); mort("plastron", 364, 103, -350, None, 5, **c); mort("recroqueville", 347, 103, -346, None, 5, **c); mort("accoude", 362, 103, -333, None, 7, True, **c); mort("cotte", 356, 103, -338, "south north", 4, **c); mort("ossements", 369, 103, -355, None, 5, True, **c); mort("sanglier", 345, 103, -333, None, 5, True, **c); mort("heaume", 370, 103, -342, None, 5, True, **c); mort("ossements", 349, 103, -357, None, 5, True, **c); mort("plastron", 352, 103, -329, None, 4, True, **c)
     mort("plastron", 318, 99, -346, None, 7); mort("ossements", 306, 99, -330, None, 7); mort("sanglier", 326, 99, -328, None, 8, True, **c); mort("accoude", 300, 99, -349, None, 7); mort("cotte", 285, 99, -339, "east west", 7, True, **c); mort("assis", 378, 99, -296, None, 4, True); mort("ossements", 378, 127, -296, None, 4, True); mort("heaume", 312, 99, -360, None, 8, True)
+def vieillir_():
+    """Dans la prison, plus rien de neuf : chaque piece de bois miel devient vieille (tools/ile23_vieux.py)."""
+    q = (slice(-346-X0, -286-X0+1), slice(-246-Z0, -92-Z0+1), slice(60, 110)); Z = V[q]; n = 0
+    for v in np.unique(Z[Z > 1]):
+        m = re.match("o:(planches|poutre|garde_corps|garde_poteau|contrefiche|poutre_ferree)_miel", PAL[v])
+        if m: k = Z == v; n += int(k.sum()); Z[k] = pid(PAL[v].replace("_miel", "_vieux", 1))
+    print("vieux bois", n)
 def tout():
     """Ce qui change, case par case, entre l'ile d'avant et celle-ci : world/Morts.java le refait dans les mondes deja commences."""
     import garnit, tapis, murs, sang; ZONES = [(slice(-346-X0, -286-X0+1), slice(-246-Z0, -92-Z0+1), slice(60, 110)), (slice(250-X0, 396-X0+1), slice(-398-Z0, -280-Z0+1), slice(90, 140))]; avant = [V[q].copy() for q in ZONES]
-    garnit.tout(); prison_(); n = len(MORTS_); chateau_(); print("morts : prison", n, "chateau", len(MORTS_)-n); tapis.tout(); murs.tout(); sang.tout(MORTS_); J = lambda v: re.sub("^o:", "onepiecemod:", PAL[v]) if v > 0 else "air"; L = []
+    garnit.tout(); prison_(); n = len(MORTS_); chateau_(); print("morts : prison", n, "chateau", len(MORTS_)-n); tapis.tout(); murs.tout(); sang.tout(MORTS_); vieillir_(); J = lambda v: re.sub("^o:", "onepiecemod:", PAL[v]) if v > 0 else "air"; L = []
     for q, v0 in zip(ZONES, avant):
         for i, k, y in np.argwhere(V[q] != v0): L.append((int(i)+q[0].start+X0, int(y)+q[2].start, int(k)+q[1].start+Z0, int(v0[i, k, y]), int(V[q][i, k, y])))
     L.sort(key=lambda c: (c[1], c[4] <= 1)); noms = sorted({J(v) for c in L for v in c[3:]}); R = {n: i for i, n in enumerate(noms)}; json.dump(dict(noms=noms, retouches=[[x, y, z, R[J(a)], R[J(b)]] for x, y, z, a, b in L], morts=len(MORTS_)), open("src/main/resources/onepiece_morts.json", "w"), separators=(",", ":")); print("retouches", len(L))

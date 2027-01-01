@@ -1,1 +1,1 @@
-{"parent":"minecraft:block/cube_bottom_top","textures":{"top":"onepiecemod:block/ville/caisse_pain","bottom":"onepiecemod:block/ville/caisse","side":"onepiecemod:block/ville/caisse"}}
+{"parent":"minecraft:block/block","textures":{"t":"onepiecemod:block/ville/caisse_pain","particle":"onepiecemod:block/ville/caisse_pain"},"elements":[{"from":[0,0,0],"to":[16,16,16],"faces":{"north":{"texture":"#t"},"south":{"texture":"#t"},"east":{"texture":"#t"},"west":{"texture":"#t"},"up":{"texture":"#t"},"down":{"texture":"#t"}}}],"ambientocclusion":false,"render_type":"minecraft:cutout"}
