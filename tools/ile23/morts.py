@@ -57,8 +57,8 @@ def chateau_():
     mort("plastron", 318, 99, -346, None, 7); mort("ossements", 306, 99, -330, None, 7); mort("sanglier", 326, 99, -328, None, 8, True, **c); mort("accoude", 300, 99, -349, None, 7); mort("cotte", 285, 99, -339, "east west", 7, True, **c); mort("assis", 378, 99, -296, None, 4, True); mort("ossements", 378, 127, -296, None, 4, True); mort("heaume", 312, 99, -360, None, 8, True)
 def tout():
     """Ce qui change, case par case, entre l'ile d'avant et celle-ci : world/Morts.java le refait dans les mondes deja commences."""
-    import garnit, tapis; ZONES = [(slice(-346-X0, -286-X0+1), slice(-246-Z0, -92-Z0+1), slice(60, 110)), (slice(250-X0, 396-X0+1), slice(-398-Z0, -280-Z0+1), slice(90, 140))]; avant = [V[q].copy() for q in ZONES]
-    garnit.tout(); prison_(); n = len(MORTS_); chateau_(); print("morts : prison", n, "chateau", len(MORTS_)-n); tapis.tout(); J = lambda v: re.sub("^o:", "onepiecemod:", PAL[v]) if v > 0 else "air"; L = []
+    import garnit, tapis, murs; ZONES = [(slice(-346-X0, -286-X0+1), slice(-246-Z0, -92-Z0+1), slice(60, 110)), (slice(250-X0, 396-X0+1), slice(-398-Z0, -280-Z0+1), slice(90, 140))]; avant = [V[q].copy() for q in ZONES]
+    garnit.tout(); prison_(); n = len(MORTS_); chateau_(); print("morts : prison", n, "chateau", len(MORTS_)-n); tapis.tout(); murs.tout(); J = lambda v: re.sub("^o:", "onepiecemod:", PAL[v]) if v > 0 else "air"; L = []
     for q, v0 in zip(ZONES, avant):
         for i, k, y in np.argwhere(V[q] != v0): L.append((int(i)+q[0].start+X0, int(y)+q[2].start, int(k)+q[1].start+Z0, int(v0[i, k, y]), int(V[q][i, k, y])))
     L.sort(key=lambda c: (c[1], c[4] <= 1)); noms = sorted({J(v) for c in L for v in c[3:]}); R = {n: i for i, n in enumerate(noms)}; json.dump(dict(noms=noms, retouches=[[x, y, z, R[J(a)], R[J(b)]] for x, y, z, a, b in L], morts=len(MORTS_)), open("src/main/resources/onepiece_morts.json", "w"), separators=(",", ":")); print("retouches", len(L))

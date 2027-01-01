@@ -5449,5 +5449,11 @@
   "block.onepiecemod.livres_sol": "Livres tombés",
   "block.onepiecemod.etoffe_tas": "Tas d'étoffes",
   "block.onepiecemod.cloche_tombee": "Cloche tombée",
-  "block.onepiecemod.baliste": "Baliste"
+  "block.onepiecemod.baliste": "Baliste",
+  "block.onepiecemod.pierre_taillee": "Pierre taillée",
+  "block.onepiecemod.pierre_taillee_escalier": "Escalier : pierre taillée",
+  "block.onepiecemod.pierre_taillee_dalle": "Dalle : pierre taillée",
+  "block.onepiecemod.pierre_fort_sombre": "Pierre de fort sombre",
+  "block.onepiecemod.pierre_fort_sombre_escalier": "Escalier : pierre de fort sombre",
+  "block.onepiecemod.pierre_fort_sombre_dalle": "Dalle : pierre de fort sombre"
 }

@@ -1,1 +1,1 @@
-{"parent":"minecraft:block/cube_all","textures":{"all":"onepiecemod:block/ville/dallage_fort"}}
+{"parent":"minecraft:block/block","loader":"onepiecemod:feuillage","cases":6,"pierres":[],"textures":{"all":"onepiecemod:block/ville/dallage_fort_grand","particle":"onepiecemod:block/ville/dallage_fort"}}

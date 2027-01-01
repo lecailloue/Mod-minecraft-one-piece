@@ -498,6 +498,9 @@ def main():
                     tq = ID+"block/ville/"+q; dump(M+q+".json", {"parent": "minecraft:block/cube_all", "textures": {"all": tq}})
                     if not b.get("profil"): [dump(M+q+suf+".json", {"parent": "minecraft:block/"+p, "textures": {"bottom": tq, "top": tq, "side": tq}}) for suf, p in (("_dalle", "slab"), ("_dalle_top", "slab_top"))]
                 if not b.get("profil"): dump(A+f"blockstates/{n}_dalle.json", {"variants": {f"type={u}": [{"model": ID+"block/ville/"+q+suf} for q in noms] for u, suf in (("bottom", "_dalle"), ("top", "_dalle_top"), ("double", ""))}})
+            if b.get("mur"):   # le mur de vraies pierres : une image de 8 blocs, et ses pierres en relief
+                dump(M+n+".json", {"parent": "minecraft:block/block", "loader": ID+"feuillage", "cases": (b["mur"]+(8,))[2], "pierres": [list(map(int, q)) for q in b["mur"][1]], **({"ombre": b["mur"][3]} if len(b["mur"]) > 3 else {}), "textures": {"all": ID+"block/ville/"+b["mur"][0], "particle": t}}); dump(A+f"blockstates/{n}.json", {"variants": {"": {"model": t}}})
+                j = json.load(open(A+f"blockstates/{n}_dalle.json")); j["variants"]["type=double"] = {"model": t}; dump(A+f"blockstates/{n}_dalle.json", j)
             if b.get("profil"): sur_mesure(n, b, M)
             if b.get("clair"):   # un bloc qu'on voit au travers (les cristaux)
                 for q in os.listdir(M):

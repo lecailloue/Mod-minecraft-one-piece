@@ -169,7 +169,7 @@ def modele3d(n, tout=False):
     if base[:2] != "o:": return None
     D = "src/main/resources/assets/onepiecemod/"
     if base.endswith("_roc") and os.path.exists(D+f"textures/block/ville/{base[2:]}_flanc.png"): return [[0, 0, 0, 16, 11, 16], [0, 11, 0, 16, 16, 16]], ["onepiecemod:block/ville/"+base[2:]+"_flanc", "onepiecemod:block/ville/"+base[2:]]
-    if base not in _JS: f = D+f"blockstates/{base[2:]}.json"; _JS[base] = json.load(open(f))["variants"] if os.path.exists(f) else {}
+    if base not in _JS: f = D+f"blockstates/{base[2:]}.json"; _JS[base] = json.load(open(f)).get("variants", {}) if os.path.exists(f) else {}
     pr = dict(p.split("=") for p in n.split("[")[1][:-1].split(",")) if "[" in n else {}
     for k, e in _JS[base].items():
         if all(pr.get(q.split("=")[0], {"open": "false", "hinge": "left", "half": "bottom", "lit": "false"}.get(q.split("=")[0])) == q.split("=")[1] for q in k.split(",") if q): break
@@ -282,6 +282,12 @@ def vue(path, cam, to, w=1100, h=620, fov=62, far=1500):
             tb[nn_, :len(b)] = [tid(q, lambda: peinture(q)) for q in ts]; nb[nn_] = len(b); box[nn_, :len(b)] = b; e = c+(d[0], d[2], d[1]); e = e[(e >= 0).all(1) & (e < VV.shape).all(1)]; e = e[VV[e[:, 0], e[:, 1], e[:, 2]] == 0]; e = e[e[:, 2]+Y0 > H[s0][e[:, 0], e[:, 1]]]; VV[e[:, 0], e[:, 1], e[:, 2]] = nn_; remis.append(e); nn_ += 1
     for i in ici[ici > 1]:   # les feuillages continus : des morceaux differents de la grande image, des touffes ailleurs a chaque fois
         b0 = PAL[i].split("[")[0]; f = f"src/main/resources/assets/onepiecemod/textures/block/ville/{b0[2:]}_grand.png"
+        MU_ = {"o:pierre_fort": ("mur_fort", 8, 1), "o:pierre_fort_moussue": ("mur_fort_moussu", 8, 1), "o:pierre_fort_sombre": ("mur_fort", 8, .52), "o:pierre_taillee": ("pierre_taillee", 4, 1), "o:dallage_fort": ("dallage_fort", 6, 1)}
+        if b0 in MU_ and nn_+64 < n+3990:   # le mur de vraies pierres, huit blocs sur huit
+            from PIL import Image; m_ = np.array(Image.open("src/main/resources/assets/onepiecemod/textures/block/ville/"+MU_[b0][0]+"_grand.png").convert("RGBA")).astype(float); nc_ = MU_[b0][1]; m_ = (m_.reshape(nc_*16, 2, nc_*16, 2, 4).mean((1, 3))*np.array([MU_[b0][2]]*3+[1])).astype(np.uint8); c = np.argwhere(VV == i)
+            for u in range(nc_):
+                for v in range(nc_): q_ = c[((c[:, 0]+c[:, 1]) % nc_ == u) & (c[:, 2] % nc_ == nc_-1-v)]; tb[nn_, :1] = [tid(("mu", i, u, v), m_[v*16:v*16+16, u*16:u*16+16].copy())]; nb[nn_] = 1; box[nn_, :1] = [[0, 0, 0, 16, 16, 16]]; VV[q_[:, 0], q_[:, 1], q_[:, 2]] = nn_; remis.append(("f", q_, i)); nn_ += 1
+            continue
         if (b0[:6] == "o:roc_" and b0[-6:] != "_dalle" and b0[-9:] != "_escalier" or b0 == "o:terre_mine") and nn_+12 < n+3990:   # la paroi continue : chaque bloc prend le morceau de sa place
             from PIL import Image; m_ = np.array(Image.open("src/main/resources/assets/onepiecemod/textures/block/ville/"+("terre_mine_grand" if b0 == "o:terre_mine" else "roche_grand")+".png").convert("RGBA")).astype(float); m_ = m_.reshape(192, 2, 192, 2, 4).mean((1, 3)).astype(np.uint8); c = np.argwhere(VV == i); pe = tl[int(tb[i, 0].ravel()[0])].copy() if 0 else None; r_ = np.random.default_rng(i)
             for u in range(4):
