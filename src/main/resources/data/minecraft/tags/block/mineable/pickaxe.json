@@ -376,6 +376,16 @@
     "onepiecemod:roc_stalactite_a",
     "onepiecemod:roc_stalactite_b",
     "onepiecemod:roc_stalactite_c",
-    "onepiecemod:os_ancien"
+    "onepiecemod:os_ancien",
+    "onepiecemod:monstre_cote_haut",
+    "onepiecemod:monstre_cote_milieu",
+    "onepiecemod:monstre_cote_bas",
+    "onepiecemod:monstre_cote_brisee",
+    "onepiecemod:monstre_vertebre",
+    "onepiecemod:monstre_vertebre_pente",
+    "onepiecemod:monstre_queue_a",
+    "onepiecemod:monstre_queue_b",
+    "onepiecemod:monstre_crane",
+    "onepiecemod:monstre_gueule"
   ]
 }

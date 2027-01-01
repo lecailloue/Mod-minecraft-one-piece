@@ -5524,5 +5524,15 @@
   "title.onepiecemod.aut_lab_fournaise": "La Fournaise",
   "title.onepiecemod.aut_lab_fournaise.sub": "La montagne brûle par en dessous",
   "title.onepiecemod.aut_lab_coeur": "Le Cœur de la Montagne",
-  "title.onepiecemod.aut_lab_coeur.sub": "Plus bas, il n'y a plus rien"
+  "title.onepiecemod.aut_lab_coeur.sub": "Plus bas, il n'y a plus rien",
+  "block.onepiecemod.monstre_cote_haut": "Côte de monstre",
+  "block.onepiecemod.monstre_cote_milieu": "Côte de monstre (le milieu)",
+  "block.onepiecemod.monstre_cote_bas": "Côte de monstre (le bas)",
+  "block.onepiecemod.monstre_cote_brisee": "Côte de monstre brisée",
+  "block.onepiecemod.monstre_vertebre": "Vertèbre de monstre",
+  "block.onepiecemod.monstre_vertebre_pente": "Vertèbre de monstre (en pente)",
+  "block.onepiecemod.monstre_queue_a": "Queue de monstre",
+  "block.onepiecemod.monstre_queue_b": "Bout de queue de monstre",
+  "block.onepiecemod.monstre_crane": "Crâne de monstre",
+  "block.onepiecemod.monstre_gueule": "Gueule de monstre"
 }

@@ -5524,5 +5524,15 @@
   "title.onepiecemod.aut_lab_fournaise": "The Furnace",
   "title.onepiecemod.aut_lab_fournaise.sub": "The mountain burns from below",
   "title.onepiecemod.aut_lab_coeur": "The Heart of the Mountain",
-  "title.onepiecemod.aut_lab_coeur.sub": "There is nothing deeper"
+  "title.onepiecemod.aut_lab_coeur.sub": "There is nothing deeper",
+  "block.onepiecemod.monstre_cote_haut": "Ancient Bone Piece",
+  "block.onepiecemod.monstre_cote_milieu": "Ancient Bone Piece",
+  "block.onepiecemod.monstre_cote_bas": "Ancient Bone Piece",
+  "block.onepiecemod.monstre_cote_brisee": "Ancient Bone Piece",
+  "block.onepiecemod.monstre_vertebre": "Ancient Bone Piece",
+  "block.onepiecemod.monstre_vertebre_pente": "Ancient Bone Piece",
+  "block.onepiecemod.monstre_queue_a": "Ancient Bone Piece",
+  "block.onepiecemod.monstre_queue_b": "Ancient Bone Piece",
+  "block.onepiecemod.monstre_crane": "Ancient Bone Piece",
+  "block.onepiecemod.monstre_gueule": "Ancient Bone Piece"
 }

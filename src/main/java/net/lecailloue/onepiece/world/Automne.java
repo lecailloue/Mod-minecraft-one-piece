@@ -24,8 +24,8 @@ final class Automne {
             new Lieu("mine_reserve", -421, 79, -348, 0, 90), new Lieu("mine_fours", -408, 79, -332, 0, 0), new Lieu("mine_chantier", -387, 79, -332, 0, 0), new Lieu("mine_dortoir", -421, 79, -363, 0, 90), new Lieu("mine_veine", -409, 70, -327, 0, -90),
             // le labyrinthe de grottes, sous la mine (tools/ile23/labyrinthe.py)
             new Lieu("labyrinthe", -350, 79, -359, 0, -90), new Lieu("labyrinthe_jour", -305, 79, -297, 0, 141), new Lieu("labyrinthe_camp", -213, 81, -350, 0, 90), new Lieu("labyrinthe_cascade", -226, 81, -290, 0, 162),
-            new Lieu("labyrinthe_champignons", -388, 58, -286, 0, 0), new Lieu("labyrinthe_monstre", -240, 58, -290, 0, 0), new Lieu("labyrinthe_nid", -232, 59, -374, 0, 0), new Lieu("labyrinthe_lac", -324, 38, -279, 0, -170),
-            new Lieu("labyrinthe_geode", -232, 38, -344, 0, 0), new Lieu("labyrinthe_sanctuaire", -395, 37, -336, 0, 90), new Lieu("labyrinthe_fournaise", -246, 18, -308, 0, 158), new Lieu("labyrinthe_coeur", -346, 18, -344, 0, 90),
+            new Lieu("labyrinthe_champignons", -388, 58, -286, 0, 0), new Lieu("labyrinthe_monstre", -239, 58, -282, 0, 173), new Lieu("labyrinthe_nid", -232, 59, -374, 0, 0), new Lieu("labyrinthe_lac", -324, 38, -279, 0, -170),
+            new Lieu("labyrinthe_geode", -232, 38, -344, 0, 0), new Lieu("labyrinthe_sanctuaire", -396, 37, -336, 0, 0), new Lieu("labyrinthe_fournaise", -246, 18, -308, 0, 158), new Lieu("labyrinthe_coeur", -346, 18, -344, 0, 90),
             new Lieu("arbre_colossal", 391, 88, -132, 0, -90), new Lieu("arbre_creux", 430, 88, -132, 0, -90), new Lieu("arbre_branche", 407, 121, -116, 0, 64));
 
     /** Les grandes cavernes du labyrinthe, celles qui ont un nom. */

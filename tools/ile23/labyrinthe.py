@@ -83,7 +83,7 @@ class Labyrinthe:
     def plan(s):
         s.AB = s.courbe((-284, -378), (-272, -322), .10); s.abime(); P_ = s.pose
         s.mont = dict(doline=P_("doline", -309, -302, 1, 10, 9, 12, f=78, genre="doline", anneau=True), camp=P_("camp", -214, -350, 1, 9, 8, 8, f=80, genre="camp"), cascade=P_("cascade", -228, -296, 1, 11, 9, 11, f=80, genre="cascade", anneau=True),
-            champi=P_("champignons", -388, -286, 2, 15, 12, 14, f=57, an=.3, genre="champi"), fossile=P_("fossile", -240, -290, 2, 18, 11, 14, f=57, an=-.5, genre="fossile"), nid=P_("nid", -232, -374, 2, 10, 9, 8, f=58, genre="nid"),
+            champi=P_("champignons", -388, -286, 2, 15, 12, 14, f=57, an=.3, genre="champi"), fossile=P_("fossile", -240, -290, 2, 21, 11, 13, f=57, genre="fossile", anneau=True), nid=P_("nid", -232, -374, 2, 10, 9, 8, f=58, genre="nid"),
             lac=P_("lac", -322, -290, 3, 21, 15, 15, f=37, an=.25, genre="lac", anneau=True), geode=P_("geode", -232, -344, 3, 11, 12, 14, f=37, genre="geode"), temple=P_("temple", -396, -336, 3, 14, 14, 13, f=36, genre="temple"),
             forge=P_("fournaise", -250, -318, 4, 17, 15, 17, f=17, genre="forge", anneau=True), coeur=P_("coeur", -350, -344, 4, 13, 12, 14, f=17, genre="coeur")); s.trous = []
         for et, x, z, sens, t0 in ((1, -272, -282, 1, .4), (1, -238, -326, -1, 2.2), (2, -322, -388, 1, 2.6), (2, -212, -324, -1, 3.4), (3, -308, -356, -1, 1.2), (3, -290, -276, 1, 4.)):
@@ -232,7 +232,7 @@ class Labyrinthe:
             if all(np.hypot(i-a, j-b) >= ecart for a, b, _ in o) and s.libre_rond(i, j, k, r, h): o.append((int(i), int(j), int(k)))
         return o
     def decor(s):
-        s.ROCS = [pid(q) for q in (RG, RS, RM, TM, *PG, "o:mousse_sol", "o:mousse_roc", "o:terre_seche", "blackstone", "smooth_basalt", "o:os_ancien", DF, PF, "o:pierre_fort_moussue")]; s.p = P(0, 0, 0, 0); M_ = s.mont; r = s.r
+        s.ROCS = [pid(q) for q in (RG, RS, RM, TM, *PG, "o:mousse_sol", "o:mousse_roc", "o:terre_seche", "blackstone", "smooth_basalt", DF, PF, "o:pierre_fort_moussue")]; s.p = P(0, 0, 0, 0); M_ = s.mont; r = s.r
         for n in ("champi", "fossile", "nid", "camp", "geode", "temple", "lac", "cascade", "doline", "forge", "coeur"): getattr(s, "d_"+n)(M_[n])
         s.bois(); s.route(); s.impasses()
         # partout : les concretions, les gravats, un peu de vie
@@ -267,24 +267,25 @@ class Labyrinthe:
         sol, pl = s.poses(); s.seme(sol & z, [("o:champignons_lueur", 6), ("o:grand_champignon_lueur", 2), ("o:champignons_rouges", 1), ("o:champignons_beiges", 2)], .16); s.seme(pl & z, [("hanging_roots", 2), ("spore_blossom", 1)], .10)
     def d_fossile(s, C):
         """Le squelette d'un monstre des mers, couche la depuis que la montagne etait au fond de l'eau."""
-        z = s.zone(C); s.R[z & s.sol & (s.b2 > -.3) & (s.R != 1)] = pid("o:terre_seche"); c, d = np.cos(C.an), np.sin(C.an); O_ = "o:os_ancien"; y0 = C.f+1-YB
-        def os_(u, w, y, r=.5): x, z_ = C.x+u*c-w*d, C.z+u*d+w*c; [s.met(int(round(x+a))-XA, int(round(z_+b))-ZA, int(round(y+e))+y0, O_) for a in (0, r) for b in (0, r) for e in (0,)]
-        dos = lambda u: 5.6-.018*(u-2)**2 if u > -8 else max(0, 5.6-.018*100-(-8-u)*.55)
-        for u in np.arange(-16, 11.5, .5): os_(u, 1.2*np.sin(u*.28), dos(u)); u > -9 and int(u*2) % 4 == 0 and os_(u, 1.2*np.sin(u*.28), dos(u)+1, 0)
-        for u in range(-8, 10, 3):   # les cotes
-            q = 4.9-.05*(u-1)**2*.5
-            for t in np.arange(0, 2.35, .12): [os_(u+.5*np.sin(t), 1.2*np.sin(u*.28)+g*q*np.sin(t), dos(u)-dos(u)*.56*(1-np.cos(t)), 0) for g in (-1, 1)]
-        for a in np.arange(-4, 4.5, .5):   # le crane : les orbites creuses, la gueule ouverte
-            for b in np.arange(-3, 3.5, .5):
-                for y in range(0, 6):
-                    e = (a/4.1)**2+(b/2.9)**2+((y-2.6)/2.9)**2; oeil = np.hypot(a-.6, y-3.6) < 1.15 and abs(b) > 1.4; gueule = a > .4 and 0 < y < 2 and abs(b) < 2
-                    if e < 1 and (e > .42 or y == 0) and not oeil and not gueule: os_(13.4+a, b, y, 0)
-        for b in (-2, -1, 0, 1, 2): os_(16.6, b, 1, 0) if b % 2 == 0 else None
+        z = s.zone(C); s.R[z & s.sol & (s.b2 > -.3) & (s.R != 1)] = pid("o:terre_seche"); i0, j0, k0 = int(C.x)-XA, int(C.z)-ZA, C.f+1-YB; os_ = lambda a, b, y, n, f="east": s.R[i0+a, j0+b, k0+y] in (0, pid("water")) or s.R.__setitem__((i0+a, j0+b, k0+y), pid(f"o:monstre_{n}[facing={f}]"))
+        for a in range(-16, 17):   # de la place pour lui, et un sol bien plat
+            for b in range(-4, 5):
+                for y in range(0, 7): s.R[i0+a, j0+b, k0+y] > 1 and y < 1+(abs(b) < 4)*6 and s.R.__setitem__((i0+a, j0+b, k0+y), 1)
+        # l'echine : elle monte de la queue, court au-dessus des cotes, et replonge jusqu'au crane
+        for t, a in enumerate(range(-16, -11)): os_(a, 0, 0, "queue_b" if t < 2 else "queue_a")
+        for t in range(5): os_(-11+t, 0, t, "vertebre_pente", "east")
+        for a in range(-6, 7): os_(a, 0, 5, "vertebre")
+        for t in range(3): os_(7+t, 0, 4-t, "vertebre_pente", "west")
+        for n, a in enumerate((-5, -3, -1, 1, 3, 5)):
+            for g, f in ((1, "east"), (-1, "west")):
+                if (n, g) == (4, -1): os_(a, g, 4, "cote_brisee", f); continue
+                os_(a, g, 4, "cote_haut", f); os_(a, 2*g, 3, "cote_milieu", f); os_(a, 2*g, 1, "cote_bas", f)
+        os_(11, 0, 1, "crane"); os_(14, 0, 1, "gueule"); s.libre[i0-17:i0+18, j0-5:j0+6, k0+1:k0+8] = True
         sol, pl = s.poses(); s.seme(sol & z, [("o:ossements", 2), ("o:squelette_ossements[facing=north,tapis=false]", 0), ("o:gravats_2", 3)], .06)
     def d_nid(s, C):
         """Le nid : des toiles du sol au plafond."""
         z = s.zone(C, 1.35); sol, pl = s.poses(); mur = nd.binary_dilation(s.solide, np.ones((3, 3, 3))) & (s.R == 1) & s.air & ~s.libre & z; s.R[mur & (s.b1 > .35) & (s.r.random(s.sh) < .55)] = pid("cobweb")
-        for i, j, k in s.places(C, 9, .2, .9, 2.5, 1, 2): [s.met(i, j, k+t, "cobweb") for t in range(int(s.r.integers(2, 7)))]; s.met(i+1, j, k, "o:ossements[facing=east]")
+        for i, j, k in s.places(C, 5, .5, .95, 4, 1, 2): [s.met(i, j, k+t, "cobweb") for t in range(int(s.r.integers(2, 7)))]; s.met(i+1, j, k, "o:ossements[facing=east]")
     def d_camp(s, C):
         """Le camp des perdus : ils ont cherche la sortie longtemps."""
         L = ["o:paillasse[facing=north]", "o:caisse_cassee[facing=east]", "o:tonneau_fort[facing=north]", "o:caisse_fort[facing=south]", "o:table_cassee[facing=west]", "o:journal_mineur[facing=north]", "o:seau_minerai[facing=north]", "o:corde_lovee[facing=north]", "o:pioche_sol[facing=east]", "o:chaise_renversee[facing=south]", "o:tas_charbon[facing=north]", "@mine[facing=south]"]
