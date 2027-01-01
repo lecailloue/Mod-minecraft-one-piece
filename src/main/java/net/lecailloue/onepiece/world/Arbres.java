@@ -15,16 +15,15 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-import java.io.BufferedInputStream;
+import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.zip.GZIPInputStream;
 
 /**
  * Les arbres sculptes d'Elyshimasi (tools/vege/sculpte.py). Un arbre est coupe en morceaux d'un bloc ; chaque morceau garde ses petites faces, d'un quart de bloc au moins.
- * onepiece_arbres.bin.gz : pour chaque arbre son nom et ses morceaux ; pour chaque morceau sa boite, puis trois octets par face (cote et plan, rectangle, matiere et ton).
+ * onepiece_arbres.bin.lz : pour chaque arbre son nom et ses morceaux ; pour chaque morceau sa boite, puis trois octets par face (cote et plan, rectangle, matiere et ton).
  */
 public final class Arbres {
     /** faces : trois octets par face. boite : x0 x1 y0 y1 z0 z1 en quarts de bloc. dur : du bois, on s'y cogne. */
@@ -35,7 +34,7 @@ public final class Arbres {
     public static synchronized Morceau[] de(String nom) {
         if (tous == null) {
             Map<String, Morceau[]> m = new HashMap<>();
-            try (var file = Arbres.class.getResourceAsStream("/onepiece_arbres.bin.gz"); var in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(file)))) {
+            try (var in = new DataInputStream(new ByteArrayInputStream(Serre.ouvre(Arbres.class.getResourceAsStream("/onepiece_arbres.bin.lz"))))) {
                 for (int n = in.readInt(); n > 0; n--) {
                     String s = in.readUTF();
                     Morceau[] l = new Morceau[in.readInt()];
@@ -50,7 +49,7 @@ public final class Arbres {
                     m.put(s, l);
                 }
             } catch (IOException e) {
-                throw new IllegalStateException("onepiece_arbres.bin.gz illisible", e);
+                throw new IllegalStateException("onepiece_arbres.bin.lz illisible", e);
             }
             tous = m;
         }

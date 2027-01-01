@@ -67,6 +67,11 @@ public final class WorldTest {
             if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] morts : {}", mal);
             return mal.isEmpty();
         });
+        step.accept("Monde : 2.3, le labyrinthe de grottes existe, et se creuse aussi dans un monde d'avant", () -> {
+            String mal = Labyrinthe.essai(level());
+            if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] labyrinthe : {}", mal);
+            return mal.isEmpty();
+        });
         step.accept("Monde : 1.1, les habitants existent, chacun a son poste dans la ville", () -> {
             String mal = Habitants.essai(level());
             if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] habitants : {}", mal);

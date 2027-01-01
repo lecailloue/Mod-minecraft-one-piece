@@ -41,7 +41,7 @@ for n, p in P.items():
     if "teintes" in p: o["teintes"] = [list(c) for c in p["teintes"]]; o["grain"] = p["grain"]
     out.append(o)
 # ------------------------------------------------------------------ les arbres sculptes
-import gzip, io, struct
+import io, struct, sys; sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from arbres_poses import AGES, MODELES, TEINTES, NOMS, TRONC2
 from sculpte import NUANCE, NIV
 b = io.BytesIO(); b.write(struct.pack(">i", len(MODELES))); total = 0
@@ -53,7 +53,7 @@ for n, m in MODELES.items():
         c = "arbre_"+n+(f"_{k}" if k else ""); nb = min(256, len(m.cases)-256*k); ids = states = 16*(max(1, (nb-1)//16)+1)*m.tours; total += states
         dump(A+f"models/block/nature/{c}.json", {"loader": ID+"arbre", "nuance": NUANCE[m.tf], "tons": NIV, "textures": {"m0": TX+m.tb, "m1": TX+m.tf, "m2": TX+"mousse", "m3": TX+TRONC2(n), "particle": TX+m.tb}}); dump(A+f"blockstates/{c}.json", {"variants": {"": {"model": ID+"block/nature/"+c}}}); fr["block.onepiecemod."+c], en["block.onepiecemod."+c] = f, e
         out.append(dict(name=c, genre="arbre", arbre=n, debut=256*k, nombre=nb, tours=m.tours, bruit=n[:3] == "cer", pierre=n[:4] in ("dieu", "rui_"), eau=n[:4] == "rui_", teintes=[list(q) for q in TEINTES[m.tf][0]], grain=TEINTES[m.tf][1]))
-open(RES+"onepiece_arbres.bin.gz", "wb").write(gzip.compress(b.getvalue(), 9, mtime=0)); print(len(MODELES), "arbres,", total, "etats,", os.path.getsize(RES+"onepiece_arbres.bin.gz")//1000, "Ko")
+open(RES+"onepiece_arbres.bin.lz", "wb").write(__import__("serre").serre(b.getvalue())); print(len(MODELES), "arbres,", total, "etats,", os.path.getsize(RES+"onepiece_arbres.bin.lz")//1000, "Ko")
 dump(RES+"onepiece_nature.json", out)
 for l, d in (("fr_fr", fr), ("en_us", en)):
     p = A+f"lang/{l}.json"; s = open(p, encoding="utf-8").read().rstrip(); old = json.loads(s); new = {k: v for k, v in d.items() if k not in old}

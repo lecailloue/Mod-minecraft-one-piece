@@ -237,7 +237,7 @@ public final class Travel {
 
     private static String nom(double x, double y, double z, double marge) {
         String ely = Elyshimasi.ici(x, y, z, marge);
-        if (ely == null) ely = Automne.ici(x, z, marge);
+        if (ely == null) ely = Automne.ici(x, y, z, marge);
         return ely != null ? ely : Town.village(x, z, marge);
     }
 
@@ -251,6 +251,7 @@ public final class Travel {
         }
         if (here.equals(before)) return;
         VILLAGE.put(player.getUUID(), here);
+        if (here.equals("aut_labyrinthe") && before != null && before.startsWith("aut_lab_")) return;   // en sortant d'une caverne, on est toujours dans le labyrinthe
         player.connection.send(new ClientboundSetTitlesAnimationPacket(12, 60, 24));
         player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("title.onepiecemod." + here + ".sub").withStyle(ChatFormatting.ITALIC, ChatFormatting.WHITE)));
         player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("title.onepiecemod." + here).withStyle(ChatFormatting.BOLD, ChatFormatting.GOLD)));
