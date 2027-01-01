@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/chevalier_agenouille"},"facing=east":{"model":"onepiecemod:block/ville/chevalier_agenouille","y":90},"facing=south":{"model":"onepiecemod:block/ville/chevalier_agenouille","y":180},"facing=west":{"model":"onepiecemod:block/ville/chevalier_agenouille","y":270}}}

@@ -192,17 +192,24 @@ public final class Town extends Feature<NoneFeatureConfiguration> {
 
     private static BlockState state(Data d, int i) {
         BlockState state = d.states[i];
-        if (state == null && d.names[i].isEmpty()) state = d.states[i] = Blocks.AIR.defaultBlockState();
-        if (state == null) {
-            try {
-                state = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), d.names[i], false).blockState();
-            } catch (CommandSyntaxException e) {
-                OnePieceMod.LOGGER.error("ile dessinee : bloc inconnu {}", d.names[i], e);
-                state = Blocks.AIR.defaultBlockState();
-            }
-            d.states[i] = state;
+        return state != null ? state : (d.states[i] = etat(d.names[i]));
+    }
+
+    /** Ce que dit ce nom de la palette. */
+    static BlockState etat(String nom) {
+        if (nom.isEmpty()) return Blocks.AIR.defaultBlockState();
+        try {
+            return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), nom, false).blockState();
+        } catch (CommandSyntaxException e) {
+            OnePieceMod.LOGGER.error("ile dessinee : bloc inconnu {}", nom, e);
+            return Blocks.AIR.defaultBlockState();
         }
-        return state;
+    }
+
+    /** De la roche ou de la terre, comme l'ile en laisse partout. */
+    static boolean roche(BlockState la) {
+        return la.is(net.neoforged.neoforge.common.Tags.Blocks.STONES) || la.is(net.neoforged.neoforge.common.Tags.Blocks.ORES) || la.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD) || la.is(Blocks.DIRT) || la.is(Blocks.GRAVEL)
+                || BuiltInRegistries.BLOCK.getKey(la.getBlock()).getPath().startsWith("roc_");
     }
 
     /** Pour les essais : combien de noms de la palette n'existent pas dans le jeu. */

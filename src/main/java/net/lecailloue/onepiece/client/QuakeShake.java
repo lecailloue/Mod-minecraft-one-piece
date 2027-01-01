@@ -19,6 +19,7 @@ public final class QuakeShake {
             if (entity instanceof net.lecailloue.onepiece.HommePegase pegase) shake = Math.max(shake, pegase.secousse(partialTick) * Mth.clamp(1.3F - (float) pegase.position().distanceTo(event.getCamera().getPosition()) / 34, 0, 1));
             if (entity instanceof net.lecailloue.onepiece.Geolier geolier) shake = Math.max(shake, geolier.secousse(partialTick) * Mth.clamp(1.3F - (float) geolier.position().distanceTo(event.getCamera().getPosition()) / 34, 0, 1));
             if (entity instanceof net.lecailloue.onepiece.ColosseMine mine) shake = Math.max(shake, mine.secousse(partialTick) * Mth.clamp(1.3F - (float) mine.position().distanceTo(event.getCamera().getPosition()) / 34, 0, 1));
+            if (entity instanceof net.lecailloue.onepiece.RoiDechu roi) shake = Math.max(shake, roi.secousse(partialTick) * Mth.clamp(1.3F - (float) roi.position().distanceTo(event.getCamera().getPosition()) / 34, 0, 1));
             if (!(entity instanceof GuraEntity quake)) continue;
             float near = Mth.clamp(1.2F - (float) quake.position().distanceTo(event.getCamera().getPosition()) / 40, 0, 1);
             shake = Math.max(shake, quake.shake(partialTick) * near);

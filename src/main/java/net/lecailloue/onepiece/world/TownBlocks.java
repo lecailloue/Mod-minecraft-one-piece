@@ -103,6 +103,7 @@ public final class TownBlocks {
                     };
                     case "squelette" -> () -> new Squelette(BlockBehaviour.Properties.of().strength(hard).sound(SoundType.BONE_BLOCK).noOcclusion().noCollission(), boxes);
                     case "crochet" -> () -> new Crochet(BlockBehaviour.Properties.of().strength(-1, 3600000).noLootTable().sound(SoundType.CHAIN).noOcclusion().noCollission(), boxes);
+                    case "coussin" -> () -> new CoussinCouronne(BlockBehaviour.Properties.of().strength(-1, 3600000).noLootTable().sound(SoundType.STONE).noOcclusion().lightLevel(state -> state.getValue(CoussinCouronne.LIT) ? light : 0).pushReaction(PushReaction.BLOCK), boxes);
                     case "autel_coeur" -> () -> new AutelCoeur(BlockBehaviour.Properties.of().strength(-1, 3600000).noLootTable().sound(SoundType.STONE).noOcclusion().lightLevel(state -> state.getValue(AutelCoeur.LIT) ? light : 0).pushReaction(PushReaction.BLOCK), boxes);
                     case "serrure" -> () -> new Serrure(BlockBehaviour.Properties.of().strength(-1, 3600000).noLootTable().sound(SoundType.METAL).noOcclusion().lightLevel(state -> light).pushReaction(PushReaction.BLOCK), boxes);
                     case "porte" -> () -> new DoorBlock(BlockSetType.DARK_OAK, base.get().noOcclusion().pushReaction(PushReaction.DESTROY));

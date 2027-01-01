@@ -326,6 +326,14 @@ public class OnePieceMod {
             () -> EntityType.Builder.<EclatMine>of(EclatMine::new, MobCategory.MISC).sized(1.5F, 1.5F).clientTrackingRange(8).updateInterval(1).fireImmune().build("eclat_mine"));
     public static final DeferredItem<Item> COLOSSE_MINE_EGG = ITEMS.register("colosse_mine_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(COLOSSE_MINE, 0x70565B, 0xF0A818, new Item.Properties()));
     public static final DeferredItem<Item> PIOCHE_COLOSSE = ITEMS.register("pioche_colosse", () -> new PiocheColosse(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()));
+    /** Le roi dechu, la foudre de son epee, son epee et sa couronne (world/TroneRoi). */
+    public static final DeferredHolder<EntityType<?>, EntityType<RoiDechu>> ROI_DECHU = ENTITIES.register("roi_dechu",
+            () -> EntityType.Builder.<RoiDechu>of(RoiDechu::new, MobCategory.MONSTER).sized(1.9F, 5.2F).eyeHeight(4.7F).clientTrackingRange(12).updateInterval(1).fireImmune().build("roi_dechu"));
+    public static final DeferredHolder<EntityType<?>, EntityType<EclatRoi>> ECLAT_ROI = ENTITIES.register("eclat_roi",
+            () -> EntityType.Builder.<EclatRoi>of(EclatRoi::new, MobCategory.MISC).sized(1.2F, 1.4F).clientTrackingRange(8).updateInterval(2).fireImmune().build("eclat_roi"));
+    public static final DeferredItem<Item> ROI_DECHU_EGG = ITEMS.register("roi_dechu_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(ROI_DECHU, 0xB81C2C, 0xE8A030, new Item.Properties()));
+    public static final DeferredItem<Item> EPEE_ROI = ITEMS.register("epee_roi", () -> new EpeeRoi(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()));
+    public static final DeferredItem<Item> COURONNE_ROI = ITEMS.register("couronne_roi", () -> new CouronneRoi(new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE).fireResistant()));
     /** Son coeur, casse en trois (world/CoeurMine) : le cote gauche, le cote droit, la pointe. */
     public static final java.util.List<DeferredItem<Item>> COEUR_OR = java.util.stream.Stream.of("coeur_or_gauche", "coeur_or_droit", "coeur_or_pointe").map(n -> ITEMS.<Item>registerItem(n, p -> new Item(p) {
         @Override
@@ -580,6 +588,8 @@ public class OnePieceMod {
                 out.accept(LAME_PEGASE.get());
                 out.accept(BOULET_GEOLIER.get());
                 out.accept(PIOCHE_COLOSSE.get());
+                out.accept(EPEE_ROI.get());
+                out.accept(COURONNE_ROI.get());
                 out.accept(CLEF_CACHOT.get());
                 COEUR_OR.forEach(morceau -> out.accept(morceau.get()));
                 BERRYS.forEach(berry -> out.accept(berry.get()));
@@ -594,6 +604,7 @@ public class OnePieceMod {
                 out.accept(PEGASE_EGG.get());
                 out.accept(GEOLIER_EGG.get());
                 out.accept(COLOSSE_MINE_EGG.get());
+                out.accept(ROI_DECHU_EGG.get());
                 out.accept(HABITANT_EGG.get());
                 for (SeaMonster.Kind kind : SeaMonster.Kind.values()) out.accept(SEA_EGGS.get(kind).get());
                 for (SeaFish.Kind kind : SeaFish.Kind.values()) out.accept(FISH_EGGS.get(kind).get());
@@ -628,6 +639,7 @@ public class OnePieceMod {
             e.put(PEGASE.get(), HommePegase.createAttributes().build());
             e.put(GEOLIER.get(), Geolier.createAttributes().build());
             e.put(COLOSSE_MINE.get(), ColosseMine.createAttributes().build());
+            e.put(ROI_DECHU.get(), RoiDechu.createAttributes().build());
             e.put(HABITANT.get(), Habitant.createAttributes().build());
             e.put(SNOWMAN.get(), SnowSoldier.createAttributes().build());
             e.put(STORM_DRAGON.get(), StormDragon.createAttributes().build());
