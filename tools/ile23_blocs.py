@@ -33,7 +33,45 @@ def mousse_(f, part=.30, c=(112, 116, 40), g=0):
 PIERRE, OR_, SOMBRE, MIEL = (138, 137, 151), (252, 176, 42), (80, 54, 39), (172, 112, 56)
 fort = appareil(PIERRE, (16, 16), 16, vary=.08, rayures=1)
 add("tuile_or", "plein", appareil(OR_, (17, 15), 16, vary=.08, grain=.10, clair=1.20, sombre=.60, rayures=2), "Tuiles d'or", "Golden Roof Tiles", variantes=3)
-add("pierre_fort", "plein", fort, "Pierre de fort", "Fort Stone", variantes=3); add("pierre_fort_moussue", "plein", mousse_(fort, .22), "Pierre de fort moussue", "Mossy Fort Stone", variantes=3)
+# ------------------------------------------------------------------ le mur de vraies pierres : des blocs de toutes les tailles, ebreches, les uns plus sortis que les autres (client/Vegetation.java, « pierres »)
+def flou_(r, e, L): return dou(r, e, 32) if L == 32 else dou(r, e, L)
+def appareil_libre(r, L=256, mousse=0.):
+    """Une image de L de cote qui se raccorde a elle-meme ; rend l'image et ses pierres (x0, y0, x1, y1, de combien de crans elle sort)."""
+    o = np.zeros((L, L, 4)); o[..., 3] = 255; y_, x_ = np.mgrid[0:L, 0:L]; gros, moyen, fin = flou_(r, 16, L), flou_(r, 8, L), flou_(r, 4, L); g = r.random((L, L)); o[..., :3] = np.array((92, 90, 101.))*(.78+.30*fin+.16*g)[..., None]   # le mortier, au fond
+    H_ = [16, 16] if L == 32 else []
+    while L != 32 and sum(H_) < L: H_.append(int(r.choice([10, 12, 14, 16, 16, 18, 20, 24])))
+    if L != 32:
+        while sum(H_) > L: k = int(r.integers(len(H_))); H_[k] -= H_[k] > 9
+    P_ = []; y = 0
+    for h in H_:   # rang par rang
+        x0 = int(r.integers(0, 24)); x = 0
+        while x < L:
+            w = int(r.integers(11, 20)) if L == 32 else int(np.clip(r.normal(24, 9), 10, 46)); w = L-x if L-x-w < 9 else w
+            if h >= 16 and w >= 22 and r.random() < .22 and L != 32: c = int(w*r.uniform(.36, .64)); P_ += [(x+x0, y, w, h//2), (x+x0, y+h//2, c, h-h//2), (x+x0+c, y+h//2, w-c, h-h//2)]   # une longue sur deux courtes
+            else: P_.append((x+x0, y, w, h))
+            x += w
+        y += h
+    T_ = np.array([(138, 137, 151), (150, 147, 154), (121, 123, 141), (147, 141, 139), (129, 131, 143)], float); S_ = []
+    for x, y, w, h in P_:
+        t = T_[int(r.choice(5, p=[.38, .2, .18, .12, .12]))]*r.uniform(.88, 1.10); X_, Y_ = (np.arange(w)+x) % L, np.arange(h)+y; a, b = np.meshgrid(np.arange(w), np.arange(h)); q = np.ix_(Y_, X_)
+        d = np.minimum(np.minimum(a, w-1-a), np.minimum(b, h-1-b)).astype(float); coin = np.minimum(np.minimum(a+b, w-1-a+b), np.minimum(a+h-1-b, w-1-a+h-1-b)); creux_ = (fin[q]-.5)*2.2; dedans = (d+creux_*.6 >= .9) & (coin+creux_*1.6 > 2.4)   # un joint d'un point, des coins ronges
+        k = .90+.17*gros[q]+.14*moyen[q]+.12*fin[q]+.06*(g[q]-.5); k = k*np.where(b < 2, 1.17, 1)*np.where(b == h-2, .80, 1)*np.where(b >= h-1, .66, 1)*np.where(a < 2, 1.07, 1)*np.where(a >= w-2, .82, 1); c = t*k[..., None]
+        for _ in range(int(r.integers(0, 3))):   # un eclat
+            i, j, u, v = int(r.integers(2, max(3, w-4))), int(r.integers(2, max(3, h-3))), int(r.integers(2, 6)), int(r.integers(1, 3)); c[j:j+v, i:i+u] *= .80; c[j+v:j+v+1, i:i+u] *= 1.14
+        if r.random() < .14 and w > 16:   # une fente fine
+            i = int(r.integers(4, w-5)); 
+            for j in range(h): i = int(np.clip(i+r.integers(-1, 2), 1, w-2)); c[j, i] *= .72
+        z = o[q]; z[..., :3] = np.where(dedans[..., None], c, z[..., :3]*np.where(b < 2, .8, 1)[..., None]); o[q] = z
+        if w > 9 and h > 6:
+            n_ = int(r.choice(6, p=[.40, .22, .17, .11, .07, .03]))
+            if n_: S_ += [(u0+1, y+1, u1-1, y+h-1, n_) for u0, u1 in (((x % L), min(L, x % L+w)),)+(((0, x % L+w-L),) if x % L+w > L else ()) if u1-u0 > 4]
+    dx, dy = (flou_(r, 16, L)-.5)*4.4+(flou_(r, 4, L)-.5)*2, (flou_(r, 16, L)-.5)*4.4+(flou_(r, 4, L)-.5)*2; o = o[(y_+np.rint(dy).astype(int)) % L, (x_+np.rint(dx).astype(int)) % L]   # rien n'est tout a fait droit
+    o[..., :3] *= (1-.16*np.clip(flou_(r, 8, L)*.5+gros*.5-.52, 0, 1)*2)[..., None]   # des coulures, des suies
+    if mousse: q = moyen*.45+fin*.35+gros*.35; m = q > np.quantile(q, 1-mousse); o[m, :3] = (np.array((112, 116, 40))*(.62+.62*g)[..., None])[m]; e = m & ~np.roll(m, 1, 0); o[e, :3] = np.minimum(255, o[e, :3]*1.30); e = np.roll(m, 1, 0) & ~m; o[e, :3] *= .72
+    return np.clip(o, 0, 255), S_
+MUR_, PIERRES_ = appareil_libre(rng("mur_fort")); MURM_, PIERRESM_ = appareil_libre(rng("mur_fort"), 256, .17); add("mur_fort_grand", "texture", lambda r: MUR_, "", ""); add("mur_fort_moussu_grand", "texture", lambda r: MURM_, "", "")
+petit_ = lambda m: lambda r: appareil_libre(r, 32, m)[0]
+add("pierre_fort", "plein", petit_(0), "Pierre de fort", "Fort Stone", variantes=3, mur=("mur_fort_grand", PIERRES_)); add("pierre_fort_moussue", "plein", petit_(.22), "Pierre de fort moussue", "Mossy Fort Stone", variantes=3, mur=("mur_fort_moussu_grand", PIERRESM_))
 def dalles_(r):   # un sol de grandes dalles
     o = appareil((128, 124, 138), (20, 12), 16, vary=.07, clair=1.12, sombre=.66, dec=11, rayures=2)(r); return o
 add("dallage_fort", "plein", dalles_, "Dallage de fort", "Fort Flagstones", variantes=2)

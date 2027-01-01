@@ -60,7 +60,7 @@ public final class Vegetation {
         modBus.addListener((ModelEvent.RegisterGeometryLoaders e) -> {
             IGeometryLoader<Maille> maille = (json, context) -> new Maille(json.get("maille").getAsString(), json.has("bas") ? -.5F : json.has("haut") ? .0625F : 0);
             IGeometryLoader<Feuillage> feuillage = (json, context) -> new Feuillage(json.get("cases").getAsInt(), json.has("axe") ? json.get("axe").getAsString() : "", json.has("style") ? json.get("pepites").getAsInt() : -1,
-                    json.has("relief") ? json.get("relief").getAsFloat() : 1.0F);
+                    json.has("relief") ? json.get("relief").getAsFloat() : 1.0F, json.has("pierres") ? context.deserialize(json.get("pierres"), int[][].class) : null);
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "feuillage"), feuillage);
             IGeometryLoader<Continu> continu = (json, context) -> new Continu(json.get("cases").getAsInt());
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "continu"), continu);
@@ -244,7 +244,7 @@ public final class Vegetation {
     }
 
     // ------------------------------------------------------------------ les feuillages de l'ile d'Automne : une grande image continue, et des touffes qui passent d'un bloc a l'autre ; avec un axe, c'est l'ecorce du colosse et ses plis dans le sens du bois ; roche >= 0 : la paroi de roc continue, ses dalles en relief, et ce nombre de pepites d'or
-    private record Feuillage(int n, String axe, int roche, float relief) implements IUnbakedGeometry<Feuillage> {
+    private record Feuillage(int n, String axe, int roche, float relief, int[][] pierres) implements IUnbakedGeometry<Feuillage> {
         @Override
         public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, ItemOverrides overrides) {
             TextureAtlasSprite debout = sprites.apply(context.getMaterial("all")), couche = axe.isEmpty() ? debout : sprites.apply(context.getMaterial("couche"));
@@ -259,6 +259,11 @@ public final class Vegetation {
                     List<BakedQuad> l = new java.util.ArrayList<>();
                     float cu = i % n, cv = i / n;
                     l.add(quad(s, d, a, r, h, 0, 1, 0, 1, 0, cu, cv, 1, 1));
+                    if (pierres != null) {
+                        if (d.getAxis().isHorizontal()) mur(l, s, d, a, r, h, cu, cv);
+                        cases.add(List.copyOf(l));
+                        continue;
+                    }
                     if (roche >= 0) {
                         paroi(l, sprites, context, hasard, s, d, a, r, h, cu, cv);
                         cases.add(List.copyOf(l));
@@ -289,6 +294,18 @@ public final class Vegetation {
                 faces.add(cases);
             }
             return new FeuillageModel(sprites.apply(context.getMaterial("particle")), faces, n, context.getTransforms());
+        }
+
+        /**
+         * Les pierres qui sortent du mur, d'un trente-deuxieme de bloc par cran. Chacune est un petit paquet de faces identiques, l'une devant l'autre : de pres, on voit son epaisseur, et comme toutes regardent dehors,
+         * aucune n'est noire (le jeu eclaire les flancs comme s'ils etaient dans le bloc). Celles qui passent d'un bloc a l'autre sont coupees au bord.
+         */
+        private void mur(List<BakedQuad> l, TextureAtlasSprite s, Direction d, Vec3i a, Vec3i r, Vec3i h, float cu, float cv) {
+            for (int[] p : pierres) {
+                float u0 = Math.max(0, p[0] / 32F - cu), u1 = Math.min(1, p[2] / 32F - cu), v0 = Math.max(0, n - p[3] / 32F - cv), v1 = Math.min(1, n - p[1] / 32F - cv);
+                if (u1 - u0 < 0.05F || v1 - v0 < 0.05F) continue;
+                for (int k = 1; k <= p[4]; k++) l.add(quad(s, d, a, r, h, u0, u1, v0, v1, k / 32F, cu + u0, cv + v0, u1 - u0, v1 - v0));
+            }
         }
 
         /** De petites dalles de roche en relief, peintes du meme morceau d'image que la paroi, jamais au-dela du bloc (elles depasseraient des aretes) ; puis l'or. */
