@@ -14,9 +14,13 @@ class Sang:
     def eclats(s, x, y, n, r0, r1, t0=0., t1=6.283, grand=2.2):
         for _ in range(n): t, d = s.r.uniform(t0, t1), r0+(r1-r0)*s.r.random()**1.5; a = max(.65, grand*(1-.7*(d-r0)/(r1-r0))*s.r.uniform(.4, 1)); s.goutte(x+np.cos(t)*d, y+np.sin(t)*d, a*s.r.uniform(1.1, 2.1), a*.75, t)
     def peindre(s, maigre=None):
-        m = s.e-.42*s.n*(s.e < .98)-(0 if maigre is None else maigre); plein = m > .18; o = np.zeros((s.h, s.w, 4)); dd = nd_.distance_transform_edt(plein); g = s.r.random((s.h, s.w))
-        c = np.array((98, 18, 17.))*(.80+.34*s.n+.10*(g-.5))[..., None]; bord = plein & (dd < 1.5); c[bord] *= .70; ep = plein & (dd > 5) & (s.n > .5); c[ep] *= .82   # le tour seche le premier, et reste plus sombre ; au milieu, des croutes
-        o[..., :3] = c; o[..., 3] = np.where(plein, np.clip(178+11*np.minimum(dd, 5)+30*(s.n-.5)*2, 150, 238), 0); return o
+        """Il est la depuis des annees : bruni, passe, craquele ; il s'ecaille, la pierre revient par plaques, et il ne reste vraiment que le tour des flaques, ou il a seche en dernier."""
+        m = s.e-.42*s.n*(s.e < .98)-(0 if maigre is None else maigre); plein = m > .18; o = np.zeros((s.h, s.w, 4)); dd = nd_.distance_transform_edt(plein); g = s.r.random((s.h, s.w)); b = lambda e: bruit_s(s.r, s.h, s.w, e)
+        gros, moyen, fin = b(14), b(6), b(3); bord = plein & (dd < 1.5); anneau = plein & (dd >= 1.5) & (dd < 3.2); use = .46*gros+.34*moyen+.20*fin
+        pays = b(7); fente = plein & (dd > 2.5) & (np.abs(pays-.5) < .035) | plein & (dd > 2.5) & (np.abs(b(5)-.46) < .022)   # les craquelures
+        c = np.array((92, 46, 36.))*(1-use[..., None])+np.array((70, 27, 23.))*use[..., None]; c = c*(.90+.16*fin+.10*(g-.5))[..., None]; tour = (np.clip((nd_.maximum_filter(dd, 13)-3.2)/4, 0, 1)*(.45+.75*moyen))[..., None]; c = np.where(bord[..., None], c*(1-.26*tour), np.where(anneau[..., None], c*(1-.12*tour), c)); c[fente] = c[fente]*.5+np.array((120, 104, 98.))*.5
+        tour = tour[..., 0]; a = 92+104*use+22*fin; a = np.where(bord, a-26+84*tour, np.where(anneau, a+30*tour, a)); a[fente] *= .35; k = plein & ~bord & (.5*moyen+.3*gros+.2*g < .325); a[k] *= .25; a[plein & (dd < 2.5) & (g < .10)] *= .3   # les ecailles parties
+        o[..., :3] = c; o[..., 3] = np.where(plein, np.clip(a, 0, 206), 0); return o
 import scipy.ndimage as nd_
 def au_sol(n, fr, en, f):
     o = f(rng(n)); SANG_[n] = [[c-1, l-1] for l in range(3) for c in range(3) if (o[l*32:l*32+32, c*32:c*32+32, 3] > 0).mean() > .03]
