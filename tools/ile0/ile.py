@@ -1,4 +1,4 @@
-"""Construit l'ile 0 : le relief, les quatre villes, les routes. Ecrit src/main/resources/onepiece_ile0.bin.gz (lu par world/Town.java).
+"""Construit l'ile 0 : le relief, les quatre villes, les routes. Ecrit src/main/resources/onepiece_ile0.bin.lz (lu par world/Town.java).
 
 Usage : g++ -O3 -march=native -ffast-math -shared -fPIC -fopenmp tools/ile0/rendu.cpp -o /tmp/ile/rendu.so   (seulement pour les apercus)
         python3 tools/ile0/ile.py [--vues]
@@ -347,7 +347,7 @@ if __name__ == "__main__":
     commerce(); [medaillon(x, -440, 4) for x in (-436, -412, -388)]; [medaillon(x, z, 5) for x in (-528, -470) for z in (-440,)]; CV = (-645, -575, -355, -305); CP = (340, -490, 704, -190)
     devantures(CV, VILLE); cordes(CV); trottoirs(-640, -570, -360, -310, 84, .16); betes(-630, -560, -370, -320, 84, "cat", 9); port(); devantures(CP, PORT); cordes(CP); terrasses_port(); trottoirs(395, -484, 704, -297, 66, .16); [trottoirs(340, -484, 704, -190, 66+6*i, .16) for i in (1, 2, 3, 4)]; [betes(436, -322, 652, -300, 66, "cat", 6), betes(400, -300, 700, -200, 72, "cat", 3), betes(400, -300, 700, -200, 72, "chicken", 6)]
     paves(-640, -570, -360, -310); paves(340, -486, 704, -190); collines(); moulins(); routes(); print("bords de chemin", sum(chemin(q, w, trace) for q, w in ((VM, 5), (VMO, 4), (VMS, 5), (VMP, 4), (VME, 4), (VMQ, 4), (VC[:3], 6), (VC[2:], 5), (VC4, 4), (VC2, 5), (VC3, 4)))+sum(chemin(q, w, trace, .5) for q, w in ROUTES)); adoucir(); champs_moulins(); champs_collines(); verdure(); lierres(); T[~W & (V.max(2) <= 0)] = 0; T[W & (T == 0)] = pid(G); U[(T > 0) & (U == 0)] = pid("dirt"); import interieurs, json as js; print(interieurs.STATS); js.dump(interieurs.VUES, open("/tmp/ile/vues.json", "w")); finir(); verifier()
-    if "--vues" not in sys.argv: d = np.where(T > 0, H+.9, F); ecrire("src/main/resources/onepiece_ile0.bin.gz", d)
+    if "--vues" not in sys.argv: d = np.where(T > 0, H+.9, F); ecrire("src/main/resources/onepiece_ile0.bin.lz", d)
     from PIL import Image
     if "--vues" in sys.argv:
         import json; q = json.loads(sys.argv[sys.argv.index("--vues")+1])

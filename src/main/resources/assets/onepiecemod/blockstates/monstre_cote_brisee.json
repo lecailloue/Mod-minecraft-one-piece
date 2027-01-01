@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/monstre_cote_brisee"},"facing=east":{"model":"onepiecemod:block/ville/monstre_cote_brisee","y":90},"facing=south":{"model":"onepiecemod:block/ville/monstre_cote_brisee","y":180},"facing=west":{"model":"onepiecemod:block/ville/monstre_cote_brisee","y":270}}}

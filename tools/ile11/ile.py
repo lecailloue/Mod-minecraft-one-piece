@@ -1,4 +1,4 @@
-"""Construit Elyshimasi (ile 1.1) et ecrit src/main/resources/onepiece_ile11.bin.gz, lu par world/Town.java.
+"""Construit Elyshimasi (ile 1.1) et ecrit src/main/resources/onepiece_ile11.bin.lz, lu par world/Town.java.
 
 relief.py : le terrain ; flore.py : les sols, l'eau, les grottes, la vegetation ; quartier.py : les batiments ; ici : l'assemblage.
 Usage : python3 tools/ile11/ile.py [--vues '{nom: [[camera], [cible], l, h, angle]}'] [--sans=quartier,flore]   (repere de l'ile, le milieu est 0 0)"""
@@ -32,4 +32,4 @@ if "--sol" in sys.argv:   # --sol "nom x z" : deux vues a hauteur d'yeux et une 
 if "--vues" in sys.argv:
     if os.environ.get("VUE_FEUX"): import cite_eteinte as ce; ce.allumer_tout()
     for n, (c, t, *k) in json.loads(sys.argv[sys.argv.index("--vues")+1]).items(): vue(f"/tmp/ile/{n}.png", c, t, *k)
-else: import cite_eteinte as ce; ce.releve(ce.GROTTE[0]); DENS[:] = np.where(H+1. > DENS+.99, H+.9, np.where(H+1. < DENS-.01, H+.9, DENS)); json.dump(__import__("abysses").SIB, open("src/main/resources/onepiece_sibylle.json", "w"), separators=(",", ":")); json.dump(__import__("ruines").PEGASE, open("src/main/resources/onepiece_pegase.json", "w"), separators=(",", ":")); json.dump(__import__("ruines").COL, open("src/main/resources/onepiece_colosse.json", "w"), separators=(",", ":")); ecrire("src/main/resources/onepiece_ile11.bin.gz", DENS, BIO4); json.dump(plages.CHUTES_SON, open("src/main/resources/onepiece_chutes.json", "w")); json.dump(ce.FEUX, open("src/main/resources/onepiece_feux.json", "w"), separators=(",", ":"))
+else: import cite_eteinte as ce; ce.releve(ce.GROTTE[0]); DENS[:] = np.where(H+1. > DENS+.99, H+.9, np.where(H+1. < DENS-.01, H+.9, DENS)); json.dump(__import__("abysses").SIB, open("src/main/resources/onepiece_sibylle.json", "w"), separators=(",", ":")); json.dump(__import__("ruines").PEGASE, open("src/main/resources/onepiece_pegase.json", "w"), separators=(",", ":")); json.dump(__import__("ruines").COL, open("src/main/resources/onepiece_colosse.json", "w"), separators=(",", ":")); ecrire("src/main/resources/onepiece_ile11.bin.lz", DENS, BIO4); json.dump(plages.CHUTES_SON, open("src/main/resources/onepiece_chutes.json", "w")); json.dump(ce.FEUX, open("src/main/resources/onepiece_feux.json", "w"), separators=(",", ":"))

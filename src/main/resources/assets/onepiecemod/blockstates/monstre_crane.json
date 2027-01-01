@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/monstre_crane"},"facing=east":{"model":"onepiecemod:block/ville/monstre_crane","y":90},"facing=south":{"model":"onepiecemod:block/ville/monstre_crane","y":180},"facing=west":{"model":"onepiecemod:block/ville/monstre_crane","y":270}}}

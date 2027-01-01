@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"onepiecemod:aiguilles_or_a"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}]}

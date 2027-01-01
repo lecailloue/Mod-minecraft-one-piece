@@ -27,7 +27,7 @@ import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.storage.loot.LootTable;
 
-import java.io.BufferedInputStream;
+import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -36,10 +36,9 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.zip.GZIPInputStream;
 
 /**
- * L'ile 0 (tools/ile0/ile.py, onepiece_ile0.bin.gz), Elyshimasi (tools/ile11/ile.py, onepiece_ile11.bin.gz) et l'ile d'Automne (tools/ile23/ile.py, onepiece_ile23.bin.gz), dessinees d'avance : la hauteur du terrain bloc par bloc, puis pour chaque
+ * L'ile 0 (tools/ile0/ile.py, onepiece_ile0.bin.lz), Elyshimasi (tools/ile11/ile.py, onepiece_ile11.bin.lz) et l'ile d'Automne (tools/ile23/ile.py, onepiece_ile23.bin.lz), dessinees d'avance : la hauteur du terrain bloc par bloc, puis pour chaque
  * chunk le sol exact et les blocs des batiments. Chaque chunk ne pose que les siens.
  */
 public final class Town extends Feature<NoneFeatureConfiguration> {
@@ -54,10 +53,10 @@ public final class Town extends Feature<NoneFeatureConfiguration> {
                         JsonArray signs, JsonArray mobs) {}
 
     /** Les iles dessinees : l'ile 0 et Elyshimasi (1.1). Chacune n'est lue que si l'on s'en approche. */
-    private static final class Aube { static final Data DATA = read("/onepiece_ile0.bin.gz", 0, 0); }
-    private static final class Elyshimasi { static final Data DATA = read("/onepiece_ile11.bin.gz", EX, EZ); }
+    private static final class Aube { static final Data DATA = read("/onepiece_ile0.bin.lz", 0, 0); }
+    private static final class Elyshimasi { static final Data DATA = read("/onepiece_ile11.bin.lz", EX, EZ); }
 
-    private static final class Automne { static final Data DATA = read("/onepiece_ile23.bin.gz", AX, AZ); }
+    private static final class Automne { static final Data DATA = read("/onepiece_ile23.bin.lz", AX, AZ); }
 
     /** Le milieu du plan de l'ile d'Automne (2.3), et la moitie de son cote. */
     public static final int AX = 6496, AZ = -12992;
@@ -87,7 +86,7 @@ public final class Town extends Feature<NoneFeatureConfiguration> {
     }
 
     private static Data read(String file, int ox, int oz) {
-        try (DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(Town.class.getResourceAsStream(file), 1 << 16), 1 << 16))) {
+        try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(Serre.ouvre(Town.class.getResourceAsStream(file))))) {
             byte[] head = new byte[in.readInt()];
             in.readFully(head);
             var o = JsonParser.parseString(new String(head, StandardCharsets.UTF_8)).getAsJsonObject();
@@ -212,6 +211,37 @@ public final class Town extends Feature<NoneFeatureConfiguration> {
         for (Data d : List.of(Aube.DATA, Elyshimasi.DATA, Automne.DATA))
             for (int i = 1; i < d.names.length; i++) if (!d.names[i].startsWith("@") && !d.names[i].endsWith(":air") && state(d, i).isAir()) bad++;
         return bad;
+    }
+
+    /** Dans un monde d'avant : remet sous la terre de ce chunk ce que dit le plan du labyrinthe, la ou la roche est encore intacte. Rend le nombre de cases changees. */
+    static int creuse(net.minecraft.server.level.ServerLevel level, int cx, int cz) {
+        Data d = data(cx << 4, cz << 4);
+        Piece piece = piece(cx << 4, cz << 4);
+        if (piece == null) return 0;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int n = 0;
+        for (int r = 0; r < piece.runs.length; r += 3) {
+            int at = piece.runs[r] & 0xFFFF, id = piece.runs[r + 2] & 0xFFFF;
+            for (int i = at; i < at + (piece.runs[r + 1] & 0xFFFF); i++) {
+                int colonne = i / d.ny, x = (cx << 4) + (colonne >> 4), y = d.y0 + i % d.ny, z = (cz << 4) + (colonne & 15), haut = piece.high[colonne] & 255;
+                if (y > 124 || !Labyrinthe.dedans(x - d.ox, z - d.oz)) continue;
+                boolean puits = Math.hypot(x - d.ox + 309, z - d.oz + 302) < 9;   // le puits de jour s'ouvre sur le ciel
+                if (y > haut && !puits) continue;
+                BlockState la = level.getBlockState(pos.set(x, y, z)), but = d.names[id].startsWith("@") ? null : state(d, id);
+                if (la == but || but == null && !la.is(Blocks.STONE) && !la.isAir() && !intacte(la, d, piece, colonne) || but != null && !intacte(la, d, piece, colonne) && !(puits && y >= haut && but.isAir() && !la.hasBlockEntity())) continue;
+                if (but == null) coffre(level, level.random, pos.immutable(), d.names[id]);
+                else level.setBlock(pos, but, 2 | 16);
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** La roche que l'ile avait laissee la : personne n'y a touche. */
+    private static boolean intacte(BlockState la, Data d, Piece piece, int colonne) {
+        if (la.is(net.neoforged.neoforge.common.Tags.Blocks.STONES) || la.is(net.neoforged.neoforge.common.Tags.Blocks.ORES) || la.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD) || la.is(Blocks.DIRT) || la.is(Blocks.GRAVEL) || la.is(Blocks.CLAY)) return true;
+        String n = BuiltInRegistries.BLOCK.getKey(la.getBlock()).getPath();
+        return n.startsWith("roc_") || n.equals("terre_mine") || la.getBlock() == state(d, piece.under[colonne] & 0xFFFF).getBlock() || la.getBlock() == state(d, piece.top[colonne] & 0xFFFF).getBlock();
     }
 
     static String odd = "";

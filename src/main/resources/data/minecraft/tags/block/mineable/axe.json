@@ -560,6 +560,10 @@
     "onepiecemod:poutre_ferree_vieux",
     "onepiecemod:contrefiche_vieux",
     "onepiecemod:garde_corps_vieux",
-    "onepiecemod:garde_poteau_vieux"
+    "onepiecemod:garde_poteau_vieux",
+    "onepiecemod:champignons_lueur",
+    "onepiecemod:grand_champignon_lueur",
+    "onepiecemod:chapeau_lueur",
+    "onepiecemod:pied_lueur"
   ]
 }

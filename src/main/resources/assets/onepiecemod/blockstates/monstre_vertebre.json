@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/monstre_vertebre"},"facing=east":{"model":"onepiecemod:block/ville/monstre_vertebre","y":90},"facing=south":{"model":"onepiecemod:block/ville/monstre_vertebre","y":180},"facing=west":{"model":"onepiecemod:block/ville/monstre_vertebre","y":270}}}

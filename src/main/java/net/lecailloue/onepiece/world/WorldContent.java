@@ -244,6 +244,7 @@ public final class WorldContent {
         Parvis.init();
         Cachots.init();
         Morts.init();
+        Labyrinthe.init();
         Habitants.init();
         SeaLife.init();
         Volieres.init();

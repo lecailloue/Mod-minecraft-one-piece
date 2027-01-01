@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/monstre_cote_bas"},"facing=east":{"model":"onepiecemod:block/ville/monstre_cote_bas","y":90},"facing=south":{"model":"onepiecemod:block/ville/monstre_cote_bas","y":180},"facing=west":{"model":"onepiecemod:block/ville/monstre_cote_bas","y":270}}}

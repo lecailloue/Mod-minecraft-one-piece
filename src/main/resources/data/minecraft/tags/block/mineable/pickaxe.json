@@ -365,6 +365,27 @@
     "onepiecemod:pierre_taillee_dalle",
     "onepiecemod:pierre_fort_sombre",
     "onepiecemod:pierre_fort_sombre_escalier",
-    "onepiecemod:pierre_fort_sombre_dalle"
+    "onepiecemod:pierre_fort_sombre_dalle",
+    "onepiecemod:aiguilles_or_a",
+    "onepiecemod:aiguilles_or_b",
+    "onepiecemod:aiguilles_or_c",
+    "onepiecemod:aiguilles_or_pend",
+    "onepiecemod:roc_stalagmite_a",
+    "onepiecemod:roc_stalagmite_b",
+    "onepiecemod:roc_stalagmite_c",
+    "onepiecemod:roc_stalactite_a",
+    "onepiecemod:roc_stalactite_b",
+    "onepiecemod:roc_stalactite_c",
+    "onepiecemod:os_ancien",
+    "onepiecemod:monstre_cote_haut",
+    "onepiecemod:monstre_cote_milieu",
+    "onepiecemod:monstre_cote_bas",
+    "onepiecemod:monstre_cote_brisee",
+    "onepiecemod:monstre_vertebre",
+    "onepiecemod:monstre_vertebre_pente",
+    "onepiecemod:monstre_queue_a",
+    "onepiecemod:monstre_queue_b",
+    "onepiecemod:monstre_crane",
+    "onepiecemod:monstre_gueule"
   ]
 }

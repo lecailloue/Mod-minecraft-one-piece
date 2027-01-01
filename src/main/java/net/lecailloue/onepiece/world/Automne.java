@@ -22,7 +22,18 @@ final class Automne {
             new Lieu("prison", -316, 82, -95, 0, 180), new Lieu("prison_puits", -316, 85, -157, 0, 180), new Lieu("prison_arene", -316, 71, -203, 0, 180),
             new Lieu("chateau_trone", 357, 103, -331, 0, 180), new Lieu("chateau_crypte", 368, 103, -367, 0, 90), new Lieu("chateau_cour", 303, 99, -338, 0, -90), new Lieu("mine_or", -398, 92, -308, 0, 180), new Lieu("mine_caverne", -371, 79, -376, 0, 0),
             new Lieu("mine_reserve", -421, 79, -348, 0, 90), new Lieu("mine_fours", -408, 79, -332, 0, 0), new Lieu("mine_chantier", -387, 79, -332, 0, 0), new Lieu("mine_dortoir", -421, 79, -363, 0, 90), new Lieu("mine_veine", -409, 70, -327, 0, -90),
+            // le labyrinthe de grottes, sous la mine (tools/ile23/labyrinthe.py)
+            new Lieu("labyrinthe", -350, 79, -359, 0, -90), new Lieu("labyrinthe_jour", -305, 79, -297, 0, 141), new Lieu("labyrinthe_camp", -213, 81, -350, 0, 90), new Lieu("labyrinthe_cascade", -226, 81, -290, 0, 162),
+            new Lieu("labyrinthe_champignons", -388, 58, -286, 0, 0), new Lieu("labyrinthe_monstre", -239, 58, -282, 0, 173), new Lieu("labyrinthe_nid", -232, 59, -374, 0, 0), new Lieu("labyrinthe_lac", -324, 38, -279, 0, -170),
+            new Lieu("labyrinthe_geode", -232, 38, -344, 0, 0), new Lieu("labyrinthe_sanctuaire", -396, 37, -336, 0, 0), new Lieu("labyrinthe_fournaise", -246, 18, -308, 0, 158), new Lieu("labyrinthe_coeur", -346, 18, -344, 0, 90),
             new Lieu("arbre_colossal", 391, 88, -132, 0, -90), new Lieu("arbre_creux", 430, 88, -132, 0, -90), new Lieu("arbre_branche", 407, 121, -116, 0, 64));
+
+    /** Les grandes cavernes du labyrinthe, celles qui ont un nom. */
+    private record Grotte(String cle, int x, int y, int z, int rayon) {}
+
+    private static final List<Grotte> GROTTES = List.of(new Grotte("jour", -309, 78, -302, 9), new Grotte("camp", -214, 80, -350, 8), new Grotte("cascade", -228, 80, -296, 10), new Grotte("champignons", -388, 57, -286, 13),
+            new Grotte("monstre", -240, 57, -290, 14), new Grotte("nid", -232, 58, -374, 9), new Grotte("lac", -322, 37, -290, 18), new Grotte("geode", -232, 37, -344, 11), new Grotte("sanctuaire", -396, 36, -336, 13),
+            new Grotte("fournaise", -250, 17, -318, 15), new Grotte("coeur", -350, 17, -344, 12));
 
     private Automne() {}
 
@@ -32,10 +43,14 @@ final class Automne {
     }
 
     /** Le lieu de l'ile ou se trouve ce point du monde ; null ailleurs. */
-    static String ici(double x, double z, double marge) {
+    static String ici(double x, double y, double z, double marge) {
         x -= Town.AX;
         z -= Town.AZ;
         if (Math.abs(x) > 700 || Math.abs(z) > 700) return null;
+        if (y < 66 && x > -440 && x < -190 && z > -406 && z < -248 || y < 93 && x > -331 && x < -190 && z > -406 && z < -248) {
+            for (Grotte g : GROTTES) if (Math.hypot(x - g.x, z - g.z) < g.rayon + marge / 4 && y > g.y - 4 && y < g.y + 14) return "aut_lab_" + g.cle;
+            return "aut_labyrinthe";
+        }
         if (Math.abs(x) < 118 + marge && z > -92 - marge && z < 128 + marge) return "aut_ville_forte";
         if (x > -72 - marge && x < 84 + marge && z > 345 - marge && z < 448 + marge) return "aut_port_automne";
         if (x > -346 - marge && x < -286 + marge && z > -246 - marge && z < -92 + marge) return "aut_prison";

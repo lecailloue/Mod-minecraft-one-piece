@@ -116,6 +116,18 @@ dump(L+"entities/colosse_mine.json", {"type": M+"entity", "pools": [tire(1, 1, e
 for n in ("coffre_antique",): dump(L+f"blocks/{n}.json", {"type": M+"block", "pools": [{"rolls": 1, "entries": [{"type": M+"item", "name": ID+n}], "conditions": [{"condition": M+"survives_explosion"}]}]})
 # ------------------------------------------------------------------ les textes
 T = {
+    "title.onepiecemod.aut_labyrinthe": ("Le Labyrinthe d'Or", "The Golden Labyrinth"), "title.onepiecemod.aut_labyrinthe.sub": ("Suis les petits feux, ou perds-toi", "Follow the little fires, or lose yourself"),
+    "title.onepiecemod.aut_lab_jour": ("Le Puits de Jour", "The Daylight Well"), "title.onepiecemod.aut_lab_jour.sub": ("Ici, la montagne a perdu son toit", "Here the mountain lost its roof"),
+    "title.onepiecemod.aut_lab_camp": ("Le Camp des Perdus", "Camp of the Lost"), "title.onepiecemod.aut_lab_camp.sub": ("Ils ont cherché la sortie longtemps", "They searched for the way out for a long time"),
+    "title.onepiecemod.aut_lab_cascade": ("La Cascade Cachée", "The Hidden Falls"), "title.onepiecemod.aut_lab_cascade.sub": ("On l'entend bien avant de la voir", "You hear it long before you see it"),
+    "title.onepiecemod.aut_lab_champignons": ("La Forêt Luisante", "The Glowing Forest"), "title.onepiecemod.aut_lab_champignons.sub": ("Des chapeaux hauts comme des arbres", "Caps as tall as trees"),
+    "title.onepiecemod.aut_lab_monstre": ("Le Monstre Endormi", "The Sleeping Monster"), "title.onepiecemod.aut_lab_monstre.sub": ("Autrefois, la mer était ici", "Once, the sea was here"),
+    "title.onepiecemod.aut_lab_nid": ("Le Nid", "The Nest"), "title.onepiecemod.aut_lab_nid.sub": ("Ne touche pas aux toiles", "Do not touch the webs"),
+    "title.onepiecemod.aut_lab_lac": ("Le Lac Noir", "The Black Lake"), "title.onepiecemod.aut_lab_lac.sub": ("Un ponton, une île, un coffre", "A jetty, an island, a chest"),
+    "title.onepiecemod.aut_lab_geode": ("La Géode d'Or", "The Golden Geode"), "title.onepiecemod.aut_lab_geode.sub": ("Ici, même les murs sont en or", "Here even the walls are gold"),
+    "title.onepiecemod.aut_lab_sanctuaire": ("Le Sanctuaire Englouti", "The Swallowed Sanctuary"), "title.onepiecemod.aut_lab_sanctuaire.sub": ("Quelqu'un priait ici, bien avant les mineurs", "Someone prayed here, long before the miners"),
+    "title.onepiecemod.aut_lab_fournaise": ("La Fournaise", "The Furnace"), "title.onepiecemod.aut_lab_fournaise.sub": ("La montagne brûle par en dessous", "The mountain burns from below"),
+    "title.onepiecemod.aut_lab_coeur": ("Le Cœur de la Montagne", "The Heart of the Mountain"), "title.onepiecemod.aut_lab_coeur.sub": ("Plus bas, il n'y a plus rien", "There is nothing deeper"),
     "entity.onepiecemod.colosse_mine": ("Colosse de la mine d'or", "Colossus of the Gold Mine"), "item.onepiecemod.colosse_mine_spawn_egg": ("Œuf : colosse de la mine d'or", "Colossus of the Gold Mine Spawn Egg"), "entity.onepiecemod.eclat_mine": ("Éclat de la mine", "Mine Shard"),
     "item.onepiecemod.pioche_colosse": ("Pioche du colosse", "Colossus Pickaxe"), "onepiecemod.pioche_colosse.tooltip": ("Creuse trois blocs sur trois (accroupi : un seul)", "Digs three by three blocks (sneaking: just one)"), "onepiecemod.pioche_colosse.tooltip2": ("Clic droit : des cristaux d'or jaillissent droit devant", "Right-click: gold crystals burst out straight ahead"),
     "entity.onepiecemod.geolier": ("Geôlier des cachots oubliés", "Jailer of the Forgotten Dungeon"), "item.onepiecemod.geolier_spawn_egg": ("Œuf : geôlier des cachots oubliés", "Jailer of the Forgotten Dungeon Spawn Egg"), "entity.onepiecemod.boulet_vole": ("Boulet du geôlier", "Jailer's Ball and Chain"),
