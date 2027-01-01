@@ -534,13 +534,8 @@ def main():
             tx, E = {}, []; elements(b, tx, E); [e.update(rotation={"origin": list(o_), "axis": ax_, "angle": an_}) for e, (ax_, an_, o_) in zip(E, b.get("penche", ()))]
             if n in FLAMMES: E += flamme_els(n); tx.update(fx=ID+"block/nature/sc_feu_x", fz=ID+"block/nature/sc_feu_z")
             tx["particle"] = next(iter(tx.values())); dump(M+n+".json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, "render_type": b.get("rendu", "minecraft:cutout")}); dump(A+f"blockstates/{n}.json", {"variants": turned(t)})
-            if b.get("usure"):   # trois fois le meme objet, l'image retournee : deux voisins ne sont pas uses pareil
-                V_ = {q_: [e] for q_, e in turned(t).items()}
-                for i_, tour in ((2, lambda u: [u[0], 16-u[1], u[2], 16-u[3]]), (3, lambda u: [16-u[0], u[1], 16-u[2], u[3]])):
-                    m_ = json.load(open(M+n+".json"))
-                    for e in m_["elements"]: [f_.update(uv=tour(f_["uv"])) for f_ in e["faces"].values()]
-                    dump(M+f"{n}_v{i_}.json", m_); [V_[q_].append({**e, "model": e["model"]+f"_v{i_}"}) for q_, e in turned(t).items()]
-                dump(A+f"blockstates/{n}.json", {"variants": V_})
+            if b.get("rouille"):   # la rouille monte en degrade sur toute la hauteur (client/Vegetation.java, « rouille »)
+                j_ = json.load(open(M+n+".json")); dump(M+n+".json", {**j_, "loader": ID+"rouille", "famille": b["rouille"]})
         elif k == "rail":
             tx, M_ = paves_rail(); [dump(M+n+q+".json", {"parent": "minecraft:block/block", "textures": {**tx, "particle": tx["b"]}, "elements": E, "ambientocclusion": False}) for q, E in M_.items()]; v = lambda q, y=0: {"model": t+q, **({"y": y} if y else {})}
             dump(A+f"blockstates/{n}.json", {"variants": {f"shape={q}": m for q, m in (("north_south", v("")), ("east_west", v("", 90)), ("ascending_north", v("_monte")), ("ascending_south", v("_descend")), ("ascending_east", v("_monte", 90)), ("ascending_west", v("_descend", 90)), ("south_east", v("_courbe")), ("south_west", v("_courbe", 90)), ("north_west", v("_courbe", 180)), ("north_east", v("_courbe", 270)))}}); dump("src/main/resources/data/minecraft/tags/block/rails.json", {"values": [ID+n]})

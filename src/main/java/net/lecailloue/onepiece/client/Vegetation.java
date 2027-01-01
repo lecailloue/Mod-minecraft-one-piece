@@ -64,6 +64,12 @@ public final class Vegetation {
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "feuillage"), feuillage);
             IGeometryLoader<Continu> continu = (json, context) -> new Continu(json.get("cases").getAsInt());
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "continu"), continu);
+            IGeometryLoader<Rouille> rouille = (json, context) -> {
+                List<net.minecraft.client.renderer.block.model.BlockElement> l = new java.util.ArrayList<>();
+                for (var e1 : json.getAsJsonArray("elements")) l.add(context.deserialize(e1, net.minecraft.client.renderer.block.model.BlockElement.class));
+                return new Rouille(l, List.of(json.get("famille").getAsString().split(" ")));
+            };
+            e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "rouille"), rouille);
             IGeometryLoader<Vague> vague = (json, context) -> new Vague();
             e.register(ResourceLocation.fromNamespaceAndPath(OnePieceMod.MODID, "ecume"), vague);
             IGeometryLoader<Bois> bois = (json, context) -> new Bois(json.get("essence").getAsInt());
@@ -441,6 +447,95 @@ public final class Vegetation {
 
         @Override
         public ItemTransforms getTransforms() { return poses; }
+
+        @Override
+        public ItemOverrides getOverrides() { return ItemOverrides.EMPTY; }
+    }
+
+    // ------------------------------------------------------------------ le vieux fer : gris en haut, rouille en bas, d'un seul degrade sur toute la hauteur de la grille ou de la chaine
+    private record Rouille(List<net.minecraft.client.renderer.block.model.BlockElement> elements, List<String> famille) implements IUnbakedGeometry<Rouille> {
+        @Override
+        public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, ItemOverrides overrides) {
+            return new RouilleModel(new net.neoforged.neoforge.client.model.ElementsModel(elements).bake(context, baker, sprites, state, overrides), famille);
+        }
+    }
+
+    /** Ou l'on est dans la grille : combien de barreaux dessous, combien en tout. */
+    private record Hauteur(BlockPos pos, int dessous, int tout) {}
+
+    private static final ModelProperty<Hauteur> HAUTEUR = new ModelProperty<>();
+
+    private record RouilleModel(BakedModel fer, List<String> famille) implements IDynamicBakedModel {
+        /** De haut en bas : le fer gris, le fer pique, la rouille, la rouille sombre du pied. */
+        private static final float[][] TEINTES = {{0, 124, 122, 126}, {0.35F, 126, 114, 108}, {0.75F, 140, 92, 64}, {1, 116, 70, 48}};
+        private static final int MAX = 12;
+
+        private boolean pareil(BlockState s) {
+            ResourceLocation n = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock());
+            return n.getNamespace().equals(OnePieceMod.MODID) && famille.stream().anyMatch(n.getPath()::startsWith);
+        }
+
+        @Override
+        public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
+            int b = 0, h = 0;
+            while (b < MAX && pareil(level.getBlockState(pos.below(b + 1)))) b++;
+            while (h < MAX && pareil(level.getBlockState(pos.above(h + 1)))) h++;
+            return ModelData.builder().with(HAUTEUR, new Hauteur(pos.immutable(), b, b + h + 1)).build();
+        }
+
+        @Override
+        public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource rand, ModelData data, RenderType type) {
+            List<BakedQuad> l = fer.getQuads(state, side, rand, ModelData.EMPTY, type);
+            if (l.isEmpty()) return l;
+            Hauteur ou = data.get(HAUTEUR);
+            if (ou == null) ou = new Hauteur(BlockPos.ZERO, 0, 1);
+            List<BakedQuad> r = new java.util.ArrayList<>(l.size());
+            for (BakedQuad q : l) r.add(q.getSprite().contents().name().getPath().endsWith("fer_use") ? teint(q, ou) : q);
+            return r;
+        }
+
+        private static BakedQuad teint(BakedQuad q, Hauteur ou) {
+            int[] v = q.getVertices().clone();
+            int pas = v.length / 4;
+            for (int i = 0; i < 4; i++) {
+                float x = Float.intBitsToFloat(v[i * pas]) + ou.pos.getX(), y = Float.intBitsToFloat(v[i * pas + 1]), z = Float.intBitsToFloat(v[i * pas + 2]) + ou.pos.getZ();
+                // elle ne monte pas partout aussi haut : une houle lente, qui passe d'un bloc a l'autre sans couture
+                double houle = 0.09 * Math.sin(x * 0.9 + z * 0.7) + 0.05 * Math.sin(x * 2.3 - z * 1.9 + 1);
+                v[i * pas + 3] = couleur((float) Math.clamp(1 - (ou.dessous + y) / ou.tout + houle, 0, 1));
+            }
+            return new BakedQuad(v, q.getTintIndex(), q.getDirection(), q.getSprite(), q.isShade(), q.hasAmbientOcclusion());
+        }
+
+        private static int couleur(float t) {
+            int k = 1;
+            while (k < TEINTES.length - 1 && t > TEINTES[k][0]) k++;
+            float[] a = TEINTES[k - 1], b = TEINTES[k];
+            float f = (t - a[0]) / (b[0] - a[0]);
+            int c = 0xFF;
+            for (int i = 3; i > 0; i--) c = c << 8 | Math.min(255, Math.round((a[i] + (b[i] - a[i]) * f) * 1.16F));   // l'image est un peu sous le blanc
+            return c;
+        }
+
+        @Override
+        public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) { return fer.getRenderTypes(state, rand, ModelData.EMPTY); }
+
+        @Override
+        public boolean useAmbientOcclusion() { return fer.useAmbientOcclusion(); }
+
+        @Override
+        public boolean isGui3d() { return true; }
+
+        @Override
+        public boolean usesBlockLight() { return true; }
+
+        @Override
+        public boolean isCustomRenderer() { return false; }
+
+        @Override
+        public TextureAtlasSprite getParticleIcon() { return fer.getParticleIcon(ModelData.EMPTY); }
+
+        @Override
+        public ItemTransforms getTransforms() { return fer.getTransforms(); }
 
         @Override
         public ItemOverrides getOverrides() { return ItemOverrides.EMPTY; }
