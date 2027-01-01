@@ -91,9 +91,10 @@ def roche_grande(r, L=192):
         for k, (a, b) in enumerate(p): u, v = np.abs(tou(X_+w1-a))*ex, np.abs(tou(Y_+w2-b)); d = np.maximum(u, v)*.62+(u+v)*.38; m = d < d1; d2 = np.where(m, d1, np.minimum(d2, d)); la[m] = k; d1 = np.where(m, d, d1)
         t = g.uniform(-1, 1, (n, 2)); return la, d2-d1, sum(t[la][..., k]*tou((X_ if k == 0 else Y_)-p[la][..., k]) for k in (0, 1)), g.random(n)[la]
     la, e, pente, c = facettes(84, r, .70); lb, e2, pente2, c2 = facettes(430, r, .74, 3.); k = 1+.22*(c-.5)+np.clip(pente/85, -.13, .13)+.12*(c2-.5)+np.clip(pente2/40, -.06, .06)
-    k += .12*(champ(48, r)-.5)+.07*(champ(12, r)-.5)+.07*(r.random((L, L))-.5); coul = champ(24, r)*.6+champ(8, r)*.4; f1 = (e < .85) & (coul > .50); lab, nl = nd.label(np.tile(f1, (3, 3)), np.ones((3, 3))); tai = np.bincount(lab.ravel()); f1 &= (tai[lab] >= 14)[L:2*L, L:2*L]; k = np.where(f1, k*.64, k); k = np.where(np.roll(f1, 1, 0) & ~f1, k*1.14, k); bord = (la != np.roll(la, 1, 0)) & ~f1; k = np.where(bord, k*1.07, k)
+    k += .12*(champ(48, r)-.5)+.07*(champ(12, r)-.5)+.07*(r.random((L, L))-.5); coul = champ(24, r)*.6+champ(8, r)*.4; bord = (la != np.roll(la, 1, 0)); k = np.where(bord, k*1.035, k)
     ombre = np.clip((champ(32, r)*.65+champ(8, r)*.35-.56)*3.2, 0, 1); k *= 1-.17*ombre; o = np.zeros((L, L, 4)); o[..., :3] = np.array(ROC)*k[..., None]; o[..., 3] = 255
-    m = champ(24, r)*.45+champ(8, r)*.35+champ(4, r)*.20+.10*f1; q = m > np.quantile(m, .935); o[q, :3] = o[q, :3]*.40+np.array((98, 106, 44))*(.60*(.66+.6*r.random((L, L))))[..., None][q]; o = np.clip(o, 0, 255); return np.kron(o, np.ones((2, 2, 1)))
+    m = champ(24, r)*.45+champ(8, r)*.35+champ(4, r)*.20; q = m > np.quantile(m, .935); o[q, :3] = o[q, :3]*.40+np.array((98, 106, 44))*(.60*(.66+.6*r.random((L, L))))[..., None][q]; o = np.kron(np.clip(o, 0, 255), np.ones((2, 2, 1)))
+    g = np.kron(la, np.ones((2, 2), int)); fil = (g != np.roll(g, 1, 0)) | (g != np.roll(g, 1, 1)); force = np.clip((np.kron(coul, np.ones((2, 2)))-.53)*4, 0, 1)*fil; o[..., :3] *= (1-.21*force)[..., None]; return o   # les fissures : un trait d'un seul pixel, pale, qui s'efface
 def terre_grande(r, L=192):
     """Le sol battu de la mine, douze blocs sans couture : la terre tassee, les cailloux enfonces, les flaques sombres, de la poussiere d'or."""
     Y_, X_ = np.mgrid[0:L, 0:L].astype(float)

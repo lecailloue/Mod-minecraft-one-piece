@@ -293,9 +293,9 @@ public final class Vegetation {
 
         /** De petites dalles de roche en relief, peintes du meme morceau d'image que la paroi, jamais au-dela du bloc (elles depasseraient des aretes) ; puis l'or. */
         private void paroi(List<BakedQuad> l, Function<Material, TextureAtlasSprite> sprites, IGeometryBakingContext context, java.util.Random hasard, TextureAtlasSprite s, Direction d, Vec3i a, Vec3i r, Vec3i h, float cu, float cv) {
-            int sort = hasard.nextInt(20), dalles = sort < 8 ? 0 : sort < 16 ? 1 : 2;
+            int sort = hasard.nextInt(20), dalles = sort < 10 ? 0 : sort < 17 ? 1 : 2;
             for (int t = 0; t < dalles; t++) {
-                float lu = 0.16F + 0.62F * hasard.nextFloat(), lv = 0.12F + 0.50F * hasard.nextFloat(), u = 0.02F + (0.96F - lu) * hasard.nextFloat(), v = 0.02F + (0.96F - lv) * hasard.nextFloat(), e = relief * (0.02F + 0.10F * hasard.nextFloat() * hasard.nextFloat());
+                float lu = 0.16F + 0.62F * hasard.nextFloat(), lv = 0.12F + 0.50F * hasard.nextFloat(), u = 0.02F + (0.96F - lu) * hasard.nextFloat(), v = 0.02F + (0.96F - lv) * hasard.nextFloat(), e = relief * (0.012F + 0.03F * hasard.nextFloat());   // a peine : leurs flancs sont toujours sombres
                 pave(l, s, d, a, r, h, u, u + lu, v, v + lv, e, cu, cv, 0);
             }
             if (roche == 0) return;
