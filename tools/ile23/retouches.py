@@ -9,7 +9,8 @@ def ecrire():
     for i, m in enumerate(P0):
         if m not in num: num[m] = len(L); L.append(m)
         tr[i] = num[m]
-    A = tr[V0]; B = V.astype(np.int32); Q = np.argwhere(A != B); noms, out, garde = {}, {}, 0
+    can = np.array([num[m] for m in L], np.int32); A = can[tr][V0]; B = can[V];   # deux numeros peuvent porter le meme nom
+    Q = np.argwhere(A != B); noms, out, garde = {}, {}, 0
     nom = lambda i: noms.setdefault("onepiecemod:"+L[i][2:] if L[i][:2] == "o:" else "minecraft:"+L[i] if L[i] and L[i][0] != "@" else L[i], len(noms))
     for x, z, y in Q:
         a, c = int(A[x, z, y]), int(B[x, z, y]); out.setdefault((int(x) >> 4, int(z) >> 4), []).append((int(x) & 15, int(z) & 15, int(y)+Y0, nom(a), nom(c))); garde += 1

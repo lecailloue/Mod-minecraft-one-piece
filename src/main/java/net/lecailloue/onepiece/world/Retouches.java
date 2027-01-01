@@ -121,6 +121,15 @@ public final class Retouches extends SavedData {
         return d.etats[i];
     }
 
+    /** Cette case du monde fait-elle partie de ce qui a change ? */
+    static boolean touche(BlockPos p) {
+        Plan d = plan();
+        int[] c = d.chunks.get(cle(d, p.getX() >> 4, p.getZ() >> 4));
+        int ou = (p.getX() & 15) << 12 | (p.getZ() & 15) << 8 | p.getY();
+        if (c != null) for (int i = 0; i < c.length; i += 2) if (c[i] == ou) return true;
+        return false;
+    }
+
     /** Rend {les cases changees, celles qui etaient deja bonnes, celles qu'on a laissees}. */
     private static int[] applique(ServerLevel level, Plan d, long chunk) {
         int ox = (ChunkPos.getX(chunk) << 4) + d.x0 + Town.AX, oz = (ChunkPos.getZ(chunk) << 4) + d.z0 + Town.AZ;

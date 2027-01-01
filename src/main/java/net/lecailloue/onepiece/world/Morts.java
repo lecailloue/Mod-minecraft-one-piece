@@ -117,6 +117,7 @@ public final class Morts extends SavedData {
         StringBuilder mal = new StringBuilder();
         int coffres = 0, faux = 0;
         for (Retouche r : toutes()) {
+            if (Retouches.touche(r.ou)) continue;   // repris depuis par une mise a jour
             level.getChunk(r.ou);
             BlockState la = level.getBlockState(r.ou), but = etat(r.apres);
             if (r.apres.startsWith("@")) {
