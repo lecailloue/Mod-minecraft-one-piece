@@ -10,8 +10,8 @@ def plein_(i, k, y):
     if v == 0: return y <= H[i, k]
     return v > 1 and not re.search("_dalle|_escalier|slab|stairs|tapis|water|feuille|lierre|loque|grille|gravats|rail|chain|lantern|lampe|garde|ladder|paillasse|caisse|tonneau|vasque|socle|pierre_tombee|banc|table|planche_", n)
 OTE = [False]   # dans le vieux chateau, on ecarte ce qui traine sous lui : un bout de tapis, des gravats
-ENCOMBRE = re.compile("o:(tapis_fort|gravats|pierre_tombee|planche_cassee|pierre_fort_dalle|pierre_fort_moussue_dalle|dallage_fort_dalle)")
-def libre_(i, k, y): v = int(V[i, k, y]); return OTE[0] and v > 1 and bool(ENCOMBRE.match(PAL[v])) or v == 1 or v == 0 and y > H[i, k] or v > 1 and "feuilles_sol" in PAL[v]
+SOUS = re.compile("o:tapis_fort"); ENCOMBRE = re.compile("o:(gravats|pierre_tombee|planche_cassee|pierre_fort_dalle|pierre_fort_moussue_dalle|dallage_fort_dalle)")
+def libre_(i, k, y): v = int(V[i, k, y]); return OTE[0] and v > 1 and bool(ENCOMBRE.match(PAL[v]) or SOUS.match(PAL[v])) or v == 1 or v == 0 and y > H[i, k] or v > 1 and "feuilles_sol" in PAL[v]
 def va(nom, x, y, z, f, serre=False):
     """Peut-il etre ici, tourne par la ? Une note : plus c'est bas, mieux c'est."""
     l, d, a, mur = PLACE[nom]; i, k = I(x, z); fx, fz = DIR[f]; sx, sz = -fz, fx; note = 0.
@@ -40,7 +40,7 @@ def mort(nom, x, y, z, faces=None, r=3, serre=False, ote=False):
     if ote:
         for u in range(-d, a+1):
             for w in range(-l, l+1): p, q = i+u*fx-w*fz, k+u*fz+w*fx; v = int(V[p, q, y]); v > 1 and ENCOMBRE.match(PAL[v]) and V.__setitem__((p, q, y), 1)
-    V[i, k, y] = pid(f"o:squelette_{nom}[facing={f}]"); MORTS_.append((x, y, z, "squelette_"+nom, f))
+    V[i, k, y] = pid(f"o:squelette_{nom}[facing={f},tapis=false]"); MORTS_.append((x, y, z, "squelette_"+nom, f))
 def prison_():
     X, Z = lambda a: -316-a, lambda b: -112-b
     # les cachots du couloir : certains attendent encore derriere leurs barreaux
@@ -56,4 +56,5 @@ def chateau_():
     c = dict(ote=True); mort("roi", 357, 109, -366, "south", 2, True, **c); mort("sanglier", 363, 109, -366, None, 3, True, **c); mort("plastron", 364, 103, -350, None, 5, **c); mort("recroqueville", 347, 103, -346, None, 5, **c); mort("accoude", 362, 103, -333, None, 7, True, **c); mort("cotte", 356, 103, -338, "south north", 4, **c); mort("ossements", 369, 103, -355, None, 5, True, **c); mort("sanglier", 345, 103, -333, None, 5, True, **c); mort("heaume", 370, 103, -342, None, 5, True, **c); mort("ossements", 349, 103, -357, None, 5, True, **c); mort("plastron", 352, 103, -329, None, 4, True, **c)
     mort("plastron", 318, 99, -346, None, 7); mort("ossements", 306, 99, -330, None, 7); mort("sanglier", 326, 99, -328, None, 8, True, **c); mort("accoude", 300, 99, -349, None, 7); mort("cotte", 285, 99, -339, "east west", 7, True, **c); mort("assis", 378, 99, -296, None, 4, True); mort("ossements", 378, 127, -296, None, 4, True); mort("heaume", 312, 99, -360, None, 8, True)
 def tout():
-    prison_(); n = len(MORTS_); chateau_(); print("morts : prison", n, "chateau", len(MORTS_)-n); json.dump(MORTS_, open("src/main/resources/onepiece_morts.json", "w"), separators=(",", ":"))
+    prison_(); n = len(MORTS_); chateau_(); print("morts : prison", n, "chateau", len(MORTS_)-n); import tapis; tapis.tout(); J = lambda q: q.replace("o:", "onepiecemod:")
+    L = [(x, y, z, J(PAL[int(V[(*I(x, z), y)])])) for x, y, z, *_ in MORTS_]; json.dump(dict(morts=L, tapis=[(x, y, z, J(t)) for x, y, z, t in tapis.RETOUCHES]), open("src/main/resources/onepiece_morts.json", "w"), separators=(",", ":"))

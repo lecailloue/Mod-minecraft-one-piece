@@ -243,6 +243,7 @@ def modele(n):
     elif "tonneau" in base: b = [[1, 0, 1, 15, 15, 15]]
     elif re.search("lavande|tomates|vigne|ble_murs|sunflower|stem", base): b = [[2, 0, 2, 14, 15, 14]]
     elif "o:sac" == base: b = [[2, 0, 3, 14, 11, 13]]
+    elif "tapis_use" in base: b = [[0, 0, 0, 16, 1, 16]]
     elif "squelette_" in base: b = [[1, 0, 1, 15, 5, 15]]
     elif "serrure_geolier" in base: b = [[1, 0, 2, 15, 16, 14]]
     elif "table_bois" in base: b = [[0, 13, 0, 16, 16, 16], [6, 0, 6, 10, 13, 10]]

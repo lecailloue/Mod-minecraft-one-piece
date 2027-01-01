@@ -346,6 +346,9 @@
     "onepiecemod:squelette_ossements",
     "onepiecemod:squelette_roi",
     "onepiecemod:squelette_heaume",
-    "onepiecemod:squelette_sanglier"
+    "onepiecemod:squelette_sanglier",
+    "onepiecemod:marche_tapis_trouee_b",
+    "onepiecemod:marche_tapis_gauche_t",
+    "onepiecemod:marche_tapis_droite_t"
   ]
 }

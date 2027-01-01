@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/marche_tapis_droite_t"},"facing=east":{"model":"onepiecemod:block/ville/marche_tapis_droite_t","y":90},"facing=south":{"model":"onepiecemod:block/ville/marche_tapis_droite_t","y":180},"facing=west":{"model":"onepiecemod:block/ville/marche_tapis_droite_t","y":270}}}
