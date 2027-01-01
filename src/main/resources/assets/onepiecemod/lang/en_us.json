@@ -5479,5 +5479,11 @@
   "block.onepiecemod.poutre_ferree_vieux": "Iron-bound Weathered Beam",
   "block.onepiecemod.contrefiche_vieux": "Weathered Brace",
   "block.onepiecemod.garde_corps_vieux": "Weathered Railing",
-  "block.onepiecemod.garde_poteau_vieux": "Weathered Railing Post"
+  "block.onepiecemod.garde_poteau_vieux": "Weathered Railing Post",
+  "entity.onepiecemod.colosse_mine": "Colossus of the Gold Mine",
+  "item.onepiecemod.colosse_mine_spawn_egg": "Colossus of the Gold Mine Spawn Egg",
+  "entity.onepiecemod.eclat_mine": "Mine Shard",
+  "item.onepiecemod.pioche_colosse": "Colossus Pickaxe",
+  "onepiecemod.pioche_colosse.tooltip": "Digs three by three blocks (sneaking: just one)",
+  "onepiecemod.pioche_colosse.tooltip2": "Right-click: gold crystals burst out straight ahead"
 }

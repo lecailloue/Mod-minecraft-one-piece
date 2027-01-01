@@ -319,6 +319,13 @@ public class OnePieceMod {
     public static final DeferredItem<Item> GEOLIER_EGG = ITEMS.register("geolier_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(GEOLIER, 0xA01824, 0x544850, new Item.Properties()));
     public static final DeferredItem<Item> CLEF_CACHOT = ITEMS.registerSimpleItem("clef_cachot", new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.UNCOMMON));
     public static final DeferredItem<Item> BOULET_GEOLIER = ITEMS.register("boulet_geolier", () -> new BouletGeolier(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()));
+    /** Le colosse de la mine d'or, ce qu'il arrache a la pierre, et sa pioche, a la taille d'une main. */
+    public static final DeferredHolder<EntityType<?>, EntityType<ColosseMine>> COLOSSE_MINE = ENTITIES.register("colosse_mine",
+            () -> EntityType.Builder.<ColosseMine>of(ColosseMine::new, MobCategory.MONSTER).sized(3.0F, 6.5F).eyeHeight(6F).clientTrackingRange(12).updateInterval(1).fireImmune().build("colosse_mine"));
+    public static final DeferredHolder<EntityType<?>, EntityType<EclatMine>> ECLAT_MINE = ENTITIES.register("eclat_mine",
+            () -> EntityType.Builder.<EclatMine>of(EclatMine::new, MobCategory.MISC).sized(1.5F, 1.5F).clientTrackingRange(8).updateInterval(1).fireImmune().build("eclat_mine"));
+    public static final DeferredItem<Item> COLOSSE_MINE_EGG = ITEMS.register("colosse_mine_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(COLOSSE_MINE, 0x70565B, 0xF0A818, new Item.Properties()));
+    public static final DeferredItem<Item> PIOCHE_COLOSSE = ITEMS.register("pioche_colosse", () -> new PiocheColosse(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()));
     public static final java.util.List<DeferredItem<Item>> BERRYS = java.util.List.of(ITEMS.registerSimpleItem("berry_100"), ITEMS.registerSimpleItem("berry_1000"),
             ITEMS.registerSimpleItem("berry_10000", new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final DeferredItem<Item> AZURE_SCALE = ITEMS.registerSimpleItem("azure_scale", new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON).fireResistant());
@@ -567,6 +574,7 @@ public class OnePieceMod {
                 out.accept(GANTELET.get());
                 out.accept(LAME_PEGASE.get());
                 out.accept(BOULET_GEOLIER.get());
+                out.accept(PIOCHE_COLOSSE.get());
                 out.accept(CLEF_CACHOT.get());
                 BERRYS.forEach(berry -> out.accept(berry.get()));
                 out.accept(AZURE_SCALE.get());
@@ -579,6 +587,7 @@ public class OnePieceMod {
                 out.accept(COLOSSE_EGG.get());
                 out.accept(PEGASE_EGG.get());
                 out.accept(GEOLIER_EGG.get());
+                out.accept(COLOSSE_MINE_EGG.get());
                 out.accept(HABITANT_EGG.get());
                 for (SeaMonster.Kind kind : SeaMonster.Kind.values()) out.accept(SEA_EGGS.get(kind).get());
                 for (SeaFish.Kind kind : SeaFish.Kind.values()) out.accept(FISH_EGGS.get(kind).get());
@@ -612,6 +621,7 @@ public class OnePieceMod {
             e.put(COLOSSE.get(), ColosseDieu.createAttributes().build());
             e.put(PEGASE.get(), HommePegase.createAttributes().build());
             e.put(GEOLIER.get(), Geolier.createAttributes().build());
+            e.put(COLOSSE_MINE.get(), ColosseMine.createAttributes().build());
             e.put(HABITANT.get(), Habitant.createAttributes().build());
             e.put(SNOWMAN.get(), SnowSoldier.createAttributes().build());
             e.put(STORM_DRAGON.get(), StormDragon.createAttributes().build());

@@ -909,6 +909,20 @@ public final class SelfTest {
         return geolier;
     }
 
+    private static ColosseMine mine;
+    private static float sansPioche;
+
+    /** Le colosse de la mine, sorti d'un oeuf, tourne vers +z, avec cette proie ; avec sa pioche, ou deja sans. */
+    private static ColosseMine mine(LivingEntity prey, boolean ardent) {
+        mine = OnePieceMod.COLOSSE_MINE.get().create(level);
+        mine.moveTo(0.5, 200, 0.5, 0, 0);
+        mine.yBodyRot = mine.yHeadRot = 0;
+        level.addFreshEntity(mine);
+        if (ardent) mine.embrase();
+        mine.setTarget(prey);
+        return mine;
+    }
+
     private static HommePegase pegase;
     private static boolean bond;
 
@@ -1063,6 +1077,56 @@ public final class SelfTest {
         step("Geolier : la cage se ferme, puis le boulet la brise", 58, () -> geolier(a = mob(EntityType.IRON_GOLEM, 0.5, 6.5), true).lance(Geolier.CAGE), () -> a.getHealth() <= a.getMaxHealth() - 12 && geolier.ouvert() && level.getBlockState(net.minecraft.core.BlockPos.containing(0.5, 200, 8)).isAir());
         step("Geolier : de lui-meme il va vers sa proie et la frappe", 200, () -> geolier(a = mob(EntityType.IRON_GOLEM, 0.5, 13.5), false), () -> a.getHealth() <= a.getMaxHealth() - 20 && geolier.isAlive());
         step("Geolier : vaincu, il laisse son boulet et des Berrys", 118, () -> geolier(null, true).hurt(level.damageSources().playerAttack(player), 90000), () -> geolier.isRemoved() && drops(OnePieceMod.BOULET_GEOLIER.get()) == 1 && drops(OnePieceMod.BERRYS.get(2).get()) >= 4);
+        step("Colosse : sa pioche fauche devant lui", 34, () -> mine(a = mob(EntityType.IRON_GOLEM, 0.5, 4.9), false).lance(ColosseMine.FAUCHE), () -> mine.getMaxHealth() == 700 && a.getHealth() <= a.getMaxHealth() - 12);
+        step("Colosse : il abat sa pioche, qui reste coincee", 46, () -> mine(a = mob(EntityType.IRON_GOLEM, 0.5, 5.5), false).lance(ColosseMine.ABAT), () -> a.getHealth() <= a.getMaxHealth() - 16 && mine.ouvert() && !level.getEntitiesOfClass(EclatMine.class, mine.getBoundingBox().inflate(16)).isEmpty());
+        step("Colosse : des filons d'or jaillissent sous sa proie", 52, () -> mine(a = mob(EntityType.IRON_GOLEM, 0.5, 11.5), false).lance(ColosseMine.FILON), () -> a.getHealth() <= a.getMaxHealth() - 9);
+        step("Colosse : il arrache un rocher et le lance", 70, () -> mine(a = mob(EntityType.IRON_GOLEM, 0.5, 12.5), false).lance(ColosseMine.ROC), () -> a.getHealth() <= a.getMaxHealth() - 12);
+        step("Colosse : il pietine", 24, () -> mine(a = mob(EntityType.IRON_GOLEM, 0.5, 3), false).lance(ColosseMine.PIETINE), () -> a.getHealth() <= a.getMaxHealth() - 10);
+        step("Colosse : a la moitie de sa vie, sa pioche tombe et son coeur s'embrase", 100, () -> mine(null, false).setHealth(320), () -> mine.enBraise() && mine.aTerre() != null && mine.isAlive() && mine.geste() != ColosseMine.RAGE);
+        step("Colosse : les deux poings joints", 42, () -> mine(a = mob(EntityType.IRON_GOLEM, 0.5, 4.6), true).lance(ColosseMine.MARTEAU), () -> a.getHealth() <= a.getMaxHealth() - 18 && mine.ouvert());
+        step("Colosse : la droite, puis la gauche", 44, () -> mine(a = mob(EntityType.IRON_GOLEM, 0.5, 4.2), true).lance(ColosseMine.POINGS), () -> a.getHealth() <= a.getMaxHealth() - 26);
+        step("Colosse : le rayon de son coeur", 100, () -> mine(a = mob(EntityType.IRON_GOLEM, 2.5, 10.5), true).lance(ColosseMine.COEUR), () -> a.getHealth() <= a.getMaxHealth() - 24 && mine.ouvert());
+        step("Colosse : il charge, et se cogne au mur", 62, () -> {
+            for (int x = -5; x <= 5; x++) for (int y = 200; y <= 202; y++) level.setBlockAndUpdate(new BlockPos(x, y, 12), Blocks.STONE.defaultBlockState());
+            mine(a = mob(EntityType.IRON_GOLEM, 0.5, 7), true).lance(ColosseMine.CHARGE);
+        }, () -> {
+            for (int x = -5; x <= 5; x++) for (int y = 200; y <= 202; y++) level.setBlockAndUpdate(new BlockPos(x, y, 12), Blocks.AIR.defaultBlockState());
+            return mine.geste() == ColosseMine.SONNE && mine.ouvert() && a.getHealth() <= a.getMaxHealth() - 14;
+        });
+        step("Colosse : une pioche l'entame un peu mieux", 4, () -> {
+            mine(null, false);
+            ItemStack tenu = player.getMainHandItem();
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+            mine.hurt(level.damageSources().playerAttack(player), 20);
+            sansPioche = mine.getMaxHealth() - mine.getHealth();
+            mine.setHealth(mine.getMaxHealth());
+            mine.invulnerableTime = 0;
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE));
+            mine.hurt(level.damageSources().playerAttack(player), 20);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, tenu);
+        }, () -> {
+            float avec = mine.getMaxHealth() - mine.getHealth();
+            return sansPioche > 3 && avec > sansPioche * 1.15F && avec < sansPioche * 1.55F;
+        });
+        step("Colosse : de lui-meme il va vers sa proie et la frappe", 240, () -> mine(a = mob(EntityType.IRON_GOLEM, 0.5, 13.5), false), () -> a.getHealth() <= a.getMaxHealth() - 20 && mine.isAlive());
+        step("Colosse : vaincu, il s'ecroule et laisse sa pioche et son or", 144, () -> mine(null, true).hurt(level.damageSources().playerAttack(player), 90000), () -> mine.isRemoved() && drops(OnePieceMod.PIOCHE_COLOSSE.get()) == 1 && drops(net.minecraft.world.item.Items.RAW_GOLD) >= 16);
+        step("Pioche du colosse : trois blocs sur trois", 3, () -> {
+            for (int x = -1; x <= 1; x++) for (int y = 200; y <= 202; y++) level.setBlockAndUpdate(new BlockPos(x, y, 3), Blocks.STONE.defaultBlockState());
+            ItemStack tenu = player.getMainHandItem();
+            player.teleportTo(0.5, 200, 0.5);
+            player.setYRot(0);
+            player.setXRot(4);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(OnePieceMod.PIOCHE_COLOSSE.get()));
+            player.gameMode.destroyBlock(new BlockPos(0, 201, 3));
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, tenu);
+        }, () -> {
+            int reste = 0;
+            for (int x = -1; x <= 1; x++) for (int y = 200; y <= 202; y++) {
+                if (!level.getBlockState(new BlockPos(x, y, 3)).isAir()) reste++;
+                level.setBlockAndUpdate(new BlockPos(x, y, 3), Blocks.AIR.defaultBlockState());
+            }
+            return reste == 0;
+        });
         step("Pegase : deux poings, puis un coup de pied", 56, () -> pegase(a = mob(EntityType.IRON_GOLEM, 0.5, 3.5), HommePegase.HUMAIN).lance(HommePegase.POINGS), () -> pegase.getMaxHealth() == 540 && a.getHealth() <= a.getMaxHealth() - 22);
         step("Pegase : ses boules de feu vert", 60, () -> pegase(a = mob(EntityType.IRON_GOLEM, 0.5, 11.5), HommePegase.HUMAIN).lance(HommePegase.TRAITS), () -> a.getHealth() <= a.getMaxHealth() - 16);
         step("Pegase : sa foulee renverse", 36, () -> pegase(a = mob(EntityType.IRON_GOLEM, 0.5, 9.5), HommePegase.HUMAIN).lance(HommePegase.FOULEE), () -> a.getHealth() <= a.getMaxHealth() - 8);
