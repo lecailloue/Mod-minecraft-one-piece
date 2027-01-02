@@ -255,6 +255,7 @@ public final class WorldContent {
         CoeurArbre.init();
         LivreBoss.init();
         Habitants.init();
+        Quetes.init();
         SeaLife.init();
         Volieres.init();
         SeaBorder.init();

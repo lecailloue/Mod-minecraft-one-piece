@@ -33,7 +33,7 @@ public class HabitantRenderer extends EntityRenderer<Habitant> {
     /** Combien balance leur bras droit, quand ce n'est pas vingt degres : une cape, un cadre, un ciseau l'en empechent. */
     private static final Map<String, Float> BALANCE = Map.ofEntries(Map.entry("architecte", 3F), Map.entry("papetier", 6F), Map.entry("sculptrice", 9F), Map.entry("capitaine", 4F), Map.entry("pretresse", 1F), Map.entry("dame", 8F), Map.entry("servante", 10F),
             Map.entry("astronome", 6F), Map.entry("a_capitaine", 7F), Map.entry("a_ancien", 3F), Map.entry("a_grandmere", 3F), Map.entry("a_guerriere", 12F), Map.entry("a_archere", 10F), Map.entry("a_vieux_marin", 5F), Map.entry("a_marin", 9F),
-            Map.entry("a_mineur", 12F), Map.entry("a_messager", 14F), Map.entry("a_pecheur", 14F));
+            Map.entry("p_sabreur", 26F), Map.entry("p_lame", 12F), Map.entry("p_brute", 22F), Map.entry("a_mineur", 12F), Map.entry("a_messager", 14F), Map.entry("a_pecheur", 14F));
     /** Ceux qui, a leur poste, donnent quelques coups d'outil. */
     private static final java.util.Set<String> FRAPPE = java.util.Set.of("forgeron", "charpentier", "menuisier", "sculptrice", "a_forgeron", "a_charpentier");
 
@@ -41,6 +41,9 @@ public class HabitantRenderer extends EntityRenderer<Habitant> {
     private record Os(int parent, float[] o, float[] pose, float[] places, float[] images, float[] normales, int[] combien) {}
 
     private record Modele(Os[] os, RenderType matiere, float balance, boolean porte, boolean frappe, float tourne) {}
+
+    /** Dans un cadre (client/DialogueScreen) : de tout pres, et sans perspective. */
+    static boolean portrait;
 
     private static final Modele[] MODELES = new Modele[Habitant.METIERS.length];
 
@@ -124,6 +127,17 @@ public class HabitantRenderer extends EntityRenderer<Habitant> {
         p[TORSE * 3 + 1] += y * 0.12F;
         p[TETE * 3 + 1] += y * 0.88F;
         p[TETE * 3] += x * 0.8F;
+        if (h instanceof net.lecailloue.onepiece.Pirate) {   // il arme son coup, et il frappe ; lance sur quelqu'un, il se penche
+            float f = h.getAttackAnim(partialTick);
+            if (f > 0) {
+                float leve = Squelette.doux(Math.min(1, f / 0.3F)) * (1 - Squelette.doux(Mth.clamp((f - 0.3F) / 0.25F, 0, 1))), abat = Squelette.doux(Mth.clamp((f - 0.3F) / 0.25F, 0, 1)) * (1 - Squelette.doux(Mth.clamp((f - 0.6F) / 0.4F, 0, 1)));
+                p[BRAS_G * 3] += -75 * leve - 35 * abat;
+                p[AVANT_G * 3] += 15 * leve + 40 * abat;
+                p[TORSE * 3 + 1] += 18 * leve - 24 * abat;
+                p[TORSE * 3] += -6 * leve + 14 * abat;
+            }
+            p[TORSE * 3] += 5 * a;
+        }
         if (h.salue > 0) {   // il s'incline
             float f = Squelette.doux(Math.min(h.salue - partialTick, Habitant.SALUT - h.salue + partialTick) / 8);
             p[TORSE * 3] += 15 * f;
@@ -146,9 +160,10 @@ public class HabitantRenderer extends EntityRenderer<Habitant> {
             boolean ombre = Glow.shadow();
             Matrix4f ici = pose.last().pose();
             float loin = ici.m30() * ici.m30() + ici.m31() * ici.m31() + ici.m32() * ici.m32();
-            int detail = ombre ? 1 : loin < 15 * 15 ? 0 : loin < 34 * 34 ? 1 : 2;
-            dessine(m, p, pose.last(), buffers.getBuffer(m.matiere), light, LivingEntityRenderer.getOverlayCoords(h, 0), detail, !ombre);
+            int detail = portrait ? 0 : ombre ? 1 : loin < 15 * 15 ? 0 : loin < 34 * 34 ? 1 : 2;
+            dessine(m, p, pose.last(), buffers.getBuffer(m.matiere), light, LivingEntityRenderer.getOverlayCoords(h, 0), detail, !ombre && !portrait);
             pose.popPose();
+            if (!portrait) QueteClient.signe(h, partialTick, pose, buffers, entityRenderDispatcher.cameraOrientation());
         }
         super.render(h, entityYaw, partialTick, pose, buffers, light);
     }

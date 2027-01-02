@@ -45,6 +45,7 @@ public class MoveScreen extends Screen {
         }
         addRenderableWidget(Button.builder(Component.translatable("onepiecemod.skills.title"), b -> minecraft.setScreen(new SkillScreen()))
                 .bounds(width / 2 - 130, first + rows * 20 + 6, 260, 18).build());
+        addRenderableWidget(Button.builder(Component.translatable("onepiecemod.journal.titre"), b -> minecraft.setScreen(new JournalScreen())).bounds(width / 2 - 130, first + rows * 20 + 26, 260, 18).build());
     }
 
     @Override

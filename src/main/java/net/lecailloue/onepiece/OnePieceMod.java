@@ -179,6 +179,10 @@ public class OnePieceMod {
     public static final Supplier<AttachmentType<java.util.Map<String, Integer>>> SKILLS = ATTACHMENTS.register("skills",
             () -> AttachmentType.<java.util.Map<String, Integer>>builder(() -> new java.util.HashMap<>())
                     .serialize(Codec.unboundedMap(Codec.STRING, Codec.INT)).copyOnDeath().build());
+    /** Les missions de Momijima : ou en est chacune (world/Quetes). */
+    public static final Supplier<AttachmentType<java.util.Map<String, Integer>>> QUETES = ATTACHMENTS.register("quetes",
+            () -> AttachmentType.<java.util.Map<String, Integer>>builder(() -> new java.util.HashMap<>())
+                    .serialize(Codec.unboundedMap(Codec.STRING, Codec.INT)).copyOnDeath().build());
     /** Les ameliorations de chaque technique : "NOM:f" (force) et "NOM:c" (recharge), de 0 a 5. */
     public static final Supplier<AttachmentType<java.util.Map<String, Integer>>> UPGRADES = ATTACHMENTS.register("upgrades",
             () -> AttachmentType.<java.util.Map<String, Integer>>builder(() -> new java.util.HashMap<>())
@@ -304,6 +308,10 @@ public class OnePieceMod {
     public static final DeferredHolder<EntityType<?>, EntityType<Habitant>> HABITANT = ENTITIES.register("habitant",
             () -> EntityType.Builder.<Habitant>of(Habitant::new, MobCategory.MISC).sized(0.65F, 1.9F).eyeHeight(1.62F).clientTrackingRange(8).updateInterval(3).build("habitant"));
     public static final DeferredItem<Item> HABITANT_EGG = ITEMS.register("habitant_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(HABITANT, 0x3F5B62, 0xF0D2B0, new Item.Properties()));
+    /** Les pirates sans pavillon que les missions de Momijima font debarquer (world/Quetes). */
+    public static final DeferredHolder<EntityType<?>, EntityType<Pirate>> PIRATE = ENTITIES.register("pirate",
+            () -> EntityType.Builder.<Pirate>of(Pirate::new, MobCategory.MISC).sized(0.65F, 1.9F).eyeHeight(1.62F).clientTrackingRange(8).updateInterval(3).build("pirate"));
+    public static final DeferredItem<Item> PIRATE_EGG = ITEMS.register("pirate_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(PIRATE, 0x42383E, 0xB0322E, new Item.Properties()));
     /** L'homme pegase du parvis du vent (world/Parvis), son feu, et une plume de son aile montee en lame. */
     public static final DeferredHolder<EntityType<?>, EntityType<HommePegase>> PEGASE = ENTITIES.register("homme_pegase",
             () -> EntityType.Builder.<HommePegase>of(HommePegase::new, MobCategory.MONSTER).sized(1.5F, 3.7F).eyeHeight(3.4F).clientTrackingRange(12).updateInterval(1).fireImmune().build("homme_pegase"));
@@ -347,6 +355,13 @@ public class OnePieceMod {
     public static final DeferredItem<Item> GLAND_OR = ITEMS.register("gland_or", () -> new GlandOr(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.RARE).fireResistant()));
     /** Ce que seul le petit peuple de l'arbre vend (world/PetitPeuple) : sa monnaie, puis ses remedes et ses tours. */
     public static final DeferredItem<Item> FEUILLE_OR = ITEMS.register("feuille_or", () -> new ChoseArbre(ChoseArbre.Genre.FEUILLE, new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    /** Les specialites de Momijima : le gateau d'erable de la boulangere, le cidre de l'auberge, l'insigne du heros (world/Quetes, world/Boutiques). */
+    public static final DeferredItem<Item> MOMIJI_MANJU = ITEMS.register("momiji_manju", () -> new ObjetIle(new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(6).saturationModifier(0.8F).alwaysEdible()
+            .effect(() -> new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, 1200, 0), 1).build()), false));
+    public static final DeferredItem<Item> CIDRE_MOMIJI = ITEMS.register("cidre_momiji", () -> new ObjetIle(new Item.Properties().stacksTo(16).food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(2).saturationModifier(0.4F).alwaysEdible()
+            .effect(() -> new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 160, 0), 1).effect(() -> new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 900, 0), 1)
+            .usingConvertsTo(net.minecraft.world.item.Items.GLASS_BOTTLE).build()), true));
+    public static final DeferredItem<Item> INSIGNE_MOMIJIMA = ITEMS.register("insigne_momijima", () -> new ObjetIle(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant(), false));
     public static final DeferredItem<Item> SEVE_OR = ITEMS.register("seve_or", () -> new ChoseArbre(ChoseArbre.Genre.SEVE, new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final DeferredItem<Item> GRAINE_BOND = ITEMS.register("graine_bond", () -> new ChoseArbre(ChoseArbre.Genre.BOND, new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final DeferredItem<Item> SPORES_DORMANTES = ITEMS.register("spores_dormantes", () -> new ChoseArbre(ChoseArbre.Genre.SPORES, new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
@@ -610,6 +625,7 @@ public class OnePieceMod {
                 out.accept(BATON_ARBRE.get());
                 out.accept(GLAND_OR.get());
                 for (var chose : java.util.List.of(FEUILLE_OR, SEVE_OR, GRAINE_BOND, SPORES_DORMANTES, BOURGEON_RETOUR, SIFFLET_RACINE)) out.accept(chose.get());
+                for (var chose : java.util.List.of(MOMIJI_MANJU, CIDRE_MOMIJI, INSIGNE_MOMIJIMA)) out.accept(chose.get());
                 out.accept(COURONNE_ROI.get());
                 out.accept(CLEF_CACHOT.get());
                 COEUR_OR.forEach(morceau -> out.accept(morceau.get()));
@@ -629,6 +645,7 @@ public class OnePieceMod {
                 out.accept(VIEIL_ARBRE_EGG.get());
                 out.accept(SYLVESTRE_EGG.get());
                 out.accept(HABITANT_EGG.get());
+                out.accept(PIRATE_EGG.get());
                 for (SeaMonster.Kind kind : SeaMonster.Kind.values()) out.accept(SEA_EGGS.get(kind).get());
                 for (SeaFish.Kind kind : SeaFish.Kind.values()) out.accept(FISH_EGGS.get(kind).get());
                 for (Oiseau.Kind kind : Oiseau.Kind.values()) out.accept(OISEAUX_EGGS.get(kind).get());
@@ -666,6 +683,7 @@ public class OnePieceMod {
             e.put(VIEIL_ARBRE.get(), VieilArbre.createAttributes().build());
             e.put(SYLVESTRE.get(), Sylvestre.createAttributes().build());
             e.put(HABITANT.get(), Habitant.createAttributes().build());
+            e.put(PIRATE.get(), Pirate.createAttributes().build());
             e.put(SNOWMAN.get(), SnowSoldier.createAttributes().build());
             e.put(STORM_DRAGON.get(), StormDragon.createAttributes().build());
             for (SeaMonster.Kind kind : SeaMonster.Kind.values()) e.put(SEA.get(kind).get(), SeaMonster.createAttributes(kind).build());
