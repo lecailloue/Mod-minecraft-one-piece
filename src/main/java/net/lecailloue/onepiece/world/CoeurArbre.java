@@ -48,22 +48,25 @@ public final class CoeurArbre extends SavedData {
     private static final String NAME = "onepiece_coeur_arbre";
     private static final int UN_JOUR = 24000, ATTENTE = 64, VOISINS = 7;
     private static final BlockPos TERTRE = ici(0, 1, 0), NID = ici(-6, 47, 0);
-    private static final Vec3 CENTRE = Vec3.atBottomCenterOf(TERTRE);
+    static final Vec3 CENTRE = Vec3.atBottomCenterOf(TERTRE);
     private static final double RAYON = 12;
     private static final DustParticleOptions SEVE = new DustParticleOptions(new Vector3f(1F, 0.74F, 0.16F), 1.6F), FEUILLES = new DustParticleOptions(new Vector3f(0.86F, 0.13F, 0.20F), 1.5F);
     /** La ou vivent ceux du petit peuple : en bas, a la galerie, chez les livres, au nid. */
-    private static final int[][] CHEZ = {{10, 1, 8}, {-10, 1, 9}, {-11, 1, -6}, {9, 1, -9}, {-10, 11, 3}, {3, 11, 11}, {-6, 19, 2}, {-3, 47, -2}};
+    static final int[][] CHEZ = {{10, 1, 8}, {-10, 1, 9}, {-11, 1, -6}, {9, 1, -9}, {-10, 11, 3}, {3, 11, 11}, {-6, 19, 2}, {-3, 47, -2}};
 
     private long revient;
     private int vient = -1;
     private final Set<UUID> vus = new HashSet<>();
+    /** Les cocons de feuilles deja fouilles, et le jour. */
+    private final java.util.Map<Long, Long> cocons = new java.util.HashMap<>();
 
-    private static BlockPos ici(int a, int y, int b) { return new BlockPos(444 + a + Town.AX, 87 + y, -132 + b + Town.AZ); }
+    static BlockPos ici(int a, int y, int b) { return new BlockPos(444 + a + Town.AX, 87 + y, -132 + b + Town.AZ); }
 
     static void init() {
         NeoForge.EVENT_BUS.addListener(CoeurArbre::onLevel);
         NeoForge.EVENT_BUS.addListener(CoeurArbre::onClic);
         NeoForge.EVENT_BUS.addListener(CoeurArbre::onCommands);
+        PetitPeuple.init();
     }
 
     private static CoeurArbre of(ServerLevel level) { return level.getDataStorage().computeIfAbsent(new Factory<>(CoeurArbre::new, CoeurArbre::load, null), NAME); }
@@ -71,13 +74,28 @@ public final class CoeurArbre extends SavedData {
     private static CoeurArbre load(CompoundTag tag, HolderLookup.Provider registries) {
         CoeurArbre c = new CoeurArbre();
         c.revient = tag.getLong("Revient");
+        long[] ou = tag.getLongArray("Cocons"), quand = tag.getLongArray("CoconsVides");
+        for (int i = 0; i < Math.min(ou.length, quand.length); i++) c.cocons.put(ou[i], quand[i]);
         return c;
     }
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putLong("Revient", revient);
+        List<Long> ou = List.copyOf(cocons.keySet());
+        tag.putLongArray("Cocons", ou);
+        tag.putLongArray("CoconsVides", ou.stream().map(cocons::get).toList());
         return tag;
+    }
+
+    /** On fouille ce cocon ; rend faux s'il l'a deja ete aujourd'hui. */
+    static boolean fouille(ServerLevel level, BlockPos p) {
+        CoeurArbre c = of(level);
+        long jour = level.getGameTime();
+        if (jour - c.cocons.getOrDefault(p.asLong(), -UN_JOUR - 1L) < UN_JOUR) return false;
+        c.cocons.put(p.asLong(), jour);
+        c.setDirty();
+        return true;
     }
 
     private static MutableComponent texte(String cle, Object... quoi) { return Component.translatable("onepiecemod.arbre." + cle, quoi); }
@@ -126,6 +144,7 @@ public final class CoeurArbre extends SavedData {
         titre(level, "plante", ChatFormatting.GOLD);
         level.playSound(null, TERTRE, SoundEvents.ROOTED_DIRT_PLACE, SoundSource.BLOCKS, 2, 0.6F);
         level.playSound(null, TERTRE, SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 2, 0.5F);
+        PetitPeuple.arrete(level);
         for (Sylvestre s : voisins(level)) s.retourne();   // le petit peuple se cache
         return true;
     }
@@ -135,6 +154,7 @@ public final class CoeurArbre extends SavedData {
     private static void onLevel(LevelTickEvent.Post event) { if (event.getLevel() instanceof ServerLevel level && level.dimension() == Travel.GRAND_LINE) of(level).tick(level); }
 
     private void tick(ServerLevel level) {
+        PetitPeuple.tick(level);
         if (level.getGameTime() % 20 == 7) veille(level);
         if (level.getGameTime() % 9 == 2) lucioles(level);
         if (vient < 0) return;
@@ -173,14 +193,17 @@ public final class CoeurArbre extends SavedData {
         }
         if (!pres || !level.isPositionEntityTicking(TERTRE)) return;
         for (ServerPlayer p : level.players()) if (p.position().closerThan(CENTRE, 15) && vus.add(p.getUUID())) titre(p, level.getGameTime() < revient ? "repos" : "creux", ChatFormatting.GOLD);
+        PetitPeuple.veille(level, eux);
+        eux = eux.stream().filter(s -> s.metier() == 0).toList();
         if (eux.size() >= VOISINS) return;
         int k = level.random.nextInt(CHEZ.length);
         BlockPos q = ici(CHEZ[k][0], CHEZ[k][1], CHEZ[k][2]);
-        if (level.getNearestPlayer(q.getX(), q.getY(), q.getZ(), 5, false) != null || eux.stream().filter(s -> s.blockPosition().closerThan(q, 9)).count() > 1) return;
-        voisin(level, q, eux.stream().noneMatch(s -> s.genre() == Sylvestre.BICHE) && CHEZ[k][1] == 1 ? Sylvestre.BICHE : Sylvestre.REJETON);
+        List<Sylvestre> la = eux;
+        if (level.getNearestPlayer(q.getX(), q.getY(), q.getZ(), 5, false) != null || la.stream().filter(s -> s.blockPosition().closerThan(q, 9)).count() > 1) return;
+        voisin(level, q, la.stream().noneMatch(s -> s.genre() == Sylvestre.BICHE) && CHEZ[k][1] == 1 ? Sylvestre.BICHE : Sylvestre.REJETON);
     }
 
-    private static Sylvestre voisin(ServerLevel level, BlockPos q, int genre) {
+    static Sylvestre voisin(ServerLevel level, BlockPos q, int genre) {
         Sylvestre s = Sylvestre.nait(level, Vec3.atBottomCenterOf(q), genre, null, null, 0);
         s.duCoeur = true;
         s.paisible(true);
@@ -188,7 +211,7 @@ public final class CoeurArbre extends SavedData {
         return s;
     }
 
-    private static List<Sylvestre> voisins(ServerLevel level) { return level.getEntitiesOfClass(Sylvestre.class, new AABB(CENTRE, CENTRE).inflate(40, 60, 40), s -> s.isAlive() && s.duCoeur); }
+    static List<Sylvestre> voisins(ServerLevel level) { return level.getEntitiesOfClass(Sylvestre.class, new AABB(CENTRE, CENTRE).inflate(40, 60, 40), s -> s.isAlive() && s.duCoeur); }
 
     /** Des poussieres d'or qui flottent, des feuilles qui tombent de la-haut. */
     private static void lucioles(ServerLevel level) {
@@ -200,7 +223,7 @@ public final class CoeurArbre extends SavedData {
         }
     }
 
-    private static VieilArbre lui(ServerLevel level) {
+    static VieilArbre lui(ServerLevel level) {
         var l = level.getEntitiesOfClass(VieilArbre.class, new AABB(CENTRE, CENTRE).inflate(60, 40, 60), g -> !g.isRemoved() && g.duCoeur);
         return l.isEmpty() ? null : l.getFirst();
     }
@@ -299,6 +322,6 @@ public final class CoeurArbre extends SavedData {
         tombe(level);
         if (plante(level, player)) mal.append("vaincu, il revient trop tot ; ");
         c.revient = 0;
-        return mal.toString();
+        return mal.append(PetitPeuple.essai(level, player)).toString();
     }
 }

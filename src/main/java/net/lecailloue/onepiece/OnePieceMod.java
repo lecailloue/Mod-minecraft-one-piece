@@ -345,6 +345,13 @@ public class OnePieceMod {
     public static final DeferredItem<Item> SYLVESTRE_EGG = ITEMS.register("sylvestre_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(SYLVESTRE, 0x8A5438, 0xF0A830, new Item.Properties()));
     public static final DeferredItem<Item> BATON_ARBRE = ITEMS.register("baton_arbre", () -> new BatonArbre(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
     public static final DeferredItem<Item> GLAND_OR = ITEMS.register("gland_or", () -> new GlandOr(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.RARE).fireResistant()));
+    /** Ce que seul le petit peuple de l'arbre vend (world/PetitPeuple) : sa monnaie, puis ses remedes et ses tours. */
+    public static final DeferredItem<Item> FEUILLE_OR = ITEMS.register("feuille_or", () -> new ChoseArbre(ChoseArbre.Genre.FEUILLE, new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    public static final DeferredItem<Item> SEVE_OR = ITEMS.register("seve_or", () -> new ChoseArbre(ChoseArbre.Genre.SEVE, new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    public static final DeferredItem<Item> GRAINE_BOND = ITEMS.register("graine_bond", () -> new ChoseArbre(ChoseArbre.Genre.BOND, new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    public static final DeferredItem<Item> SPORES_DORMANTES = ITEMS.register("spores_dormantes", () -> new ChoseArbre(ChoseArbre.Genre.SPORES, new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    public static final DeferredItem<Item> BOURGEON_RETOUR = ITEMS.register("bourgeon_retour", () -> new ChoseArbre(ChoseArbre.Genre.BOURGEON, new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.RARE)));
+    public static final DeferredItem<Item> SIFFLET_RACINE = ITEMS.register("sifflet_racine", () -> new ChoseArbre(ChoseArbre.Genre.SIFFLET, new Item.Properties().durability(20).rarity(net.minecraft.world.item.Rarity.RARE)));
     /** Son coeur, casse en trois (world/CoeurMine) : le cote gauche, le cote droit, la pointe. */
     public static final java.util.List<DeferredItem<Item>> COEUR_OR = java.util.stream.Stream.of("coeur_or_gauche", "coeur_or_droit", "coeur_or_pointe").map(n -> ITEMS.<Item>registerItem(n, p -> new Item(p) {
         @Override
@@ -602,6 +609,7 @@ public class OnePieceMod {
                 out.accept(EPEE_ROI.get());
                 out.accept(BATON_ARBRE.get());
                 out.accept(GLAND_OR.get());
+                for (var chose : java.util.List.of(FEUILLE_OR, SEVE_OR, GRAINE_BOND, SPORES_DORMANTES, BOURGEON_RETOUR, SIFFLET_RACINE)) out.accept(chose.get());
                 out.accept(COURONNE_ROI.get());
                 out.accept(CLEF_CACHOT.get());
                 COEUR_OR.forEach(morceau -> out.accept(morceau.get()));

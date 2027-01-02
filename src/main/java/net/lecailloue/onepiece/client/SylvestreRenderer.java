@@ -17,14 +17,16 @@ import org.joml.Quaternionf;
 
 /** Le rejeton, la souche et la biche d'ecorce (tools/vege/ancetre.py) : leurs os, et leurs gestes, faits ici a la main. */
 public class SylvestreRenderer extends EntityRenderer<Sylvestre> {
-    private static final String[] NOMS = {"rejeton", "souche", "biche_ecorce"};
+    private static final String[] NOMS = {"rejeton", "souche", "biche_ecorce"}, METIERS = {"", "glaneur", "colporteur", "vieille_souche", "biche_marchande", "farceur", "farceur"};
     /** Ce qu'un tour de leur pas leur fait parcourir, en blocs. */
     private static final float[] TOUR = {0.95F, 1.6F, 2.1F}, OMBRE = {0.35F, 0.95F, 0.6F};
 
     public SylvestreRenderer(EntityRendererProvider.Context context) { super(context); }
 
     @Override
-    public ResourceLocation getTextureLocation(Sylvestre g) { return Sculpture.image(NOMS[g.genre()]); }
+    public ResourceLocation getTextureLocation(Sylvestre g) { return Sculpture.image(nom(g)); }
+
+    private static String nom(Sylvestre g) { return g.metier() > 0 && g.metier() < METIERS.length ? METIERS[g.metier()] : NOMS[g.genre()]; }
 
     private static float doux(float f) { f = Mth.clamp(f, 0, 1); return f * f * (3 - 2 * f); }
 
@@ -107,7 +109,7 @@ public class SylvestreRenderer extends EntityRenderer<Sylvestre> {
     public void render(Sylvestre g, float entityYaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         if (g.geste == Sylvestre.CACHE) return;
         int genre = g.genre();
-        String nom = NOMS[genre];
+        String nom = nom(g);
         Sculpture corps = Sculpture.lis(nom);
         int n = corps.os.length, jour = LightTexture.pack(Math.max(LightTexture.block(light), 6), LightTexture.sky(light)), dessus = LivingEntityRenderer.getOverlayCoords(g, 0);
         float t = g.tickCount + partialTick, depuis = t - g.debut, mort = g.deathTime > 0 ? g.deathTime + partialTick : 0, e = Sylvestre.ECHELLE[genre] * g.getScale(), haut = g.getBbHeight() * 1.2F;
