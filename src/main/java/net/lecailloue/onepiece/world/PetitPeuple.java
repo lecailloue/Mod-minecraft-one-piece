@@ -93,7 +93,10 @@ public final class PetitPeuple {
             Sylvestre lui = eux.stream().filter(s -> s.metier() == metier).findFirst().orElse(null);
             if (lui == null) {
                 if (level.getGameTime() > BOUDE.getOrDefault(m, 0L) && !(m == FARCEUR && partie != null) && level.getNearestPlayer(q.getX() + 0.5, q.getY(), q.getZ() + 0.5, 2, false) == null) installe(level, m);
-            } else if (lui.geste() == Sylvestre.DEBOUT && lui.position().distanceToSqr(Vec3.atBottomCenterOf(q)) > 2.5 * 2.5) lui.teleportTo(q.getX() + 0.5, q.getY(), q.getZ() + 0.5);
+            } else {
+                BlockPos la = lui.getRestrictCenter();
+                if (lui.geste() == Sylvestre.DEBOUT && lui.position().distanceToSqr(Vec3.atBottomCenterOf(la)) > 2) lui.teleportTo(la.getX() + 0.5, la.getY(), la.getZ() + 0.5);
+            }
         }
     }
 
@@ -103,6 +106,15 @@ public final class PetitPeuple {
         BlockPos q = place(m);
         Sylvestre s = CoeurArbre.voisin(level, q, GENRES[m]);
         s.metier(m);
+        s.refreshDimensions();
+        recherche:
+        if (!level.noCollision(s)) for (int c = 1; c <= 3; c++) for (BlockPos p : BlockPos.betweenClosed(q.offset(-c, 0, -c), q.offset(c, 0, c))) {   // un peu a l'etroit : il se pousse
+            if (!libre(level, p) || !level.noCollision(s, s.getBoundingBox().move(Vec3.atBottomCenterOf(p).subtract(s.position())))) continue;
+            q = p.immutable();
+            s.moveTo(q.getX() + 0.5, q.getY(), q.getZ() + 0.5);
+            s.restrictTo(q, 9);
+            break recherche;
+        }
         float yaw = (float) Math.toDegrees(Math.atan2(-(CoeurArbre.CENTRE.x - q.getX()), CoeurArbre.CENTRE.z - q.getZ()));
         s.setYRot(yaw);
         s.yBodyRot = s.yHeadRot = yaw;
