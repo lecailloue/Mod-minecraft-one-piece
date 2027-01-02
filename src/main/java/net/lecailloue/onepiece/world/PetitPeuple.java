@@ -54,7 +54,7 @@ public final class PetitPeuple {
     private static final String[] NOMS = {"", "glaneur", "colporteur", "vieille", "biche", "farceur", "cache"};
     private static final int[] GENRES = {0, Sylvestre.REJETON, Sylvestre.REJETON, Sylvestre.SOUCHE, Sylvestre.BICHE, Sylvestre.REJETON, Sylvestre.REJETON};
     /** La ou ils se tiennent, autour du tertre et a la galerie. */
-    private static final int[][] PLACES = {null, {9, 1, 12}, {-11, 11, -7}, {-13, 1, -4}, {9, 1, -11}, {-3, 1, 12}};
+    private static final int[][] PLACES = {null, {9, 1, 12}, {-11, 11, -7}, {-13, 1, -4}, {8, 1, -9}, {-3, 1, 12}};
     /** Ou se cachent les petits : en bas derriere les racines, a la galerie, chez les livres, au nid. Ne servent que celles qui sont libres. */
     private static final int[][] CACHETTES = {{-14, 1, 8}, {14, 1, -6}, {-5, 1, -14}, {14, 1, 9}, {-13, 1, -10}, {2, 1, 14}, {-10, 1, 12}, {13, 1, 2}, {-15, 1, 2}, {-9, 11, -4}, {3, 11, 11}, {14, 11, 3}, {-7, 11, 9}, {10, 11, 8}, {-10, 11, 3}, {-3, 19, -5}, {9, 19, 3}, {-6, 19, 2}, {-3, 47, -2}, {-5, 47, 3}};
     private static final int DUREE = 2400, ENTRE = 6000, JOUR = 24000, COMBIEN = 3;

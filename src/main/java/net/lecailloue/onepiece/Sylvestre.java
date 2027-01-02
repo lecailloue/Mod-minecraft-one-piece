@@ -72,6 +72,7 @@ public class Sylvestre extends PathfinderMob implements Enemy {
     private Vec3 elan;
     /** Un sifflet l'a appele : il se bat pour celui-la, un moment. */
     private java.util.UUID maitre;
+    private Player patron;
     private int vie;
     /** C'est un de ceux de l'arbre colossal : CoeurArbre veille sur eux. */
     public boolean duCoeur;
@@ -129,6 +130,7 @@ public class Sylvestre extends PathfinderMob implements Enemy {
     /** Appele par un sifflet : quarante-cinq secondes a son service. */
     public void ami(Player p) {
         maitre = p.getUUID();
+        patron = p;
         vie = 900;
     }
 
@@ -277,6 +279,7 @@ public class Sylvestre extends PathfinderMob implements Enemy {
     /** Il suit celui qui l'a siffle, et s'en prend a qui il frappe, ou a qui le frappe. */
     private LivingEntity sert(ServerLevel server, LivingEntity foe) {
         Player m = server.getPlayerByUUID(maitre);
+        if (m == null && patron != null && !patron.isRemoved() && patron.level() == server) m = patron;
         if (--vie <= 0 || m == null || !m.isAlive() || distanceToSqr(m) > 40 * 40) {
             retourne();
             return null;
