@@ -276,10 +276,10 @@ public final class PetitPeuple {
         return bon;
     }
 
-    static void tick(ServerLevel level) {
-        if (partie == null) return;
+    static void tick(ServerLevel level) { if (partie != null) tour(level, level.getPlayerByUUID(partie.qui)); }
+
+    private static void tour(ServerLevel level, Player p) {
         Partie j = partie;
-        Player p = level.getPlayerByUUID(j.qui);
         if (p == null || !p.isAlive() || !p.position().closerThan(CoeurArbre.CENTRE.add(0, 20, 0), 60) || CoeurArbre.lui(level) != null) {
             arrete(level);
             return;
@@ -452,7 +452,7 @@ public final class PetitPeuple {
         partie.t = -1;
         Vec3 avant = player.position();
         player.setPos(CoeurArbre.CENTRE.add(0, 0, 11));
-        tick(level);
+        tour(level, player);
         int petits = partie == null ? -1 : partie.petits.size();
         if (petits != COMBIEN) mal.append("petits caches : ").append(petits).append(" ; ");
         else for (Sylvestre q : List.copyOf(partie.petits)) trouve(level, q, player);
