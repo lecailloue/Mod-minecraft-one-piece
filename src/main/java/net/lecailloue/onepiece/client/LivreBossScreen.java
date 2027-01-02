@@ -27,7 +27,7 @@ import java.util.List;
  * Les pastilles rouges menent sur place, le sceau du bas l'appelle tout de suite. Tout est mesure dans une double page de 384 sur 240, agrandie a la fenetre.
  */
 public final class LivreBossScreen extends Screen {
-    private static final ResourceLocation IMAGE = OnePieceMod.id("textures/gui/livre_boss.png");
+    private static final ResourceLocation IMAGE = OnePieceMod.id("textures/gui/livre_boss.png"), TABLE = OnePieceMod.id("textures/gui/livre_boss_table.png");
     private static final int L = 384, H = 240, ENCRE = 0xFF3E2414, PALE = 0xFF8A6238, ROUGE = 0xFF9A2A22, OR = 0xFFF2D28A;
 
     /** Ce qu'on peut cliquer, dans les mesures de la page. */
@@ -146,17 +146,7 @@ public final class LivreBossScreen extends Screen {
         g.pose().pushPose();
         g.pose().translate(x0, y0, 0);
         g.pose().scale(s, s, 1);
-        if (page > 0) g.blit(IMAGE, 0, 0, L, H, 0, 0, 768, 480, 768, 480);
-        else {   // la table : deux pages de droite, sans le cadre
-            g.pose().pushPose();
-            g.blit(IMAGE, L / 2, 0, L / 2, H, 384, 0, 384, 480, 768, 480);
-            g.blit(IMAGE, 0, 0, 14, H, 0, 0, 28, 480, 768, 480);
-            g.blit(IMAGE, 14, 0, L / 2 - 14, 46, 28, 0, 356, 92 - 8, 768, 480);
-            g.blit(IMAGE, 14, 186, L / 2 - 14, H - 186, 28, 372, 356, 108, 768, 480);
-            g.pose().translate(0, 0, 1);
-            for (int i = 0; i < 2; i++) g.blit(IMAGE, 14, 42 + i * 72, L / 2 - 14, 72, 412, 70 + i * 144, 356 - 30, 144, 768, 480);
-            g.pose().popPose();
-        }
+        g.blit(page > 0 ? IMAGE : TABLE, 0, 0, L, H, 0, 0, 768, 480, 768, 480);
         g.pose().popPose();
     }
 
@@ -203,10 +193,11 @@ public final class LivreBossScreen extends Screen {
             float h = 40 + i * 17;
             boolean dessus = mx >= 202 && mx < 362 && my >= h - 2 && my < h + 14;
             if (dessus) g.fill(202, (int) h - 2, 362, (int) h + 14, 0x28A06020);
-            mot(g, Component.literal((i + 1) + "."), 206, h + 1, 0.8F, ROUGE, false);
+            Component no = Component.literal((i + 1) + ".");
+            mot(g, no, 216 - font.width(no) * 0.8F, h + 1, 0.8F, ROUGE, false);
             Component nom = b.qui().get().getDescription();
             mot(g, nom, 219, h + 1, Math.min(0.8F, 138F / font.width(nom)), dessus ? ROUGE : ENCRE, false);
-            mot(g, Component.translatable(b.ile()), 219, h + 8.4F, 0.5F, PALE, false);
+            mot(g, Component.translatable(b.ile()), 219, h + 8.6F, 0.54F, PALE, false);
             int p = i + 1;
             zones.add(new Zone(202, h - 2, 160, 16, () -> tourne(p), null));
         }
@@ -255,7 +246,7 @@ public final class LivreBossScreen extends Screen {
         g.fill(205, (int) y, 360, (int) y + 1, 0x60966634);
         mot(g, dit("faible"), 205, y + 5, 0.8F, ROUGE, false);
         bloc(g, dit(b.id() + ".faible"), 205, y + 15, 155, 0.72F, ENCRE);
-        bouton(g, 237, 200, 90, dit("appeler"), mx >= 237 && mx < 327 && my >= 200 && my < 215, () -> commande("appeler " + n), dit(b.id().equals("gardien") ? "appeler_gardien" : b.appel().isEmpty() ? "appeler_seul" : "appeler_bulle"));
+        bouton(g, 225, 200, 114, dit("appeler"), mx >= 225 && mx < 339 && my >= 200 && my < 215, () -> commande("appeler " + n), dit(b.id().equals("gardien") ? "appeler_gardien" : b.appel().isEmpty() ? "appeler_seul" : "appeler_bulle"));
         return montre;
     }
 
@@ -265,12 +256,13 @@ public final class LivreBossScreen extends Screen {
         g.enableScissor((int) (x0 + 25 * s), (int) (y0 + 48 * s), (int) (x0 + 179 * s), (int) (y0 + 181 * s));
         g.pose().pushPose();
         g.pose().translate(0, 0, 120);
-        float yaw = 180 + tour + 24 * Mth.sin((age + partial) * 0.035F);
+        boolean long_ = b.id().equals("dragon");   // trente blocs de long : on le montre de trois quarts
+        float yaw = 180 + tour + (long_ ? 48 : 0) + 24 * Mth.sin((age + partial) * 0.035F);
         lui.yBodyRot = lui.yBodyRotO = lui.yHeadRot = lui.yHeadRotO = yaw;
         lui.setYRot(yaw);
         lui.yRotO = yaw;
         try {
-            InventoryScreen.renderEntityInInventory(g, 102, 168, 112F / b.taille(), new Vector3f(), new Quaternionf().rotateZ(Mth.PI).mul(Axis.XP.rotationDegrees(-8)), null, lui);
+            InventoryScreen.renderEntityInInventory(g, long_ ? 78 : 102, long_ ? 138 : 168, 112F / b.taille(), new Vector3f(), new Quaternionf().rotateZ(Mth.PI).mul(Axis.XP.rotationDegrees(-8)), null, lui);
         } catch (RuntimeException e) {   // un portrait qui ne veut pas se dessiner ne ferme pas le livre
             OnePieceMod.LOGGER.warn("livre des boss : pas de portrait pour {}", b.id(), e);
             casse = true;

@@ -38,10 +38,10 @@ public final class LivreBoss extends Item {
     private static final String ELY = "onepiecemod.livre.elyshimasi", AUTOMNE = "biome.onepiecemod.automne";
 
     public static final List<Boss> TOUS = List.of(
-            new Boss("gardien", OnePieceMod.GARDIEN, ELY, 360, 4.4F, List.of(new Etape("cite_eteinte"),
+            new Boss("gardien", OnePieceMod.GARDIEN, ELY, 360, 7.0F, List.of(new Etape("cite_eteinte"),
                     new Etape("E:-62,114,-378", "E:-55,110,-427", "E:-36,110,-418", "E:-56,114,-450", "E:-83,110,-438", "E:-72,110,-416", "E:-34,114,-451"), new Etape("porte_roi"), new Etape("chambre_roi")),
                     List.of(OnePieceMod.TRIDENT_GARDIEN), "roi recommencer;roi feux"),
-            new Boss("sibylle", OnePieceMod.SIBYLLE, ELY, 420, 4.6F, List.of(new Etape("sanctuaire"), new Etape("E:-412,16,710", "E:-414,16,726", "E:-394,16,710", "E:-396,16,726"), new Etape(), new Etape("crypte")),
+            new Boss("sibylle", OnePieceMod.SIBYLLE, ELY, 420, 7.4F, List.of(new Etape("sanctuaire"), new Etape("E:-412,16,710", "E:-414,16,726", "E:-394,16,710", "E:-396,16,726"), new Etape(), new Etape("crypte")),
                     List.of(OnePieceMod.ORBE_SIBYLLE), "sibylle appeler"),
             new Boss("colosse", OnePieceMod.COLOSSE, ELY, 480, 8.4F, List.of(new Etape("dieu"), new Etape(), new Etape()), List.of(OnePieceMod.GANTELET), "colosse appeler"),
             new Boss("pegase", OnePieceMod.PEGASE, ELY, 540, 4.2F, List.of(new Etape("parvis"), new Etape("E:-47,142,-254", "E:-47,142,-232", "E:-21,142,-254", "E:-21,142,-232"), new Etape()), List.of(OnePieceMod.LAME_PEGASE), "pegase appeler"),
@@ -49,7 +49,7 @@ public final class LivreBoss extends Item {
             new Boss("mine", OnePieceMod.COLOSSE_MINE, AUTOMNE, 700, 8.6F, List.of(new Etape("mine_or"), new Etape("A:-240,58,-290", "A:-396,37,-336", "A:-346,18,-344"), new Etape("mine_caverne")), List.of(OnePieceMod.PIOCHE_COLOSSE), "colosse_mine eveiller"),
             new Boss("roi", OnePieceMod.ROI_DECHU, AUTOMNE, 650, 5.4F, List.of(new Etape("chateau_crypte"), new Etape(), new Etape("chateau_trone")), List.of(OnePieceMod.EPEE_ROI), "roi_dechu appeler"),
             new Boss("arbre", OnePieceMod.VIEIL_ARBRE, AUTOMNE, 800, 10F, List.of(new Etape("arbre_nid"), new Etape("arbre_creux")), List.of(OnePieceMod.BATON_ARBRE), "vieil_arbre appeler"),
-            new Boss("dragon", OnePieceMod.STORM_DRAGON, "biome.onepiecemod.foudre", 500, 17F, List.of(new Etape("9.1"), new Etape()), List.of(OnePieceMod.AZURE_SCALE, OnePieceMod.STORM_HEART), ""),
+            new Boss("dragon", OnePieceMod.STORM_DRAGON, "biome.onepiecemod.foudre", 500, 13F, List.of(new Etape("9.1"), new Etape()), List.of(OnePieceMod.AZURE_SCALE, OnePieceMod.STORM_HEART), ""),
             new Boss("golem", OnePieceMod.BISCUIT_GOLEM, "biome.onepiecemod.bonbons", 300, 6F, List.of(new Etape("5.1"), new Etape()), List.of(net.lecailloue.onepiece.BiscuitGear.FRAGMENT, net.lecailloue.onepiece.BiscuitGear.GOLEM_BLADE), ""));
 
     public LivreBoss(Properties properties) { super(properties); }
