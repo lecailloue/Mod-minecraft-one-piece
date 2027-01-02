@@ -91,6 +91,13 @@ def coeur_g(r, L=256):   # le bois du dedans : clair, de longs plis doux, des fi
     k = np.kron(k[::2, ::2], np.ones((2, 2))); o = im2((152, 100, 68), np.clip(k, .4, 1.3), L); m = (dou(r, 32, L)*.5+dou(r, 8, L)*.5); o[m > .74, :3] = o[m > .74, :3]*.72+np.array((120, 112, 46))*.30; f = np.isin(q, (3, 8, 13)) & (d >= 1.2) & (d < 2.6) & (s_ > 0) & (lon > .35); o[f, :3] = o[f, :3]*.35+np.array((236, 158, 62))*.65; return np.clip(o, 0, 255)
 BC_ = coeur_g(rng("bois_coeur")); BCH_ = np.rot90(BC_).copy(); add("bois_coeur_grand", "texture", lambda r: BC_, "", ""); add("bois_coeur_couche_grand", "texture", lambda r: BCH_, "", "")
 for suf, ax_, im_, fr_, en_ in (("", "y", BC_, "Bois de cœur", "Heartwood"), ("_x", "x", BCH_, "Bois de cœur couché (est-ouest)", "Lying Heartwood (East-West)"), ("_z", "z", BC_, "Bois de cœur couché (nord-sud)", "Lying Heartwood (North-South)")): add("bois_coeur"+suf, "plein", (lambda q: lambda r: q[:32, :32])(im_), fr_, en_, "wood", 2., tool="axe", ecorce=ax_, image="bois_coeur", relief=.5)
+def seve_g(r):   # le meme, la seve remonte dans ses plis
+    o = BC_.copy(); L = 256; yy = np.arange(L)
+    for i in range(9):
+        x0, p0, p1, w, a = i*28.4+r.uniform(-4, 4), r.random()*6.28, r.random()*6.28, r.uniform(1.6, 3.2), r.uniform(5, 10); xs = x0+a*np.sin(2*np.pi*yy/L*(1+i % 2)+p0)+2.4*np.sin(2*np.pi*yy/L*5+p1); on = (np.sin(2*np.pi*yy/L*(2+i % 3)+p1) > -.72)
+        d = np.abs((np.arange(L)[None]-xs[:, None]+L/2) % L-L/2); g = np.clip(1-(d-w)/5, 0, 1)*.22; g = np.where(on[:, None], g, 0)[..., None]; o[..., :3] = o[..., :3]*(1-g)+np.array((236, 140, 46))*g; m = (d < w) & on[:, None]; o[m, :3] = (226, 136, 40); m = (d < w*.5) & on[:, None]; o[m, :3] = (255, 216, 116)
+    return o
+SV_ = seve_g(rng("bois_seve")); SVH_ = np.rot90(SV_).copy(); add("bois_seve_grand", "texture", lambda r: SV_, "", ""); add("bois_seve_couche_grand", "texture", lambda r: SVH_, "", ""); add("bois_seve", "plein", lambda r: SV_[:32, :32], "Bois gonflé de sève", "Sap-Filled Wood", "wood", 2., light=10, tool="axe", ecorce="y", image="bois_seve", relief=.5)
 def lisse_g(r): o = BCH_.copy(); y = np.arange(256)[:, None] % 32; o[..., :3] *= np.where(y < 1, .80, np.where(y < 2, 1.06, 1.))[..., None]; return np.clip(o*np.array((1.04, 1.02, 1., 1.)), 0, 255)   # le meme, use par les pas
 BL_ = lisse_g(None); add("bois_coeur_lisse_grand", "texture", lambda r: BL_, "", ""); add("bois_coeur_lisse", "plein", lambda r: BL_[:32, :32], "Bois de cœur usé par les pas", "Worn Heartwood", "wood", 2., tool="axe", continu=8)
 def coule_(r, n=16, chute=False):
@@ -189,6 +196,10 @@ P_ = Paves(83)   # le tertre : la terre ou l'on plante le gland
 for i in range(20): a, R_ = i*2.399, 2+i*.72; P_.c(("d", "w2", "d")[i % 3], 8+np.cos(a)*R_, .9-R_*.03, 8+np.sin(a)*R_, 6.6-R_*.16, 2.4-R_*.10, 6.2-R_*.14, "y", (0, 22.5, 45, -22.5)[i % 4])
 for j in range(6): a0 = j/6*6.283; P_.racine([(8+np.cos(a0+u*1.1)*(4+u*15), 2.6-u*2.2, 8+np.sin(a0+u*1.1)*(4+u*15)) for u in (0, .34, .67, 1)], 3.0, 1.6, seve=True)
 P_.c("w2", 8, 1.6, 8, 6.4, 3, 6.4).c("NO", 8, 2.9, 8, 4, .5, 4).c("NO", 8, 2.9, 8, 4, .52, 4, "y", 45); [P_.c("sv", 8+np.cos(a)*3.4, 3.1, 8+np.sin(a)*3.4, 1.2, .6, 1.2) for a in np.arange(8)/8*6.283]; P_.pose("tertre_gland", "Tertre du gland", "Acorn Mound", "rooted_dirt", True, bx=[[0, 0, 0, 16, 3, 16]], lum=11, tool="shovel", hard=.8)
+P_ = Paves(85)   # le coeur de seve : une grande goutte d'ambre que des racines serrent, pendue dans la cheminee
+for y, h, w in ((-12, 5, 5), (-7.5, 6, 11), (-1, 9, 18), (8, 11, 23), (16.6, 8, 20), (22.4, 5, 12)): [P_.c("sv", 8, y, 8, w*a, h, w*b) for a, b in ((1, .62), (.62, 1), (.86, .86))]
+for j in range(5): a0 = j/5*6.283; P_.racine([(8+np.cos(a0+u*2.4)*R_, y, 8+np.sin(a0+u*2.4)*R_) for u, R_, y in ((0, 1.5, -15.6), (.16, 5.6, -9), (.36, 9.8, -1), (.56, 12.2, 8), (.74, 10.8, 16.6), (.88, 6.2, 23), (1, 3.4, 31.6))], 2.2, 3.6)
+P_.touffe(8, 27, 8, 5, 9, 5).pose("coeur_seve", "Cœur de sève", "Heart of Sap", "wood", bx=[[0, 0, 0, 16, 16, 16]], lum=15, hard=3)
 def nid_():
     P = Paves(84); r = P.r
     for i in range(44): a, R = i*.62+r.uniform(-.1, .1), 14.5+r.uniform(-2.4, 2.6); y = 1+(i % 5)*1.5+r.uniform(-.4, .6); t = a+1.57+r.uniform(-.25, .25); l = r.uniform(5, 8); c = (8+np.cos(a)*R, y, 8+np.sin(a)*R); P.baton((c[0]-np.cos(t)*l, y-.6, c[2]-np.sin(t)*l), (c[0]+np.cos(t)*l, y+.8, c[2]+np.sin(t)*l), r.uniform(1.4, 2.4), ("w1", "w2", "w3")[i % 3])

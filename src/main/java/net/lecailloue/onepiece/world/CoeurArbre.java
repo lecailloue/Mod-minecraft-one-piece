@@ -52,7 +52,7 @@ public final class CoeurArbre extends SavedData {
     private static final double RAYON = 12;
     private static final DustParticleOptions SEVE = new DustParticleOptions(new Vector3f(1F, 0.74F, 0.16F), 1.6F), FEUILLES = new DustParticleOptions(new Vector3f(0.86F, 0.13F, 0.20F), 1.5F);
     /** La ou vivent ceux du petit peuple : en bas, a la galerie, chez les livres, au nid. */
-    private static final int[][] CHEZ = {{10, 1, 8}, {-10, 1, 9}, {-11, 1, -6}, {9, 1, -9}, {-10, 11, 3}, {3, 11, 11}, {-6, 19, 2}, {2, 47, 5}};
+    private static final int[][] CHEZ = {{10, 1, 8}, {-10, 1, 9}, {-11, 1, -6}, {9, 1, -9}, {-10, 11, 3}, {3, 11, 11}, {-6, 19, 2}, {-3, 47, -2}};
 
     private long revient;
     private int vient = -1;

@@ -36,7 +36,7 @@ def arbre():
     for k, t0 in enumerate(RAC):
         for y in range(1, 27):
             c = creux(t0, y); pr = 1.3+4.6*np.exp(-(y-1)/1.7) if y < 10 else 1.2; tk = t0+.16*np.sin(c*.34+k*1.7)+.05*np.sin(y*.5+k); d = np.abs(ang(t2, tk))*np.maximum(r2, 1); m = (d < (1.5 if y < 4 else 1.15)) & (r2 > c-pr) & (r2 < c+1.5) & (r2 > 4); L = W[:, :, y+1]
-            m &= (L <= 1) | DECOR[L]; L[m] = pid(EC); s = (d < .6) & (r2 > c-pr) & (r2 < c-pr+1.3) & m; L[s] = rs if (y*7+k*3) % 11 < 8 else pid(EC)
+            m &= (L <= 1) | DECOR[L]; L[m] = pid(EC); s = (d < .6) & (r2 > c-pr) & (r2 < c-pr+1.3) & m; L[s] = pid("o:bois_seve") if (y*7+k*3) % 13 < 11 else pid(EC)
     # ------------------------------------------------------------ un escalier de racine, qui tourne : h monte d'un demi-bloc a la fois
     def vis(cx, cy, t0, sens, h0, h1, rin, rout, bord=True, paroi=False, palier=(), pied=1.9):
         """rin(h), rout(h) : ses deux bords. Rend ou il finit (l'angle)."""
@@ -74,10 +74,10 @@ def arbre():
     # la chambre des livres : un plancher perce autour de la cheminee
     sx, sz = 3, 2; rs2 = np.hypot(A2-sx, B2-sz); c19 = creux(t2, 19.); L = W[:, :, G2+1]; m = (r2 <= c19+1.2) & (rs2 > 3.45) & ((L <= 1) | DECOR[L]); pl = hsh(A2, np.floor(B2/4.+A2*.37).astype(int), 1455) < .20; L[m] = np.where(pl, pid(BL), pid(PM))[m]; L = W[:, :, G2]; m = (r2 <= c19+1) & (rs2 > 3.45) & (rs2 < 4.7) & ((L <= 1) | DECOR[L]); L[m] = pid(EC)
     # la cheminee : on l'elargit, on referme sa paroi tout en haut
-    m = (np.hypot(A-sx, B-sz) < 6.5) & (Y >= 19) & (Y <= 46) & (Y > 18); dur = m & (W > 1); W[dur] = 1; RS = np.hypot(A-sx, B-sz); m = (RS >= 6.5) & (RS < 8.0) & (Y >= 27) & (Y <= 45) & ((W <= 1) | DECOR[np.minimum(W, len(DECOR)-1)]); W[m & ~((Y >= 34) & (Y <= 37) & (np.abs(ang(np.arctan2(B-sz, A-sx), np.pi-.1)) < .9))] = pid(EC)
+    m = (np.hypot(A-sx, B-sz) < 6.5) & (Y >= 19) & (Y <= 46) & (Y > 18); dur = m & (W > 1); W[dur] = 1; RS = np.hypot(A-sx, B-sz); m = (RS >= 6.5) & (RS < 8.0) & (Y >= 27) & (Y <= 45) & ((W <= 1) | DECOR[np.minimum(W, len(DECOR)-1)]); W[m & ~((Y >= 34) & (Y <= 37) & (np.abs(ang(np.arctan2(B-sz, A-sx), np.pi-.1)) < .9))] = pid(BC)
     # la chambre du coeur : a l'ouest, elle donne sur la branche
     TW = np.pi-.42; S_ = A*np.cos(TW)+B*np.sin(TW); W_ = -A*np.sin(TW)+B*np.cos(TW); m = (rr < 9.3) & (Y >= 34) & (Y <= 38) & (RS >= 6.0) & (A < 1); W[m] = 1; L = W[:, :, 34]; m = (r2 < 10.4) & (rs2 > 3.45) & ((L <= 1) | DECOR[L]); L[m] = pid(BL); m = (r2 < 9.3) & (A2 < 1) & (rs2 > 6.); L[m] = np.where(hsh(B2, np.floor(A2/4.+B2*.37).astype(int), 1456) < .20, pid(BL), pid(PM))[m]
-    m = (S_ > 5) & (S_ < 15) & (np.abs(W_) < 2.6) & (Y >= 34) & (Y <= 37+(np.abs(W_) < 1.4)); W[m] = 1; L = W[:, :, 34]; m = (S_[..., 0] > 5) & (S_[..., 0] < 15) & (np.abs(W_[..., 0]) < 3) & (L <= 1); L[m] = pid(EC+"_x"); m = (rr < 10.6) & (Y == 39) & (RS > 3.4) & (W <= 1); W[m] = pid(EC)
+    m = (S_ > 5) & (S_ < 15) & (np.abs(W_) < 2.6) & (Y >= 34) & (Y <= 37+(np.abs(W_) < 1.4)); W[m] = 1; L = W[:, :, 34]; m = (S_[..., 0] > 5) & (S_[..., 0] < 15) & (np.abs(W_[..., 0]) < 3) & (L <= 1); L[m] = pid(EC+"_x"); m = (rr < 10.6) & (Y == 39) & (RS > 3.4) & (W <= 1); W[m] = pid(BC+"_x")
     # le nid : un plancher pose dans la fourche des grandes branches
     N4 = 46; L = W[:, :, N4+1]; d = np.hypot(A2+.5, B2-.5)+1.0*n1; m = (d < 9.4) & (rs2 > 3.45) & ((L <= 1) | DECOR[np.minimum(L, len(DECOR)-1)] | np.array([x.startswith("o:feuilles_") for x in PAL]+[False]*4000)[L]); L[m] = np.where(hsh(A2, np.floor(B2/4.+A2*.37).astype(int), 1457) < .20, pid(BL), pid(PM))[m]; nid = m.copy(); L = W[:, :, N4]; e = m & (d > 7.2) | m & (rs2 < 4.7); L[e & (L <= 1)] = pid(EC+"_x")
     for y in range(N4+1, N4+6): L = W[:, :, y+1]; q = nid & (L > 1); L[q & np.array([x.startswith("o:feuilles_") for x in PAL]+[False]*4000)[L]] = 1
@@ -148,14 +148,11 @@ def arbre():
     mur_(-2.0, g, "@arbre", tol=4)
     for w in (-3.2, 3.2): a, b = np.cos(TW)*12.6-np.sin(TW)*w, np.sin(TW)*12.6+np.cos(TW)*w; a, b = int(round(a)), int(round(b)); plein(a, 33, b) and get(a, 34, b) <= 1 and met(a, 34, b, ob("totem_ancetre", "west"))
     # ------------------------------------------------------------ le coeur de seve, pendu dans la cheminee
-    for a in range(-2, 9):
-        for b in range(-3, 8):
-            for y in range(37, 46):
-                e = ((a-sx)/1.75)**2+((b-sz)/1.75)**2+((y-41)/(3.1 if y > 41 else 3.6))**2
-                if e < 1.0: met(a, y, b, pid("o:racine_seve") if e > .5 and int(np.floor((np.arctan2(b-sz, a-sx)+y*.45)/1.05)) % 3 == 0 else SE)
+    for y in range(36, 46): vide(sx, y, sz) and met(sx, y, sz, 1)
+    met(sx, 37, sz, ob("coeur_seve"))
     for k in range(5):   # cinq racines le tiennent
-        t = k*1.257+.4; y0, y1 = 42+(k % 2)*1.5, 45.6
-        for u in np.linspace(0, 1, 9): a, b, y = int(round(sx+np.cos(t+u*.5)*(1.4+2.6*u))), int(round(sz+np.sin(t+u*.5)*(1.4+2.6*u))), int(round(y0+(y1-y0)*u**1.6)); rs2[a+R, b+R] < 3.9 and vide(a, y, b) and met(a, y, b, pid(EC))
+        t = k*1.257+.4; y0, y1 = 39+(k % 2)*1.5, 45.6
+        for u in np.linspace(0, 1, 9): a, b, y = int(round(sx+np.cos(t+u*.5)*(.9+3.1*u))), int(round(sz+np.sin(t+u*.5)*(.9+3.1*u))), int(round(y0+(y1-y0)*u**1.6)); rs2[a+R, b+R] < 3.9 and vide(a, y, b) and met(a, y, b, pid(EC))
     # ------------------------------------------------------------ le nid
     g = N4+1; NX, NZ = -6, 0
     for u in (-1, 0, 1):

@@ -5690,5 +5690,9 @@
   "onepiecemod.arbre.commande": "The Old Tree's hollow is ready.",
   "block.onepiecemod.bois_coeur_lisse": "Worn Heartwood",
   "block.onepiecemod.bois_coeur_lisse_escalier": "Worn Heartwood Stairs",
-  "block.onepiecemod.bois_coeur_lisse_dalle": "Worn Heartwood Slab"
+  "block.onepiecemod.bois_coeur_lisse_dalle": "Worn Heartwood Slab",
+  "block.onepiecemod.bois_seve": "Sap-Filled Wood",
+  "block.onepiecemod.bois_seve_escalier": "Sap-Filled Wood Stairs",
+  "block.onepiecemod.bois_seve_dalle": "Sap-Filled Wood Slab",
+  "block.onepiecemod.coeur_seve": "Heart of Sap"
 }

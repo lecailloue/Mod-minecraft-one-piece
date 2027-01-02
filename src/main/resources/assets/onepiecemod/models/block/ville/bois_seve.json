@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/block","loader":"onepiecemod:feuillage","cases":8,"axe":"y","relief":0.5,"textures":{"all":"onepiecemod:block/ville/bois_seve_grand","couche":"onepiecemod:block/ville/bois_seve_couche_grand","particle":"onepiecemod:block/ville/bois_seve"}}

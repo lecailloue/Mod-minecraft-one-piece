@@ -5690,5 +5690,9 @@
   "onepiecemod.arbre.commande": "Le creux du vieil arbre est prêt.",
   "block.onepiecemod.bois_coeur_lisse": "Bois de cœur usé par les pas",
   "block.onepiecemod.bois_coeur_lisse_escalier": "Escalier : bois de cœur usé par les pas",
-  "block.onepiecemod.bois_coeur_lisse_dalle": "Dalle : bois de cœur usé par les pas"
+  "block.onepiecemod.bois_coeur_lisse_dalle": "Dalle : bois de cœur usé par les pas",
+  "block.onepiecemod.bois_seve": "Bois gonflé de sève",
+  "block.onepiecemod.bois_seve_escalier": "Escalier : bois gonflé de sève",
+  "block.onepiecemod.bois_seve_dalle": "Dalle : bois gonflé de sève",
+  "block.onepiecemod.coeur_seve": "Cœur de sève"
 }
