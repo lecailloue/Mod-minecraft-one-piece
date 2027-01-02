@@ -149,13 +149,13 @@ public final class SelfTest {
 
     /** Pour un essai rapide : les seules techniques de ces fruits (aucun : tout), avec leurs "Suite". */
     /** Seulement les essais du monde (world/WorldTest). */
-    private static final boolean WORLD = false;
+    private static final boolean WORLD = true;
     /** Seulement les essais du voilier (ship/ShipTest). */
     private static final boolean SHIP = false;
     private static final java.util.Set<Fruit> ONLY = java.util.Set.of();
     private static boolean kept;
 
-    private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (SHIP ? name.contains("oilier") : WORLD ? name.startsWith("Monde") : ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
+    private static void step(String name, int wait, Runnable setup, BooleanSupplier check) { if (SHIP ? name.contains("oilier") : WORLD ? name.matches("Monde.*(ville|existe|2.3|iles a).*|Petit peuple.*") : ONLY.isEmpty() || kept && name.startsWith("Suite")) STEPS.add(new Step(name, wait, setup, check)); }
 
     private static void with(Fruit fruit, String name, int delay, Runnable setup, BooleanSupplier check) {
         kept = !WORLD && !SHIP && (ONLY.isEmpty() || ONLY.contains(fruit));
