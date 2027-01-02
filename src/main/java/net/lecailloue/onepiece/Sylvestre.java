@@ -156,14 +156,22 @@ public class Sylvestre extends PathfinderMob implements Enemy {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (GENRE.equals(key)) refreshDimensions();
+        if (GENRE.equals(key) || METIER.equals(key)) refreshDimensions();
         if (GESTE.equals(key) && level().isClientSide) {
             geste = geste();
             debut = tickCount;
         }
     }
 
-    @Override protected EntityDimensions getDefaultDimensions(Pose pose) { return TAILLES[genre()]; }
+    /** Ou s'ecrit le nom des marchands : au-dessus de leurs chapeaux, de leur ombrelle, de leurs bois. */
+    private static final float[] NOM = {0, 1.95F, 2.75F, 3.3F, 2.75F, 2.05F, 2.05F};
+
+    @Override
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
+        EntityDimensions d = TAILLES[genre()];
+        int m = metier();
+        return m <= 0 || m >= NOM.length ? d : d.withAttachments(net.minecraft.world.entity.EntityAttachments.builder().attach(net.minecraft.world.entity.EntityAttachment.NAME_TAG, 0, NOM[m], 0));
+    }
 
     @Override
     protected void registerGoals() {   // quand il est paisible, il se promene
