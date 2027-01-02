@@ -77,6 +77,11 @@ public final class WorldTest {
             if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] trone du roi : {}", mal);
             return mal.isEmpty();
         });
+        step.accept("Monde : le livre des boss mene partout ou il dit (chaque lieu existe)", () -> {
+            String mal = LivreBoss.essai(level());
+            if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] livre des boss : {}", mal);
+            return mal.isEmpty();
+        });
         step.accept("Monde : 2.3, le coeur de l'arbre colossal existe d'un bout a l'autre (nid, gland, tertre, vieil arbre)", () -> {
             String mal = CoeurArbre.essai(level(), net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level()));
             if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] coeur de l'arbre : {}", mal);

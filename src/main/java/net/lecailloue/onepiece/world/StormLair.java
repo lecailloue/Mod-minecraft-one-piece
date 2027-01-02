@@ -60,6 +60,13 @@ public final class StormLair extends SavedData {
         lair.setDirty();
     }
 
+    /** Pour le livre des boss : tous deux sont prets a revenir. */
+    static void pret(ServerLevel level) {
+        StormLair lair = of(level);
+        lair.next = lair.nextGolem = 0;
+        lair.setDirty();
+    }
+
     private static boolean on(String key, ServerPlayer player) {
         for (Islands.Island island : Islands.ALL) {
             if (island.key().equals(key) && Math.hypot(player.getX() - island.x(), player.getZ() - island.z()) < island.radius() * 0.8) return true;

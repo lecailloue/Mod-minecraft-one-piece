@@ -30,7 +30,7 @@ def arbre():
         if k % 2: d = np.minimum(d, np.where(r2 > 9, np.abs(ang(t2, tk+.021*(r2-9)))*r2, 99)+.25)   # une sur deux se partage
         quel = np.where(d < cote, k, quel); cote = np.minimum(cote, d)
     n1 = noise(A2/3.1+7, B2/3.1, 1451); n2 = noise(A2/7., B2/7.+3, 1452); sol = W[:, :, 1].copy(); larg = 1.75-.035*r2; cor = (r2 <= 21.8) & (H[i0:i0+2*R+1, k0:k0+2*R+1] == CY)
-    sr, rs = pid("o:sol_racines"), pid("o:racine_seve"); terre = cor & ((r2 < 11.5+3.2*n2) | (n1 > .18)); sol[terre] = sr; q = cor & (cote < larg); sol[q] = sr; sol[cor & (cote < .95)] = rs
+    sr, rs = pid("o:sol_racines"), pid("o:racine_seve"); terre = cor; sol[terre] = sr; q = cor & (cote < larg); sol[q] = sr; sol[cor & (cote < .95)] = rs
     an = np.abs(r2-8.2+.5*n1); sol[cor & (an < .62) & (hsh(np.floor(t2*9), np.zeros_like(t2), 1453) < .80)] = rs; sol[r2 < 3.4] = np.where(r.random((r2 < 3.4).sum()) < .55, rs, sr); W[:, :, 1] = sol
     # ------------------------------------------------------------ les memes racines grimpent aux parois, gonflees de seve
     for k, t0 in enumerate(RAC):
