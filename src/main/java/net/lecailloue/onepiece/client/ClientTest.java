@@ -531,7 +531,7 @@ public final class ClientTest {
         ServerLevel level = player.serverLevel();
         for (var old : level.getEntitiesOfClass(net.lecailloue.onepiece.PowerEntity.class, player.getBoundingBox().inflate(96))) old.discard();
         platform(level);
-        for (var mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(40))) mob.discard();
+        for (var mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(40))) if (!(mob instanceof net.lecailloue.onepiece.Habitant) && !(mob instanceof net.minecraft.world.entity.animal.Animal)) mob.discard();
         player.setGameMode(GameType.CREATIVE);
         Powers.setFruit(player, Fruit.BARA);
         java.util.Arrays.fill(Powers.session(player).readyAt, 0);
@@ -632,7 +632,7 @@ public final class ClientTest {
     /** Seulement la promenade a bord du voilier (ShipTrial). */
     private static final boolean ONLY_SHIP = false;
     /** Les quatre villes de l'ile 0. */
-    private static final boolean ONLY_TOWN = false;
+    private static final boolean ONLY_TOWN = true;
     /** Les attaques du Snakeman et l'onglet Haki. */
     private static final boolean ONLY_SNAKE = false;
     private static final java.util.Set<String> CARTE = java.util.Set.of();
@@ -1316,10 +1316,55 @@ public final class ClientTest {
             return;
         }
         if (ONLY_TOWN) {
-            townView("1_place_manoir", 390, 138, 268, 0, 24);
-            townView("2_escalier_port", 480, 82, -312, 12, 22);
-            townView("3_quai", -720, 82, -335, 150, 18);
-            townView("4_porte", -318, 104, -405, 118, 14);
+            SCENES.add(new Scene("W_00_attente", 500, CameraType.FIRST_PERSON, 0, p -> {
+                if (p.level().dimension() != net.lecailloue.onepiece.world.Travel.GRAND_LINE) net.lecailloue.onepiece.world.Travel.go(p, net.lecailloue.onepiece.world.Islands.ALL.get(0));
+                p.setGameMode(GameType.SPECTATOR); net.minecraft.client.Minecraft.getInstance().options.hideGui = true;
+                p.teleportTo(p.serverLevel(), -5880 + 0.5, 69.2 - 1.62, -6463 + 0.5, 90.0F, 11.3F);
+                p.server.overworld().setDayTime(6000);
+                
+            }));
+            SCENES.add(new Scene("W_a_propose", 170, CameraType.FIRST_PERSON, 0, p -> {
+                if (p.level().dimension() != net.lecailloue.onepiece.world.Travel.GRAND_LINE) net.lecailloue.onepiece.world.Travel.go(p, net.lecailloue.onepiece.world.Islands.ALL.get(0));
+                p.setGameMode(GameType.SPECTATOR); net.minecraft.client.Minecraft.getInstance().options.hideGui = true;
+                p.teleportTo(p.serverLevel(), -5880 + 0.5, 69.2 - 1.62, -6463 + 0.5, 90.0F, 11.3F);
+                p.server.overworld().setDayTime(6000);
+                p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), "quete oublie tout");p.serverLevel().getEntitiesOfClass(net.lecailloue.onepiece.Habitant.class, p.getBoundingBox().inflate(9)).forEach(net.minecraft.world.entity.Entity::discard);net.lecailloue.onepiece.Habitant h = net.lecailloue.onepiece.OnePieceMod.HABITANT.get().create(p.serverLevel()); h.sInstalle(net.lecailloue.onepiece.Habitant.rang("ancien"), "", net.minecraft.core.BlockPos.containing(-12380+6496, 68, 6529-12992), 3); h.moveTo(-12380+6496.5, 68, 6529-12991.5, -90, 0); h.yBodyRot = h.yHeadRot = -90; h.setNoAi(true); p.serverLevel().addFreshEntity(h);{ var sol = h.blockPosition(); while (!p.serverLevel().getBlockState(sol.below()).isFaceSturdy(p.serverLevel(), sol.below(), net.minecraft.core.Direction.UP) && sol.getY() > 50) sol = sol.below(); h.setPos(h.getX(), sol.getY(), h.getZ()); }net.lecailloue.onepiece.world.Quetes.parle(h, p, 0);Thread t1500 = new Thread(() -> { try { Thread.sleep(1500); } catch (InterruptedException e) { return; } var mc = net.minecraft.client.Minecraft.getInstance(); mc.execute(() -> { if (mc.screen == null) return; float s = Math.min((mc.screen.width - 12F) / 384, (mc.screen.height - 12F) / 240); mc.screen.mouseClicked((mc.screen.width - 384 * s) / 2 + 292 * s, (mc.screen.height - 240 * s) / 2 + 92 * s, 0); }); }); t1500.start();
+            }));
+            SCENES.add(new Scene("W_b_signes", 60, CameraType.FIRST_PERSON, 0, p -> {
+                if (p.level().dimension() != net.lecailloue.onepiece.world.Travel.GRAND_LINE) net.lecailloue.onepiece.world.Travel.go(p, net.lecailloue.onepiece.world.Islands.ALL.get(0));
+                p.setGameMode(GameType.SPECTATOR); net.minecraft.client.Minecraft.getInstance().options.hideGui = true;
+                p.teleportTo(p.serverLevel(), -5880 + 0.5, 69.6 - 1.62, -6463 + 0.5, 90.0F, 8.1F);
+                p.server.overworld().setDayTime(6000);
+                p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), "quete finit accueil");p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), "quete prend secret");p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), "quete prend gardien");p.serverLevel().getEntitiesOfClass(net.lecailloue.onepiece.Habitant.class, p.getBoundingBox().inflate(9)).forEach(net.minecraft.world.entity.Entity::discard);net.lecailloue.onepiece.Habitant h0 = net.lecailloue.onepiece.OnePieceMod.HABITANT.get().create(p.serverLevel()); h0.sInstalle(net.lecailloue.onepiece.Habitant.rang("dame"), "", net.minecraft.core.BlockPos.containing(-12381+6496, 69, 6526-12992), 3); h0.moveTo(-12381+6496.5, 69, 6526-12991.5, -80, 0); h0.yBodyRot = h0.yHeadRot = -80; h0.setNoAi(true); p.serverLevel().addFreshEntity(h0);{ var sol = h0.blockPosition(); while (!p.serverLevel().getBlockState(sol.below()).isFaceSturdy(p.serverLevel(), sol.below(), net.minecraft.core.Direction.UP) && sol.getY() > 50) sol = sol.below(); h0.setPos(h0.getX(), sol.getY(), h0.getZ()); } net.lecailloue.onepiece.Habitant h1 = net.lecailloue.onepiece.OnePieceMod.HABITANT.get().create(p.serverLevel()); h1.sInstalle(net.lecailloue.onepiece.Habitant.rang("teinturiere"), "", net.minecraft.core.BlockPos.containing(-12382+6496, 69, 6528-12992), 3); h1.moveTo(-12382+6496.5, 69, 6528-12991.5, -90, 0); h1.yBodyRot = h1.yHeadRot = -90; h1.setNoAi(true); p.serverLevel().addFreshEntity(h1);{ var sol = h1.blockPosition(); while (!p.serverLevel().getBlockState(sol.below()).isFaceSturdy(p.serverLevel(), sol.below(), net.minecraft.core.Direction.UP) && sol.getY() > 50) sol = sol.below(); h1.setPos(h1.getX(), sol.getY(), h1.getZ()); } net.lecailloue.onepiece.Habitant h2 = net.lecailloue.onepiece.OnePieceMod.HABITANT.get().create(p.serverLevel()); h2.sInstalle(net.lecailloue.onepiece.Habitant.rang("boulangere"), "", net.minecraft.core.BlockPos.containing(-12382+6496, 69, 6530-12992), 3); h2.moveTo(-12382+6496.5, 69, 6530-12991.5, -90, 0); h2.yBodyRot = h2.yHeadRot = -90; h2.setNoAi(true); p.serverLevel().addFreshEntity(h2);{ var sol = h2.blockPosition(); while (!p.serverLevel().getBlockState(sol.below()).isFaceSturdy(p.serverLevel(), sol.below(), net.minecraft.core.Direction.UP) && sol.getY() > 50) sol = sol.below(); h2.setPos(h2.getX(), sol.getY(), h2.getZ()); } net.lecailloue.onepiece.Habitant h3 = net.lecailloue.onepiece.OnePieceMod.HABITANT.get().create(p.serverLevel()); h3.sInstalle(net.lecailloue.onepiece.Habitant.rang("ancien"), "", net.minecraft.core.BlockPos.containing(-12381+6496, 69, 6532-12992), 3); h3.moveTo(-12381+6496.5, 69, 6532-12991.5, -100, 0); h3.yBodyRot = h3.yHeadRot = -100; h3.setNoAi(true); p.serverLevel().addFreshEntity(h3);{ var sol = h3.blockPosition(); while (!p.serverLevel().getBlockState(sol.below()).isFaceSturdy(p.serverLevel(), sol.below(), net.minecraft.core.Direction.UP) && sol.getY() > 50) sol = sol.below(); h3.setPos(h3.getX(), sol.getY(), h3.getZ()); }
+            }));
+            SCENES.add(new Scene("W_c_boutique", 90, CameraType.FIRST_PERSON, 0, p -> {
+                if (p.level().dimension() != net.lecailloue.onepiece.world.Travel.GRAND_LINE) net.lecailloue.onepiece.world.Travel.go(p, net.lecailloue.onepiece.world.Islands.ALL.get(0));
+                p.setGameMode(GameType.SPECTATOR); net.minecraft.client.Minecraft.getInstance().options.hideGui = true;
+                p.teleportTo(p.serverLevel(), -5880 + 0.5, 69.2 - 1.62, -6463 + 0.5, 90.0F, 11.3F);
+                p.server.overworld().setDayTime(6000);
+                p.serverLevel().getEntitiesOfClass(net.lecailloue.onepiece.Habitant.class, p.getBoundingBox().inflate(9)).forEach(net.minecraft.world.entity.Entity::discard);net.lecailloue.onepiece.Habitant h = net.lecailloue.onepiece.OnePieceMod.HABITANT.get().create(p.serverLevel()); h.sInstalle(net.lecailloue.onepiece.Habitant.rang("theiere"), "", net.minecraft.core.BlockPos.containing(-12380+6496, 68, 6529-12992), 3); h.moveTo(-12380+6496.5, 68, 6529-12991.5, -90, 0); h.yBodyRot = h.yHeadRot = -90; h.setNoAi(true); p.serverLevel().addFreshEntity(h);{ var sol = h.blockPosition(); while (!p.serverLevel().getBlockState(sol.below()).isFaceSturdy(p.serverLevel(), sol.below(), net.minecraft.core.Direction.UP) && sol.getY() > 50) sol = sol.below(); h.setPos(h.getX(), sol.getY(), h.getZ()); }net.lecailloue.onepiece.world.Quetes.parle(h, p, 0);
+            }));
+            SCENES.add(new Scene("W_f_feuilles", 120, CameraType.FIRST_PERSON, 0, p -> {
+                if (p.level().dimension() != net.lecailloue.onepiece.world.Travel.GRAND_LINE) net.lecailloue.onepiece.world.Travel.go(p, net.lecailloue.onepiece.world.Islands.ALL.get(0));
+                p.setGameMode(GameType.SPECTATOR); net.minecraft.client.Minecraft.getInstance().options.hideGui = true;
+                p.teleportTo(p.serverLevel(), -5875 + 0.5, 70.4 - 1.62, -6458 + 0.5, 135.0F, 16.3F);
+                p.server.overworld().setDayTime(6000);
+                p.serverLevel().getEntitiesOfClass(net.lecailloue.onepiece.Habitant.class, p.getBoundingBox().inflate(9)).forEach(net.minecraft.world.entity.Entity::discard);p.setGameMode(GameType.CREATIVE); p.getAbilities().flying = true; p.onUpdateAbilities();p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), "quete prend brouillons");net.minecraft.client.Minecraft.getInstance().execute(() -> net.minecraft.client.Minecraft.getInstance().options.hideGui = false);
+            }));
+            SCENES.add(new Scene("W_i_attente", 300, CameraType.FIRST_PERSON, 0, p -> {
+                if (p.level().dimension() != net.lecailloue.onepiece.world.Travel.GRAND_LINE) net.lecailloue.onepiece.world.Travel.go(p, net.lecailloue.onepiece.world.Islands.ALL.get(0));
+                p.setGameMode(GameType.SPECTATOR); net.minecraft.client.Minecraft.getInstance().options.hideGui = true;
+                p.teleportTo(p.serverLevel(), -6263 + 0.5, 94 - 1.62, -6416 + 0.5, 0.0F, 19.7F);
+                p.server.overworld().setDayTime(6000);
+                
+            }));
+            SCENES.add(new Scene("W_j_the", 100, CameraType.FIRST_PERSON, 0, p -> {
+                if (p.level().dimension() != net.lecailloue.onepiece.world.Travel.GRAND_LINE) net.lecailloue.onepiece.world.Travel.go(p, net.lecailloue.onepiece.world.Islands.ALL.get(0));
+                p.setGameMode(GameType.SPECTATOR); net.minecraft.client.Minecraft.getInstance().options.hideGui = true;
+                p.teleportTo(p.serverLevel(), -6260 + 0.5, 91 - 1.62, -6410 + 0.5, 31.0F, 9.7F);
+                p.server.overworld().setDayTime(6000);
+                p.setGameMode(GameType.CREATIVE); p.getAbilities().flying = true; p.onUpdateAbilities();p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4), "quete prend the");net.minecraft.client.Minecraft.getInstance().execute(() -> net.minecraft.client.Minecraft.getInstance().options.hideGui = false);
+            }));
             return;
         }
         if (ONLY_ISLANDS) {
@@ -1649,7 +1694,7 @@ public final class ClientTest {
 
     private static void clearSoldiers(ServerPlayer player) {
         Powers.dismissSoldiers(player);
-        for (var mob : player.serverLevel().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(64))) mob.discard();
+        for (var mob : player.serverLevel().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(64))) if (!(mob instanceof net.lecailloue.onepiece.Habitant) && !(mob instanceof net.minecraft.world.entity.animal.Animal)) mob.discard();
     }
 
     /** Une scene de Monet : un sol de neige, puis quelque chose a faire un tick plus tard. */
