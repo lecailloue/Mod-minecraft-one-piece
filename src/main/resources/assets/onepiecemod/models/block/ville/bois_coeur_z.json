@@ -1,1 +1,1 @@
-{"parent":"minecraft:block/block","loader":"onepiecemod:feuillage","cases":8,"axe":"z","textures":{"all":"onepiecemod:block/ville/bois_coeur_grand","couche":"onepiecemod:block/ville/bois_coeur_couche_grand","particle":"onepiecemod:block/ville/bois_coeur_z"}}
+{"parent":"minecraft:block/block","loader":"onepiecemod:feuillage","cases":8,"axe":"z","relief":0.5,"textures":{"all":"onepiecemod:block/ville/bois_coeur_grand","couche":"onepiecemod:block/ville/bois_coeur_couche_grand","particle":"onepiecemod:block/ville/bois_coeur_z"}}

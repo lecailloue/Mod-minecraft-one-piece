@@ -608,6 +608,9 @@
     "onepiecemod:bois_coeur_x_dalle",
     "onepiecemod:bois_coeur_z",
     "onepiecemod:bois_coeur_z_escalier",
-    "onepiecemod:bois_coeur_z_dalle"
+    "onepiecemod:bois_coeur_z_dalle",
+    "onepiecemod:bois_coeur_lisse",
+    "onepiecemod:bois_coeur_lisse_escalier",
+    "onepiecemod:bois_coeur_lisse_dalle"
   ]
 }

@@ -5687,5 +5687,8 @@
   "onepiecemod.arbre.colere.sub": "Quand il ouvre les bras, frappe-la !",
   "onepiecemod.arbre.vaincu": "Le vieil arbre s'effeuille",
   "onepiecemod.arbre.vaincu.sub": "Son bâton est à toi",
-  "onepiecemod.arbre.commande": "Le creux du vieil arbre est prêt."
+  "onepiecemod.arbre.commande": "Le creux du vieil arbre est prêt.",
+  "block.onepiecemod.bois_coeur_lisse": "Bois de cœur usé par les pas",
+  "block.onepiecemod.bois_coeur_lisse_escalier": "Escalier : bois de cœur usé par les pas",
+  "block.onepiecemod.bois_coeur_lisse_dalle": "Dalle : bois de cœur usé par les pas"
 }

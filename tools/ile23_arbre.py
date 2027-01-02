@@ -90,10 +90,16 @@ def coeur_g(r, L=256):   # le bois du dedans : clair, de longs plis doux, des fi
     for _ in range(46): a, b, h = int(r.integers(L)), int(r.integers(L)), int(r.integers(5, 16)); I_ = [(b+j) % L for j in range(h)]; k[I_, a] *= .76; k[I_, (a+1) % L] *= 1.1
     k = np.kron(k[::2, ::2], np.ones((2, 2))); o = im2((152, 100, 68), np.clip(k, .4, 1.3), L); m = (dou(r, 32, L)*.5+dou(r, 8, L)*.5); o[m > .74, :3] = o[m > .74, :3]*.72+np.array((120, 112, 46))*.30; f = np.isin(q, (3, 8, 13)) & (d >= 1.2) & (d < 2.6) & (s_ > 0) & (lon > .35); o[f, :3] = o[f, :3]*.35+np.array((236, 158, 62))*.65; return np.clip(o, 0, 255)
 BC_ = coeur_g(rng("bois_coeur")); BCH_ = np.rot90(BC_).copy(); add("bois_coeur_grand", "texture", lambda r: BC_, "", ""); add("bois_coeur_couche_grand", "texture", lambda r: BCH_, "", "")
-for suf, ax_, im_, fr_, en_ in (("", "y", BC_, "Bois de cœur", "Heartwood"), ("_x", "x", BCH_, "Bois de cœur couché (est-ouest)", "Lying Heartwood (East-West)"), ("_z", "z", BC_, "Bois de cœur couché (nord-sud)", "Lying Heartwood (North-South)")): add("bois_coeur"+suf, "plein", (lambda q: lambda r: q[:32, :32])(im_), fr_, en_, "wood", 2., tool="axe", ecorce=ax_, image="bois_coeur")
+for suf, ax_, im_, fr_, en_ in (("", "y", BC_, "Bois de cœur", "Heartwood"), ("_x", "x", BCH_, "Bois de cœur couché (est-ouest)", "Lying Heartwood (East-West)"), ("_z", "z", BC_, "Bois de cœur couché (nord-sud)", "Lying Heartwood (North-South)")): add("bois_coeur"+suf, "plein", (lambda q: lambda r: q[:32, :32])(im_), fr_, en_, "wood", 2., tool="axe", ecorce=ax_, image="bois_coeur", relief=.5)
+def lisse_g(r): o = BCH_.copy(); y = np.arange(256)[:, None] % 32; o[..., :3] *= np.where(y < 1, .80, np.where(y < 2, 1.06, 1.))[..., None]; return np.clip(o*np.array((1.04, 1.02, 1., 1.)), 0, 255)   # le meme, use par les pas
+BL_ = lisse_g(None); add("bois_coeur_lisse_grand", "texture", lambda r: BL_, "", ""); add("bois_coeur_lisse", "plein", lambda r: BL_[:32, :32], "Bois de cœur usé par les pas", "Worn Heartwood", "wood", 2., tool="axe", continu=8)
 def coule_(r, n=16, chute=False):
     """Seize images de seve qui coule ; elles se suivent sans accroc."""
     a, b = dou(r, 8), dou(r, 16); O_ = []
+    if chute:   # des filets, longs, qui laissent voir entre eux
+        col = np.convolve(np.tile(r.random(32), 3), (.25, .5, .25), "same")[32:64]; lon = np.repeat(r.random((4, 32)), 8, 0); lon = .5*lon+.25*np.roll(lon, 3, 0)+.25*np.roll(lon, -3, 0)
+        for i in range(n): u = int(i/n*32); q = .62*col[None]+.38*np.roll(lon, u, 0); o = im2((240, 142, 30), .78+.40*q); o[q > .56, :3] = (255, 190, 66); o[q > .70, :3] = (255, 234, 150); o[..., 3] = np.where(q < .30, 0, np.where(q < .40, 150, 236)); O_.append(o)
+        return np.clip(np.concatenate(O_), 0, 255)
     for i in range(n):
         u = i/n; q = .5*np.roll(a, int(u*32), 0)+.5*np.roll(b, int(u*32) if chute else -int(u*32), 0 if chute else 1); o = im2((246, 150, 30), .82+.34*q); o[q > .60, :3] = (255, 200, 78); o[q > .72, :3] = (255, 236, 160); o[..., 3] = 236 if chute else 255; O_.append(o)
     return np.clip(np.concatenate(O_), 0, 255)

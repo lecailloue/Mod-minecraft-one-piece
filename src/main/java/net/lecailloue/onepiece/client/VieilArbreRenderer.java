@@ -114,8 +114,8 @@ public class VieilArbreRenderer extends EntityRenderer<VieilArbre> {
         for (int i = 0; i < n; i++) {
             int teinte = -1;
             if (i == RUNE) {   // elle couve, puis elle brule
-                float f = Mth.clamp(0.42F + bat * 0.75F, 0, 1);
-                teinte = FastColor.ARGB32.color(255, (int) (255 * f), (int) (255 * f), (int) (255 * f * 0.96F));
+                float f = Mth.clamp(0.80F + bat * 0.3F, 0, 1);
+                teinte = FastColor.ARGB32.color(255, (int) (255 * f), (int) (245 * f), (int) (225 * f));
             }
             if (i == YEUX && mort > 66) continue;
             Sculpture.dessine(corps.os[i], new Matrix4f(base).mul(m[i]), new Matrix3f(normale).mul(r[i]), normale, out, jour, dessus, teinte, !ombre, 0.7F, true);

@@ -5,7 +5,7 @@ Repere : a vers l'est, b vers le sud, y = 0 le sol (bloc 87) ; le milieu est (44
 import numpy as np
 from flore import *
 from kit import ob, po, PS, PM, LAN, LAP, drap
-CX, CY, CZ = 444, 87, -132; R, HAUT = 30, 64; EC, BC = "o:ecorce_colosse", "o:bois_coeur"; r = np.random.default_rng(145)
+CX, CY, CZ = 444, 87, -132; R, HAUT = 30, 64; EC, BC, BL = "o:ecorce_colosse", "o:bois_coeur", "o:bois_coeur_lisse"; r = np.random.default_rng(145)
 NSEW_ = {"north": (0, -1), "south": (0, 1), "east": (1, 0), "west": (-1, 0)}; PORTES = (np.pi, np.pi/2, .10)
 def ang(t, q): return (t-q+np.pi) % (2*np.pi)-np.pi
 def arbre():
@@ -30,7 +30,7 @@ def arbre():
         if k % 2: d = np.minimum(d, np.where(r2 > 9, np.abs(ang(t2, tk+.021*(r2-9)))*r2, 99)+.25)   # une sur deux se partage
         quel = np.where(d < cote, k, quel); cote = np.minimum(cote, d)
     n1 = noise(A2/3.1+7, B2/3.1, 1451); n2 = noise(A2/7., B2/7.+3, 1452); sol = W[:, :, 1].copy(); larg = 1.75-.035*r2; cor = (r2 <= 21.8) & (H[i0:i0+2*R+1, k0:k0+2*R+1] == CY)
-    sr, rs = pid("o:sol_racines"), pid("o:racine_seve"); terre = cor & ((r2 < 11.5+3.2*n2) | (n1 > .18)); sol[terre] = sr; q = cor & (cote < larg); sol[q] = np.where(np.abs(A2) > np.abs(B2), pid(EC+"_x"), pid(EC+"_z"))[q]; sol[cor & (cote < .75)] = rs
+    sr, rs = pid("o:sol_racines"), pid("o:racine_seve"); terre = cor & ((r2 < 11.5+3.2*n2) | (n1 > .18)); sol[terre] = sr; q = cor & (cote < larg); sol[q] = sr; sol[cor & (cote < .95)] = rs
     an = np.abs(r2-8.2+.5*n1); sol[cor & (an < .62) & (hsh(np.floor(t2*9), np.zeros_like(t2), 1453) < .80)] = rs; sol[r2 < 3.4] = np.where(r.random((r2 < 3.4).sum()) < .55, rs, sr); W[:, :, 1] = sol
     # ------------------------------------------------------------ les memes racines grimpent aux parois, gonflees de seve
     for k, t0 in enumerate(RAC):
@@ -56,7 +56,7 @@ def arbre():
         for (i, k), L in cel.items():
             for h, w, v in L:
                 a, b = i-R, k-R; j = int(np.ceil(h)); demi = h % 1 > .2; haut = j-1   # le dessus de la marche est a h
-                W[i, k, haut+1] = pid(dal(BC)) if demi else pid(bois(b, a).replace(EC, BC)); ep = pied+(1.4 if paroi and v < 1.6 else 0)+.5*float(noise(np.array(a/2.3), np.array(b/2.3+h), 1460))
+                W[i, k, haut+1] = pid(dal(BL)) if demi else pid(BL); ep = pied+(1.4 if paroi and v < 1.6 else 0)+.5*float(noise(np.array(a/2.3), np.array(b/2.3+h), 1460))
                 for q in range(1, int(round(ep))+(1 if demi else 0)+1):
                     y = haut-q
                     if y < 1: break
@@ -66,20 +66,20 @@ def arbre():
     G1, G2, CREUSE = 10, 18, 1.15   # les planchers de la galerie et de la chambre des livres
     # la galerie : un anneau de planches, son rebord de racine, ses consoles
     m = (Y >= 11) & (Y <= 16) & (rr < creux(th, Y.astype(float))+CREUSE) & (rr < Rb(Y)*(1+lob(th, Y))-2.2) & np.isin(W, [pid(BC+q) for q in ("", "_x", "_z")]); W[m] = 1   # la galerie mord un peu dans la paroi
-    c11 = creux(t2, 11.)+1; rim = 8.7+.45*n1; L = W[:, :, G1+1]; an = (r2 >= rim) & (r2 <= c11+1.2); m = an & ((L <= 1) | DECOR[L]); u_ = np.floor(t2*12).astype(int); pl = hsh(u_, np.floor(r2/3.+u_*.37).astype(int), 1454) < .20; L[m] = np.where(pl, pid(BC+"_z"), pid(PM))[m]; e = m & (r2 < rim+1.2); L[e] = np.where(np.abs(A2) > np.abs(B2), pid(EC+"_z"), pid(EC+"_x"))[e]
+    c11 = creux(t2, 11.)+1; rim = 8.7+.45*n1; L = W[:, :, G1+1]; an = (r2 >= rim) & (r2 <= c11+1.2); m = an & ((L <= 1) | DECOR[L]); u_ = np.floor(t2*12).astype(int); pl = hsh(u_, np.floor(r2/3.+u_*.37).astype(int), 1454) < .20; L[m] = np.where(pl, pid(BL), pid(PM))[m]; e = m & (r2 < rim+1.2); L[e] = np.where(np.abs(A2) > np.abs(B2), pid(EC+"_z"), pid(EC+"_x"))[e]
     L = W[:, :, G1]; m = (r2 >= rim-.1) & (r2 < rim+1.5) & ((L <= 1) | DECOR[L]); L[m] = pid(EC)
     for k in range(11):
         t = k/11*6.283+.28
         for y in range(4, G1): g = creux(t, y)-(y-3.6)**1.55*.36; d = np.abs(ang(t2, t))*np.maximum(r2, 1); L = W[:, :, y+1]; m = (d < .8) & (r2 > max(rim.min(), g-.4)) & (r2 < creux(t, y)+1) & ((L <= 1) | DECOR[L]); L[m] = pid(EC)
     # la chambre des livres : un plancher perce autour de la cheminee
-    sx, sz = 3, 2; rs2 = np.hypot(A2-sx, B2-sz); c19 = creux(t2, 19.); L = W[:, :, G2+1]; m = (r2 <= c19+1.2) & (rs2 > 3.45) & ((L <= 1) | DECOR[L]); pl = hsh(A2, np.floor(B2/4.+A2*.37).astype(int), 1455) < .20; L[m] = np.where(pl, pid(BC+"_z"), pid(PM))[m]; L = W[:, :, G2]; m = (r2 <= c19+1) & (rs2 > 3.45) & (rs2 < 4.7) & ((L <= 1) | DECOR[L]); L[m] = pid(EC)
+    sx, sz = 3, 2; rs2 = np.hypot(A2-sx, B2-sz); c19 = creux(t2, 19.); L = W[:, :, G2+1]; m = (r2 <= c19+1.2) & (rs2 > 3.45) & ((L <= 1) | DECOR[L]); pl = hsh(A2, np.floor(B2/4.+A2*.37).astype(int), 1455) < .20; L[m] = np.where(pl, pid(BL), pid(PM))[m]; L = W[:, :, G2]; m = (r2 <= c19+1) & (rs2 > 3.45) & (rs2 < 4.7) & ((L <= 1) | DECOR[L]); L[m] = pid(EC)
     # la cheminee : on l'elargit, on referme sa paroi tout en haut
     m = (np.hypot(A-sx, B-sz) < 6.5) & (Y >= 19) & (Y <= 46) & (Y > 18); dur = m & (W > 1); W[dur] = 1; RS = np.hypot(A-sx, B-sz); m = (RS >= 6.5) & (RS < 8.0) & (Y >= 27) & (Y <= 45) & ((W <= 1) | DECOR[np.minimum(W, len(DECOR)-1)]); W[m & ~((Y >= 34) & (Y <= 37) & (np.abs(ang(np.arctan2(B-sz, A-sx), np.pi-.1)) < .9))] = pid(EC)
     # la chambre du coeur : a l'ouest, elle donne sur la branche
-    TW = np.pi-.42; S_ = A*np.cos(TW)+B*np.sin(TW); W_ = -A*np.sin(TW)+B*np.cos(TW); m = (rr < 9.3) & (Y >= 34) & (Y <= 38) & (RS >= 6.0) & (A < 1); W[m] = 1; L = W[:, :, 34]; m = (r2 < 10.4) & (rs2 > 3.45) & ((L <= 1) | DECOR[L]); L[m] = pid(EC+"_x"); m = (r2 < 9.3) & (A2 < 1) & (rs2 > 6.); L[m] = np.where(hsh(B2, np.floor(A2/4.+B2*.37).astype(int), 1456) < .20, pid(BC+"_z"), pid(PM))[m]
+    TW = np.pi-.42; S_ = A*np.cos(TW)+B*np.sin(TW); W_ = -A*np.sin(TW)+B*np.cos(TW); m = (rr < 9.3) & (Y >= 34) & (Y <= 38) & (RS >= 6.0) & (A < 1); W[m] = 1; L = W[:, :, 34]; m = (r2 < 10.4) & (rs2 > 3.45) & ((L <= 1) | DECOR[L]); L[m] = pid(BL); m = (r2 < 9.3) & (A2 < 1) & (rs2 > 6.); L[m] = np.where(hsh(B2, np.floor(A2/4.+B2*.37).astype(int), 1456) < .20, pid(BL), pid(PM))[m]
     m = (S_ > 5) & (S_ < 15) & (np.abs(W_) < 2.6) & (Y >= 34) & (Y <= 37+(np.abs(W_) < 1.4)); W[m] = 1; L = W[:, :, 34]; m = (S_[..., 0] > 5) & (S_[..., 0] < 15) & (np.abs(W_[..., 0]) < 3) & (L <= 1); L[m] = pid(EC+"_x"); m = (rr < 10.6) & (Y == 39) & (RS > 3.4) & (W <= 1); W[m] = pid(EC)
     # le nid : un plancher pose dans la fourche des grandes branches
-    N4 = 46; L = W[:, :, N4+1]; d = np.hypot(A2+.5, B2-.5)+1.0*n1; m = (d < 9.4) & (rs2 > 3.45) & ((L <= 1) | DECOR[np.minimum(L, len(DECOR)-1)] | np.array([x.startswith("o:feuilles_") for x in PAL]+[False]*4000)[L]); L[m] = np.where(hsh(A2, np.floor(B2/4.+A2*.37).astype(int), 1457) < .20, pid(BC+"_z"), pid(PM))[m]; nid = m.copy(); L = W[:, :, N4]; e = m & (d > 7.2) | m & (rs2 < 4.7); L[e & (L <= 1)] = pid(EC+"_x")
+    N4 = 46; L = W[:, :, N4+1]; d = np.hypot(A2+.5, B2-.5)+1.0*n1; m = (d < 9.4) & (rs2 > 3.45) & ((L <= 1) | DECOR[np.minimum(L, len(DECOR)-1)] | np.array([x.startswith("o:feuilles_") for x in PAL]+[False]*4000)[L]); L[m] = np.where(hsh(A2, np.floor(B2/4.+A2*.37).astype(int), 1457) < .20, pid(BL), pid(PM))[m]; nid = m.copy(); L = W[:, :, N4]; e = m & (d > 7.2) | m & (rs2 < 4.7); L[e & (L <= 1)] = pid(EC+"_x")
     for y in range(N4+1, N4+6): L = W[:, :, y+1]; q = nid & (L > 1); L[q & np.array([x.startswith("o:feuilles_") for x in PAL]+[False]*4000)[L]] = 1
     f1 = vis(0, 0, -.40, -1, 1., 11., lambda h: float(np.minimum(21.5, Rb(h+2.5)-3.8))-3.5, lambda h, t: float(creux(np.array(t), np.array(h+2.)))+.5, paroi=True)
     f2 = vis(0, 0, .42, -1, 11., 19., lambda h: float(np.minimum(21.5, Rb(h+2.5)-3.8))*(1 if h < 17.6 else .97)-3.0, lambda h, t: float(creux(np.array(t), np.array(min(h+1.5, 20.))))+.5, paroi=True)
@@ -121,10 +121,11 @@ def arbre():
                 met(a, 0, b, SE)
                 for y in range(1, 4): PAL[get(a, y, b)].startswith(("o:ecorce", "o:racine_seve", "o:bois")) and b > -20 and met(a, y, b, 1)
             elif e < 1.75 and get(a, 1, b) <= 1 and plein(a, 0, b) | (r2[a+R, b+R] < 21.5): u = r.random(); u < .22 and met(a, 1, b, ob("champi_ambre", "south")); .22 < u < .34 and met(a, 1, b, "o:fougere_or_a[facing=south]"); .34 < u < .46 and met(a, 1, b, ob("offrandes_arbre", ("south", "east", "west")[int(r.integers(3))]))
-    for a in range(-2, 3):   # la seve coule de la paroi
-        for y in range(1, 7 if abs(a) < 2 else 5):
-            b = next((b for b in range(-15, -25, -1) if plein(a, y, b)), None)
-            if b is not None: met(a, y, b, SE); get(a, y, b+1) <= 1 and met(a, y, b+1, ob("cascade_seve", "south"))
+    for a in range(-3, 4):   # la seve tombe du plafond de la grotte, en deux rideaux
+        for b in (-18, -19) if abs(a) < 3 else (-18,):
+            if not PAL[get(a, 0, b)].startswith("o:seve"): continue
+            h = next((y for y in range(1, 12) if plein(a, y, b) and not PAL[get(a, y, b)].startswith(("o:champi", "o:offr", "o:foug"))), None)
+            if h and h > 2: met(a, h, b, SE); [met(a, y, b, ob("cascade_seve", "south")) for y in range(1, h)]
     for t, q, n in ((.75, 18.4, "maison_champi"), (1.24, 18.2, "maison_gland"), (1.86, 18.6, "maison_souche"), (2.32, 18.2, "maison_champi"), (2.84, 18.4, "maison_gland"), (.34, 17.6, "maison_souche"), (-2.90, 18.0, "maison_champi")): sol_(t, q, 1, n)
     for t, q, n in ((-2.50, 18.6, "totem_ancetre"), (-2.08, 17.6, "stele_ancetre"), (-2.20, 15.4, "autel_seve"), (-2.44, 15.6, "offrandes_arbre"), (-2.36, 16.6, "offrandes_arbre"), (-1.02, 16.0, "totem_ancetre"),
                     (.75, 15.0, "table_souche"), (.67, 15.8, "tabouret_champi"), (.84, 15.6, "tabouret_champi"), (.72, 13.8, "tabouret_champi"), (2.34, 14.8, "table_souche"), (2.25, 15.6, "tabouret_champi"), (2.43, 15.6, "tabouret_champi"), (2.33, 13.6, "tabouret_champi"), (1.14, 16.2, "panier_glands"), (1.34, 16.4, "jarre_seve"), (1.96, 16.4, "panier_glands"), (1.78, 16.0, "pousse_endormie"), (2.70, 16.6, "pousse_endormie"), (2.94, 16.4, "panier_glands"), (.44, 15.8, "panier_glands"),
@@ -151,7 +152,7 @@ def arbre():
         for b in range(-3, 8):
             for y in range(37, 46):
                 e = ((a-sx)/1.75)**2+((b-sz)/1.75)**2+((y-41)/(3.1 if y > 41 else 3.6))**2
-                if e < 1.0: met(a, y, b, SE if (a*3+b*5+y*2) % 7 else pid(EC)) if 0 else met(a, y, b, pid(EC) if e > .5 and int(np.floor((np.arctan2(b-sz, a-sx)+y*.5)/1.05)) % 3 == 0 else SE)
+                if e < 1.0: met(a, y, b, pid("o:racine_seve") if e > .5 and int(np.floor((np.arctan2(b-sz, a-sx)+y*.45)/1.05)) % 3 == 0 else SE)
     for k in range(5):   # cinq racines le tiennent
         t = k*1.257+.4; y0, y1 = 42+(k % 2)*1.5, 45.6
         for u in np.linspace(0, 1, 9): a, b, y = int(round(sx+np.cos(t+u*.5)*(1.4+2.6*u))), int(round(sz+np.sin(t+u*.5)*(1.4+2.6*u))), int(round(y0+(y1-y0)*u**1.6)); rs2[a+R, b+R] < 3.9 and vide(a, y, b) and met(a, y, b, pid(EC))
@@ -165,7 +166,7 @@ def arbre():
     ins = (rr < creux(th, np.minimum(Y, 20.))+.5) & (Y <= 27) & (Y >= 1) | (RS < 6.6) & (Y >= 19) & (Y <= 46); n_ = dict(racines=0, cocons=0, guirlandes=0, champis=0, feuilles=0)
     for i, k, j in np.argwhere(ins & (W <= 1)):
         a, b, y = int(i)-R, int(k)-R, int(j)-1; h = get(a, y+1, b); u = r.random()
-        if y > 5 and plein(a, y+1, b) and PAL[h].startswith((EC, BC, PM, PS, "o:racine")) and "type=top" not in PAL[h] and "half" not in PAL[h] and all(get(a, y-q, b) <= 1 for q in (1, 2)):
+        if y > 5 and plein(a, y+1, b) and PAL[h].startswith((EC, BC, BL, PM, PS, "o:racine")) and "type=top" not in PAL[h] and "half" not in PAL[h] and all(get(a, y-q, b) <= 1 for q in (1, 2)):
             libre4 = all(get(a, y-q, b) <= 1 for q in range(1, 5)); rim_ = y == G1-2 and r2[a+R, b+R] < 11
             if rim_ and libre4 and u < .13 and n_["cocons"] < 11 and all(get(a+p, y-1, b+q) <= 1 for p in (-1, 0, 1) for q in (-1, 0, 1)) and not any(PAL[get(a+p, y, b+q)].startswith("o:cocon") for p in (-2, -1, 0, 1, 2) for q in (-2, -1, 0, 1, 2)): met(a, y, b, ob("cocon_feuilles", ("north", "south", "east", "west")[int(r.integers(4))])); n_["cocons"] += 1
             elif u < (.10 if y < 18 else .14): met(a, y, b, ob(f"racines_pendantes_{'abc'[int(r.integers(3))]}", ("north", "south", "east", "west")[int(r.integers(4))])); n_["racines"] += 1
@@ -173,7 +174,7 @@ def arbre():
             f = next((f for f, (p, q) in NSEW_.items() if PAL[get(a-p, y, b-q)].startswith((EC, BC)) and (p*a+q*b) < 0), None); f and u < .62 and (met(a, y, b, ob("guirlande_glands", f)), n_.__setitem__("guirlandes", n_["guirlandes"]+1))
         elif u < (.030 if y < 10 else .045) and y > 1:
             f = next((f for f, (p, q) in NSEW_.items() if plein(a-p, y, b-q) and PAL[get(a-p, y, b-q)].startswith((EC, BC)) and "dalle" not in PAL[get(a-p, y, b-q)]), None); f and (met(a, y, b, ob("champi_mural_ambre", f)), n_.__setitem__("champis", n_["champis"]+1))
-        elif u < .10 and plein(a, y-1, b) and "dalle" not in PAL[get(a, y-1, b)] and not PAL[get(a, y-1, b)].startswith(("o:seve", "o:balus", "o:table", "o:lit")) and PAL[get(a, y-1, b)].startswith((EC, BC, PM, PS, "o:sol", "o:racine", "o:lit", "o:pave")) and r2[a+R, b+R] > 6: met(a, y, b, f"o:feuilles_tombees_{int(r.integers(1, 4))}[facing={('north', 'east', 'south', 'west')[int(r.integers(4))]}]"); n_["feuilles"] += 1
+        elif u < .10 and plein(a, y-1, b) and "dalle" not in PAL[get(a, y-1, b)] and not PAL[get(a, y-1, b)].startswith(("o:seve", "o:balus", "o:table", "o:lit")) and PAL[get(a, y-1, b)].startswith((EC, BC, BL, PM, PS, "o:sol", "o:racine", "o:lit", "o:pave")) and r2[a+R, b+R] > 6: met(a, y, b, f"o:feuilles_tombees_{int(r.integers(1, 4))}[facing={('north', 'east', 'south', 'west')[int(r.integers(4))]}]"); n_["feuilles"] += 1
     print("  dans l'arbre :", n_)
     return locals()
 def tout():

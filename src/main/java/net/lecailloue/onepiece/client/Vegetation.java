@@ -295,8 +295,8 @@ public final class Vegetation {
                             float long_ = 0.36F + 0.40F * hasard.nextFloat(), fin = 0.07F + 0.10F * hasard.nextFloat();
                             lu = enTravers ? long_ : fin;
                             lv = enTravers ? fin : long_;
-                            e = 0.05F + 0.10F * hasard.nextFloat();
-                        } else if (!axe.isEmpty()) e *= 0.5F;
+                            e = (0.05F + 0.10F * hasard.nextFloat()) * relief;
+                        } else if (!axe.isEmpty()) e *= 0.5F * relief;
                         float u0 = mu - lu, u1 = mu + lu, v0 = mv - lv, v1 = mv + lv, tu = (n - 1) * hasard.nextFloat(), tv = (n - 1) * hasard.nextFloat();
                         l.add(quad(s, d, a, r, h, u0, u1, v0, v1, e, tu, tv, u1 - u0, v1 - v0));
                         if (u0 < 0 || u1 > 1 || v0 < 0 || v1 > 1) l.add(dessous(s, d.getOpposite(), a, r, h, u0, u1, v0, v1, tu, tv));   // elle deborde : on peut la voir par-dessous
