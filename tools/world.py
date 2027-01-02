@@ -92,7 +92,7 @@ ISLANDS = [
          sound="snow", temp=-0.5, rain=0.8, sky=0x8FB0D8, fog=0xDCE8F4, water=0x3D6FD6, grass=0x80B497,
          particle="snowflake", planks="spruce_planks", flower_light=7, plants=[],
          names=("Neige éternelle", "Tronc de sapin givré", "Aiguilles givrées", "Fleur de givre")),
-    isle("2.3", "automne", "Île d'Automne", "Autumn Island", "collines",
+    isle("2.3", "automne", "Momijima", "Momijima", "collines",
          soil=((176, 134, 56), (198, 108, 40)), log=((96, 58, 36), (72, 42, 28), (178, 122, 78)),
          leaves=((196, 70, 24), (232, 122, 28), (246, 178, 40)), flower=("etoile", (200, 60, 30), (250, 180, 40)),
          trees=[("large", 1), ("rond", 1)], creatures=[("fox", 10, 3), ("wolf", 6, 4), ("pig", 8, 4), ("sheep", 8, 4)],

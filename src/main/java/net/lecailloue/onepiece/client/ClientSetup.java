@@ -37,6 +37,7 @@ public final class ClientSetup {
             e.register(USE_KEY);
             e.register(MENU_KEY);
             e.register(SKILLS_KEY);
+            e.register(QueteClient.JOURNAL_KEY);
             e.register(SWING_KEY);
         });
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
@@ -94,6 +95,7 @@ public final class ClientSetup {
             e.registerEntityRenderer(OnePieceMod.ECLAT_MINE.get(), EclatMineRenderer::new);
             e.registerEntityRenderer(OnePieceMod.BOULET_VOLE.get(), BouletVoleRenderer::new);
             e.registerEntityRenderer(OnePieceMod.HABITANT.get(), HabitantRenderer::new);
+            e.registerEntityRenderer(OnePieceMod.PIRATE.get(), HabitantRenderer::new);
             e.registerEntityRenderer(OnePieceMod.FEU_PEGASE.get(), FeuPegaseRenderer::new);
             // le modele du dragon est lourd : il se lit en arriere-plan, pas au milieu d'un combat
             net.minecraft.Util.backgroundExecutor().execute(() -> {
@@ -165,6 +167,7 @@ public final class ClientSetup {
         NeoForge.EVENT_BUS.addListener(CrypteAmbiance::gouttes);
         Vegetation.register(modBus);
         ShipClient.init(modBus);
+        QueteClient.init();
         NeoForge.EVENT_BUS.addListener(BladeHand::tick);
         NeoForge.EVENT_BUS.addListener(IceBlade::tick);
         NeoForge.EVENT_BUS.addListener(IceBlade::arcs);
@@ -172,6 +175,7 @@ public final class ClientSetup {
             e.registerAboveAll(OnePieceMod.id("move"), ClientSetup::hud);
             e.registerAboveAll(OnePieceMod.id("moon"), LunaHud::draw);
             e.registerAboveAll(OnePieceMod.id("voilier"), ShipClient::hud);
+            e.registerAboveAll(OnePieceMod.id("missions"), QueteClient::hud);
         });
         NeoForge.EVENT_BUS.addListener(LunaHud::fog);
         NeoForge.EVENT_BUS.addListener(ClientSetup::tick);

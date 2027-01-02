@@ -161,7 +161,7 @@ public final class Habitants extends SavedData {
                         return 0;
                     }
                     Vec3 devant = Vec3.directionFromRotation(0, cap), droite = Vec3.directionFromRotation(0, cap + 90);
-                    for (int i = m < 0 ? 0 : m; i < (m < 0 ? Habitant.METIERS.length : m + 1); i++) {
+                    for (int i = m < 0 ? 0 : m; i < (m < 0 ? Habitant.GENS : m + 1); i++) {
                         Vec3 la = m < 0 ? ici.add(devant.scale(4 + i / 9 * 2.6)).add(droite.scale((i % 9 - 4) * 2.2)) : ici.add(devant.scale(2.5));
                         Habitant h = pose(level, i, la, cap + 180);
                         if (h == null) continue;
@@ -200,7 +200,7 @@ public final class Habitants extends SavedData {
             autre.readAdditionalSaveData(tag);
             if (autre.metier() != p.metier || !autre.poste().equals(p.cle) || !autre.hasRestriction() || !autre.getRestrictCenter().equals(p.ici)) mal.append(p.cle).append(" : il oublie qui il est ; ");
         }
-        if (vus.size() != Habitant.METIERS.length) mal.append(vus.size()).append(" metiers dans la ville ; ");
+        if (vus.size() != Habitant.GENS) mal.append(vus.size()).append(" metiers dans la ville ; ");
         return mal.toString();
     }
 

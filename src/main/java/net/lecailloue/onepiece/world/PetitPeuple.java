@@ -144,6 +144,11 @@ public final class PetitPeuple {
         dit(level, player, m, NOMS[m] + "." + level.random.nextInt(3));
         level.playSound(null, s.blockPosition(), m == VIEILLE ? SoundEvents.WOOD_STEP : m == BICHE ? SoundEvents.GOAT_AMBIENT : SoundEvents.FOX_AMBIENT, SoundSource.NEUTRAL, 1, m == VIEILLE ? 0.5F : 1.6F);
         MerchantOffers offres = offres(level, m);
+        ouvre(player, texte(NOMS[m]), offres);
+    }
+
+    /** L'etal d'un marchand qui n'est pas un villageois (les habitants s'en servent aussi : Boutiques). */
+    static void ouvre(Player player, Component nom, MerchantOffers offres) {
         Etal etal = new Etal(offres, player);
         player.openMenu(new SimpleMenuProvider((id, inventory, who) -> new MerchantMenu(id, inventory, etal) {
             /** Quand on prend tout d'un coup, le jeu fait parler le marchand comme un villageois : pas ici. */
@@ -156,7 +161,7 @@ public final class PetitPeuple {
                     etal.muet = false;
                 }
             }
-        }, texte(NOMS[m]))).ifPresent(id -> player.sendMerchantOffers(id, offres, 1, 0, false, false));
+        }, nom)).ifPresent(id -> player.sendMerchantOffers(id, offres, 1, 0, false, false));
     }
 
     /** Une phrase, pas plus d'une toutes les quinze secondes. */

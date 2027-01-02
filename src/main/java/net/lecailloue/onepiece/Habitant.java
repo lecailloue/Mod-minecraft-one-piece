@@ -40,7 +40,7 @@ import net.minecraft.world.level.pathfinder.PathType;
 import java.util.EnumSet;
 
 /**
- * Un habitant des iles : trente-six metiers a Elyshimasi, quinze sur l'ile d'automne, chacun son allure (tools/vege/habitants_metiers.py), sa place dans la ville (world/Habitants) et ses trois phrases.
+ * Un habitant des iles : trente-six metiers a Elyshimasi, vingt-cinq a Momijima, chacun son allure (tools/vege/habitants_metiers.py), sa place dans la ville (world/Habitants) et ses trois phrases.
  * Il reste pres de son poste, ouvre les portes, regarde passer les gens ; un clic droit et il s'incline, puis il parle. Le dessin est dans client/HabitantRenderer.
  */
 public class Habitant extends PathfinderMob implements Npc {
@@ -50,7 +50,11 @@ public class Habitant extends PathfinderMob implements Npc {
             "ancien", "dame", "servante", "garde", "guerriere", "capitaine", "philosophe", "astronome", "voyageur", "marchand", "pretresse", "aventurier",
             // ceux de l'ile d'automne (tools/vege/habitants_automne.py)
             "a_marin", "a_pecheur", "a_tavernier", "a_serveuse", "a_bucheron", "a_fermiere", "a_marchande", "a_garde", "a_capitaine", "a_cartographe", "a_forgeron", "a_mineur", "a_grandmere", "a_musicien", "a_boulangere",
-            "a_paysan", "a_couturiere", "a_epices", "a_ancien", "a_messager", "a_guerriere", "a_charpentier", "a_vieux_marin", "a_archere", "a_savant"};
+            "a_paysan", "a_couturiere", "a_epices", "a_ancien", "a_messager", "a_guerriere", "a_charpentier", "a_vieux_marin", "a_archere", "a_savant",
+            // et ceux qui ont mal tourne (Pirate)
+            "p_sabreur", "p_lame", "p_brute"};
+    /** Les honnetes gens : les pirates viennent apres. */
+    public static final int GENS = METIERS.length - 3;
     /** L'air du musicien : des demi-tons, 99 pour un silence. */
     private static final int[] AIR = {0, 99, 3, 5, 7, 99, 5, 3, 0, 99, -2, 0, 3, 99, 0, 99, 7, 99, 10, 7, 5, 99, 3, 5, 0, 99, 3, -2, 0, 99, 99, 99};
     private static final byte SALUE = 70;
@@ -165,7 +169,7 @@ public class Habitant extends PathfinderMob implements Npc {
 
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType type, SpawnGroupData data) {
-        if (!choisi) devient(random.nextInt(METIERS.length));
+        if (!choisi) devient(random.nextInt(GENS));
         if (foyer == null) habite(blockPosition(), rayon);
         return super.finalizeSpawn(level, difficulty, type, data);
     }
@@ -197,10 +201,18 @@ public class Habitant extends PathfinderMob implements Npc {
             client = player;
             ecoute = 80;
             level().broadcastEntityEvent(this, SALUE);
-            player.sendSystemMessage(Component.literal("<").append(getDisplayName()).append("> ").append(Component.translatable("onepiecemod.habitant." + nom() + "." + paroles)));
+            // une mission, un etal : sa fenetre s'ouvre ; sinon, une phrase en passant
+            if (!(player instanceof net.minecraft.server.level.ServerPlayer p && net.lecailloue.onepiece.world.Quetes.parle(this, p, paroles)))
+                player.sendSystemMessage(Component.literal("<").append(getDisplayName()).append("> ").append(Component.translatable("onepiecemod.habitant." + nom() + "." + paroles)));
             paroles = (paroles + 1) % 3;
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    /** On lui repond : il ecoute encore un moment. */
+    public void ecoute(Player player) {
+        client = player;
+        ecoute = 50;
     }
 
     @Override
