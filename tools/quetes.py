@@ -95,4 +95,14 @@ if __name__ == "__main__":
                 if c != ".": O[y+j*s:y+j*s+s, x+i*s:x+i*s+s] = (*pal["abcd".index(c)], 255)
     R_, J_, G_ = ((232, 84, 62), (196, 48, 46), (146, 30, 40), (96, 44, 30)), ((255, 214, 120), (240, 170, 62), (200, 118, 40), (110, 62, 30)), ((250, 156, 76), (228, 108, 44), (176, 70, 34), (104, 52, 30))
     for x, y, s, p_ in ((690, 246, 4, R_), (652, 250, 3, J_), (716, 292, 2, G_), (708, 430, 3, J_), (676, 446, 2, R_), (4, 440, 3, R_), (176, 444, 2, G_)): feuille(x, y, s, p_)
-    Image.fromarray(np.clip(O, 0, 255).astype(np.uint8)).save(A+"textures/gui/dialogue.png", optimize=True); print(len(T), "textes")
+    Image.fromarray(np.clip(O, 0, 255).astype(np.uint8)).save(A+"textures/gui/dialogue.png", optimize=True)
+    # les signes au-dessus des habitants : ! a prendre, ? a finir, ? en cours
+    EX = """................|.....kkkkkk.....|....kaaabbbk....|....kabbbbck....|....kabbbbck....|....kabbbbck....|.....kabbck.....|.....kabbck.....|.....kabbck.....|......kbck......|......kkkk......|.....kkkkkk.....|.....kabbck.....|.....kbbcck.....|.....kkkkkk.....|................"""
+    IN = """....kkkkkkkk....|...kaaabbbbbk...|..kaabbbbbbbck..|..kabbkkkkbbck..|..kabk...kbbck..|..kkkk..kkbbck..|......kkabbck...|.....kkabbck....|.....kabbck.....|.....kabck......|.....kkkkk......|....kkkkkk......|....kabbck......|....kbbcck......|....kkkkkk......|................"""
+    M = np.zeros((16, 48, 4), np.uint8); OR_, GR_ = dict(k=(92, 38, 18), a=(255, 244, 176), b=(255, 204, 66), c=(232, 142, 36)), dict(k=(62, 56, 52), a=(232, 226, 214), b=(196, 188, 176), c=(150, 142, 132))
+    for i, (t, p_) in enumerate(((EX, OR_), (IN, OR_), (IN, GR_))):
+        for y, l in enumerate(t.split("|")):
+            assert len(l) == 16, (i, y, len(l))
+            for x, c in enumerate(l):
+                if c != ".": M[y, i*16+x] = (*p_[c], 255)
+    Image.fromarray(M).save(A+"textures/gui/signes.png"); print(len(T), "textes")

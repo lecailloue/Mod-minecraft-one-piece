@@ -13,8 +13,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
@@ -33,6 +36,8 @@ import java.util.Map;
 public final class QueteClient {
     public static final KeyMapping JOURNAL_KEY = new KeyMapping("key.onepiecemod.journal", InputConstants.KEY_J, "key.categories.onepiecemod");
     private static final int OR = 0xFFFFCF5A, BLANC = 0xFFF6EBD2, PALE = 0xFFC9B48C, ROUGE = 0xFFFF7A5A;
+
+    private static final ResourceLocation SIGNES = OnePieceMod.id("textures/gui/signes.png");
 
     static Map<String, Integer> etats = new HashMap<>();
     private static final Map<String, Integer> MARQUES = new HashMap<>();
@@ -163,13 +168,16 @@ public final class QueteClient {
         if (mc.player == null || mc.screen instanceof DialogueScreen || !h.nom().startsWith("a_") || mc.player.distanceToSqr(h) > 40 * 40 || Glow.shadow()) return;
         int m = MARQUES.computeIfAbsent(h.nom(), k -> Quetes.marque(etats, k, mc.player, jour()));
         if (m == 0) return;
-        float t = h.tickCount + partial + h.getId() * 13 % 100;
+        float t = h.tickCount + partial + h.getId() * 13 % 100, u = (m == 2 ? 0 : m == 3 ? 1 : 2) / 3F, k = 0.36F;
         pose.pushPose();
-        pose.translate(0, h.getBbHeight() + 0.55F + Mth.sin(t * 0.1F) * 0.05F, 0);
+        pose.translate(0, h.getBbHeight() + 0.52F + Mth.sin(t * 0.1F) * 0.05F, 0);
         pose.mulPose(camera);
-        pose.scale(0.062F, -0.062F, 0.062F);
-        FormattedCharSequence s = Component.literal(m == 2 ? "!" : "?").withStyle(net.minecraft.ChatFormatting.BOLD).getVisualOrderText();
-        mc.font.drawInBatch8xOutline(s, -mc.font.width(s) / 2F + 0.5F, -8, m == 1 ? 0xFFC8C2B6 : 0xFFFFC93C, m == 1 ? 0xFF4A443E : 0xFF6A2A12, pose.last().pose(), buffers, 0xF000F0);
+        var la = pose.last();
+        var out = buffers.getBuffer(RenderType.entityCutoutNoCull(SIGNES));
+        for (int i = 0; i < 4; i++) {
+            int x = i == 1 || i == 2 ? 1 : 0, y = i > 1 ? 1 : 0;
+            out.addVertex(la, (x * 2 - 1) * k, (y * 2 - 1) * k, 0).setColor(-1).setUv(u + x / 3F, 1 - y).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(0, 1, 0);
+        }
         pose.popPose();
     }
 }

@@ -43,6 +43,7 @@ public final class JournalScreen extends PageRoman {
     @Override
     protected void page(GuiGraphics g, float partial) {
         var m = QueteClient.etats;
+        if (lue == null) lue = QueteClient.suivie();
         mot(g, title, 102, 21, 1.1F, ENCRE, true);
         // trois listes l'une sous l'autre : une ligne est un titre de liste (Component) ou une mission
         List<Object> tout = new ArrayList<>();
