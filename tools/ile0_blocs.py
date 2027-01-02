@@ -494,7 +494,7 @@ def main():
             for suf, f, e in (("_escalier", "Escalier : ", " Stairs"), ("_dalle", "Dalle : ", " Slab")): dump(A+f"models/item/{n+suf}.json", {"parent": t+suf}); fr["block.onepiecemod."+n+suf], en["block.onepiecemod."+n+suf] = f+b["fr"].lower(), b["en"]+e
             if "roche" in b: dump(M+n+".json", {"parent": "minecraft:block/block", "loader": ID+"feuillage", "cases": 12, "style": "roche", "pepites": b["roche"], "relief": b.get("relief", 1.0), "textures": {"all": ID+"block/ville/"+b.get("image", "roche_grand"), "particle": t, "or": ID+"block/ville/or_poli", "gangue": ID+"block/ville/gangue_or"}})
             if b.get("ecorce"): dump(M+n+".json", {"parent": "minecraft:block/block", "loader": ID+"feuillage", "cases": 8, "axe": b["ecorce"], **({"relief": b["relief"]} if "relief" in b else {}), "textures": {"all": ID+f"block/ville/{b.get('image', 'ecorce_colosse')}_grand", "couche": ID+f"block/ville/{b.get('image', 'ecorce_colosse')}_couche_grand", "particle": t}})
-            if b.get("continu"): dump(M+n+".json", {"parent": "minecraft:block/block", "loader": ID+"continu", "cases": b["continu"], "textures": {"all": t+"_grand", "particle": t}})
+            if b.get("continu"): dump(M+n+".json", {"parent": "minecraft:block/block", "loader": ID+"continu", "cases": b["continu"], "textures": {"all": ID+f"block/ville/{b.get('image', n)}_grand", "particle": t}})
             if b.get("variantes"):
                 noms = [n]+[f"{n}_v{i}" for i in range(2, b["variantes"]+1)]; dump(A+f"blockstates/{n}.json", {"variants": {"": [{"model": ID+"block/ville/"+q} for q in noms]}})
                 for q in noms[1:]:

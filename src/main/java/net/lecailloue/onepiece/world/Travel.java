@@ -203,6 +203,17 @@ public final class Travel {
 
     private static final int PEPINIERE_X = 194, PEPINIERE_Z = 435;
 
+    /** Mene a ce lieu de /ile (world/LivreBoss). */
+    static boolean va(ServerPlayer player, String id) {
+        try {
+            return command(player, id) == 1;
+        } catch (CommandSyntaxException e) {
+            return false;
+        }
+    }
+
+    static boolean existe(String id) { return Elyshimasi.lieu(id) != null || Automne.lieu(id) != null || Islands.byId(id) != null; }
+
     private static int command(ServerPlayer player, String id) throws CommandSyntaxException {
         ServerLevel level = player.server.getLevel(GRAND_LINE);
         if (id.equals("pepiniere") && level != null) {   // le jardin ou chaque arbre d'Elyshimasi est montre a part (tools/ile11/vegetation.py)

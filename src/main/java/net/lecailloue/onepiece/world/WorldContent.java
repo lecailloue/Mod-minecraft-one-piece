@@ -69,12 +69,16 @@ public final class WorldContent {
     public static final DeferredItem<Item> BOOK = OnePieceMod.ITEMS.register("adventure_book",
             () -> new AdventureBook(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()));
 
+    /** Le livre des boss : en creatif seulement. */
+    public static final DeferredItem<Item> LIVRE_BOSS = OnePieceMod.ITEMS.register("livre_boss", () -> new LivreBoss(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
+
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = OnePieceMod.TABS.register("islands",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.onepiecemod.islands"))
                     .icon(() -> new ItemStack(BOOK.get()))
                     .displayItems((params, out) -> {
                         out.accept(BOOK.get());
+                        out.accept(LIVRE_BOSS.get());
                         for (DeferredItem<?> item : TAB_ITEMS) out.accept(item.get());
                     })
                     .build());
@@ -249,6 +253,7 @@ public final class WorldContent {
         CoeurMine.init();
         TroneRoi.init();
         CoeurArbre.init();
+        LivreBoss.init();
         Habitants.init();
         SeaLife.init();
         Volieres.init();

@@ -59,29 +59,10 @@ class Paves:
 porte_ = lambda s, x, y, z, w, h, m="w1": s.b("w2", x-w/2-1, y, z-.4, x+w/2+1, y+h*.8, z+.6).b("w2", x-w/2+.2, y+h*.8, z-.4, x+w/2-.2, y+h+.8, z+.6).b(m, x-w/2, y, z-.9, x+w/2, y+h*.78, z).b(m, x-w/2+1, y+h*.78, z-.9, x+w/2-1, y+h, z).b("w3", x-.25, y, z-1.1, x+.25, y+h, z-.2).b("g8", x+w*.26, y+h*.42, z-1.5, x+w*.26+.9, y+h*.42+.9, z-.8)
 oeil_ = lambda s, x, y, z, r: s.b("w2", x-r-.7, y-r*.6, z-.5, x+r+.7, y+r*.6, z+.5).b("w2", x-r*.6, y-r-.7, z-.5, x+r*.6, y+r+.7, z+.5).b("sv", x-r, y-r*.55, z-.8, x+r, y+r*.55, z).b("sv", x-r*.55, y-r, z-.8, x+r*.55, y+r, z).b("w2", x-.3, y-r, z-1, x+.3, y+r, z-.2).b("w2", x-r, y-.3, z-1, x+r, y+.3, z-.2)
 # ------------------------------------------------------------------ les sols : la terre pleine de racines, la seve qui court dedans, l'eau d'or du bassin
-def sol_g(seve):
-    def f(r, c=8):
-        N = 32*c; k = .78+.22*dou(r, 16, N)+.16*dou(r, 4, N); o = im2((92, 62, 42) if not seve else (104, 64, 45), k, N); m = r.random((N, N)); o[m < .05, :3] *= .66; o[m > .965, :3] *= 1.3; yy, xx = np.mgrid[-9:10, -9:10]
-        def trace(n, l0, l1, w0, w1, peint, vire=.055):
-            for i in range(n):
-                x, y, a, w = r.random()*N, r.random()*N, r.random()*6.283, r.uniform(w0, w1); l = int(r.uniform(l0, l1)); P = []
-                for t in range(l): a += r.normal()*vire; x += np.cos(a); y += np.sin(a); P.append((x, y, w*(1-.55*t/l), t))
-                for passe in (0, 1, 2):
-                    for x_, y_, q, t in P:
-                        fx, fy = x_-np.floor(x_), y_-np.floor(y_); d = np.hypot(xx-fx, yy-fy); peint(passe, d, q, (yy+int(np.floor(y_))) % N, (xx+int(np.floor(x_))) % N, yy, xx, t, i)
-        def racine(passe, d, q, I_, J_, yy, xx, t, i):   # le trait sombre autour, puis le bois, rond, clair dessus
-            if passe == 0: m = d <= q+1.; o[I_[m], J_[m], :3] = o[I_[m], J_[m], :3]*.6+np.array((26, 17, 13))
-            elif passe == 1: m = d <= q; e = (yy*.8+xx*.3)/max(q, 1); cc = np.array(((136, 82, 56), (112, 68, 48), (158, 102, 72))[i % 3], float); o[I_[m], J_[m], :3] = cc*(1.02-.24*e+.10*np.sin(t*.5+d))[m][:, None]
-        def veine(passe, d, q, I_, J_, yy, xx, t, i):   # la seve : un halo, un bord d'ambre, un coeur d'or
-            if passe == 0: m = d <= q+3.2; g = np.clip(1-(d[m]-q)/3.2, 0, 1)[:, None]*.16; o[I_[m], J_[m], :3] = o[I_[m], J_[m], :3]*(1-g)+np.array((226, 132, 44))*g
-            elif passe == 1: m = d <= q; o[I_[m], J_[m], :3] = (222, 132, 40)
-            else: m = d <= q*.55; o[I_[m], J_[m], :3] = np.array((255, 214, 112))*(.96+.05*np.sin(t*.3))
-        trace(34 if not seve else 30, 60, 190, 1.6, 4.6, racine)
-        if seve: trace(15, 110, 250, 1.3, 2.6, veine, .09)
-        return np.clip(o, 0, 255)
-    return f
-for n_, sv_, fr_, en_, l_ in (("sol_racines", False, "Terre pleine de racines", "Root-Woven Soil", 0), ("racine_seve", True, "Racines gonflées de sève", "Sap-Veined Roots", 9)):
-    im_ = sol_g(sv_)(rng(n_)); add(n_+"_grand", "texture", (lambda q: lambda r: q)(im_), "", ""); add(n_, "plein", (lambda q: lambda r: q[:32, :32])(im_), fr_, en_, "rooted_dirt" if not sv_ else "wood", .8, light=l_, tool="shovel" if not sv_ else "axe", continu=8)
+SOL_ = np.array(Image.open("tools/ile23/sol_arbre.png").convert("RGBA")).astype(float)   # tout le creux d'un seul dessin (tools/ile23/sol_arbre.py) : le bloc en montre le morceau de sa place, rien n'est coupe
+add("sol_racines_grand", "texture", lambda r: SOL_, "", "")
+for n_, c_, fr_, en_, l_ in (("sol_racines", (26, 14), "Terre pleine de racines", "Root-Woven Soil", 0), ("racine_seve", (24, 18), "Racines gonflées de sève", "Sap-Veined Roots", 9)):
+    u_, v_ = ((c_[0]+6496+444-22) % 44)*32, ((c_[1]-12992-132-23) % 44)*32; add(n_, "plein", (lambda q: lambda r: q)(SOL_[v_:v_+32, u_:u_+32].copy()), fr_, en_, "rooted_dirt" if not l_ else "wood", .8, light=l_, tool="shovel" if not l_ else "axe", continu=44, image="sol_racines")
 def coeur_g(r, L=256):   # le bois du dedans : clair, de longs plis doux, des fils d'ambre
     x = np.arange(L); y = np.arange(L)[:, None]; w = np.zeros((L, L))
     for k, a in ((1, 9.), (2, 5.), (4, 2.)): w += a*np.sin(2*np.pi*(k*y/L)+r.random()*6.28)*np.cos(2*np.pi*(int(r.integers(1, 3))*x/L)+r.random()*6.28)
