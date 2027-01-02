@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/metier_feuilles"},"facing=east":{"model":"onepiecemod:block/ville/metier_feuilles","y":90},"facing=south":{"model":"onepiecemod:block/ville/metier_feuilles","y":180},"facing=west":{"model":"onepiecemod:block/ville/metier_feuilles","y":270}}}

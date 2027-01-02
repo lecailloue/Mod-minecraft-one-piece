@@ -86,3 +86,4 @@ exec(open("tools/ile23_minerai.py", encoding="utf-8").read())   # le minerai
 exec(open("tools/ile23_grottes.py", encoding="utf-8").read())   # le labyrinthe de grottes
 exec(open("tools/ile23_coeur.py", encoding="utf-8").read())   # le coeur d'or du colosse, casse en trois
 exec(open("tools/ile23_roi.py", encoding="utf-8").read())   # la couronne du roi dechu
+exec(open("tools/ile23_arbre.py", encoding="utf-8").read(), {**globals()})   # l'interieur de l'arbre colossal

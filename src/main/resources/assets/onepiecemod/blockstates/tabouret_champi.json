@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/tabouret_champi"},"facing=east":{"model":"onepiecemod:block/ville/tabouret_champi","y":90},"facing=south":{"model":"onepiecemod:block/ville/tabouret_champi","y":180},"facing=west":{"model":"onepiecemod:block/ville/tabouret_champi","y":270}}}

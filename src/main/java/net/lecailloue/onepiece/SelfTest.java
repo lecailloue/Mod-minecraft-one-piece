@@ -936,6 +936,22 @@ public final class SelfTest {
         return roi;
     }
 
+    private static VieilArbre arbre;
+    private static Sylvestre enfant;
+
+    /** Le vieil arbre, sorti d'un oeuf, tourne vers +z, avec cette proie ; sa rune deja en feu, ou non. */
+    private static VieilArbre arbre(LivingEntity prey, boolean furieux) {
+        arbre = OnePieceMod.VIEIL_ARBRE.get().create(level);
+        arbre.moveTo(0.5, 200, 0.5, 0, 0);
+        arbre.yBodyRot = arbre.yHeadRot = 0;
+        level.addFreshEntity(arbre);
+        if (furieux) arbre.enrage();
+        arbre.setTarget(prey);
+        return arbre;
+    }
+
+    private static long enfants() { return level.getEntitiesOfClass(Sylvestre.class, arbre.getBoundingBox().inflate(40), e -> e.isAlive() && e.pere() == arbre).size(); }
+
     private static HommePegase pegase;
     private static boolean bond;
 
@@ -1167,6 +1183,44 @@ public final class SelfTest {
             player.getMainHandItem().use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND);
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, tenu);
         }, () -> a.getHealth() <= a.getMaxHealth() - 9);
+        step("Vieil arbre : son baton balaie", 40, () -> arbre(a = mob(EntityType.IRON_GOLEM, 0.5, 4.8), false).lance(VieilArbre.BALAI), () -> arbre.getMaxHealth() == 800 && a.getHealth() <= a.getMaxHealth() - 12);
+        step("Vieil arbre : ses racines courent droit devant", 56, () -> arbre(a = mob(EntityType.IRON_GOLEM, 0.5, 10.5), false).lance(VieilArbre.RACINES), () -> a.getHealth() <= a.getMaxHealth() - 8);
+        step("Vieil arbre : sa tempete de feuilles coupe tout autour", 110, () -> arbre(a = mob(EntityType.IRON_GOLEM, 0.5, 6.5), false).lance(VieilArbre.TEMPETE), () -> a.getHealth() <= a.getMaxHealth() - 5);
+        step("Vieil arbre : il appelle ses enfants, ils sortent de terre", 60, () -> arbre(a = mob(EntityType.IRON_GOLEM, 0.5, 8.5), false).lance(VieilArbre.APPEL), () -> enfants() == 3);
+        step("Vieil arbre : ses racines sortent tout autour, et le soignent", 90, () -> {
+            arbre(a = mob(EntityType.IRON_GOLEM, 0.5, 4.3), true).setHealth(500);
+            arbre.lance(VieilArbre.RONCE);
+        }, () -> a.getHealth() <= a.getMaxHealth() - 8 && arbre.getHealth() > 540);
+        step("Vieil arbre : un grand coup sur sa rune ouverte, et il s'ecroule", 50, () -> arbre(null, true).lance(VieilArbre.RONCE), () -> {
+            boolean ouvert = arbre.ouvert() && arbre.hurt(level.damageSources().playerAttack(player), 60);
+            return ouvert && arbre.geste() == VieilArbre.SONNE;
+        });
+        step("Vieil arbre : il ecrase la terre", 34, () -> arbre(a = mob(EntityType.IRON_GOLEM, 0.5, 3.9), false).lance(VieilArbre.ECRASE), () -> a.getHealth() <= a.getMaxHealth() - 12);
+        step("Vieil arbre : a la moitie de sa vie, sa rune s'embrase", 116, () -> arbre(null, false).setHealth(380), () -> arbre.enColere() && arbre.isAlive() && arbre.geste() != VieilArbre.COLERE);
+        step("Vieil arbre : de lui-meme il va vers sa proie et la frappe", 260, () -> arbre(a = mob(EntityType.IRON_GOLEM, 0.5, 13.5), false), () -> a.getHealth() <= a.getMaxHealth() - 16 && arbre.isAlive());
+        step("Vieil arbre : vaincu, il s'effeuille et laisse son baton, ses enfants retournent a la terre", 150, () -> {
+            arbre(null, true).lance(VieilArbre.DEBOUT);
+            Sylvestre.nait(level, new net.minecraft.world.phys.Vec3(4.5, 200, 4.5), Sylvestre.REJETON, arbre, null, 0);
+            arbre.hurt(level.damageSources().playerAttack(player), 90000);
+        }, () -> arbre.isRemoved() && enfants() == 0 && drops(OnePieceMod.BATON_ARBRE.get()) == 1);
+        for (int genre = 0; genre < 3; genre++) {
+            int g = genre;
+            step("Vieil arbre : son enfant numero " + (g + 1) + " se bat", 170, () -> enfant = Sylvestre.nait(level, new net.minecraft.world.phys.Vec3(0.5, 200, 0.5), g, null, a = mob(EntityType.IRON_GOLEM, 0.5, 7.5), 4), () -> enfant.genre() == g && a.getHealth() <= a.getMaxHealth() - 4);
+        }
+        step("Vieil arbre : ceux de l'arbre sont paisibles, tant qu'on ne les frappe pas", 60, () -> {
+            player.teleportTo(0.5, 200, 3.5);
+            (enfant = Sylvestre.nait(level, new net.minecraft.world.phys.Vec3(0.5, 200, 0.5), Sylvestre.REJETON, null, null, 0)).paisible(true);
+        }, () -> enfant.estPaisible() && enfant.getTarget() == null && enfant.hurt(level.damageSources().playerAttack(player), 2) && !enfant.estPaisible());
+        step("Vieil arbre : son baton, dans nos mains, fait courir des racines", 24, () -> {
+            a = mob(EntityType.IRON_GOLEM, 0.5, 7);
+            ItemStack tenu = player.getMainHandItem();
+            player.teleportTo(0.5, 200, 0.5);
+            player.setYRot(0);
+            player.setOnGround(true);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(OnePieceMod.BATON_ARBRE.get()));
+            player.getMainHandItem().use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, tenu);
+        }, () -> a.getHealth() <= a.getMaxHealth() - 8);
         step("Pegase : deux poings, puis un coup de pied", 56, () -> pegase(a = mob(EntityType.IRON_GOLEM, 0.5, 3.5), HommePegase.HUMAIN).lance(HommePegase.POINGS), () -> pegase.getMaxHealth() == 540 && a.getHealth() <= a.getMaxHealth() - 22);
         step("Pegase : ses boules de feu vert", 60, () -> pegase(a = mob(EntityType.IRON_GOLEM, 0.5, 11.5), HommePegase.HUMAIN).lance(HommePegase.TRAITS), () -> a.getHealth() <= a.getMaxHealth() - 16);
         step("Pegase : sa foulee renverse", 36, () -> pegase(a = mob(EntityType.IRON_GOLEM, 0.5, 9.5), HommePegase.HUMAIN).lance(HommePegase.FOULEE), () -> a.getHealth() <= a.getMaxHealth() - 8);

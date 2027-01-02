@@ -142,6 +142,11 @@
     "onepiecemod:gazon_feuilles_roc",
     "onepiecemod:gazon_or_roc",
     "onepiecemod:litiere_rouge_roc",
-    "onepiecemod:litiere_orange_roc"
+    "onepiecemod:litiere_orange_roc",
+    "onepiecemod:sol_racines",
+    "onepiecemod:sol_racines_escalier",
+    "onepiecemod:sol_racines_dalle",
+    "onepiecemod:seve",
+    "onepiecemod:tertre_gland"
   ]
 }

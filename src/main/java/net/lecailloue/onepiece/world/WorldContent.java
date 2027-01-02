@@ -248,6 +248,7 @@ public final class WorldContent {
         Retouches.init();
         CoeurMine.init();
         TroneRoi.init();
+        CoeurArbre.init();
         Habitants.init();
         SeaLife.init();
         Volieres.init();
