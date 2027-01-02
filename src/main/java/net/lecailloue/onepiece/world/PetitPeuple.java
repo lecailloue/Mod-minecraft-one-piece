@@ -94,6 +94,7 @@ public final class PetitPeuple {
             if (lui == null) {
                 if (level.getGameTime() > BOUDE.getOrDefault(m, 0L) && !(m == FARCEUR && partie != null) && level.getNearestPlayer(q.getX() + 0.5, q.getY(), q.getZ() + 0.5, 2, false) == null) installe(level, m);
             } else {
+                level.sendParticles(SEVE, lui.getX(), lui.getY() + lui.getBbHeight() + 0.5, lui.getZ(), 2, 0.3, 0.2, 0.3, 0);
                 BlockPos la = lui.getRestrictCenter();
                 if (lui.geste() == Sylvestre.DEBOUT && lui.position().distanceToSqr(Vec3.atBottomCenterOf(la)) > 2) lui.teleportTo(la.getX() + 0.5, la.getY(), la.getZ() + 0.5);
             }
@@ -106,6 +107,7 @@ public final class PetitPeuple {
         BlockPos q = place(m);
         Sylvestre s = CoeurArbre.voisin(level, q, GENRES[m]);
         s.metier(m);
+        s.setCustomName(texte(NOMS[m]).withStyle(ChatFormatting.GOLD));   // son nom, quand on le regarde
         s.refreshDimensions();
         recherche:
         if (!level.noCollision(s)) for (int c = 1; c <= 3; c++) for (BlockPos p : BlockPos.betweenClosed(q.offset(-c, 0, -c), q.offset(c, 0, c))) {   // un peu a l'etroit : il se pousse
