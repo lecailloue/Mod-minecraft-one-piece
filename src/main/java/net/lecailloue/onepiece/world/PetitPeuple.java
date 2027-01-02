@@ -83,6 +83,9 @@ public final class PetitPeuple {
                 && level.getFluidState(p).isEmpty();
     }
 
+    /** Rien ne pend a la hauteur de sa tete : ni feuilles, ni guirlandes. */
+    private static boolean degage(ServerLevel level, BlockPos p) { return level.getBlockState(p.above()).isAir() && level.getBlockState(p.above(2)).isAir(); }
+
     // ------------------------------------------------------------------ ils sont la
 
     /** Chaque seconde, tant que l'arbre est calme et que quelqu'un est la : chacun a sa place. */
@@ -110,8 +113,8 @@ public final class PetitPeuple {
         s.setCustomName(texte(NOMS[m]).withStyle(ChatFormatting.GOLD));   // son nom, quand on le regarde
         s.refreshDimensions();
         recherche:
-        if (!level.noCollision(s)) for (int c = 1; c <= 3; c++) for (BlockPos p : BlockPos.betweenClosed(q.offset(-c, 0, -c), q.offset(c, 0, c))) {   // un peu a l'etroit : il se pousse
-            if (!libre(level, p) || !level.noCollision(s, s.getBoundingBox().move(Vec3.atBottomCenterOf(p).subtract(s.position())))) continue;
+        if (!level.noCollision(s) || !degage(level, q)) for (int c = 1; c <= 3; c++) for (BlockPos p : BlockPos.betweenClosed(q.offset(-c, 0, -c), q.offset(c, 0, c))) {   // un peu a l'etroit : il se pousse
+            if (!libre(level, p) || !degage(level, p) || !level.noCollision(s, s.getBoundingBox().move(Vec3.atBottomCenterOf(p).subtract(s.position())))) continue;
             q = p.immutable();
             s.moveTo(q.getX() + 0.5, q.getY(), q.getZ() + 0.5);
             s.restrictTo(q, 9);
@@ -438,6 +441,7 @@ public final class PetitPeuple {
             if (!libre(level, q)) mal.append("la place du ").append(NOMS[m]).append(" : ").append(q).append(" ").append(level.getBlockState(q)).append(" ; ");
             Sylvestre s = installe(level, m);
             if (!level.noCollision(s)) mal.append("le ").append(NOMS[m]).append(" est coince ; ");
+            if (!degage(level, s.blockPosition())) mal.append("le ").append(NOMS[m]).append(" a des feuilles dans les yeux ; ");
             s.discard();
             if (m == FARCEUR) continue;
             MerchantOffers o = offres(level, m);
