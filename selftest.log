@@ -1,0 +1,186 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :createMinecraftArtifacts UP-TO-DATE
+> Task :compileJava UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :classes UP-TO-DATE
+
+> Task :downloadAssets
+Loaded 116 artifacts from /home/runner/work/Mod-minecraft-one-piece/Mod-minecraft-one-piece/build/tmp/downloadAssets/nfrt_artifact_manifest.properties
+Downloading asset index 17
+Using Minecraft asset root: /home/runner/.gradle/caches/neoformruntime/assets
+  ↓ https://piston-meta.mojang.com/v1/packages/4c64c9bc0454218ac411331f23fd93288cff396d/17.json
+
+> Task :writeServerLegacyClasspath
+> Task :prepareServerRun
+
+> Task :runServer
+WARN StatusConsoleListener Advanced terminal features are not available in this environment
+[13:28:53] [main/INFO] [cp.mo.mo.Launcher/MODLAUNCHER]: ModLauncher running: args [--launchTarget, forgeserverdev, --gameDir, ., --fml.fmlVersion, 4.0.43, --fml.mcVersion, 1.21.1, --fml.neoForgeVersion, 21.1.243, --fml.neoFormVersion, 20240808.144430, --nogui]
+[13:28:53] [main/INFO] [cp.mo.mo.Launcher/MODLAUNCHER]: JVM identified as Eclipse Adoptium OpenJDK 64-Bit Server VM 21.0.13.1+2-LTS
+[13:28:53] [main/INFO] [cp.mo.mo.Launcher/MODLAUNCHER]: ModLauncher 11.0.5+main.901c6ea8 starting: java version 21.0.13.1 by Eclipse Adoptium; OS Linux arch amd64 version 7.0.0-1024-azure
+[13:28:53] [main/INFO] [ne.ne.fm.lo.ImmediateWindowHandler/]: ImmediateWindowProvider not loading because launch target is forgeserverdev
+[13:28:53] [main/INFO] [mixin/]: SpongePowered MIXIN Subsystem Version=0.8.7 Source=union:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.15.2+mixin.0.8.7/2af2f021d8e02a0220dc27a7a72b4666d66d44ca/sponge-mixin-0.15.2+mixin.0.8.7.jar%2394!/ Service=ModLauncher Env=SERVER
+[13:28:54] [main/INFO] [ne.ne.fm.lo.mo.lo.JarInJarDependencyLocator/]: Found 2 dependencies adding them to mods collection
+[13:28:54] [main/INFO] [ne.ne.fm.lo.mo.ModDiscoverer/]: 
+     Mod List:
+		Name Version (Mod Id)
+
+		Minecraft 1.21.1 (minecraft)
+		Mod One Piece 0.149.0 (onepiecemod)
+		NeoForge 21.1.243 (neoforge)
+[13:28:54] [main/INFO] [mixin/]: Compatibility level set to JAVA_21
+[13:28:54] [main/INFO] [cp.mo.mo.LaunchServiceHandler/MODLAUNCHER]: Launching target 'forgeserverdev' with arguments [--gameDir, ., --nogui]
+[13:28:56] [main/INFO] [MixinExtras|Service/]: Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.3).
+[13:29:00] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, location] and [teleport, destination] with inputs: [0.1 -0.5 .9, 0 0 0]
+[13:29:00] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, location] and [teleport, targets] with inputs: [0.1 -0.5 .9, 0 0 0]
+[13:29:00] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, destination] and [teleport, targets] with inputs: [Player, 0123, @e, dd12be42-52a9-4a91-a8a1-11c01849e498]
+[13:29:00] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, targets] and [teleport, destination] with inputs: [Player, 0123, dd12be42-52a9-4a91-a8a1-11c01849e498]
+[13:29:00] [main/WARN] [minecraft/Commands]: Ambiguity between arguments [teleport, targets, location] and [teleport, targets, destination] with inputs: [0.1 -0.5 .9, 0 0 0]
+[13:29:00] [modloading-worker-0/INFO] [ne.ne.ne.co.NeoForgeMod/NEOFORGE-MOD]: NeoForge mod loading, version 21.1.243, for MC 1.21.1
+[13:29:07] [main/INFO] [mojang/YggdrasilAuthenticationService]: Environment: Environment[sessionHost=https://sessionserver.mojang.com, servicesHost=https://api.minecraftservices.com, name=PROD]
+[13:29:07] [main/WARN] [minecraft/VanillaPackResourcesBuilder]: Assets URL 'union:/home/runner/work/Mod-minecraft-one-piece/Mod-minecraft-one-piece/build/moddev/artifacts/neoforge-21.1.243.jar%23125!/assets/.mcassetsroot' uses unexpected schema
+[13:29:07] [main/WARN] [minecraft/VanillaPackResourcesBuilder]: Assets URL 'union:/home/runner/work/Mod-minecraft-one-piece/Mod-minecraft-one-piece/build/moddev/artifacts/neoforge-21.1.243.jar%23125!/data/.mcassetsroot' uses unexpected schema
+[13:29:08] [main/INFO] [minecraft/Main]: No existing world data, creating new world
+[13:29:08] [main/ERROR] [minecraft/DedicatedServerProperties]: No key layers in MapLike[{}]
+[13:29:09] [main/INFO] [minecraft/RecipeManager]: Loaded 1368 recipes
+[13:29:09] [main/INFO] [minecraft/AdvancementTree]: Loaded 1399 advancements
+[13:29:10] [Server thread/INFO] [minecraft/DedicatedServer]: Starting minecraft server version 1.21.1
+[13:29:10] [Server thread/INFO] [minecraft/DedicatedServer]: Loading properties
+[13:29:10] [Server thread/INFO] [minecraft/DedicatedServer]: Default game type: SURVIVAL
+[13:29:10] [Server thread/INFO] [minecraft/MinecraftServer]: Generating keypair
+[13:29:10] [Server thread/INFO] [minecraft/DedicatedServer]: Starting Minecraft server on *:25565
+[13:29:10] [Server thread/INFO] [minecraft/ServerConnectionListener]: Using epoll channel type
+[13:29:10] [Server thread/WARN] [minecraft/DedicatedServer]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
+[13:29:10] [Server thread/WARN] [minecraft/DedicatedServer]: The server will make no attempt to authenticate usernames. Beware.
+[13:29:10] [Server thread/WARN] [minecraft/DedicatedServer]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
+[13:29:10] [Server thread/WARN] [minecraft/DedicatedServer]: To change this, set "online-mode" to "true" in the server.properties file.
+[13:29:10] [Server thread/WARN] [ne.ne.ne.se.ServerLifecycleHooks/]: Detected minecraft:glow_squid that was registered with UNDERGROUND_WATER_CREATURE mob category but was added under WATER_CREATURE mob category for onepiecemod:kelp_sombre biome! Mobs should be added to biomes under the same mob category that the mob was registered as to prevent mob cap spawning issues.
+[13:29:10] [Server thread/ERROR] [ne.ne.ne.se.ServerLifecycleHooks/]: The following entities have not registered to the RegisterSpawnPlacementsEvent, but a spawn entry was found. This will mean that the entity doesn't have restrictions on its spawn location, please register a spawn placement for the entity, you can register with NO_RESTRICTIONS if you don't want any restrictions.
+	 - minecraft:camel
+[13:29:10] [Server thread/INFO] [minecraft/DedicatedServer]: Preparing level "world"
+[13:29:11] [Server thread/INFO] [minecraft/MinecraftServer]: Preparing start region for dimension minecraft:overworld
+[13:29:11] [worldgen/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 2%
+[13:29:11] [worldgen/INFO] [minecraft/LoggerChunkProgressListener]: Preparing spawn area: 18%
+[13:29:11] [Server thread/INFO] [minecraft/LoggerChunkProgressListener]: Time elapsed: 582 ms
+[13:29:11] [Server thread/INFO] [minecraft/DedicatedServer]: Done (1.065s)! For help, type "help"
+[13:29:11] [Server thread/INFO] [ne.ne.ne.ga.GameTestHooks/]: Enabled Gametest Namespaces: []
+[13:29:11] [Server thread/INFO] [ne.ne.ne.se.pe.PermissionAPI/]: Successfully initialized permission handler neoforge:default_handler
+[13:29:17] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Petit peuple : les spores engourdissent ce qui est devant : ok
+[13:29:27] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Petit peuple : le sifflet appelle deux petits, qui frappent qui nous frappons : ok
+[13:29:27] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Petit peuple : la seve soigne et chasse les maux : ok
+[13:29:27] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la dimension existe : ok
+[13:29:27] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] plus petit bras de mer : 5300 blocs
+[13:29:27] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : 23 iles a au moins 5000 blocs les unes des autres : ok
+[13:29:29] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ile 2.3 : arrivee 6490, 66, -12581, biome automne, sol 8, troncs 1558, feuilles 215, fleurs 0, 2257 ms
+[13:29:29] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : ile 2.3 (automne) : ok
+[13:29:30] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 2212ms or 44 ticks behind
+[13:29:31] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : les blocs des villes de l'ile 0 existent tous : ok
+[13:29:31] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : chaque ville connait son nom, la place du milieu n'en a pas : ok
+[13:29:32] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ville -355 -440 : 2603 blocs conformes, 0 differents ()
+[13:29:32] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la ville en -355 -440 est posee comme sur le plan : ok
+[13:29:32] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ville -500 -440 : 221 blocs conformes, 0 differents ()
+[13:29:32] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la ville en -500 -440 est posee comme sur le plan : ok
+[13:29:33] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ville -738 -444 : 881 blocs conformes, 0 differents ()
+[13:29:33] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la ville en -738 -444 est posee comme sur le plan : ok
+[13:29:33] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ville 540 -330 : 281 blocs conformes, 0 differents ()
+[13:29:33] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la ville en 540 -330 est posee comme sur le plan : ok
+[13:29:34] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ville 560 -240 : 1009 blocs conformes, 0 differents ()
+[13:29:34] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la ville en 560 -240 est posee comme sur le plan : ok
+[13:29:35] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ville 720 -430 : 1639 blocs conformes, 0 differents ()
+[13:29:35] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la ville en 720 -430 est posee comme sur le plan : ok
+[13:29:36] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ville -400 345 : 152 blocs conformes, 0 differents ()
+[13:29:36] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la ville en -400 345 est posee comme sur le plan : ok
+[13:29:36] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ville -575 250 : 1894 blocs conformes, 1 differents (minecraft:andesite -> Block{minecraft:coal_ore} ; )
+[13:29:36] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la ville en -575 250 est posee comme sur le plan : ok
+[13:29:38] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ville 390 345 : 145 blocs conformes, 0 differents ()
+[13:29:38] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la ville en 390 345 est posee comme sur le plan : ok
+[13:29:38] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ville 560 196 : 160 blocs conformes, 0 differents ()
+[13:29:38] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la ville en 560 196 est posee comme sur le plan : ok
+[13:29:39] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ville 0 0 : 170 blocs conformes, 0 differents ()
+[13:29:39] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la ville en 0 0 est posee comme sur le plan : ok
+[13:29:40] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ville -5868 -6466 : 199 blocs conformes, 0 differents ()
+[13:29:40] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la ville en -5868 -6466 est posee comme sur le plan : ok
+[13:29:40] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ville -5862 -6516 : 3848 blocs conformes, 0 differents ()
+[13:29:40] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la ville en -5862 -6516 est posee comme sur le plan : ok
+[13:29:41] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ville -6468 -6772 : 3442 blocs conformes, 0 differents ()
+[13:29:41] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la ville en -6468 -6772 est posee comme sur le plan : ok
+[13:29:42] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ville -6526 -6456 : 1808 blocs conformes, 0 differents ()
+[13:29:42] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la ville en -6526 -6456 est posee comme sur le plan : ok
+[13:29:43] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ville -6311 -6436 : 996 blocs conformes, 0 differents ()
+[13:29:43] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la ville en -6311 -6436 est posee comme sur le plan : ok
+[13:29:43] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ville -6926 -6436 : 784 blocs conformes, 0 differents ()
+[13:29:43] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la ville en -6926 -6436 est posee comme sur le plan : ok
+[13:29:44] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ville -6166 -6566 : 814 blocs conformes, 0 differents ()
+[13:29:44] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la ville en -6166 -6566 est posee comme sur le plan : ok
+[13:29:45] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ville 6501 -12930 : 289 blocs conformes, 0 differents ()
+[13:29:45] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la ville en 6501 -12930 est posee comme sur le plan : ok
+[13:29:46] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ville 6499 -13044 : 5929 blocs conformes, 0 differents ()
+[13:29:46] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la ville en 6499 -13044 est posee comme sur le plan : ok
+[13:29:47] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ville 6504 -12867 : 6047 blocs conformes, 0 differents ()
+[13:29:47] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la ville en 6504 -12867 est posee comme sur le plan : ok
+[13:29:47] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ville 6506 -12596 : 2365 blocs conformes, 0 differents ()
+[13:29:47] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la ville en 6506 -12596 est posee comme sur le plan : ok
+[13:29:48] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ville 6336 -13187 : 598 blocs conformes, 0 differents ()
+[13:29:48] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la ville en 6336 -13187 est posee comme sur le plan : ok
+[13:29:49] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ville 6124 -12961 : 1729 blocs conformes, 0 differents ()
+[13:29:49] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la ville en 6124 -12961 est posee comme sur le plan : ok
+[13:29:49] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] ville 6836 -12962 : 4420 blocs conformes, 0 differents ()
+[13:29:49] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la ville en 6836 -12962 est posee comme sur le plan : ok
+[13:29:50] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : 1.1, le rite de la Sibylle existe d'un bout a l'autre (perles, dauphin, trepied, appel, perles rendues) : ok
+[13:29:52] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : 1.1, l'offrande au dieu endormi existe d'un bout a l'autre (or, bassin, colosse) : ok
+[13:29:53] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : 1.1, le rite des quatre braseros existe d'un bout a l'autre (feux, venue, extinction) : ok
+[13:29:55] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : 2.3, le geolier et ses trois clefs existent d'un bout a l'autre (crochets, serrure, herse, venue, cage) : ok
+[13:29:57] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] vieux chateau et prison : 16625 cases, 57 squelettes, 14 coffres
+[13:29:57] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : 2.3, les squelettes, le tapis et les coffres de la prison et du vieux chateau sont a leur place : ok
+[13:29:58] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] retouches : 18 chunks ; le plus gros, 4168 cases : neuf [0, 4167, 1], refait [2768, 1400, 0]
+[13:29:58] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : 2.3, les retouches des mises a jour existent, et reprennent un monde d'avant : ok
+[13:29:59] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : 2.3, le trone du roi dechu existe d'un bout a l'autre (couronne, siege, eveil) : ok
+[13:29:59] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] livre : gardien E:-62,114,-378 Block{onepiecemod:feu_sacre}[facing=north,lit=false] -> BlockPos{x=-6560, y=113, z=-6874}
+[13:29:59] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] livre : gardien E:-55,110,-427 Block{onepiecemod:feu_sacre}[facing=north,lit=false] -> BlockPos{x=-6553, y=110, z=-6922}
+[13:30:00] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] livre : gardien E:-36,110,-418 Block{onepiecemod:feu_sacre}[facing=north,lit=false] -> BlockPos{x=-6532, y=110, z=-6912}
+[13:30:00] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] livre : gardien E:-56,114,-450 Block{onepiecemod:feu_sacre}[facing=north,lit=false] -> BlockPos{x=-6554, y=114, z=-6945}
+[13:30:00] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] livre : gardien E:-83,110,-438 Block{onepiecemod:feu_sacre}[facing=north,lit=false] -> BlockPos{x=-6581, y=109, z=-6934}
+[13:30:00] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] livre : gardien E:-72,110,-416 Block{onepiecemod:feu_sacre}[facing=north,lit=false] -> BlockPos{x=-6570, y=109, z=-6912}
+[13:30:00] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] livre : gardien E:-34,114,-451 Block{onepiecemod:feu_sacre}[facing=north,lit=false] -> BlockPos{x=-6528, y=114, z=-6948}
+[13:30:00] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] livre : sibylle E:-412,16,710 Block{onepiecemod:perle_sibylle}[facing=south,lit=true] -> BlockPos{x=-6909, y=16, z=-5788}
+[13:30:00] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] livre : sibylle E:-414,16,726 Block{onepiecemod:perle_sibylle}[facing=north,lit=true] -> BlockPos{x=-6909, y=16, z=-5768}
+[13:30:00] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] livre : sibylle E:-394,16,710 Block{onepiecemod:perle_sibylle}[facing=south,lit=true] -> BlockPos{x=-6891, y=16, z=-5788}
+[13:30:00] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] livre : sibylle E:-396,16,726 Block{onepiecemod:perle_sibylle}[facing=north,lit=true] -> BlockPos{x=-6891, y=16, z=-5768}
+[13:30:00] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] livre : pegase E:-47,142,-254 Block{onepiecemod:brasero_vent}[facing=north,lit=false] -> BlockPos{x=-6545, y=141, z=-6750}
+[13:30:00] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] livre : pegase E:-47,142,-232 Block{onepiecemod:brasero_vent}[facing=north,lit=false] -> BlockPos{x=-6545, y=141, z=-6728}
+[13:30:00] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] livre : pegase E:-21,142,-254 Block{onepiecemod:brasero_vent}[facing=north,lit=false] -> BlockPos{x=-6519, y=141, z=-6750}
+[13:30:00] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] livre : pegase E:-21,142,-232 Block{onepiecemod:brasero_vent}[facing=north,lit=false] -> BlockPos{x=-6519, y=141, z=-6728}
+[13:30:00] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] livre : geolier A:-304,86,-150 Block{onepiecemod:crochet_clef}[facing=west,lit=true] -> BlockPos{x=6190, y=85, z=-13142}
+[13:30:00] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] livre : geolier A:-293,79,-176 Block{onepiecemod:crochet_clef}[facing=west,lit=true] -> BlockPos{x=6201, y=78, z=-13168}
+[13:30:00] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] livre : geolier A:-339,72,-186 Block{onepiecemod:crochet_clef}[facing=east,lit=true] -> BlockPos{x=6157, y=71, z=-13176}
+[13:30:01] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] livre : mine A:-240,58,-290 Block{onepiecemod:autel_coeur}[facing=south,lit=true,morceau=0] -> BlockPos{x=6256, y=58, z=-13284}
+[13:30:01] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] livre : mine A:-396,37,-336 Block{onepiecemod:autel_coeur}[facing=south,lit=true,morceau=1] -> BlockPos{x=6100, y=37, z=-13330}
+[13:30:01] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] livre : mine A:-346,18,-344 Block{onepiecemod:autel_coeur}[facing=east,lit=true,morceau=2] -> BlockPos{x=6150, y=18, z=-13338}
+[13:30:01] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : le livre des boss mene partout ou il dit (chaque lieu existe) : ok
+[13:30:03] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : 2.3, le coeur de l'arbre colossal existe d'un bout a l'autre (nid, gland, tertre, vieil arbre) : ok
+[13:30:04] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : 2.3, le coeur d'or du colosse existe d'un bout a l'autre (autels, sommeil, trois morceaux, reveil) : ok
+[13:30:04] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] labyrinthe : 12 grottes ; un morceau rebouche : 4190 cases fausses, 4190 recreusees, 0 encore fausses (d'abord 0)
+[13:30:04] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : 2.3, le labyrinthe de grottes existe, et se creuse aussi dans un monde d'avant : ok
+[13:30:15] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : 1.1, les habitants existent, chacun a son poste dans la ville : ok
+[13:30:27] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : 2.3, les missions et les boutiques de Momijima et d'Elyshimasi existent, chacune d'un bout a l'autre : ok
+[13:30:29] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] zones de mer sur 2500 points : {DEEP=191, KELP_GOLD=292, KELP_DARK=282, CORAL=825, SHOAL=380, SEAGRASS=245, SAND=285}
+[13:30:29] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : les sept zones de mer existent : ok
+[13:30:29] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] Monde : la pioche existe encore pour le jeu (un nom de trop dans une liste de blocs la casse entiere) : ok
+[13:30:29] [Server thread/INFO] [ne.le.on.OnePieceMod/]: [SELFTEST] RESULTAT: OK
+[13:30:29] [Server thread/INFO] [minecraft/MinecraftServer]: Stopping server
+[13:30:29] [Server thread/INFO] [minecraft/MinecraftServer]: Saving players
+[13:30:29] [Server thread/INFO] [minecraft/MinecraftServer]: Saving worlds
+[13:30:31] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[13:30:31] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[13:30:31] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/onepiecemod:grand_line
+[13:30:36] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[13:30:36] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[13:30:36] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[13:30:36] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (grand_line): All chunks are saved
+[13:30:36] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[13:30:36] [Server thread/INFO] [minecraft/MinecraftServer]: ThreadedAnvilChunkStorage: All dimensions are saved
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/selftest-1798896525935.json
+
+BUILD SUCCESSFUL in 1m 54s
+7 actionable tasks: 4 executed, 3 up-to-date
