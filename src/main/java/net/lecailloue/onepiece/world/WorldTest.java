@@ -102,7 +102,7 @@ public final class WorldTest {
             if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] habitants : {}", mal);
             return mal.isEmpty();
         });
-        step.accept("Monde : 2.3, les missions et les boutiques de Momijima existent, chacune d'un bout a l'autre", () -> {
+        step.accept("Monde : 2.3, les missions et les boutiques de Momijima et d'Elyshimasi existent, chacune d'un bout a l'autre", () -> {
             String mal = Quetes.essai(level(), net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level()));
             if (!mal.isEmpty()) OnePieceMod.LOGGER.error("[SELFTEST] missions : {}", mal);
             return mal.isEmpty();

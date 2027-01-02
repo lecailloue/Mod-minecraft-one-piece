@@ -20,12 +20,16 @@ public final class JournalScreen extends PageRoman {
 
     private Quetes.Quete lue;
     private int defile;
+    /** L'ile dont on lit les missions. */
+    private boolean momiji;
 
     public JournalScreen() { this(QueteClient.suivie()); }
 
     JournalScreen(Quetes.Quete lue) {
         super(Component.translatable("onepiecemod.journal.titre"));
         this.lue = lue;
+        var p = net.minecraft.client.Minecraft.getInstance().player;
+        momiji = lue != null ? lue.momiji() : p == null || p.getX() > 0;
     }
 
     @Override
@@ -43,14 +47,15 @@ public final class JournalScreen extends PageRoman {
     @Override
     protected void page(GuiGraphics g, float partial) {
         var m = QueteClient.etats;
-        if (lue == null) lue = QueteClient.suivie();
-        mot(g, title, 102, 21, 1.1F, ENCRE, true);
+        if (lue == null && QueteClient.suivie() != null && QueteClient.suivie().momiji() == momiji) lue = QueteClient.suivie();
+        onglet(g, 24, false);
+        onglet(g, 103, true);
         // trois listes l'une sous l'autre : une ligne est un titre de liste (Component) ou une mission
         List<Object> tout = new ArrayList<>();
         long jour = QueteClient.jour();
-        liste(tout, "onepiecemod.journal.encours", Quetes.TOUTES.stream().filter(q -> Quetes.encours(m, q)).toList());
-        liste(tout, "onepiecemod.journal.dispo", m.isEmpty() ? List.of() : Quetes.TOUTES.stream().filter(q -> Quetes.libre(m, q, jour)).toList());
-        liste(tout, "onepiecemod.journal.finies", Quetes.TOUTES.stream().filter(q -> Quetes.finie(m, q) || q.jour() && !Quetes.encours(m, q) && !Quetes.libre(m, q, jour) && m.containsKey(q.id() + "#f")).toList());
+        liste(tout, "onepiecemod.journal.encours", Quetes.TOUTES.stream().filter(q -> q.momiji() == momiji && Quetes.encours(m, q)).toList());
+        liste(tout, "onepiecemod.journal.dispo", Quetes.TOUTES.stream().noneMatch(q -> q.momiji() == momiji && m.containsKey(q.id())) ? List.of() : Quetes.TOUTES.stream().filter(q -> q.momiji() == momiji && Quetes.libre(m, q, jour)).toList());
+        liste(tout, "onepiecemod.journal.finies", Quetes.TOUTES.stream().filter(q -> q.momiji() == momiji && (Quetes.finie(m, q) || q.jour() && !Quetes.encours(m, q) && !Quetes.libre(m, q, jour) && m.containsKey(q.id() + "#f"))).toList());
         defile = Mth.clamp(defile, 0, Math.max(0, tout.size() - LIGNES));
         if (tout.isEmpty()) bloc(g, Component.translatable("onepiecemod.journal.vide"), 26, 50, 152, 0.8F, ENCRE);
         for (int i = 0; i < Math.min(LIGNES, tout.size()); i++) {
@@ -78,9 +83,30 @@ public final class JournalScreen extends PageRoman {
             g.fill(182, 45, 184, 45 + h, 0x30603818);
             g.fill(182, a, 184, a + h * LIGNES / tout.size(), 0xA0966634);
         }
-        mot(g, Component.translatable("onepiecemod.journal.renom", Quetes.finies(m), Quetes.remise(m)), 26, 219, 0.66F, PALE, false);
+        mot(g, Component.translatable("onepiecemod.journal.renom", Quetes.finies(m, momiji), Quetes.remise(m, momiji)), 26, 219, 0.66F, PALE, false);
         if (lue == null) mot(g, Component.translatable("onepiecemod.journal.choisis"), 282, 50, 0.8F, PALE, true);
         else droite(g, lue);
+    }
+
+    /** Le nom d'une ile, en haut de la page : on lit ses missions. */
+    private void onglet(GuiGraphics g, float x, boolean a) {
+        Component t = Component.translatable(a ? "onepiecemod.journal.momijima" : "onepiecemod.journal.elyshimasi");
+        boolean ici = a == momiji, dessus = sur(x, 16, 76, 15);
+        g.pose().pushPose();
+        g.pose().translate(x, 16, 0);
+        g.fill(1, 0, 75, 15, ici ? a ? 0xFFA83428 : 0xFF2C7A82 : dessus ? 0x50A06020 : 0x28805020);
+        g.fill(0, 1, 76, 14, ici ? a ? 0xFFA83428 : 0xFF2C7A82 : dessus ? 0x50A06020 : 0x28805020);
+        if (ici) g.renderOutline(2, 2, 72, 11, 0x90FFE0A0);
+        g.pose().popPose();
+        mot(g, t, x + 38, 20, 0.85F, ici ? 0xFFFFF0D0 : PALE, true);
+        zones.add(new Zone(x, 16, 76, 15, () -> {
+            if (momiji != a) {
+                momiji = a;
+                lue = null;
+                defile = 0;
+                clic();
+            }
+        }));
     }
 
     private static void liste(List<Object> tout, String cle, List<Quetes.Quete> l) {

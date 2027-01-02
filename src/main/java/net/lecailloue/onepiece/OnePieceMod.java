@@ -361,6 +361,14 @@ public class OnePieceMod {
     public static final DeferredItem<Item> CIDRE_MOMIJI = ITEMS.register("cidre_momiji", () -> new ObjetIle(new Item.Properties().stacksTo(16).food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(2).saturationModifier(0.4F).alwaysEdible()
             .effect(() -> new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 160, 0), 1).effect(() -> new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 900, 0), 1)
             .usingConvertsTo(net.minecraft.world.item.Items.GLASS_BOTTLE).build()), true));
+    /** Celles d'Elyshimasi : les dango du cuisinier, le the des Bambous, le nectar qui fait respirer sous l'eau, le medaillon de la paix. */
+    public static final DeferredItem<Item> DANGO_CERISIER = ITEMS.register("dango_cerisier", () -> new ObjetIle(new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(6).saturationModifier(0.8F).alwaysEdible()
+            .effect(() -> new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DIG_SPEED, 1800, 0), 1).build()), false));
+    public static final DeferredItem<Item> THE_BAMBOU = ITEMS.register("the_bambou", () -> new ObjetIle(new Item.Properties().stacksTo(16).food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(1).saturationModifier(0.4F).alwaysEdible()
+            .effect(() -> new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.ABSORPTION, 2400, 1), 1).build()), true));
+    public static final DeferredItem<Item> NECTAR_GLYCINE = ITEMS.register("nectar_glycine", () -> new ObjetIle(new Item.Properties().stacksTo(16).food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).alwaysEdible()
+            .effect(() -> new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WATER_BREATHING, 3600, 0), 1).usingConvertsTo(net.minecraft.world.item.Items.GLASS_BOTTLE).build()), true));
+    public static final DeferredItem<Item> MEDAILLON_ELYSHIMASI = ITEMS.register("medaillon_elyshimasi", () -> new ObjetIle(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant(), false));
     public static final DeferredItem<Item> INSIGNE_MOMIJIMA = ITEMS.register("insigne_momijima", () -> new ObjetIle(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant(), false));
     public static final DeferredItem<Item> SEVE_OR = ITEMS.register("seve_or", () -> new ChoseArbre(ChoseArbre.Genre.SEVE, new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
     public static final DeferredItem<Item> GRAINE_BOND = ITEMS.register("graine_bond", () -> new ChoseArbre(ChoseArbre.Genre.BOND, new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
@@ -625,7 +633,7 @@ public class OnePieceMod {
                 out.accept(BATON_ARBRE.get());
                 out.accept(GLAND_OR.get());
                 for (var chose : java.util.List.of(FEUILLE_OR, SEVE_OR, GRAINE_BOND, SPORES_DORMANTES, BOURGEON_RETOUR, SIFFLET_RACINE)) out.accept(chose.get());
-                for (var chose : java.util.List.of(MOMIJI_MANJU, CIDRE_MOMIJI, INSIGNE_MOMIJIMA)) out.accept(chose.get());
+                for (var chose : java.util.List.of(MOMIJI_MANJU, CIDRE_MOMIJI, INSIGNE_MOMIJIMA, DANGO_CERISIER, THE_BAMBOU, NECTAR_GLYCINE, MEDAILLON_ELYSHIMASI)) out.accept(chose.get());
                 out.accept(COURONNE_ROI.get());
                 out.accept(CLEF_CACHOT.get());
                 COEUR_OR.forEach(morceau -> out.accept(morceau.get()));

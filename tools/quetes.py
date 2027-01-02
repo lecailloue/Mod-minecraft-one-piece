@@ -1,4 +1,4 @@
-"""Les missions de Momijima : leurs textes (fr, en), et la planche de dialogue (textures/gui/dialogue.png, 768 x 480 pour 384 x 240). La liste des missions est dans world/Quetes.java, les etals dans world/Boutiques.java."""
+"""Les missions de Momijima (celles d'Elyshimasi : quetes_ely.py) : leurs textes (fr, en), et la planche de dialogue (textures/gui/dialogue.png, 768 x 480 pour 384 x 240). La liste des missions est dans world/Quetes.java, les etals dans world/Boutiques.java."""
 import json, re, numpy as np
 from scipy import ndimage as nd
 from PIL import Image
@@ -68,7 +68,7 @@ D = {
 }
 # les pirates crient (leurs noms et ces phrases vont aussi dans habitants_mots_automne)
 if __name__ == "__main__":
-    T.update(D); json.dump({"parent": "minecraft:item/template_spawn_egg"}, open(A+"models/item/pirate_spawn_egg.json", "w"))
+    import quetes_ely; quetes_ely.textes(q); T.update(D); T.update(quetes_ely.D); json.dump({"parent": "minecraft:item/template_spawn_egg"}, open(A+"models/item/pirate_spawn_egg.json", "w"))
     for i, l in enumerate(("fr_fr", "en_us")):
         p = A+f"lang/{l}.json"; d = json.load(open(p, encoding="utf-8")); d.update({k: v[i] for k, v in T.items()})
         for k, v in d.items():   # l'ile a un nom, maintenant
@@ -81,22 +81,28 @@ if __name__ == "__main__":
     def boite(x0, y0, x1, y1, c=0): d = np.maximum(np.maximum(x0+c-xx, xx-(x1-1-c)), 0), np.maximum(np.maximum(y0+c-yy, yy-(y1-1-c)), 0); return (xx >= x0) & (xx < x1) & (yy >= y0) & (yy < y1) & (np.hypot(*d) <= c+.5)
     def teint(m, c, k): O[m, :3] = (np.array(c)*k[..., None])[m]; O[m, 3] = 255
     grain = px(.80+.30*nd.zoom(r.random((H//4+4, W//60+4)), (4, 60), order=1)[:H, :W]+.10*brou(10)); pap = px(.93+.10*brou(70)+.05*brou(12)+.03*r.random((H, W)))
-    X0, Y0, X1, Y1 = 12, 264, 756, 472
-    teint(boite(X0, Y0, X1, Y1, 10), (60, 34, 26), grain); teint(boite(X0+4, Y0+4, X1-4, Y1-4, 8), (140, 86, 52), grain); teint(boite(X0+14, Y0+14, X1-14, Y1-14, 4), (62, 36, 26), grain); P = boite(X0+18, Y0+18, X1-18, Y1-18, 3); d_ = nd.distance_transform_edt(P); teint(P, (240, 221, 178), px(pap*(1-.22*np.exp(-d_/8))))
-    m = boite(X0+24, Y0+24, X1-24, Y1-24, 3) & ~boite(X0+26, Y0+26, X1-26, Y1-26, 3); O[m, :3] = O[m, :3]*.55+np.array((150, 96, 48))*.45
-    # le cadre du portrait, a gauche
-    a0, b0, a1, b1 = 30, 190, 196, 456; teint(boite(a0-8, b0-8, a1+8, b1+8, 8), (60, 34, 26), grain); teint(boite(a0-5, b0-5, a1+5, b1+5, 6), (206, 158, 76), px(.84+.26*brou(9))); teint(boite(a0-1, b0-1, a1+1, b1+1, 3), (60, 34, 22), px(.9+.2*brou(8))); m = boite(a0, b0, a1, b1, 2); u, v = (xx-(a0+a1)/2)/(a1-a0)*2, (yy-b0)/(b1-b0); c0, c1 = np.array((236, 178, 104)), np.array((150, 62, 44)); k = np.clip(v*1.05, 0, 1)[..., None]; O[m, :3] = np.clip((c0*(1-k)+c1*k)*px(.90+.20*brou(40))[..., None], 0, 255)[m]; O[m, 3] = 255
-    # le cartouche du nom
-    teint(boite(212, 244, 470, 284, 8), (60, 34, 26), grain); teint(boite(216, 248, 466, 280, 6), (150, 42, 40), px(.86+.20*brou(8))); m = boite(221, 253, 461, 275, 3) & ~boite(223, 255, 459, 273, 3); O[m, :3] = (236, 190, 98)
-    # des feuilles d'erable posees sur les coins
+    def planche(nom, sombre, cadre, creux, papier, filet, or_, fond, cartouche, dessin, pose, voile=(.90, .20)):
+        global O
+        O = np.zeros((H, W, 4)); X0, Y0, X1, Y1 = 12, 264, 756, 472
+        teint(boite(X0, Y0, X1, Y1, 10), sombre, grain); teint(boite(X0+4, Y0+4, X1-4, Y1-4, 8), cadre, grain); teint(boite(X0+14, Y0+14, X1-14, Y1-14, 4), creux, grain); P = boite(X0+18, Y0+18, X1-18, Y1-18, 3); d_ = nd.distance_transform_edt(P); teint(P, papier, px(pap*(1-.22*np.exp(-d_/8))))
+        m = boite(X0+24, Y0+24, X1-24, Y1-24, 3) & ~boite(X0+26, Y0+26, X1-26, Y1-26, 3); O[m, :3] = O[m, :3]*.55+np.array(filet)*.45
+        # le cadre du portrait, a gauche
+        a0, b0, a1, b1 = 30, 190, 196, 456; teint(boite(a0-8, b0-8, a1+8, b1+8, 8), sombre, grain); teint(boite(a0-5, b0-5, a1+5, b1+5, 6), or_, px(.84+.26*brou(9))); teint(boite(a0-1, b0-1, a1+1, b1+1, 3), creux, px(.9+.2*brou(8))); m = boite(a0, b0, a1, b1, 2); u, v = (xx-(a0+a1)/2)/(a1-a0)*2, (yy-b0)/(b1-b0); c0, c1 = np.array(fond[0]), np.array(fond[1]); k = np.clip(v*1.05, 0, 1)[..., None]; O[m, :3] = np.clip((c0*(1-k)+c1*k)*px(voile[0]+voile[1]*brou(40))[..., None], 0, 255)[m]; O[m, 3] = 255
+        # le cartouche du nom
+        teint(boite(212, 244, 470, 284, 8), sombre, grain); teint(boite(216, 248, 466, 280, 6), cartouche, px(.86+.20*brou(8))); m = boite(221, 253, 461, 275, 3) & ~boite(223, 255, 459, 273, 3); O[m, :3] = (236, 190, 98)
+        def feuille(x, y, s, pal):
+            for j, l in enumerate(dessin):
+                for i, c in enumerate(l):
+                    if c != ".": O[y+j*s:y+j*s+s, x+i*s:x+i*s+s] = (*pal["abcd".index(c)], 255)
+        for x, y, s, p_ in pose: feuille(x, y, s, p_)
+        Image.fromarray(np.clip(O, 0, 255).astype(np.uint8)).save(A+f"textures/gui/{nom}.png", optimize=True)
     F = """.......b........|......bab.......|..b...bab...b...|..bb..bab..bb...|..bab.bab.bab...|.bbaabbabbaacb..|..baaababaaac...|...baaabaaac....|.bbbaaabaaaccb..|..baaaababaac...|...bbaaabacc....|.....bbabcc.....|.......dc.......|.......d........|......dd........""".split("|")
-    def feuille(x, y, s, pal):
-        for j, l in enumerate(F):
-            for i, c in enumerate(l):
-                if c != ".": O[y+j*s:y+j*s+s, x+i*s:x+i*s+s] = (*pal["abcd".index(c)], 255)
     R_, J_, G_ = ((232, 84, 62), (196, 48, 46), (146, 30, 40), (96, 44, 30)), ((255, 214, 120), (240, 170, 62), (200, 118, 40), (110, 62, 30)), ((250, 156, 76), (228, 108, 44), (176, 70, 34), (104, 52, 30))
-    for x, y, s, p_ in ((690, 246, 4, R_), (652, 250, 3, J_), (716, 292, 2, G_), (708, 430, 3, J_), (676, 446, 2, R_), (4, 440, 3, R_), (176, 444, 2, G_)): feuille(x, y, s, p_)
-    Image.fromarray(np.clip(O, 0, 255).astype(np.uint8)).save(A+"textures/gui/dialogue.png", optimize=True)
+    planche("dialogue", (60, 34, 26), (140, 86, 52), (62, 36, 26), (240, 221, 178), (150, 96, 48), (206, 158, 76), ((236, 178, 104), (150, 62, 44)), (150, 42, 40), F, ((690, 246, 4, R_), (652, 250, 3, J_), (716, 292, 2, G_), (708, 430, 3, J_), (676, 446, 2, R_), (4, 440, 3, R_), (176, 444, 2, G_)))
+    # celle d'Elyshimasi : marbre pale, or et turquoise, et des fleurs de cerisier
+    C = """.....bbb.....|....baaab....|....baaab....|.bbb.bab.bbb.|baaabbcbbaaab|baaaccdccaaab|.baabcdcbaab.|..bbcdddcbb..|...bbcdcbb...|..baaabaaab..|..baaab.aaab.|..baab..baab.|...bb....bb..""".split("|")
+    P_, B_, M_ = ((255, 214, 226), (244, 160, 186), (226, 96, 138), (255, 226, 130)), ((255, 244, 246), (250, 204, 218), (232, 132, 164), (255, 214, 110)), ((248, 178, 200), (226, 112, 152), (186, 62, 108), (255, 214, 110))
+    planche("dialogue_ely", (48, 56, 76), (222, 216, 206), (176, 132, 62), (247, 238, 218), (176, 140, 78), (212, 166, 82), ((150, 214, 234), (246, 186, 204)), (30, 112, 118), C, ((700, 244, 4, P_), (664, 254, 3, B_), (722, 292, 2, M_), (712, 432, 3, B_), (682, 448, 2, M_), (4, 440, 3, P_), (178, 446, 2, B_)), (.97, .05))
     # les signes au-dessus des habitants : ! a prendre, ? a finir, ? en cours
     EX = """................|.....kkkkkk.....|....kaaabbbk....|....kabbbbck....|....kabbbbck....|....kabbbbck....|.....kabbck.....|.....kabbck.....|.....kabbck.....|......kbck......|......kkkk......|.....kkkkkk.....|.....kabbck.....|.....kbbcck.....|.....kkkkkk.....|................"""
     IN = """....kkkkkkkk....|...kaaabbbbbk...|..kaabbbbbbbck..|..kabbkkkkbbck..|..kabk...kbbck..|..kkkk..kkbbck..|......kkabbck...|.....kkabbck....|.....kabbck.....|.....kabck......|.....kkkkk......|....kkkkkk......|....kabbck......|....kbbcck......|....kkkkkk......|................"""

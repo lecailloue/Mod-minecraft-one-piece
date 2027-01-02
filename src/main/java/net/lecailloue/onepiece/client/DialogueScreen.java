@@ -21,7 +21,7 @@ import java.util.List;
 
 /** Quelqu'un nous parle : son portrait qui respire, sa phrase qui s'ecrit, et ce qu'on peut repondre (une mission, sa boutique, au revoir). Le monde reste visible derriere. */
 public final class DialogueScreen extends PageRoman {
-    private static final ResourceLocation IMAGE = OnePieceMod.id("textures/gui/dialogue.png");
+    private static final ResourceLocation IMAGE = OnePieceMod.id("textures/gui/dialogue.png"), IMAGE_ELY = OnePieceMod.id("textures/gui/dialogue_ely.png");
 
     private QueteNet.Dialogue d;
     private Habitant lui;
@@ -48,6 +48,7 @@ public final class DialogueScreen extends PageRoman {
         if (lui == null && mc.level != null && mc.level.getEntity(d.entite()) instanceof Habitant h) {
             lui = OnePieceMod.HABITANT.get().create(mc.level);
             if (lui != null) lui.devient(h.metier());
+            ely = !h.nom().startsWith("a_");
         }
     }
 
@@ -70,7 +71,7 @@ public final class DialogueScreen extends PageRoman {
 
     @Override
     protected void page(GuiGraphics g, float partial) {
-        g.blit(IMAGE, 0, 0, L, H, 0, 0, 768, 480, 768, 480);
+        g.blit(ely ? IMAGE_ELY : IMAGE, 0, 0, L, H, 0, 0, 768, 480, 768, 480);
         if (lui == null) return;
         portrait(g, partial);
         Component nom = QueteClient.metier(lui.nom());

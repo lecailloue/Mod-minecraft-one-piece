@@ -275,6 +275,9 @@ public final class FeuxSacres extends SavedData {
         if (s.getBlock() instanceof Feu) level.setBlock(p, s.setValue(Feu.LIT, false), 3);
     }
 
+    /** Quelqu'un vient le chercher pour sa mission (Quetes) : s'il est deja tombe, tout recommence. */
+    static void reveille(ServerLevel level) { if (of(level).vaincu) recommence(level); }
+
     /** Tout revient comme au premier jour : les feux morts, la porte fermee, le gardien a son poste, le coffre plein. */
     static void recommence(ServerLevel level) {
         FeuxSacres f = of(level);

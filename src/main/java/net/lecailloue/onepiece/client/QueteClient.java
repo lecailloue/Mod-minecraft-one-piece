@@ -91,14 +91,15 @@ public final class QueteClient {
         List<Component> l = new ArrayList<>();
         Quetes.Etape e = Quetes.etape(etats, q);
         if (Quetes.prete(etats, q, p)) {
-            l.add(Component.translatable("onepiecemod.journal.rends", metier(q.rend())));
+            l.add(Component.translatable(q.rend().equals(q.donneur()) ? "onepiecemod.journal.rends" : "onepiecemod.journal.voir", metier(q.rend())));
             return l;
         }
         if (e == null) return l;
         MutableComponent t = Component.translatable("onepiecemod.quete." + q.id() + "." + q.etapes().indexOf(e));
         if (e.combien() > 1) t.append("  " + Quetes.compte(etats, q) + " / " + e.combien());
         l.add(t);
-        for (Quetes.Objet o : e.objets()) {
+        if (e.genre() == Quetes.Genre.NUIT && !Quetes.nuit(p.level())) l.add(Component.translatable("onepiecemod.journal.nuit").withColor(PALE & 0xFFFFFF));
+        if (e.genre() == Quetes.Genre.APPORTE) for (Quetes.Objet o : e.objets()) {
             int n = Math.min(o.n(), p.getInventory().countItem(o.quoi().get()));
             l.add(Component.literal(n + " / " + o.n() + "  ").append(o.quoi().get().getDescription()).withColor(n >= o.n() ? 0x8FD06A : PALE & 0xFFFFFF));
         }
@@ -122,7 +123,7 @@ public final class QueteClient {
         g.fill(x, y + 1, x + 1, y + h - 1, 0xA0301C14);
         g.fill(x + large - 1, y + 1, x + large, y + h - 1, 0xA0301C14);
         g.fill(x + 1, y + haut - 1, x + large - 1, y + haut, 0x70F0BE5E);
-        g.fill(x + 2, y + 2, x + 4, y + haut - 3, 0xFFC8402E);
+        g.fill(x + 2, y + 2, x + 4, y + haut - 3, q.momiji() ? 0xFFC8402E : 0xFF45B8B0);
         Component titre = q.titre();
         FormattedCharSequence t = font.split(titre, large - 14).get(0);
         g.drawString(font, t, x + 7, y + 3, OR);
@@ -165,7 +166,7 @@ public final class QueteClient {
     /** Le signe : un point d'exclamation dore s'il a une mission, un point d'interrogation quand il attend. */
     static void signe(Habitant h, float partial, PoseStack pose, MultiBufferSource buffers, org.joml.Quaternionf camera) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.screen instanceof DialogueScreen || !h.nom().startsWith("a_") || mc.player.distanceToSqr(h) > 40 * 40 || Glow.shadow()) return;
+        if (mc.player == null || mc.screen instanceof DialogueScreen || h.nom().startsWith("p_") || mc.player.distanceToSqr(h) > 40 * 40 || Glow.shadow()) return;
         int m = MARQUES.computeIfAbsent(h.nom(), k -> Quetes.marque(etats, k, mc.player, jour()));
         if (m == 0) return;
         float t = h.tickCount + partial + h.getId() * 13 % 100, u = (m == 2 ? 0 : m == 3 ? 1 : 2) / 3F, k = 0.36F;
