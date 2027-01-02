@@ -368,6 +368,7 @@ public final class Quetes {
     }
 
     private static void prend(ServerPlayer p, Map<String, Integer> m, Quete q) {
+        if (m.isEmpty()) p.sendSystemMessage(Component.translatable("onepiecemod.quete.note", Component.keybind("key.onepiecemod.journal")).withStyle(ChatFormatting.YELLOW));
         m.put(q.id, 0);
         m.remove(q.id + "#n");
         if (q.temps > 0) m.put(q.id + "#t", (int) (p.level().getGameTime() / 20) + q.temps);

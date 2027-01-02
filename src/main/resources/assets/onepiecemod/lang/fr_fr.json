@@ -6018,5 +6018,6 @@
   "onepiecemod.quete.prisonnier.indice": "On dit que trois clefs pendent encore dans la prison, et qu'une grande serrure les attend au fond, sur une estrade.",
   "onepiecemod.quete.or.indice": "On dit qu'il dort parce qu'on lui a pris son cœur, en trois morceaux, et que le labyrinthe les garde sur des autels.",
   "onepiecemod.quete.roi.indice": "On dit qu'il ne se lève que pour qui porte sa couronne et ose son trône. La couronne dort avec les siens, sous l'estrade.",
-  "onepiecemod.quete.arbre.indice": "On dit qu'un gland d'or mûrit dans le nid, tout en haut, et que la terre du creux attend qu'on l'y plante."
+  "onepiecemod.quete.arbre.indice": "On dit qu'un gland d'or mûrit dans le nid, tout en haut, et que la terre du creux attend qu'on l'y plante.",
+  "onepiecemod.quete.note": "C'est noté dans ton journal des missions : touche %s."
 }
