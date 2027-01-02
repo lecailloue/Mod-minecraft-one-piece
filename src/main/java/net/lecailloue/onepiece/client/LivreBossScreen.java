@@ -255,8 +255,8 @@ public final class LivreBossScreen extends Screen {
         if (lui == null || casse) return;
         g.enableScissor((int) (x0 + 25 * s), (int) (y0 + 48 * s), (int) (x0 + 179 * s), (int) (y0 + 181 * s));
         g.pose().pushPose();
-        g.pose().translate(0, 0, 120);
         boolean long_ = b.id().equals("dragon");   // trente blocs de long : on le montre de trois quarts
+        g.pose().translate(0, 0, long_ ? 700 : 120);   // rien de lui ne passe derriere la page
         float yaw = 180 + tour + (long_ ? 48 : 0) + 24 * Mth.sin((age + partial) * 0.035F);
         lui.yBodyRot = lui.yBodyRotO = lui.yHeadRot = lui.yHeadRotO = yaw;
         lui.setYRot(yaw);
