@@ -334,6 +334,17 @@ public class OnePieceMod {
     public static final DeferredItem<Item> ROI_DECHU_EGG = ITEMS.register("roi_dechu_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(ROI_DECHU, 0xB81C2C, 0xE8A030, new Item.Properties()));
     public static final DeferredItem<Item> EPEE_ROI = ITEMS.register("epee_roi", () -> new EpeeRoi(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).fireResistant()));
     public static final DeferredItem<Item> COURONNE_ROI = ITEMS.register("couronne_roi", () -> new CouronneRoi(new Item.Properties().rarity(net.minecraft.world.item.Rarity.RARE).fireResistant()));
+    /** Le vieil arbre, ses racines et ses feuilles, ses enfants, son baton et le gland d'or (world/CoeurArbre). */
+    public static final DeferredHolder<EntityType<?>, EntityType<VieilArbre>> VIEIL_ARBRE = ENTITIES.register("vieil_arbre",
+            () -> EntityType.Builder.<VieilArbre>of(VieilArbre::new, MobCategory.MONSTER).sized(2.3F, 6.3F).eyeHeight(5.8F).clientTrackingRange(12).updateInterval(1).build("vieil_arbre"));
+    public static final DeferredHolder<EntityType<?>, EntityType<EclatArbre>> ECLAT_ARBRE = ENTITIES.register("eclat_arbre",
+            () -> EntityType.Builder.<EclatArbre>of(EclatArbre::new, MobCategory.MISC).sized(0.9F, 0.6F).clientTrackingRange(8).updateInterval(1).fireImmune().build("eclat_arbre"));
+    public static final DeferredHolder<EntityType<?>, EntityType<Sylvestre>> SYLVESTRE = ENTITIES.register("sylvestre",
+            () -> EntityType.Builder.<Sylvestre>of(Sylvestre::new, MobCategory.MONSTER).sized(0.75F, 1.25F).eyeHeight(0.95F).clientTrackingRange(8).build("sylvestre"));
+    public static final DeferredItem<Item> VIEIL_ARBRE_EGG = ITEMS.register("vieil_arbre_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(VIEIL_ARBRE, 0x5A3422, 0xC82838, new Item.Properties()));
+    public static final DeferredItem<Item> SYLVESTRE_EGG = ITEMS.register("sylvestre_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(SYLVESTRE, 0x8A5438, 0xF0A830, new Item.Properties()));
+    public static final DeferredItem<Item> BATON_ARBRE = ITEMS.register("baton_arbre", () -> new BatonArbre(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
+    public static final DeferredItem<Item> GLAND_OR = ITEMS.register("gland_or", () -> new GlandOr(new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.RARE).fireResistant()));
     /** Son coeur, casse en trois (world/CoeurMine) : le cote gauche, le cote droit, la pointe. */
     public static final java.util.List<DeferredItem<Item>> COEUR_OR = java.util.stream.Stream.of("coeur_or_gauche", "coeur_or_droit", "coeur_or_pointe").map(n -> ITEMS.<Item>registerItem(n, p -> new Item(p) {
         @Override
@@ -589,6 +600,8 @@ public class OnePieceMod {
                 out.accept(BOULET_GEOLIER.get());
                 out.accept(PIOCHE_COLOSSE.get());
                 out.accept(EPEE_ROI.get());
+                out.accept(BATON_ARBRE.get());
+                out.accept(GLAND_OR.get());
                 out.accept(COURONNE_ROI.get());
                 out.accept(CLEF_CACHOT.get());
                 COEUR_OR.forEach(morceau -> out.accept(morceau.get()));
@@ -605,6 +618,8 @@ public class OnePieceMod {
                 out.accept(GEOLIER_EGG.get());
                 out.accept(COLOSSE_MINE_EGG.get());
                 out.accept(ROI_DECHU_EGG.get());
+                out.accept(VIEIL_ARBRE_EGG.get());
+                out.accept(SYLVESTRE_EGG.get());
                 out.accept(HABITANT_EGG.get());
                 for (SeaMonster.Kind kind : SeaMonster.Kind.values()) out.accept(SEA_EGGS.get(kind).get());
                 for (SeaFish.Kind kind : SeaFish.Kind.values()) out.accept(FISH_EGGS.get(kind).get());
@@ -640,6 +655,8 @@ public class OnePieceMod {
             e.put(GEOLIER.get(), Geolier.createAttributes().build());
             e.put(COLOSSE_MINE.get(), ColosseMine.createAttributes().build());
             e.put(ROI_DECHU.get(), RoiDechu.createAttributes().build());
+            e.put(VIEIL_ARBRE.get(), VieilArbre.createAttributes().build());
+            e.put(SYLVESTRE.get(), Sylvestre.createAttributes().build());
             e.put(HABITANT.get(), Habitant.createAttributes().build());
             e.put(SNOWMAN.get(), SnowSoldier.createAttributes().build());
             e.put(STORM_DRAGON.get(), StormDragon.createAttributes().build());

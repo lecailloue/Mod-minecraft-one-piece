@@ -1,0 +1,1 @@
+{"loader":"neoforge:separate_transforms","parent":"neoforge:item/default","gui_light":"front","base":{"parent":"onepiecemod:item/gland_or_main"},"perspectives":{"gui":{"parent":"minecraft:item/generated","textures":{"layer0":"onepiecemod:item/gland_or"}}}}

@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/totem_ancetre"},"facing=east":{"model":"onepiecemod:block/ville/totem_ancetre","y":90},"facing=south":{"model":"onepiecemod:block/ville/totem_ancetre","y":180},"facing=west":{"model":"onepiecemod:block/ville/totem_ancetre","y":270}}}

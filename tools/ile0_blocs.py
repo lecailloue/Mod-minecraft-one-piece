@@ -6,6 +6,7 @@ import json, os
 import numpy as np
 from PIL import Image
 RES = "src/main/resources/"; A = RES+"assets/onepiecemod/"; ID = "onepiecemod:"
+SUITE = []
 def rng(name): return np.random.default_rng(sum(ord(c)*(i+7) for i, c in enumerate(name)))
 def soft(r, cell):
     n = 16//cell; g = r.random((n, n)); g = np.pad(g, (0, 1), mode="wrap"); y, x = np.mgrid[0:16, 0:16]/cell; i, j = y.astype(int), x.astype(int); a, b = y-i, x-j
@@ -477,10 +478,12 @@ def touffes(L):
         q = {"up": (a, 16, b, a+u, 16+e, b+v), "down": (a, -e, b, a+u, 0, b+v), "north": (a, b, -e, a+u, b+v, 0), "south": (a, b, 16, a+u, b+v, 16+e), "west": (-e, a, b, 0, a+u, b+v), "east": (16, a, b, 16+e, a+u, b+v)}[f]; u0, v0 = min(a, 16-u), min(b, 16-v)
         E.append({"from": [round(k, 1) for k in q[:3]], "to": [round(k, 1) for k in q[3:]], "faces": {g: {"texture": "#all", "cullface": f, "uv": [round(k, 1) for k in ((u0, v0, u0+u, v0+v) if g == f else (u0, v0, u0+max(u, v), v0+e))]} for g in ALLF if g != opp[f]}})
     return E
+SUITE = globals().get('SUITE', [])   # ce qu'un fichier de blocs veut ecrire lui-meme, a la fin
 def main():
     fr, en, out, tools = {}, {}, [], {}
     for b in C.values():
         n, k = b["name"], b["kind"]; t = ID+"block/ville/"+n; M = A+"models/block/ville/"; b["tex"] and png(n, b["tex"](rng(n)))
+        if b.get("anim"): dump(A+f"textures/block/ville/{n}.png.mcmeta", {"animation": {"frametime": b["anim"], "interpolate": True}})
         if k == "texture": continue
         fr["block.onepiecemod."+n], en["block.onepiecemod."+n] = b["fr"], b["en"]; item = {"parent": t}; cut = {"render_type": "minecraft:cutout"}
         if k == "porte": porte3d(n, M); item = {"parent": "minecraft:item/generated", "textures": {"layer0": t}}
@@ -490,7 +493,7 @@ def main():
             dump(A+f"blockstates/{n}.json", {"variants": {"": {"model": t}}}); dump(A+f"blockstates/{n}_escalier.json", {"variants": stairs(n+"_escalier")}); dump(A+f"blockstates/{n}_dalle.json", {"variants": {"type=bottom": {"model": t+"_dalle"}, "type=top": {"model": t+"_dalle_top"}, "type=double": {"model": t}}})
             for suf, f, e in (("_escalier", "Escalier : ", " Stairs"), ("_dalle", "Dalle : ", " Slab")): dump(A+f"models/item/{n+suf}.json", {"parent": t+suf}); fr["block.onepiecemod."+n+suf], en["block.onepiecemod."+n+suf] = f+b["fr"].lower(), b["en"]+e
             if "roche" in b: dump(M+n+".json", {"parent": "minecraft:block/block", "loader": ID+"feuillage", "cases": 12, "style": "roche", "pepites": b["roche"], "relief": b.get("relief", 1.0), "textures": {"all": ID+"block/ville/"+b.get("image", "roche_grand"), "particle": t, "or": ID+"block/ville/or_poli", "gangue": ID+"block/ville/gangue_or"}})
-            if b.get("ecorce"): dump(M+n+".json", {"parent": "minecraft:block/block", "loader": ID+"feuillage", "cases": 8, "axe": b["ecorce"], "textures": {"all": ID+"block/ville/ecorce_colosse_grand", "couche": ID+"block/ville/ecorce_colosse_couche_grand", "particle": t}})
+            if b.get("ecorce"): dump(M+n+".json", {"parent": "minecraft:block/block", "loader": ID+"feuillage", "cases": 8, "axe": b["ecorce"], "textures": {"all": ID+f"block/ville/{b.get('image', 'ecorce_colosse')}_grand", "couche": ID+f"block/ville/{b.get('image', 'ecorce_colosse')}_couche_grand", "particle": t}})
             if b.get("continu"): dump(M+n+".json", {"parent": "minecraft:block/block", "loader": ID+"continu", "cases": b["continu"], "textures": {"all": t+"_grand", "particle": t}})
             if b.get("variantes"):
                 noms = [n]+[f"{n}_v{i}" for i in range(2, b["variantes"]+1)]; dump(A+f"blockstates/{n}.json", {"variants": {"": [{"model": ID+"block/ville/"+q} for q in noms]}})
@@ -534,6 +537,10 @@ def main():
             dump(A+f"blockstates/{n}.json", {"variants": {f"{q},lit={str(l).lower()}": {**m_, "model": m_["model"]+("" if l else "_vide")} for q, m_ in turned(t).items() for l in (False, True)}})
         elif k == "coussin":   # la couronne sur son coussin, ou le coussin tout seul
             for suf in ("", "_vide"): tx, E = {}, []; elements(b, tx, E); suf or (tx.update({q_: v_ for q_, v_ in TEX_ROI.items() if "acier" not in q_}), E.extend(paves_roi("couronne", .62, 8, 13.9-95.4*.62, 8))); tx["particle"] = mat("pf"); dump(M+n+suf+".json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, "render_type": "minecraft:cutout"})
+            dump(A+f"blockstates/{n}.json", {"variants": {f"{q},lit={str(l).lower()}": {**m_, "model": m_["model"]+("" if l else "_vide")} for q, m_ in turned(t).items() for l in (False, True)}})
+        elif k == "nid":   # le gland d'or dans son nid, ou le nid tout seul
+            for suf in ("", "_vide"):
+                tx, E = {}, []; elements(b, tx, E); [e.update(rotation={"origin": list(o_), "axis": ax_, "angle": an_}) for e, (ax_, an_, o_) in zip(E, b["penche"])]; E = E[:b["garde"]] if suf else E; tx["particle"] = mat("w1"); dump(M+n+suf+".json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, "render_type": "minecraft:cutout"})
             dump(A+f"blockstates/{n}.json", {"variants": {f"{q},lit={str(l).lower()}": {**m_, "model": m_["model"]+("" if l else "_vide")} for q, m_ in turned(t).items() for l in (False, True)}})
         elif k == "autel_coeur":   # un morceau du coeur d'or sur son autel (trois morceaux, trois dessins), ou plus rien
             for j_ in range(4): tx, E = {}, []; elements(b, tx, E); j_ < 3 and (tx.update({"or": ID+"block/ville/or_poli", "braise": ID+"block/ville/coeur_braise"}), E.extend(coeur_pieces(j_, (4, -2, 1)[j_], 14.4 if j_ < 2 else 16.4))); tx["particle"] = mat("pf"); dump(M+n+("_vide" if j_ == 3 else f"_{j_}" if j_ else "")+".json", {"parent": "minecraft:block/block", "textures": tx, "elements": E, "render_type": "minecraft:cutout"})
@@ -580,5 +587,6 @@ def main():
     for l, d in (("fr_fr", fr), ("en_us", en)):
         p = A+f"lang/{l}.json"; s = open(p, encoding="utf-8").read().rstrip(); old = json.loads(s); new = {k: v for k, v in d.items() if k not in old}
         if new: s = s[:-1].rstrip()+",\n"+",\n".join(f"  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in new.items())+"\n}\n"; json.loads(s); open(p, "w", encoding="utf-8").write(s)
+    for f_ in SUITE: f_(elements, dump)
     print(len(out), "familles", sum(len(names(b)) for b in C.values()), "blocs")
 if __name__ == "__main__": main()

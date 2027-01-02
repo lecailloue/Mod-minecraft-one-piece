@@ -22,4 +22,5 @@ def roi():
             for i in range(3):
                 for j in range(7): k = 2-i if f == "east" else i; i_, k_, y_ = I(357-s*9, -324-b-1+k)+(102+11-j,); V[i_, k_, y_] = pid(f"o:loque_roi_{i}{j}[facing={f}]")
     print("la salle du roi :", n[0], "chevaliers,", n[1], "bannieres")
-def tout(): roi()
+def tout():
+    roi(); import arbre; arbre.tout()

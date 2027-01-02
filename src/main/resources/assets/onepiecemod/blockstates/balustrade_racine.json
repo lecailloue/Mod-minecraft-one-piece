@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"onepiecemod:block/ville/balustrade_racine"},"facing=east":{"model":"onepiecemod:block/ville/balustrade_racine","y":90},"facing=south":{"model":"onepiecemod:block/ville/balustrade_racine","y":180},"facing=west":{"model":"onepiecemod:block/ville/balustrade_racine","y":270}}}
