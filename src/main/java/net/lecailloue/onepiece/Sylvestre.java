@@ -63,11 +63,17 @@ public class Sylvestre extends PathfinderMob implements Enemy {
     /** Numero d'ordre * 8 + geste : tout changement lance le geste. */
     private static final EntityDataAccessor<Integer> GESTE = SynchedEntityData.defineId(Sylvestre.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> PAISIBLE = SynchedEntityData.defineId(Sylvestre.class, EntityDataSerializers.BOOLEAN);
+    /** Ce qu'il fait dans l'arbre (world/PetitPeuple) : 0 rien, sinon il tient boutique, ou il joue. */
+    private static final EntityDataAccessor<Integer> METIER = SynchedEntityData.defineId(Sylvestre.class, EntityDataSerializers.INT);
 
     private VieilArbre pere;
     private int timer, repos = 20, ordre, attend, salue = 100, offre;
     private boolean porte;
     private Vec3 elan;
+    /** Un sifflet l'a appele : il se bat pour celui-la, un moment. */
+    private java.util.UUID maitre;
+    private Player patron;
+    private int vie;
     /** C'est un de ceux de l'arbre colossal : CoeurArbre veille sur eux. */
     public boolean duCoeur;
 
@@ -114,6 +120,22 @@ public class Sylvestre extends PathfinderMob implements Enemy {
     /** L'un de ceux qui vivent dans l'arbre. */
     public void paisible(boolean oui) { entityData.set(PAISIBLE, oui); }
 
+    public void metier(int m) {
+        entityData.set(METIER, m);
+        if (m == net.lecailloue.onepiece.world.PetitPeuple.CACHE || m == net.lecailloue.onepiece.world.PetitPeuple.FARCEUR) getAttribute(Attributes.SCALE).setBaseValue(m == net.lecailloue.onepiece.world.PetitPeuple.CACHE ? 0.62 : 0.86);
+    }
+
+    public int metier() { return entityData.get(METIER); }
+
+    /** Appele par un sifflet : quarante-cinq secondes a son service. */
+    public void ami(Player p) {
+        maitre = p.getUUID();
+        patron = p;
+        vie = 900;
+    }
+
+    public boolean estAmi() { return maitre != null; }
+
     public boolean estPaisible() { return entityData.get(PAISIBLE); }
 
     public VieilArbre pere() { return pere; }
@@ -128,6 +150,7 @@ public class Sylvestre extends PathfinderMob implements Enemy {
         builder.define(GENRE, REJETON);
         builder.define(GESTE, 0);
         builder.define(PAISIBLE, false);
+        builder.define(METIER, 0);
     }
 
     @Override
@@ -145,8 +168,8 @@ public class Sylvestre extends PathfinderMob implements Enemy {
     @Override
     protected void registerGoals() {   // quand il est paisible, il se promene
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6) {
-            @Override public boolean canUse() { return estPaisible() && geste() == DEBOUT && super.canUse(); }
-            @Override public boolean canContinueToUse() { return estPaisible() && geste() == DEBOUT && super.canContinueToUse(); }
+            @Override public boolean canUse() { return estPaisible() && metier() == 0 && geste() == DEBOUT && super.canUse(); }
+            @Override public boolean canContinueToUse() { return estPaisible() && metier() == 0 && geste() == DEBOUT && super.canContinueToUse(); }
         });
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 7) { @Override public boolean canUse() { return estPaisible() && super.canUse(); } });
         goalSelector.addGoal(7, new RandomLookAroundGoal(this) { @Override public boolean canUse() { return estPaisible() && super.canUse(); } });
@@ -162,9 +185,9 @@ public class Sylvestre extends PathfinderMob implements Enemy {
     /** Il retourne a la terre. */
     public void retourne() { if (isAlive() && geste() != RETOUR) lance(RETOUR); }
 
-    private boolean proie(LivingEntity e) { return e != null && e != this && e.isAlive() && e.level() == level() && distanceToSqr(e) < 44 * 44 && !(e instanceof Sylvestre) && !(e instanceof VieilArbre) && !(e instanceof Player p && (p.isCreative() || p.isSpectator())); }
+    private boolean proie(LivingEntity e) { return e != null && e != this && e.isAlive() && e.level() == level() && distanceToSqr(e) < 44 * 44 && !(maitre == null ? e instanceof Sylvestre || e instanceof VieilArbre : e.getUUID().equals(maitre) || e instanceof Sylvestre s && (s.estPaisible() || s.maitre != null)) && !(e instanceof Player p && (p.isCreative() || p.isSpectator())); }
 
-    boolean ennemi(LivingEntity e) { return proie(e) && (e == getTarget() || e == getLastHurtByMob() || e instanceof Player); }
+    boolean ennemi(LivingEntity e) { return proie(e) && (e == getTarget() || e == getLastHurtByMob() || maitre == null && e instanceof Player); }
 
     private void son(SoundEvent s, float volume, float ton) { level().playSound(null, getX(), getY(), getZ(), s, SoundSource.HOSTILE, volume, ton + (random.nextFloat() - 0.5F) * 0.1F); }
 
@@ -207,7 +230,10 @@ public class Sylvestre extends PathfinderMob implements Enemy {
         float mal = (float) getAttributeValue(Attributes.ATTACK_DAMAGE), w = getBbWidth();
         LivingEntity foe = getTarget();
         if (foe != null && !proie(foe)) setTarget(foe = null);
-        if (foe == null && !estPaisible() && tickCount % 10 == 0) {
+        if (maitre != null) {
+            foe = sert(server, foe);
+            if (isRemoved()) return;
+        } else if (foe == null && !estPaisible() && tickCount % 10 == 0) {
             level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(26, 12, 26), this::proie).stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(this))).ifPresent(this::setTarget);
             if (getTarget() == null && proie(getLastHurtByMob())) setTarget(getLastHurtByMob());
             foe = getTarget();
@@ -248,6 +274,23 @@ public class Sylvestre extends PathfinderMob implements Enemy {
             case BOND -> bond(server, g, foe, mal, w);
             default -> chasse(foe, g, w);
         }
+    }
+
+    /** Il suit celui qui l'a siffle, et s'en prend a qui il frappe, ou a qui le frappe. */
+    private LivingEntity sert(ServerLevel server, LivingEntity foe) {
+        Player m = server.getPlayerByUUID(maitre);
+        if (m == null && patron != null && !patron.isRemoved() && patron.level() == server) m = patron;
+        if (--vie <= 0 || m == null || !m.isAlive() || distanceToSqr(m) > 40 * 40) {
+            retourne();
+            return null;
+        }
+        if (tickCount % 8 == 0 && (foe == null || distanceToSqr(m) > 20 * 20)) {
+            LivingEntity frappe = m.getLastHurtMob(), frappeur = m.getLastHurtByMob();
+            foe = proie(frappe) && m.tickCount - m.getLastHurtMobTimestamp() < 200 ? frappe : proie(frappeur) ? frappeur : proie(getLastHurtByMob()) ? getLastHurtByMob() : null;
+            setTarget(foe);
+        }
+        if (foe == null && geste() == DEBOUT && tickCount % 8 == 0 && distanceToSqr(m) > 4 * 4) getNavigation().moveTo(m, 1.25);
+        return foe;
     }
 
     private void calme(int ticks) {
@@ -302,7 +345,7 @@ public class Sylvestre extends PathfinderMob implements Enemy {
 
     private void chasse(LivingEntity foe, int g, float w) {
         if (estPaisible() || foe == null) {
-            if (estPaisible() && g != SOUCHE && salue == 0 && onGround()) {   // un petit salut a qui s'approche
+            if (estPaisible() && g != SOUCHE && metier() != net.lecailloue.onepiece.world.PetitPeuple.CACHE && salue == 0 && onGround()) {   // un petit salut a qui s'approche
                 Player p = level().getNearestPlayer(this, 5);
                 salue = 60;
                 if (p != null && !p.isSpectator()) {
@@ -334,6 +377,10 @@ public class Sylvestre extends PathfinderMob implements Enemy {
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack tenu = player.getItemInHand(hand);
+        if (metier() > 0 && estPaisible()) {   // il tient boutique, ou il joue
+            if (hand == InteractionHand.MAIN_HAND && geste() != CACHE && geste() != RETOUR && level() instanceof ServerLevel server) net.lecailloue.onepiece.world.PetitPeuple.parle(server, this, player);
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (!estPaisible() || geste() != DEBOUT || !(tenu.is(Items.GLOW_BERRIES) || tenu.is(Items.SWEET_BERRIES) || tenu.is(Items.APPLE))) return super.mobInteract(player, hand);
         if (level() instanceof ServerLevel server) {
             if (offre > 0) return InteractionResult.CONSUME;
@@ -343,7 +390,7 @@ public class Sylvestre extends PathfinderMob implements Enemy {
             lance(SALUE);
             son(SoundEvents.FOX_EAT, 1, 1.3F);
             server.sendParticles(ParticleTypes.HEART, getX(), getY() + getBbHeight() + 0.3, getZ(), 5, 0.3, 0.2, 0.3, 0);
-            ItemStack don = switch (random.nextInt(genre() == BICHE ? 4 : 7)) {
+            ItemStack don = random.nextInt(4) == 0 ? new ItemStack(OnePieceMod.FEUILLE_OR.get()) : switch (random.nextInt(genre() == BICHE ? 4 : 7)) {
                 case 0 -> new ItemStack(Items.EMERALD, 1 + random.nextInt(2));
                 case 1 -> new ItemStack(Items.HONEY_BOTTLE);
                 case 2 -> new ItemStack(Items.GOLDEN_CARROT, 2);
@@ -364,6 +411,14 @@ public class Sylvestre extends PathfinderMob implements Enemy {
     public boolean hurt(DamageSource source, float amount) {
         if (level().isClientSide) return super.hurt(source, amount);
         if (source.getEntity() instanceof Sylvestre || source.getEntity() instanceof VieilArbre || source.is(DamageTypes.IN_WALL) || geste() == CACHE || source.is(DamageTypes.FALL)) return false;
+        if (maitre != null && source.getEntity() != null && source.getEntity().getUUID().equals(maitre)) return false;
+        if (metier() > 0) {   // un marchand ne se bat pas : il rentre sous terre, et boude
+            if (geste() != RETOUR && source.getEntity() instanceof Player) {
+                net.lecailloue.onepiece.world.PetitPeuple.boude(this);
+                retourne();
+            }
+            return false;
+        }
         boolean fait = super.hurt(source, amount);
         if (fait && level() instanceof ServerLevel server) {
             server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DARK_OAK_LOG.defaultBlockState()), getX(), getY() + getBbHeight() * 0.6, getZ(), 8, 0.2, 0.2, 0.2, 0.06);
@@ -374,6 +429,11 @@ public class Sylvestre extends PathfinderMob implements Enemy {
     }
 
     public void sefache(LivingEntity e) {
+        if (metier() > 0) {
+            net.lecailloue.onepiece.world.PetitPeuple.boude(this);
+            retourne();
+            return;
+        }
         paisible(false);
         setTarget(e);
         repos = 10;
@@ -405,6 +465,7 @@ public class Sylvestre extends PathfinderMob implements Enemy {
         super.addAdditionalSaveData(tag);
         tag.putInt("Genre", genre());
         tag.putBoolean("Paisible", estPaisible());
+        tag.putInt("Metier", metier());
     }
 
     @Override
@@ -412,6 +473,7 @@ public class Sylvestre extends PathfinderMob implements Enemy {
         if (tag.contains("Genre")) genre(Mth.clamp(tag.getInt("Genre"), 0, 2));
         super.readAdditionalSaveData(tag);
         paisible(tag.getBoolean("Paisible"));
+        metier(tag.getInt("Metier"));
     }
 
     @Override
@@ -420,13 +482,17 @@ public class Sylvestre extends PathfinderMob implements Enemy {
         else noActionTime = 0;
     }
 
-    @Override public boolean shouldBeSaved() { return pere == null && !duCoeur && super.shouldBeSaved(); }
+    @Override public boolean shouldBeSaved() { return pere == null && !duCoeur && maitre == null && super.shouldBeSaved(); }
+
+    @Override protected boolean shouldDropLoot() { return maitre == null && metier() == 0 && super.shouldDropLoot(); }
+
+    @Override public boolean shouldDropExperience() { return maitre == null && metier() == 0 && super.shouldDropExperience(); }
 
     @Override public boolean removeWhenFarAway(double d) { return false; }
 
     @Override public boolean isPickable() { return geste() != RETOUR && geste() != CACHE && super.isPickable(); }
 
-    @Override public boolean isPushable() { return geste() == DEBOUT && super.isPushable(); }
+    @Override public boolean isPushable() { return geste() == DEBOUT && metier() == 0 && super.isPushable(); }
 
     @Override public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(1.5); }
 

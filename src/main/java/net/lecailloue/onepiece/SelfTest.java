@@ -1221,6 +1221,32 @@ public final class SelfTest {
             player.getMainHandItem().use(level, player, net.minecraft.world.InteractionHand.MAIN_HAND);
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, tenu);
         }, () -> a.getHealth() <= a.getMaxHealth() - 8);
+        step("Petit peuple : les spores engourdissent ce qui est devant", 10, () -> {
+            player.teleportTo(0.5, 200, 0.5);
+            player.setYRot(0);
+            player.setXRot(0);
+            a = mob(EntityType.IRON_GOLEM, 0.5, 4);
+            ChoseArbre.souffle(level, player);
+        }, () -> a.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN) && a.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS));
+        step("Petit peuple : le sifflet appelle deux petits, qui frappent qui nous frappons", 190, () -> {
+            player.teleportTo(0.5, 200, 0.5);
+            a = mob(EntityType.IRON_GOLEM, 0.5, 5);
+            player.setLastHurtMob(a);
+            if (ChoseArbre.siffle(level, player) != 2) throw new IllegalStateException("il n'en vient pas deux");
+        }, () -> {
+            var eux = level.getEntitiesOfClass(Sylvestre.class, player.getBoundingBox().inflate(20), Sylvestre::estAmi);
+            boolean bien = eux.size() == 2 && a.getHealth() <= a.getMaxHealth() - 4 && player.getHealth() == player.getMaxHealth();
+            eux.forEach(net.minecraft.world.entity.Entity::discard);
+            return bien;
+        });
+        step("Petit peuple : la seve soigne et chasse les maux", 6, () -> {
+            player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, 200));
+            new ItemStack(OnePieceMod.SEVE_OR.get()).finishUsingItem(level, player);
+        }, () -> {
+            boolean bien = !player.hasEffect(net.minecraft.world.effect.MobEffects.POISON) && player.hasEffect(net.minecraft.world.effect.MobEffects.ABSORPTION);
+            player.removeAllEffects();
+            return bien;
+        });
         step("Pegase : deux poings, puis un coup de pied", 56, () -> pegase(a = mob(EntityType.IRON_GOLEM, 0.5, 3.5), HommePegase.HUMAIN).lance(HommePegase.POINGS), () -> pegase.getMaxHealth() == 540 && a.getHealth() <= a.getMaxHealth() - 22);
         step("Pegase : ses boules de feu vert", 60, () -> pegase(a = mob(EntityType.IRON_GOLEM, 0.5, 11.5), HommePegase.HUMAIN).lance(HommePegase.TRAITS), () -> a.getHealth() <= a.getMaxHealth() - 16);
         step("Pegase : sa foulee renverse", 36, () -> pegase(a = mob(EntityType.IRON_GOLEM, 0.5, 9.5), HommePegase.HUMAIN).lance(HommePegase.FOULEE), () -> a.getHealth() <= a.getMaxHealth() - 8);
