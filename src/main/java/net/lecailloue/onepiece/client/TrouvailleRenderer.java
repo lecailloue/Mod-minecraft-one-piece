@@ -38,8 +38,8 @@ public class TrouvailleRenderer extends EntityRenderer<Trouvaille> {
         pose.translate(0, haut, 0);
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(t * 2.2F));
-        pose.scale(1.15F * naissance, 1.15F * naissance, 1.15F * naissance);
-        Minecraft.getInstance().getItemRenderer().renderStatic(x.objet(), ItemDisplayContext.GROUND, Glow.light(), OverlayTexture.NO_OVERLAY, pose, buffers, x.level(), x.getId());
+        pose.scale(1.5F * naissance, 1.5F * naissance, 1.5F * naissance);
+        Minecraft.getInstance().getItemRenderer().renderStatic(x.objet(), ItemDisplayContext.GROUND, Glow.light(), OverlayTexture.NO_OVERLAY, pose, type -> new Claire(buffers.getBuffer(type)), x.level(), x.getId());
         pose.popPose();
         float bat = 0.85F + 0.15F * Mth.sin(t * 0.13F);
         VertexConsumer out = buffers.getBuffer(Glow.veil(LUEUR));
@@ -47,14 +47,29 @@ public class TrouvailleRenderer extends EntityRenderer<Trouvaille> {
         pose.pushPose();
         pose.translate(0, 0.2F, 0);
         pose.mulPose(entityRenderDispatcher.cameraOrientation());
-        carre(out, pose, -0.62F * bat, -0.62F * bat, 0.62F * bat, 0.62F * bat, -0.12F, 0, 0.5F, (int) (210 * naissance));
+        carre(out, pose, -0.95F * bat, -0.95F * bat, 0.95F * bat, 0.95F * bat, -0.2F, 0, 0.5F, (int) (255 * naissance));
         pose.popPose();
         // le filet de lumiere, debout, qui tourne avec nous
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-entityRenderDispatcher.camera.getYRot()));
-        carre(out, pose, -0.16F, 0.1F, 0.16F, 2.7F + 0.2F * bat, 0, 0.5F, 1, (int) (190 * bat * naissance));
+        carre(out, pose, -0.24F, 0.1F, 0.24F, 3.1F + 0.2F * bat, 0, 0.5F, 1, (int) (235 * bat * naissance));
         pose.popPose();
         pose.popPose();
+    }
+
+    /** L'objet porte sa propre lumiere : toutes ses faces regardent le ciel, aucune ne s'assombrit en tournant. */
+    private record Claire(VertexConsumer vers) implements VertexConsumer {
+        @Override public VertexConsumer addVertex(float x, float y, float z) { vers.addVertex(x, y, z); return this; }
+
+        @Override public VertexConsumer setColor(int r, int v, int b, int a) { vers.setColor(r, v, b, a); return this; }
+
+        @Override public VertexConsumer setUv(float u, float v) { vers.setUv(u, v); return this; }
+
+        @Override public VertexConsumer setUv1(int u, int v) { vers.setUv1(u, v); return this; }
+
+        @Override public VertexConsumer setUv2(int u, int v) { vers.setUv2(u, v); return this; }
+
+        @Override public VertexConsumer setNormal(float x, float y, float z) { vers.setNormal(0, 1, 0); return this; }
     }
 
     private static void carre(VertexConsumer out, PoseStack pose, float x0, float y0, float x1, float y1, float z, float u0, float u1, int force) {

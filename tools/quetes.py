@@ -81,7 +81,7 @@ if __name__ == "__main__":
     def boite(x0, y0, x1, y1, c=0): d = np.maximum(np.maximum(x0+c-xx, xx-(x1-1-c)), 0), np.maximum(np.maximum(y0+c-yy, yy-(y1-1-c)), 0); return (xx >= x0) & (xx < x1) & (yy >= y0) & (yy < y1) & (np.hypot(*d) <= c+.5)
     def teint(m, c, k): O[m, :3] = (np.array(c)*k[..., None])[m]; O[m, 3] = 255
     grain = px(.80+.30*nd.zoom(r.random((H//4+4, W//60+4)), (4, 60), order=1)[:H, :W]+.10*brou(10)); pap = px(.93+.10*brou(70)+.05*brou(12)+.03*r.random((H, W)))
-    def planche(nom, sombre, cadre, creux, papier, filet, or_, fond, cartouche, dessin, pose, voile=(.90, .20)):
+    def planche(nom, sombre, cadre, creux, papier, filet, or_, fond, cartouche, dessin, pose, voile=(.90, .20), dx=0):
         global O
         O = np.zeros((H, W, 4)); X0, Y0, X1, Y1 = 12, 264, 756, 472
         teint(boite(X0, Y0, X1, Y1, 10), sombre, grain); teint(boite(X0+4, Y0+4, X1-4, Y1-4, 8), cadre, grain); teint(boite(X0+14, Y0+14, X1-14, Y1-14, 4), creux, grain); P = boite(X0+18, Y0+18, X1-18, Y1-18, 3); d_ = nd.distance_transform_edt(P); teint(P, papier, px(pap*(1-.22*np.exp(-d_/8))))
@@ -89,7 +89,7 @@ if __name__ == "__main__":
         # le cadre du portrait, a gauche
         a0, b0, a1, b1 = 30, 190, 196, 456; teint(boite(a0-8, b0-8, a1+8, b1+8, 8), sombre, grain); teint(boite(a0-5, b0-5, a1+5, b1+5, 6), or_, px(.84+.26*brou(9))); teint(boite(a0-1, b0-1, a1+1, b1+1, 3), creux, px(.9+.2*brou(8))); m = boite(a0, b0, a1, b1, 2); u, v = (xx-(a0+a1)/2)/(a1-a0)*2, (yy-b0)/(b1-b0); c0, c1 = np.array(fond[0]), np.array(fond[1]); k = np.clip(v*1.05, 0, 1)[..., None]; O[m, :3] = np.clip((c0*(1-k)+c1*k)*px(voile[0]+voile[1]*brou(40))[..., None], 0, 255)[m]; O[m, 3] = 255
         # le cartouche du nom
-        teint(boite(212, 244, 470, 284, 8), sombre, grain); teint(boite(216, 248, 466, 280, 6), cartouche, px(.86+.20*brou(8))); m = boite(221, 253, 461, 275, 3) & ~boite(223, 255, 459, 273, 3); O[m, :3] = (236, 190, 98)
+        teint(boite(212+dx, 244, 470+dx, 284, 8), sombre, grain); teint(boite(216+dx, 248, 466+dx, 280, 6), cartouche, px(.86+.20*brou(8))); m = boite(221+dx, 253, 461+dx, 275, 3) & ~boite(223+dx, 255, 459+dx, 273, 3); O[m, :3] = (236, 190, 98)
         def feuille(x, y, s, pal):
             for j, l in enumerate(dessin):
                 for i, c in enumerate(l):
@@ -102,10 +102,51 @@ if __name__ == "__main__":
     # celle d'Elyshimasi : marbre pale, or et turquoise, et des fleurs de cerisier
     C = """.....bbb.....|....baaab....|....baaab....|.bbb.bab.bbb.|baaabbcbbaaab|baaaccdccaaab|.baabcdcbaab.|..bbcdddcbb..|...bbcdcbb...|..baaabaaab..|..baaab.aaab.|..baab..baab.|...bb....bb..""".split("|")
     P_, B_, M_ = ((255, 214, 226), (244, 160, 186), (226, 96, 138), (255, 226, 130)), ((255, 244, 246), (250, 204, 218), (232, 132, 164), (255, 214, 110)), ((248, 178, 200), (226, 112, 152), (186, 62, 108), (255, 214, 110))
-    planche("dialogue_ely", (48, 56, 76), (222, 216, 206), (176, 132, 62), (247, 238, 218), (176, 140, 78), (212, 166, 82), ((150, 214, 234), (246, 186, 204)), (30, 112, 118), C, ((700, 244, 4, P_), (664, 254, 3, B_), (722, 292, 2, M_), (712, 432, 3, B_), (682, 448, 2, M_), (4, 440, 3, P_), (178, 446, 2, B_)), (.97, .05))
+    planche("dialogue_ely", (48, 56, 76), (222, 216, 206), (176, 132, 62), (247, 238, 218), (176, 140, 78), (212, 166, 82), ((150, 214, 234), (246, 186, 204)), (30, 112, 118), C, ((700, 244, 4, P_), (664, 254, 3, B_), (722, 292, 2, M_), (712, 432, 3, B_), (682, 448, 2, M_)), (.97, .05), 14)
+    # devant son portrait, un petit temple : deux colonnes ioniques, un fronton, trois marches ; et une branche de cerisier qui s'y accroche
+    K = dict(o=(70, 68, 84), h=(255, 253, 246), L=(244, 238, 226), b=(226, 217, 203), m=(198, 187, 174), d=(160, 149, 143), g=(240, 198, 108), G=(200, 148, 66), D=(138, 96, 46), t=(34, 122, 126), T=(64, 168, 164), s=(20, 78, 88), p=(255, 214, 226), q=(244, 160, 186), r=(214, 92, 134), y=(255, 226, 130), v=(104, 146, 74), V=(70, 104, 56), e=(96, 64, 54), E=(138, 98, 76))
+    Z = np.zeros((240, 384, 4)); r2 = np.random.default_rng(7)
+    def pt(x, y, c):
+        if 0 <= x < 384 and 0 <= y < 240: Z[y, x] = (*K[c], 255)
+    def carte(x, y, l, miroir=False): [pt(x+i, y+j, c) for j, t in enumerate(l.split("|")) for i, c in enumerate(t[::-1] if miroir else t) if c != "."]
+    FUT = "ohLmhLmLbmo"   # les cannelures, de la lumiere a l'ombre
+    for x0 in (7, 95):
+        for y in range(103, 218): [pt(x0+i, y, c) for i, c in enumerate(FUT)]; pt(x0+9, y, "d")
+        for _ in range(16): x, y = x0+1+r2.integers(9), 106+r2.integers(108); n = 2+r2.integers(5); [pt(x, min(216, y+k), "b" if FUT[x-x0] in "hL" else "d") for k in range(n)]   # le marbre a vecu
+        for x, y in ((2, 131), (3, 132), (3, 133), (4, 134), (4, 135), (5, 136)) if x0 == 95 else ((7, 176), (6, 177), (6, 178), (5, 179)): pt(x0+x, y, "d")
+        for k in (0, 1): [pt(x0+i, 104+k*3, "o" if i in (0, 10) else "G" if k else "m") for i in range(11)]
+        carte(x0-3, 94, ".ooooooooooooooo.|oLhhhhhLLLLLbbbmo|.oggggggggggggGo.|ooooLLLLbbbbooooo|ohLLoohLLbbooLbmo|oLoLhoLLbbmobLomo|oLoooobbbmmoooobo|obLLbodddddobbbmo|.oooo.ooooo.oooo.")
+        carte(x0-2, 216, "..ooooooooooo..|.ohhLLbbbbmmdo.|.oLLLbbbbmmddo.|ooooooooooooooo|ohhLLLbbbbbmmdo|oLLLbbbbbmmmddo|ooooooooooooooo")
+    for (y0, y1, x0, x1) in ((222, 227, 3, 110), (227, 233, 1, 112)):   # les marches
+        for y in range(y0, y1):
+            for x in range(x0, x1): pt(x, y, "o" if y in (y0, y1-1) or x in (x0, x1-1) else "h" if y == y0+1 else "b" if (x*7+y*3) % 11 else "m")
+        for x in range(x0+14+(y0 % 2)*9, x1-4, 23): [pt(x, y, "m") for y in range(y0+1, y1-1)]
+    for y in range(83, 95):   # l'entablement : une frise de grecques entre deux filets
+        for x in range(3, 110): pt(x, y, "o" if y in (83, 94) or x in (3, 109) else "h" if y == 84 else "g" if y == 85 else "G" if y == 92 else "m" if y == 93 else "L")
+    KEY = "######.|#....#.|#.##.#.|#.#..#.|###..##".split("|")
+    for x in range(5, 108): [pt(x, 87+j, "t") for j in range(5) if KEY[j][(x-5) % 7] == "#"]
+    for y in range(57, 84):   # le fronton
+        w = (y-57)/26*55
+        for x in range(0, 113):
+            a_ = abs(x-56); e_ = w-a_
+            if e_ < 0: continue
+            pt(x, y, "o" if e_ < 2.2 or y == 83 else "h" if e_ < 4.4 and x < 56 else "L" if e_ < 4.4 else "b" if e_ < 6.4 else "g" if e_ < 8.4 and x < 56 else "G" if e_ < 8.4 else "o" if e_ < 10.4 else "h" if y == 82 else "s" if e_ < 15 or r2.random() < .06 else "T" if r2.random() < .04 else "t")
+    carte(51, 70, ".....g.....|..g..g..g..|...gpqpg...|..gpqyqpg..|ggpqyyyqpgg|..gpqyqpG..|...GpqpG...|..G..G..G..|.....G.....")
+    for x, m_ in ((34, False), (66, True)): carte(x, 75, ".....g..g....|..g..gg.gg...|.gg.ggGgGggg.|gGGGGGGGGGGGg|.gg.GgGgGgg..|..g.gg.gg....|.....g..g....", m_)   # deux rameaux d'olivier
+    carte(52, 47, "...ggg...|..gGgGg..|.g.ggg.g.|gG.gGg.Gg|.gg.g.gg.|...GGG...|..oGgGo..|..ooooo..|...ooo...|..ooooo..|.ooLLboo.")
+    for x, m_ in ((0, False), (106, True)): carte(x, 76, "..gg...|.gGg...|.g.gg..|.ggGg..|ooooooo|ohLLbbo|ooooooo", m_)
+    # la branche : elle sort du pied et s'enroule autour de la colonne de gauche
+    for t_ in np.arange(0, 88, .25):
+        u_ = np.pi/2+t_*.17; x, y = 12+6.4*np.cos(u_+np.pi), 221-t_
+        if np.sin(u_) > -.12: [pt(int(round(x))+i, int(y)+j, "e" if i+j else "E") for i, j in ((1, 0), (0, 1), (0, 0))]
+    FL = ".qpq.|pqrqp|qryrq|pqrqp|.qpq."; BO = ".q.|qpr|.r."
+    for t_, f_ in ((7, 1), (13, 0), (36, 0), (41, 2), (46, 1), (73, 0), (78, 2), (85, 1), (88, 0)):
+        u_ = np.pi/2+t_*.17; x, y = int(round(12+6.4*np.cos(u_+np.pi))), int(221-t_); carte(x-3, y-3, "vv...|.Vvv.|..V..") if f_ != 1 else carte(x+1, y, ".vv|vV.|V.."); carte(x-2, y-2, FL) if f_ < 2 else carte(x, y-3, BO)
+    for x, y in ((0, 217), (19, 219), (100, 219)): carte(x, y, FL)
+    im = np.kron(Z, np.ones((2, 2, 1))); Image.fromarray(im.astype(np.uint8)).save(A+"textures/gui/dialogue_ely_temple.png", optimize=True)
     # ce qu'on cherche (client/TrouvailleRenderer) : a gauche le halo, a droite le filet de lumiere ; en gros pixels
     N = 32; L_ = np.zeros((N, 2*N, 4)); v, u = (np.mgrid[0:N, 0:N]+.5)/N*2-1; d = np.hypot(u, v); rais = np.exp(-np.abs(u*v)*26)*np.clip(1-d, 0, 1)**1.2; h = np.clip(1-d, 0, 1)**2.2*.75+rais*.55
-    L_[:, :N, :3] = np.array((255, 214, 120))+(np.array((255, 250, 226))-np.array((255, 214, 120)))*np.clip(h*1.3, 0, 1)[..., None]; L_[:, :N, 3] = np.clip(h, 0, 1)*255; f = np.exp(-(u/.34)**2)*np.clip((v+1)/2, 0, 1)**1.1; L_[:, N:, :3] = np.array((255, 226, 150))+(np.array((255, 252, 236))-np.array((255, 226, 150)))*np.exp(-(u/.2)**2)[..., None]; L_[:, N:, 3] = f*215; L_[..., 3] = np.round(L_[..., 3]/17)*17
+    L_[:, :N, :3] = np.array((255, 204, 92))+(np.array((255, 246, 206))-np.array((255, 204, 92)))*np.clip(h*1.3, 0, 1)[..., None]; L_[:, :N, 3] = np.clip(h, 0, 1)*255; f = np.exp(-(u/.34)**2)*np.clip((v+1)/2, 0, 1)**1.1; L_[:, N:, :3] = np.array((255, 212, 112))+(np.array((255, 248, 214))-np.array((255, 212, 112)))*np.exp(-(u/.2)**2)[..., None]; L_[:, N:, 3] = f*215; L_[..., 3] = np.round(L_[..., 3]/17)*17
     Image.fromarray(np.clip(L_, 0, 255).astype(np.uint8)).save(A+"textures/entity/trouvaille.png")
     # les signes au-dessus des habitants : ! a prendre, ? a finir, ? en cours
     EX = """................|.....kkkkkk.....|....kaaabbbk....|....kabbbbck....|....kabbbbck....|....kabbbbck....|.....kabbck.....|.....kabbck.....|.....kabbck.....|......kbck......|......kkkk......|.....kkkkkk.....|.....kabbck.....|.....kbbcck.....|.....kkkkkk.....|................"""
