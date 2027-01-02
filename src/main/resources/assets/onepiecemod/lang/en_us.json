@@ -6199,5 +6199,6 @@
   "item.onepiecemod.nectar_glycine": "Wisteria Nectar",
   "onepiecemod.objet.nectar_glycine": "One sip, and the sea grows light: you can breathe underwater.",
   "item.onepiecemod.medaillon_elyshimasi": "Medallion of Elyshimasi",
-  "onepiecemod.objet.medaillon_elyshimasi": "Given to the one who laid the four guardians to rest. The city's merchants give you a friend's price."
+  "onepiecemod.objet.medaillon_elyshimasi": "Given to the one who laid the four guardians to rest. The city's merchants give you a friend's price.",
+  "entity.onepiecemod.trouvaille": "Find"
 }

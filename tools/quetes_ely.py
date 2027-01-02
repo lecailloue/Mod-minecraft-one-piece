@@ -94,6 +94,7 @@ D = {
  "onepiecemod.quete.colosse.indice": ("On dit que ce dieu aime encore l'or qu'on jette à l'eau, sous son visage.", "They say this god still loves the gold people throw into the water, below his face."),
  "onepiecemod.quete.sibylle.indice": ("On dit que quatre statues y portent quatre perles, qu'un dauphin de pierre cache un escalier, et qu'un trépied appelle celle qui dort.", "They say four statues hold four pearls there, that a stone dolphin hides a stairway, and that a tripod calls the one who sleeps."),
  "onepiecemod.quete.pegase.indice": ("On dit que le vent se lève quand ses quatre braseros brûlent ensemble.", "They say the wind rises when its four braziers burn together."),
+ "entity.onepiecemod.trouvaille": ("Trouvaille", "Find"),
  # les specialites
  "item.onepiecemod.dango_cerisier": ("Dango des cerisiers", "Cherry Blossom Dango"), "onepiecemod.objet.dango_cerisier": ("Une boulette rose, une blanche, une verte. On travaille plus vite après.", "One pink dumpling, one white, one green. You work faster afterwards."),
  "item.onepiecemod.the_bambou": ("Thé des Bambous", "Bamboo Tea"), "onepiecemod.objet.the_bambou": ("Il calme le cœur, et le protège un moment.", "It calms the heart, and shields it for a while."),

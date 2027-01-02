@@ -6199,5 +6199,6 @@
   "item.onepiecemod.nectar_glycine": "Nectar de glycine",
   "onepiecemod.objet.nectar_glycine": "Une gorgée, et la mer devient légère : on respire sous l'eau.",
   "item.onepiecemod.medaillon_elyshimasi": "Médaillon d'Elyshimasi",
-  "onepiecemod.objet.medaillon_elyshimasi": "Remis à qui a endormi les quatre gardiens. Les marchands de la cité te font un prix d'ami."
+  "onepiecemod.objet.medaillon_elyshimasi": "Remis à qui a endormi les quatre gardiens. Les marchands de la cité te font un prix d'ami.",
+  "entity.onepiecemod.trouvaille": "Trouvaille"
 }

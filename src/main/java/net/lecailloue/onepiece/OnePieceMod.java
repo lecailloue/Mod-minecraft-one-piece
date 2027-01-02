@@ -311,6 +311,9 @@ public class OnePieceMod {
     /** Les pirates sans pavillon que les missions de Momijima font debarquer (world/Quetes). */
     public static final DeferredHolder<EntityType<?>, EntityType<Pirate>> PIRATE = ENTITIES.register("pirate",
             () -> EntityType.Builder.<Pirate>of(Pirate::new, MobCategory.MISC).sized(0.65F, 1.9F).eyeHeight(1.62F).clientTrackingRange(8).updateInterval(3).build("pirate"));
+    /** Ce que les missions font chercher, et que seul le chercheur voit. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Trouvaille>> TROUVAILLE = ENTITIES.register("trouvaille",
+            () -> EntityType.Builder.<Trouvaille>of(Trouvaille::new, MobCategory.MISC).sized(0.5F, 0.6F).clientTrackingRange(5).updateInterval(40).noSummon().fireImmune().build("trouvaille"));
     public static final DeferredItem<Item> PIRATE_EGG = ITEMS.register("pirate_spawn_egg", () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(PIRATE, 0x42383E, 0xB0322E, new Item.Properties()));
     /** L'homme pegase du parvis du vent (world/Parvis), son feu, et une plume de son aile montee en lame. */
     public static final DeferredHolder<EntityType<?>, EntityType<HommePegase>> PEGASE = ENTITIES.register("homme_pegase",

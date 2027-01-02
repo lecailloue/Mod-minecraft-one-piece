@@ -5,6 +5,7 @@ import net.lecailloue.onepiece.Habitant;
 import net.lecailloue.onepiece.OnePieceMod;
 import net.lecailloue.onepiece.Pirate;
 import net.lecailloue.onepiece.QueteNet;
+import net.lecailloue.onepiece.Trouvaille;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -188,7 +189,7 @@ public final class Quetes {
     private record Feu(ServerLevel level, long quand, Vec3 ou, boolean momiji) {}
 
     /** Ce qu'on cherche, pose dans l'herbe et qui brille : pour qui, pour quoi, et le rang de chacun. */
-    private record Cachette(UUID qui, String mission, Map<Integer, ItemEntity> la) {}
+    private record Cachette(UUID qui, String mission, Map<Integer, Trouvaille> la) {}
 
     private static final Map<String, Cachette> CACHETTES = new HashMap<>();
 
@@ -298,7 +299,7 @@ public final class Quetes {
         }
         if (e.genre == Genre.CHERCHE) {
             Vec3 ici = null;
-            for (ItemEntity x : level.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(40), x -> x.isNoGravity() && x.getItem().is(e.objets.get(0).quoi.get()))) if (ici == null || x.position().distanceToSqr(p.position()) < ici.distanceToSqr(p.position())) ici = x.position();
+            for (Trouvaille x : level.getEntitiesOfClass(Trouvaille.class, p.getBoundingBox().inflate(48), x -> x.pour(p) && x.objet().is(e.objets.get(0).quoi.get()))) if (ici == null || x.position().distanceToSqr(p.position()) < ici.distanceToSqr(p.position())) ici = x.position();
             return ici != null ? ici : place(q, e.quoi.get(0));
         }
         Vec3 mieux = null;
@@ -426,7 +427,7 @@ public final class Quetes {
         List<Pirate> eux = DEBARQUES.remove(p.getUUID() + q.id);
         if (eux != null) eux.forEach(x -> { if (x.isAlive()) x.discard(); });
         Cachette c = CACHETTES.remove(p.getUUID() + q.id);
-        if (c != null) c.la.values().forEach(ItemEntity::discard);
+        if (c != null) c.la.values().forEach(Trouvaille::discard);
     }
 
     /** La fleche montre celle-ci ; ou, si la sienne est finie, la premiere de celles qui courent. */
@@ -580,28 +581,24 @@ public final class Quetes {
         Cachette c = CACHETTES.computeIfAbsent(p.getUUID() + q.id, k -> new Cachette(p.getUUID(), q.id, new HashMap<>()));
         for (int i = 0; i < e.n; i++) {
             if ((fait(m, q) >> i & 1) != 0) continue;
-            ItemEntity x = c.la.get(i);
+            Trouvaille x = c.la.get(i);
             if (x != null && x.isAlive()) {
-                if (p.distanceToSqr(x) < 48 * 48) level.sendParticles(p, net.minecraft.core.particles.ParticleTypes.END_ROD, true, x.getX(), x.getY() + 0.5, x.getZ(), 1, 0.12, 0.25, 0.12, 0.005);
+                if (p.distanceToSqr(x) < 48 * 48) level.sendParticles(p, net.minecraft.core.particles.ParticleTypes.END_ROD, true, x.getX(), x.getY() + 0.9, x.getZ(), 1, 0.2, 0.5, 0.2, 0.005);
                 continue;
             }
             Vec3 ici = cachette(level, la, Math.max(8, rayon(q, e.quoi.get(0))), p.getUUID().hashCode() * 31L + q.id.hashCode() * 7L + m.getOrDefault(q.id + "#l", 0) * 131L + i * 104729L, c.la.values());
             if (ici == null) continue;
-            x = new ItemEntity(level, ici.x, ici.y, ici.z, new ItemStack(e.objets.get(0).quoi.get()), 0, 0, 0) {
-                @Override
-                public boolean shouldBeSaved() { return false; }
-            };
-            x.setNoGravity(true);
-            x.setNeverPickUp();
-            x.setUnlimitedLifetime();
-            x.setGlowingTag(true);
+            x = OnePieceMod.TROUVAILLE.get().create(level);
+            if (x == null) continue;
+            x.pose(new ItemStack(e.objets.get(0).quoi.get()), p.getUUID());
+            x.moveTo(ici.x, ici.y, ici.z, 0, 0);
             level.addFreshEntity(x);
             c.la.put(i, x);
         }
     }
 
     /** Un endroit ou l'on peut marcher, autour de ce lieu : tire au sort, mais toujours le meme pour la meme graine ; a trois pas au moins des autres. */
-    private static Vec3 cachette(ServerLevel level, Vec3 la, double rayon, long graine, java.util.Collection<ItemEntity> autres) {
+    private static Vec3 cachette(ServerLevel level, Vec3 la, double rayon, long graine, java.util.Collection<Trouvaille> autres) {
         java.util.Random r = new java.util.Random(graine);
         for (int i = 0; i < 160; i++) {
             double a = r.nextDouble() * Math.PI * 2, d = 3 + r.nextDouble() * (rayon - 3);
@@ -611,7 +608,7 @@ public final class Quetes {
                 BlockPos b = ici0.above(k);
                 if (!level.getBlockState(b.below()).isFaceSturdy(level, b.below(), net.minecraft.core.Direction.UP) || !level.getFluidState(b).isEmpty()) continue;
                 if (!level.getBlockState(b).getCollisionShape(level, b).isEmpty() || !level.getBlockState(b.above()).getCollisionShape(level, b.above()).isEmpty()) continue;
-                Vec3 ici = new Vec3(b.getX() + 0.5, b.getY() + 0.35, b.getZ() + 0.5);
+                Vec3 ici = new Vec3(b.getX() + 0.5, b.getY() + 0.05, b.getZ() + 0.5);
                 if (autres.stream().noneMatch(x -> x.position().distanceToSqr(ici) < 9)) return ici;
             }
         }
@@ -623,14 +620,14 @@ public final class Quetes {
         Quete q = quete(c.mission);
         ServerPlayer p = level.getServer().getPlayerList().getPlayer(c.qui);
         if (p == null || p.level() != level || c.la.values().stream().noneMatch(x -> x.isAlive() && x.distanceToSqr(p) < 110 * 110)) {
-            c.la.values().forEach(ItemEntity::discard);
+            c.la.values().forEach(Trouvaille::discard);
             return false;
         }
-        for (Map.Entry<Integer, ItemEntity> x : c.la.entrySet()) if (x.getValue().isAlive() && x.getValue().distanceToSqr(p) < 2.2 * 2.2 && !p.isSpectator()) return ramasse(level, p, q, x.getKey(), x.getValue());
+        for (Map.Entry<Integer, Trouvaille> x : c.la.entrySet()) if (x.getValue().isAlive() && x.getValue().distanceToSqr(p) < 2.2 * 2.2 && !p.isSpectator()) return ramasse(level, p, q, x.getKey(), x.getValue());
         return true;
     }
 
-    private static boolean ramasse(ServerLevel level, ServerPlayer p, Quete q, int rang, ItemEntity x) {
+    private static boolean ramasse(ServerLevel level, ServerPlayer p, Quete q, int rang, Trouvaille x) {
         Map<String, Integer> m = etats(p);
         int avant = m.getOrDefault(q.id, FINIE);
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, x.getX(), x.getY() + 0.3, x.getZ(), 12, 0.15, 0.2, 0.15, 0.06);
@@ -785,7 +782,7 @@ public final class Quetes {
                         cache(level, p, m, q, e);
                         Cachette c = CACHETTES.remove(p.getUUID() + q.id);
                         if (c == null || c.la.size() != e.n) mal.append(q.id).append(" ne cache que ").append(c == null ? 0 : c.la.size()).append(" ; ");
-                        if (c != null) c.la.values().forEach(ItemEntity::discard);
+                        if (c != null) c.la.values().forEach(Trouvaille::discard);
                     }
                 }
                 if (e.genre != Genre.TUE) continue;
@@ -845,7 +842,7 @@ public final class Quetes {
         p.setPos(la.x, la.y, la.z);
         tour(level, p);
         Cachette ici = CACHETTES.remove(p.getUUID() + "petales");
-        if (ici != null) for (Map.Entry<Integer, ItemEntity> x : ici.la.entrySet()) ramasse(level, p, h, x.getKey(), x.getValue());
+        if (ici != null) for (Map.Entry<Integer, Trouvaille> x : ici.la.entrySet()) ramasse(level, p, h, x.getKey(), x.getValue());
         if (!prete(etats(p), h, p) || marque(etats(p), "servante", p, 0) != 3) mal.append("les petales ne se ramassent pas : ").append(etats(p)).append(" ; ");
         // montrer n'est pas donner
         Quete l = quete("plume");
