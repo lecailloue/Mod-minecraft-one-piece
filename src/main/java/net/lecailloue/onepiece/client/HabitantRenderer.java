@@ -31,9 +31,11 @@ public class HabitantRenderer extends EntityRenderer<Habitant> {
     /** Une unite de l'atelier : soixante-quatre du talon au sommet du crane. */
     private static final float UNITE = 0.0288F;
     /** Combien balance leur bras droit, quand ce n'est pas vingt degres : une cape, un cadre, un ciseau l'en empechent. */
-    private static final Map<String, Float> BALANCE = Map.of("architecte", 3F, "papetier", 6F, "sculptrice", 9F, "capitaine", 4F, "pretresse", 1F, "dame", 8F, "servante", 10F, "astronome", 6F, "a_capitaine", 9F);
+    private static final Map<String, Float> BALANCE = Map.ofEntries(Map.entry("architecte", 3F), Map.entry("papetier", 6F), Map.entry("sculptrice", 9F), Map.entry("capitaine", 4F), Map.entry("pretresse", 1F), Map.entry("dame", 8F), Map.entry("servante", 10F),
+            Map.entry("astronome", 6F), Map.entry("a_capitaine", 7F), Map.entry("a_ancien", 3F), Map.entry("a_grandmere", 3F), Map.entry("a_guerriere", 12F), Map.entry("a_archere", 10F), Map.entry("a_vieux_marin", 5F), Map.entry("a_marin", 9F),
+            Map.entry("a_mineur", 12F), Map.entry("a_messager", 14F), Map.entry("a_pecheur", 14F));
     /** Ceux qui, a leur poste, donnent quelques coups d'outil. */
-    private static final java.util.Set<String> FRAPPE = java.util.Set.of("forgeron", "charpentier", "menuisier", "sculptrice", "a_forgeron");
+    private static final java.util.Set<String> FRAPPE = java.util.Set.of("forgeron", "charpentier", "menuisier", "sculptrice", "a_forgeron", "a_charpentier");
 
     /** Un os : son parent, son pivot dans le sien, sa pose, ses facettes de la plus grande a la plus petite, et combien il en reste a mi-distance puis au loin. */
     private record Os(int parent, float[] o, float[] pose, float[] places, float[] images, float[] normales, int[] combien) {}

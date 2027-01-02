@@ -263,10 +263,20 @@ def grande_salle():
 def tout(bati):
     global bati_
     bati_ = bati; e1, e2 = RK.bit_generator.state, None; marche(); quais(); rues(); hameaux(); grande_salle(); RK.bit_generator.state = e1; print("vie : postes", len(POSTES), "betes", len(BETES))
+# ------------------------------------------------------------------ les derniers venus : toujours a la suite, pour que les mondes deja crees gardent les leurs
+VENUS = []
+def venus():
+    """Les dix metiers des deux planches qui manquaient : au bourg, sur les quais, au chantier, au chateau, dans les hameaux et aux bois."""
+    def ici(w, x, z, r, y=None): VENUS.append((w, x, int(H[I(x, z)])+1 if y is None else y, z, r))
+    for w, L in {"a_paysan": ((-14, 74, 7), (22, 52, 6), (66, 92, 10), (40, -12, 9), (-44, 258, 9), (-334, 232, 8)), "a_couturiere": ((13, 59, 5), (-36, 38, 8), (44, 62, 7), (-34, 262, 7)), "a_epices": ((-12, 66, 5), (60, 38, 8), (22, 405, 6), (-74, 90, 8)), "a_ancien": ((-3, 78, 9), (-46, 252, 7), (-62, 62, 8)),
+                 "a_messager": ((5, 62, 18), (2, 102, 14), (-12, 406, 14), (-4, -14, 14), (70, 86, 10), (-26, 258, 10)), "a_guerriere": ((-7, 50, 6), (12, 92, 12), (-20, 407, 10), (-10, 118, 5), (84, 36, 9)), "a_charpentier": ((12, 408, 7), (-52, 410, 7), (48, 92, 6)), "a_vieux_marin": ((30, 408, 7), (-34, 408, 6), (16, 84, 5), (218, 404, 6)),
+                 "a_archere": ((4, 118, 6), (-90, 60, 9), (-328, 250, 9), (94, -184, 7)), "a_savant": ((-12, 51, 7), (-50, -4, 8), (46, 36, 7))}.items(): [ici(w, *q) for q in L]
+    for w, n_, r in (("a_paysan", "ferme", 9), ("a_paysan", "vigne", 8), ("a_paysan", "moulin", 7), ("a_charpentier", "chantier", 9), ("a_charpentier", "scierie", 8), ("a_vieux_marin", "phare", 6), ("a_vieux_marin", "capitaine", 6), ("a_archere", "chasse", 6), ("a_archere", "camp", 6), ("a_guerriere", "pont est", 5), ("a_messager", "auberge", 7), ("a_savant", "camp", 6)): ici(w, *bati_.ENTREES[n_], r)
+    [ici(w, x, z, r, 96) for w, x, z, r in (("a_savant", 7, -59, 5), ("a_guerriere", -6, -48, 4))]
 # ------------------------------------------------------------------ apres la marche a pied : chaque poste sur une case ou l'on arrive
 def ecrire_postes(bits):
-    pris, L = [], []; lit = lambda x, y, z: (lambda k: bits[k >> 3] >> (k & 7) & 1)(((x-X0)*N+z-Z0)*NY+y-Y0); rate = []
-    for qui, x, y, z, r in POSTES+[("@"+q, *o) for q, *o in BETES]:
+    venus(); pris, L = [], []; lit = lambda x, y, z: (lambda k: bits[k >> 3] >> (k & 7) & 1)(((x-X0)*N+z-Z0)*NY+y-Y0); rate = []
+    for qui, x, y, z, r in POSTES+[("@"+q, *o) for q, *o in BETES]+VENUS:
         bon = None; e = 1.3 if qui[0] == "@" else 2.6
         for c in range(0, 10):
             for a in range(x-c, x+c+1):
@@ -279,4 +289,4 @@ def ecrire_postes(bits):
             if bon and c >= 2: break
         if bon is None: rate.append((qui, x, y, z)); continue
         pris.append((bon[1], bon[3])); MOBS.append([bon[1], bon[2], bon[3], {"chat": "cat", "poule": "chicken", "chien": "wolf", "vache": "cow", "cochon": "pig", "mouton": "sheep", "chevre": "goat"}[qui[1:]]]) if qui[0] == "@" else L.append(dict(qui=qui, x=bon[1], y=bon[2], z=bon[3], r=r))
-    json.dump(L, open("src/main/resources/onepiece_habitants23.json", "w"), separators=(",", ":")); print("postes de l'ile d'automne :", len(L), "sur", len(POSTES), "betes", len(MOBS), rate)
+    json.dump(L, open("src/main/resources/onepiece_habitants23.json", "w"), separators=(",", ":")); print("postes de l'ile d'automne :", len(L), "sur", len(POSTES)+len(VENUS), "betes", len(MOBS), rate)

@@ -141,12 +141,12 @@ def manche(C, sg, m, bas=37., r=(4.9, 5.5, 5.5), rz=None, revers_=None, dedans=(
     L = np.array(L[::-1]); C.nappe(L, m, bas=uni(dedans), haut=None, res=res)
     if revers_:
         t = L[1]*(1-0)+0; k2 = min(1., h/np.linalg.norm(L[0].mean(0)-L[1].mean(0))); hh = L[0]+(L[1]-L[0])*k2; c0, c1 = L[0].mean(0), hh.mean(0); g = lambda q, c, e: c+(q-c)*(1+e/np.linalg.norm((q-c)[:, [0, 2]], axis=1).mean()); a, b, mi = g(L[0], c0, .55)-V3(0, .25, 0), g(hh, c1, .35), g((L[0]+hh)/2, (c0+c1)/2, .95); C.nappe(np.stack([a, mi, b]), revers_, res=res); C.nappe(np.stack([g(L[0], c0, -.5)-V3(0, .25, 0), a]), revers_); C.nappe(np.stack([b, hh]), revers_)
-def bras(C, sg, haut=True, bracelet=None, poing=False, haut2=None, gant=None, nu=False):
+def bras(C, sg, haut=True, bracelet=None, poing=False, haut2=None, gant=None, nu=False, gant_h=37.2):
     """La peau du bras : l'avant-bras et sa main carree ; bracelet=(y, hauteur, couleur) ; haut2 : un brassard sur le bras."""
     P = peau(C.peau); k = 0 if C.sexe == "h" else -.5; x = sg*(11.4+k); w = 3.2 if C.sexe == "h" else 2.9; C.os("bras_g" if sg > 0 else "bras_d")
     if haut or nu: C.nappe(np.array([carre(w+.1, w+.1, .6, 34.6, x), carre(w+.2, w+.2, .6, 41, x), carre(w-.1 if nu else w-.6, w if nu else w-.6, .6, 46.5 if nu else 42.6, x-sg*.8*nu)]), P, haut=P, bas=P)
     if haut2: y, h, c = haut2; [C.nappe(np.array([carre(w+.55, w+.55, .7, q, x) for q in (a, a+h/2-.15)]), cuir(c), bas=cuir(c), haut=cuir(c)) for a in (y, y+h/2)]
-    C.os("avant_g" if sg > 0 else "avant_d"); G = cuir(gant) if gant is not None else P; C.nappe(np.array([carre(w+.25, w+.25, .6, 23.0, x), carre(w+.15, w+.15, .6, 28, x), carre(w, w, .6, 37.2, x)]), P if gant is None else G, bas=G, haut=P)
+    C.os("avant_g" if sg > 0 else "avant_d"); G = cuir(gant) if gant is not None else P; C.nappe(np.array([carre(w+.25, w+.25, .6, 23.0, x), carre(w+.15, w+.15, .6, 28, x), carre(w, w, .6, 37.2 if gant is None else gant_h, x)]), P if gant is None else G, bas=G, haut=P); gant is not None and gant_h < 37 and C.nappe(np.array([carre(w, w, .6, y, x) for y in (gant_h, 37.2)]), P, haut=P)
     if poing: C.boite((x-sg*1.9, 24.8, w+.5), (2.4, 3.2, 1.5), G)
     if bracelet: y, h, c = bracelet; [C.nappe(np.array([carre(w+.75, w+.75, .8, q, x) for q in (a, a+h/2-.12)]), cuir(c), bas=cuir(c), haut=cuir(c)) for a in (y, y+h/2)]
 def bandeau(C, m, y=61.2, h=2.7, d=1.5, noeud_=True, cote=-1, pente=.0, L=(6.5, 5), ruban=2.2):
