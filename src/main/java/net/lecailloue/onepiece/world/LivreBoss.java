@@ -49,7 +49,7 @@ public final class LivreBoss extends Item {
             new Boss("mine", OnePieceMod.COLOSSE_MINE, AUTOMNE, 700, 8.6F, List.of(new Etape("mine_or"), new Etape("A:-240,58,-290", "A:-396,37,-336", "A:-346,18,-344"), new Etape("mine_caverne")), List.of(OnePieceMod.PIOCHE_COLOSSE), "colosse_mine eveiller"),
             new Boss("roi", OnePieceMod.ROI_DECHU, AUTOMNE, 650, 5.4F, List.of(new Etape("chateau_crypte"), new Etape(), new Etape("chateau_trone")), List.of(OnePieceMod.EPEE_ROI), "roi_dechu appeler"),
             new Boss("arbre", OnePieceMod.VIEIL_ARBRE, AUTOMNE, 800, 10F, List.of(new Etape("arbre_nid"), new Etape("arbre_creux")), List.of(OnePieceMod.BATON_ARBRE), "vieil_arbre appeler"),
-            new Boss("dragon", OnePieceMod.STORM_DRAGON, "biome.onepiecemod.foudre", 500, 13F, List.of(new Etape("9.1"), new Etape()), List.of(OnePieceMod.AZURE_SCALE, OnePieceMod.STORM_HEART), ""),
+            new Boss("dragon", OnePieceMod.STORM_DRAGON, "biome.onepiecemod.foudre", 500, 5.8F, List.of(new Etape("9.1"), new Etape()), List.of(OnePieceMod.AZURE_SCALE, OnePieceMod.STORM_HEART), ""),
             new Boss("golem", OnePieceMod.BISCUIT_GOLEM, "biome.onepiecemod.bonbons", 300, 6F, List.of(new Etape("5.1"), new Etape()), List.of(net.lecailloue.onepiece.BiscuitGear.FRAGMENT, net.lecailloue.onepiece.BiscuitGear.GOLEM_BLADE), ""));
 
     public LivreBoss(Properties properties) { super(properties); }
