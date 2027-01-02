@@ -195,7 +195,7 @@ public final class CoeurArbre extends SavedData {
         for (ServerPlayer p : level.players()) {
             Vec3 d = p.position().subtract(CENTRE);
             if (d.horizontalDistance() > 21 || d.y < -3 || d.y > 56) continue;
-            for (int i = 0; i < 3; i++) level.sendParticles(p, ParticleTypes.END_ROD, false, p.getX() + level.random.nextGaussian() * 7, p.getY() + 1 + level.random.nextDouble() * 5, p.getZ() + level.random.nextGaussian() * 7, 0, level.random.nextGaussian(), 0.3, level.random.nextGaussian(), 0.012);
+            for (int i = 0; i < 3; i++) level.sendParticles(p, ParticleTypes.SMALL_FLAME, false, p.getX() + level.random.nextGaussian() * 7, p.getY() + 1 + level.random.nextDouble() * 5, p.getZ() + level.random.nextGaussian() * 7, 0, level.random.nextGaussian(), 0.3, level.random.nextGaussian(), 0.012);
             level.sendParticles(p, FEUILLES, false, CENTRE.x + 2 + level.random.nextGaussian() * 2, Math.min(p.getY() + 6, CENTRE.y + 50), CENTRE.z + 2 + level.random.nextGaussian() * 2, 1, 0, 0, 0, 0);
         }
     }
