@@ -98,7 +98,7 @@ final class BoutiquesEly {
                 e.achete(Items.STRING, 12, 300, 6);
             }
             case "poissonniere" -> {
-                e.vend(300, Items.COD, 6, 12);
+                e.vend(300, Items.COD, 4, 12);
                 e.vend(300, Items.SALMON, 4, 12);
                 e.vend(1200, Items.TROPICAL_FISH_BUCKET, 1, 3);
                 e.vend(1500, Items.AXOLOTL_BUCKET, 1, 2);
