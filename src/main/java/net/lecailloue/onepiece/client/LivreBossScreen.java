@@ -255,14 +255,13 @@ public final class LivreBossScreen extends Screen {
         if (lui == null || casse) return;
         g.enableScissor((int) (x0 + 25 * s), (int) (y0 + 48 * s), (int) (x0 + 179 * s), (int) (y0 + 181 * s));
         g.pose().pushPose();
-        boolean long_ = b.id().equals("dragon");   // trente blocs de long : on le montre de trois quarts
-        g.pose().translate(0, 0, long_ ? 700 : 120);   // rien de lui ne passe derriere la page
-        float yaw = 180 + tour + (long_ ? 48 : 0) + 24 * Mth.sin((age + partial) * 0.035F);
+        g.pose().translate(0, 0, 220);   // rien de lui ne passe derriere la page
+        float yaw = 180 + tour + (b.id().equals("dragon") ? 34 : 0) + 24 * Mth.sin((age + partial) * 0.035F);
         lui.yBodyRot = lui.yBodyRotO = lui.yHeadRot = lui.yHeadRotO = yaw;
         lui.setYRot(yaw);
         lui.yRotO = yaw;
         try {
-            InventoryScreen.renderEntityInInventory(g, long_ ? 78 : 102, long_ ? 138 : 168, 112F / b.taille(), new Vector3f(), new Quaternionf().rotateZ(Mth.PI).mul(Axis.XP.rotationDegrees(-8)), null, lui);
+            InventoryScreen.renderEntityInInventory(g, 102, 168, 112F / b.taille(), new Vector3f(), new Quaternionf().rotateZ(Mth.PI).mul(Axis.XP.rotationDegrees(-8)), null, lui);
         } catch (RuntimeException e) {   // un portrait qui ne veut pas se dessiner ne ferme pas le livre
             OnePieceMod.LOGGER.warn("livre des boss : pas de portrait pour {}", b.id(), e);
             casse = true;
