@@ -49,7 +49,8 @@ public class Habitant extends PathfinderMob implements Npc {
             "forgeron", "armuriere", "charpentier", "sculptrice", "potier", "tisserande", "horloger", "teinturiere", "papetier", "architecte", "verrier", "mosaiste",
             "ancien", "dame", "servante", "garde", "guerriere", "capitaine", "philosophe", "astronome", "voyageur", "marchand", "pretresse", "aventurier",
             // ceux de l'ile d'automne (tools/vege/habitants_automne.py)
-            "a_marin", "a_pecheur", "a_tavernier", "a_serveuse", "a_bucheron", "a_fermiere", "a_marchande", "a_garde", "a_capitaine", "a_cartographe", "a_forgeron", "a_mineur", "a_grandmere", "a_musicien", "a_boulangere"};
+            "a_marin", "a_pecheur", "a_tavernier", "a_serveuse", "a_bucheron", "a_fermiere", "a_marchande", "a_garde", "a_capitaine", "a_cartographe", "a_forgeron", "a_mineur", "a_grandmere", "a_musicien", "a_boulangere",
+            "a_paysan", "a_couturiere", "a_epices", "a_ancien", "a_messager", "a_guerriere", "a_charpentier", "a_vieux_marin", "a_archere", "a_savant"};
     /** L'air du musicien : des demi-tons, 99 pour un silence. */
     private static final int[] AIR = {0, 99, 3, 5, 7, 99, 5, 3, 0, 99, -2, 0, 3, 99, 0, 99, 7, 99, 10, 7, 5, 99, 3, 5, 0, 99, 3, -2, 0, 99, 99, 99};
     private static final byte SALUE = 70;
