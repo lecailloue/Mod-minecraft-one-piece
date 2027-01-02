@@ -34,7 +34,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-/** Les etals de Momijima : ce que chaque metier vend et achete, en Berrys. Tout se renouvelle chaque matin. Plus on a fait de missions (Quetes), moins on paie. */
+/** Les etals de Momijima, et la porte de ceux d'Elyshimasi (BoutiquesEly) : ce que chaque metier vend et achete, en Berrys. Tout se renouvelle chaque matin. Plus on a fait de missions (Quetes), moins on paie. */
 public final class Boutiques {
     private static final Set<String> TIENNENT = Set.of("a_boulangere", "a_fermiere", "a_paysan", "a_pecheur", "a_forgeron", "a_archere", "a_mineur", "a_grandmere", "a_epices", "a_couturiere", "a_tavernier", "a_serveuse", "a_cartographe", "a_savant",
             "a_bucheron", "a_charpentier", "a_marchande", "a_vieux_marin", "a_musicien");
@@ -44,11 +44,11 @@ public final class Boutiques {
 
     private Boutiques() {}
 
-    public static boolean tient(String metier) { return TIENNENT.contains(metier); }
+    public static boolean tient(String metier) { return TIENNENT.contains(metier) || BoutiquesEly.TIENNENT.contains(metier); }
 
     /** Un etal, pour quelqu'un : ses prix tiennent compte de sa remise. */
-    private static final class Etal {
-        private final MerchantOffers offres = new MerchantOffers();
+    static final class Etal {
+        final MerchantOffers offres = new MerchantOffers();
         private final float remise;
 
         private Etal(float remise) { this.remise = remise; }
@@ -56,7 +56,7 @@ public final class Boutiques {
         private static Item berrys(int i) { return OnePieceMod.BERRYS.get(i).get(); }
 
         /** Le prix en deux tas au plus : des pieces et des billets, ou des billets et des liasses. */
-        private void vend(int prix, ItemStack quoi, int fois) {
+        void vend(int prix, ItemStack quoi, int fois) {
             int p = Math.max(1, Math.round(prix * (1 - remise) / 100F));   // en centaines
             ItemCost a, b = null;
             if (p < 10) a = new ItemCost(berrys(0), p);
@@ -71,15 +71,15 @@ public final class Boutiques {
             offres.add(new MerchantOffer(a, Optional.ofNullable(b), quoi, fois, 1, 0));
         }
 
-        private void vend(int prix, ItemLike quoi, int n, int fois) { vend(prix, new ItemStack(quoi, n), fois); }
+        void vend(int prix, ItemLike quoi, int n, int fois) { vend(prix, new ItemStack(quoi, n), fois); }
 
-        private void bloc(int prix, String nom, int n, int fois) { vend(prix, BuiltInRegistries.ITEM.get(OnePieceMod.id(nom)), n, fois); }
+        void bloc(int prix, String nom, int n, int fois) { vend(prix, BuiltInRegistries.ITEM.get(OnePieceMod.id(nom)), n, fois); }
 
-        private void achete(ItemLike quoi, int n, int prix, int fois) { offres.add(new MerchantOffer(new ItemCost(quoi, n), prix >= 1000 ? new ItemStack(berrys(1), prix / 1000) : new ItemStack(berrys(0), prix / 100), fois, 1, 0)); }
+        void achete(ItemLike quoi, int n, int prix, int fois) { offres.add(new MerchantOffer(new ItemCost(quoi, n), prix >= 1000 ? new ItemStack(berrys(1), prix / 1000) : new ItemStack(berrys(0), prix / 100), fois, 1, 0)); }
 
-        private void change(int de, int n, int vers, int m) { offres.add(new MerchantOffer(new ItemCost(berrys(de), n), new ItemStack(berrys(vers), m), 64, 0, 0)); }
+        void change(int de, int n, int vers, int m) { offres.add(new MerchantOffer(new ItemCost(berrys(de), n), new ItemStack(berrys(vers), m), 64, 0, 0)); }
 
-        private void potion(int prix, Holder<Potion> p, Item sorte, int n, int fois) {
+        void potion(int prix, Holder<Potion> p, Item sorte, int n, int fois) {
             ItemStack s = new ItemStack(sorte, n);
             s.set(DataComponents.POTION_CONTENTS, new PotionContents(p));
             vend(prix, s, fois);
@@ -97,11 +97,15 @@ public final class Boutiques {
 
     /** Il ouvre son etal a ce joueur. */
     static void ouvre(ServerLevel level, String metier, ServerPlayer p) {
-        PetitPeuple.ouvre(p, net.minecraft.network.chat.Component.translatable("onepiecemod.habitant." + metier), offres(level, metier, p.getUUID(), Quetes.remise(p)));
+        PetitPeuple.ouvre(p, net.minecraft.network.chat.Component.translatable("onepiecemod.habitant." + metier), offres(level, metier, p.getUUID(), Quetes.remise(p, metier)));
     }
 
     private static MerchantOffers remplis(ServerLevel level, String metier, float remise) {
         Etal e = new Etal(remise);
+        if (BoutiquesEly.TIENNENT.contains(metier)) {
+            BoutiquesEly.remplis(e, level, metier, jour);
+            return e.offres;
+        }
         switch (metier) {
             case "a_boulangere" -> {
                 e.vend(600, OnePieceMod.MOMIJI_MANJU.get(), 4, 8);
@@ -202,7 +206,7 @@ public final class Boutiques {
                 e.vend(900, Items.NETHER_WART, 4, 6);
                 e.vend(1600, Items.BLAZE_POWDER, 2, 4);
                 e.vend(4000, Items.GHAST_TEAR, 1, 2);
-                e.vend(700, fusee(), 8);
+                e.vend(700, fusee(true), 8);
                 e.achete(Items.DRIED_KELP, 16, 200, 6);
                 e.achete(Items.GUNPOWDER, 6, 400, 6);
             }
@@ -306,17 +310,33 @@ public final class Boutiques {
         return e.offres;
     }
 
-    /** Une fusee de la fete : des feuilles rouges et or dans le ciel. */
-    static ItemStack fusee() {
+    /** Une fusee de la fete : des feuilles rouges et or dans le ciel de Momijima, des fleurs roses et turquoise dans celui d'Elyshimasi. */
+    static ItemStack fusee(boolean momiji) {
         ItemStack s = new ItemStack(Items.FIREWORK_ROCKET, 4);
-        s.set(DataComponents.FIREWORKS, new Fireworks(1, List.of(new FireworkExplosion(FireworkExplosion.Shape.STAR, IntList.of(0xE2432E, 0xF0A83C), IntList.of(0xFFE27A), true, true), new FireworkExplosion(FireworkExplosion.Shape.LARGE_BALL, IntList.of(0xC8302E, 0xF6C04A), IntList.of(0x8E1E28), false, true))));
+        s.set(DataComponents.FIREWORKS, new Fireworks(1, List.of(new FireworkExplosion(FireworkExplosion.Shape.STAR, momiji ? IntList.of(0xE2432E, 0xF0A83C) : IntList.of(0xF48CB0, 0xFFE2EC), IntList.of(momiji ? 0xFFE27A : 0xFFFFFF), true, true), new FireworkExplosion(FireworkExplosion.Shape.LARGE_BALL, momiji ? IntList.of(0xC8302E, 0xF6C04A) : IntList.of(0x3FC6C0, 0xF6C04A), IntList.of(momiji ? 0x8E1E28 : 0xF48CB0), false, true))));
         return s;
+    }
+
+    /** Ce que vaut cette pile, si c'est de l'argent. */
+    private static int berrys(ItemStack s) {
+        for (int i = 0, v = 100; i < 3; i++, v *= 10) if (s.is(OnePieceMod.BERRYS.get(i).get())) return v * s.getCount();
+        return 0;
     }
 
     /** Pour les essais : un etal vide, un objet qui n'existe pas. Rend ce qui ne va pas, ou "". */
     static String essai(ServerLevel level) {
         StringBuilder mal = new StringBuilder();
-        for (String m : TIENNENT) {
+        // personne ne rachete plus cher qu'un autre ne vend, meme avec la plus forte remise
+        Map<Item, Double> bas = new HashMap<>(), haut = new HashMap<>();
+        List<String> tous = new java.util.ArrayList<>(TIENNENT);
+        tous.addAll(BoutiquesEly.TIENNENT);
+        for (String m : tous) for (MerchantOffer f : remplis(level, m, 0.25F)) {
+            int paie = berrys(f.getBaseCostA()) + berrys(f.getCostB()), touche = berrys(f.getResult());
+            if (paie > 0 && touche == 0) bas.merge(f.getResult().getItem(), paie / (double) f.getResult().getCount(), Math::min);
+            if (paie == 0 && touche > 0) haut.merge(f.getBaseCostA().getItem(), touche / (double) f.getBaseCostA().getCount(), Math::max);
+        }
+        haut.forEach((quoi, n) -> { if (bas.getOrDefault(quoi, 1e9) < n) mal.append(quoi).append(" se revend ").append(n).append(" pour ").append(bas.get(quoi)).append(" ; "); });
+        for (String m : tous) {
             MerchantOffers o = remplis(level, m, 0.1F);
             if (o.size() < 5) mal.append(m).append(" n'a que ").append(o.size()).append(" echanges ; ");
             for (MerchantOffer f : o) if (f.getResult().isEmpty() || f.getCostA().isEmpty() || f.getCostA().getCount() > 64) mal.append(m).append(" : ").append(f.getCostA()).append(" -> ").append(f.getResult()).append(" ; ");

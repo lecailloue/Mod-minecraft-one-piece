@@ -12,7 +12,7 @@ import net.minecraft.world.item.UseAnim;
 
 import java.util.List;
 
-/** Les petites specialites de Momijima : le gateau d'erable, le cidre, l'insigne. Un mot sous le nom, et le cidre se boit. */
+/** Les petites specialites de Momijima et d'Elyshimasi : gateaux, boissons, insignes. Un mot sous le nom, et le cidre se boit. */
 public class ObjetIle extends Item {
     private final boolean boisson;
 

@@ -22,6 +22,8 @@ abstract class PageRoman extends Screen {
     protected float s, x0, y0;
     protected double mx, my;
     protected ItemStack montre;
+    /** Les planches prennent le turquoise et le rose d'Elyshimasi. */
+    protected boolean ely;
 
     protected PageRoman(Component titre) { super(titre); }
 
@@ -81,9 +83,9 @@ abstract class PageRoman extends Screen {
         int n = (int) l, b = (int) h;
         g.fill(1, 0, n - 1, b, 0xFF2C1610);
         g.fill(0, 1, n, b - 1, 0xFF2C1610);
-        g.fill(1, 1, n - 1, b - 1, dessus ? 0xFFB23A2C : 0xFF7A4A2E);
-        g.fill(1, 1, n - 1, 2, dessus ? 0xFFE27A5A : 0xFFA87048);
-        g.fill(1, b - 2, n - 1, b - 1, dessus ? 0xFF7E221C : 0xFF55301E);
+        g.fill(1, 1, n - 1, b - 1, ely ? dessus ? 0xFFD65E8C : 0xFF2C6E78 : dessus ? 0xFFB23A2C : 0xFF7A4A2E);
+        g.fill(1, 1, n - 1, 2, ely ? dessus ? 0xFFF7A4C0 : 0xFF57A8AC : dessus ? 0xFFE27A5A : 0xFFA87048);
+        g.fill(1, b - 2, n - 1, b - 1, ely ? dessus ? 0xFF9C3A62 : 0xFF1D4C56 : dessus ? 0xFF7E221C : 0xFF55301E);
         if (!dessus) for (int i = 0; i < 3; i++) g.fill(4 + i * 31 % Math.max(8, n - 24), 4 + i * 4, Math.min(n - 3, 24 + i * 47 % Math.max(20, n - 8)), 5 + i * 4, 0x18000000);
         g.renderOutline(2, 2, n - 4, b - 4, dessus ? 0xA0FFE0A0 : 0x50F2D28A);
         g.pose().popPose();

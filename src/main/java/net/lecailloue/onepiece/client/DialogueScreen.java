@@ -21,7 +21,7 @@ import java.util.List;
 
 /** Quelqu'un nous parle : son portrait qui respire, sa phrase qui s'ecrit, et ce qu'on peut repondre (une mission, sa boutique, au revoir). Le monde reste visible derriere. */
 public final class DialogueScreen extends PageRoman {
-    private static final ResourceLocation IMAGE = OnePieceMod.id("textures/gui/dialogue.png");
+    private static final ResourceLocation IMAGE = OnePieceMod.id("textures/gui/dialogue.png"), IMAGE_ELY = OnePieceMod.id("textures/gui/dialogue_ely.png"), TEMPLE = OnePieceMod.id("textures/gui/dialogue_ely_temple.png");
 
     private QueteNet.Dialogue d;
     private Habitant lui;
@@ -48,6 +48,7 @@ public final class DialogueScreen extends PageRoman {
         if (lui == null && mc.level != null && mc.level.getEntity(d.entite()) instanceof Habitant h) {
             lui = OnePieceMod.HABITANT.get().create(mc.level);
             if (lui != null) lui.devient(h.metier());
+            ely = !h.nom().startsWith("a_");
         }
     }
 
@@ -70,22 +71,30 @@ public final class DialogueScreen extends PageRoman {
 
     @Override
     protected void page(GuiGraphics g, float partial) {
-        g.blit(IMAGE, 0, 0, L, H, 0, 0, 768, 480, 768, 480);
+        g.blit(ely ? IMAGE_ELY : IMAGE, 0, 0, L, H, 0, 0, 768, 480, 768, 480);
         if (lui == null) return;
         portrait(g, partial);
+        float dx = 0;
+        if (ely) {   // les deux colonnes et le fronton passent devant lui ; le texte se pousse un peu
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 190);
+            g.blit(TEMPLE, 0, 0, L, H, 0, 0, 768, 480, 768, 480);
+            g.pose().popPose();
+            dx = 7;
+        }
         Component nom = QueteClient.metier(lui.nom());
-        mot(g, nom, 170.5F, 128.2F, Math.min(0.95F, 112F / font.width(nom)), OR, true);
+        mot(g, nom, 170.5F + dx, 128.2F, Math.min(0.95F, 112F / font.width(nom)), OR, true);
         // ce qu'il dit, lettre a lettre
         float y = 147;
         if (lit != null) {
-            mot(g, lit.titre(), 110, y, 0.95F, ROUGE, false);
-            if (lit.jour()) mot(g, Component.translatable("onepiecemod.journal.jour"), 116 + font.width(lit.titre()) * 0.95F, y + 1.5F, 0.66F, PALE, false);
+            mot(g, lit.titre(), 110 + dx, y, 0.95F, ROUGE, false);
+            if (lit.jour()) mot(g, Component.translatable("onepiecemod.journal.jour"), 116 + dx + font.width(lit.titre()) * 0.95F, y + 1.5F, 0.66F, PALE, false);
             y += 12;
         }
-        List<FormattedCharSequence> lignes = font.split(phrase(), (int) (250 / 0.84F));
+        List<FormattedCharSequence> lignes = font.split(phrase(), (int) ((250 - dx) / 0.84F));
         int[] reste = {ecrit};
         g.pose().pushPose();
-        g.pose().translate(110, y, 0);
+        g.pose().translate(110 + dx, y, 0);
         g.pose().scale(0.84F, 0.84F, 1);
         for (int i = 0; i < lignes.size() && reste[0] > 0; i++) {
             FormattedCharSequence l = lignes.get(i);
@@ -95,10 +104,10 @@ public final class DialogueScreen extends PageRoman {
         boolean fini = reste[0] > 0;
         Quetes.Quete gain = lit != null ? lit : touche;
         if (gain != null && fini) {
-            mot(g, Component.translatable("onepiecemod.journal.gain"), 110, 211, 0.72F, PALE, false);
+            mot(g, Component.translatable("onepiecemod.journal.gain"), 110 + dx, 211, 0.72F, PALE, false);
             g.pose().pushPose();
             g.pose().translate(0, 0, 60);
-            cases(g, gains(gain), 114 + font.width(Component.translatable("onepiecemod.journal.gain")) * 0.72F, 205);
+            cases(g, gains(gain), 114 + dx + font.width(Component.translatable("onepiecemod.journal.gain")) * 0.72F, 205);
             g.pose().popPose();
         }
         // ce qu'on repond, de bas en haut
